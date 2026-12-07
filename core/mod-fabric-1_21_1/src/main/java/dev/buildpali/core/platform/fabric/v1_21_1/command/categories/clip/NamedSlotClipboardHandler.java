@@ -3,17 +3,18 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.NamedClipboardStore;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Handles named clipboard save, load, list, and delete commands.
+ * Handles named clipboard save, load, list, and delete commands against the active clipboard store.
  */
 public final class NamedSlotClipboardHandler {
     private NamedSlotClipboardHandler() {}
@@ -23,113 +24,106 @@ public final class NamedSlotClipboardHandler {
             SuggestionsBuilder builder) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player != null) {
-            ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
-            if (cm != null) {
-                for (String name : cm.listNamedClipboards(player.getUuidAsString())) {
-                    builder.suggest(name);
-                }
+            for (String name : NamedClipboardStore.list(player.getUuidAsString())) {
+                builder.suggest(name);
             }
         }
         return builder.buildFuture();
     }
 
     /**
-     * /bp clip save <name>  — copies the active clipboard into a named slot.
+     * /bp clip save <name> — copies the active clipboard into a named slot.
      */
     public static int executeSaveSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
-        if (cm == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.internal"), false);
+        String uuid = player.getUuidAsString();
+        Clipboard active = BuildPaliCoreFabricMod.getPlayerClipboard(uuid);
+        if (active == null || active.getBlockCount() == 0) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.clipboard_empty"));
             return 0;
         }
-        if (cm.isEmpty(player.getUuidAsString())) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.clipboard_empty"), false);
+        int count = NamedClipboardStore.save(uuid, name, active);
+        if (count == -2) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.slot.full",
+                "max", String.valueOf(NamedClipboardStore.MAX_SLOTS_PER_PLAYER)));
             return 0;
         }
-        int count = cm.saveNamedClipboard(player.getUuidAsString(), name);
         if (count < 0) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.clipboard_empty"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.clipboard_empty"));
             return 0;
         }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.saved", "name", name, "count", count), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.saved", "name", name, "count", count), false);
         return 1;
     }
 
     /**
-     * /bp clip load <name>  — loads a named slot into the active clipboard.
+     * /bp clip load <name> — loads a named slot into the active clipboard and updates preview/history.
      */
     public static int executeLoadSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
-        if (cm == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.internal"), false);
+        String uuid = player.getUuidAsString();
+        Clipboard loaded = NamedClipboardStore.load(uuid, name);
+        if (loaded == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found", "name", name));
             return 0;
         }
-        int count = cm.loadNamedClipboard(player.getUuidAsString(), name);
-        if (count < 0) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found", "name", name), false);
-            return 0;
-        }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.loaded", "name", name, "count", count), false);
+        BuildPaliCoreFabricMod.setPlayerClipboard(uuid, loaded);
+        ClipboardHistory.push(uuid, loaded);
+        BasicClipboardActionHandler.syncGhost(player);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.loaded", "name", name, "count", loaded.getBlockCount()), false);
         return 1;
     }
 
     /**
-     * /bp clip slots  — lists all named slots for the player.
+     * /bp clip slots — lists all named slots for the player.
      */
     public static int executeListSlots(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
-        if (cm == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.internal"), false);
-            return 0;
-        }
-        List<String> slots = cm.listNamedClipboards(player.getUuidAsString());
+        String uuid = player.getUuidAsString();
+        List<String> slots = NamedClipboardStore.list(uuid);
         if (slots.isEmpty()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.empty"), false);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.empty"), false);
             return 1;
         }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.list_header", "count", slots.size()), false);
-        for (String slot : slots) {
-            int size = cm.getNamedClipboardSize(player.getUuidAsString(), slot);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.list_entry", "slot", slot, "size", size), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.list_header", "count", slots.size()), false);
+        for (final String slot : slots) {
+            final int size = NamedClipboardStore.size(uuid, slot);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.list_entry", "slot", slot, "size", size), false);
         }
         return 1;
     }
 
     /**
-     * /bp clip delete <name>  — removes a named slot.
+     * /bp clip delete <name> — removes a named slot.
      */
     public static int executeDeleteSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
-        if (cm == null) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.internal"), false);
-            return 0;
-        }
-        boolean removed = cm.deleteNamedClipboard(player.getUuidAsString(), name);
+        boolean removed = NamedClipboardStore.delete(player.getUuidAsString(), name);
         if (!removed) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found_short", "name", name), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found_short", "name", name));
             return 0;
         }
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.deleted", "name", name), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.slot.deleted", "name", name), false);
         return 1;
     }
 }

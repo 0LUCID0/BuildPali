@@ -220,7 +220,7 @@ public final class ClipboardEngine {
                 }
             }
         }
-        return clipboard;
+        return clipboard.withOrigin(min);
     }
 
     /**
@@ -273,6 +273,11 @@ public final class ClipboardEngine {
      */
     public static int rotate(ServerPlayerEntity player, int degrees) {
         return ClipboardTransformService.rotate(player, degrees);
+    }
+
+    /** Rotates the held clipboard by {@code degrees} about {@code axis} ("x", "y" or "z"). */
+    public static int rotate(ServerPlayerEntity player, int degrees, String axis) {
+        return ClipboardTransformService.rotate(player, degrees, axis);
     }
 
     /** Flips the held clipboard across {@code axis} ("x", "y" or "z"). */

@@ -873,6 +873,7 @@
   "msg.clip.share.sent": "{prefix} §r§e{target}§r에게 클립보드를 공유했습니다 (§b{count}§r블록).",
   "msg.clip.slot.deleted": "{prefix} §r슬롯 삭제됨: §e'{name}'§r",
   "msg.clip.slot.empty": "{prefix} §r저장된 클립보드 슬롯이 없습니다. §7/bp clip save <이름>§r으로 저장하세요.",
+  "msg.clip.slot.full": "{prefix} §c클립보드 슬롯 한도({max}개)에 도달했습니다.",
   "msg.clip.slot.list_entry": "  §e{slot} §7— §b{size}§7블록",
   "msg.clip.slot.list_header": "{prefix} §r클립보드 슬롯 목록 ({count}개):",
   "msg.clip.slot.loaded": "{prefix} §r슬롯 §e'{name}'§r에서 블록 §b{count}§r개를 불러왔습니다.",

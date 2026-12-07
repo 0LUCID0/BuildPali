@@ -251,22 +251,36 @@ public final class UtilCommandExecutor {
     }
 
     public static int executeFixLighting(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
+            source.sendError(BuildPaliCoreFabricMod.msg("error.no_selection"));
+            return 0;
+        }
+
+        var min = sel.getMin();
+        var max = sel.getMax();
+        long volume = (long) (max.getX() - min.getX() + 1)
+            * (max.getY() - min.getY() + 1)
+            * (max.getZ() - min.getZ() + 1);
+        int maxVolume = BuildPaliCoreFabricMod.getConfig() != null
+            ? BuildPaliCoreFabricMod.getConfig().getMaxSelectionVolume()
+            : 200_000;
+        if (volume > maxVolume) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
             return 0;
         }
 
         ServerWorld world = player.getServerWorld();
-        int updated = EditOperations.fixLighting(world, sel.getMin(), sel.getMax());
+        final int updated = EditOperations.fixLighting(world, min, max);
 
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.relight.done", "count", String.valueOf(updated)), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.relight.done", "count", String.valueOf(updated)), false);
         return 1;
     }
 }

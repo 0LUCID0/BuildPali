@@ -285,6 +285,7 @@ public final class EditOperations {
 
     public static int fixLighting(ServerWorld world, BlockPos3i min, BlockPos3i max) {
         int updated = 0;
+        var lightProvider = world.getChunkManager().getLightingProvider();
         BlockPos.Mutable p = new BlockPos.Mutable();
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
@@ -293,6 +294,7 @@ public final class EditOperations {
                     BlockState state = world.getBlockState(p);
                     world.setBlockState(p, state,
                         Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                    lightProvider.checkBlock(p);
                     updated++;
                 }
             }

@@ -18,8 +18,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastMan
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.Vec3d;
+import java.util.ArrayList;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
@@ -41,6 +44,8 @@ public final class ClipboardCases {
 
     public static boolean clipModalListed = false;
     public static int clipGhostAfterSelect = -1;
+    private static final StringBuilder opsSeen = new StringBuilder();
+    private static final List<String> opsProblems = new ArrayList<>();
 
     /** clip.lazycopy_reads_at_paste: the stepper. */
     public static int lazyStep = 0;
@@ -350,6 +355,58 @@ public final class ClipboardCases {
                     : "FAIL listed=" + clipModalListed + " goldPasted=" + goldPasted + " noDiamond=" + noDiamond
                         + " preview blocks=" + clipGhostAfterSelect + " entries=" + ClipboardHistoryStore.getEntries().size());
             }, 3));
+
+        // Named slots, X-axis rotation, paste -o -s (origin + move selection), and /bp edit light.
+        CASES.add(new Case("clipboard.slots_rotate_axis_flip_paste_opts", 248,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                opsSeen.setLength(0);
+                opsProblems.clear();
+                BlockPos min = regionMin(248);
+                BlockPos p1 = min.add(1, 1, 1);
+                BlockPos p2 = min.add(1, 3, 1);
+                MouseCases.step(2, () -> {
+                    AliasArgCases.run("/bp clip delete bpt_slot");
+                    AliasArgCases.run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    AliasArgCases.run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    AliasArgCases.run("/bp edit set oak_planks");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    opsSeen.append(" copy=").append(AliasArgCases.run("/bp clip copy"));
+                    opsSeen.append(" save=").append(AliasArgCases.run("/bp clip save bpt_slot"));
+                    String slots = String.join(" ", AliasArgCases.run("/bp clip slots"));
+                    if (!slots.contains("bpt_slot")) opsProblems.add("slots missing bpt_slot: " + slots);
+                    AliasArgCases.run("/bp clip clear");
+                    opsSeen.append(" load=").append(AliasArgCases.run("/bp clip load bpt_slot"));
+                    String info = String.join(" ", AliasArgCases.run("/bp clip info"));
+                    if (!info.contains("3")) opsProblems.add("loaded info expected 3 blocks: " + info);
+                    AliasArgCases.run("/bp clip delete bpt_slot");
+                    opsSeen.append(" rotX=").append(AliasArgCases.run("/bp clip rotate 90 x"));
+                    AliasArgCases.run("/bp edit set air");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    opsSeen.append(" paste=").append(AliasArgCases.run("/bp clip paste -o -s"));
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    boolean laidAlongZ = serverHas(min.add(1, 1, 1), "minecraft:oak_planks")
+                        && serverHas(min.add(1, 1, 2), "minecraft:oak_planks")
+                        && serverHas(min.add(1, 1, 3), "minecraft:oak_planks")
+                        && !serverHas(min.add(1, 3, 1), "minecraft:oak_planks");
+                    if (!laidAlongZ) opsProblems.add("paste -o after rotate 90 x did not place 1x1x3 along Z at origin");
+                    String lightOut = String.join(" ", AliasArgCases.run("/bp edit light"));
+                    opsSeen.append(" light=").append(lightOut);
+                    if (lightOut.contains("Marked region") || !lightOut.contains("3")) {
+                        opsProblems.add("edit light expected relight count 3 (using -s selection), got: " + lightOut);
+                    }
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (opsProblems.isEmpty() ? "PASS" : "FAIL " + opsProblems) + " ||" + opsSeen, 5));
     }
 }
 

@@ -9,6 +9,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import net.minecraft.server.command.CommandManager;
@@ -285,7 +286,7 @@ final class EditCommandExecutors {
     }
 
     static int executeLight(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "light");
+        return UtilCommandExecutor.executeFixLighting(ctx);
     }
 
     static int executeSwap(CommandContext<ServerCommandSource> ctx, String mask) {

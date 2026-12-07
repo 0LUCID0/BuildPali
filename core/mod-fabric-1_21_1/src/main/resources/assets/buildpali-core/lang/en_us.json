@@ -873,6 +873,7 @@
   "msg.clip.share.sent": "{prefix} §rShared clipboard with §e{target}§r (§b{count}§r blocks).",
   "msg.clip.slot.deleted": "{prefix} §rDeleted slot §e'{name}'§r.",
   "msg.clip.slot.empty": "{prefix} §rNo saved clipboard slots. Save with §7/bp clip save <name>§r.",
+  "msg.clip.slot.full": "{prefix} §cClipboard slot limit reached ({max} slots).",
   "msg.clip.slot.list_entry": "  §e{slot} §7— §b{size}§7 blocks",
   "msg.clip.slot.list_header": "{prefix} §rClipboard slot list ({count}):",
   "msg.clip.slot.loaded": "{prefix} §rLoaded §b{count}§r blocks from slot §e'{name}'§r.",

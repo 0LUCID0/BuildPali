@@ -210,7 +210,7 @@
 /bp edit fall                                    # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
 /bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신
 /bp edit fixblocks                               # 인접 블록 연결 모양 자동 보정
-/bp edit light                                   # 선택 영역 크기만 알려 줌 (빛을 다시 계산하지 않음: /bp world fixlighting 사용)
+/bp edit light                                   # 선택 영역 블록 광원을 재계산함 (최대 maxSelectionVolume 제한)
 /bp edit regen                                   # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
 
@@ -218,7 +218,7 @@
 |----|------|------|-----------|
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
 | CMD-EDIT-23 | `edit update`(=`shapes`, `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
-| CMD-EDIT-24 | `edit light`는 선택 영역 크기만 알려 주고 빛은 다시 계산하지 않는다 | 수동 | `LightSelectionCommand`, `EditCommandExecutors` |
+| CMD-EDIT-24 | `edit light`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | `EditCommandExecutors`, `UtilCommandExecutor`, `EditOperations` |
 | CMD-EDIT-25 | `edit regen`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
@@ -387,28 +387,29 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ```bash
 /bp clip paste                     # 클립보드의 가장 작은 모서리를 플레이어가 선 블록에 맞춰 붙여넣기
 /bp clip paste -a                  # [-a] 클립보드의 공기 칸은 건너뜀 (기존 블록 보존)
+/bp clip paste -o                  # [-o] 복사한 원래 위치(origin)에 붙여넣기
+/bp clip paste -s                  # [-s] 붙여넣은 영역으로 선택(pos1/pos2) 이동
 ```
 
-`-o`, `-s`, `-n`과 그 조합(`-a -o`, `-a -o -s`, `-o -a`)도 입력은 받지만 지금은 효과가 없습니다(`-a`가 들어 있으면 공기 무시만 적용). `-n`을 붙여도 편집 기록은 남습니다. 자세한 것은 [클립보드 가이드](CLIPBOARD_GUIDE.md).
+`-a`(`skipair=true`), `-o`(`origin=true`), `-s`(`moveselection=true`) 플래그와 묶음 표기(`-os`, `-a -o`)를 지원합니다. 자세한 것은 [클립보드 가이드](CLIPBOARD_GUIDE.md).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-04 | `clip paste`는 클립보드의 가장 작은 모서리를 플레이어가 선 블록에 맞춰 붙여넣는다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CMD-CLIP-05 | `clip paste -a`는 클립보드의 공기 칸을 건너뛰고, `-o`·`-s`·`-n`은 받기만 하고 효과가 없다 | 수동 | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-05 | `clip paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 3. 클립보드 변형 및 관리 (Transform & Manage)
 ```bash
-/bp clip rotate <각도> [축]        # 클립보드를 Y축으로 회전 (-360~360도; 축 인자는 받지만 지금은 무시)
-/bp clip flip [방향]               # 클립보드 반전 (생략하면 동서 반전)
+/bp clip rotate <각도> [축]        # 클립보드를 지정 축(x/y/z, 기본 y)으로 회전 (-360~360도)
+/bp clip flip [방향]               # 클립보드 반전 (생략·me면 플레이어 시선 방향 반전)
 /bp clip info                      # 클립보드 블록 수
 /bp clip clear                     # 클립보드 메모리 비우기
+/bp clip share <플레이어>          # 다른 플레이어에게 활성 클립보드 복사 공유
 ```
-
-`/bp clip share <플레이어>`는 등록돼 있지만 지금은 동작하지 않습니다(클립보드 가이드의 이름 슬롯 절 참고).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-06 | `clip rotate <-360~360>`은 클립보드를 Y축으로 돌리고 블록 방향도 돌린다(축 인자는 무시) | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CMD-CLIP-06 | `clip rotate <-360~360> [x/y/z]`는 클립보드를 지정 축(기본 Y축)으로 돌리고 블록 방향도 돌린다 | `clipboard.rotate`, `clipboard.slots_rotate_axis_flip_paste_opts`, `ClipboardTransformTest` | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CMD-CLIP-08 | `clip info`는 블록 수를 알리고, `clip clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 #### 4. flip 방향 옵션
@@ -416,11 +417,12 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | :--- | :--- |
 | `z`, `north`, `south` | 남북 뒤집기 |
 | `y`, `up`, `down` | 상하 뒤집기 |
-| 그 밖의 값 (`x`, `east`, `west`, `me`, 생략) | 동서 뒤집기 (시선 방향을 보지 않음. `n` `s` `u` `d` 같은 줄임말도 동서로 처리) |
+| `x`, `east`, `west` | 동서 뒤집기 |
+| `me` 또는 생략 | 플레이어 시선 방향(위/아래 45도 이상이면 상하, 수평이면 바라보는 동서남북) |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, 그 밖의 값(생략 포함)이면 동서로 뒤집는다 | 수동 | `ClipboardTransformService`, `BasicClipboardActionHandler` |
+| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me나 생략이면 시선 방향으로 뒤집는다 | `ClipboardFlipDirectionTest` | `ClipboardTransformService`, `BasicClipboardActionHandler` |
 
 #### 5. 이름 기반 슬롯 관리
 ```bash
@@ -432,7 +434,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-10 | `clip save/load/slots/delete <이름>`은 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | 수동 | `NamedSlotClipboardHandler`, `ClipCommands` |
+| CMD-CLIP-10 | `clip save/load/slots/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | `NamedSlotClipboardHandler`, `NamedClipboardStore`, `ClipCommands` |
 
 ---
 

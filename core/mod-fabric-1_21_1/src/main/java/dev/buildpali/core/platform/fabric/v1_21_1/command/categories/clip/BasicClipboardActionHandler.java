@@ -10,9 +10,14 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionPackets;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
+import net.minecraft.util.math.BlockPos;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -58,7 +63,7 @@ public final class BasicClipboardActionHandler {
      * it). Only copy used to, so after a rotate, flip, clear or history step the
      * preview kept showing the old clipboard.
      */
-    private static void syncGhost(ServerPlayerEntity player) {
+    public static void syncGhost(ServerPlayerEntity player) {
         try {
             var cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
             if (cb != null && cb.getBlockCount() > 0) {
@@ -85,11 +90,20 @@ public final class BasicClipboardActionHandler {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            BlockPos3i target = BlockPos3i.of(
-                (int) Math.floor(player.getX()),
-                (int) Math.floor(player.getY()),
-                (int) Math.floor(player.getZ()));
-            int n = ClipboardEngine.paste(player, target, ignoreAir);
+            String uuid = player.getUuidAsString();
+            Clipboard cb = ClipboardPool.forPaste(uuid);
+            if (cb == null || cb.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                return 0;
+            }
+            BlockPos3i origin = atOrigin ? cb.getOrigin() : null;
+            BlockPos3i target = origin != null
+                ? origin
+                : BlockPos3i.of(
+                    (int) Math.floor(player.getX()),
+                    (int) Math.floor(player.getY()),
+                    (int) Math.floor(player.getZ()));
+            int n = ClipboardEngine.paste(player, cb, target, ignoreAir);
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
@@ -97,6 +111,25 @@ public final class BasicClipboardActionHandler {
             if (n == ClipboardEngine.ERR_TOO_LARGE) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
                 return 0;
+            }
+            if (selectPasted) {
+                ClipboardBounds bounds = cb.getBounds();
+                BlockPos3i min = bounds.getMin();
+                BlockPos3i max = bounds.getMax();
+                if (min != null && max != null) {
+                    BlockPos3i p1 = BlockPos3i.of(target.getX() + min.getX(), target.getY() + min.getY(), target.getZ() + min.getZ());
+                    BlockPos3i p2 = BlockPos3i.of(target.getX() + max.getX(), target.getY() + max.getY(), target.getZ() + max.getZ());
+                    SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(uuid);
+                    if (sel != null) {
+                        sel.setPos1(p1);
+                        sel.setPos2(p2);
+                    }
+                    VisualizerNetworkHandler.sendSelectionToPlayer(
+                        uuid,
+                        new BlockPos(p1.getX(), p1.getY(), p1.getZ()),
+                        new BlockPos(p2.getX(), p2.getY(), p2.getZ()),
+                        SelectionPackets.RegionType.CUBOID);
+                }
             }
             final int count = n;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
@@ -114,7 +147,7 @@ public final class BasicClipboardActionHandler {
         int angle = IntegerArgumentType.getInteger(ctx, "angle");
         ServerCommandSource source = ctx.getSource();
         try {
-            int n = ClipboardEngine.rotate(source.getPlayerOrThrow(), angle);
+            int n = ClipboardEngine.rotate(source.getPlayerOrThrow(), angle, axis);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
@@ -128,6 +161,19 @@ public final class BasicClipboardActionHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
+    }
+
+    /**
+     * Resolves {@code "me"} / empty flip direction to the player's viewing direction ("up"/"down" when looking
+     * steeply up or down, otherwise their horizontal facing direction).
+     */
+    public static String resolveFlipDirection(String direction, String horizontalFacingName, float pitch) {
+        if (direction == null || direction.isBlank() || "me".equalsIgnoreCase(direction.trim())) {
+            if (pitch <= -45.0f) return "up";
+            if (pitch >= 45.0f) return "down";
+            return horizontalFacingName != null && !horizontalFacingName.isBlank() ? horizontalFacingName : "east";
+        }
+        return direction;
     }
 
     public static int executeScale(CommandContext<ServerCommandSource> ctx) {
@@ -153,14 +199,17 @@ public final class BasicClipboardActionHandler {
     public static int executeFlip(CommandContext<ServerCommandSource> ctx, String direction) {
         ServerCommandSource source = ctx.getSource();
         try {
-            int n = ClipboardEngine.flip(source.getPlayerOrThrow(), direction);
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            String resolved = resolveFlipDirection(direction, player.getHorizontalFacing().getName(), player.getPitch());
+            int n = ClipboardEngine.flip(player, resolved);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
-            syncGhost(source.getPlayerOrThrow());
+            syncGhost(player);
+            final String axis = resolved;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                "msg.flip.success", "axis", direction), false);
+                "msg.flip.success", "axis", axis), false);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

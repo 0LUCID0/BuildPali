@@ -44,6 +44,10 @@ public final class ClipboardTransformService {
         return recorded(player, transform(player, degrees, null));
     }
 
+    public static int rotate(ServerPlayerEntity player, int degrees, String axis) {
+        return recorded(player, transform(player, degrees, null, ClipboardTransform.RotationAxis.parse(axis)));
+    }
+
     public static int flip(ServerPlayerEntity player, String axis) {
         return recorded(player, transform(player, 0, axis == null ? "x" : axis));
     }
@@ -78,7 +82,8 @@ public final class ClipboardTransformService {
                 }
             }
         }
-        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), out);
+        Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
         return recorded(player, n);
     }
 
@@ -169,7 +174,8 @@ public final class ClipboardTransformService {
                     }
                 }
             }
-            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), out);
+            Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
+            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
             return n;
         } catch (Exception e) {
             LOGGER.warn("clipboard transform failed", e);

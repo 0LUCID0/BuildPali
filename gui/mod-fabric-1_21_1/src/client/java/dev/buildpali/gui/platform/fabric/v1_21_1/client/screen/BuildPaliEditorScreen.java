@@ -12,6 +12,7 @@ import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockPlacement;
@@ -186,9 +187,14 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private int paletteSelectedIdx = 0;
     private boolean cleanedUp = false;
     private boolean preserveSessionOnReload = false;
+    private final FocusManager focusManager = new FocusManager();
 
     public BuildPaliEditorScreen() {
         super(Text.translatable("gui.screen.ide"));
+    }
+
+    public FocusManager focusManager() {
+        return focusManager;
     }
 
     public static void setAfterRenderHook(Runnable hook) {
@@ -2503,13 +2509,27 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             return true;
         }
         var keys = BuildPaliKeybindingManager.get();
-        if (!isTextInputActive() && keys.matches("command_palette", keyCode, modifiers)) {
-            openScreen(EditorScreenId.COMMAND_PALETTE.id);
+        // Per GS-KEY-04 / GS-KEYMAP-14: palette (Ctrl+P), key sheet (F1), and zone focus cycling (F6/Shift+F6)
+        // work even while a text input has focus.
+        if (keys.matches("command_palette", keyCode, modifiers)) {
+            if (windowManager.activePopup() == EditorScreenId.COMMAND_PALETTE) {
+                windowManager.closePopup();
+            } else {
+                openScreen(EditorScreenId.COMMAND_PALETTE.id);
+            }
             return true;
         }
-        if (!isTextInputActive() && keys.matches("cheat_sheet", keyCode, modifiers)) {
+        if (keys.matches("cheat_sheet", keyCode, modifiers)) {
             if (isScreenOpen(EditorScreenId.KEYBIND_SHEET.id)) closeOverlay(EditorScreenId.KEYBIND_SHEET.id);
             else openScreen(EditorScreenId.KEYBIND_SHEET.id);
+            return true;
+        }
+        if (keys.matches("focus_next_zone", keyCode, modifiers)) {
+            focusManager.cycleZone(true);
+            return true;
+        }
+        if (keys.matches("focus_prev_zone", keyCode, modifiers)) {
+            focusManager.cycleZone(false);
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_F9 && modifiers == 0 && isDevEnvironment()) {
@@ -2596,6 +2616,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (keyCode == GLFW.GLFW_KEY_DELETE
                 && dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.hasSelection()) {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deleteSelected();
+            return true;
+        }
+        if (focusManager.handleFocusShortcut(keyCode, modifiers)) {
             return true;
         }
         return dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.handle(keyCode, scanCode, modifiers);

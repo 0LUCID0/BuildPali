@@ -17,6 +17,7 @@ public final class FlagDictionary {
         Map<Character, String> m = new TreeMap<>();
         m.put('s', "moveselection=true");
         m.put('a', "skipair=true");
+        m.put('o', "origin=true");
         m.put('e', "entities=true");
         m.put('b', "biomes=true");
         m.put('h', "hollow=true");

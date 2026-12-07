@@ -992,8 +992,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip .
 
 - `BasicClipboardActionHandler.java` — Handles basic clipboard manipulation and delegations to ShapeCommands.
 - `EntityClipboardHandler.java` — Handles capturing and pasting entities associated with clipboard operations.
-- `NamedSlotClipboardHandler.java` — Handles named clipboard save, load, list, and delete commands.
-- `ShareClipboardHandler.java` — Handles sharing clipboard content between players.
+- `NamedSlotClipboardHandler.java` — Handles named clipboard save, load, list, and delete commands against the active clipboard store.
+- `ShareClipboardHandler.java` — Handles sharing the active clipboard between players.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
 
@@ -1289,6 +1289,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clip history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clip paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters varied.
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
+- `NamedClipboardStore.java` — Per-player named clipboard slots backed by the active Clipboard model so /bp clip copy, named slots, history, sharing, and ghost previews read and write one store.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
@@ -1421,6 +1422,10 @@ Package Structure 1 files | 1 classes Core Types Implementations: BuildPaliI18nT
 - `OptionsSiblingOrderingTest.java` — Verifies that registering typed optional arguments (e.g.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
 
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
+
+- `ClipboardFlipDirectionTest.java` — Verifies /bp clip flip me and omitted-direction resolution against player pitch and yaw facing.
+
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 
 - `ShapeBlockResolverTest.java` — Pins that shape block arguments accept legacy numeric ids with meta and block ids carrying properties plus SNBT data.
@@ -1442,6 +1447,10 @@ Package Structure 1 files | 1 classes Core Types Implementations: SelectionStora
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
 
 - `BrushRecipesTest.java` — Tests saved brush recipe line migration for legacy mask syntax.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard
+
+- `NamedClipboardStoreTest.java` — Verifies named clipboard slot lifecycle, snapshot isolation, origin preservation, and slot limit enforcement.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 

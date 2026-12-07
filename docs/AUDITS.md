@@ -6,6 +6,34 @@
 
 ---
 
+## 2026-12-07 알려진 버그 4종 수정, 전 모듈 JUnit 및 `specVerify` 매칭 정비
+
+**범위:**
+- [gradle/conventions/static-audit.gradle.kts](../gradle/conventions/static-audit.gradle.kts) `specVerify`가 `@DisplayName` 문자열 대신 `TEST-*.xml` 파일명 기준 Java 클래스명을 읽도록 수정(공백 포함 디스플레이명 키 정리 포함)하고 [ROADMAP.md](ROADMAP.md) 2번 문구를 현행화함.
+- 기존 [AUDITS.md#L215](#2026-12-05-%EB%AA%85%EC%84%B8-%ED%95%AD%EB%AA%A9-%EC%A0%84%ED%99%98%EA%B3%BC-%EA%B0%80%EC%9D%B4%EB%93%9C-%EC%BD%94%EB%93%9C-%EB%8C%80%EC%A1%B0) 미수정 버그 4종 구현·문서 동기화:
+  1. 이름 클립보드 슬롯(`clip save/load/slots/delete`)·`clip share`: [NamedClipboardStore](../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard/NamedClipboardStore.java) 신설 및 [NamedSlotClipboardHandler](../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip/NamedSlotClipboardHandler.java)·[ShareClipboardHandler](../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip/ShareClipboardHandler.java)를 활성 클립보드(`getPlayerClipboard`/`setPlayerClipboard`)·이력·유령 블록 미리보기와 연결(`sendFeedback`/`sendError` 통일, `msg.clip.slot.full` 추가).
+  2. `clip rotate <각도> [축]`·`clip flip [me|방향]`·`clip paste [-a] [-o] [-s]`: [FlagDictionary](../core/logic/src/main/java/dev/buildpali/core/logic/command/syntax/FlagDictionary.java) `-o`(`origin=true`) 추가, `ClipboardEngine.readRegion` 원본 최소 모서리 `origin` 저장 및 변형/확대 시 유지, `BasicClipboardActionHandler.resolveFlipDirection`(시선 피치 `±45°`/수평 방향)·`executeRotate(..., axis)`·`executePaste` `-o`/`-s`(선택 동기화 포함) 구현.
+  3. `/bp edit light`: `EditCommandExecutors.executeLight`를 `UtilCommandExecutor.executeFixLighting`과 통합하고 `EditOperations.fixLighting`에서 `LightingProvider.checkBlock` 호출 및 `maxSelectionVolume` 한도 검사 적용.
+  4. `BuildPaliEditorScreen.dispatchKey`: `FocusManager` 인스턴스 연결(`F6`/`Shift+F6` 텍스트 입력 중에도 순환, `Ctrl+0~3` 영역 점프) 및 텍스트 입력 중 `Ctrl+P`·`F1` 허용(`GS-KEY-04`, `GS-KEYMAP-14`).
+- 신규 테스트 및 가이드: `CommandOptionsTest`, `NamedClipboardStoreTest`, `ClipboardFlipDirectionTest`, 인게임 `clipboard.slots_rotate_axis_flip_paste_opts`(슬롯 `248`), [CLIPBOARD_GUIDE.md](guides/user-guides/CLIPBOARD_GUIDE.md)·[COMMAND_GUIDE.md](guides/user-guides/COMMAND_GUIDE.md) 갱신.
+
+**방법:**
+- 전 모듈 JUnit 및 정적 검사: `.\gradlew.bat :core:logic:test :core:mod-fabric-1_21_1:test :gui:common:test :gui:mod-fabric-1_21_1:test :ai:logic:test :ai:mod-fabric-1_21_1:test :3dio:logic:test :3dio:mod-fabric-1_21_1:test :terrain:logic:test :terrain:mod-fabric-1_21_1:test :checkUiSymbols fileMap staticAudit specVerify --no-build-cache -q --console=plain`.
+- 인게임 하네스 검증(`:gui:mod-fabric-1_21_1:runClient -PeditorTest`): 신규 및 영향 37개 케이스 + 콜드 스타트 재실행(`selection.set`).
+- `graphify update .`.
+
+**발견:**
+- 전 모듈 JUnit 10개 + `:checkUiSymbols` + `fileMap` + `staticAudit` + `specVerify`: **종료 코드 0 통과**.
+- 인게임 하네스: 37개 배치 **36/37 통과, 37/37 복원** 후 단독 재실행한 `selection.set` **1/1 통과(`PASS stone=512`), 1/1 복원** (`clipboard.slots_rotate_axis_flip_paste_opts`에서 `save`/`slots`/`load`/`rotate 90 x`/`paste -o -s`/`edit light` 모두 통과).
+- [STATUS](spec/STATUS.md) 갱신 결과(17:11): **실패 0**, **다시 확인 0**, **기록 없음 262**(수동 260 + 자동 2: `ADM-MOD-02`, `NF-06`), **정상 344**.
+
+**보지 않은 것:**
+- `/bp clip share <대상>`의 2인 멀티플레이 실제 패킷 왕복(단일 플레이어 하네스 제약으로 `NamedClipboardStore.snapshot` 단위 격리만 확인).
+- 텍스트 입력 포커스 상태에서의 `Ctrl+P`·`F1`·`F6`/`Shift+F6` 및 `Ctrl+0~3` 실입력 인게임 e2e 하네스(`GS-KEY-04`, `GS-KEYMAP-14`는 여전히 수동 항목).
+- [STATUS](spec/STATUS.md) `기록 없음` 중 수동 260건(`specConfirm`), `ADM-MOD-02`(실 `.litematic` 파일), `NF-06`(벤치마크).
+
+---
+
 ## 2026-12-07 `STATUS.md` `다시 확인` 23건 해소 및 `we_compat.json` 종단 검증
 
 **범위:**

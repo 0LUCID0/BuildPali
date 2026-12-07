@@ -56,10 +56,12 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```bash
 /bp clip paste                   # 현재 위치에 붙여넣기
 /bp clip paste -a                # 공기 블록 무시
+/bp clip paste -o                # 원래 복사한 위치에 붙여넣기
+/bp clip paste -s                # 붙여넣은 영역으로 선택 옮기기
 ```
-- 플레이어가 서 있는 블록이 클립보드의 가장 작은 모서리(서·아래·북쪽 끝)가 됩니다. 복사한 위치와의 상대 위치는 기억하지 않습니다.
-- 붙여넣기는 언제나 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있습니다.
-- `-o`, `-s`, `-n`과 그 조합(`-a -o -s`, `-o -a`)도 입력은 받지만 지금은 효과가 없습니다. `-a`가 들어 있으면 공기 무시만 적용되고, 위치는 항상 플레이어 위치이며, 붙여넣은 영역이 선택되지 않습니다.
+- 기본(`-o` 없음)에서는 플레이어가 서 있는 블록이 클립보드의 가장 작은 모서리(서·아래·북쪽 끝)가 됩니다. `-o`(`origin=true`)를 붙이면 복사한 원래 최소 모서리 위치에 붙여넣습니다.
+- `-s`(`moveselection=true`)를 붙이면 붙여넣은 범위로 `pos1`/`pos2` 선택 영역이 바뀝니다. `-a`(`skipair=true`)는 클립보드의 공기 블록을 건너뜁니다.
+- 붙여넣기는 언제나 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있습니다(`-n`은 받지 않음).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
@@ -86,10 +88,12 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clip rotate 180              # 180도 회전
 /bp clip rotate 270              # 270도 회전
 /bp clip rotate -90              # = 270도
-/bp clip rotate 45               # 90도 단위가 아닌 각도도 가능 (가장 가까운 칸으로 다시 찍음)
+# 축 지정 회전
+/bp clip rotate 90 x             # X축 기준 90도 회전
+/bp clip rotate 90 z             # Z축 기준 90도 회전
 ```
 - 90도 단위 회전은 계단·통나무·표지판 같은 블록의 방향도 함께 돌립니다.
-- 각도 뒤에 축(`x`, `z`)을 써도 입력은 받지만 지금은 항상 Y축으로 돕니다.
+- 각도 뒤에 축(`x`, `y`, `z`)을 지정하면 해당 축 기준으로 회전하고, 생략하면 Y축으로 돕니다.
 
 **실전 예시:**
 ```bash
@@ -108,7 +112,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clip flip up                 # 위아래 뒤집기 (down도 같음)
 /bp clip flip                    # 방향 생략: 동서 뒤집기
 ```
-- `me`를 포함해 위에 없는 단어는 바라보는 방향과 상관없이 동서 뒤집기가 됩니다.
+- `me` 또는 방향을 생략하면 플레이어 시선 방향(위/아래 45도 이상이면 `up`/`down`, 수평이면 바라보는 동서남북)으로 뒤집습니다.
 - 블록의 방향(계단, 문 경첩 등)도 거울상으로 바뀝니다.
 
 **대칭 구조 만들기:**
@@ -132,9 +136,9 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-ROT-01 | `/bp clip rotate`는 클립보드를 Y축으로 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardTransform`, `BasicClipboardActionHandler` |
+| CLG-ROT-01 | `/bp clip rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | `ClipboardTransformService`, `ClipboardTransform` |
-| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, 그 밖의 단어나 생략이면 동서로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardTransform`, `BasicClipboardActionHandler` |
+| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `ClipboardFlipDirectionTest` | `ClipboardTransformService`, `ClipboardTransform`, `BasicClipboardActionHandler` |
 | CLG-SCALE-01 | `/bp clip scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ---
@@ -384,9 +388,14 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ## 이름 기반 클립보드 슬롯 (Named Slots)
 
-`/bp clip save <이름>`, `load <이름>`, `slots`, `delete <이름>` 명령은 등록되어 있지만 **지금은 쓸 수 없습니다.**
-- 이 명령들은 `/bp clip copy`가 채우는 클립보드와 다른 저장소를 읽습니다. 그래서 복사한 뒤에도 `save`는 클립보드가 비었다고 하고, `load`한 내용은 `paste`에 쓰이지 않습니다.
-- 여러 클립보드를 오가려면 위의 [클립보드 히스토리](#클립보드-히스토리)를, 이름을 붙여 오래 보관하려면 `/bp schem save <이름>`을 쓰세요.
+```bash
+/bp clip save <이름>             # 활성 클립보드를 이름 슬롯에 저장 (최대 20개)
+/bp clip load <이름>             # 저장된 슬롯을 활성 클립보드로 불러오고 미리보기 갱신
+/bp clip slots                   # 저장된 슬롯 목록 및 블록 수 확인
+/bp clip delete <이름>           # 이름 슬롯 삭제
+```
+- `/bp clip copy`와 동일한 활성 클립보드 저장소(`NamedClipboardStore`)를 사용하므로 저장·불러오기·미리보기·`paste`·`history`가 모두 연동됩니다.
+- 메모리에만 유지되므로 영구 보관하려면 `/bp schem save <이름>`을 함께 사용하세요.
 
 ---
 

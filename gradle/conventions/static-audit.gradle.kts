@@ -205,7 +205,7 @@ fun writeGenerated(f: File, text: String) {
 
 fun writeEvidence(f: File, m: Map<String, EvidenceRecord>) {
     writeGenerated(f, "# evidence\tlast run (UTC)\tresult\tlast pass (UTC) — written by ./gradlew specVerify, do not edit\n" +
-        m.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.lastRun}\t${v.result}\t${v.lastPass}\n" })
+        m.filterKeys { !it.contains(' ') }.toSortedMap().entries.joinToString("") { (k, v) -> "$k\t${v.lastRun}\t${v.result}\t${v.lastPass}\n" })
 }
 
 /** Where a related-code token points: files of that class name, or the path (a folder counts as its files). */
@@ -392,11 +392,12 @@ tasks.register("specVerify") {
         fileTree(root) { include("**/build/test-results/**/TEST-*.xml"); exclude("**/node_modules/**", "**/.gradle/**") }.forEach { x ->
             val head = x.useLines { s -> s.take(3).joinToString(" ") }
             fun attr(n: String) = Regex("""\b$n="([^"]*)"""").find(head)?.groupValues?.get(1)
-            val name = attr("name") ?: return@forEach
+            val className = x.name.removePrefix("TEST-").removeSuffix(".xml").substringAfterLast('.').substringBefore('$')
+            if (className.isBlank()) return@forEach
             val ts = attr("timestamp") ?: return@forEach
             val run = (if (ts.endsWith("Z")) ts else ts + "Z").let { java.time.Instant.parse(it).toString() }
             val pass = (attr("failures") ?: "0") == "0" && (attr("errors") ?: "0") == "0"
-            record(name.substringAfterLast('.').substringBefore('$'), run, pass)
+            record(className, run, pass)
         }
         // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
         val report = File(root.parentFile, ".gradle/mc-run/editor-test-report.txt")

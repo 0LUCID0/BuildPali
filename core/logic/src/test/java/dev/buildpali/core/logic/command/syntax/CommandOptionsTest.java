@@ -123,4 +123,18 @@ class CommandOptionsTest {
         assertEquals("(stone | dirt)", o2.value("mask", null));
         assertTrue(o2.flag("hollow"));
     }
+
+    @Test
+    void pasteFlagsOriginAndMoveSelectionExpandCleanly() throws OptionException {
+        Map<String, CommandOptions.Kind> paste = new LinkedHashMap<>();
+        paste.put("skipair", CommandOptions.Kind.BOOLEAN);
+        paste.put("origin", CommandOptions.Kind.BOOLEAN);
+        paste.put("moveselection", CommandOptions.Kind.BOOLEAN);
+
+        CommandOptions opts = CommandOptions.parse("-os -a", paste, new FlagDictionary(), null);
+        assertTrue(opts.flag("origin"));
+        assertTrue(opts.flag("moveselection"));
+        assertTrue(opts.flag("skipair"));
+        assertEquals("skipair=true origin=true moveselection=true", opts.canonical());
+    }
 }
