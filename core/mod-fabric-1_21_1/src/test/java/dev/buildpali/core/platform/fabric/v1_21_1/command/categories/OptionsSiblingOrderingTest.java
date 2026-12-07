@@ -6,21 +6,28 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.command.syntax.FlagDictionary;
+import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies that registering typed optional arguments (e.g. density, thickness, iterations,
- * coordinates) before {@code OptionsArgument.slot} ensures Brigadier routes numbers to the typed
- * argument rather than swallowing them into the greedy {@code opts} child, while option words
- * still fall through to {@code opts}.
+ * axis, height, scale) before {@code OptionsArgument.slot} ensures Brigadier routes values to
+ * the typed argument rather than swallowing them into the greedy {@code opts} child, while
+ * {@code name=value} options (like {@code at=}, {@code box=}, {@code mask=}, {@code -h})
+ * still route cleanly to {@code opts} and legacy positional coordinate overrides are rejected
+ * by option parsing rather than accepted as positional coordinates.
  */
 class OptionsSiblingOrderingTest {
 
@@ -32,6 +39,8 @@ class OptionsSiblingOrderingTest {
         LiteralArgumentBuilder<ServerCommandSource> bpRoot = CommandManager.literal("bp");
         EditCommands.register(bpRoot, raw);
         ShapeCommands.register(bpRoot, raw);
+        UtilCommands.register(bpRoot, raw);
+        GenCommands.register(bpRoot, raw);
         LiteralCommandNode<ServerCommandSource> builtBp = bpRoot.build();
 
         dispatcher = new CommandDispatcher<>();
@@ -57,6 +66,20 @@ class OptionsSiblingOrderingTest {
             .collect(Collectors.toList());
     }
 
+    private static void assertLegacyCoordsRejected(String command, Map<String, CommandOptions.Kind> declared) {
+        ParseResults<ServerCommandSource> parsed = dispatcher.parse(command, null);
+        List<String> nodes = parsed.getContext().getNodes().stream()
+            .map(ParsedCommandNode::getNode)
+            .map(CommandNode::getName)
+            .collect(Collectors.toList());
+        assertTrue(nodes.contains(OptionsArgument.NAME),
+            () -> "Expected legacy coords to fall into opts slot rather than positional nodes for '" + command + "', got " + nodes);
+        String optsRaw = parsed.getContext().getLastChild().getArguments().get(OptionsArgument.NAME).getResult().toString();
+        assertThrows(OptionException.class,
+            () -> CommandOptions.parse(optsRaw, declared, new FlagDictionary(), null),
+            () -> "Expected CommandOptions.parse to reject legacy coords '" + optsRaw + "' for '" + command + "'");
+    }
+
     @Test
     void editFloraRoutesNumbersToDensityAndMasksToOpts() {
         assertEquals(List.of("bp", "edit", "flora", "density"), parsedNodeNames("bp edit flora 100"));
@@ -65,7 +88,7 @@ class OptionsSiblingOrderingTest {
     }
 
     @Test
-    void editHollowSmoothAndCoordsPreferTypedArgsOverOpts() {
+    void editBoxAndTypedArgsRouteToOptsWhileRejectingPositionalSixInts() {
         assertEquals(List.of("bp", "edit", "hollow", "thickness"), parsedNodeNames("bp edit hollow 2"));
         assertEquals(List.of("bp", "edit", "hollow", "opts"), parsedNodeNames("bp edit hollow mask=stone"));
         assertEquals(List.of("bp", "edit", "hollow", "thickness", "opts"), parsedNodeNames("bp edit hollow 2 mask=stone"));
@@ -74,42 +97,65 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "smooth", "opts"), parsedNodeNames("bp edit smooth mask=dirt"));
 
         assertEquals(
-            List.of("bp", "edit", "set", "pattern", "x1", "y1", "z1", "x2", "y2", "z2"),
-            parsedNodeNames("bp edit set stone 1 2 3 4 5 6"));
+            List.of("bp", "edit", "set", "pattern", "opts"),
+            parsedNodeNames("bp edit set stone box=1,2,3..4,5,6"));
         assertEquals(
             List.of("bp", "edit", "set", "pattern", "opts"),
-            parsedNodeNames("bp edit set stone mask=dirt"));
-        assertEquals(
-            List.of("bp", "edit", "set", "pattern", "x1", "y1", "z1", "x2", "y2", "z2", "opts"),
-            parsedNodeNames("bp edit set stone 1 2 3 4 5 6 mask=dirt"));
+            parsedNodeNames("bp edit set stone mask=dirt box=1,2,3..4,5,6"));
+        assertLegacyCoordsRejected("bp edit set stone 1 2 3 4 5 6", OptionsArgument.EDIT);
     }
 
     @Test
-    void shapeSphereAndCirclePreferCoordsOverOptsWhileKeepingFlagsAndAxis() {
+    void shapeSphereAndCircleRouteAtOptionWhileKeepingFlagsAndAxis() {
         assertEquals(
-            List.of("bp", "shape", "sphere", "block", "radius", "x", "y", "z"),
-            parsedNodeNames("bp shape sphere stone 5 0 64 0"));
+            List.of("bp", "shape", "sphere", "block", "radius", "opts"),
+            parsedNodeNames("bp shape sphere stone 5 at=0,64,0"));
         assertEquals(
             List.of("bp", "shape", "sphere", "block", "radius", "opts"),
             parsedNodeNames("bp shape sphere stone 5 -h"));
         assertEquals(
             List.of("bp", "shape", "sphere", "block", "radius", "opts"),
-            parsedNodeNames("bp shape sphere stone 5 mask=air"));
-        assertEquals(
-            List.of("bp", "shape", "sphere", "block", "radius", "x", "y", "z", "opts"),
-            parsedNodeNames("bp shape sphere stone 5 0 64 0 -h mask=air"));
+            parsedNodeNames("bp shape sphere stone 5 at=0,64,0 -h mask=air"));
+        assertLegacyCoordsRejected("bp shape sphere stone 5 0 64 0", OptionsArgument.SHAPE);
 
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "cx", "cy", "cz"),
-            parsedNodeNames("bp shape circle stone 5 0 64 0"));
+            List.of("bp", "shape", "circle", "block", "radius", "opts"),
+            parsedNodeNames("bp shape circle stone 5 at=0,64,0"));
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "x"),
+            List.of("bp", "shape", "circle", "block", "radius", "axis"),
             parsedNodeNames("bp shape circle stone 5 x"));
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "x", "cx", "cy", "cz", "opts"),
-            parsedNodeNames("bp shape circle stone 5 x 0 64 0 -h"));
+            List.of("bp", "shape", "circle", "block", "radius", "axis", "opts"),
+            parsedNodeNames("bp shape circle stone 5 x at=0,64,0 -h"));
         assertEquals(
             List.of("bp", "shape", "circle", "block", "radius", "opts"),
             parsedNodeNames("bp shape circle stone 5 -h"));
+        assertLegacyCoordsRejected("bp shape circle stone 5 0 64 0", OptionsArgument.SHAPE);
+    }
+
+    @Test
+    void nearAndGenRouteTypedArgsBeforeAtOption() {
+        assertEquals(
+            List.of("bp", "near", "removeabove", "size", "height", "opts"),
+            parsedNodeNames("bp near removeabove 4 12 at=0,64,0"));
+        assertEquals(
+            List.of("bp", "near", "removeabove", "size", "opts"),
+            parsedNodeNames("bp near removeabove 4 at=0,64,0"));
+        assertEquals(
+            List.of("bp", "near", "drain", "radius", "opts"),
+            parsedNodeNames("bp near drain 5 at=0,64,0"));
+        assertLegacyCoordsRejected("bp near drain 5 0 64 0", OptionsArgument.AT);
+
+        assertEquals(
+            List.of("bp", "gen", "heightmap", "file", "pattern", "maxHeight", "opts"),
+            parsedNodeNames("bp gen heightmap test stone 100 at=0,64,0"));
+        assertEquals(
+            List.of("bp", "gen", "heightmap", "file", "pattern", "opts"),
+            parsedNodeNames("bp gen heightmap test stone at=0,64,0"));
+        assertEquals(
+            List.of("bp", "gen", "recipe", "arch", "span", "pattern", "opts"),
+            parsedNodeNames("bp gen recipe arch 5 stone facing=east at=0,64,0"));
+        assertLegacyCoordsRejected("bp gen tree oak 0 64 0",
+            OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "salt", CommandOptions.Kind.VALUE));
     }
 }

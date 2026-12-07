@@ -7,7 +7,6 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
@@ -17,7 +16,6 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.Objects;
-import java.util.function.Function;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTransform;
 import dev.buildpali.core.logic.edit.ImagePalette;
@@ -25,8 +23,10 @@ import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
@@ -60,13 +60,6 @@ public final class UtilCommands {
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), name));
     }
 
-    private static RequiredArgumentBuilder<ServerCommandSource, Integer> centerCoordsArgument(
-            Function<CommandContext<ServerCommandSource>, Integer> executor) {
-        return CommandManager.argument("x", IntegerArgumentType.integer())
-            .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                    .executes(executor::apply)));
-    }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
@@ -100,86 +93,55 @@ public final class UtilCommands {
                     return from == null ? 0 : UtilAnalysisHandler.executeDistr(ctx, from.equals("clipboard"), o.flag("states"));
                 })));
 
-        // ========== WATER/LAVA COMMANDS (player position or specified coords) ==========
+        // ========== WATER/LAVA COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("drain")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "drain"))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .executes(UtilCommandExecutor::executeDrain)
-                .then(centerCoordsArgument(ctx2 -> {
-                    int radius = IntegerArgumentType.getInteger(ctx2, "radius");
-                    return UtilCommandExecutor.executeWithCenterCoords(ctx2, "drain " + radius);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
+                OptionsArgument.AT, UtilCommandExecutor::executeDrain)));
 
         near.then(CommandManager.literal("fixwater")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixwater"))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .executes(UtilCommandExecutor::executeFixWater)
-                .then(centerCoordsArgument(ctx2 -> {
-                    int radius = IntegerArgumentType.getInteger(ctx2, "radius");
-                    return UtilCommandExecutor.executeWithCenterCoords(ctx2, "fixwater " + radius);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
+                OptionsArgument.AT, UtilCommandExecutor::executeFixWater)));
 
         near.then(CommandManager.literal("fixlava")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixlava"))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .executes(UtilCommandExecutor::executeFixLava)
-                .then(centerCoordsArgument(ctx2 -> {
-                    int radius = IntegerArgumentType.getInteger(ctx2, "radius");
-                    return UtilCommandExecutor.executeWithCenterCoords(ctx2, "fixlava " + radius);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
+                OptionsArgument.AT, UtilCommandExecutor::executeFixLava)));
 
-        // ========== REMOVE COMMANDS (player position or specified coords) ==========
+        // ========== REMOVE COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("removeabove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removeabove"))
-            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
-                .executes(ctx -> UtilCommandExecutor.executeRemoveAbove(ctx, IntegerArgumentType.getInteger(ctx, "size"), 256))
-                .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 384))
-                    .executes(ctx -> UtilCommandExecutor.executeRemoveAbove(ctx,
+            .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
+                .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)),
+                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
                         IntegerArgumentType.getInteger(ctx, "size"),
-                        IntegerArgumentType.getInteger(ctx, "height")))
-                    .then(centerCoordsArgument(ctx2 -> {
-                        int size = IntegerArgumentType.getInteger(ctx2, "size");
-                        int height = IntegerArgumentType.getInteger(ctx2, "height");
-                        return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removeabove " + size + " " + height);
-                    })))));
+                        IntegerArgumentType.getInteger(ctx, "height"), o))),
+                OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
+                    IntegerArgumentType.getInteger(ctx, "size"), 256, o))));
 
         near.then(CommandManager.literal("removebelow")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removebelow"))
-            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
-                .executes(ctx -> UtilCommandExecutor.executeRemoveBelow(ctx, IntegerArgumentType.getInteger(ctx, "size"), 256))
-                .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)) // matches "depth" argument in register
-                    .executes(ctx -> UtilCommandExecutor.executeRemoveBelow(ctx,
+            .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
+                .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)), // matches "depth" argument in register
+                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
                         IntegerArgumentType.getInteger(ctx, "size"),
-                        IntegerArgumentType.getInteger(ctx, "height")))
-                    .then(centerCoordsArgument(ctx2 -> {
-                        int size = IntegerArgumentType.getInteger(ctx2, "size");
-                        int depth = IntegerArgumentType.getInteger(ctx2, "height");
-                        return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removebelow " + size + " " + depth);
-                    })))));
+                        IntegerArgumentType.getInteger(ctx, "height"), o))),
+                OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
+                    IntegerArgumentType.getInteger(ctx, "size"), 256, o))));
 
         near.then(CommandManager.literal("removenear")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removenear"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
-                    .executes(UtilCommandExecutor::executeRemoveNear)
-                    .then(centerCoordsArgument(ctx2 -> {
-                        String block = PatternArgumentType.getPattern(ctx2, "block");
-                        int size = IntegerArgumentType.getInteger(ctx2, "size");
-                        return UtilCommandExecutor.executeWithCenterCoords(ctx2, "removenear " + block + " " + size);
-                    })))));
+                .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256)),
+                    OptionsArgument.AT, UtilCommandExecutor::executeRemoveNear))));
 
         near.then(CommandManager.literal("replacenear")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replacenear"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                 .then(CommandManager.argument("from", PatternArgumentType.pattern())
-                    .then(CommandManager.argument("to", PatternArgumentType.pattern())
-                        .executes(UtilCommandExecutor::executeReplaceNear)
-                        .then(centerCoordsArgument(ctx2 -> UtilCommandExecutor.executeReplaceNearAt(
-                            ctx2,
-                            IntegerArgumentType.getInteger(ctx2, "x"),
-                            IntegerArgumentType.getInteger(ctx2, "y"),
-                            IntegerArgumentType.getInteger(ctx2, "z")
-                        )))))));
+                    .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
+                        OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
 
         // ========== FILL COMMANDS (player position) ==========
         near.then(CommandManager.literal("fill")
@@ -373,6 +335,34 @@ public final class UtilCommands {
                     .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
         }
 
+        // ========== NATURE AROUND PLAYER ==========
+        near.then(CommandManager.literal("forest")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "forest"))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> CommandSource.suggestMatching(
+                    FeatureScatter.treeTypes(), builder))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                    .executes(ctx -> executeNearForest(ctx, 5))
+                    .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
+                        .executes(ctx -> executeNearForest(ctx, DoubleArgumentType.getDouble(ctx, "density")))))));
+
+        near.then(CommandManager.literal("pumpkins")
+            .executes(ctx -> executeNearPumpkins(ctx, 10, 2))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                .executes(ctx -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2))
+                .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
+                    .executes(ctx -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        DoubleArgumentType.getDouble(ctx, "density"))))));
+
+        near.then(CommandManager.literal("flora")
+            .executes(ctx -> executeNearFlora(ctx, 10, 20))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                .executes(ctx -> executeNearFlora(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 20))
+                .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
+                    .executes(ctx -> executeNearFlora(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"),
+                        IntegerArgumentType.getInteger(ctx, "density"))))));
+
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
         sys.then(CommandManager.literal("placement")
             .executes(UtilSubcommandExecutors::showPlacement)
@@ -426,5 +416,25 @@ public final class UtilCommands {
 
     public static int getPlayerLimit(String playerId) {
         return UtilCommandExecutor.getPlayerLimit(playerId);
+    }
+
+    private static int executeNearForest(CommandContext<ServerCommandSource> ctx, double density) {
+        String type = StringArgumentType.getString(ctx, "type");
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        return FeatureScatter.report(ctx.getSource(),
+            FeatureScatter.forestGen(player, radius, type, density), type);
+    }
+
+    private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        return FeatureScatter.report(ctx.getSource(),
+            FeatureScatter.pumpkins(player, radius, density), "pumpkins");
+    }
+
+    private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {
+        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density);
     }
 }

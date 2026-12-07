@@ -18,26 +18,20 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenTreeCommand(String type, long salt) {
-        String coords = CommandContextHelper.crosshairCoords();
-        String cmd = "gen tree " + type;
-        if (!coords.isEmpty()) {
-            cmd += " " + coords;
-            if (salt != 0L) cmd += " " + salt;
-        }
+        String cmd = "gen tree " + type + CommandContextHelper.crosshairAtOption();
+        if (salt != 0L) cmd += " salt=" + salt;
         CommandContextHelper.sendCommand(cmd);
     }
 
     public static void sendGenOreCommand(String block, int size, int count) {
-        String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen ore %s %d %d", CommandContextHelper.sanitizeCommandToken(block), size, count);
-        if (!coords.isEmpty()) cmd += " " + coords;
+        String cmd = String.format("gen ore %s %d %d", CommandContextHelper.sanitizeCommandToken(block), size, count)
+            + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
 
     public static void sendGenNoiseCommand(String type, double scale) {
-        String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format(Locale.ROOT, "gen noise %s %.2f", type, scale);   // "0,05" in a German locale
-        if (!coords.isEmpty()) cmd += " " + coords;
+        String cmd = String.format(Locale.ROOT, "gen noise %s %.2f", type, scale)   // "0,05" in a German locale
+            + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
 
@@ -50,16 +44,14 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenCavesCommand(double density) {
-        String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format(Locale.ROOT, "gen caves %.2f", density);
-        if (!coords.isEmpty()) cmd += " " + coords;
+        String cmd = String.format(Locale.ROOT, "gen caves %.2f", density)
+            + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
 
     public static void sendBiomeSetCommand(String biome) {
-        String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen generatebiome %s", CommandContextHelper.sanitizeCommandToken(biome));
-        if (!coords.isEmpty()) cmd += " " + coords;
+        String cmd = String.format("gen generatebiome %s", CommandContextHelper.sanitizeCommandToken(biome))
+            + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
 
@@ -133,10 +125,9 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenHeightmapFileCommand(String file, String pattern, int maxHeight) {
-        String coords = CommandContextHelper.crosshairCoords();
         String cmd = String.format("gen heightmap %s %s %d",
-            CommandContextHelper.sanitizeCommandToken(file), CommandContextHelper.sanitizeCommandToken(pattern), maxHeight);
-        if (!coords.isEmpty()) cmd += " " + coords;
+            CommandContextHelper.sanitizeCommandToken(file), CommandContextHelper.sanitizeCommandToken(pattern), maxHeight)
+            + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
 
@@ -150,7 +141,7 @@ public final class GenCommandHelper {
         String block = material == null || material.isBlank() ? "stone" : CommandContextHelper.patternToken(material);
         BlockPos base = at.up();
         CommandContextHelper.sendCommand("gen recipe " + kind + " " + a + ("spiral".equals(kind) ? " " + b : "") + " " + block
-            + " " + base.getX() + " " + base.getY() + " " + base.getZ()
-            + ("arch".equals(kind) || "wall".equals(kind) ? " " + facing : ""));
+            + " at=" + base.getX() + "," + base.getY() + "," + base.getZ()
+            + ("arch".equals(kind) || "wall".equals(kind) ? " facing=" + facing : ""));
     }
 }

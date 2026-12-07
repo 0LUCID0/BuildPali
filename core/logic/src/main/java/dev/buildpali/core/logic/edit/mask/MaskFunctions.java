@@ -59,6 +59,7 @@ public final class MaskFunctions {
         u.put("noise", "noise(simplex|perlin|ridged|voronoi,min..max[,size=blocks])");
         u.put("brightness", "brightness(min..max[,sky])");
         u.put("radius", "radius(min..max)");
+        u.put("expr", "expr(expression)");
         USAGE = Collections.unmodifiableMap(u);
     }
 
@@ -73,6 +74,12 @@ public final class MaskFunctions {
         if (!USAGE.containsKey(fn)) {
             throw new InputException("msg.parse.mask.unknown_function", "Unknown mask function '" + name + "()' in " + token,
                 "name", name, "token", token);
+        }
+        // expr(...) takes a raw math expression whose internals (e.g. min(x,z)) may contain commas
+        if ("expr".equals(fn)) {
+            String expr = argsText.trim();
+            if (expr.isEmpty()) throw usage(fn, token);
+            return new ExpressionMask(expr);
         }
         List<String> a = new ArrayList<>();
         Map<String, String> opt = new LinkedHashMap<>();

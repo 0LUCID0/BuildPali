@@ -41,6 +41,14 @@ public final class ArgumentTypeRegistration {
             );
             LOGGER.debug("Registered BlockIdArgumentType");
 
+            // Register AxisArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "axis"),
+                AxisArgumentType.class,
+                ConstantArgumentSerializer.of(AxisArgumentType::axis)
+            );
+            LOGGER.debug("Registered AxisArgumentType");
+
         } catch (Exception e) {
             LOGGER.error("Failed to register custom argument types", e);
         }

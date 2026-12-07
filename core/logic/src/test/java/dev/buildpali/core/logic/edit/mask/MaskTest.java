@@ -12,6 +12,9 @@ import java.util.Map;
 
 /**
  * Unit tests for the Mask system.
+ *
+ * <p>Parts: interface combinators · block/height/region masks · logic &amp; function parsing ·
+ * WorldEdit migration &amp; expr() mask tests
  */
 class MaskTest {
 
@@ -573,6 +576,35 @@ class MaskTest {
         // Broken non-legacy syntax stays unchanged
         assertEquals("unknownfn()", WorldEditMasks.migrate("unknownfn()"));
         assertEquals("(stone", WorldEditMasks.migrate("(stone"));
+    }
+
+    @Test
+    @DisplayName("expr(...) wraps expression masks in unified function syntax")
+    void testExprFunctionMask() {
+        Mask m = MaskParser.parse("expr(y>64 & x<10)");
+        assertTrue(m.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
+        assertFalse(m.test(BlockPos3i.of(10, 65, 0), "minecraft:stone"));
+        assertFalse(m.test(BlockPos3i.of(5, 64, 0), "minecraft:stone"));
+
+        Mask orExpr = MaskParser.parse("expr(y<10 | y>100)");
+        assertTrue(orExpr.test(BlockPos3i.of(0, 5, 0), "minecraft:stone"));
+        assertTrue(orExpr.test(BlockPos3i.of(0, 101, 0), "minecraft:stone"));
+        assertFalse(orExpr.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
+
+        Mask combined = MaskParser.parse("stone&expr(y>64 & x<10)");
+        assertTrue(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
+        assertFalse(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:dirt"));
+
+        Mask withCommaFn = MaskParser.parse("expr(min(x,z)>0)");
+        assertTrue(withCommaFn.test(BlockPos3i.of(2, 0, 3), "minecraft:stone"));
+        assertFalse(withCommaFn.test(BlockPos3i.of(-1, 0, 3), "minecraft:stone"));
+
+        Mask negated = MaskParser.parse("!expr(y>64)");
+        assertTrue(negated.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+        assertFalse(negated.test(BlockPos3i.of(0, 65, 0), "minecraft:stone"));
+
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("expr()"));
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("expr(y>)"));
     }
 }
 

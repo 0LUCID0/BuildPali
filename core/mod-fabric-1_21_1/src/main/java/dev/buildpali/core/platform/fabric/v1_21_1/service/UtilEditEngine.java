@@ -39,7 +39,12 @@ public final class UtilEditEngine {
 
     /** Removes every water/lava block within {@code radius} of the player. */
     public static int drain(ServerPlayerEntity player, int radius) {
-        return replaceSphere(player, radius, UtilEditEngine::isFluid, AIR);
+        return drain(player, radius, null);
+    }
+
+    /** Removes every water/lava block within {@code radius} of {@code center} (or player if null). */
+    public static int drain(ServerPlayerEntity player, int radius, BlockPos3i center) {
+        return replaceSphere(player, radius, center, UtilEditEngine::isFluid, AIR);
     }
 
     /**
@@ -48,13 +53,23 @@ public final class UtilEditEngine {
      * that property leaves a source block.
      */
     public static int fixWater(ServerPlayerEntity player, int radius) {
-        return replaceSphere(player, radius,
+        return fixWater(player, radius, null);
+    }
+
+    /** Same as {@link #fixWater(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
+    public static int fixWater(ServerPlayerEntity player, int radius, BlockPos3i center) {
+        return replaceSphere(player, radius, center,
             b -> idOf(b).contains("water"), "minecraft:water");
     }
 
     /** Same as {@link #fixWater} for lava. */
     public static int fixLava(ServerPlayerEntity player, int radius) {
-        return replaceSphere(player, radius,
+        return fixLava(player, radius, null);
+    }
+
+    /** Same as {@link #fixLava(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
+    public static int fixLava(ServerPlayerEntity player, int radius, BlockPos3i center) {
+        return replaceSphere(player, radius, center,
             b -> idOf(b).contains("lava"), "minecraft:lava");
     }
 
@@ -62,18 +77,33 @@ public final class UtilEditEngine {
 
     /** Clears a {@code size}-wide column above the player, up to {@code height}. */
     public static int removeAbove(ServerPlayerEntity player, int size, int height) {
-        return removeColumn(player, size, height, true);
+        return removeAbove(player, size, height, null);
+    }
+
+    /** Clears a {@code size}-wide column above {@code center} (or player if null), up to {@code height}. */
+    public static int removeAbove(ServerPlayerEntity player, int size, int height, BlockPos3i center) {
+        return removeColumn(player, size, height, true, center);
     }
 
     /** Clears a {@code size}-wide column below the player, down to {@code depth}. */
     public static int removeBelow(ServerPlayerEntity player, int size, int depth) {
-        return removeColumn(player, size, depth, false);
+        return removeBelow(player, size, depth, null);
+    }
+
+    /** Clears a {@code size}-wide column below {@code center} (or player if null), down to {@code depth}. */
+    public static int removeBelow(ServerPlayerEntity player, int size, int depth, BlockPos3i center) {
+        return removeColumn(player, size, depth, false, center);
     }
 
     /** Removes blocks matching {@code blockId} within {@code radius} of the player. */
     public static int removeNear(ServerPlayerEntity player, String blockId, int radius) {
+        return removeNear(player, blockId, radius, null);
+    }
+
+    /** Removes blocks matching {@code blockId} within {@code radius} of {@code center} (or player if null). */
+    public static int removeNear(ServerPlayerEntity player, String blockId, int radius, BlockPos3i center) {
         final String want = normalise(blockId);
-        return replaceSphere(player, radius, b -> idOf(b).equals(want), AIR);
+        return replaceSphere(player, radius, center, b -> idOf(b).equals(want), AIR);
     }
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius}. */
@@ -205,11 +235,11 @@ public final class UtilEditEngine {
         return hits.size();
     }
 
-    private static int removeColumn(ServerPlayerEntity player, int size, int extent, boolean above) {
+    private static int removeColumn(ServerPlayerEntity player, int size, int extent, boolean above, BlockPos3i customCentre) {
         if (player == null || size < 1) return 0;
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
-        BlockPos3i centre = playerPos(player);
+        BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
 
         // WorldEdit's convention: size is a radius-ish half-width around the player.
         int half = Math.max(0, size - 1);

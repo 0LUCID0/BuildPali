@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -53,6 +54,15 @@ public final class ServerPreflightManager {
      * @return true when the edit is held (the caller must not run it)
      */
     public static boolean holdOverLimit(ServerCommandSource source, String command, Runnable action) {
+        return holdOverLimit(source, command, null, action);
+    }
+
+    /**
+     * Overload of {@link #holdOverLimit(ServerCommandSource, String, Runnable)} using an explicit
+     * {@code boxOverride} ({@code [pos1, pos2]}) when estimating volume instead of the player's selection.
+     */
+    public static boolean holdOverLimit(ServerCommandSource source, String command, BlockPos3i[] boxOverride,
+                                        Runnable action) {
         try {
             ServerPlayerEntity player = source.getPlayer();
             if (player == null || command == null) return false;
@@ -61,8 +71,9 @@ public final class ServerPreflightManager {
             String id = player.getUuidAsString();
             int limit = UtilCommands.getPlayerLimit(id);
             if (limit < 0) return false;   // unlimited
-            int blocks = BlockCountEstimator.estimate(
-                command, ServerSelectionCoordinator.getPlayerSelection(id));
+            int blocks = (boxOverride != null && boxOverride.length == 2)
+                ? BlockCountEstimator.estimate(command, boxOverride[0], boxOverride[1])
+                : BlockCountEstimator.estimate(command, ServerSelectionCoordinator.getPlayerSelection(id));
             if (blocks <= limit) return false;
             PENDING_ACTIONS.put(id, new PendingAction(action, command, blocks, 60_000L));
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.required",

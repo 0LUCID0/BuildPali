@@ -69,27 +69,27 @@ public class BuildShapeTool implements AgentTool {
 
         List<String> commands = new ArrayList<>();
         String normShape = shape.toLowerCase(Locale.ROOT).trim();
-        String hArg = hollow ? " hollow" : "";
+        String hArg = hollow ? " hollow=true" : "";
         String cmd;
 
         if ("sphere".equals(normShape)) {
             int radius = Math.max(1, w / 2);
-            cmd = String.format("bp shape sphere %s %d %d %d %d%s", blockId, radius, cx, cy, cz, hArg);
+            cmd = String.format("bp shape sphere %s %d at=%d,%d,%d%s", blockId, radius, cx, cy, cz, hArg);
         } else if ("cylinder".equals(normShape) || "cyl".equals(normShape)) {
             int radius = Math.max(1, w / 2);
-            cmd = String.format("bp shape cylinder %s %d %d %d %d %d%s", blockId, radius, h, cx, cy, cz, hArg);
+            cmd = String.format("bp shape cylinder %s %d %d at=%d,%d,%d%s", blockId, radius, h, cx, cy, cz, hArg);
         } else if ("pyramid".equals(normShape)) {
             int size = Math.max(w, l);
-            cmd = String.format("bp shape pyramid %s %d %d %d %d%s", blockId, size, cx, cy, cz, hArg);
+            cmd = String.format("bp shape pyramid %s %d at=%d,%d,%d%s", blockId, size, cx, cy, cz, hArg);
         } else if ("dome".equals(normShape)) {
             int radius = Math.max(1, w / 2);
-            cmd = String.format("bp shape dome %s %d %d %d %d%s", blockId, radius, cx, cy, cz, hArg);
+            cmd = String.format("bp shape dome %s %d at=%d,%d,%d%s", blockId, radius, cx, cy, cz, hArg);
         } else if ("cone".equals(normShape)) {
             int radius = Math.max(1, w / 2);
-            cmd = String.format("bp shape cone %s %d %d %d %d %d%s", blockId, radius, h, cx, cy, cz, hArg);
+            cmd = String.format("bp shape cone %s %d %d at=%d,%d,%d%s", blockId, radius, h, cx, cy, cz, hArg);
         } else {
             // Default to cuboid
-            cmd = String.format("bp shape cuboid %s %d %d %d %d %d %d%s", blockId, w, h, l, cx, cy, cz, hArg);
+            cmd = String.format("bp shape cuboid %s %d %d %d at=%d,%d,%d%s", blockId, w, h, l, cx, cy, cz, hArg);
         }
         commands.add(cmd);
 

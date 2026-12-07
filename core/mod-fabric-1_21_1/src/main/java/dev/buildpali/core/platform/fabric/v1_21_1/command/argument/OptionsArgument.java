@@ -7,9 +7,12 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.syntax.BoxOption;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.FlagDictionary;
 import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.logic.command.syntax.PosOption;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
 import net.minecraft.server.command.CommandManager;
@@ -94,9 +97,56 @@ public final class OptionsArgument {
     /** Per-command {@code mask=<expr>} option on edit commands. */
     public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE);
 
+    /** Per-command {@code mask=<expr>} and {@code box=x1,y1,z1..x2,y2,z2} options on edit commands. */
+    public static final Map<String, CommandOptions.Kind> EDIT =
+        declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+
+    /** Sentinel returned by {@link #box} when {@code box=} fails validation and the error has been sent. */
+    public static final BlockPos3i[] INVALID_BOX = new BlockPos3i[0];
+
+    /**
+     * Parses {@code box=x1,y1,z1..x2,y2,z2} when present: {@code null} if unset, two corners if valid, or
+     * {@link #INVALID_BOX} after reporting the syntax error.
+     */
+    public static BlockPos3i[] box(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        String raw = options.value("box", null);
+        if (raw == null) return null;
+        try {
+            return BoxOption.parse(raw);
+        } catch (OptionException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
+            return INVALID_BOX;
+        }
+    }
+
     /** {@code hollow} ({@code -h}) and per-command {@code mask=<expr>} on shape commands. */
     public static final Map<String, CommandOptions.Kind> HOLLOW_MASK =
         declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
+
+    /** Per-command {@code at=x,y,z} option on position-overridable commands. */
+    public static final Map<String, CommandOptions.Kind> AT = declare("at", CommandOptions.Kind.VALUE);
+
+    /** {@code hollow} ({@code -h}), {@code mask=<expr>}, and {@code at=x,y,z} on shape commands. */
+    public static final Map<String, CommandOptions.Kind> SHAPE =
+        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.VALUE);
+
+    /** Sentinel returned by {@link #at} when {@code at=} fails validation and the error has been sent. */
+    public static final int[] INVALID_POS = new int[0];
+
+    /**
+     * Parses {@code at=x,y,z} when present: {@code null} if unset, {@code int[3]} if valid, or
+     * {@link #INVALID_POS} after reporting the syntax error.
+     */
+    public static int[] at(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        String raw = options.value("at", null);
+        if (raw == null) return null;
+        try {
+            return PosOption.parse(raw);
+        } catch (OptionException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
+            return INVALID_POS;
+        }
+    }
 
     private static FlagDictionary flags() {
         return CommandRegistryState.getAliasRegistry().flags();

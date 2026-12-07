@@ -50,6 +50,13 @@ public final class CommandContextHelper {
         return "";
     }
 
+    /** Formats the crosshair target coordinate option as {@code " at=x,y,z"} or {@code ""}. */
+    public static String crosshairAtOption() {
+        BlockPos pos = getCrosshairTarget();
+        if (pos != null) return " at=" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+        return "";
+    }
+
     private static final Pattern SAFE_TOKEN_PATTERN =
             Pattern.compile("[^a-zA-Z0-9_\\-.:/%>]");
 

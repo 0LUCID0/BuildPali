@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessCommandAudit;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
@@ -28,6 +30,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -642,6 +645,108 @@ public final class EditCases {
                     ? "PASS regen put all " + same + " surface cells back exactly as generated"
                     : "FAIL " + same + "/" + REGEN_SNAPSHOT.size() + " restored; first diff: " + first;
             }, 2));
+
+        // 9s) edit rotate <angle> [axis], edit flip [direction], box=x1,y1,z1..x2,y2,z2 & at=x,y,z
+        CASES.add(new Case("edit.rotate_flip_and_box_override", 366,
+            () -> {},
+            () -> {
+                begin();
+                BlockPos r = regionMin(366);
+                StringBuilder log = new StringBuilder();
+                step(2, () -> {
+                    HarnessCommandAudit.clearBox(r.add(0, 0, 0), r.add(10, 6, 10));
+                    // 1x3x1 vertical gold pillar at (1, 1..3, 2)
+                    runCommand("sel pos1 " + xyz(r.add(1, 1, 2)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(1, 3, 2)).replace(',', ' '));
+                    runCommand("edit set gold_block");
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    // Rotate 90 about X axis: 1x3x1 becomes 1x1x3 along Z around y=2, z=1..3
+                    runCommand("edit rotate 90 x");
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(4, () -> {
+                    int goldAfterRot = countOf(MC, 366, "minecraft:gold_block");
+                    boolean zMid = isBlock(r.add(1, 2, 1), "minecraft:gold_block")
+                        && isBlock(r.add(1, 2, 2), "minecraft:gold_block")
+                        && isBlock(r.add(1, 2, 3), "minecraft:gold_block");
+                    log.append("rotGold=").append(goldAfterRot).append(" rotZ=").append(zMid);
+                    // Setup asymmetric block at (2, 1, 5) inside (2,1,5)..(2,1,6), look south -> flip defaults to me (Z)
+                    HarnessCommandAudit.clearBox(r.add(0, 0, 0), r.add(10, 6, 10));
+                    teleportLooking(r.add(2, 2, 3), 0f, 0f);
+                    runCommand("sel pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("edit set diamond_block");
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    runCommand("sel pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(2, 1, 6)).replace(',', ' '));
+                    runCommand("edit flip");
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(4, () -> {
+                    boolean flippedOld = isBlock(r.add(2, 1, 5), "minecraft:diamond_block");
+                    boolean flippedNew = isBlock(r.add(2, 1, 6), "minecraft:diamond_block");
+                    log.append(" flipOld=").append(flippedOld).append(" flipNew=").append(flippedNew);
+                    // Active selection stays at (2,1,5)..(2,1,6); apply box= at (5,1,5)..(6,1,6)
+                    BlockPos b1 = r.add(5, 1, 5), b2 = r.add(6, 1, 6);
+                    runCommand("edit set emerald_block box="
+                        + b1.getX() + "," + b1.getY() + "," + b1.getZ() + ".."
+                        + b2.getX() + "," + b2.getY() + "," + b2.getZ());
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    BlockPos b1 = r.add(5, 1, 5), b2 = r.add(6, 1, 6);
+                    runCommand("edit overlay snow box="
+                        + b1.getX() + "," + b1.getY() + "," + b1.getZ() + ".."
+                        + b2.getX() + "," + b2.getY() + "," + b2.getZ());
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    BlockPos sAt = r.add(8, 2, 8);
+                    runCommand("shape sphere obsidian 1 at=" + xyz(sAt));
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    BlockPos sAt = r.add(8, 2, 8);
+                    runCommand("near replacenear 1 obsidian lapis_block at=" + xyz(sAt));
+                });
+                stepUntil(2, 60, () -> bpJobs() == 0);
+                step(2, () -> {
+                    int emerald = countIn(new BlockPos[]{r.add(5, 1, 5), r.add(6, 1, 6)}, "minecraft:emerald_block");
+                    int snow = countIn(new BlockPos[]{r.add(5, 2, 5), r.add(6, 2, 6)}, "minecraft:snow");
+                    boolean lapis = isBlock(r.add(8, 2, 8), "minecraft:lapis_block");
+                    boolean activeUnchanged = onServer(sv -> {
+                        try {
+                            Object sel = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
+                                .getMethod("getPlayerSelection", String.class).invoke(null, MC.player.getUuidAsString());
+                            if (sel == null || !(Boolean) sel.getClass().getMethod("isComplete").invoke(sel)) return false;
+                            Object min = sel.getClass().getMethod("getMin").invoke(sel);
+                            Object max = sel.getClass().getMethod("getMax").invoke(sel);
+                            return min.equals(dev.buildpali.api.world.BlockPos3i.of(
+                                r.getX() + 2, r.getY() + 1, r.getZ() + 5))
+                                && max.equals(dev.buildpali.api.world.BlockPos3i.of(
+                                r.getX() + 2, r.getY() + 1, r.getZ() + 6));
+                        } catch (Throwable t) {
+                            LOGGER.warn("[EditorTest] selection probe failed: {}", t.toString());
+                            return false;
+                        }
+                    }, false);
+                    rotateFlipBoxLog = log + " emerald=" + emerald + " snow=" + snow + " lapisAt=" + lapis + " selKept=" + activeUnchanged;
+                    rotateFlipBoxOk = log.toString().equals("rotGold=3 rotZ=true flipOld=false flipNew=true")
+                        && emerald == 4 && snow == 4 && lapis && activeUnchanged;
+                });
+            },
+            () -> {},
+            MouseCases::run,
+            () -> rotateFlipBoxOk
+                ? "PASS " + rotateFlipBoxLog
+                : "FAIL " + rotateFlipBoxLog, 8));
     }
+
+    private static boolean rotateFlipBoxOk = false;
+    private static String rotateFlipBoxLog = "did not run";
 }
 

@@ -30,7 +30,7 @@ WorldEdit이나 FAWE를 써 본 사람에게 BuildPali가 무엇이 같고 무�
 | `schem` | 설계도 파일 | `/schem save/load/list/delete/formats` |
 | `history` | 되돌리기·기록·스냅샷 | `//undo` `//redo` `//clearhistory`, `/snapshot …` `/restore`, FAWE `/history` `//rollback` |
 | `tool` | 손에 든 아이템에 클릭 동작 묶기(브러시 포함) | `/brush …` `/tool …` `//sp` `/none` `/range` `/tracemask` |
-| `near` | 선택 없이 플레이어 주변을 고침 | `//drain` `//fixwater` `//fixlava` `//removeabove` `//removebelow` `//removenear` `//replacenear` `//fill` `//fillr` `/butcher` `/remove` `/ex` |
+| `near` | 선택 없이 플레이어 주변을 고침 | `//drain` `//fixwater` `//fixlava` `//removeabove` `//removebelow` `//removenear` `//replacenear` `//fill` `//fillr` `/butcher` `/remove` `/ex` `/forestgen` `/pumpkins` |
 | `world` | 월드 상태(바이옴·빛) | `//setbiome` `/biomelist` `/biomeinfo` `//fixlighting` |
 | `mask` | 다음 편집에 걸리는 전역 마스크·변환 | `//gmask`, FAWE `//gsmask` `//gtransform` `//gtexture` |
 | `nav` | 이동 | `/ascend` `/descend` `/ceil` `/thru` `/jumpto` `/up` `/unstuck` |
@@ -149,12 +149,12 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 무리 | 이름 → 경로 |
 |---|---|
 | 선택 | `wand` `pos1` `pos2` `hpos1` `hpos2` `chunk` `expand` `contract` `shift` `size` → `sel …`, `count` `distr` → `sel count`/`sel distr` |
-| 편집 | `set` `replace` `walls` `outline` `center` `line` `hollow` `stack` `move` `naturalize` `overlay` `green` `snow` `thaw` `smooth` `deform` `regen` → `edit …` |
+| 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center` `line` `hollow` `stack` `move` `naturalize` `overlay` `green` `snow` `thaw` `smooth` `deform` `regen` `update`(`fixblocks` 포함) → `edit …` |
 | 도형 | `sphere` `cyl` `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` → `shape …` |
 | 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clip …`, `clearclipboard` → `clip clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
 | 도구 | `brush` → `tool brush`, `none` → `tool none`, `sp` `superpickaxe` → `tool superpickaxe` |
-| 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `remove` `replacenear` `ex` `extinguish` → `near …`, `setbiome` `biomelist` → `world …`, `searchitem` → `sys searchitem` |
+| 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `remove` `replacenear` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `setbiome` `biomelist` → `world …`, `searchitem` → `sys searchitem` |
 | 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `nav …` |
 | 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schem …` |
 

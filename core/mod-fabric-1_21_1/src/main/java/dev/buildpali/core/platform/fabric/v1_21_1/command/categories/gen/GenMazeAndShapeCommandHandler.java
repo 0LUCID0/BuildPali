@@ -4,7 +4,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgume
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,7 +14,6 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Command registrations and handlers for procedural mazes, blobs, ores, trees, caves, and noise generation.
@@ -40,19 +38,23 @@ public final class GenMazeAndShapeCommandHandler {
                                     IntegerArgumentType.getInteger(ctx, "roomSize"),
                                     IntegerArgumentType.getInteger(ctx, "wallThickness"), mazeLine(o))))))));
 
-        // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z]
+        // /bp gen blob <pattern> <radius> [frequency amplitude] [at=x,y,z]
         gen.then(CommandManager.literal("blob")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 64))
-                    .executes(ctx -> blob(ctx, 1.0, 0.5, null))
-                    .then(CommandManager.argument("frequency", DoubleArgumentType.doubleArg(0.05, 16))
-                        .then(CommandManager.argument("amplitude", DoubleArgumentType.doubleArg(0, 1))
-                            .executes(ctx -> blob(ctx, DoubleArgumentType.getDouble(ctx, "frequency"), DoubleArgumentType.getDouble(ctx, "amplitude"), null))
-                            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                        .executes(ctx -> blob(ctx, DoubleArgumentType.getDouble(ctx, "frequency"),
-                                            DoubleArgumentType.getDouble(ctx, "amplitude"), GenExecutionHelper.getCoords(ctx)))))))))));
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 64))
+                        .then(CommandManager.argument("frequency", DoubleArgumentType.doubleArg(0.05, 16))
+                            .then(OptionsArgument.attach(CommandManager.argument("amplitude", DoubleArgumentType.doubleArg(0, 1)),
+                                OptionsArgument.AT, (ctx, o) -> {
+                                    int[] pos = OptionsArgument.at(ctx, o);
+                                    return pos == OptionsArgument.INVALID_POS ? 0
+                                        : blob(ctx, DoubleArgumentType.getDouble(ctx, "frequency"),
+                                            DoubleArgumentType.getDouble(ctx, "amplitude"), pos);
+                                }))),
+                    OptionsArgument.AT, (ctx, o) -> {
+                        int[] pos = OptionsArgument.at(ctx, o);
+                        return pos == OptionsArgument.INVALID_POS ? 0 : blob(ctx, 1.0, 0.5, pos);
+                    }))));
 
         // /bp gen ores [mask]
         gen.then(CommandManager.literal("ores")
@@ -60,78 +62,92 @@ public final class GenMazeAndShapeCommandHandler {
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "ores " + StringArgumentType.getString(ctx, "mask").trim()))));
 
-        // /bp gen tree <type> [x y z]
+        // /bp gen tree <type> [at=x,y,z] [salt=<seed>]
         gen.then(CommandManager.literal("tree")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "tree"))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String t : new String[]{"oak","birch","spruce","jungle","acacia","dark_oak",
-                            "cherry","mangrove","bamboo","azalea","big_oak","mega_spruce","mega_jungle"}) {
-                        builder.suggest(t);
+            .then(OptionsArgument.attach(
+                CommandManager.argument("type", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String t : new String[]{"oak","birch","spruce","jungle","acacia","dark_oak",
+                                "cherry","mangrove","bamboo","azalea","big_oak","mega_spruce","mega_jungle"}) {
+                            builder.suggest(t);
+                        }
+                        return builder.buildFuture();
+                    }),
+                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "salt", CommandOptions.Kind.VALUE),
+                (ctx, o) -> {
+                    int[] pos = OptionsArgument.at(ctx, o);
+                    if (pos == OptionsArgument.INVALID_POS) return 0;
+                    long salt = 0L;
+                    if (o.has("salt")) {
+                        String raw = o.value("salt", "");
+                        try {
+                            salt = Long.parseLong(raw);
+                        } catch (NumberFormatException e) {
+                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                                "word", "salt=" + raw, "allowed", "integer"));
+                            return 0;
+                        }
                     }
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> GenExecutionHelper.executeTree(ctx, null, 0L))
-                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                            .executes(ctx -> GenExecutionHelper.executeTree(ctx, GenExecutionHelper.getCoords(ctx), 0L))
-                            .then(CommandManager.argument("salt", LongArgumentType.longArg())
-                                .executes(ctx -> GenExecutionHelper.executeTree(ctx, GenExecutionHelper.getCoords(ctx),
-                                    LongArgumentType.getLong(ctx, "salt")))))))));
+                    return GenExecutionHelper.executeTree(ctx, pos, salt);
+                })));
 
-        // /bp gen ore <block> <size> <count> [x y z]
+        // /bp gen ore <block> <size> [count] [at=x,y,z]
         gen.then(CommandManager.literal("ore")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "ore"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 64))
-                    .executes(ctx -> GenExecutionHelper.executeOre(ctx, IntegerArgumentType.getInteger(ctx, "size"), 1, null))
-                    .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 256))
-                        .executes(ctx -> GenExecutionHelper.executeOre(ctx,
-                            IntegerArgumentType.getInteger(ctx, "size"),
-                            IntegerArgumentType.getInteger(ctx, "count"), null))
-                        .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                    .executes(ctx -> GenExecutionHelper.executeOre(ctx,
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("size", IntegerArgumentType.integer(1, 64))
+                        .then(OptionsArgument.attach(CommandManager.argument("count", IntegerArgumentType.integer(1, 256)),
+                            OptionsArgument.AT, (ctx, o) -> {
+                                int[] pos = OptionsArgument.at(ctx, o);
+                                return pos == OptionsArgument.INVALID_POS ? 0
+                                    : GenExecutionHelper.executeOre(ctx,
                                         IntegerArgumentType.getInteger(ctx, "size"),
-                                        IntegerArgumentType.getInteger(ctx, "count"),
-                                        GenExecutionHelper.getCoords(ctx))))))))));
+                                        IntegerArgumentType.getInteger(ctx, "count"), pos);
+                            })),
+                    OptionsArgument.AT, (ctx, o) -> {
+                        int[] pos = OptionsArgument.at(ctx, o);
+                        return pos == OptionsArgument.INVALID_POS ? 0
+                            : GenExecutionHelper.executeOre(ctx, IntegerArgumentType.getInteger(ctx, "size"), 1, pos);
+                    }))));
 
-        // /bp gen noise <type> <scale> [x y z]
+        // /bp gen noise <type> [scale] [at=x,y,z]
         gen.then(CommandManager.literal("noise")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "noise"))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String t : new String[]{"perlin","simplex","worley","value","cellular","ridged","billow","voronoi"}) {
-                        builder.suggest(t);
-                    }
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> GenExecutionHelper.executeNoise(ctx, 1.0, null))
-                .then(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0))
-                    .executes(ctx -> GenExecutionHelper.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), null))
-                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                .executes(ctx -> GenExecutionHelper.executeNoise(ctx,
-                                    DoubleArgumentType.getDouble(ctx, "scale"),
-                                    GenExecutionHelper.getCoords(ctx)))))))));
+            .then(OptionsArgument.attach(
+                CommandManager.argument("type", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String t : new String[]{"perlin","simplex","worley","value","cellular","ridged","billow","voronoi"}) {
+                            builder.suggest(t);
+                        }
+                        return builder.buildFuture();
+                    })
+                    .then(OptionsArgument.attach(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0)),
+                        OptionsArgument.AT, (ctx, o) -> {
+                            int[] pos = OptionsArgument.at(ctx, o);
+                            return pos == OptionsArgument.INVALID_POS ? 0
+                                : GenExecutionHelper.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), pos);
+                        })),
+                OptionsArgument.AT, (ctx, o) -> {
+                    int[] pos = OptionsArgument.at(ctx, o);
+                    return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeNoise(ctx, 1.0, pos);
+                })));
 
-        // /bp gen caves [density] [x y z]
-        gen.then(CommandManager.literal("caves")
-            .executes(ctx -> GenExecutionHelper.executeCaves(ctx, 0.5, null))
-            .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.1, 1.0))
-                .executes(ctx -> GenExecutionHelper.executeCaves(ctx,
-                    DoubleArgumentType.getDouble(ctx, "density"), null))
-                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                            .executes(ctx -> GenExecutionHelper.executeCaves(ctx,
-                                DoubleArgumentType.getDouble(ctx, "density"),
-                                GenExecutionHelper.getCoords(ctx))))))));
+        // /bp gen caves [density] [at=x,y,z]
+        gen.then(OptionsArgument.attach(
+            CommandManager.literal("caves")
+                .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.1, 1.0)),
+                    OptionsArgument.AT, (ctx, o) -> {
+                        int[] pos = OptionsArgument.at(ctx, o);
+                        return pos == OptionsArgument.INVALID_POS ? 0
+                            : GenExecutionHelper.executeCaves(ctx, DoubleArgumentType.getDouble(ctx, "density"), pos);
+                    })),
+            OptionsArgument.AT, (ctx, o) -> {
+                int[] pos = OptionsArgument.at(ctx, o);
+                return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeCaves(ctx, 0.5, pos);
+            }));
     }
-
 
     private static final String[][] MAZE_OPTIONS = MazeOptionNames.OPTIONS;
 

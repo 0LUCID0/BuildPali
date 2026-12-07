@@ -45,14 +45,14 @@ final class HelpFlowRegistry {
         flow("edit set").related("edit replace", "pattern");
         flow("edit replace").related("edit swap", "edit remap", "mask syntax", "pattern");
         flow("edit swap").related("edit remap");
-        flow("edit walls").related("edit faces", "edit outline");
+        flow("edit walls").related("edit faces");
         flow("edit faces").related("edit hollow");
         flow("edit line").related("tool brush line");
         flow("edit smooth").related("edit naturalize", "edit snowsmooth", "tool brush smooth");
         flow("edit naturalize").related("edit overlay", "edit green");
         flow("edit overlay").related("edit lay");
-        flow("edit flora").related("edit forest", "shape flora");
-        flow("edit forest").related("shape forest", "gen tree");
+        flow("edit flora").related("edit forest", "near flora");
+        flow("edit forest").related("near forest", "gen tree");
         flow("edit snow").related("edit thaw", "edit snowsmooth");
         flow("edit move").related("edit stack", "edit clone", "clip cut");
         flow("edit stack").related("edit clone");
@@ -62,7 +62,6 @@ final class HelpFlowRegistry {
         flow("edit regen").related("gen");
         flow("edit fall").related("tool brush gravity");
         flow("edit air").related("edit set");
-        flow("edit fixblocks").related("edit update");
         flow("edit light").related("world lighting");
         flow("edit deform").related("gen deform", "tool brush deform");
 
@@ -115,8 +114,9 @@ final class HelpFlowRegistry {
         flow("shape ellipsoid").related("sel ellipsoid");
         flow("shape pyramid").related("shape cone");
         flow("shape dome").related("shape sphere");
-        flow("shape forest").related("edit forest");
-        flow("shape flora").related("edit flora", "shape pumpkins");
+        flow("near forest").related("edit forest", "gen tree");
+        flow("near flora").related("edit flora", "near pumpkins");
+        flow("near pumpkins").related("near flora", "near forest");
 
         // ---- object: scan the world into objects, pick one, change it
         flow("object scan").next("object list", "object select").related("object analyze");

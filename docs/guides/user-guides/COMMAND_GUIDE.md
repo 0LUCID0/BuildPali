@@ -7,7 +7,7 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schem`, `util`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
+- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schem`, `near`, `world`, `mask`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 | ID | 서술 | 증거 | 관련 코드 |
@@ -117,23 +117,23 @@
 ### 편집 명령 (Edit - /bp edit)
 
 선택 영역(Selection)을 대상으로 블록을 채우고, 교체하고, 이동/변형합니다.  
->  **좌표 인라인 오버라이드 지원:**  
-> `set`, `replace`, `walls`, `faces`, `outline`, `center`, `line` 명령은 선택 영역 대신 명령어 끝에 `[x1 y1 z1 x2 y2 z2]` 6개 좌표를 직접 붙여 즉석 실행할 수 있습니다. (커맨드 블록 및 매크로 최적화)
+> **박스 인라인 오버라이드 지원:**  
+> 대부분의 `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `lay`, `fall`, `air`, `swap`, `move`, `stack`, `clone`)은 `box=x1,y1,z1..x2,y2,z2` 옵션으로 현재 선택 영역을 바꾸지 않고 대상 박스를 즉석 지정할 수 있습니다. (커맨드 블록 및 매크로 최적화)
 
 #### 1. 기본 채우기 / 교체
 ```bash
-/bp edit set <패턴> [x1 y1 z1 x2 y2 z2]           # 영역 전체 채우기
-/bp edit replace <대상> <교체> [x1 y1 z1 x2 y2 z2] # 특정 블록을 교체
+/bp edit set <패턴> [mask=...] [box=x1,y1,z1..x2,y2,z2]
+/bp edit replace <대상> <교체> [mask=...] [box=...]
 /bp edit replace <교체>                          # 공기가 아닌 블록 전부를 교체
-/bp edit overlay <패턴>                           # 노출된 표면 바로 위에 패턴 한 겹 덮기
-/bp edit naturalize                              # 맨 위 1칸=잔디, 그 아래 2칸=흙 (나머지는 그대로)
-/bp edit lay <패턴>                               # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
-/bp edit air                                     # 선택 영역을 즉시 공기로 채우기 (//air)
+/bp edit overlay <패턴> [mask=...] [box=...]      # 노출된 표면 바로 위에 패턴 한 겹 덮기
+/bp edit naturalize [mask=...] [box=...]          # 맨 위 1칸=잔디, 그 아래 2칸=흙 (나머지는 그대로)
+/bp edit lay <패턴> [mask=...] [box=...]          # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
+/bp edit air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-02 | `set`, `replace`, `walls`, `faces`, `outline`, `center`, `line`은 끝에 `x1 y1 z1 x2 y2 z2`를 붙이면 선택 영역 대신 그 상자에 실행한다 | 수동 | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-02 | `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `line`, `hollow`, `smooth`, `naturalize`, `overlay`, `flora`, `green`, `snow`, `thaw`, `lay`, `fall`, `air`, `swap`, `move`, `stack`, `clone`)은 `box=x1,y1,z1..x2,y2,z2` 옵션으로 현재 선택 영역을 건드리지 않고 대상 박스를 지정한다 | `edit.rotate_flip_and_box_override` | `EditCommandExecutors`, `EditCommands`, `BoxOption` |
 | CMD-EDIT-03 | `edit replace <대상> <교체>`는 대상에 맞는 블록만 바꾸고, 인자가 하나면 공기가 아닌 블록 전부를 바꾼다 | `edit.replace_exact_and_type` | `ReplaceSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-04 | `edit overlay <패턴>`은 각 기둥의 맨 위 블록 바로 위에 패턴을 한 겹 놓는다 | `SelectionAndEnvCommandsTest` | `OverlaySelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
@@ -142,17 +142,16 @@
 
 #### 2. 구조 윤곽 및 중공
 ```bash
-/bp edit walls <패턴> [x1 y1 z1 x2 y2 z2]         # 4면 수직 벽면만 채우기
-/bp edit faces <패턴> [x1 y1 z1 x2 y2 z2]         # 상하/좌우/앞뒤 6면 모두 감싸기
-/bp edit outline <패턴> [x1 y1 z1 x2 y2 z2]       # faces와 같음: 6면 모두 감싸기
-/bp edit center <패턴> [x1 y1 z1 x2 y2 z2]        # 선택 영역의 기하학적 중심점 블록 배치
-/bp edit line <패턴> [x1 y1 z1 x2 y2 z2]          # pos1에서 pos2로 이어지는 직선(Bresenham) 긋기
-/bp edit hollow [두께]                            # 속 비우기 (두께: 1~10, 기본값: 1)
+/bp edit walls <패턴> [mask=...] [box=...]  # 4면 수직 벽면만 채우기
+/bp edit faces <패턴> [mask=...] [box=...]  # 상하/좌우/앞뒤 6면 모두 감싸기 (we_compat: outline)
+/bp edit center <패턴> [mask=...] [box=...] # 선택 영역의 기하학적 중심점 블록 배치
+/bp edit line <패턴> [mask=...] [box=...]   # pos1에서 pos2로 이어지는 직선(Bresenham) 긋기
+/bp edit hollow [두께] [mask=...] [box=...] # 속 비우기 (두께: 1~10, 기본값: 1)
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-08 | `edit walls`는 옆 4면, `edit faces`와 `edit outline`은 6면 모두를 패턴으로 채운다 | `selection.walls` | `WallsSelectionCommand`, `FacesSelectionCommand`, `OutlineSelectionCommand` |
+| CMD-EDIT-08 | `edit walls`는 옆 4면, `edit faces`(`we_compat`의 `outline`)는 6면 모두를 패턴으로 채운다 | `selection.walls` | `WallsSelectionCommand`, `FacesSelectionCommand`, `EditCommands` |
 | CMD-EDIT-09 | `edit center`는 선택 영역 가운데 블록(짝수 길이 축에서는 2칸)을 채운다 | `SelectionAndEnvCommandsTest` | `CenterSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-10 | `edit line`은 pos1에서 pos2까지 직선을 긋는다 | 수동 | `LineSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-11 | `edit hollow [두께 1~10, 기본 1]`은 겉 두께만 남기고 속을 비운다 | 수동 | `HollowSelectionCommand`, `EditCommands` |
@@ -179,13 +178,13 @@
 
 #### 4. 회전 및 반전 (In-place Transform)
 ```bash
-/bp edit rotate <각도>                           # 선택 영역 중심 기준 제자리 회전 (-270 ~ 270도)
-/bp edit flip <x|y|z>                            # 선택 영역 중심 기준 제자리 반전 (축 지정)
+/bp edit rotate <각도> [x|y|z]                   # 선택 영역 중심 기준 제자리 회전 (-360~360도, 기본 y)
+/bp edit flip [방향|me]                          # 선택 영역 중심 기준 제자리 반전 (생략·me면 시선 방향, 또는 x/y/z/방위)
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-17 | `edit rotate <-270~270>`와 `edit flip <축>`은 선택 영역 중심에서 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace` | `ClipboardTransformService`, `EditCommands` |
+| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [방향/me]`은 `clip rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
 
 #### 5. 자연 효과 및 생태계
 ```bash
@@ -208,8 +207,7 @@
 #### 6. 월드 상태 및 물리 갱신
 ```bash
 /bp edit fall                                    # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
-/bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신
-/bp edit fixblocks                               # 인접 블록 연결 모양 자동 보정
+/bp edit update [shapes|physics]                 # 블록 연결 상태(펜스/유리판) 또는 물리 갱신 (`we_compat`: fixblocks)
 /bp edit light                                   # 선택 영역 블록 광원을 재계산함 (최대 maxSelectionVolume 제한)
 /bp edit regen                                   # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
@@ -217,7 +215,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
-| CMD-EDIT-23 | `edit update`(=`shapes`, `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-23 | `edit update`(=`shapes`, `we_compat`의 `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
 | CMD-EDIT-24 | `edit light`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | `EditCommandExecutors`, `UtilCommandExecutor`, `EditOperations` |
 | CMD-EDIT-25 | `edit regen`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
 
@@ -251,7 +249,7 @@
 # stone^dirt               → 둘 중 하나만 (XOR)
 # (stone|dirt)&y>64        → 괄호로 묶기
 # y>64, y<128, y=64..128   → 높이 (y>64는 65부터)
-# =y>64&&x<10              → 식 마스크 (= 뒤는 식)
+# expr(y>64 & x<10)        → 식 마스크 (함수 문법; `=y>64&&x<10` 호환 형식도 지원)
 # true, false              → 전부, 아무것도
 # 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
 #   existing() solid() air() surface() wall() underground() region() natural()
@@ -298,8 +296,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 도형 생성
 
 - 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp sys placement`로 바꿀 수 있습니다.
-- 끝에 `h` 또는 `hollow`를 붙이면 속이 빈 도형이 됩니다.
-- 모든 도형은 끝에 `<x> <y> <z>`를 붙이면 그 위치에 놓입니다.
+- 끝에 `-h` 또는 `hollow=true`를 붙이면 속이 빈 도형이 됩니다.
+- 모든 도형은 `at=x,y,z` 옵션을 붙이면 그 위치에 놓입니다.
 
 | 도형 | 명령 | 범위 | 빈 도형 |
 |---|---|---|---|
@@ -315,20 +313,20 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ```bash
 /bp shape sphere stone 10
-/bp shape sphere glass 15 hollow          # 속이 빈 유리 구
-/bp shape sphere stone 10 100 64 200      # 좌표 지정
+/bp shape sphere glass 15 -h               # 속이 빈 유리 구 (= hollow=true)
+/bp shape sphere stone 10 at=100,64,200    # 좌표 지정
 /bp shape cylinder oak_log 5 20
-/bp shape cone dirt 10 20 h
+/bp shape cone dirt 10 20 -h
 /bp shape torus stone 20 5
-/bp shape circle stone 10 z               # 원만 축을 받음: x, y(기본), z
-/bp shape cuboid stone 10 20 15 hollow
+/bp shape circle stone 10 z                # 원만 축을 받음: x, y(기본), z
+/bp shape cuboid stone 10 20 15 hollow=true
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 표의 인자·범위로 도형을 만든다 | `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
-| CMD-SHAPE-02 | 끝에 `h`나 `hollow`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
-| CMD-SHAPE-03 | 모든 도형은 끝의 `<x> <y> <z>` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
+| CMD-SHAPE-02 | 끝에 `-h`나 `hollow=true`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
+| CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
 | CMD-SHAPE-05 | `shape circle`만 축(x, y(기본), z)을 받는다 | 수동 | `CircleShapeCommand`, `ShapeCommands` |
 
@@ -336,21 +334,10 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 반구는 늘 위쪽입니다.
 - 블록 자리에는 패턴(`stone,glass`, `weight(3,stone),dirt`, `$변수`)을 쓸 수 있습니다.
 
-자연물:
-```bash
-/bp shape flora <반지름> [밀도]
-/bp shape forest <종류> <반지름> [밀도]
-/bp shape pumpkins <반지름> [밀도]
-```
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-SHAPE-06 | `shape flora/forest/pumpkins`는 반지름 1~100 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `ShapeCommands`, `ShapeCommandExecutor` |
-
 ### 좌표와 영역 지정
 
-- `/bp shape ...` 명령은 기본적으로 배치 위치(보통 플레이어 위치)를 기준으로 실행됩니다. 특정 좌표에 배치하려면 명령 끝에 `<x> <y> <z>`를 추가하세요.
-  - 예: `/bp shape sphere stone 10 100 64 200`
+- `/bp shape ...` 명령은 기본적으로 배치 위치(보통 플레이어 위치)를 기준으로 실행됩니다. 특정 좌표에 배치하려면 `at=x,y,z` 옵션을 추가하세요.
+  - 예: `/bp shape sphere stone 10 at=100,64,200`
 - 편집 명령(`/bp edit set`, `replace`, `walls` 등)은 선택 영역이 필요합니다. `/bp sel wand`로 pos1/pos2를 지정한 뒤 실행하세요.
 - 콘솔/커맨드 블럭에서 실행할 때도 동일하게 숫자 좌표를 명시하거나, 명령 전에 선택 영역을 만들어둬야 합니다.
 
@@ -444,7 +431,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 미로 (Maze) — 선택 영역 필요
 ```bash
-/bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...] [x y z]
+/bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...]
 # 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 방크기와 벽두께를 먼저 적어야 함
 # 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
 
@@ -567,7 +554,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 높이맵 적용 (Heightmap)
 ```bash
-/bp gen heightmap <파일> <블록패턴> [최대높이] [x y z]
+/bp gen heightmap <파일> <블록패턴> [최대높이] [at=x,y,z]
 
 # 파일: 게임 폴더 buildpali/heightmaps/ 의 이미지 (PNG, JPG, BMP, GIF; 확장자 생략 가능)
 # 최대높이: 1~256 (기본 255)
@@ -630,22 +617,22 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 나무 생성 (Tree)
 ```bash
-/bp gen tree <타입> [x y z]
+/bp gen tree <타입> [at=x,y,z] [salt=<시드>]
 
 # 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
 # big_oak, mega_spruce, mega_jungle
 # 예시
 /bp gen tree oak
-/bp gen tree mega_spruce 100 64 200    # 좌표 지정
+/bp gen tree mega_spruce at=100,64,200 # 좌표 지정
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-07 | `gen tree <타입> [x y z]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
+| CMD-GEN-07 | `gen tree <타입> [at=x,y,z] [salt=<시드>]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
 
 #### 바이옴 설정 (GenerateBiome)
 ```bash
-/bp gen generatebiome <바이옴> [x y z [반경]]   # 선택 영역의 바이옴을 바꿈. 좌표를 주면 그 점 주변(반경 0~64)
+/bp gen generatebiome <바이옴> [at=x,y,z] [radius=<0~64>] # 선택 영역의 바이옴을 바꿈. 좌표/반경을 주면 그 점 주변(반경 0~64)
 
 # 예시
 /bp gen generatebiome forest
@@ -804,7 +791,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 중공(Hollow) 옵션
 ```bash
 /bp shape sphere stone 10 h      # h 접미사
-/bp shape sphere stone 10 hollow # hollow 키워드
+/bp shape sphere stone 10 hollow=true # hollow=true 옵션
 ```
 
 ---
@@ -812,7 +799,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ## 주의사항
 
 1. `/bp edit set`은 선택 영역 필요 (`pos1`, `pos2`)
-2. 도형은 플레이어 위치 기준이며, 필요하면 `<x> <y> <z>` 좌표를 명시
+2. 도형은 플레이어 위치 기준이며, 필요하면 `at=x,y,z` 옵션을 명시
 3. 큰 도형(반지름 50+)은 서버 렉 가능
 4. WorldEdit과 **별개 모드** - `/bp`만 사용
 
@@ -860,26 +847,34 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 유틸리티 (위치/분석/도구)
 ```bash
-/bp near drain <radius>                   # 물/용암 제거 (반경 1~256)
-/bp near fill <pattern> <r> [depth]       # 구멍 채우기
-/bp near removeabove <size> [height]      # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
-/bp near removebelow <size> [height]      # 아래쪽 블록 제거
-/bp near extinguish [radius]              # 불 끄기 (ex, 반경 1~200, 기본 40)
-/bp edit fall                             # 중력 시뮬레이션 (선택 영역)
-/bp near butcher [radius] [-r]           # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
-/bp world fixlighting                      # 선택 영역 빛 다시 계산 (light)
-/bp sel distr -d                         # 블록 상태까지 세부 분포 (새)
+/bp near drain <radius> [at=x,y,z]              # 물/용암 제거 (반경 1~256)
+/bp near fixwater <radius> [at=x,y,z]           # 물 근원 블록 복원
+/bp near fixlava <radius> [at=x,y,z]            # 용암 근원 블록 복원
+/bp near removeabove <size> [height] [at=x,y,z] # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
+/bp near removebelow <size> [height] [at=x,y,z] # 아래쪽 블록 제거
+/bp near removenear <block> <size> [at=x,y,z]   # 주변 특정 블록 제거
+/bp near replacenear <size> <from> <to> [at=x,y,z] # 주변 블록 치환
+/bp near fill <pattern> <r> [depth]             # 구멍 채우기
+/bp near extinguish [radius]                    # 불 끄기 (ex, 반경 1~200, 기본 40)
+/bp near flora [반경] [밀도]                    # 주변 식물 뿌리기
+/bp near forest <종류> <반경> [밀도]            # 주변 나무 심기
+/bp near pumpkins [반경] [밀도]                 # 주변 호박 밭 생성
+/bp edit fall                                   # 중력 시뮬레이션 (선택 영역)
+/bp near butcher [radius] [-r]                  # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
+/bp world fixlighting                           # 선택 영역 빛 다시 계산 (light)
+/bp sel distr -d                                # 블록 상태까지 세부 분포 (새)
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-UTIL-01 | `near drain <1~256>`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-01 | `near drain <1~256> [at=x,y,z]`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-UTIL-02 | `near fill <패턴> <반경> [깊이]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
-| CMD-UTIL-03 | `near removeabove`/`removebelow <크기> [높이]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-UTIL-03 | `near removeabove`/`removebelow <크기> [높이] [at=x,y,z]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-UTIL-04 | `near extinguish`(`ex`) `[1~200, 기본 40]`은 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
 | CMD-UTIL-05 | `near butcher [반경] [-r]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
 | CMD-UTIL-06 | `world fixlighting`(`light`)은 선택 영역의 빛을 다시 계산하고, 선택 영역이 없으면 거절한다 | 수동 | `UtilCommandExecutor`, `EditOperations` |
+| CMD-UTIL-07 | `near flora/forest/pumpkins`는 플레이어 주변 반경 1~100 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 
 ### 스냅샷
 ```bash

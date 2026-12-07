@@ -39,7 +39,7 @@
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link GenCommands}</strong> - Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).  모든 gen 명령어는 선택적으로 마지막에 [x y z] 좌표를 받을 수 있습니다.
+ *   <li><strong>{@link GenCommands}</strong> - Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).  좌표 오버라이드를 지원하는 gen 명령어는 at=x,y,z 옵션을 받습니다.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>

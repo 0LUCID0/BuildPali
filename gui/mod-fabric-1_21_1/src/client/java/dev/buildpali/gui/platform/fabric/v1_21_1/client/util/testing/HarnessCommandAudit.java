@@ -41,7 +41,7 @@ public final class HarnessCommandAudit {
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
         "sys placement", "sys toggleplace", "sys toggleplace", "history snap list", "history tz",
         "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "near extinguish 3",
-        "sys timeout", "sys timeout 0", "edit fixblocks", "tool featureplacer minecraft:oak", "tool none",
+        "sys timeout", "sys timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
         "tool target block 0", "sys threads", "history distr",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
@@ -51,7 +51,7 @@ public final class HarnessCommandAudit {
         "sys job status", "sys job list", "sys info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
         "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
-        "sys limit", "help edit", "edit flora 5", "shape flora 3 5",
+        "sys limit", "help edit", "edit flora 5", "near flora 3 5",
         "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool none",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",

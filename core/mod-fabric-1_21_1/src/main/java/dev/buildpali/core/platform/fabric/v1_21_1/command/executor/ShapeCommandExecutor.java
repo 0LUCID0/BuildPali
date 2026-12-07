@@ -93,6 +93,11 @@ public final class ShapeCommandExecutor {
 
     public static int executePrepared(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
                                       String preparedMask, Runnable onComplete) {
+        return executePrepared(ctx, command, coords, null, preparedMask, onComplete);
+    }
+
+    public static int executePrepared(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
+                                      BlockPos3i[] boxOverride, String preparedMask, Runnable onComplete) {
         ServerCommandSource source = ctx.getSource();
 
         try {
@@ -127,8 +132,11 @@ public final class ShapeCommandExecutor {
             // behind others, or just a cold start) and by then the player may already have
             // moved the selection for the next edit. Like WorldEdit, each command applies to
             // the selection it was issued on.
-            final IssuedSelection issued = IssuedSelection.capture(
-                BuildPaliCoreFabricMod.getPlayerSelection(playerId), preparedMask);
+            final IssuedSelection issued = (boxOverride != null && boxOverride.length == 2)
+                ? IssuedSelection.overrideBox(boxOverride[0], boxOverride[1],
+                    BuildPaliCoreFabricMod.getPlayerSelection(playerId), preparedMask)
+                : IssuedSelection.capture(
+                    BuildPaliCoreFabricMod.getPlayerSelection(playerId), preparedMask);
             // and as a whole, to put back when the edit is undone (a move -s, an extrude moves it with the blocks)
             final var selectionBefore = UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
@@ -456,6 +464,11 @@ public final class ShapeCommandExecutor {
             if (pos1 == null || pos2 == null) return -1;
             return (long) (Math.abs(pos1.getX() - pos2.getX()) + 1) * (Math.abs(pos1.getY() - pos2.getY()) + 1)
                 * (Math.abs(pos1.getZ() - pos2.getZ()) + 1);
+        }
+
+        static IssuedSelection overrideBox(BlockPos3i p1, BlockPos3i p2, SelectionService sel, String commandMask) {
+            String gmask = sel == null ? null : sel.getGlobalMaskExpression();
+            return new IssuedSelection(p1, p2, null, commandMask, gmask);
         }
 
         static IssuedSelection capture(SelectionService sel, String commandMask) {

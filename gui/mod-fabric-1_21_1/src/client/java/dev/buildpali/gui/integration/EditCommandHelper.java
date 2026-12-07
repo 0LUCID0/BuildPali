@@ -180,7 +180,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendOutlineCommand(String block) {
-        GuiEditorPackets.bpCommand("edit outline " + CommandContextHelper.patternToken(block));
+        GuiEditorPackets.bpCommand("edit faces " + CommandContextHelper.patternToken(block));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.outline", block).getString(), false);
     }
 
@@ -247,7 +247,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendFixBlocksCommand() {
-        GuiEditorPackets.bpCommand("edit fixblocks");
+        GuiEditorPackets.bpCommand("edit update");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.fixblocks").getString(), false);
     }
 
@@ -282,7 +282,7 @@ public final class EditCommandHelper {
 
     /** WorldEdit's //replacenear: within {@code radius} of {@code center} (null: of the player). */
     public static void sendReplaceNearCommand(int radius, String from, String to, BlockPos center) {
-        String at = center == null ? "" : " " + center.getX() + " " + center.getY() + " " + center.getZ();
+        String at = center == null ? "" : " at=" + center.getX() + "," + center.getY() + "," + center.getZ();
         GuiEditorPackets.bpCommand("near replacenear " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }

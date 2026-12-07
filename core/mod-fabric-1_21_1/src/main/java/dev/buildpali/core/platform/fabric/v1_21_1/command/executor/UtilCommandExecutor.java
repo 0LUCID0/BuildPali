@@ -3,7 +3,10 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.util.ExpressionEvaluator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
@@ -34,23 +37,6 @@ public final class UtilCommandExecutor {
         return UtilPlayerConfigHandler.getPlayerLimit(playerId);
     }
 
-    public static int[] getCenterCoords(CommandContext<ServerCommandSource> ctx) {
-        try {
-            int x = IntegerArgumentType.getInteger(ctx, "x");
-            int y = IntegerArgumentType.getInteger(ctx, "y");
-            int z = IntegerArgumentType.getInteger(ctx, "z");
-            return new int[]{x, y, z};
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public static int executeWithCenterCoords(CommandContext<ServerCommandSource> ctx, String baseCommand) {
-        int[] coords = getCenterCoords(ctx);
-        if (coords == null) return BuildPaliCoreFabricMod.executeShapeCommand(ctx, baseCommand);
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-            baseCommand + " " + coords[0] + " " + coords[1] + " " + coords[2]);
-    }
 
     // mask / gmask used to print "set" / "cleared" and store nothing, so no edit ever
     // saw them. They now live on the player's SelectionService, which the edit
@@ -98,6 +84,7 @@ public final class UtilCommandExecutor {
      * so each answered "Unknown command or invalid syntax".
      */
     private interface UtilOp { int run(ServerPlayerEntity player); }
+    private interface UtilAtOp { int run(ServerPlayerEntity player, BlockPos3i center); }
 
     private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op) {
         return runUtil(ctx, msgKey, op, new String[0]);
@@ -120,59 +107,58 @@ public final class UtilCommandExecutor {
         }
     }
 
-    public static int executeDrain(CommandContext<ServerCommandSource> ctx) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return runUtil(ctx, "msg.drain.success",
-            p -> UtilEditEngine.drain(p, radius));
+    private static int runUtilAt(CommandContext<ServerCommandSource> ctx, CommandOptions options,
+                                 String msgKey, UtilAtOp op, String... extra) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
+        return runUtil(ctx, msgKey, p -> op.run(p, center), extra);
     }
 
-    public static int executeFixWater(CommandContext<ServerCommandSource> ctx) {
+    public static int executeDrain(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        return runUtilAt(ctx, options, "msg.drain.success",
+            (p, center) -> UtilEditEngine.drain(p, radius, center));
+    }
+
+    public static int executeFixWater(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         // the text names the fluid: without it chat read "Fixed 0 {fluid}"
-        return runUtil(ctx, "msg.fixfluid.success",
-            p -> UtilEditEngine.fixWater(p, radius),
+        return runUtilAt(ctx, options, "msg.fixfluid.success",
+            (p, center) -> UtilEditEngine.fixWater(p, radius, center),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.water"));
     }
 
-    public static int executeFixLava(CommandContext<ServerCommandSource> ctx) {
+    public static int executeFixLava(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return runUtil(ctx, "msg.fixfluid.success",
-            p -> UtilEditEngine.fixLava(p, radius),
+        return runUtilAt(ctx, options, "msg.fixfluid.success",
+            (p, center) -> UtilEditEngine.fixLava(p, radius, center),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.lava"));
     }
 
-    public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height) {
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.removeAbove(p, size, height));
+    public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height, CommandOptions options) {
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.removeAbove(p, size, height, center));
     }
 
-    public static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx, int size, int depth) {
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.removeBelow(p, size, depth));
+    public static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx, int size, int depth, CommandOptions options) {
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.removeBelow(p, size, depth, center));
     }
 
-    public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx) {
+    public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         int size = IntegerArgumentType.getInteger(ctx, "size");
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.removeNear(p, block, size));
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.removeNear(p, block, size, center));
     }
 
-    public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx) {
+    public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         int size = IntegerArgumentType.getInteger(ctx, "size");
         String from = PatternArgumentType.getPattern(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.replaceNear(p, from, to, size));
-    }
-
-    public static int executeReplaceNearAt(CommandContext<ServerCommandSource> ctx, int x, int y, int z) {
-        int size = IntegerArgumentType.getInteger(ctx, "size");
-        String from = PatternArgumentType.getPattern(ctx, "from");
-        String to = PatternArgumentType.getPattern(ctx, "to");
-        dev.buildpali.api.world.BlockPos3i center = dev.buildpali.api.world.BlockPos3i.of(x, y, z);
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.replaceNear(p, from, to, size, center));
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.replaceNear(p, from, to, size, center));
     }
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {

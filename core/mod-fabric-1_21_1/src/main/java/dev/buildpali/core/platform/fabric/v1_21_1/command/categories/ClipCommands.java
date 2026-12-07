@@ -34,7 +34,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
 public final class ClipCommands {
     private ClipCommands() {}
 
-    private static final String[] DIRECTIONS = {"north", "south", "east", "west", "up", "down", "me"};
+    private static final String[] DIRECTIONS = {"north", "south", "east", "west", "up", "down", "x", "y", "z", "me"};
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> clip = CommandManager.literal("clip")

@@ -148,11 +148,13 @@ Package dev.buildpali.core.logic.command.parser .
 Package dev.buildpali.core.logic.command.syntax .
 
 - `ArgTypeRegistry.java` — Registry for argument type enums (ArgType is an enum, not a generic class).
+- `BoxOption.java` — Parses a bounding box option box=x1,y1,z1..x2,y2,z2 for selection commands so inline box overrides share one format everywhere.
 - `CommandOptions.java` — Reads the options at the end of any /bp command in one way: name=value words, and one-letter flags that the FlagDictionary expands to them, in any order or bundle (-eb = -b -e).
 - `CommandTreeLint.java` — Checks the /bp command paths against the structure rules (one command, one path), so a path that breaks them fails a test instead of reaching players.
 - `FlagDictionary.java` — The one place a one-letter flag gets its meaning: built-in letters fixed for every command, plus each player's own letters, each expanding to name=value options.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
+- `PosOption.java` — Parses a single coordinate option at=x,y,z so inline position overrides share one format across shape, near, and gen.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
 
@@ -692,8 +694,10 @@ Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistr
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 
+- `BoxOptionTest.java` — Unit tests for BoxOption parsing and syntax rejection.
 - `CommandOptionsTest.java` — Proves options read the same in any order or bundle, flags mean one thing everywhere, and player flags cannot take a built-in letter.
 - `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
+- `PosOptionTest.java` — Unit tests for PosOption coordinate parsing and syntax rejection.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
@@ -931,6 +935,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command .
 Package dev.buildpali.core.platform.fabric.v1_21_1.command.argument .
 
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
+- `AxisArgumentType.java` — Brigadier argument type accepting a single coordinate axis (x, y, or z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.

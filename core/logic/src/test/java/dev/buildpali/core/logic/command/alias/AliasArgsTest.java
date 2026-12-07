@@ -109,6 +109,16 @@ class AliasArgsTest {
     @Test
     void nonPlaceholderBracesStay() {
         assertEquals("give @s stone{x:1} 3", run("give @s stone{x:1} {n}", "3").command);
+        assertEquals("setblock ~ ~ ~ chest{Lock:key} 3", run("setblock ~ ~ ~ chest{Lock:key} {n}", "3").command);
+        assertEquals("setblock ~ ~ ~ oak_sign[facing=north]{Open:true} 3",
+            run("setblock ~ ~ ~ oak_sign[facing=north]{Open:true} {n}", "3").command);
+        assertEquals("summon zombie ~ ~ ~ {Silent:true} 3", run("summon zombie ~ ~ ~ {Silent:true} {n}", "3").command);
+        assertEquals("gen size=5", run("gen size={s:int=5}", "").command);
+        assertEquals("gen size=12", run("gen size={s:int=5}", "12").command);
+        assertEquals("bp mask set solid()", run("bp mask set {m:wemask}", "#solid").command);
+        List<AliasArgs.Param> unknownType = AliasArgs.params("bp edit set {b:myBlocks}");
+        assertEquals(1, unknownType.size());
+        assertEquals("myblocks", unknownType.get(0).rawType);
     }
 
     @Test

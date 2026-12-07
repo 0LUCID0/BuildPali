@@ -672,7 +672,7 @@ public final class PatternMaskCases {
             },
             () -> {
                 BlockPos c = regionMin(149).add(3, 5, 3);
-                runCommand("gen blob sponge 2.5 1.0 0.3 " + c.getX() + " " + c.getY() + " " + c.getZ());
+                runCommand("gen blob sponge 2.5 1.0 0.3 at=" + c.getX() + "," + c.getY() + "," + c.getZ());
             },
             () -> {
                 BlockPos r = regionMin(149);

@@ -1,12 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.util.Identifier;
 import java.util.Locale;
@@ -17,16 +17,6 @@ import java.util.Locale;
 public final class GenExecutionHelper {
     private GenExecutionHelper() {}
 
-    public static int[] getCoords(CommandContext<ServerCommandSource> ctx) {
-        try {
-            int x = IntegerArgumentType.getInteger(ctx, "x");
-            int y = IntegerArgumentType.getInteger(ctx, "y");
-            int z = IntegerArgumentType.getInteger(ctx, "z");
-            return new int[]{x, y, z};
-        } catch (Exception e) {
-            return null;
-        }
-    }
 
     public static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm, int[] coords) {
         return executeMaze(ctx, roomSize, wallThickness, algorithm, null, coords);
@@ -101,6 +91,10 @@ public final class GenExecutionHelper {
     public static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords, int radius) {
         String biome = biomeArg(ctx);
         String cmd = "generatebiome " + biome;
+        if (coords == null && radius >= 0) {
+            coords = resolvePlacementCoords(ctx);
+            if (coords == null) return 0;
+        }
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
             if (radius >= 0) cmd += " " + radius;
@@ -111,11 +105,25 @@ public final class GenExecutionHelper {
     public static int executeTree(CommandContext<ServerCommandSource> ctx, int[] coords, long salt) {
         String type = StringArgumentType.getString(ctx, "type");
         String cmd = "tree " + type;
+        if (coords == null && salt != 0L) {
+            coords = resolvePlacementCoords(ctx);
+            if (coords == null) return 0;
+        }
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
             if (salt != 0L) cmd += " " + salt;
         }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int[] resolvePlacementCoords(CommandContext<ServerCommandSource> ctx) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return null;
+        }
+        var p = Placement.resolve(player);
+        return new int[]{p.getX(), p.getY(), p.getZ()};
     }
 
     public static int executeOre(CommandContext<ServerCommandSource> ctx, int size, int count, int[] coords) {

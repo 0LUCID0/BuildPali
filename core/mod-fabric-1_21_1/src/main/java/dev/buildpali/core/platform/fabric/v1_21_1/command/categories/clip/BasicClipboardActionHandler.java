@@ -146,8 +146,14 @@ public final class BasicClipboardActionHandler {
     public static int executeRotate(CommandContext<ServerCommandSource> ctx, String axis) {
         int angle = IntegerArgumentType.getInteger(ctx, "angle");
         ServerCommandSource source = ctx.getSource();
+        String normAxis = axis == null ? "y" : axis.trim().toLowerCase(Locale.ROOT);
+        if (!"x".equals(normAxis) && !"y".equals(normAxis) && !"z".equals(normAxis)) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", "axis=" + axis, "allowed", "x, y, z"));
+            return 0;
+        }
         try {
-            int n = ClipboardEngine.rotate(source.getPlayerOrThrow(), angle, axis);
+            int n = ClipboardEngine.rotate(source.getPlayerOrThrow(), angle, normAxis);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;

@@ -66,8 +66,17 @@ class CommandTreeLintTest {
     @Test
     void shortAndFullNameUnderOneParentIsASynonym() {
         List<String> out = CommandTreeLint.check(Arrays.asList(
-            "bp shape cyl <pattern>", "bp shape cylinder <pattern>", "bp sel cyl <cx>"), Collections.<String, String>emptyMap());
-        assertEquals(Arrays.asList("synonym: bp shape cyl = cylinder"), out, "sel cyl alone is not a synonym");
+            "bp shape cyl <pattern>",
+            "bp shape cylinder <pattern>",
+            "bp edit faces <pattern>",
+            "bp edit outline <pattern>",
+            "bp edit update",
+            "bp edit fixblocks",
+            "bp sel cyl <cx>"), Collections.<String, String>emptyMap());
+        assertEquals(Arrays.asList(
+            "synonym: bp edit fixblocks = update",
+            "synonym: bp edit outline = faces",
+            "synonym: bp shape cyl = cylinder"), out, "sel cyl alone is not a synonym");
     }
 
     @Test

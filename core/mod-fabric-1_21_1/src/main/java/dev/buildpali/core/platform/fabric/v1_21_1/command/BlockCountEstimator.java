@@ -137,7 +137,7 @@ public final class BlockCountEstimator {
                         return sizeX * sizeZ;
                     }
                 }
-                case "outline" -> {
+                case "faces", "outline" -> {
                     if (p1 != null && p2 != null) {
                         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
                         int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;

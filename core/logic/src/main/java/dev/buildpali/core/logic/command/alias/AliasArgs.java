@@ -136,6 +136,7 @@ public final class AliasArgs {
         Matcher m = PLACEHOLDER.matcher(template);
         while (m.find()) {
             String body = m.group(1).trim();
+            if (!isPlaceholder(template, m.start(), body)) continue;
             Matcher pos = POSITIONAL.matcher(body);
             if (pos.matches()) {
                 String key = "#" + pos.group(1);
@@ -144,7 +145,7 @@ public final class AliasArgs {
             }
             if (CONTEXT.matcher(body).matches()) continue;
             Matcher named = NAMED.matcher(body);
-            if (!named.matches()) continue;   // not a placeholder (a JSON brace, a block state): left as text
+            if (!named.matches()) continue;
             String key = named.group(1).toLowerCase(Locale.ROOT);
             if (seen.put(key, Boolean.TRUE) == null) out.add(new Param(named.group(1), named.group(2), named.group(3), -1));
         }
@@ -170,10 +171,29 @@ public final class AliasArgs {
         if (template == null) return false;
         Matcher m = PLACEHOLDER.matcher(template);
         while (m.find()) {
-            String body = m.group(1).trim();
-            if (POSITIONAL.matcher(body).matches() || CONTEXT.matcher(body).matches() || NAMED.matcher(body).matches()) return true;
+            if (isPlaceholder(template, m.start(), m.group(1).trim())) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether {@code {body}} at {@code openBraceIndex} is an alias placeholder rather than Minecraft SNBT
+     * ({@code chest{Lock:key}}, {@code oak_sign[facing=north]{Open:true}}, {@code {Silent:true}}).
+     */
+    private static boolean isPlaceholder(String template, int openBraceIndex, String body) {
+        if (openBraceIndex > 0) {
+            char prev = template.charAt(openBraceIndex - 1);
+            if (Character.isLetterOrDigit(prev) || prev == '_' || prev == ']') return false;
+        }
+        if (POSITIONAL.matcher(body).matches() || CONTEXT.matcher(body).matches()) return true;
+        Matcher named = NAMED.matcher(body);
+        if (!named.matches()) return false;
+        String rawType = named.group(2);
+        if (rawType != null && named.group(3) == null
+                && ("true".equalsIgnoreCase(rawType) || "false".equalsIgnoreCase(rawType))) {
+            return false;
+        }
+        return true;
     }
 
     /** The typed words: split at spaces, a quoted part one word (its quotes gone). */
@@ -297,27 +317,29 @@ public final class AliasArgs {
         while (m.find()) {
             String body = m.group(1).trim();
             String value = null;
-            Matcher pos = POSITIONAL.matcher(body);
-            Matcher cx = CONTEXT.matcher(body);
-            Matcher named = NAMED.matcher(body);
-            if (pos.matches()) {
-                for (Param p : params) if (p.position == Integer.parseInt(pos.group(1))) value = given.get(p);
-            } else if (cx.matches()) {
-                value = ctx.value(cx.group(1).toLowerCase(Locale.ROOT));
-                if (UNKNOWN.equals(value)) return Result.error("alias.context_unknown", "name", "@" + cx.group(1), "usage", usage);
-                if (value == null) return Result.error("alias.context_missing", "name", "@" + cx.group(1));
-            } else if (named.matches()) {
-                Param p = byName.get(named.group(1).toLowerCase(Locale.ROOT));
-                value = given.get(p);
-                if (p != null && !defaulted.contains(p)) {
-                    if (p.type == CommandAliasRegistry.ParamType.WEMASK) {
-                        value = WorldEditMasks.convert(value);
-                    } else if (p.type == CommandAliasRegistry.ParamType.WEPATTERN) {
-                        value = WorldEditPatterns.convert(value);
+            if (!isPlaceholder(template, m.start(), body)) {
+                value = m.group(0);   // not a placeholder (e.g. SNBT compound): keep literal text
+            } else {
+                Matcher pos = POSITIONAL.matcher(body);
+                Matcher cx = CONTEXT.matcher(body);
+                Matcher named = NAMED.matcher(body);
+                if (pos.matches()) {
+                    for (Param p : params) if (p.position == Integer.parseInt(pos.group(1))) value = given.get(p);
+                } else if (cx.matches()) {
+                    value = ctx.value(cx.group(1).toLowerCase(Locale.ROOT));
+                    if (UNKNOWN.equals(value)) return Result.error("alias.context_unknown", "name", "@" + cx.group(1), "usage", usage);
+                    if (value == null) return Result.error("alias.context_missing", "name", "@" + cx.group(1));
+                } else if (named.matches()) {
+                    Param p = byName.get(named.group(1).toLowerCase(Locale.ROOT));
+                    value = given.get(p);
+                    if (p != null && !defaulted.contains(p)) {
+                        if (p.type == CommandAliasRegistry.ParamType.WEMASK) {
+                            value = WorldEditMasks.convert(value);
+                        } else if (p.type == CommandAliasRegistry.ParamType.WEPATTERN) {
+                            value = WorldEditPatterns.convert(value);
+                        }
                     }
                 }
-            } else {
-                value = m.group(0);   // not a placeholder
             }
             m.appendReplacement(sb, Matcher.quoteReplacement(value));
         }

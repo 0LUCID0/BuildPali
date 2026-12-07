@@ -274,7 +274,7 @@ public final class CommandCases {
                             "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
-                            "gen deform raise 5 3.0 cosine stone 0 64 0", "shape sphere stone 5 0 64 0",
+                            "gen deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
                             "tool brush sphere stone 5", "shape sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }

@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import net.minecraft.server.command.CommandManager;
@@ -43,22 +44,17 @@ public final class GenMeshDeformCommandHandler {
                                 IntegerArgumentType.getInteger(ctx, "radius"),
                                 DoubleArgumentType.getDouble(ctx, "strength"),
                                 StringArgumentType.getString(ctx, "falloff"), null, null))
-                            .then(CommandManager.argument("material", PatternArgumentType.pattern())
-                                .executes(ctx -> MeshDeformCommandHandler.executeDeform(ctx, opName,
-                                    IntegerArgumentType.getInteger(ctx, "radius"),
-                                    DoubleArgumentType.getDouble(ctx, "strength"),
-                                    StringArgumentType.getString(ctx, "falloff"),
-                                    null,
-                                    PatternArgumentType.getPattern(ctx, "material")))
-                                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                            .executes(ctx -> MeshDeformCommandHandler.executeDeform(ctx, opName,
-                                                IntegerArgumentType.getInteger(ctx, "radius"),
-                                                DoubleArgumentType.getDouble(ctx, "strength"),
-                                                StringArgumentType.getString(ctx, "falloff"),
-                                                GenExecutionHelper.getCoords(ctx),
-                                                PatternArgumentType.getPattern(ctx, "material")))))))))));
+                            .then(OptionsArgument.attach(CommandManager.argument("material", PatternArgumentType.pattern()),
+                                OptionsArgument.AT, (ctx, o) -> {
+                                    int[] pos = OptionsArgument.at(ctx, o);
+                                    if (pos == OptionsArgument.INVALID_POS) return 0;
+                                    return MeshDeformCommandHandler.executeDeform(ctx, opName,
+                                        IntegerArgumentType.getInteger(ctx, "radius"),
+                                        DoubleArgumentType.getDouble(ctx, "strength"),
+                                        StringArgumentType.getString(ctx, "falloff"),
+                                        pos,
+                                        PatternArgumentType.getPattern(ctx, "material"));
+                                }))))));
         }
 
         gen.then(deformNode);

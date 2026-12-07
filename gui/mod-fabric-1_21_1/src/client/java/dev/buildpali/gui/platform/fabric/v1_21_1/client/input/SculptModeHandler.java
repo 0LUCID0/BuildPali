@@ -317,10 +317,10 @@ public final class SculptModeHandler {
                                              BlockPos target) {
         String cmd;
         if (op != null) {
-            cmd = String.format(Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s %d %d %d",
+            cmd = String.format(Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s at=%d,%d,%d",
                 op, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
-            cmd = String.format("/bp shape sphere %s %d %d %d %d",
+            cmd = String.format("/bp shape sphere %s %d at=%d,%d,%d",
                 material, radius, target.getX(), target.getY(), target.getZ());
         }
         if (mc.getNetworkHandler() != null) GuiEditorPackets.bpCommand(cmd.substring(4));

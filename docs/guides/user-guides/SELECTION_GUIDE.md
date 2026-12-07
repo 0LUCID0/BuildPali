@@ -215,16 +215,8 @@ pos1 (모서리 1) ────────────┐
 ```bash
 /bp edit faces <블록>
 
-# 6개 면 모두 생성
+# 6개 면 모두 생성 (WorldEdit의 //outline → we_compat에서 outline 별칭 제공)
 /bp edit faces glass
-```
-
-### 외곽선 (Outline)
-```bash
-/bp edit outline <블록>
-
-# faces와 같이 6개 면을 채움
-/bp edit outline gold_block
 ```
 
 ### 중공 만들기 (Hollow)
@@ -241,7 +233,7 @@ pos1 (모서리 1) ────────────┐
 | SELG-EDIT-01 | `/bp edit set <패턴>`은 선택 영역 안의 블록을 패턴으로 채운다 | `selection.set` | `SetSelectionCommand`, `ShapeCommandExecutor`, `EditCommands` |
 | SELG-EDIT-02 | `/bp edit replace <찾을> <바꿀>`은 찾을 블록을 마스크로 읽어 정확히 그 블록만 바꾼다 | `edit.replace_exact_and_type` | `ReplaceSelectionCommand`, `ShapeCommandExecutor`, `EditCommands` |
 | SELG-EDIT-03 | `/bp edit walls`는 네 옆면만 채우고 안쪽은 그대로 둔다 | `selection.walls` | `WallsSelectionCommand`, `ShapeCommandExecutor`, `EditCommands` |
-| SELG-EDIT-04 | `/bp edit faces`와 `/bp edit outline`은 선택의 여섯 면을 채운다 | 수동 | `FacesSelectionCommand`, `OutlineSelectionCommand`, `EditCommands` |
+| SELG-EDIT-04 | `/bp edit faces`는 선택의 여섯 면을 채운다(`we_compat`의 `outline` 별칭 포함) | 수동 | `FacesSelectionCommand`, `EditCommands` |
 | SELG-EDIT-05 | `/bp edit hollow [두께]`는 바깥 껍질(기본 1, 1~10)만 남기고 안쪽을 비운다 | 수동 | `HollowSelectionCommand`, `EditCommands` |
 
 ---

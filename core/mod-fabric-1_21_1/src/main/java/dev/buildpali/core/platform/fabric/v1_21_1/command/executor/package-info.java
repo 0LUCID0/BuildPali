@@ -100,7 +100,7 @@
  *   </li>
  *   <li><strong>{@link UtilCommandExecutor}</strong>
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>isFastMode()</code>, <code>getPlayerLimit()</code>, <code>getCenterCoords()</code>, <code>executeWithCenterCoords()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>isFastMode()</code>, <code>getPlayerLimit()</code>, <code>executeDrain()</code>, <code>executeReplaceNear()</code></li>
  *     </ul>
  *   </li>
  * </ul>

@@ -146,11 +146,11 @@ public final class ServerEditorActionHandler {
                 BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
                 String cmd;
                 if ("tree".equals(p.tool())) {
-                    cmd = "gen tree " + blk + " " + c.getX() + " " + c.getY() + " " + c.getZ();
+                    cmd = "gen tree " + blk + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
                 } else {
                     String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
                     int rad = Math.clamp(p.radius(), 0, EditLimits.biomeRadius());   // the server's biome limit (config)
-                    cmd = "gen generatebiome " + biome + " " + c.getX() + " " + c.getY() + " " + c.getZ() + " " + rad;
+                    cmd = "gen generatebiome " + biome + " at=" + c.getX() + "," + c.getY() + "," + c.getZ() + " radius=" + rad;
                 }
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);

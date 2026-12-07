@@ -697,8 +697,8 @@ public final class GenCases {
                 GuiEditorPackets.op("set", "grass_block");
             },
             () -> {
-                runCommand("gen feature minecraft:ore_iron " + xyz(regionMin(130).add(6, 1, 6)).replace(',', ' '));
-                runCommand("gen feature minecraft:oak " + xyz(regionMin(130).add(6, 1, 6)).replace(',', ' '));
+                runCommand("gen feature minecraft:ore_iron at=" + xyz(regionMin(130).add(6, 1, 6)));
+                runCommand("gen feature minecraft:oak at=" + xyz(regionMin(130).add(6, 1, 6)));
             },
             () -> {
                 int logs = countOf(MC, 130, "minecraft:oak_log");
@@ -713,7 +713,7 @@ public final class GenCases {
         //     이글루는 케이스 영역 밖(지표)에 생기므로 청크 주변의 눈 블록 수로 확인한다.
         CASES.add(new Case("gen.vanilla_structure", 131,
             () -> iglooSnow[0] = snowAroundChunk(regionMin(131)),
-            () -> runCommand("gen structure minecraft:igloo " + xyz(regionMin(131).add(6, 1, 6)).replace(',', ' ')),
+            () -> runCommand("gen structure minecraft:igloo at=" + xyz(regionMin(131).add(6, 1, 6))),
             () -> {
                 iglooSnow[1] = snowAroundChunk(regionMin(131));
                 runCommand("history undo");
@@ -759,7 +759,7 @@ public final class GenCases {
                     : "FAIL flora plants " + plants + "/40, oak logs " + logs;
             }, 4));
 
-        // WorldEdit 의 /pumpkins — 없는 엔진 명령으로 가서 아무것도 안 했다. 잔디 바닥 가운데 서서 shape pumpkins 5 30
+        // WorldEdit 의 /pumpkins — 없는 엔진 명령으로 가서 아무것도 안 했다. 잔디 바닥 가운데 서서 near pumpkins 5 30
         //     이면 바닥 위에 호박이 생긴다.
         CASES.add(new Case("gen.pumpkins", 155,
             () -> {
@@ -769,7 +769,7 @@ public final class GenCases {
                 GuiEditorPackets.op("set", "grass_block");
             },
             () -> teleportLooking(regionMin(155).add(5, 2, 5), 0f, 90f),
-            () -> runCommand("shape pumpkins 5 30"),
+            () -> runCommand("near pumpkins 5 30"),
             () -> playerNear(regionMin(155).add(5, 2, 5), 1.5),
             () -> {
                 BlockPos r = regionMin(155);

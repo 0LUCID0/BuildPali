@@ -53,10 +53,14 @@ class AiSpatialAnchorHelperTest {
     void testOffsetBpCommand() {
         String cmd1 = "@offset 0 0 0 /bp shape cylinder stone 5 10";
         String translated1 = AiSpatialAnchorHelper.applyOffsetCommand(cmd1, playerId);
-        assertEquals("bp shape cylinder stone 5 10 100 64 200", translated1);
+        assertEquals("bp shape cylinder stone 5 10 at=100,64,200", translated1);
 
         String cmd2 = "@offset 10 5 -5 shape sphere glass 4";
         String translated2 = AiSpatialAnchorHelper.applyOffsetCommand(cmd2, playerId);
-        assertEquals("bp shape sphere glass 4 110 69 195", translated2);
+        assertEquals("bp shape sphere glass 4 at=110,69,195", translated2);
+
+        String cmd3 = "@offset 0 0 0 bp shape cuboid stone 5 5 5 hollow";
+        String translated3 = AiSpatialAnchorHelper.applyOffsetCommand(cmd3, playerId);
+        assertEquals("bp shape cuboid stone 5 5 5 at=100,64,200 hollow=true", translated3);
     }
 }

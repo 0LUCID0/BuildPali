@@ -98,7 +98,7 @@ class LocalLlmInGameIntegrationTest {
             // Test 3: bp shape offset
             String bpCmd = "@offset 0 0 0 shape cylinder stone 5 10";
             String bpTranslated = AiSpatialAnchorHelper.applyOffsetCommand(bpCmd, testPlayerId);
-            assertEquals("bp shape cylinder stone 5 10 100 64 200", bpTranslated);
+            assertEquals("bp shape cylinder stone 5 10 at=100,64,200", bpTranslated);
         } finally {
             AiSpatialAnchorHelper.initialAnchorStrings.remove(testPlayerId);
         }

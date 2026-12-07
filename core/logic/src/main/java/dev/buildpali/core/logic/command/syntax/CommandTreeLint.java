@@ -46,6 +46,8 @@ public final class CommandTreeLint {
         m.put("ex", "extinguish");
         m.put("j", "jumpto");
         m.put("sp", "superpickaxe");
+        m.put("outline", "faces");
+        m.put("fixblocks", "update");
         SYNONYMS = Collections.unmodifiableMap(m);
     }
     /** Two subtrees with this many identical paths are the same commands registered twice. */

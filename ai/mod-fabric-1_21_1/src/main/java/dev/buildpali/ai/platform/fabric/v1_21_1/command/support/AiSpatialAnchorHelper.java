@@ -163,17 +163,18 @@ public final class AiSpatialAnchorHelper {
         }
 
         String outStr = out.toString();
+        String atOpt = " at=" + x + "," + y + "," + z;
         if ("shape".equals(verb)) {
             if (outStr.endsWith(" hollow")) {
                 String prefix = outStr.substring(0, outStr.length() - 7);
-                return "bp " + prefix + " " + x + " " + y + " " + z + " hollow";
+                return "bp " + prefix + atOpt + " hollow=true";
             } else if (outStr.endsWith(" h")) {
                 String prefix = outStr.substring(0, outStr.length() - 2);
-                return "bp " + prefix + " " + x + " " + y + " " + z + " h";
+                return "bp " + prefix + atOpt + " -h";
             }
         }
 
-        return "bp " + outStr + " " + x + " " + y + " " + z;
+        return "bp " + outStr + atOpt;
     }
 
     private static boolean isInteger(String s) {

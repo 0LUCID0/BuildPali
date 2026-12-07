@@ -41,12 +41,12 @@ public final class GenVanillaStructureCommandHandler {
                     .then(OptionsArgument.slot(OptionsArgument.declare("wall", CommandOptions.Kind.BOOLEAN),
                         (ctx, o) -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), o.flag("wall")))))));
 
-        // /bp gen feature <id> [x y z], /bp gen structure <id> [x y z]
+        // /bp gen feature <id> [at=x,y,z], /bp gen structure <id> [at=x,y,z]
         for (String kind : new String[]{"feature", "structure"}) {
             boolean isFeature = kind.equals("feature");
             gen.then(CommandManager.literal(kind)
                 .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gen." + kind + ".usage"), false); return 0; })
-                .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
+                .then(OptionsArgument.attach(CommandManager.argument("id", IdentifierArgumentType.identifier())
                     .suggests((ctx, builder) -> {
                         try {
                             var registry = ctx.getSource().getRegistryManager().get(isFeature ? RegistryKeys.CONFIGURED_FEATURE : RegistryKeys.STRUCTURE);
@@ -54,12 +54,11 @@ public final class GenVanillaStructureCommandHandler {
                         } catch (Exception ignored) {
                             return builder.buildFuture();
                         }
-                    })
-                    .executes(ctx -> placeVanilla(ctx, isFeature, null))
-                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                .executes(ctx -> placeVanilla(ctx, isFeature, GenExecutionHelper.getCoords(ctx))))))));
+                    }),
+                    OptionsArgument.AT, (ctx, o) -> {
+                        int[] pos = OptionsArgument.at(ctx, o);
+                        return pos == OptionsArgument.INVALID_POS ? 0 : placeVanilla(ctx, isFeature, pos);
+                    })));
         }
     }
 

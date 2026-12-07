@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
@@ -90,16 +91,21 @@ public final class CommandExecutionHelper {
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, String commandMask) {
+        return executeShapeCommand(ctx, commandArgs, commandMask, (BlockPos3i[]) null);
+    }
+
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
+                                          String commandMask, BlockPos3i[] boxOverride) {
         final String command = prepareCommand(ctx.getSource(), commandArgs);
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
         if (hasMask && mask == null) return 0;
         // over the player's /bp sys limit: held for /bp sys job confirm
-        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command,
-                () -> ShapeCommandExecutor.executePrepared(ctx, command, null, mask, null))) {
+        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, boxOverride,
+                () -> ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null))) {
             return Command.SINGLE_SUCCESS;
         }
-        return ShapeCommandExecutor.executePrepared(ctx, command, null, mask, null);
+        return ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null);
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {

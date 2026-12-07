@@ -21,7 +21,7 @@
  *   </li>
  *   <li><strong>{@link GenExecutionHelper}</strong> - Helper for delegating procedural generation commands to ShapeCommand execution.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getCoords()</code>, <code>executeMaze()</code>, <code>executeHeightmap()</code>, <code>executeLayers()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>executeMaze()</code>, <code>executeHeightmap()</code>, <code>executeLayers()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link MeshDeformCommandHandler}</strong> - Handles smooth falloff-weighted mesh deformation commands.
