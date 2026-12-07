@@ -7,6 +7,7 @@
   "terrain.apply.brush_not_found": "§c[BuildPali Terrain] Brush not found: %s",
   "terrain.apply.done": "§a[BuildPali Terrain] Applied %s brush: %s blocks changed",
   "terrain.apply.no_brush": "§c[BuildPali Terrain] No brush selected! Use '/bp terrain brush <type>' first.",
+  "terrain.bad_option": "§c[BuildPali Terrain] Invalid option: %s",
   "terrain.brush.hint_apply": "§7Use '/bp terrain apply' to apply the brush at your position.",
   "terrain.brush.set": "§a[BuildPali Terrain] Brush set: %s (radius=%s, intensity=%s)",
   "terrain.brush.unknown_type": "§c[BuildPali Terrain] Unknown brush type: %s",

@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ExperienceOrbEntity;
@@ -21,6 +22,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Locale;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Handles butcher and entity cleanup commands.
@@ -29,16 +31,22 @@ public final class UtilEntityCleanupHandler {
     private UtilEntityCleanupHandler() {}
 
     public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, String flags) {
+        return executeButcher(ctx, radius, flags, null);
+    }
+
+    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, String flags, BlockPos3i center) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             var world = source.getWorld();
-            var playerPos = player.getPos();
+            Vec3d c = center != null
+                ? new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5)
+                : player.getPos();
 
             double searchRadius = radius <= 0 ? 128 : radius;
             var box = new Box(
-                playerPos.x - searchRadius, playerPos.y - searchRadius, playerPos.z - searchRadius,
-                playerPos.x + searchRadius, playerPos.y + searchRadius, playerPos.z + searchRadius
+                c.x - searchRadius, c.y - searchRadius, c.z - searchRadius,
+                c.x + searchRadius, c.y + searchRadius, c.z + searchRadius
             );
 
             int killed = 0;
@@ -68,6 +76,10 @@ public final class UtilEntityCleanupHandler {
     }
 
     public static int executeRemove(CommandContext<ServerCommandSource> ctx) {
+        return executeRemove(ctx, null);
+    }
+
+    public static int executeRemove(CommandContext<ServerCommandSource> ctx, BlockPos3i center) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
@@ -75,12 +87,14 @@ public final class UtilEntityCleanupHandler {
             int radius = IntegerArgumentType.getInteger(ctx, "radius");
 
             var world = source.getWorld();
-            var playerPos = player.getPos();
+            Vec3d c = center != null
+                ? new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5)
+                : player.getPos();
             double searchRadius = radius <= 0 ? 128 : radius;
 
             var box = new Box(
-                playerPos.x - searchRadius, playerPos.y - searchRadius, playerPos.z - searchRadius,
-                playerPos.x + searchRadius, playerPos.y + searchRadius, playerPos.z + searchRadius
+                c.x - searchRadius, c.y - searchRadius, c.z - searchRadius,
+                c.x + searchRadius, c.y + searchRadius, c.z + searchRadius
             );
 
             int removed = 0;

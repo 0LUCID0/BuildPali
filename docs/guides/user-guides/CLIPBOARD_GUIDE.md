@@ -172,11 +172,11 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 히스토리 관리
 ```bash
-/bp clip history list            # 히스토리 목록 (오래된 것부터 0번, 현재 위치에 표시)
-/bp clip history undo            # 이전 클립보드로
-/bp clip history redo            # 다음 클립보드로
-/bp clip history slot <번호>     # 특정 슬롯 선택 (0~9)
-/bp clip history clear           # 히스토리 삭제
+/bp history clip list            # 히스토리 목록 (오래된 것부터 0번, 현재 위치에 표시)
+/bp history clip undo            # 이전 클립보드로
+/bp history clip redo            # 다음 클립보드로
+/bp history clip slot <번호>     # 특정 슬롯 선택 (0~9)
+/bp history clip clear           # 히스토리 삭제
 ```
 - 복사·잘라내기와 회전·뒤집기·크기·apply 변환이 각각 한 칸씩 기록됩니다. 플레이어마다 최근 10개까지 남습니다.
 - 이전 클립보드로 돌아간 뒤 새로 복사하면, 그보다 뒤에 있던 기록은 사라집니다.
@@ -189,16 +189,16 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clip copy  # 버전 3 (슬롯 2)
 
 # 2. 이전 버전으로 되돌리기
-/bp clip history undo
-/bp clip history undo
+/bp history clip undo
+/bp history clip undo
 
 # 3. 특정 버전 선택
-/bp clip history slot 1
+/bp history clip slot 1
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-HIST-01 | 복사와 클립보드 변환은 기록에 한 칸씩 남고, `/bp clip history undo`/`redo`는 이전/다음 칸을 현재 클립보드로 만든다 | `clipboard.history_undo` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardTransformService` |
+| CLG-HIST-01 | 복사와 클립보드 변환은 기록에 한 칸씩 남고, `/bp history clip undo`/`redo`는 이전/다음 칸을 현재 클립보드로 만든다 | `clipboard.history_undo` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardTransformService` |
 | CLG-HIST-02 | 기록은 플레이어마다 최근 10개까지이고, `slot <0~9>`는 오래된 것부터 센 번호의 클립보드를 고른다 | 수동 | `ClipboardHistory`, `BasicClipboardActionHandler` |
 | CLG-HIST-03 | 이전 칸으로 돌아간 뒤 새 클립보드가 생기면 그 뒤의 기록은 버려진다 | 수동 | `ClipboardHistory` |
 
@@ -391,7 +391,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```bash
 /bp clip save <이름>             # 활성 클립보드를 이름 슬롯에 저장 (최대 20개)
 /bp clip load <이름>             # 저장된 슬롯을 활성 클립보드로 불러오고 미리보기 갱신
-/bp clip slots                   # 저장된 슬롯 목록 및 블록 수 확인
+/bp clip list                    # 저장된 슬롯 목록 및 블록 수 확인
 /bp clip delete <이름>           # 이름 슬롯 삭제
 ```
 - `/bp clip copy`와 동일한 활성 클립보드 저장소(`NamedClipboardStore`)를 사용하므로 저장·불러오기·미리보기·`paste`·`history`가 모두 연동됩니다.

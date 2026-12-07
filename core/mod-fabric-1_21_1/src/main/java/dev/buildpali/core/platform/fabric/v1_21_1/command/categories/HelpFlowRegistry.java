@@ -22,11 +22,13 @@ final class HelpFlowRegistry {
         flow("sel inset").related("sel outset");
         flow("sel trim").related("sel contract");
         flow("sel chunk").next("edit", "clip copy").related("sel chunkinfo", "sel listchunks");
-        flow("sel info").related("sel size", "sel regions");
+        flow("sel info").related("sel size", "sel region list");
         flow("sel undo").next("sel redo").related("history sel");
         flow("sel clear").related("sel undo");
-        flow("sel store").next("sel regions").related("sel union");
-        flow("sel regions").next("sel delregion", "sel clearregions");
+        flow("sel region save").next("sel region list", "sel union").related("sel region delete", "sel region clear");
+        flow("sel region list").next("sel region delete", "sel region clear").related("sel region save");
+        flow("sel region delete").related("sel region list", "sel region clear");
+        flow("sel region clear").related("sel region list");
         flow("sel union").related("sel intersect", "sel subtract", "sel mode");
         flow("sel lasso").related("sel lasso3d");
         flow("sel lasso3d").related("sel lasso");
@@ -36,8 +38,8 @@ final class HelpFlowRegistry {
         flow("sel lasso3d add").next("sel lasso3d finish");
         flow("sel lasso3d finish").next("edit", "clip copy");
         flow("sel refine").prev("sel pos2").next("edit", "clip copy").related("sel adjust");
-        for (String s : new String[]{"sphere", "cyl", "ellipsoid", "fuzzy", "grow"}) flow("sel " + s).next("edit", "clip copy");
-        flow("sel sphere").related("sel cyl", "sel ellipsoid");
+        for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "fuzzy", "grow"}) flow("sel " + s).next("edit", "clip copy");
+        flow("sel sphere").related("sel cylinder", "sel ellipsoid");
         flow("sel fuzzy").related("sel grow");
 
         // ---- edit: on the selection, undone like any edit
@@ -75,13 +77,11 @@ final class HelpFlowRegistry {
         flow("clip flip").related("edit flip");
         flow("clip scale").prev("clip copy").next("clip paste").related("clip rotate");
         flow("clip apply").prev("clip copy").next("clip paste");
-        flow("clip info").related("clip history", "clip slots");
+        flow("clip info").related("history clip", "clip list");
         flow("clip clear").related("schem clear");
-        flow("clip history").related("history clip");
-        flow("clip history undo").next("clip history redo");
-        flow("clip save").prev("clip copy").next("clip load").related("clip slots", "schem save");
+        flow("clip save").prev("clip copy").next("clip load").related("clip list", "schem save");
         flow("clip load").next("clip paste").related("schem load");
-        flow("clip slots").next("clip load", "clip delete");
+        flow("clip list").next("clip load", "clip delete");
         flow("clip share").prev("clip copy").related("schem code");
 
         // ---- history
@@ -94,21 +94,28 @@ final class HelpFlowRegistry {
         flow("history block").related("history undo");
         flow("history sel undo").next("history sel redo").related("sel undo");
         flow("history sel clear").related("sel clear");
-        flow("history clip").related("clip history");
-        flow("history clip undo").next("history clip redo");
+        flow("history clip list").next("history clip slot").related("history clip clear", "clip info");
+        flow("history clip undo").next("history clip redo").related("history clip list");
+        flow("history clip slot").prev("history clip list").next("clip paste");
+        flow("history clip clear").related("clip clear");
         flow("history brush").related("tool brush history");
         flow("history brush undo").next("history brush redo");
-        flow("history branches").next("history switch", "history branch");
-        flow("history snapshot").next("history snapshots", "history restore");
-        flow("history snapshots").next("history restore", "history delsnap");
-        flow("history snap").related("history snapshots");
-        flow("history tz").related("history snap");
+        flow("history branches").next("history switch");
+        flow("history snapshot save").next("history snapshot list", "history snapshot restore");
+        flow("history snapshot list").next("history snapshot use", "history snapshot sel", "history snapshot delete");
+        flow("history snapshot restore").prev("history snapshot save").related("history undo", "history snapshot use");
+        flow("history snapshot delete").related("history snapshot list");
+        flow("history snapshot use").next("history snapshot restore").related("history snapshot sel");
+        flow("history snapshot sel").next("history snapshot restore").related("history snapshot use");
+        flow("history snapshot before").next("history snapshot restore").related("history snapshot after", "history tz");
+        flow("history snapshot after").next("history snapshot restore").related("history snapshot before", "history tz");
+        flow("history tz").related("history snapshot before", "history snapshot after");
         flow("history distr").related("sel distr");
 
         // ---- shape: placed where you stand, undone like an edit
         flow("shape").next("history undo");
         flow("shape sphere").related("tool brush sphere", "sel sphere");
-        flow("shape cylinder").related("tool brush cylinder", "sel cyl");
+        flow("shape cylinder").related("tool brush cylinder", "sel cylinder");
         flow("shape cuboid").related("edit set");
         flow("shape circle").related("tool brush circle");
         flow("shape ellipsoid").related("sel ellipsoid");
@@ -126,6 +133,13 @@ final class HelpFlowRegistry {
         flow("object next").related("object prev", "object select");
         flow("object target").related("object next");
         flow("object recipe").related("object analyze");
+        flow("object archive").next("object archive save", "object archive load", "object archive paste", "object archive list", "object archive info", "object archive delete");
+        flow("object archive save").next("object archive list", "object archive load").related("object archive paste");
+        flow("object archive load").prev("object archive save").next("object move").related("object archive paste");
+        flow("object archive paste").prev("object archive save").next("history undo").related("object archive load");
+        flow("object archive list").next("object archive info", "object archive load", "object archive paste", "object archive delete");
+        flow("object archive info").prev("object archive list").related("object archive load", "object archive delete");
+        flow("object archive delete").related("object archive list");
 
         // ---- gen
         for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers"}) flow("gen " + g).prev("sel");
@@ -157,8 +171,6 @@ final class HelpFlowRegistry {
         flow("schem code").prev("clip copy").related("clip share");
         flow("schem export").prev("clip copy").related("schem formats");
         flow("schem materials").related("sel count", "sel distr");
-        flow("schem snapshot list").next("schem snapshot use");
-        flow("schem snapshot use").next("schem restore");
         // /bp schem verify is the 3D I/O module's: its steps only when that module is there to register it
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-3dio")) {
             flow("schem verify start").next("schem verify status", "schem verify stop");
@@ -168,13 +180,13 @@ final class HelpFlowRegistry {
         flow("tool selwand").next("sel pos1", "sel pos2").related("sel wand", "tool farwand");
         flow("tool farwand").next("sel pos1", "sel pos2");
         flow("tool navwand").next("nav jumpto", "nav thru");
-        flow("tool repl").related("tool cycler", "tool lrbuild");
-        flow("tool flood").related("tool repl");
+        flow("tool replace").related("tool cycler", "tool lrbuild");
+        flow("tool flood").related("tool replace");
         flow("tool featureplacer").related("gen feature");
         flow("tool structureplacer").related("gen structure");
         flow("tool target").related("tool targetoffset", "tool range", "tool tracemask");
         flow("tool stacker").related("edit stack");
-        flow("tool tree").related("tool deltree", "gen tree");
+        flow("tool tree").related("tool deletetree", "gen tree");
         flow("tool blockinfo").related("tool inspect");
         flow("tool bind").next("tool info", "tool unbind").related("tool list");
         flow("tool none").related("tool unbind", "tool info", "tool list");
@@ -207,20 +219,20 @@ final class HelpFlowRegistry {
         flow("tool brush line").related("edit line");
         flow("tool brush snow").related("edit snow");
         flow("tool brush mask").related("mask set", "mask syntax");
-        flow("tool brush smask").related("mask source");
-        flow("tool brush transform").related("mask gtransform");
+        flow("tool brush source").related("mask source");
+        flow("tool brush transform").related("mask transform");
         flow("tool brush primary").related("tool brush secondary");
         flow("tool brush size").related("tool brush scroll");
-        flow("tool brush save").next("tool brush saved", "tool brush load");
-        flow("tool brush saved").next("tool brush load");
+        flow("tool brush save").next("tool brush list", "tool brush load");
+        flow("tool brush list").next("tool brush load");
         flow("tool brush history").related("history brush");
         flow("tool brush history undo").next("tool brush history redo");
 
         // ---- util
         flow("mask set").related("mask syntax", "mask source", "tool brush mask");
-        flow("mask source").related("tool brush smask");
-        flow("mask gtransform").related("tool brush transform");
-        flow("mask gtexture").related("mask set");
+        flow("mask source").related("tool brush source");
+        flow("mask transform").related("tool brush transform");
+        flow("mask texture").related("mask set");
         flow("sys limit").next("sys job").related("sys timeout");
         flow("sys perf").related("sys physics", "sys fast", "sys speed");
         flow("sys placement").related("clip paste", "sys toggleplace");
@@ -255,12 +267,12 @@ final class HelpFlowRegistry {
 
         // ---- sys
         flow("sys tips").related("help");
-        flow("sys args clear").related("sys args remove");
+        flow("sys args clear").related("sys args delete");
         flow("sys config").related("sys info", "sys reload");
         flow("sys info").related("sys threads", "sys report");
         flow("sys gui").related("sys menu");
         flow("sys menu").related("sys gui open", "sys gui tutorial");
-        flow("sys preset list").next("sys preset info", "sys preset enable", "sys preset disable", "sys preset export", "sys preset remove");
+        flow("sys preset list").next("sys preset info", "sys preset enable", "sys preset disable", "sys preset export", "sys preset delete");
         flow("sys preset import").next("sys preset list").related("sys preset export");
         flow("sys trace").related("sys report");
         flow("sys bridge connect").next("sys bridge status").related("sys bridge disconnect");
@@ -274,21 +286,29 @@ final class HelpFlowRegistry {
         flow("sys macro record").next("sys macro stop", "sys macro cancel");
         flow("sys macro stop").next("sys macro play", "sys macro list");
         flow("sys macro list").next("sys macro play", "sys macro info", "sys macro delete");
-        flow("sys macro root").related("sys macro unroot", "sys alias root");
+        flow("sys macro root").next("sys macro root add", "sys macro root delete").related("sys alias root");
+        flow("sys macro root add").next("sys macro root delete").related("sys alias root add");
+        flow("sys macro root delete").related("sys macro root add", "sys alias root delete");
         flow("sys args add").next("sys args list", "pattern").related("sys args global add");
-        flow("sys args list").next("sys args info", "sys args remove");
+        flow("sys args list").next("sys args info", "sys args delete");
         flow("sys args builtin").related("pattern", "mask syntax");
         flow("sys args global add").next("sys args global list");
-        flow("sys args global list").next("sys args global remove");
+        flow("sys args global list").next("sys args global delete");
         flow("sys flag set").next("sys flag list").related("sys alias add");
-        flow("sys flag list").next("sys flag remove");
-        flow("sys flag remove").related("sys flag list");
-        flow("sys alias add").next("sys alias list", "sys alias share", "sys alias global");
-        flow("sys alias list").next("sys alias info", "sys alias remove", "sys alias rename").related("sys alias listall");
+        flow("sys flag list").next("sys flag delete");
+        flow("sys flag delete").related("sys flag list");
+        flow("sys alias add").next("sys alias list", "sys alias share", "sys alias global add");
+        flow("sys alias list").next("sys alias info", "sys alias delete", "sys alias rename");
         flow("sys alias share").next("sys alias unshare");
-        flow("sys alias global").next("sys alias unglobal", "sys alias listglobal");
-        flow("sys alias root").next("sys alias listroot").related("sys alias unroot");
-        flow("sys alias clear").related("sys alias remove");
+        flow("sys alias global").next("sys alias global add", "sys alias global delete", "sys alias global list");
+        flow("sys alias global add").next("sys alias global list").related("sys alias global delete");
+        flow("sys alias global delete").related("sys alias global list");
+        flow("sys alias global list").related("sys alias list");
+        flow("sys alias root").next("sys alias root add", "sys alias root delete", "sys alias root list");
+        flow("sys alias root add").next("sys alias root list").related("sys alias root delete", "sys macro root add");
+        flow("sys alias root delete").related("sys alias root list", "sys macro root delete");
+        flow("sys alias root list").related("sys alias list");
+        flow("sys alias clear").related("sys alias delete");
         flow("sys alias export").next("sys alias import").related("sys alias list");
         flow("sys alias import").next("sys alias list").related("sys alias export");
 

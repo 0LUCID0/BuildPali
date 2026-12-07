@@ -512,7 +512,7 @@ public final class SelectionViewportCases {
             () -> {
                 runCommand("sel pos1 " + xyz(regionMin(60).add(1, 1, 1)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(regionMin(60).add(2, 2, 2)).replace(',', ' '));
-                runCommand("sel store harness_box_a");
+                runCommand("sel region save harness_box_a");
             },
             () -> {
                 runCommand("sel pos1 " + xyz(regionMin(60).add(5, 1, 1)).replace(',', ' '));
@@ -524,7 +524,7 @@ public final class SelectionViewportCases {
                 int gold = countOf(MC, 60, "minecraft:gold_block");
                 boolean gapEmpty = !isBlock(regionMin(60).add(3, 1, 1), "minecraft:gold_block")
                         && !isBlock(regionMin(60).add(4, 2, 2), "minecraft:gold_block");
-                runCommand("sel clearregions");
+                runCommand("sel region clear");
                 return (gold == 16 && gapEmpty)
                     ? "PASS union of two boxes filled just the boxes (16), not the gap"
                     : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";

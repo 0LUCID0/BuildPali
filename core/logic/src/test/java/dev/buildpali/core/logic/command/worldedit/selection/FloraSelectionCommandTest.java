@@ -45,5 +45,10 @@ class FloraSelectionCommandTest {
         assertEquals("20", two.group(2));
         assertTrue(p.matcher("flora").matches());
         assertFalse(p.matcher("flora stone").matches());
+        Matcher at = p.matcher("flora 8 20 -5 64 12");
+        assertTrue(at.matches());
+        assertEquals("-5", at.group(3));
+        assertEquals("64", at.group(4));
+        assertEquals("12", at.group(5));
     }
 }

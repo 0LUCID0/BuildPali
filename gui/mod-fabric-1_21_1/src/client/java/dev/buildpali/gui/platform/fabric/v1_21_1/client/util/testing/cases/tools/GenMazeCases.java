@@ -183,7 +183,7 @@ public final class GenMazeCases {
             },
             () -> {
                 BlockPos c = cylMazeCentre();
-                runCommand("sel cyl " + c.getX() + " " + (c.getY() + 1) + " " + c.getZ() + " " + CYL_R + " 3");
+                runCommand("sel cylinder " + CYL_R + " 3 at=" + xyz(c.up()));
                 runCommand("gen maze stone 2 1 entrances=n");
             },
             () -> {
@@ -541,7 +541,7 @@ public final class GenMazeCases {
                 runCommand("sel pos1 " + xyz(c.add(-11, -1, -11)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(c.add(11, -1, 11)).replace(',', ' '));
                 runCommand("edit set grass_block");
-                runCommand("sel cyl " + c.getX() + " " + c.getY() + " " + c.getZ() + " 10 3");
+                runCommand("sel cylinder 10 3 at=" + xyz(c));
             },
             () -> {
                 BlockPos c = regionMin(342).add(11, 1, 11);

@@ -138,7 +138,20 @@ public final class BuildPaliKeybindingManager {
             DefaultSpec.of("focus_zone_0", "gui.key.focus_zone_0", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_0),
             DefaultSpec.of("focus_zone_1", "gui.key.focus_zone_1", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_1),
             DefaultSpec.of("focus_zone_2", "gui.key.focus_zone_2", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_2),
-            DefaultSpec.of("focus_zone_3", "gui.key.focus_zone_3", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_3)
+            DefaultSpec.of("focus_zone_3", "gui.key.focus_zone_3", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_3),
+            // Individual tool quick-switch slots (unbound by default; freely bindable to any Ctrl/Shift/Alt+key chord)
+            DefaultSpec.of("tool_select_box", "gui.key.tool_select_box", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_select_magic", "gui.key.tool_select_magic", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_select_freehand", "gui.key.tool_select_freehand", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_select_lasso", "gui.key.tool_select_lasso", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_select_ruler", "gui.key.tool_select_ruler", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_shape", "gui.key.tool_shape", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_line", "gui.key.tool_line", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_brush_sculpt", "gui.key.tool_brush_sculpt", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_brush_terrain", "gui.key.tool_brush_terrain", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_brush_paint", "gui.key.tool_brush_paint", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_brush_scatter", "gui.key.tool_brush_scatter", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN),
+            DefaultSpec.of("tool_biome", "gui.key.tool_biome", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_UNKNOWN)
         );
     }
 

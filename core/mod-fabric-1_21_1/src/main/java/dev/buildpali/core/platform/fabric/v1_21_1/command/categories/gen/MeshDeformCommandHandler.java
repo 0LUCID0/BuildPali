@@ -60,7 +60,8 @@ public final class MeshDeformCommandHandler {
 
         MeshDeformEngine.Op op;
         try {
-            op = MeshDeformEngine.Op.valueOf(opName.toUpperCase(Locale.ROOT));
+            String normalizedOp = "slopepaint".equalsIgnoreCase(opName) ? "SLOPE_PAINT" : opName.toUpperCase(Locale.ROOT);
+            op = MeshDeformEngine.Op.valueOf(normalizedOp);
         } catch (IllegalArgumentException e) {
             op = MeshDeformEngine.Op.RAISE;
         }

@@ -49,6 +49,30 @@ public final class ArgumentTypeRegistration {
             );
             LOGGER.debug("Registered AxisArgumentType");
 
+            // Register ExpressionArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "expression"),
+                ExpressionArgumentType.class,
+                ConstantArgumentSerializer.of(ExpressionArgumentType::expression)
+            );
+            LOGGER.debug("Registered ExpressionArgumentType");
+
+            // Register DirectionArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "direction"),
+                DirectionArgumentType.class,
+                ConstantArgumentSerializer.of(DirectionArgumentType::direction)
+            );
+            LOGGER.debug("Registered DirectionArgumentType");
+
+            // Register FlipDirectionArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "flip_direction"),
+                FlipDirectionArgumentType.class,
+                ConstantArgumentSerializer.of(FlipDirectionArgumentType::flipDirection)
+            );
+            LOGGER.debug("Registered FlipDirectionArgumentType");
+
         } catch (Exception e) {
             LOGGER.error("Failed to register custom argument types", e);
         }

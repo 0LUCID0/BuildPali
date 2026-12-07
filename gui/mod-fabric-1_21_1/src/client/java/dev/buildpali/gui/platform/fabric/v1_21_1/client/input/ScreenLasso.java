@@ -67,6 +67,7 @@ public final class ScreenLasso {
     public static void cancel() {
         POINTS.clear();
         previewRegion = null;
+        EditorState.get().activeStrokeSelMode = null;
     }
 
     private static void updatePreview() {
@@ -75,7 +76,7 @@ public final class ScreenLasso {
             PREVIEW_SAMPLES);
         // the selection this loop makes with the one there is, by the server's own rule (a shape stays a shape in it),
         // drawn as every selection is (SelectionBoxRenderer's skin)
-        String mode = EditorState.get().selToolMode;
+        String mode = SelectionModeResolver.resolveForActiveStroke(EditorState.get());
         java.util.List<dev.buildpali.api.world.BlockPos3i> made = new ArrayList<>(seen.size());
         for (BlockPos p : seen) made.add(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
         previewRegion = made.isEmpty() ? null
@@ -94,10 +95,13 @@ public final class ScreenLasso {
         List<double[]> poly = new ArrayList<>(POINTS);
         POINTS.clear();
         previewRegion = null;
+        EditorState st = EditorState.get();
+        String mode = SelectionModeResolver.resolveForActiveStroke(st);
+        st.activeStrokeSelMode = null;
         if (poly.size() < 3 || screenW <= 0 || screenH <= 0) return 0;
         Set<BlockPos> seen = visibleInside(poly, screenW, screenH);
         if (seen.isEmpty()) return 0;
-        GuiEditorPackets.selSet(seen, EditorState.get().selToolMode);
+        GuiEditorPackets.selSet(seen, mode);
         return seen.size();
     }
 

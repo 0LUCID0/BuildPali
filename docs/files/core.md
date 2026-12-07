@@ -705,6 +705,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: CommandRegistr
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit/selection
 
+- `DeformSelectionCommandTest.java` — Tests DeformSelectionCommand option headers (raw=true, origin=true) and verifies that legacy inline -r / -o flags are no longer parsed as deform flags.
 - `FloraSelectionCommandTest.java` — //flora was routed to an engine command that didn't exist; this is WorldEdit's.
 - `MazeSelectionCommandTest.java` — The maze command line: options in any order, block places with negative coordinates, the aim point last.
 
@@ -938,6 +939,9 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.argument .
 - `AxisArgumentType.java` — Brigadier argument type accepting a single coordinate axis (x, y, or z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
+- `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
+- `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
+- `FlipDirectionArgumentType.java` — Brigadier argument type accepting flip/mirror directions (north, south, east, west, up, down, axes x/y/z, me, or n/s/e/w/u/d), rejecting option tokens such as box=...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Custom ArgumentType for block patterns - WorldEdit style Reads everything until the next SPACE, allowing: - Commas: stone,dirt - Percentages: 50%stone,50%dirt - Colons: minecraft:stone - Underscores: oak_log
 - `PositionArgumentType.java` — Argument type for parsing position/center point selectors.
@@ -950,7 +954,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.argument .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories .
 
-- `AliasCommands.java` — Alias command registration - /bp alias add/list/remove/share/unshare
+- `AliasCommands.java` — Alias command registration - /bp sys alias add/list/delete/share/global/root
 - `ArgsCommands.java` — Registers /bp sys args, where players and admins add, list and remove the named $variables that commands can use.
 - `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
@@ -973,7 +977,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories .
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `ObjectCommands.java` — World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
-- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp sys preset list | info | import [overwrite] | export [types...|all] | enable | disable | remove
+- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp sys preset list | info | import [overwrite] | export [types...|all] | enable | disable | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
 - `SchemMaterialsExecutor.java` — Runs /bp schem materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
@@ -1021,7 +1025,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history .
 
 Subcommand handlers for /bp object command category.
 
-- `ObjectArchiveCommandHandler.java` — Handles /bp object save|load|paste|archiveinfo|archives|delarchive subcommands backed by VoxelObjectArchiveService.
+- `ObjectArchiveCommandHandler.java` — Handles /bp object archive save|load|paste|info|list|delete subcommands backed by VoxelObjectArchiveService.
 - `ObjectModificationCommandHandler.java` — Handles object spatial transforms (move, rotate, flip), replacement, deletion, and recipe repetition.
 - `ObjectScanCommandHandler.java` — Handles /bp object scan and segmentation execution.
 - `ObjectSelectionCommandHandler.java` — Handles object selection, cycling, targeting, and inspection commands.
@@ -1262,6 +1266,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service .
 - `ToolTrace.java` — WorldEdit's /range and /tracemask for BuildPali's long-range clicks — a tool or brush used on nothing within arm's reach.
 - `UtilEditEngine.java` — Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
 - `VanillaGeneration.java` — /bp gen feature and /bp gen structure — WorldEdit's /feature and /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches, geodes, fossils the world generator uses) or structure (villages,...
+- `WandItems.java` — Single source of truth for resolving configured selection wand (wandItemId) and navigation wand (navWandItemId) items, plus per-player /bp tool bindings.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
 
@@ -1435,6 +1440,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: BuildPaliI18nT
 Package Structure 1 files | 1 classes Core Types Implementations: SelectionStorageTest
 
 - `UtilEditEngineTest.java` — Pins which blocks a 'from' selector matches: wildcards skip every air variant, #air matches only air, ids and lists exactly.
+- `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
 

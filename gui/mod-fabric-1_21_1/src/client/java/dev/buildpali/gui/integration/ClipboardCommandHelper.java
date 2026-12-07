@@ -60,7 +60,7 @@ public final class ClipboardCommandHelper {
 
     public static void sendHistoryFindCommand(int radius, int minutes, BlockPos at) {
         CommandContextHelper.sendCommand("history find " + Math.max(0, radius) + " " + Math.max(1, minutes)
-            + (at == null ? "" : " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+            + (at == null ? "" : " at=" + at.getX() + "," + at.getY() + "," + at.getZ()));
     }
 
     public static void sendHistoryRestoreCommand(boolean rerun, int minutes, int radius, BlockPos at) {
@@ -68,19 +68,19 @@ public final class ClipboardCommandHelper {
         if (player == null) return;
         String who = player.getGameProfile().getName();
         CommandContextHelper.sendCommand("history " + (rerun ? "rerun " : "rollback ") + who + " " + Math.max(1, minutes)
-            + (at == null ? " sel" : " " + Math.max(0, radius) + " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+            + (at == null ? " inselection=true" : " " + Math.max(0, radius) + " at=" + at.getX() + "," + at.getY() + "," + at.getZ()));
     }
 
     public static void sendSnapshotCommand(String name) {
         String cmd = name == null || name.isBlank()
-            ? "history snapshot" : "history snapshot " + CommandContextHelper.sanitizeCommandToken(name);
+            ? "history snapshot save" : "history snapshot save " + CommandContextHelper.sanitizeCommandToken(name);
         CommandContextHelper.sendCommand(cmd);
         EditorState.get().showToast(Text.translatable("gui.toast.snap_save", name == null ? "default" : name).getString(), false);
     }
 
     public static void sendRestoreCommand(String name) {
         String cmd = name == null || name.isBlank()
-            ? "history restore" : "history restore " + CommandContextHelper.sanitizeCommandToken(name);
+            ? "history snapshot restore" : "history snapshot restore " + CommandContextHelper.sanitizeCommandToken(name);
         CommandContextHelper.sendCommand(cmd);
         EditorState.get().showToast(Text.translatable("gui.toast.snap_restore", name == null ? "latest" : name).getString(), false);
     }

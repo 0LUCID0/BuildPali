@@ -577,7 +577,7 @@ public final class ImGuiRightPanels {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp clip history", false)) {
+        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp history clip", false)) {
             ClipboardHistoryStore.request();
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
@@ -603,7 +603,7 @@ public final class ImGuiRightPanels {
                 String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
                     + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
                 if (ImGui.selectable(txt(lbl) + "##ce_" + ce.slot(), ce.current())) {
-                    GuiEditorPackets.bpCommand("/bp clip history slot " + ce.slot());
+                    GuiEditorPackets.bpCommand("/bp history clip slot " + ce.slot());
                 }
             }
         }
@@ -640,7 +640,7 @@ public final class ImGuiRightPanels {
             ClipboardCommandHelper.sendRedoCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##h_snap", GuiIconResources.icon16("save"), 22f, tr("gui.panel.history.snapshot"), "/bp history snapshot", false)) {
+        if (iconTile("##h_snap", GuiIconResources.icon16("save"), 22f, tr("gui.panel.history.snapshot"), "/bp history snapshot save", false)) {
             ClipboardCommandHelper.sendSnapshotCommand("");
         }
 
@@ -765,7 +765,7 @@ public final class ImGuiRightPanels {
             }
             if (smallButton(tr("gui.history.find") + "##h_wfind")) {
                 if (scopePos == null) {
-                    CommandContextHelper.sendCommand("history find " + Math.max(0, historyFindRadius) + " " + Math.max(1, historyFindMinutes) + " sel");
+                    CommandContextHelper.sendCommand("history find " + Math.max(0, historyFindRadius) + " " + Math.max(1, historyFindMinutes));
                 } else {
                     ClipboardCommandHelper.sendHistoryFindCommand(historyFindRadius, historyFindMinutes, scopePos);
                 }

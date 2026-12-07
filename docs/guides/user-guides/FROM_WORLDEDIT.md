@@ -76,7 +76,7 @@ WorldEdit과 다른 점:
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
 - **값을 받는 옵션은 이름으로만 씁니다.** 예: `gen maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
-- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp sys flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `sys flag list`, `sys flag remove`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
+- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp sys flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `sys flag list`, `sys flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 
 ### 2.4 브러시는 `/bp tool brush`
@@ -91,7 +91,7 @@ WorldEdit과 다른 점:
 | FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` | `/bp tool brush <같은 이름>` |
 | `/size` `/mask` `/material`, FAWE `/transform` | `/bp tool brush size`, `tool brush mask`, `tool brush transform` |
 | `/none` | `/bp tool none` |
-| `/tool tree` `deltree` `farwand` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool tree` … `/bp tool flood` |
+| `/tool tree` `deltree` `farwand` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool tree`, `tool deletetree`, `tool replace` … `/bp tool flood` |
 | `//sp single/area/recursive` | `/bp tool superpickaxe single/area/recursive` |
 
 WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph`, `gradient`, `texture`, `stencil`, `cliff`, `splatter` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`tool brush save`/`load`).
@@ -112,7 +112,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 ### 2.6 되돌리기와 기록
 
 - `history undo [auto|block|sel|all] [횟수]`: 선택 변경도 되돌릴 수 있습니다. 기본(`auto`)은 마지막 작업이 선택 변경이든 블록 편집이든 그것을 되돌립니다.
-- 기록 목록·찾기·시점 이동(`history list`, `history find`), 반경 되돌리기(`history rollback`, FAWE `//rollback`에 해당), 스냅샷(`history snap …`)이 있습니다.
+- 기록 목록·찾기·시점 이동(`history list`, `history find`), 반경 되돌리기(`history rollback`, FAWE `//rollback`에 해당), 스냅샷(`history snapshot …`)이 있습니다.
 - WorldEdit과 함께 설치해도 기록은 따로입니다. BuildPali 편집은 `/bp history undo`, WorldEdit 편집은 `//undo`로 되돌립니다([호환 가이드](../MOD_COMPATIBILITY.md) 7절).
 
 ### 2.7 선택
@@ -122,13 +122,13 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 - **여러 선택을 합치고 빼기**(`sel union`, `sel intersect`, `sel subtract`), 마술봉 선택(`sel fuzzy`), 올가미 선택(`sel lasso`).
 - **선택을 마스크로 거르기**: `sel trim [마스크]`는 상자를 마스크에 맞는 블록까지 줄입니다(WorldEdit `//trim`). 선택을 맞는 블록만 남은 블록 집합으로 바꾸는 필터는 GUI 선택 패널에 있습니다.
 - **어떤 모양이든 다듬기**: `sel refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀝니다.
-- 선택은 저장하고(`sel store`) 다시 접속해도 남게 할 수 있습니다(`SEL-10`).
+- 선택은 저장하고(`sel region save`) 다시 접속해도 남게 할 수 있습니다(`SEL-10`).
 
 ### 2.8 마스크와 패턴
 
 - `/bp` 마스크와 패턴은 모두 마인크래프트 표기에 논리 연산·함수를 더한 네이티브 문법을 씁니다(마스크: `above(stone)`, `solid()`, `stone|dirt`, 패턴: `weight(3,stone),dirt`, `noise(simplex,stone,dirt,size=10)`, `gradient(y,stone,dirt)`). WorldEdit/FAWE 표기를 치면 바꿔 쓴 표기를 보여 주며 거절하고, `we_compat` 팩의 호환 별칭은 그 표기를 변환해서 넘깁니다([명령어 가이드](COMMAND_GUIDE.md) 마스크·패턴 절).
 - 이름 붙인 값은 `$이름`으로 부릅니다([패턴 문법 설계](../PATTERN_GRAMMAR_DESIGN.md)).
-- 전역 마스크는 `mask` 분류입니다: `//gmask` → `/bp mask set`, `//gsmask` → `/bp mask source`.
+- 전역 마스크는 `mask` 분류입니다: `//gmask` → `/bp mask set`, `//gsmask` → `/bp mask source`, `//gtransform` → `/bp mask transform`, `//gtexture` → `/bp mask texture`.
 
 ### 2.9 설계도 파일
 
@@ -142,7 +142,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 이 팩은 WorldEdit 이름을 BuildPali 경로로 보내는 별칭 묶음입니다.
 
 - `"set": "bp edit set"`이면 `/bp set stone`이 `/bp edit set stone`이 됩니다. 별칭 뒤에 쓴 말은 그대로 뒤에 붙습니다.
-- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp sys alias listroot`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
+- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp sys alias root list`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
 
 팩이 덮는 이름:
 

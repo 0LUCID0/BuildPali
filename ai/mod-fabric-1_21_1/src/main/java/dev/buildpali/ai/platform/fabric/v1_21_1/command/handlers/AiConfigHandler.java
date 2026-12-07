@@ -45,11 +45,24 @@ public final class AiConfigHandler {
         return Command.SINGLE_SUCCESS;
     }
 
+    public static Boolean parseToggle(String raw) {
+        if (raw == null) return null;
+        String norm = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("on".equals(norm) || "true".equals(norm)) return Boolean.TRUE;
+        if ("off".equals(norm) || "false".equals(norm)) return Boolean.FALSE;
+        return null;
+    }
+
     public static int setUseLocal(CommandContext<ServerCommandSource> ctx, String enabled) {
         ServerCommandSource src = ctx.getSource();
+        Boolean parsed = parseToggle(enabled);
+        if (parsed == null) {
+            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            return 0;
+        }
         AiRuntime r = rt();
         AiConfig cfg = r.getConfig();
-        boolean useLocal = "true".equalsIgnoreCase(enabled);
+        boolean useLocal = parsed;
         cfg.setUseLocalLlm(useLocal);
         r.saveConfig();
         src.sendFeedback(() -> Text.translatable(useLocal ? "ai.config.useLocal.on" : "ai.config.useLocal.off"), false);
@@ -114,8 +127,13 @@ public final class AiConfigHandler {
 
     public static int setAutoExecute(CommandContext<ServerCommandSource> ctx, String enabled) {
         ServerCommandSource src = ctx.getSource();
+        Boolean parsed = parseToggle(enabled);
+        if (parsed == null) {
+            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            return 0;
+        }
         AiRuntime r = rt();
-        boolean autoExec = "true".equalsIgnoreCase(enabled);
+        boolean autoExec = parsed;
         r.getConfig().setAutoExecute(autoExec);
         r.saveConfig();
         src.sendFeedback(() -> Text.translatable(autoExec ? "ai.config.autoExec.on" : "ai.config.autoExec.off"), false);
@@ -167,8 +185,13 @@ public final class AiConfigHandler {
 
     public static int setChainOfThought(CommandContext<ServerCommandSource> ctx, String enabled) {
         ServerCommandSource src = ctx.getSource();
+        Boolean parsed = parseToggle(enabled);
+        if (parsed == null) {
+            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            return 0;
+        }
         AiRuntime r = rt();
-        boolean enable = "true".equalsIgnoreCase(enabled);
+        boolean enable = parsed;
         r.getConfig().setEnableChainOfThought(enable);
         r.saveConfig();
         src.sendFeedback(() -> Text.translatable(enable ? "ai.config.cot.on" : "ai.config.cot.off"), false);
@@ -177,8 +200,13 @@ public final class AiConfigHandler {
 
     public static int setFewShot(CommandContext<ServerCommandSource> ctx, String enabled) {
         ServerCommandSource src = ctx.getSource();
+        Boolean parsed = parseToggle(enabled);
+        if (parsed == null) {
+            src.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            return 0;
+        }
         AiRuntime r = rt();
-        boolean enable = "true".equalsIgnoreCase(enabled);
+        boolean enable = parsed;
         r.getConfig().setEnableFewShot(enable);
         r.saveConfig();
         src.sendFeedback(() -> Text.translatable(enable ? "ai.config.fewshot.on" : "ai.config.fewshot.off"), false);

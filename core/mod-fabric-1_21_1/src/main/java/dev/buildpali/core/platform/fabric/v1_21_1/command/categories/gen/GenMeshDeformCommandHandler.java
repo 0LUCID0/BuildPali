@@ -22,8 +22,8 @@ public final class GenMeshDeformCommandHandler {
             CommandManager.literal("deform")
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "deform"));
 
-        // all of the engine's ops (raise, lower, smooth, spike, flatten, inflate, pinch, carve, slope_paint, rock)
-        for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slope_paint","rock"}) {
+        // all of the engine's ops (raise, lower, smooth, spike, flatten, inflate, pinch, carve, slopepaint, rock)
+        for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slopepaint","rock"}) {
             deformNode.then(CommandManager.literal(opName)
                 .executes(ctx -> MeshDeformCommandHandler.executeDeform(ctx, opName, 10, 5.0, "cosine", null, null))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 128))

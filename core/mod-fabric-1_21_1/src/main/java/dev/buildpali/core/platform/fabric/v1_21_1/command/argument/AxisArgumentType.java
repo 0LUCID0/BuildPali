@@ -24,7 +24,7 @@ public final class AxisArgumentType implements ArgumentType<String> {
     private static final AxisArgumentType INSTANCE = new AxisArgumentType();
     private static final List<String> AXES = List.of("x", "y", "z");
     private static final DynamicCommandExceptionType INVALID_AXIS =
-        new DynamicCommandExceptionType(v -> Text.literal("Axis must be x, y, or z: " + v));
+        new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_axis", v));
 
     private AxisArgumentType() {}
 

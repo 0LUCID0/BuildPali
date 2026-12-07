@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.entity.player.PlayerEntity;
@@ -33,7 +34,7 @@ public final class CompassEventHandler {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.COMPASS)) return ActionResult.PASS;
+        if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, pos, true);
         return ActionResult.SUCCESS;
     }
@@ -42,7 +43,7 @@ public final class CompassEventHandler {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.COMPASS)) return ActionResult.PASS;
+        if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, hitResult.getBlockPos(), false);
         return ActionResult.SUCCESS;
     }

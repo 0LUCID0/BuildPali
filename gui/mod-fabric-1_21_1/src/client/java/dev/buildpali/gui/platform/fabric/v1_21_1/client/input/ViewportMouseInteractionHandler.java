@@ -179,14 +179,25 @@ public final class ViewportMouseInteractionHandler {
             }
             int chord = ViewportBindings.chord(3, Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
             boolean zoom = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.ZOOM) == chord;
-            if (!zoom && Screen.hasControlDown()
-                    && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
+            boolean radiusWheel = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
+            boolean strengthWheel = ViewportBindings.get(est.mouseScheme, est.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
+            if (!zoom && radiusWheel && ("left_brush".equals(est.activeTool) || "shape".equals(est.activeTool))) {
                 int delta = vertical > 0 ? 1 : -1;
                 if ("left_brush".equals(est.activeTool)) {
                     est.brushRadius = Math.clamp(est.brushRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius());
                     BrushToolLogic.reconfigureBrush(est);
                 } else {
                     est.shapePreviewRadius = Math.clamp(est.shapePreviewRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.shapeRadius());
+                }
+                refreshPanelSoon();
+                return true;
+            }
+            if (!zoom && strengthWheel && "left_brush".equals(est.activeTool)) {
+                float delta = (vertical > 0) ? 0.5f : -0.5f;
+                SculptModeHandler.setStrength(SculptModeHandler.getStrength() + delta);
+                if (client != null && client.player != null) {
+                    String str = String.format(java.util.Locale.ROOT, "%.1f", SculptModeHandler.getStrength());
+                    client.player.sendMessage(GuiText.tr("gui.sculpt.hud_status", est.brushRadius, str), true);
                 }
                 refreshPanelSoon();
                 return true;

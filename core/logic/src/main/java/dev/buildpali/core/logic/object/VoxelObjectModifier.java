@@ -37,10 +37,21 @@ public final class VoxelObjectModifier {
      * Directional block properties (facing, axis, stairs, etc.) are transformed automatically.
      */
     public static VoxelObject rotate(VoxelObject obj, ClipboardTransform.Rotation rotation) {
+        return rotate(obj, rotation, ClipboardTransform.RotationAxis.Y);
+    }
+
+    /**
+     * Rotates a VoxelObject around {@code axis} (centered at its pivot).
+     * Directional block properties (facing, axis, stairs, etc.) are transformed automatically.
+     */
+    public static VoxelObject rotate(VoxelObject obj, ClipboardTransform.Rotation rotation,
+                                     ClipboardTransform.RotationAxis axis) {
+        ClipboardTransform.RotationAxis rotAxis = axis != null ? axis : ClipboardTransform.RotationAxis.Y;
         if (rotation == ClipboardTransform.Rotation.NONE || obj.blocks().isEmpty()) {
             return obj;
         }
 
+        int quarters = rotation.getDegrees() / 90;
         Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
         Map<BlockPos3i, ClipboardBlockEntry> newBlocks = new HashMap<>(oldBlocks.size());
         Map<String, Block> blockCache = new HashMap<>();
@@ -51,34 +62,36 @@ public final class VoxelObjectModifier {
             int ry = rel.getY();
             int rz = rel.getZ();
 
-            int newRx, newRz;
-            switch (rotation) {
-                case CW_90:
-                    newRx = -rz;
-                    newRz = rx;
-                    break;
-                case CW_180:
-                    newRx = -rx;
-                    newRz = -rz;
-                    break;
-                case CW_270:
-                    newRx = rz;
-                    newRz = -rx;
-                    break;
-                default:
-                    newRx = rx;
-                    newRz = rz;
-                    break;
+            for (int q = 0; q < quarters; q++) {
+                int nx = rx, ny = ry, nz = rz;
+                switch (rotAxis) {
+                    case X:
+                        ny = -rz;
+                        nz = ry;
+                        break;
+                    case Z:
+                        nx = -ry;
+                        ny = rx;
+                        break;
+                    case Y:
+                    default:
+                        nx = -rz;
+                        nz = rx;
+                        break;
+                }
+                rx = nx;
+                ry = ny;
+                rz = nz;
             }
 
-            BlockPos3i newRel = new BlockPos3i(newRx, ry, newRz);
+            BlockPos3i newRel = new BlockPos3i(rx, ry, rz);
             ClipboardBlockEntry oldEntry = entry.getValue();
             Block oldBlock = oldEntry.block();
             String fullState = blockToStateString(oldBlock);
 
             Block newBlock = blockCache.get(fullState);
             if (newBlock == null) {
-                String rotatedState = ClipboardTransform.rotateBlockState(fullState, rotation);
+                String rotatedState = ClipboardTransform.DEFAULT_STATES.rotate(fullState, rotAxis, rotation);
                 newBlock = stateStringToBlock(rotatedState);
                 blockCache.put(fullState, newBlock);
             }

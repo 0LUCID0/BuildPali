@@ -171,13 +171,13 @@ pos1 (모서리 1) ────────────┐
 ### 선택 초기화
 ```bash
 /bp sel clear                    # 선택 해제
-/bp sel clearregions             # /bp sel store로 저장해 둔 영역 목록 비우기
+/bp sel region clear              # /bp sel region save로 저장해 둔 영역 목록 비우기
 ```
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | SELG-INFO-01 | `/bp sel info`와 `size`는 두 모서리, 축별 크기(양 끝 포함), 블록 수를 한 줄로 알리고, 선택이 없으면 그렇다고 알린다 | 수동 | `SelCommandExecutor` |
-| SELG-CLEAR-01 | `/bp sel clear`는 현재 선택을 지우고, `/bp sel clearregions`는 `sel store`로 저장한 영역 목록만 비운다 | 수동 | `SelCommandExecutor`, `SelStorageHandler`, `SelectionService` |
+| SELG-CLEAR-01 | `/bp sel clear`는 현재 선택을 지우고, `/bp sel region clear`는 `sel region save`로 저장한 영역 목록만 비운다 | 수동 | `SelCommandExecutor`, `SelStorageHandler`, `SelectionService` |
 
 ---
 
@@ -258,10 +258,10 @@ pos1 (모서리 1) ────────────┐
 
 ### 타원 선택 (Ellipsoid)
 ```bash
-# 중심 좌표와 세 반지름(각 1~512)으로 타원 선택
-/bp sel ellipsoid <cx> <cy> <cz> <rx> <ry> <rz>
+# 세 반지름(각 1~512)으로 타원 선택 (생략 시 플레이어 위치 중심, at=x,y,z 지원)
+/bp sel ellipsoid <rx> <ry> <rz> [at=x,y,z]
 
-/bp sel ellipsoid 100 64 200 10 5 10    # 납작한 타원
+/bp sel ellipsoid 10 5 10 at=100,64,200    # 납작한 타원
 ```
 
 구와 원통 선택은 아래 [도형 기반 선택](#도형-기반-선택-sphere--cylinder)에 있습니다.
@@ -270,7 +270,7 @@ pos1 (모서리 1) ────────────┐
 |---|---|---|---|
 | SELG-POLY-01 | `/bp sel lasso finish <minY> <maxY>`로 확정한 다각형(또는 편집기 올가미)이 선택이 되어 편집이 다각형 안에만 적용된다 | `selection.lasso_triangle` | `SelLassoHandler`, `PolygonRegion`, `ShapeCommandExecutor` |
 | SELG-POLY-02 | `/bp sel lasso3d finish`는 꼭짓점들의 볼록 껍질 안 블록을 선택하고, 감싸는 상자가 400만 블록을 넘으면 거절한다 | 수동 | `SelLassoHandler`, `BlockSetRegion` |
-| SELG-ELLI-01 | `/bp sel ellipsoid`는 중심과 세 반지름의 타원체를 선택하고 편집은 그 안에만 적용된다 | 수동 | `SelGeometryHandler`, `EllipsoidRegion` |
+| SELG-ELLI-01 | `/bp sel ellipsoid <rx> <ry> <rz> [at=x,y,z]`는 중심(생략 시 플레이어 위치)과 세 반지름의 타원체를 선택하고 편집은 그 안에만 적용된다 | 수동 | `SelGeometryHandler`, `EllipsoidRegion` |
 
 ---
 
@@ -473,39 +473,39 @@ pos1/pos2는 도형을 감싸는 상자로 설정되고, 도형 모양이 함께
 
 ### 구형 선택 (Sphere)
 ```bash
-/bp sel sphere <cx> <cy> <cz> <radius>
+/bp sel sphere <radius> [at=x,y,z]
 
 # 예시
-/bp sel sphere 100 64 200 20   # 반지름 20의 구 선택
-/bp sel sphere 0 70 0 10       # 반지름 10의 구
+/bp sel sphere 20 at=100,64,200   # 반지름 20의 구 선택
+/bp sel sphere 10                 # 내 위치 중심 반지름 10의 구
 ```
 
 | 인자 | 설명 |
 |------|------|
-| `cx cy cz` | 구의 중심 좌표 |
 | `radius` | 반지름 (1~512) |
+| `at=x,y,z` | 구의 중심 좌표 (생략 시 플레이어 위치) |
 
 ### 원통형 선택 (Cylinder)
 ```bash
-/bp sel cyl <cx> <cy> <cz> <radius> <height>
+/bp sel cylinder <radius> <height> [at=x,y,z]
 
 # 예시
-/bp sel cyl 100 60 200 15 30   # 반지름 15, 높이 30의 원통
-/bp sel cyl 0 64 0 10 20       # 반지름 10, 높이 20
+/bp sel cylinder 15 30 at=100,60,200   # 반지름 15, 높이 30의 원통
+/bp sel cylinder 10 20                 # 내 위치 바닥 중심 원통
 ```
 
 | 인자 | 설명 |
 |------|------|
-| `cx cy cz` | 원통 바닥 중심 좌표 |
 | `radius` | 수평 반지름 (1~512) |
 | `height` | 높이 (Y 방향 레이어 수, 1~512) |
+| `at=x,y,z` | 원통 바닥 중심 좌표 (생략 시 플레이어 위치) |
 
 > **참고**: 구/원통 선택 후 다른 편집 명령어를 사용하면 감싸는 상자 전체가 아니라 도형 안에서만 작업됩니다.
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| SELG-SHAPE-01 | `/bp sel sphere <cx> <cy> <cz> <반지름>`은 그 중심과 반지름(1~512)의 구를 선택한다 | 수동 | `SelGeometryHandler`, `SphereRegion`, `SelectionOperations` |
-| SELG-SHAPE-02 | `/bp sel cyl <cx> <cy> <cz> <반지름> <높이>`는 바닥 중심에서 위로 높이만큼의 원통을 선택한다 | `gen.maze_in_cylinder_selection` | `SelGeometryHandler`, `CylinderRegion`, `SelectionOperations` |
+| SELG-SHAPE-01 | `/bp sel sphere <반지름> [at=x,y,z]`는 그 중심(생략 시 플레이어 위치)과 반지름(1~512)의 구를 선택한다 | 수동 | `SelGeometryHandler`, `SphereRegion`, `SelectionOperations` |
+| SELG-SHAPE-02 | `/bp sel cylinder <반지름> <높이> [at=x,y,z]`는 바닥 중심(생략 시 플레이어 위치)에서 위로 높이만큼의 원통을 선택한다 | `gen.maze_in_cylinder_selection` | `SelGeometryHandler`, `CylinderRegion`, `SelectionOperations` |
 | SELG-SHAPE-03 | 도형 선택 뒤의 편집은 감싸는 상자가 아니라 도형 안의 블록에만 적용된다 | `gen.maze_in_cylinder_selection` | `ShapeCommandExecutor`, `SelectionService`, `SelGeometryHandler` |
 
 ---

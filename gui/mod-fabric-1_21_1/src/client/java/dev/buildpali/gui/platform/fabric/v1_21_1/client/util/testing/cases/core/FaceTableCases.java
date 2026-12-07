@@ -683,7 +683,7 @@ public final class FaceTableCases {
                     case 0 -> {
                         if (bpJobs() != 0 || !serverHas(r.add(9, 9, 9), "minecraft:stone")) return false;
                         // a ball of radius 4 round the box's centre
-                        runCommand("sel ellipsoid " + c.getX() + " " + c.getY() + " " + c.getZ() + " 4 4 4");
+                        runCommand("sel ellipsoid 4 4 4 at=" + xyz(c));
                         sphereWait = 0;
                         sphereStep = 1;
                         return false;

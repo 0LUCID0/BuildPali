@@ -103,27 +103,55 @@ public final class FeatureScatter {
 
     /** //forest [type] [density%] over the selection. */
     public static int forest(ServerPlayerEntity player, String type, double densityPercent) {
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
-        BlockPos3i min = sel.getMin(), max = sel.getMax();
-        int width = max.getX() - min.getX() + 1, depth = max.getZ() - min.getZ() + 1;
-        if ((long) width * depth > MAX_COLUMNS) return ERR_TOO_LARGE;
-        // the selection as issued: the job may start after the player has moved it on
-        int midY = (min.getY() + max.getY()) / 2;
-        boolean[] inside = new boolean[width * depth];
-        for (int x = 0; x < width; x++) {
-            for (int z = 0; z < depth; z++) {
-                inside[x * depth + z] = sel.containsPos(BlockPos3i.of(min.getX() + x, midY, min.getZ() + z));
+        return forest(player, type, densityPercent, null);
+    }
+
+    /** //forest [type] [density%] over {@code boxOverride} (or the player's selection when null). */
+    public static int forest(ServerPlayerEntity player, String type, double densityPercent, BlockPos3i[] boxOverride) {
+        BlockPos3i min, max;
+        Columns columns;
+        if (boxOverride != null && boxOverride.length == 2) {
+            min = BlockPos3i.of(
+                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            max = BlockPos3i.of(
+                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            int width = max.getX() - min.getX() + 1, depth = max.getZ() - min.getZ() + 1;
+            if ((long) width * depth > MAX_COLUMNS) return ERR_TOO_LARGE;
+            columns = (x, z) -> true;
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+            int width = max.getX() - min.getX() + 1, depth = max.getZ() - min.getZ() + 1;
+            if ((long) width * depth > MAX_COLUMNS) return ERR_TOO_LARGE;
+            // the selection as issued: the job may start after the player has moved it on
+            int midY = (min.getY() + max.getY()) / 2;
+            boolean[] inside = new boolean[width * depth];
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < depth; z++) {
+                    inside[x * depth + z] = sel.containsPos(BlockPos3i.of(min.getX() + x, midY, min.getZ() + z));
+                }
             }
+            columns = (x, z) -> inside[(x - min.getX()) * depth + (z - min.getZ())];
         }
         return scatter(player, type, densityPercent / 100.0,
             min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
-            (x, z) -> inside[(x - min.getX()) * depth + (z - min.getZ())], "forest");
+            columns, "forest");
     }
 
     /** /forestgen [size] [type] [density%]: a cube of ±size around where you place. */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent) {
-        BlockPos3i c = Placement.resolve(player);
+        return forestGen(player, size, type, densityPercent, null);
+    }
+
+    /** /bp near forest around {@code center} (or placement/player when null). */
+    public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent, BlockPos3i center) {
+        BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, type, densityPercent / 100.0,
             c.getX() - size, c.getY() - size, c.getZ() - size, c.getX() + size, c.getY() + size, c.getZ() + size,
             (x, z) -> true, "forest");
@@ -131,7 +159,12 @@ public final class FeatureScatter {
 
     /** /pumpkins [size] [density%]: WorldEdit's box, ±size across, 5 below to 10 above you. */
     public static int pumpkins(ServerPlayerEntity player, int size, double densityPercent) {
-        BlockPos3i c = Placement.resolve(player);
+        return pumpkins(player, size, densityPercent, null);
+    }
+
+    /** /bp near pumpkins around {@code center} (or placement/player when null). */
+    public static int pumpkins(ServerPlayerEntity player, int size, double densityPercent, BlockPos3i center) {
+        BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, PUMPKIN_PATCH, densityPercent / 100.0,
             c.getX() - size, c.getY() - 5, c.getZ() - size, c.getX() + size, c.getY() + 10, c.getZ() + size,
             (x, z) -> true, "pumpkins");

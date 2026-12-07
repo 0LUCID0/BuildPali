@@ -52,7 +52,7 @@ public final class ModuleCommands {
                                         .executes(ctx -> executeModuleRun(ctx,
                                                 StringArgumentType.getString(ctx, "id"),
                                                 StringArgumentType.getString(ctx, "goal"))))))
-                .then(CommandManager.literal("run-until")
+                .then(CommandManager.literal("rununtil")
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
                                 // maxCycles before goal: Brigadier keeps the first branch that reads the whole line, so a greedy

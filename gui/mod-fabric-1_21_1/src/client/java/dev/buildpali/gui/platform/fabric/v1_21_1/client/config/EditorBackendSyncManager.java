@@ -127,6 +127,7 @@ public final class EditorBackendSyncManager {
                 }
             }
             obj.addProperty("wandItemId", state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
+            obj.addProperty("navWandItemId", state.navWandItemId != null ? state.navWandItemId : "minecraft:compass");
             obj.addProperty("rayTraceDistance", state.rayTraceDistance);
             obj.addProperty("includeFluids", state.includeFluids);
             obj.addProperty("tickTimeBudgetMs", state.tickTimeBudgetMs);

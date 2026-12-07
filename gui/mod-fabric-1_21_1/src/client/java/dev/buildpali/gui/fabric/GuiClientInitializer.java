@@ -21,7 +21,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTra
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ClickInteractionHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolClickGuard;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolHotbarBinding;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorUpload;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockFaceTable;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RulerLabelRenderer;

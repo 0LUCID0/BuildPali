@@ -37,7 +37,7 @@ public class FloraSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?flora(?:\\s+(\\d+(?:\\.\\d+)?))?(?:\\s+(\\d+(?:\\.\\d+)?))?$";
+        return "^(?://|/?bp\\s+)?flora(?:\\s+(\\d+(?:\\.\\d+)?))?(?:\\s+(\\d+(?:\\.\\d+)?))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
     @Override
@@ -47,6 +47,12 @@ public class FloraSelectionCommand implements SelectionCommand {
         double density = Math.max(0, Math.min(100, Double.parseDouble(around ? second : first != null ? first : "5")));
         int minX, maxX, minY, maxY, minZ, maxZ, radius = 0;
         BlockPos3i centre = context.getPlacement();
+        if (context.getGroup(3) != null) {
+            centre = BlockPos3i.of(
+                Integer.parseInt(context.getGroup(3)),
+                Integer.parseInt(context.getGroup(4)),
+                Integer.parseInt(context.getGroup(5)));
+        }
         if (around) {
             if (centre == null) {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.flora_needs_position"));

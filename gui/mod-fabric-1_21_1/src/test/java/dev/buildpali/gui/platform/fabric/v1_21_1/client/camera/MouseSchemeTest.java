@@ -73,4 +73,24 @@ class MouseSchemeTest {
         int[] pick = ViewportBindings.bind("axiom", null, ViewportBindings.Action.PICK, 5);
         assertNull(ViewportBindings.drag("axiom", pick, 5), "a modified pick must not also apply the tool");
     }
+
+    @Test
+    void brushWheelActionsUnifyModifiersAndPreserveLegacySevenElementBindings() {
+        for (String scheme : MouseScheme.SCHEMES) {
+            assertEquals(11, ViewportBindings.get(scheme, null, ViewportBindings.Action.BRUSH_RADIUS));
+            assertEquals(7, ViewportBindings.get(scheme, null, ViewportBindings.Action.BRUSH_STRENGTH));
+        }
+
+        int ctrlAltWheel = ViewportBindings.chord(3, false, true, true);
+        int shiftAltWheel = ViewportBindings.chord(3, true, false, true);
+        int[] legacy = {1, 2, 0, 16, 2, 17, 19};
+        int[] updated = ViewportBindings.bind("axiom", legacy, ViewportBindings.Action.BRUSH_RADIUS, ctrlAltWheel);
+        assertEquals(ctrlAltWheel, ViewportBindings.get("axiom", updated, ViewportBindings.Action.BRUSH_RADIUS));
+        assertEquals(7, ViewportBindings.get("axiom", updated, ViewportBindings.Action.BRUSH_STRENGTH));
+
+        updated = ViewportBindings.bind("axiom", updated, ViewportBindings.Action.BRUSH_STRENGTH, shiftAltWheel);
+        assertEquals(shiftAltWheel, ViewportBindings.get("axiom", updated, ViewportBindings.Action.BRUSH_STRENGTH));
+        assertFalse(ViewportBindings.available("axiom", updated, ViewportBindings.Action.ZOOM, ctrlAltWheel));
+        assertNull(ViewportBindings.drag("axiom", updated, ctrlAltWheel));
+    }
 }

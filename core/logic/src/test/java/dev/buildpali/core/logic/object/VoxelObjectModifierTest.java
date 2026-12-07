@@ -76,6 +76,17 @@ public class VoxelObjectModifierTest {
         assertNotNull(entry);
         assertEquals("minecraft:oak_stairs", entry.block().getId());
         assertEquals("east", entry.block().getProperties().get("facing")); // north rotated 90° CW is east!
+
+        VoxelObject rotX = VoxelObjectModifier.rotate(obj, ClipboardTransform.Rotation.CW_90, ClipboardTransform.RotationAxis.X);
+        assertTrue(rotX.blocks().containsKey(new BlockPos3i(2, 0, 0)));
+
+        Map<BlockPos3i, ClipboardBlockEntry> upBlocks = new HashMap<>();
+        upBlocks.put(new BlockPos3i(0, 2, 0), new ClipboardBlockEntry(new BlockPos3i(0, 2, 0), SimpleBlock.of("minecraft:stone")));
+        VoxelObject pillar = new VoxelObject("obj-pillar", "Pillar", new BlockPos3i(0, 0, 0), upBlocks, null, null, VoxelObjectType.BUILDING, null);
+        assertTrue(VoxelObjectModifier.rotate(pillar, ClipboardTransform.Rotation.CW_90, ClipboardTransform.RotationAxis.X)
+            .blocks().containsKey(new BlockPos3i(0, 0, 2)));
+        assertTrue(VoxelObjectModifier.rotate(pillar, ClipboardTransform.Rotation.CW_90, ClipboardTransform.RotationAxis.Z)
+            .blocks().containsKey(new BlockPos3i(-2, 0, 0)));
     }
 
     @Test

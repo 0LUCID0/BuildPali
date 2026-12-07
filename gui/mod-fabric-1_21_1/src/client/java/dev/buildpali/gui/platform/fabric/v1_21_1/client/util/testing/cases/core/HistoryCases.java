@@ -77,13 +77,13 @@ public final class HistoryCases {
                 GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
             },
             () -> {},
-            () -> runCommand("history restore snap_probe"),
+            () -> runCommand("history snapshot restore snap_probe"),
             // the snapshot waits for the stair (a cold first set can take > 20 ticks), the restore for the gold
             () -> {
                 BlockPos c = regionMin(44).add(1, 1, 1);
                 if (!snapProbeTaken) {
                     if (!"east/top".equals(stairState(c))) return false;
-                    runCommand("history snapshot snap_probe");
+                    runCommand("history snapshot save snap_probe");
                     GuiEditorPackets.op("set", "gold_block");
                     snapProbeTaken = true;
                     return false;
@@ -312,13 +312,13 @@ public final class HistoryCases {
                 BlockPos c = regionMin(140).add(4, 1, 4);
                 switch (snapStep) {
                     case -1 -> { if (!serverHas(c, "minecraft:stone")) return false;
-                                 runCommand("history snapshot snapa"); GuiEditorPackets.op("set", "gold_block"); snapStep = 0; }
+                                 runCommand("history snapshot save snapa"); GuiEditorPackets.op("set", "gold_block"); snapStep = 0; }
                     case 0 -> { if (!serverHas(c, "minecraft:gold_block")) return false;
-                                runCommand("history snapshot snapb"); GuiEditorPackets.op("set", "diamond_block"); snapStep = 1; }
+                                runCommand("history snapshot save snapb"); GuiEditorPackets.op("set", "diamond_block"); snapStep = 1; }
                     case 1 -> { if (!serverHas(c, "minecraft:diamond_block")) return false;
-                                runCommand("history snap sel 2"); runCommand("history restore"); snapStep = 2; }
+                                runCommand("history snapshot sel 2"); runCommand("history snapshot restore"); snapStep = 2; }
                     case 2 -> { if (!serverHas(c, "minecraft:stone")) return false;
-                                snapStoneBack = true; runCommand("history snap use snapb"); runCommand("history restore"); snapStep = 3; }
+                                snapStoneBack = true; runCommand("history snapshot use snapb"); runCommand("history snapshot restore"); snapStep = 3; }
                     case 3 -> { return serverHas(c, "minecraft:gold_block"); }
                     default -> { return true; }
                 }

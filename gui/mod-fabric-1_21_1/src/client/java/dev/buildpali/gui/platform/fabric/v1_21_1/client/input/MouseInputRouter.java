@@ -191,7 +191,7 @@ public final class MouseInputRouter {
             dev.buildpali.gui.integration.GuiEditorPackets.selectPos(1, b[0]);
             dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, b[1]);
         }
-        String op = st.selToolMode == null ? "new" : st.selToolMode;
+        String op = SelectionModeResolver.resolveForActiveStroke(st);
         if (!"new".equals(op)) dev.buildpali.gui.integration.GuiEditorPackets.op("sel_combine", "", 1, op, "");
     }
 
@@ -337,11 +337,14 @@ public final class MouseInputRouter {
             // a freehand stroke in intersect ends: the server keeps what it shares with the selection before (the
             // stroke was gathered as a set while painting; each dab intersected the last before)
             if ("freehand_select".equals(st.activeTool) && st.freehandLast != null) {
-                if ("intersect".equals(st.selToolMode)) dev.buildpali.gui.integration.GuiEditorPackets.op("sel_combine", "", 1, "intersect", "");
+                if ("intersect".equals(SelectionModeResolver.resolveForActiveStroke(st))) {
+                    dev.buildpali.gui.integration.GuiEditorPackets.op("sel_combine", "", 1, "intersect", "");
+                }
                 st.freehandLast = null;
             }
             st.resetDragPaint();
             st.boxDragging = false;
+            st.activeStrokeSelMode = null;
             viewportHandler.endStrokeIfActive();
         }
 

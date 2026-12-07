@@ -1,5 +1,6 @@
 {
   "_comment": "BuildPali 3D I/O English Language File",
+  "schem.verify.bad_option": "§6[BP]§r §cInvalid option '%s' (expected at=x,y,z).",
   "schem.verify.empty": "§6[BP]§r §cSchematic is empty.",
   "schem.verify.file_not_found": "§6[BP]§r §cFile '%s' not found.",
   "schem.verify.load_failed": "§6[BP]§r §cLoad failed: §7%s",

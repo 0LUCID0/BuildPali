@@ -5,6 +5,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FlipDirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -33,8 +35,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
  */
 public final class ClipCommands {
     private ClipCommands() {}
-
-    private static final String[] DIRECTIONS = {"north", "south", "east", "west", "up", "down", "x", "y", "z", "me"};
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> clip = CommandManager.literal("clip")
@@ -91,21 +91,13 @@ public final class ClipCommands {
                     return builder.buildFuture();
                 })
                 .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, "y"))
-                .then(CommandManager.argument("axis", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
-                        builder.suggest("x").suggest("y").suggest("z");
-                        return builder.buildFuture();
-                    })
-                    .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, StringArgumentType.getString(ctx, "axis"))))));
+                .then(CommandManager.argument("axis", AxisArgumentType.axis())
+                    .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, AxisArgumentType.getAxis(ctx, "axis"))))));
 
         clip.then(CommandManager.literal("flip")
             .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, "me"))
-            .then(CommandManager.argument("direction", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String dir : DIRECTIONS) builder.suggest(dir);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, StringArgumentType.getString(ctx, "direction")))));
+            .then(CommandManager.argument("direction", FlipDirectionArgumentType.flipDirection())
+                .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, FlipDirectionArgumentType.getDirection(ctx, "direction")))));
 
         // /bp clip scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
         clip.then(CommandManager.literal("scale")
@@ -124,23 +116,6 @@ public final class ClipCommands {
 
         clip.then(CommandManager.literal("info")
             .executes(BasicClipboardActionHandler::executeInfo));
-
-        // ========== CLIPBOARD HISTORY ==========
-
-        clip.then(CommandManager.literal("history")
-            .executes(BasicClipboardActionHandler::executeHistoryList)
-            .then(CommandManager.literal("list")
-                .executes(BasicClipboardActionHandler::executeHistoryList))
-            .then(CommandManager.literal("undo")
-                .executes(BasicClipboardActionHandler::executeHistoryUndo))
-            .then(CommandManager.literal("redo")
-                .executes(BasicClipboardActionHandler::executeHistoryRedo))
-            .then(CommandManager.literal("slot")
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "history slot"))
-                .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 9))
-                    .executes(BasicClipboardActionHandler::executeHistorySlot)))
-            .then(CommandManager.literal("clear")
-                .executes(BasicClipboardActionHandler::executeHistoryClear)));
 
         // ========== CLIPBOARD APPLY ==========
 
@@ -169,7 +144,7 @@ public final class ClipCommands {
                 .executes(ctx -> NamedSlotClipboardHandler.executeLoadSlot(ctx,
                     StringArgumentType.getString(ctx, "name")))));
 
-        clip.then(CommandManager.literal("slots")
+        clip.then(CommandManager.literal("list")
             .executes(NamedSlotClipboardHandler::executeListSlots));
 
         clip.then(CommandManager.literal("delete")

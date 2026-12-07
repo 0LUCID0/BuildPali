@@ -135,7 +135,7 @@ public final class BrushRecipes {
         lines.add("brush size " + brush.getSize());
         if (brush.getMask() != null && !brush.getMask().isBlank()) lines.add("brush mask " + brush.getMask());
         String smask = BrushExtras.ownSourceMask(brush);
-        if (smask != null) lines.add("brush smask " + smask);
+        if (smask != null) lines.add("brush source " + smask);
         var transform = BrushExtras.ownTransform(brush);
         if (transform != null) lines.add("brush transform " + transform.spec());
         var scroll = ScrollActions.get(player, itemId);
@@ -178,24 +178,30 @@ public final class BrushRecipes {
         return out;
     }
 
-    /** Rewrites legacy masks on {@code brush mask} / {@code brush smask} lines without touching other lines. */
+    /** Rewrites legacy masks and prefixes on {@code brush mask} / {@code brush source} lines without touching other lines. */
     static String migrateBrushLine(String line) {
         if (line == null) return null;
         String lower = line.toLowerCase(Locale.ROOT);
-        String prefix;
+        String targetPrefix;
+        int argStart;
         if (lower.startsWith("brush mask ")) {
-            prefix = line.substring(0, "brush mask ".length());
+            argStart = "brush mask ".length();
+            targetPrefix = line.substring(0, argStart);
+        } else if (lower.startsWith("brush source ")) {
+            argStart = "brush source ".length();
+            targetPrefix = line.substring(0, argStart);
         } else if (lower.startsWith("brush smask ")) {
-            prefix = line.substring(0, "brush smask ".length());
+            argStart = "brush smask ".length();
+            targetPrefix = "brush source ";
         } else {
             return line;
         }
-        String mask = line.substring(prefix.length()).trim();
+        String mask = line.substring(argStart).trim();
         if (mask.isEmpty() || mask.equalsIgnoreCase("none") || mask.equalsIgnoreCase("clear")) {
-            return line;
+            return targetPrefix + mask;
         }
         String migrated = WorldEditMasks.migrate(mask);
-        return migrated.equals(mask) ? line : prefix + migrated;
+        return targetPrefix + migrated;
     }
 
     /**

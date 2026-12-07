@@ -4,9 +4,11 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTransform;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
@@ -114,10 +116,16 @@ final class UtilSubcommandExecutors {
     }
 
     static int extinguish(CommandContext<ServerCommandSource> ctx, int radius) {
+        return extinguish(ctx, radius, CommandOptions.none());
+    }
+
+    static int extinguish(CommandContext<ServerCommandSource> ctx, int radius, CommandOptions options) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
         var world = player.getServerWorld();
-        var centre = player.getBlockPos();
+        var centre = at != null ? new BlockPos(at[0], at[1], at[2]) : player.getBlockPos();
         SessionEditRunner.apply(player, session -> {
             var air = new FabricBlockImpl("minecraft:air");
             long r2 = (long) radius * radius;

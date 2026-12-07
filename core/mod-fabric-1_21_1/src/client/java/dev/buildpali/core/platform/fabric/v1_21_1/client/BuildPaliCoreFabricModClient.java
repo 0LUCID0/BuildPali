@@ -6,6 +6,7 @@ import net.minecraft.util.hit.BlockHitResult;
 
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.WandActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.Environment;
 import net.fabricmc.api.EnvType;
@@ -488,8 +489,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         ItemStack stack = player.getStackInHand(hand);
         if (!world.isClient()) return TypedActionResult.pass(stack);
 
-        // If holding compass, perform raycast: if pointing at block, send 'thru' action, otherwise toggle compass
-        if (stack.isOf(Items.COMPASS) && !player.isSneaking()) {
+        // If holding nav wand, perform raycast: if pointing at block, send 'thru' action, otherwise toggle compass
+        if (WandItems.isConfiguredNavWand(stack) && !player.isSneaking()) {
             // perform client-side raycast to detect target block
             var hit = player.raycast(256, 0, false);
             if (hit instanceof BlockHitResult blockHit) {
@@ -545,7 +546,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
         ItemStack main = player.getMainHandStack();
         ItemStack off = player.getOffHandStack();
-        boolean holdingCompass = main.isOf(Items.COMPASS) || off.isOf(Items.COMPASS);
+        boolean holdingCompass = WandItems.isConfiguredNavWand(main) || WandItems.isConfiguredNavWand(off);
         if (holdingCompass) {
             // Left click (attack) handling for compass: if clicking a block, let server handle via AttackBlockCallback.
             // If clicking air, toggle compass (send compass action).
@@ -589,7 +590,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
      */
     private static boolean isHoldingWand(PlayerEntity player) {
         if (player == null) return false;
-        return player.getMainHandStack().isOf(Items.WOODEN_AXE) || player.getOffHandStack().isOf(Items.WOODEN_AXE);
+        return WandItems.isConfiguredSelWand(player.getMainHandStack())
+            || WandItems.isConfiguredSelWand(player.getOffHandStack());
     }
 
     /**

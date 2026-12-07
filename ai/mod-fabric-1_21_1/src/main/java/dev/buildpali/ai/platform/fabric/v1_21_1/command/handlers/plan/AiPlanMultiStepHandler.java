@@ -7,6 +7,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiResponse;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.PlanState;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiConfigHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiPromptSupport;
 import net.minecraft.server.command.ServerCommandSource;
@@ -328,7 +329,12 @@ public final class AiPlanMultiStepHandler {
             return 0;
         }
 
-        boolean auto = "true".equalsIgnoreCase(enabled);
+        Boolean parsed = AiConfigHandler.parseToggle(enabled);
+        if (parsed == null) {
+            source.sendError(Text.translatable("ai.config.toggle.invalid", enabled));
+            return 0;
+        }
+        boolean auto = parsed;
         state.setStepAutoExecute(auto);
 
         player.sendMessage(Text.translatable("ai.plan.setauto.set",

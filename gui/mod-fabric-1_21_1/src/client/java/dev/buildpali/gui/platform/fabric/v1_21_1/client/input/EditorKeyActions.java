@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoControl
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
@@ -145,6 +146,57 @@ public final class EditorKeyActions {
                     case "gizmo_axis_y" -> SelectionGrabHandler.Axis.Y;
                     default -> SelectionGrabHandler.Axis.Z;
                 });
+                return true;
+            case "tool_select_box": {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.activateBoxSelectTool();
+                return true;
+            }
+            case "tool_select_magic": {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.activateMagicSelectTool();
+                return true;
+            }
+            case "tool_select_freehand": {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.activateFreehandSelectTool();
+                return true;
+            }
+            case "tool_select_lasso": {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.activateLassoTool();
+                return true;
+            }
+            case "tool_select_ruler": {
+                EditorState st = EditorState.get();
+                st.deactivateActiveTool();
+                st.activateRulerTool();
+                return true;
+            }
+            case "tool_shape":
+                QuickToolRegistry.toggle("quick.tool.shape", EditorState.get());
+                return true;
+            case "tool_line":
+                QuickToolRegistry.toggle("quick.tool.line", EditorState.get());
+                return true;
+            case "tool_brush_sculpt":
+                QuickToolRegistry.toggle("quick.brush.sculpt", EditorState.get());
+                return true;
+            case "tool_brush_terrain":
+                QuickToolRegistry.toggle("quick.brush.terrain", EditorState.get());
+                return true;
+            case "tool_brush_paint":
+                QuickToolRegistry.toggle("quick.brush.paint", EditorState.get());
+                return true;
+            case "tool_brush_scatter":
+                QuickToolRegistry.toggle("quick.brush.scatter", EditorState.get());
+                return true;
+            case "tool_biome":
+                QuickToolRegistry.toggle("quick.tool.biome", EditorState.get());
                 return true;
             default:
                 return false;

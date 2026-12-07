@@ -88,11 +88,6 @@
  *       <li><strong>Key Methods:</strong> <code>getDragTargetZone()</code>, <code>updateDraggedTabPosition()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ToolHotbarBinding}</strong> - Maps Alt+1 ~ Alt+9 to BuildPali tools. | Alt+ | Tool             | |------|------------------| |  1   | Wand             | |  2   | Sculpt           | |  3  ...
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>register()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;

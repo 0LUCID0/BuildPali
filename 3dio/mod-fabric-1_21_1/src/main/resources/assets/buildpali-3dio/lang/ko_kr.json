@@ -1,5 +1,6 @@
 {
   "_comment": "BuildPali 3D I/O 한국어 언어 파일",
+  "schem.verify.bad_option": "§6[BP]§r §c잘못된 옵션 '%s' (at=x,y,z 형식으로 입력하세요).",
   "schem.verify.empty": "§6[BP]§r §c스키매틱이 비어 있습니다.",
   "schem.verify.file_not_found": "§6[BP]§r §c파일을 찾을 수 없습니다: '%s'",
   "schem.verify.load_failed": "§6[BP]§r §c불러오지 못했습니다: §7%s",

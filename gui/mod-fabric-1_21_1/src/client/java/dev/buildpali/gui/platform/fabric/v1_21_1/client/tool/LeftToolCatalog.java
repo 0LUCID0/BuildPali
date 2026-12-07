@@ -55,10 +55,10 @@ public final class LeftToolCatalog {
 
     public static final List<ToolItem> ITEMS = List.of(
         // SELECT (/bp sel)
-        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp sel cuboid", "marquee"),
+        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp sel mode cuboid", "marquee"),
         new ToolItem("panel.sel.mode.magic", ItemKind.TOOL_ACTION, "panel.sel.mode.magic", "gui.sel.mode.magic", "Magic", Category.SELECT, "/bp sel expand", "magic"),
         new ToolItem("panel.sel.mode.free", ItemKind.TOOL_ACTION, "panel.sel.mode.free", "gui.sel.mode.free", "Free", Category.SELECT, "/bp sel sphere", "freehand"),
-        new ToolItem("panel.sel.mode.lasso", ItemKind.TOOL_ACTION, "panel.sel.mode.lasso", "gui.sel.mode.lasso", "Lasso", Category.SELECT, "/bp sel poly", "lasso"),
+        new ToolItem("panel.sel.mode.lasso", ItemKind.TOOL_ACTION, "panel.sel.mode.lasso", "gui.sel.mode.lasso", "Lasso", Category.SELECT, "/bp sel lasso", "lasso"),
         new ToolItem("panel.sel.mode.ruler", ItemKind.TOOL_ACTION, "panel.sel.mode.ruler", "gui.sel.mode.ruler", "Ruler", Category.SELECT, "/bp sel info", "ruler"),
 
         // EDIT (/bp edit)
@@ -68,7 +68,7 @@ public final class LeftToolCatalog {
         new ToolItem("panel.line.mode.gradient", ItemKind.TOOL_ACTION, "panel.line.mode.gradient", "gui.line.mode.gradient", "Gradient", Category.EDIT, "/bp edit set", "gradient"),
         new ToolItem("panel.line.mode.sweep", ItemKind.TOOL_ACTION, "panel.line.mode.sweep", "gui.line.mode.sweep", "Sweep", Category.EDIT, "/bp tool brush sweep", "sweep"),
         new ToolItem("section.operations", ItemKind.SECTION, "OPERATIONS", "gui.work.fill", "Fill/Replace", Category.EDIT, "/bp edit replace", "fill"),
-        new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp edit gmask", "filter"),
+        new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp mask set", "filter"),
 
         // SHAPE (/bp shape)
         new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp shape sphere", "sphere"),

@@ -9,6 +9,7 @@ import dev.buildpali.core.logic.brush.DeformBrush;
 import dev.buildpali.core.logic.brush.MorphBrush;
 import dev.buildpali.core.logic.brush.SnowSmoothBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -46,8 +47,8 @@ final class BrushAdvancedCommands {
             .then(CommandManager.argument("brush", StringArgumentType.greedyString())
                 .executes(ctx -> BrushBindingHelpers.bindSecondary(ctx, dispatcher, StringArgumentType.getString(ctx, "brush")))));
 
-        // /bp tool brush smask <mask|none>
-        brush.then(CommandManager.literal("smask")
+        // /bp tool brush source <mask|none>
+        brush.then(CommandManager.literal("source")
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
 
@@ -84,7 +85,7 @@ final class BrushAdvancedCommands {
                     return 1;
                 })));
 
-        // /bp tool brush save <name> | load <name> | saved
+        // /bp tool brush save <name> | load <name> | list
         brush.then(CommandManager.literal("save")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> BrushBindingHelpers.saveBrush(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -95,7 +96,7 @@ final class BrushAdvancedCommands {
                     return b.buildFuture();
                 })
                 .executes(ctx -> BrushBindingHelpers.loadBrush(ctx, StringArgumentType.getString(ctx, "name")))));
-        brush.then(CommandManager.literal("saved")
+        brush.then(CommandManager.literal("list")
             .executes(BrushBindingHelpers::listSavedBrushes));
 
         // /bp tool brush item <item> [radius] [density] [face]
@@ -289,9 +290,9 @@ final class BrushAdvancedCommands {
             .executes(ctx -> BrushBindingHelpers.bindDeform(ctx, 5, DeformBrush.DEFAULT))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                 .executes(ctx -> BrushBindingHelpers.bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"), DeformBrush.DEFAULT))
-                .then(CommandManager.argument("expression", StringArgumentType.greedyString())
+                .then(CommandManager.argument("expression", ExpressionArgumentType.expression())
                     .executes(ctx -> BrushBindingHelpers.bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                        StringArgumentType.getString(ctx, "expression"))))));
+                        ExpressionArgumentType.getExpression(ctx, "expression"))))));
 
         // /bp tool brush dilate [radius], /bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
         brush.then(CommandManager.literal("dilate")

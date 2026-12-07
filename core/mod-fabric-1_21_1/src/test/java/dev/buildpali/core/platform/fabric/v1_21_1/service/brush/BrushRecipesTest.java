@@ -10,9 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BrushRecipesTest {
 
     @Test
-    void migratesLegacyMaskAndSmaskLinesOnly() {
+    void migratesLegacyMaskAndSourceLinesOnly() {
         assertEquals("brush mask solid()&above(stone)", BrushRecipes.migrateBrushLine("brush mask #solid >stone"));
-        assertEquals("brush smask stone|dirt", BrushRecipes.migrateBrushLine("brush smask stone,dirt"));
+        assertEquals("brush source stone|dirt", BrushRecipes.migrateBrushLine("brush smask stone,dirt"));
+        assertEquals("brush source stone|dirt", BrushRecipes.migrateBrushLine("brush source stone,dirt"));
+        assertEquals("brush source none", BrushRecipes.migrateBrushLine("brush smask none"));
         assertEquals("brush mask none", BrushRecipes.migrateBrushLine("brush mask none"));
         assertEquals("brush mask clear", BrushRecipes.migrateBrushLine("brush mask clear"));
         assertEquals("brush sphere stone 5", BrushRecipes.migrateBrushLine("brush sphere stone 5"));

@@ -25,6 +25,8 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
+import net.minecraft.item.Item;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.registry.RegistryKeys;
@@ -90,9 +92,9 @@ public final class ToolCommands {
 
         // ========== BLOCK TOOLS ==========
 
-        // /bp tool repl <block> - block replacer
-        tool.then(CommandManager.literal("repl")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "repl"))
+        // /bp tool replace <block> - block replacer
+        tool.then(CommandManager.literal("replace")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "replace"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
                 .executes(ToolCommands::executeRepl)));
 
@@ -199,8 +201,8 @@ public final class ToolCommands {
                 })
                 .executes(ctx -> executeTree(ctx, StringArgumentType.getString(ctx, "type")))));
 
-        // /bp tool deltree - tree remover
-        tool.then(CommandManager.literal("deltree")
+        // /bp tool deletetree - tree remover
+        tool.then(CommandManager.literal("deletetree")
             .executes(ToolCommands::executeDelTree));
 
         // ========== INFO TOOLS ==========
@@ -424,6 +426,12 @@ public final class ToolCommands {
     // ========== Selection Tools ==========
 
     private static int executeSelWand(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        ItemStack held = player.getMainHandStack();
+        if (!held.isEmpty() && !WandItems.isConfiguredSelWand(held)) {
+            return bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "");
+        }
         return runAsPlayer(ctx, "/bp sel wand");
     }
 
@@ -431,14 +439,19 @@ public final class ToolCommands {
         // the far wand is the wand's shift-click (WandEventHandler)
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player != null) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.farwand"), false);
-        return runAsPlayer(ctx, "/bp sel wand");
+        return executeSelWand(ctx);
     }
 
     private static int executeNavWand(CommandContext<ServerCommandSource> ctx) {
-        // the compass is the navigation wand (CompassEventHandler: left = jumpto, right = thru)
+        // the compass (or custom nav wand) navigates: left = jumpto, right = thru
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        if (!player.getMainHandStack().isOf(Items.COMPASS)) player.giveItemStack(new ItemStack(Items.COMPASS));
+        ItemStack held = player.getMainHandStack();
+        if (!held.isEmpty() && !WandItems.isConfiguredNavWand(held)) {
+            return bind(ctx, ToolType.NAV_WAND, ClickType.BOTH, "");
+        }
+        Item navItem = WandItems.navWandItem();
+        if (!held.isOf(navItem)) player.giveItemStack(new ItemStack(navItem));
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.navwand"), false);
         return Command.SINGLE_SUCCESS;
     }

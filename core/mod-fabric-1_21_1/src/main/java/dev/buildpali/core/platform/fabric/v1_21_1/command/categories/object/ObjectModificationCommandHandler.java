@@ -6,6 +6,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.object.VoxelObjectModifier;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
@@ -44,8 +45,19 @@ public final class ObjectModificationCommandHandler {
     }
 
     public static int executeRotate(CommandContext<ServerCommandSource> ctx, int deg) {
+        return executeRotate(ctx, deg, "y");
+    }
+
+    public static int executeRotate(CommandContext<ServerCommandSource> ctx, int deg, String axisStr) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
+
+        String normAxis = axisStr == null ? "y" : axisStr.trim().toLowerCase(Locale.ROOT);
+        if (!"x".equals(normAxis) && !"y".equals(normAxis) && !"z".equals(normAxis)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", "axis=" + axisStr, "allowed", "x, y, z"));
+            return 0;
+        }
 
         VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
         if (obj == null) {
@@ -54,7 +66,8 @@ public final class ObjectModificationCommandHandler {
         }
 
         ClipboardTransform.Rotation rot = ClipboardTransform.Rotation.fromDegrees(deg);
-        VoxelObject transformed = VoxelObjectModifier.rotate(obj, rot);
+        ClipboardTransform.RotationAxis rotAxis = ClipboardTransform.RotationAxis.parse(normAxis);
+        VoxelObject transformed = VoxelObjectModifier.rotate(obj, rot, rotAxis);
         ServerWorld world = ctx.getSource().getWorld();
         int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
 
@@ -62,7 +75,7 @@ public final class ObjectModificationCommandHandler {
         return placed;
     }
 
-    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String axisStr) {
+    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String direction) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
 
@@ -72,10 +85,14 @@ public final class ObjectModificationCommandHandler {
             return 0;
         }
 
+        String resolved = BasicClipboardActionHandler.resolveFlipDirection(
+            direction, player.getHorizontalFacing().getName(), player.getPitch());
         ClipboardTransform.FlipAxis axis;
-        if (axisStr.equalsIgnoreCase("x")) axis = ClipboardTransform.FlipAxis.X;
-        else if (axisStr.equalsIgnoreCase("y")) axis = ClipboardTransform.FlipAxis.Y;
-        else axis = ClipboardTransform.FlipAxis.Z;
+        switch (resolved.toLowerCase(Locale.ROOT)) {
+            case "y": case "up": case "down": axis = ClipboardTransform.FlipAxis.Y; break;
+            case "z": case "north": case "south": axis = ClipboardTransform.FlipAxis.Z; break;
+            default: axis = ClipboardTransform.FlipAxis.X; break;
+        }
 
         VoxelObject transformed = VoxelObjectModifier.flip(obj, axis);
         ServerWorld world = ctx.getSource().getWorld();

@@ -70,10 +70,10 @@ public final class AiCommands {
 
         ai.then(CommandManager.literal("object")
                 .then(CommandManager.literal("add")
-                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                        .then(CommandManager.argument("name", StringArgumentType.word())
                                 .executes(ctx -> AiAgentHandler.objectAdd(ctx, StringArgumentType.getString(ctx, "name")))))
-                .then(CommandManager.literal("remove")
-                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                .then(CommandManager.literal("delete")
+                        .then(CommandManager.argument("name", StringArgumentType.word())
                                 .executes(ctx -> AiAgentHandler.objectRemove(ctx, StringArgumentType.getString(ctx, "name")))))
                 .then(CommandManager.literal("list")
                         .executes(AiAgentHandler::objectList)));
@@ -147,7 +147,7 @@ public final class AiCommands {
                         .executes(AiHistoryHandler::clear)));
 
         // Tree analysis command
-        ai.then(CommandManager.literal("analyzeTree")
+        ai.then(CommandManager.literal("analyzetree")
                 .executes(AiAnalysisHandler::executeAnalyzeTree));
 
         // Build evaluation audit command
@@ -164,11 +164,11 @@ public final class AiCommands {
         // Config command
         ai.then(CommandManager.literal("config")
                 .executes(AiConfigHandler::help)
-                .then(CommandManager.literal("useLocal")
+                .then(CommandManager.literal("uselocal")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    builder.suggest("true");
-                                    builder.suggest("false");
+                                    builder.suggest("on");
+                                    builder.suggest("off");
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> AiConfigHandler.setUseLocal(ctx, StringArgumentType.getString(ctx, "enabled")))))
@@ -179,44 +179,44 @@ public final class AiCommands {
                                         getRuntime().getConfig().getOpenAiApiKey(),
                                         getRuntime().getConfig().getBaseUrl()))
                                 .executes(ctx -> AiConfigHandler.setModel(ctx, StringArgumentType.getString(ctx, "model")))))
-                .then(CommandManager.literal("localModel")
+                .then(CommandManager.literal("localmodel")
                         .then(CommandManager.argument("model", StringArgumentType.greedyString())
                                 .suggests((ctx, builder) -> LocalModelCache.suggestLocalModels(builder))
                                 .executes(ctx -> AiConfigHandler.setLocalModel(ctx, StringArgumentType.getString(ctx, "model")))))
-                .then(CommandManager.literal("apiKey")
+                .then(CommandManager.literal("apikey")
                         .then(CommandManager.argument("key", StringArgumentType.greedyString())
                                 .executes(ctx -> AiConfigHandler.setApiKey(ctx, StringArgumentType.getString(ctx, "key")))))
                 .then(CommandManager.literal("temperature")
                         .then(CommandManager.argument("temp", StringArgumentType.word())
                                 .executes(ctx -> AiConfigHandler.setTemperature(ctx, StringArgumentType.getString(ctx, "temp")))))
-                .then(CommandManager.literal("autoExecute")
+                .then(CommandManager.literal("autoexecute")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    builder.suggest("true");
-                                    builder.suggest("false");
+                                    builder.suggest("on");
+                                    builder.suggest("off");
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> AiConfigHandler.setAutoExecute(ctx, StringArgumentType.getString(ctx, "enabled")))))
-                .then(CommandManager.literal("chainOfThought")
+                .then(CommandManager.literal("chainofthought")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    builder.suggest("true");
-                                    builder.suggest("false");
+                                    builder.suggest("on");
+                                    builder.suggest("off");
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> AiConfigHandler.setChainOfThought(ctx, StringArgumentType.getString(ctx, "enabled")))))
-                .then(CommandManager.literal("fewShot")
+                .then(CommandManager.literal("fewshot")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    builder.suggest("true");
-                                    builder.suggest("false");
+                                    builder.suggest("on");
+                                    builder.suggest("off");
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> AiConfigHandler.setFewShot(ctx, StringArgumentType.getString(ctx, "enabled")))))
-                .then(CommandManager.literal("maxTokens")
+                .then(CommandManager.literal("maxtokens")
                         .then(CommandManager.argument("tokens", StringArgumentType.word())
                                 .executes(ctx -> AiConfigHandler.setMaxTokens(ctx, StringArgumentType.getString(ctx, "tokens")))))
-                .then(CommandManager.literal("localCacheTtl")
+                .then(CommandManager.literal("localcachettl")
                         .then(CommandManager.argument("seconds", StringArgumentType.word())
                                 .executes(ctx -> AiConfigHandler.setLocalCacheTtl(ctx, StringArgumentType.getString(ctx, "seconds"))))));
 
@@ -254,8 +254,8 @@ public final class AiCommands {
                 .then(CommandManager.literal("auto")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    builder.suggest("true");
-                                    builder.suggest("false");
+                                    builder.suggest("on");
+                                    builder.suggest("off");
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> AiPlanHandler.setAuto(ctx, StringArgumentType.getString(ctx, "enabled"))))));

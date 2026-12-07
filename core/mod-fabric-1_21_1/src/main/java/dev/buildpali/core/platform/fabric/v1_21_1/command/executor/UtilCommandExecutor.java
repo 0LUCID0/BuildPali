@@ -162,15 +162,24 @@ public final class UtilCommandExecutor {
     }
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
+        return executeFill(ctx, radius, depth, CommandOptions.none());
+    }
+
+    public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "fill " + pattern + " " + radius + " " + depth);
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.fill(p, pattern, radius, depth, center));
     }
 
     public static int executeFillRecursive(CommandContext<ServerCommandSource> ctx) {
+        return executeFillRecursive(ctx, CommandOptions.none());
+    }
+
+    public static int executeFillRecursive(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return runUtil(ctx, "msg.count.result",
-            p -> UtilEditEngine.fillRecursive(p, pattern, radius));
+        return runUtilAt(ctx, options, "msg.count.result",
+            (p, center) -> UtilEditEngine.fillRecursive(p, pattern, radius, center));
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {
@@ -201,8 +210,22 @@ public final class UtilCommandExecutor {
         return UtilEntityCleanupHandler.executeButcher(ctx, radius, flags);
     }
 
+    public static int executeButcher(CommandContext<ServerCommandSource> ctx, int radius, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
+        return UtilEntityCleanupHandler.executeButcher(ctx, radius, options.flag("armorstands") ? "-r" : "", center);
+    }
+
     public static int executeRemove(CommandContext<ServerCommandSource> ctx) {
         return UtilEntityCleanupHandler.executeRemove(ctx);
+    }
+
+    public static int executeRemove(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
+        return UtilEntityCleanupHandler.executeRemove(ctx, center);
     }
 
     public static int executeCalc(CommandContext<ServerCommandSource> ctx) {
@@ -237,6 +260,10 @@ public final class UtilCommandExecutor {
     }
 
     public static int executeFixLighting(CommandContext<ServerCommandSource> ctx) {
+        return executeFixLighting(ctx, null);
+    }
+
+    public static int executeFixLighting(CommandContext<ServerCommandSource> ctx, BlockPos3i[] boxOverride) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
@@ -244,14 +271,25 @@ public final class UtilCommandExecutor {
             return 0;
         }
 
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-        if (sel == null || !sel.isComplete()) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.no_selection"));
-            return 0;
+        BlockPos3i min, max;
+        if (boxOverride != null && boxOverride.length == 2) {
+            min = BlockPos3i.of(
+                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            max = BlockPos3i.of(
+                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) {
+                source.sendError(BuildPaliCoreFabricMod.msg("error.no_selection"));
+                return 0;
+            }
+            min = sel.getMin();
+            max = sel.getMax();
         }
-
-        var min = sel.getMin();
-        var max = sel.getMax();
         long volume = (long) (max.getX() - min.getX() + 1)
             * (max.getY() - min.getY() + 1)
             * (max.getZ() - min.getZ() + 1);

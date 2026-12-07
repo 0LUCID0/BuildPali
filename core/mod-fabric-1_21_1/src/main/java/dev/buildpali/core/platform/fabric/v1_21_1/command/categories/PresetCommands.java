@@ -29,7 +29,7 @@ import java.util.Set;
 
 /**
  * Unified preset pack command family ({@code GUI_SCREEN_SPEC.md} L37):
- * {@code /bp sys preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | enable <pack> | disable <pack> | remove <pack>}
+ * {@code /bp sys preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | enable <pack> | disable <pack> | delete <pack>}
  */
 public final class PresetCommands {
 
@@ -79,7 +79,7 @@ public final class PresetCommands {
                 .suggests(PACK_SUGGESTIONS)
                 .executes(ctx -> executeToggle(ctx, false))));
 
-        preset.then(CommandManager.literal("remove")
+        preset.then(CommandManager.literal("delete")
             .requires(src -> BuildPaliCoreFabricMod.hasPermission(src, "buildpali.preset.manage", 2))
             .then(CommandManager.argument("pack", StringArgumentType.word())
                 .suggests(PACK_SUGGESTIONS)

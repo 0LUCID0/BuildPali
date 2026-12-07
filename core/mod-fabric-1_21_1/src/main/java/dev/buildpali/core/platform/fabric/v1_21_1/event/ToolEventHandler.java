@@ -12,6 +12,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.parser.BlockArgumentParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -75,8 +76,10 @@ public class ToolEventHandler {
         STACK,          // WorldEdit 의 stacker: 우클릭은 클릭한 블록을 그 면 쪽으로, 좌클릭은 반대쪽으로 쌓음 (arg: "range mask")
         FEATURE,        // FAWE 의 featureplacer: 우클릭한 면 앞에 바닐라 지형 요소 (arg: feature id)
         STRUCTURE,      // FAWE 의 structureplacer: 우클릭한 곳의 청크에 바닐라 구조물 (arg: structure id)
-        COMMAND         // 명령 실행 (arg: command line)
-        // Note: Farwand 기능은 Wand(나무도끼)의 Shift+클릭으로 통합됨
+        COMMAND,        // 명령 실행 (arg: command line)
+        SEL_WAND,       // 선택 완드 동작(좌 pos1 / 우 pos2)
+        NAV_WAND        // 내비게이션 완드 동작(좌 jumpto / 우 thru)
+        // 기본 설정 완드/나침반은 WandItems에서 관리
     }
 
     /**
@@ -260,6 +263,9 @@ public class ToolEventHandler {
 
         ItemStack heldItem = serverPlayer.getStackInHand(hand);
         if (heldItem.isEmpty()) return ActionResult.PASS;
+        if (WandItems.isSelWand(serverPlayer, heldItem) && WandEventHandler.wandActive(serverPlayer)) {
+            return ActionResult.PASS;
+        }
 
         String playerId = serverPlayer.getUuidAsString();
         String itemId = Registries.ITEM.getId(heldItem.getItem()).toString();
@@ -287,9 +293,14 @@ public class ToolEventHandler {
 
         ItemStack heldItem = serverPlayer.getStackInHand(hand);
         if (heldItem.isEmpty()) return ActionResult.PASS;
+        if (WandItems.isSelWand(serverPlayer, heldItem) && WandEventHandler.wandActive(serverPlayer)) {
+            return ActionResult.PASS;
+        }
 
         // Skip wand
-        if (heldItem.isOf(Items.WOODEN_AXE)) return ActionResult.PASS;
+        if (WandItems.isSelWand(serverPlayer, heldItem) && WandEventHandler.wandActive(serverPlayer)) {
+            return ActionResult.PASS;
+        }
 
         String playerId = serverPlayer.getUuidAsString();
         String itemId = Registries.ITEM.getId(heldItem.getItem()).toString();

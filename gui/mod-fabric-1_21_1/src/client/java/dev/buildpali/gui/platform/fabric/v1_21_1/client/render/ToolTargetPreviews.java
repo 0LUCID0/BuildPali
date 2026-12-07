@@ -129,7 +129,7 @@ final class ToolTargetPreviews {
     private static void magic(MatrixStack matrices, Vec3d cam, EditorState st, ClientWorld world, BlockPos at) {
         Block seed = world.getBlockState(at).getBlock();
         int limit = Math.min(MAGIC_MAX, Math.clamp(st.magicLimitK, 1, 500) * 1000);
-        String op = st.selToolMode == null ? "new" : st.selToolMode;
+        String op = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SelectionModeResolver.resolveForCurrentInput(st);
         String words = st.magicWords();
         Object k = List.of(at, world.getBlockState(at), words, limit, op, String.valueOf(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.regionKey()));
         if (!Objects.equals(k, magicKey)) {

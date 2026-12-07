@@ -17,6 +17,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.util.math.Direction;
 
@@ -69,8 +70,8 @@ public class BrushEventHandler {
         if (heldItem.isEmpty()) {
             return ActionResult.PASS;
         }
-        // Skip wand (wooden axe) - handled by WandEventHandler
-        if (heldItem.isOf(Items.WOODEN_AXE)) {
+        // Skip wand when active (configured wand or SEL_WAND tool)
+        if (WandItems.isSelWand(serverPlayer, heldItem) && WandEventHandler.wandActive(serverPlayer)) {
             return ActionResult.PASS;
         }
 

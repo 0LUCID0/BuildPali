@@ -88,7 +88,7 @@ public final class AiModelDiscoveryClient {
         }
         loading = true;
 
-        String cmdPrefix = isLocal ? "/bp ai config localModel " : "/bp ai config model ";
+        String cmdPrefix = isLocal ? "/bp ai config localmodel " : "/bp ai config model ";
         CompletableFuture<List<String>> brigadierFuture = CommandAutoCompleteHelper
                 .getSuggestions(cmdPrefix, cmdPrefix.length())
                 .thenApply(items -> {

@@ -56,9 +56,9 @@ public final class ArgsCommands {
             )
         );
 
-        // /bp args remove <name>
-        args.then(CommandManager.literal("remove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "remove"))
+        // /bp args delete <name>
+        args.then(CommandManager.literal("delete")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "delete"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeRemove)
@@ -97,8 +97,8 @@ public final class ArgsCommands {
             )
         );
 
-        // /bp args global remove <name>
-        global.then(CommandManager.literal("remove")
+        // /bp args global delete <name>
+        global.then(CommandManager.literal("delete")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(GLOBAL_ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeGlobalRemove)

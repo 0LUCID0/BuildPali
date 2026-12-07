@@ -197,7 +197,7 @@ public final class SystemCommandHelper {
 
     public static void sendAliasDeleteCommand(String aliasName) {
         if (aliasName != null && !aliasName.isBlank()) {
-            CommandContextHelper.sendCommand("sys alias remove " + CommandContextHelper.sanitizeCommandToken(aliasName));
+            CommandContextHelper.sendCommand("sys alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
         }
     }
 }

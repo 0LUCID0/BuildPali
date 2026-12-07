@@ -7,6 +7,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
@@ -27,8 +28,6 @@ import java.util.regex.Pattern;
 final class EditCommandExecutors {
 
     private EditCommandExecutors() {}
-
-    static final String[] DIRECTIONS = {"up", "down", "north", "south", "east", "west", "me"};
 
     private static final Pattern BIOME_PATTERN =
         Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", Pattern.CASE_INSENSITIVE);
@@ -119,11 +118,13 @@ final class EditCommandExecutors {
         return executeWithOptions(ctx, "flora " + density, options);
     }
 
-    static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density) {
+    static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forest(player, type, density), type);
+            FeatureScatter.forest(player, type, density, box), type);
     }
 
     static int executeGreen(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
@@ -157,11 +158,15 @@ final class EditCommandExecutors {
         return executeWithOptions(ctx, cmd, options);
     }
 
-    static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
+    static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = ClipboardEngine.extrude(player, direction, amount);
+            String resolved = BasicClipboardActionHandler.resolveFlipDirection(
+                direction, player.getHorizontalFacing().getName(), player.getPitch());
+            int n = ClipboardEngine.extrude(player, resolved, amount, box);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -175,7 +180,9 @@ final class EditCommandExecutors {
         }
     }
 
-    static int executeInPlaceRotate(CommandContext<ServerCommandSource> ctx, int angle, String axis) {
+    static int executeInPlaceRotate(CommandContext<ServerCommandSource> ctx, int angle, String axis, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         String normAxis = axis == null ? "y" : axis.trim().toLowerCase(Locale.ROOT);
         if (!"x".equals(normAxis) && !"y".equals(normAxis) && !"z".equals(normAxis)) {
@@ -185,20 +192,22 @@ final class EditCommandExecutors {
         }
         try {
             var player = source.getPlayerOrThrow();
-            return reportInPlace(source, ClipboardEngine.rotateSelectionInPlace(player, angle, normAxis));
+            return reportInPlace(source, ClipboardEngine.rotateSelectionInPlace(player, angle, normAxis, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
 
-    static int executeInPlaceFlip(CommandContext<ServerCommandSource> ctx, String direction) {
+    static int executeInPlaceFlip(CommandContext<ServerCommandSource> ctx, String direction, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
             String resolved = BasicClipboardActionHandler.resolveFlipDirection(
                 direction, player.getHorizontalFacing().getName(), player.getPitch());
-            return reportInPlace(source, ClipboardEngine.flipSelectionInPlace(player, resolved));
+            return reportInPlace(source, ClipboardEngine.flipSelectionInPlace(player, resolved, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
@@ -214,14 +223,16 @@ final class EditCommandExecutors {
         return 1;
     }
 
-    static int executeSnowSmooth(CommandContext<ServerCommandSource> ctx, int iterations, int maxStack) {
+    static int executeSnowSmooth(CommandContext<ServerCommandSource> ctx, int iterations, int maxStack, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         var player = source.getPlayer();
         if (player == null) {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        int r = SnowSmoothing.run(player, iterations, maxStack);
+        int r = SnowSmoothing.run(player, iterations, maxStack, box);
         if (r == SnowSmoothing.ERR_NO_SELECTION) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
             return 0;
@@ -233,14 +244,16 @@ final class EditCommandExecutors {
         return 1;
     }
 
-    static int executeUpdate(CommandContext<ServerCommandSource> ctx, boolean physics) {
+    static int executeUpdate(CommandContext<ServerCommandSource> ctx, boolean physics, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         var player = source.getPlayer();
         if (player == null) {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        int r = BlockUpdates.update(player, physics);
+        int r = BlockUpdates.update(player, physics, box);
         if (r == BlockUpdates.ERR_NO_SELECTION) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
             return 0;
@@ -252,11 +265,13 @@ final class EditCommandExecutors {
         return 1;
     }
 
-    static int executeRegen(CommandContext<ServerCommandSource> ctx) {
+    static int executeRegen(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = RegenEngine.regenerate(player);
+            int n = RegenEngine.regenerate(player, box);
             if (n == RegenEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -274,8 +289,10 @@ final class EditCommandExecutors {
         }
     }
 
-    static int executeLight(CommandContext<ServerCommandSource> ctx) {
-        return UtilCommandExecutor.executeFixLighting(ctx);
+    static int executeLight(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        return UtilCommandExecutor.executeFixLighting(ctx, box);
     }
 
     static int executeSwap(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
@@ -284,27 +301,35 @@ final class EditCommandExecutors {
         return executeWithOptions(ctx, "swap " + block1 + " " + block2, options);
     }
 
-    static int executeRemap(CommandContext<ServerCommandSource> ctx) {
-        String mapping = StringArgumentType.getString(ctx, "mapping").trim();
-        String fromMaterial;
-        String toMaterial;
-        if (mapping.contains(">")) {
-            String[] parts = mapping.split(">", 2);
-            fromMaterial = parts[0].trim();
-            toMaterial = parts[1].trim();
-        } else {
-            String[] parts = mapping.split("\\s+", 2);
-            if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
-                return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
-            }
-            fromMaterial = parts[0].trim();
-            toMaterial = parts[1].trim();
+    static int executeRemapSingle(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        String mapping = PatternArgumentType.getPattern(ctx, "from").trim();
+        if (!mapping.contains(">")) {
+            return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
         }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "remap " + fromMaterial + " " + toMaterial);
+        String[] parts = mapping.split(">", 2);
+        String fromMaterial = parts[0].trim();
+        String toMaterial = parts[1].trim();
+        if (fromMaterial.isEmpty() || toMaterial.isEmpty()) {
+            return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
+        }
+        return executeWithOptions(ctx, "remap " + fromMaterial + " " + toMaterial, options);
     }
 
-    static int executeDeform(CommandContext<ServerCommandSource> ctx) {
-        String expression = StringArgumentType.getString(ctx, "expression");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "deform " + expression);
+    static int executeRemapPair(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        String fromMaterial = PatternArgumentType.getPattern(ctx, "from").trim();
+        String toMaterial = StringArgumentType.getString(ctx, "to").trim();
+        if (fromMaterial.isEmpty() || toMaterial.isEmpty()) {
+            return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
+        }
+        return executeWithOptions(ctx, "remap " + fromMaterial + " " + toMaterial, options);
+    }
+
+    static int executeDeform(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        String expr = ExpressionArgumentType.getExpression(ctx, "expression");
+        StringBuilder cmd = new StringBuilder("deform ");
+        if (options.flag("raw")) cmd.append("raw=true ");
+        if (options.flag("origin")) cmd.append("origin=true ");
+        cmd.append("-- ").append(expr);
+        return executeWithOptions(ctx, cmd.toString(), options);
     }
 }

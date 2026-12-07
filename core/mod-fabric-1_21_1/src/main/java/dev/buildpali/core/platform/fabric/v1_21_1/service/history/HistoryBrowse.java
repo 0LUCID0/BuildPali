@@ -126,7 +126,7 @@ public final class HistoryBrowse {
     /** As above, around {@code center} (null: the viewer); each rollback link names that centre. */
     public static int showFind(ServerPlayerEntity viewer, int radius, int minutes, boolean everyone, BlockPos3i center) {
         BlockPos3i at = center != null ? center : BlockPos3i.of(viewer.getBlockX(), viewer.getBlockY(), viewer.getBlockZ());
-        String place = center == null ? "" : " " + center.getX() + " " + center.getY() + " " + center.getZ();
+        String place = center == null ? "" : " at=" + center.getX() + "," + center.getY() + "," + center.getZ();
         String me = viewer.getUuidAsString();
         List<Hit> hits = find(at, radius, minutes, s -> everyone || s.equals(me));
         if (hits.isEmpty()) {

@@ -23,7 +23,7 @@ import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.obje
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.say;
 
 /**
- * Handles {@code /bp object save|load|paste|archiveinfo|archives|delarchive} subcommands
+ * Handles {@code /bp object archive save|load|paste|info|list|delete} subcommands
  * backed by {@link VoxelObjectArchiveService}.
  */
 public final class ObjectArchiveCommandHandler {

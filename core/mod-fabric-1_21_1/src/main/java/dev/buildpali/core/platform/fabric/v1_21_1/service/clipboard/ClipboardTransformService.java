@@ -189,35 +189,66 @@ public final class ClipboardTransformService {
 
     /** The selection turned in place by {@code degrees} (any angle) about {@code axis}, about its own centre. */
     public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, ClipboardTransform.RotationAxis axis) {
-        return transformSelectionInPlace(player, degrees, null, axis);
+        return transformSelectionInPlace(player, degrees, null, axis, null);
+    }
+
+    /** Turned in place over {@code boxOverride} when non-null (without moving the player's selection). */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, ClipboardTransform.RotationAxis axis,
+                                             BlockPos3i[] boxOverride) {
+        return transformSelectionInPlace(player, degrees, null, axis, boxOverride);
     }
 
     public static int flipSelectionInPlace(ServerPlayerEntity player, String axis) {
-        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis, ClipboardTransform.RotationAxis.Y);
+        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis, ClipboardTransform.RotationAxis.Y, null);
+    }
+
+    /** Mirrored in place over {@code boxOverride} when non-null (without moving the player's selection). */
+    public static int flipSelectionInPlace(ServerPlayerEntity player, String axis, BlockPos3i[] boxOverride) {
+        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis, ClipboardTransform.RotationAxis.Y, boxOverride);
     }
 
     public static int transformSelectionInPlace(ServerPlayerEntity player, int degrees, String flipAxis) {
-        return transformSelectionInPlace(player, degrees, flipAxis, ClipboardTransform.RotationAxis.Y);
+        return transformSelectionInPlace(player, degrees, flipAxis, ClipboardTransform.RotationAxis.Y, null);
+    }
+
+    public static int transformSelectionInPlace(ServerPlayerEntity player, double degrees, String flipAxis,
+                                                ClipboardTransform.RotationAxis rotAxis) {
+        return transformSelectionInPlace(player, degrees, flipAxis, rotAxis, null);
     }
 
     /**
-     * The selection rotated (about {@code rotAxis}) or flipped in the world, about its own centre: the new box is the
-     * turned size, centred where the old one was (floor), and the selection follows it.
+     * The selection (or {@code boxOverride} when non-null) rotated (about {@code rotAxis}) or flipped in the world,
+     * about its own centre: the new box is the turned size, centred where the old one was (floor).
+     * When using the player's selection, the selection follows it; when overridden via {@code box=}, it stays put.
      */
     public static int transformSelectionInPlace(ServerPlayerEntity player, double degrees, String flipAxis,
-                                                ClipboardTransform.RotationAxis rotAxis) {
+                                                ClipboardTransform.RotationAxis rotAxis, BlockPos3i[] boxOverride) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;
         String id = player.getUuidAsString();
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
-        if (sel == null || !sel.isComplete()) return ClipboardEngine.ERR_NO_SELECTION;
-        BlockPos3i min = sel.getMin();
-        BlockPos3i max = sel.getMax();
+        boolean hasBox = boxOverride != null && boxOverride.length == 2;
+        BlockPos3i min, max;
+        if (hasBox) {
+            BlockPos3i[] norm = ClipboardEngine.normalizeBox(boxOverride);
+            min = norm[0];
+            max = norm[1];
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+            if (sel == null || !sel.isComplete()) return ClipboardEngine.ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+        }
 
         Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         Clipboard transformed;
         try {
-            int captured = ClipboardEngine.copyInternal(player, false, false);
-            if (captured < 0) return captured;
+            if (hasBox) {
+                Clipboard captured = ClipboardEngine.captureBox(player, min, max);
+                if (captured == null) return ClipboardEngine.ERR_TOO_LARGE;
+                BuildPaliCoreFabricMod.setPlayerClipboard(id, captured);
+            } else {
+                int captured = ClipboardEngine.copyInternal(player, false, false);
+                if (captured < 0) return captured;
+            }
             int t = transform(player, degrees, flipAxis, rotAxis);
             if (t < 0) return t;
             transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
@@ -254,21 +285,35 @@ public final class ClipboardTransformService {
         });
         SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
 
-        BuildPaliCoreFabricMod.setPlayerPos1(id, newMin);
-        BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
-                newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
+        if (!hasBox) {
+            BuildPaliCoreFabricMod.setPlayerPos1(id, newMin);
+            BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
+                    newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
+        }
         return finalState.size();
     }
 
     public static int extrude(ServerPlayerEntity player, String direction, int amount) {
+        return extrude(player, direction, amount, null);
+    }
+
+    public static int extrude(ServerPlayerEntity player, String direction, int amount, BlockPos3i[] boxOverride) {
         if (player == null || amount == 0) return ClipboardEngine.ERR_NO_SELECTION;
         String id = player.getUuidAsString();
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
-        if (sel == null || !sel.isComplete()) return ClipboardEngine.ERR_NO_SELECTION;
+        boolean hasBox = boxOverride != null && boxOverride.length == 2;
+        BlockPos3i min, max;
+        if (hasBox) {
+            BlockPos3i[] norm = ClipboardEngine.normalizeBox(boxOverride);
+            min = norm[0];
+            max = norm[1];
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+            if (sel == null || !sel.isComplete()) return ClipboardEngine.ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+        }
         int[] d = directionVector(direction);
         if (d == null) return ClipboardEngine.ERR_NO_SELECTION;
-
-        BlockPos3i min = sel.getMin(), max = sel.getMax();
         int axis = d[0] != 0 ? 0 : d[1] != 0 ? 1 : 2;
         int sign = d[0] + d[1] + d[2];
         int[] lo = {min.getX(), min.getY(), min.getZ()};
@@ -313,8 +358,10 @@ public final class ClipboardTransformService {
         if (finalState.isEmpty()) return 0;
 
         SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
-        BuildPaliCoreFabricMod.setPlayerPos1(id, BlockPos3i.of(lo[0], lo[1], lo[2]));
-        BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(hi[0], hi[1], hi[2]));
+        if (!hasBox) {
+            BuildPaliCoreFabricMod.setPlayerPos1(id, BlockPos3i.of(lo[0], lo[1], lo[2]));
+            BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(hi[0], hi[1], hi[2]));
+        }
         return finalState.size();
     }
 

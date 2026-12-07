@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
@@ -42,18 +43,20 @@ public final class GenTerrainCommandHandler {
                         return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeHeightmap(ctx, 255, pos);
                     }))));
 
-        // /bp gen layers <layers>
+        // /bp gen layers <layers> [mask=...] [box=...]
         gen.then(CommandManager.literal("layers")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "layers"))
-            .then(CommandManager.argument("layers", StringArgumentType.greedyString())
-                .executes(ctx -> GenExecutionHelper.executeLayers(ctx, null))));
+            .then(OptionsArgument.attach(
+                CommandManager.argument("layers", ExpressionArgumentType.expression()),
+                OptionsArgument.EDIT, GenExecutionHelper::executeLayers)));
 
-        // /bp gen generate <pattern> <expression>
+        // /bp gen generate <pattern> <expression> [mask=...] [box=...]
         gen.then(CommandManager.literal("generate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generate"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("expression", StringArgumentType.greedyString())
-                    .executes(ctx -> GenExecutionHelper.executeGenerate(ctx, null)))));
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("expression", ExpressionArgumentType.expression()),
+                    OptionsArgument.EDIT, GenExecutionHelper::executeGenerate))));
 
         // /bp gen generatebiome <biome> [at=x,y,z] [radius=<0..64>]
         gen.then(CommandManager.literal("generatebiome")

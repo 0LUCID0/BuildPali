@@ -543,6 +543,10 @@ Package dev.buildpali.core.platform.fabric .
 
 - `ModuleCommandsTreeTest.java` — The /bp ai module, pipeline and prompts paths as the dispatcher reads them.
 
+## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers
+
+- `AiConfigHandlerToggleTest.java` — Pins that AI toggle parsing accepts canonical on/off and legacy true/false while rejecting invalid values.
+
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support
 
 - `AiSpatialAnchorHelperTest.java` — Pins @offset translation: plain commands pass through, setblock and /bp commands get absolute coordinates from the anchor.

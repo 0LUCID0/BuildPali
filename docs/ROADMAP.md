@@ -24,3 +24,11 @@ MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다.
 
 ### 5. 품질 기반 (남은 항목)
 - [헤드리스 하네스 CI 워크플로](../.github/workflows/harness.yml)와 [리포트 검증 스크립트](../scripts/verify-editor-test-report.py) 첫 GitHub Actions 러너 실기동 검증 및 `ui.every_panel_and_modal_opens`·`world.*` 계열 확장.
+
+### 6. 인게임 서버 툴용 수정키(Ctrl/Alt) 패킷 확장 (선택)
+선택·도구 바인딩 및 클라이언트 GUI/스컬프트 수정키 일관성(1~5단계)은 반영되었으며, 인게임 손 아이템 툴까지 `Ctrl`/`Alt` 조합을 확장하려면 클라이언트→서버 입력 보조 패킷 설계가 추가로 필요합니다.
+
+### 7. 키워드 일관성 및 정합성 정리 (GUI ↔ CLI ↔ 검색 팔레트)
+- **GUI 선택 도구·연산 용어 정합**: `box_select`(`Box`/`상자`/`박스`/`cuboid`, 실제로는 5종 도형 공용), `magic_select`(`마술봉`/`매직` ↔ `/bp sel fuzzy`), `freehand_select`(`freehand`/`자유`/`자유 그리기`), `sub` ↔ `subtract` 간 식별자·라벨·역할 정렬
+- **카탈로그 명령 힌트·명칭 정렬**: [`LeftToolCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool/LeftToolCatalog.java)의 실제 명령과 어긋난 `commandHint`(`/bp tool brush erode`, `/bp tool brush sphere`, `/bp sel expand` 등) 및 `erode`↔`erosion` 표기 통일
+- **커맨드 팔레트 키워드 정합**: [`PaletteCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/palette/PaletteCatalog.java)의 대소문자 불일치(`EditorScreenId` 대문자 ID ↔ 소문자 `gui.palette.kw.*`) 수정, `QuickToolRegistry` 12종·개별 선택 도구 검색 키워드 연결 및 고아 키 정리

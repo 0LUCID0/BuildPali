@@ -231,16 +231,19 @@ public final class GenCases {
     }
 
     /**
-     * Side steps from every non-maze, non-stone column through anything but stone; {@code half} 0 keeps to the north
+     * Side steps from the grid's outer air rim through anything but stone; {@code half} 0 keeps to the north
      * half (z at or north of the centre), 1 to the south half, -1 anywhere.
      */
     public static boolean[] flood(boolean[] stone, boolean[] maze, int size, int half, int r) {
         boolean[] seen = new boolean[size * size];
         ArrayDeque<int[]> todo = new ArrayDeque<>();
         IntPredicate allowedRow = k -> half < 0 || (half == 0 ? k - r - 1 <= 0 : k - r - 1 >= 0);
+        // seed only from the 1-block air rim outside the cylinder (seeding from !maze[at] enters straight corridors
+        // directly south of the north entrance, which have no stone north of them)
         for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {
+            if (i != 0 && k != 0 && i != size - 1 && k != size - 1) continue;
             int at = i * size + k;
-            if (!maze[at] && !stone[at] && allowedRow.test(k)) { seen[at] = true; todo.add(new int[]{i, k}); }
+            if (!stone[at] && allowedRow.test(k)) { seen[at] = true; todo.add(new int[]{i, k}); }
         }
         int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         while (!todo.isEmpty()) {
@@ -981,7 +984,7 @@ public final class GenCases {
                 runCommand("sel clear");
 
                 // 2. AI 자동 실행 활성화 및 앵커 설정 (AI 모듈이 이 지점을 기준으로 시공)
-                runCommand("ai config autoExecute true");
+                runCommand("ai config autoexecute on");
                 runCommand("sel pos1 " + cx + " " + cy + " " + cz);
                 runCommand("sel pos2 " + cx + " " + cy + " " + cz);
 

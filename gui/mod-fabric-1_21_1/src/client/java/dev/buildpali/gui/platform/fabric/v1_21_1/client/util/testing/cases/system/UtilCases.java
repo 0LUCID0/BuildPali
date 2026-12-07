@@ -299,12 +299,12 @@ public final class UtilCases {
                     GuiEditorPackets.pasteAt(r.add(1, 1, 6));
                 }
                 if (step == 20) {
-                    runCommand("mask gtransform offset 0 5 0");
+                    runCommand("mask transform offset 0 5 0");
                     runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("edit set diamond_block");
                 }
-                if (step == 35) runCommand("mask gtransform none");
+                if (step == 35) runCommand("mask transform none");
                 return step > 45;
             },
             () -> {
@@ -312,7 +312,7 @@ public final class UtilCases {
                 boolean onlyGold = serverHas(r.add(1, 1, 6), "minecraft:gold_block") && serverHas(r.add(2, 1, 6), "minecraft:air");
                 boolean lifted = serverHas(r.add(8, 6, 8), "minecraft:diamond_block") && serverHas(r.add(8, 1, 8), "minecraft:air");
                 runCommand("mask source none");
-                runCommand("mask gtransform none");
+                runCommand("mask transform none");
                 extraStep = 0;
                 return (onlyGold && lifted)
                     ? "PASS gsmask copied only the gold (the stone's cell stayed empty); gtransform lifted the set 5 blocks"
@@ -336,7 +336,7 @@ public final class UtilCases {
                 BlockPos r = regionMin(173);
                 if (extraStep == 0) {
                     if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
-                    runCommand("mask gtexture red_terracotta|orange_terracotta");
+                    runCommand("mask texture red_terracotta|orange_terracotta");
                     runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("edit set color(ff0000)");
@@ -363,7 +363,7 @@ public final class UtilCases {
                 boolean red = pc >= 0 && (pc >> 16 & 0xFF) > 2 * (pc >> 8 & 0xFF) && (pc >> 16 & 0xFF) > 2 * (pc & 0xFF)
                     && contrast >= 0 && contrast <= 5
                     && !dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockCandidateFilter.isFunctional(picked);
-                runCommand("mask gtexture none");
+                runCommand("mask texture none");
                 return (red && limited.equals("red_terracotta"))
                     ? "PASS #color:ff0000 set " + plain + " (red, contrast " + contrast + ", no device); with gtexture on two terracottas it set red_terracotta"
                     : "FAIL without gtexture " + plain + ", with it " + limited;
@@ -644,12 +644,12 @@ public final class UtilCases {
                 runCommand("sel pos1 " + xyz(r).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
                 runCommand("sys timeout 1");
-                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+                runCommand("gen generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
             () -> {
                 runCommand("sys timeout 0");
-                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+                runCommand("gen generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> {
                 int gold = countOf(MC, 145, "minecraft:gold_block");

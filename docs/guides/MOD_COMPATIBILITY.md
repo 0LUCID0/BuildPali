@@ -114,7 +114,7 @@ Moonrise는 플레이어 주변 청크를 자기 로더(`RegionizedPlayerChunkLo
 
 - 두 모드는 명령 공간이 다릅니다. BuildPali는 `/bp ...`, WorldEdit은 `//...`와 `/...`입니다.
 - **별칭 루트:** 별칭은 `/bp <이름>`으로 늘 실행됩니다. 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 있으면 `//<이름>` 루트는 아예 만들지 않습니다(`mayRegisterDoubleSlash`).
-- 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp sys alias listroot`가 보여 줍니다.
+- 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp sys alias root list`가 보여 줍니다.
 - **설계도:** WorldEdit 폴더(`config/worldedit/schematics`)의 `.schem`은 BuildPali 목록에도 보이고(읽기 전용), `/bp schem export`로 그 폴더에 `.schem`을 씁니다. 둘 다 3D I/O 모듈이 필요합니다. BuildPali 자체 저장은 바닐라 구조물 `.nbt`라서 구조물 블록과 Litematica 같은 도구도 열 수 있습니다.
 - **선택 영역과 되돌리기 기록은 서로 따로입니다.** BuildPali로 한 편집은 `/bp history undo`로, WorldEdit으로 한 편집은 `//undo`로 되돌립니다.
 - 개발 실행은 WorldEdit의 `allow-symbolic-links=true`가 필요합니다. 실행 폴더가 junction이기 때문입니다.

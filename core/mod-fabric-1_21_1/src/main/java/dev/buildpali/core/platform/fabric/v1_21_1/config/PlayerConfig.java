@@ -9,6 +9,7 @@ public class PlayerConfig {
 
     // Wand settings
     private String wandItemId = "minecraft:wooden_axe";
+    private String navWandItemId = "minecraft:compass";
     private double wandRayDistance = 128.0;   // Normal click (8 chunks)
     private double hposRayDistance = 512.0;   // Shift+click (32 chunks, max render)
 
@@ -34,6 +35,16 @@ public class PlayerConfig {
     public void setWandItemId(String wandItemId) {
         if (wandItemId != null && !wandItemId.isBlank()) {
             this.wandItemId = wandItemId;
+        }
+    }
+
+    public String getNavWandItemId() {
+        return navWandItemId;
+    }
+
+    public void setNavWandItemId(String navWandItemId) {
+        if (navWandItemId != null && !navWandItemId.isBlank()) {
+            this.navWandItemId = navWandItemId;
         }
     }
 

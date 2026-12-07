@@ -323,11 +323,11 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input .
 - `PanelTabMouseInteractionHandler.java` — Handles mouse interactions with docked panels, tabs, scrollbars, inventory hotbars, and the player mannequin.
 - `ScreenLasso.java` — The lasso: a loop drawn on the viewport with the mouse; let go, the blocks seen inside it are selected (new, added or taken out, as the tool's mode says).
 - `SculptModeHandler.java` — Client-side Sculpt Mode handler.
+- `SelectionModeResolver.java` — Resolves the effective selection combine mode ("new", "add", "sub", "intersect"), supporting temporary Shift (add), Alt (sub), and Shift+Alt (intersect) overrides while never stealing modifiers owned by the configured...
 - `ShapedBoxSelect.java` — The box select in a shape mode (sphere, cylinder, ellipsoid), as the wand makes the shape: the block pressed is the centre, the block under the cursor gives its size.
 - `StrokeSurface.java` — A brush (or shape) stroke paints the surface as it was when the stroke began, as Axiom's does.
 - `TabDragHandler.java` — 탭 드래그 처리 - 탭 이동 및 도킹 로직 (좌/우 단일 독)
 - `ToolClickGuard.java` — While a click tool of the editor is on (sculpt mode, the eyedropper, click-replace, the selection-point, mesh-deform, biome and tree tools), a left or right click on a block is the tool's and not also a vanilla break...
-- `ToolHotbarBinding.java` — Maps Alt+1 ~ Alt+9 to BuildPali tools.
 - `ViewportMouseInteractionHandler.java` — Handles mouse events within the 3D editor viewport: camera rotation/pan/dolly, tool continuous dragging/painting, stroke undo grouping, catenary slack adjustment, and item dropping into the viewport.
 - `ViewportRaycastManager.java` — 2D 마우스 화면 좌표를 3D 마인크래프트 월드 좌표로 투사하는 스크린-투-월드 레이캐스터.
 
@@ -1169,6 +1169,10 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ImGuiFontRangesTest.java` — Checks that text seen at runtime adds extended Hangul glyph ranges to the ImGui font and that adjacent ranges merge.
 - `ImGuiLayoutStateTest.java` — Checks dock slide animation speed, dock width clamping, and collapsing one dock when the screen is narrow.
 - `ImGuiWindowManagerTest.java` — Checks ImGui window management: popup/modal replacement, kept placement, cascading and clamping, Escape order, session restore.
+
+## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
+
+- `SelectionModeResolverTest.java` — Checks temporary Shift/Alt/Shift+Alt selection combine overrides and viewport USE chord exclusion.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/properties
 

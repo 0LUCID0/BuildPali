@@ -130,7 +130,7 @@ public final class ClipboardCases {
             () -> {
                 runCommand("clip copy");
                 runCommand("clip apply hollow 1");
-                runCommand("clip history undo");
+                runCommand("history clip undo");
             },
             () -> GuiEditorPackets.pasteAt(regionMin(28).add(6, 1, 6)),
             () -> {
@@ -335,7 +335,7 @@ public final class ClipboardCases {
                     gold.width(), gold.height(), gold.depth(), gold.blockCount()).getString();
                 clipModalListed = gold != null && isScreenOpen(EditorScreenId.CLIPBOARD_HISTORY.id);
                 if (gold != null) {
-                    GuiEditorPackets.bpCommand("clip history slot " + gold.slot());
+                    GuiEditorPackets.bpCommand("history clip slot " + gold.slot());
                     GuiEditorPackets.pasteAt(regionMin(196).add(6, 1, 6));
                 }
                 closeOverlay(EditorScreenId.CLIPBOARD_HISTORY.id);
@@ -376,7 +376,7 @@ public final class ClipboardCases {
                 MouseCases.step(2, () -> {
                     opsSeen.append(" copy=").append(AliasArgCases.run("/bp clip copy"));
                     opsSeen.append(" save=").append(AliasArgCases.run("/bp clip save bpt_slot"));
-                    String slots = String.join(" ", AliasArgCases.run("/bp clip slots"));
+                    String slots = String.join(" ", AliasArgCases.run("/bp clip list"));
                     if (!slots.contains("bpt_slot")) opsProblems.add("slots missing bpt_slot: " + slots);
                     AliasArgCases.run("/bp clip clear");
                     opsSeen.append(" load=").append(AliasArgCases.run("/bp clip load bpt_slot"));

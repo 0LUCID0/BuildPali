@@ -404,8 +404,8 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp terrain brush smooth 10 0.5
 /bp terrain brush raise 5 1.0
 
-# 지형 브러시 적용 (발밑을 중심으로)
-/bp terrain apply
+# 지형 브러시 적용 (발밑 중심, 또는 at=x,y,z 지정 좌표)
+/bp terrain apply [at=x,y,z]
 ```
 
 **차이점:**
@@ -414,7 +414,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| BRG-TER-01 | `/bp terrain brush <타입> [반지름] [강도]`(타입 `smooth`·`erode`·`raise`·`lower`)로 고른 지형 브러시를 `/bp terrain apply`가 플레이어 발밑을 중심으로 적용하고, 모르는 타입은 거절한다 | `TerrainCommandsTest` | `TerrainCommands`, `BuildPaliTerrainExtension` |
+| BRG-TER-01 | `/bp terrain brush <타입> [반지름] [강도]`(타입 `smooth`·`erode`·`raise`·`lower`)로 고른 지형 브러시를 `/bp terrain apply [at=x,y,z]`가 플레이어 발밑(또는 지정 좌표)을 중심으로 적용하고, 모르는 타입은 거절한다 | `TerrainCommandsTest` | `TerrainCommands`, `BuildPaliTerrainExtension` |
 | BRG-TER-02 | raise는 반지름 안 표면 위에 블록을 쌓고, lower는 위에서부터 깎으며, 땅이 없는 열은 건너뛴다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/RaiseBrush.java`, `LowerBrush`, `TerrainCommands` |
 | BRG-TER-03 | 강도 0의 smooth는 아무것도 바꾸지 않고, smooth는 평평한 땅은 두고 솟은 곳만 깎는다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/SmoothBrush.java`, `TerrainCommands` |
 

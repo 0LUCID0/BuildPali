@@ -55,6 +55,7 @@ public final class EditorSettingsDtoMapper {
 
         // Core Module
         dest.wandItemId = src.wandItemId != null ? src.wandItemId : "minecraft:wooden_axe";
+        dest.navWandItemId = src.navWandItemId != null ? src.navWandItemId : "minecraft:compass";
         dest.rayTraceDistance = src.rayTraceDistance;
         dest.includeFluids = src.includeFluids;
         dest.tickTimeBudgetMs = src.tickTimeBudgetMs;

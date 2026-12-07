@@ -172,7 +172,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 {"history <undo|redo|list|clear>", "help.cmd.ai.history"},
                 {"evaluate [scores]", "help.cmd.ai.evaluate"},
                 {"colorvariance", "help.cmd.ai.colorvariance"},
-                {"analyzeTree", "help.cmd.ai.analyzeTree"},
+                {"analyzetree", "help.cmd.ai.analyzetree"},
                 {"config [setting] [value]", "help.cmd.ai.config"},
             };
             for (String[] cmd : cmds) {
@@ -192,7 +192,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 {"plan next", "help.cmd.ai.plan.next"},
                 {"plan status", "help.cmd.ai.plan.status"},
                 {"plan feedback <message>", "help.cmd.ai.plan.feedback"},
-                {"plan auto [true|false]", "help.cmd.ai.plan.auto"},
+                {"plan auto [on|off]", "help.cmd.ai.plan.auto"},
             };
             for (String[] cmd : planCmds) {
                 cmdMethod.invoke(planBuilder, cmd[0], cmd[1]);
@@ -208,11 +208,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     {"module list", "help.cmd.ai.module.list"},
                     {"module info <id>", "help.cmd.ai.module.info"},
                     {"module run <id> <goal>", "help.cmd.ai.module.run"},
-                    {"module run-until <id> [maxCycles] <goal>", "help.cmd.ai.module.run_until"}},
+                    {"module rununtil <id> [maxCycles] <goal>", "help.cmd.ai.module.rununtil"}},
                 {{"pipeline", "help.category.ai.pipeline.desc", "/bp ai pipeline list", "/bp ai pipeline run house a small farmhouse"},
                     {"pipeline list", "help.cmd.ai.pipeline.list"},
                     {"pipeline run <preset> <goal>", "help.cmd.ai.pipeline.run"},
-                    {"pipeline run-until <preset> [maxCycles] <goal>", "help.cmd.ai.pipeline.run_until"},
+                    {"pipeline rununtil <preset> [maxCycles] <goal>", "help.cmd.ai.pipeline.rununtil"},
                     {"pipeline define <name> <csv>", "help.cmd.ai.pipeline.define"}},
                 {{"prompts", "help.category.ai.prompts.desc", "/bp ai prompts list", "/bp ai prompts show building"},
                     {"prompts list", "help.cmd.ai.prompts.list"},

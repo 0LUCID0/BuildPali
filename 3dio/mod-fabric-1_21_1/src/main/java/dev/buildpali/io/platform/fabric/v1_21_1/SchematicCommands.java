@@ -9,12 +9,15 @@ import net.minecraft.util.math.BlockPos;
 
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardFormats;
 import dev.buildpali.api.clipboard.ClipboardIO;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.command.syntax.FlagDictionary;
+import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.logic.command.syntax.PosOption;
 import java.io.InputStream;
 import dev.buildpali.api.world.BlockPos3i;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -81,15 +84,18 @@ public class SchematicCommands {
                             .then(CommandManager.argument("file", StringArgumentType.word())
                                 .executes(ctx -> executeVerifyStart(ctx,
                                     StringArgumentType.getString(ctx, "file"), null))
-                                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                                            .executes(ctx -> executeVerifyStart(ctx,
-                                                StringArgumentType.getString(ctx, "file"),
-                                                new BlockPos(
-                                                    IntegerArgumentType.getInteger(ctx, "x"),
-                                                    IntegerArgumentType.getInteger(ctx, "y"),
-                                                    IntegerArgumentType.getInteger(ctx, "z")))))))))
+                                .then(CommandManager.argument("opts", StringArgumentType.greedyString())
+                                    .suggests((ctx, builder) -> {
+                                        builder.suggest("at=");
+                                        ServerPlayerEntity p = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
+                                        if (p != null) {
+                                            builder.suggest("at=" + p.getBlockX() + "," + p.getBlockY() + "," + p.getBlockZ());
+                                        }
+                                        return builder.buildFuture();
+                                    })
+                                    .executes(ctx -> executeVerifyStartWithOpts(ctx,
+                                        StringArgumentType.getString(ctx, "file"),
+                                        StringArgumentType.getString(ctx, "opts"))))))
                         .then(CommandManager.literal("stop")
                             .executes(SchematicCommands::executeVerifyStop))
                         .then(CommandManager.literal("status")
@@ -103,6 +109,38 @@ public class SchematicCommands {
     // =========================================================================
 
     private static final int MAX_VERIFY_BLOCKS = 50_000;
+
+    private static int executeVerifyStartWithOpts(CommandContext<ServerCommandSource> ctx,
+                                                  String fileName,
+                                                  String rawOpts) {
+        try {
+            CommandOptions options = CommandOptions.parse(
+                rawOpts, Map.of("at", CommandOptions.Kind.VALUE), new FlagDictionary(), null);
+            String rawAt = options.value("at", null);
+            BlockPos anchor = null;
+            if (rawAt != null) {
+                int[] pos = PosOption.parse(rawAt);
+                anchor = new BlockPos(pos[0], pos[1], pos[2]);
+            }
+            return executeVerifyStart(ctx, fileName, anchor);
+        } catch (OptionException e) {
+            ctx.getSource().sendError(optionErrorText(e));
+            return 0;
+        }
+    }
+
+    private static Text optionErrorText(OptionException e) {
+        try {
+            Class<?> coreClass = Class.forName(
+                "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+            Object text = coreClass.getMethod("msg", String.class, Object[].class)
+                .invoke(null, "msg.option." + e.key(), new Object[]{"word", e.word()});
+            if (text instanceof Text t) return t;
+        } catch (Exception ignored) {
+            // Fall back to 3dio's own translation when core mod class isn't reachable.
+        }
+        return Text.translatable("schem.verify.bad_option", e.word());
+    }
 
     private static int executeVerifyStart(CommandContext<ServerCommandSource> ctx,
                                           String fileName,

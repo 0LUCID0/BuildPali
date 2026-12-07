@@ -15,6 +15,9 @@
   "set": "bp edit set {pattern:wepattern} {args:rest=}",
   "replace": "bp edit replace {from:wemask=!air} {to:wepattern}",
   "gmask": "bp mask set {mask:wemask=none}",
+  "gsmask": "bp mask source {mask:wemask=none}",
+  "gtransform": "bp mask transform",
+  "gtexture": "bp mask texture",
   "walls": "bp edit walls {pattern:wepattern} {args:rest=}",
   "faces": "bp edit faces {pattern:wepattern} {args:rest=}",
   "outline": "bp edit faces {pattern:wepattern} {args:rest=}",
@@ -55,6 +58,8 @@
 
   "brush": "bp tool brush",
   "none": "bp tool none",
+  "repl": "bp tool replace",
+  "deltree": "bp tool deletetree",
 
   "drain": "bp near drain",
   "fixwater": "bp near fixwater",

@@ -48,9 +48,9 @@ public final class FlagCommands {
                 .then(CommandManager.argument("expansion", StringArgumentType.greedyString())
                     .executes(FlagCommands::executeSet))));
 
-        // /bp sys flag remove <letter>
-        flag.then(CommandManager.literal("remove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "remove"))
+        // /bp sys flag delete <letter>
+        flag.then(CommandManager.literal("delete")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "delete"))
             .then(CommandManager.argument("letter", StringArgumentType.word())
                 .suggests(MINE)
                 .executes(FlagCommands::executeRemove)));

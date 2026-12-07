@@ -2,7 +2,11 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
@@ -59,8 +63,15 @@ public final class GenExecutionHelper {
         return Heightmaps.generate(player, file, pattern, maxHeight, coords);
     }
 
+    public static int executeLayers(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        String layers = ExpressionArgumentType.getExpression(ctx, "layers");
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers, options.value("mask", null), box);
+    }
+
     public static int executeLayers(CommandContext<ServerCommandSource> ctx, int[] coords) {
-        String layers = StringArgumentType.getString(ctx, "layers");
+        String layers = ExpressionArgumentType.getExpression(ctx, "layers");
         String cmd = "layers " + layers;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
@@ -68,9 +79,18 @@ public final class GenExecutionHelper {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
+    public static int executeGenerate(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        String expression = ExpressionArgumentType.getExpression(ctx, "expression");
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "generate " + pattern + " " + expression,
+            options.value("mask", null), box);
+    }
+
     public static int executeGenerate(CommandContext<ServerCommandSource> ctx, int[] coords) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        String expression = StringArgumentType.getString(ctx, "expression");
+        String expression = ExpressionArgumentType.getExpression(ctx, "expression");
         String cmd = "generate " + pattern + " " + expression;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];

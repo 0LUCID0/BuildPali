@@ -40,21 +40,48 @@ public final class SnowSmoothing {
 
     /** @return 1 when queued, or a negative {@code ERR_*} code */
     public static int run(ServerPlayerEntity player, int iterations, int maxStack) {
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
-        BlockPos3i min = sel.getMin(), max = sel.getMax();
-        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > MAX_VOLUME) return ERR_TOO_LARGE;
-        ServerWorld world = player.getServerWorld();
-        int midY = (min.getY() + max.getY()) / 2;
-        // the selection as issued: the job may start after the player has moved it on
-        int width = max.getX() - min.getX() + 1, depth = max.getZ() - min.getZ() + 1;
-        boolean[] inside = new boolean[width * depth];
-        for (int x = 0; x < width; x++) {
-            for (int z = 0; z < depth; z++) {
-                inside[x * depth + z] = sel.containsPos(BlockPos3i.of(min.getX() + x, midY, min.getZ() + z));
+        return run(player, iterations, maxStack, null);
+    }
+
+    /** @return 1 when queued over {@code boxOverride} (or selection when null), or a negative {@code ERR_*} code */
+    public static int run(ServerPlayerEntity player, int iterations, int maxStack, BlockPos3i[] boxOverride) {
+        BlockPos3i min, max;
+        boolean[] inside;
+        int depth;
+        if (boxOverride != null && boxOverride.length == 2) {
+            min = BlockPos3i.of(
+                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            max = BlockPos3i.of(
+                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
+            if (volume > MAX_VOLUME) return ERR_TOO_LARGE;
+            int width = max.getX() - min.getX() + 1;
+            depth = max.getZ() - min.getZ() + 1;
+            inside = new boolean[width * depth];
+            java.util.Arrays.fill(inside, true);
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+            long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
+            if (volume > MAX_VOLUME) return ERR_TOO_LARGE;
+            int midY = (min.getY() + max.getY()) / 2;
+            // the selection as issued: the job may start after the player has moved it on
+            int width = max.getX() - min.getX() + 1;
+            depth = max.getZ() - min.getZ() + 1;
+            inside = new boolean[width * depth];
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < depth; z++) {
+                    inside[x * depth + z] = sel.containsPos(BlockPos3i.of(min.getX() + x, midY, min.getZ() + z));
+                }
             }
         }
+        ServerWorld world = player.getServerWorld();
         SessionEditRunner.apply(player, session -> {
             Map<BlockState, dev.buildpali.api.world.Block> blocks = new HashMap<>();
             Map<dev.buildpali.api.world.Block, BlockState> states = new IdentityHashMap<>();

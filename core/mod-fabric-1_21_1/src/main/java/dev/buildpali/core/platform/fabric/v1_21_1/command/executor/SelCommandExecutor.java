@@ -17,6 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 
 /**
  * 영역 선택(Selection) 관련 명령어 실행기.
@@ -207,7 +208,7 @@ public final class SelCommandExecutor {
     public static int executeWand(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = requirePlayer(ctx);
         if (player == null) return 0;
-        ItemStack wand = new ItemStack(Items.WOODEN_AXE);
+        ItemStack wand = new ItemStack(WandItems.selWandItem());
         if (player.getInventory().insertStack(wand)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.wand.added", "item", wand.getName().getString()), false);
         } else {

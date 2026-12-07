@@ -55,10 +55,30 @@ public final class RegenEngine {
 
     /** @return cells written, or a negative {@code ERR_*} code */
     public static int regenerate(ServerPlayerEntity player) {
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
-        BlockPos3i min = sel.getMin();
-        BlockPos3i max = sel.getMax();
+        return regenerate(player, null);
+    }
+
+    /** @return cells written over {@code boxOverride} (or selection when null), or a negative {@code ERR_*} code */
+    public static int regenerate(ServerPlayerEntity player, BlockPos3i[] boxOverride) {
+        BlockPos3i min, max;
+        Region shape;
+        if (boxOverride != null && boxOverride.length == 2) {
+            min = BlockPos3i.of(
+                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            max = BlockPos3i.of(
+                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            shape = null;
+        } else {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+            shape = sel.getActiveRegion();
+        }
         int chunks = ((max.getX() >> 4) - (min.getX() >> 4) + 1) * ((max.getZ() >> 4) - (min.getZ() >> 4) + 1);
         if (chunks > MAX_CHUNKS) return ERR_TOO_LARGE;
 
@@ -67,7 +87,6 @@ public final class RegenEngine {
         NoiseConfig noise = world.getChunkManager().getNoiseConfig();
         Registry<Biome> biomes = world.getRegistryManager().get(RegistryKeys.BIOME);
         StructureAccessor structures = world.getStructureAccessor();
-        Region shape = sel.getActiveRegion();
         int minY = Math.max(min.getY(), world.getBottomY());
         int maxY = Math.min(max.getY(), world.getTopY() - 1);
 

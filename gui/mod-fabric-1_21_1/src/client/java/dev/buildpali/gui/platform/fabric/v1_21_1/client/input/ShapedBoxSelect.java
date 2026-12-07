@@ -54,15 +54,16 @@ public final class ShapedBoxSelect {
     public static String command(String mode, BlockPos c, BlockPos e) {
         Region r = region(mode, c, e);
         if (r instanceof SphereRegion s) {
-            return "sel sphere " + s.getCenter().getX() + " " + s.getCenter().getY() + " " + s.getCenter().getZ() + " " + s.getRadius();
+            BlockPos3i m = s.getCenter();
+            return "sel sphere " + s.getRadius() + " at=" + m.getX() + "," + m.getY() + "," + m.getZ();
         }
         if (r instanceof CylinderRegion cy) {
             BlockPos3i b = cy.getBottomCenter();
-            return "sel cyl " + b.getX() + " " + b.getY() + " " + b.getZ() + " " + cy.getRadius() + " " + cy.getHeight();
+            return "sel cylinder " + cy.getRadius() + " " + cy.getHeight() + " at=" + b.getX() + "," + b.getY() + "," + b.getZ();
         }
         if (r instanceof EllipsoidRegion el) {
             BlockPos3i m = el.getCenter();
-            return "sel ellipsoid " + m.getX() + " " + m.getY() + " " + m.getZ() + " " + el.getRx() + " " + el.getRy() + " " + el.getRz();
+            return "sel ellipsoid " + el.getRx() + " " + el.getRy() + " " + el.getRz() + " at=" + m.getX() + "," + m.getY() + "," + m.getZ();
         }
         return null;
     }

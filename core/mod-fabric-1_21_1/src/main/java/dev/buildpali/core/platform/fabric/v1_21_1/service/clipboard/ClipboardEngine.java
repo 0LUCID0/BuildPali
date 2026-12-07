@@ -186,6 +186,26 @@ public final class ClipboardEngine {
         return readRegion(world, min, max, shape, null);
     }
 
+    static BlockPos3i[] normalizeBox(BlockPos3i[] box) {
+        return new BlockPos3i[]{
+            BlockPos3i.of(
+                Math.min(box[0].getX(), box[1].getX()),
+                Math.min(box[0].getY(), box[1].getY()),
+                Math.min(box[0].getZ(), box[1].getZ())),
+            BlockPos3i.of(
+                Math.max(box[0].getX(), box[1].getX()),
+                Math.max(box[0].getY(), box[1].getY()),
+                Math.max(box[0].getZ(), box[1].getZ()))
+        };
+    }
+
+    /** Captures an explicit cuboid box without touching the player's clipboard or history. */
+    static Clipboard captureBox(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
+        if (player == null) return null;
+        if (volumeOf(min, max) > maxVolume()) return null;
+        return readRegion((ServerWorld) player.getWorld(), min, max, null, globalSourceMask(player));
+    }
+
     /**
      * FastAsyncWorldEdit's //gsmask on a copy: only the blocks it matches are copied, so a paste
      * leaves the rest of its box alone. Null without one (or with one that won't parse).
@@ -316,13 +336,23 @@ public final class ClipboardEngine {
      * resampled) about {@code axis} ("x", "y" or "z"; anything else y).
      */
     public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, String axis) {
+        return rotateSelectionInPlace(player, degrees, axis, null);
+    }
+
+    /** {@link #rotateSelectionInPlace(ServerPlayerEntity, double, String)} over {@code boxOverride} when non-null. */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, double degrees, String axis, BlockPos3i[] boxOverride) {
         return ClipboardTransformService.rotateSelectionInPlace(player, degrees,
-            ClipboardTransform.RotationAxis.parse(axis));
+            ClipboardTransform.RotationAxis.parse(axis), boxOverride);
     }
 
     /** Mirrors the selection in place across {@code axis} ("x", "y" or "z"). */
     public static int flipSelectionInPlace(ServerPlayerEntity player, String axis) {
-        return ClipboardTransformService.flipSelectionInPlace(player, axis);
+        return flipSelectionInPlace(player, axis, null);
+    }
+
+    /** Mirrors {@code boxOverride} (or the player's selection when null) in place across {@code axis}. */
+    public static int flipSelectionInPlace(ServerPlayerEntity player, String axis, BlockPos3i[] boxOverride) {
+        return ClipboardTransformService.flipSelectionInPlace(player, axis, boxOverride);
     }
 
     /**
@@ -335,7 +365,12 @@ public final class ClipboardEngine {
      * @return cells written, or a negative {@code ERR_*} code
      */
     public static int extrude(ServerPlayerEntity player, String direction, int amount) {
-        return ClipboardTransformService.extrude(player, direction, amount);
+        return extrude(player, direction, amount, null);
+    }
+
+    /** Extrudes {@code boxOverride} (or the player's selection when null) without mutating selection when overridden. */
+    public static int extrude(ServerPlayerEntity player, String direction, int amount, BlockPos3i[] boxOverride) {
+        return ClipboardTransformService.extrude(player, direction, amount, boxOverride);
     }
 
     /**

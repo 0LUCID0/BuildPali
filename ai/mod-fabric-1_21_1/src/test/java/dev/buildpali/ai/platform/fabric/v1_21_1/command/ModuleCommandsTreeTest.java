@@ -54,31 +54,33 @@ class ModuleCommandsTreeTest {
     @Test
     void runUntilSitsBesideRunNotUnderIt() {
         var d = dispatcher();
-        assertNotNull(d.findNode(List.of("ai", "module", "run-until")));
-        assertNotNull(d.findNode(List.of("ai", "pipeline", "run-until")));
-        assertNull(d.findNode(List.of("ai", "module", "run", "run-until")));
-        assertNull(d.findNode(List.of("ai", "pipeline", "run", "run-until")));
+        assertNotNull(d.findNode(List.of("ai", "module", "rununtil")));
+        assertNotNull(d.findNode(List.of("ai", "pipeline", "rununtil")));
+        assertNull(d.findNode(List.of("ai", "module", "run-until")));
+        assertNull(d.findNode(List.of("ai", "pipeline", "run-until")));
+        assertNull(d.findNode(List.of("ai", "module", "run", "rununtil")));
+        assertNull(d.findNode(List.of("ai", "pipeline", "run", "rununtil")));
     }
 
     @Test
     void runUntilReadsMaxCyclesWhenGiven() {
-        var a = args("ai module run-until building 3 make a hut");
+        var a = args("ai module rununtil building 3 make a hut");
         assertEquals(3, a.get("maxCycles").getResult());
         assertEquals("make a hut", a.get("goal").getResult());
 
-        var p = args("ai pipeline run-until house 7 a small farmhouse");
+        var p = args("ai pipeline rununtil house 7 a small farmhouse");
         assertEquals(7, p.get("maxCycles").getResult());
         assertEquals("a small farmhouse", p.get("goal").getResult());
     }
 
     @Test
     void runUntilWithoutMaxCyclesTakesTheWholeGoal() {
-        var a = args("ai module run-until building make a hut");
+        var a = args("ai module rununtil building make a hut");
         assertNull(a.get("maxCycles"));
         assertEquals("make a hut", a.get("goal").getResult());
 
         // a number out of range is not a cycle count: the line is the goal
-        var b = args("ai module run-until building 99 bottles");
+        var b = args("ai module rununtil building 99 bottles");
         assertNull(b.get("maxCycles"));
         assertEquals("99 bottles", b.get("goal").getResult());
     }

@@ -955,7 +955,7 @@ public final class BrushCases {
                 if (step == 20) {
                     runCommand("tool brush transform none");
                     runCommand("tool brush surface gold_block 2");
-                    runCommand("tool brush smask stone");
+                    runCommand("tool brush source stone");
                 }
                 if (step == 30) rightClickBlock(r.add(8, 3, 8));
                 return step > 50;
@@ -964,7 +964,7 @@ public final class BrushCases {
                 BlockPos r = regionMin(170);
                 boolean moved = serverHas(r.add(2, 7, 2), "minecraft:gold_block") && serverHas(r.add(2, 3, 2), "minecraft:stone");
                 boolean under = serverHas(r.add(8, 2, 8), "minecraft:gold_block") && serverHas(r.add(8, 3, 8), "minecraft:dirt");
-                runCommand("tool brush smask none");
+                runCommand("tool brush source none");
                 runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
@@ -1000,7 +1000,7 @@ public final class BrushCases {
                     runCommand("tool none");
                     runCommand("tool brush load bp_probe");
                     chatMark = CHAT.size();
-                    runCommand("tool brush saved");
+                    runCommand("tool brush list");
                     teleportLooking(r.add(5, 6, 5), 0f, 90f);
                 }
                 if (step == 10) rightClickBlock(r.add(5, 1, 5));

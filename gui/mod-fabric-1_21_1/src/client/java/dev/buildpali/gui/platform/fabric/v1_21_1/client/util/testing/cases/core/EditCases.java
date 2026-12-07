@@ -540,9 +540,9 @@ public final class EditCases {
                     : "FAIL" + wrong;
             }, 7));
 
-        // WorldEdit 의 //deform — 아래 세 층이 돌인 7³ 선택에 deform -r y-=2 를 하면 각 칸이 두 칸 아래 블록을
-        //     가져와 돌이 두 층 위(3~5층)로 올라가고 1~2층은 비는데, 예전 deform 은 참/거짓 식만 알았다.
-        //     deform 브러시(y-=0.67, 반경 3)는 가운데 기둥의 돌 윗면을 두 칸 올린다.
+                // WorldEdit 의 //deform — 아래 세 층이 돌인 7³ 선택에 deform y-=2 raw=true 를 하면 각 칸이 두 칸 아래 블록을
+                //     가져와 돌이 두 층 위(3~5층)로 올라가고 1~2층은 비는데, 예전 deform 은 참/거짓 식만 알았다.
+                //     deform 브러시(y-=0.67, 반경 3)는 가운데 기둥의 돌 윗면을 두 칸 올린다.
         CASES.add(new Case("edit.deform_moves_blocks", 143,
             () -> {
                 BlockPos r = regionMin(143);
@@ -554,7 +554,7 @@ public final class EditCases {
                 BlockPos r = regionMin(143);
                 runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(8, 7, 8)).replace(',', ' '));
-                runCommand("edit deform -r y-=2");
+                runCommand("edit deform y-=2 raw=true");
             },
             () -> {
                 BlockPos r = regionMin(143);
@@ -568,7 +568,7 @@ public final class EditCases {
                 BlockPos r = regionMin(143);
                 boolean lifted = serverHas(r.add(5, 7, 8), "minecraft:stone");
                 return (regionDeformOk && lifted)
-                    ? "PASS deform -r y-=2 raised the stone two layers (3-5 stone, 1 empty); the deform brush lifted the top at its centre by two"
+                    ? "PASS deform y-=2 raw=true raised the stone two layers (3-5 stone, 1 empty); the deform brush lifted the top at its centre by two"
                     : "FAIL region deform " + regionDeformOk + ", brush lifted the top " + lifted;
             }, 3));
 

@@ -90,6 +90,21 @@ public final class SelGeometryHandler {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.ellipsoid_set",
                     "x", cx, "y", cy, "z", cz, "rx", rx, "ry", ry, "rz", rz), false);
             }
+            case "chunk" -> {
+                var world = player.getWorld();
+                int x0 = (Math.min(cx, tx) >> 4) << 4;
+                int z0 = (Math.min(cz, tz) >> 4) << 4;
+                int x1 = ((Math.max(cx, tx) >> 4) << 4) + 15;
+                int z1 = ((Math.max(cz, tz) >> 4) << 4) + 15;
+                int bottom = world.getBottomY();
+                int top = world.getTopY() - 1;
+                BuildPaliCoreFabricMod.setPlayerPos1(playerId, new BlockPos3i(x0, bottom, z0));
+                BuildPaliCoreFabricMod.setPlayerPos2(playerId, new BlockPos3i(x1, top, z1));
+                SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                if (selSvc != null) selSvc.setActiveRegion(null);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.chunk_set",
+                    "x1", x0, "z1", z0, "x2", x1, "z2", z1), false);
+            }
         }
         return true;
     }
@@ -111,7 +126,7 @@ public final class SelGeometryHandler {
 
         String normalized = type.toLowerCase(Locale.ROOT);
         switch (normalized) {
-            case "sphere", "cylinder", "ellipsoid" -> {
+            case "sphere", "cylinder", "ellipsoid", "chunk" -> {
                 PLAYER_SEL_MODE.put(playerId, normalized);
                 PENDING_CENTER.remove(playerId);
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.mode_set", "mode", normalized), false);

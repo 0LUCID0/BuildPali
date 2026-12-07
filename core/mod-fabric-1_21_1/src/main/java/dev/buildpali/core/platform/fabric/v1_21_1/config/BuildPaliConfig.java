@@ -16,6 +16,7 @@ public class BuildPaliConfig {
 
     // Player settings
     private String wandItemId = "minecraft:wooden_axe";
+    private String navWandItemId = "minecraft:compass";
     private boolean enableLocalization = true;
     private String fallbackLocale = "en_us";
 
@@ -58,6 +59,16 @@ public class BuildPaliConfig {
 
     public void setWandItemId(String wandItemId) {
         this.wandItemId = wandItemId;
+    }
+
+    public String getNavWandItemId() {
+        return navWandItemId;
+    }
+
+    public void setNavWandItemId(String navWandItemId) {
+        if (navWandItemId != null && !navWandItemId.isBlank()) {
+            this.navWandItemId = navWandItemId;
+        }
     }
 
     /**

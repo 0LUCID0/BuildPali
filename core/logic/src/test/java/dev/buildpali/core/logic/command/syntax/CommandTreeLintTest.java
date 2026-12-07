@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,7 +21,7 @@ class CommandTreeLintTest {
     private static final List<String> CLEAN = Arrays.asList(
         "bp edit set <pattern>",
         "bp shape sphere <pattern> <radius>",
-        "bp sel cyl <cx> <cy> <cz> <radius> <height>",
+        "bp sel cylinder <radius> <height> <opts>",
         "bp nav jumpto <x> <y> <z>",
         "bp help <path>");
 
@@ -72,11 +73,57 @@ class CommandTreeLintTest {
             "bp edit outline <pattern>",
             "bp edit update",
             "bp edit fixblocks",
+            "bp mask transform <steps>",
+            "bp mask gtransform <steps>",
+            "bp mask texture <blocks>",
+            "bp mask gtexture <blocks>",
+            "bp tool brush source <mask>",
+            "bp tool brush smask <mask>",
+            "bp history branch",
+            "bp history branches",
             "bp sel cyl <cx>"), Collections.<String, String>emptyMap());
+        List<String> synonymBreaks = out.stream()
+            .filter(s -> s.startsWith("synonym: "))
+            .collect(Collectors.toList());
         assertEquals(Arrays.asList(
             "synonym: bp edit fixblocks = update",
             "synonym: bp edit outline = faces",
-            "synonym: bp shape cyl = cylinder"), out, "sel cyl alone is not a synonym");
+            "synonym: bp history branch = branches",
+            "synonym: bp mask gtexture = texture",
+            "synonym: bp mask gtransform = transform",
+            "synonym: bp shape cyl = cylinder",
+            "synonym: bp tool brush smask = source"), synonymBreaks, "sel cyl alone is not a synonym");
+    }
+
+    @Test
+    void nonLowercaseAlnumLiteralsAreBreaks() {
+        List<String> out = CommandTreeLint.check(Arrays.asList(
+            "bp ai analyzeTree",
+            "bp ai module run-until <id> <goal>",
+            "bp foo bar_baz",
+            "bp sel pos1 <x> <y> <z>",
+            "bp ai analyzetree",
+            "bp ai module rununtil <id> <goal>"), Collections.<String, String>emptyMap());
+        assertEquals(Arrays.asList(
+            "naming: bp ai analyzeTree",
+            "naming: bp ai module run-until",
+            "naming: bp foo bar_baz"), out);
+    }
+
+    @Test
+    void retiredLiteralsAreBreaks() {
+        List<String> out = CommandTreeLint.check(Arrays.asList(
+            "bp object delarchive <name>",
+            "bp sys alias unglobal <name>",
+            "bp tool deltree",
+            "bp clip slots",
+            "bp mask gtransform <steps>"), Collections.<String, String>emptyMap());
+        assertEquals(Arrays.asList(
+            "retired: bp clip slots",
+            "retired: bp mask gtransform",
+            "retired: bp object delarchive",
+            "retired: bp sys alias unglobal",
+            "retired: bp tool deltree"), out);
     }
 
     @Test

@@ -85,7 +85,7 @@ public final class NamedSlotClipboardHandler {
     }
 
     /**
-     * /bp clip slots — lists all named slots for the player.
+     * /bp clip list — lists all named slots for the player.
      */
     public static int executeListSlots(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();

@@ -256,6 +256,8 @@ public class EditorToolState extends EditorToolInteractionState {
     public BlockPos freehandLast;
     /** The selection tools' (magic, freehand, lasso) mode: "new", "add" or "sub". */
     public String selToolMode = "new";
+    /** Effective selection combine mode latched when the current selection stroke began, or null between strokes. */
+    public transient String activeStrokeSelMode = null;
     /** Magic select: join any non-air block (not only the clicked kind); join at edges and corners too; its limit. */
     public boolean magicAnyBlock = false, magicEdges = false;
     public int magicLimitK = 50;

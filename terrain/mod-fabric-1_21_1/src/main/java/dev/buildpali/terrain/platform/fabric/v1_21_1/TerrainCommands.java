@@ -8,7 +8,12 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.command.syntax.FlagDictionary;
+import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.logic.command.syntax.PosOption;
 import dev.buildpali.terrain.logic.BuildPaliTerrainExtension;
 import dev.buildpali.api.terrain.brush.TerrainBrush;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -25,6 +30,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Identifier;
 import net.minecraft.block.Blocks;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -47,6 +53,18 @@ public class TerrainCommands {
 
     // 플레이어별 브러시 설정
     private static final Map<UUID, BrushSettings> playerBrushes = new HashMap<>();
+
+    private static final Map<String, CommandOptions.Kind> AT_OPT =
+        Collections.singletonMap("at", CommandOptions.Kind.VALUE);
+
+    private static final SuggestionProvider<ServerCommandSource> AT_SUGGESTIONS = (ctx, builder) -> {
+        builder.suggest("at=");
+        ServerPlayerEntity p = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
+        if (p != null) {
+            builder.suggest("at=" + p.getBlockX() + "," + p.getBlockY() + "," + p.getBlockZ());
+        }
+        return builder.buildFuture();
+    };
 
     // Extension 인스턴스 (lazy init)
     private static BuildPaliTerrainExtension extension;
@@ -105,7 +123,7 @@ public class TerrainCommands {
                             )
                         )
                     )
-                    // /bp terrain generate <type> [radius] [seed]
+                    // /bp terrain generate <type> [radius] [seed] [at=x,y,z]
                     .then(CommandManager.literal("generate")
                         .then(CommandManager.argument("type", StringArgumentType.word())
                             .suggests((ctx, builder) -> {
@@ -114,21 +132,38 @@ public class TerrainCommands {
                                 builder.suggest("flat");
                                 return builder.buildFuture();
                             })
-                            .executes(ctx -> executeGenerate(ctx, 32, System.currentTimeMillis()))
+                            .executes(ctx -> executeGenerate(ctx, 32, System.currentTimeMillis(), false))
                             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 128))
                                 .executes(ctx -> executeGenerate(ctx,
                                     IntegerArgumentType.getInteger(ctx, "radius"),
-                                    System.currentTimeMillis()))
+                                    System.currentTimeMillis(), false))
                                 .then(CommandManager.argument("seed", LongArgumentType.longArg())
                                     .executes(ctx -> executeGenerate(ctx,
                                         IntegerArgumentType.getInteger(ctx, "radius"),
-                                        LongArgumentType.getLong(ctx, "seed"))))
+                                        LongArgumentType.getLong(ctx, "seed"), false))
+                                    .then(CommandManager.argument("opts", StringArgumentType.greedyString())
+                                        .suggests(AT_SUGGESTIONS)
+                                        .executes(ctx -> executeGenerate(ctx,
+                                            IntegerArgumentType.getInteger(ctx, "radius"),
+                                            LongArgumentType.getLong(ctx, "seed"), true)))
+                                )
+                                .then(CommandManager.argument("opts", StringArgumentType.greedyString())
+                                    .suggests(AT_SUGGESTIONS)
+                                    .executes(ctx -> executeGenerate(ctx,
+                                        IntegerArgumentType.getInteger(ctx, "radius"),
+                                        System.currentTimeMillis(), true)))
                             )
+                            .then(CommandManager.argument("opts", StringArgumentType.greedyString())
+                                .suggests(AT_SUGGESTIONS)
+                                .executes(ctx -> executeGenerate(ctx, 32, System.currentTimeMillis(), true)))
                         )
                     )
-                    // /bp terrain apply - 현재 브러시 적용
+                    // /bp terrain apply [at=x,y,z] - 현재 브러시 적용
                     .then(CommandManager.literal("apply")
-                        .executes(TerrainCommands::executeApply)
+                        .executes(ctx -> executeApply(ctx, false))
+                        .then(CommandManager.argument("opts", StringArgumentType.greedyString())
+                            .suggests(AT_SUGGESTIONS)
+                            .executes(ctx -> executeApply(ctx, true)))
                     )
                 )
         );
@@ -161,7 +196,21 @@ public class TerrainCommands {
         }
     }
 
-    private static int executeApply(CommandContext<ServerCommandSource> context) {
+    private static BlockPos resolvePos(CommandContext<ServerCommandSource> ctx, BlockPos fallback, boolean hasOpts)
+            throws OptionException {
+        if (!hasOpts) {
+            return fallback;
+        }
+        CommandOptions parsed = CommandOptions.parse(
+            StringArgumentType.getString(ctx, "opts"), AT_OPT, new FlagDictionary(), null);
+        if (parsed.has("at")) {
+            BlockPos3i p = PosOption.parsePos(parsed.value("at", ""));
+            return new BlockPos(p.getX(), p.getY(), p.getZ());
+        }
+        return fallback;
+    }
+
+    private static int executeApply(CommandContext<ServerCommandSource> context, boolean hasOpts) {
         ServerCommandSource source = context.getSource();
 
         try {
@@ -180,9 +229,11 @@ public class TerrainCommands {
                 return 0;
             }
 
-            // 플레이어 발 아래 위치
+            // 플레이어 발 아래 위치 (또는 at=x,y,z)
             BlockPos playerPos = player.getBlockPos();
-            BlockPos3i center = BlockPos3i.of(playerPos.getX(), playerPos.getY() - 1, playerPos.getZ());
+            BlockPos targetPos = resolvePos(
+                context, new BlockPos(playerPos.getX(), playerPos.getY() - 1, playerPos.getZ()), hasOpts);
+            BlockPos3i center = BlockPos3i.of(targetPos.getX(), targetPos.getY(), targetPos.getZ());
 
             // 높이 제공자 (월드에서 최상단 블록 찾기) - BlockPos.Mutable로 할당 제거
             BlockPos.Mutable scanPos = new BlockPos.Mutable();
@@ -227,20 +278,23 @@ public class TerrainCommands {
             source.sendFeedback(() -> Text.translatable("terrain.apply.done", settings.type, finalCount), false);
             return 1;
 
+        } catch (OptionException e) {
+            source.sendFeedback(() -> Text.translatable("terrain.bad_option", e.getMessage()), false);
+            return 0;
         } catch (Exception e) {
             source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
             return 0;
         }
     }
 
-    private static int executeGenerate(CommandContext<ServerCommandSource> context, int radius, long seed) {
+    private static int executeGenerate(CommandContext<ServerCommandSource> context, int radius, long seed, boolean hasOpts) {
         String type = StringArgumentType.getString(context, "type");
         ServerCommandSource source = context.getSource();
 
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             ServerWorld world = source.getWorld();
-            BlockPos playerPos = player.getBlockPos();
+            BlockPos centerPos = resolvePos(context, player.getBlockPos(), hasOpts);
 
             NoiseGenerator noise;
             switch (type.toLowerCase(Locale.ROOT)) {
@@ -258,7 +312,7 @@ public class TerrainCommands {
                     return 0;
             }
 
-            int baseY = playerPos.getY();
+            int baseY = centerPos.getY();
             int blocksPlaced = 0;
             BlockPos.Mutable pos = new BlockPos.Mutable();
 
@@ -266,8 +320,8 @@ public class TerrainCommands {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (dx * dx + dz * dz > radius * radius) continue;
 
-                    int x = playerPos.getX() + dx;
-                    int z = playerPos.getZ() + dz;
+                    int x = centerPos.getX() + dx;
+                    int z = centerPos.getZ() + dz;
 
                     int height;
                     if (noise == null) {
@@ -296,6 +350,9 @@ public class TerrainCommands {
             source.sendFeedback(() -> Text.translatable("terrain.generate.done", type, finalBlocks), false);
             return 1;
 
+        } catch (OptionException e) {
+            source.sendFeedback(() -> Text.translatable("terrain.bad_option", e.getMessage()), false);
+            return 0;
         } catch (Exception e) {
             source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
             return 0;

@@ -44,9 +44,30 @@ public final class BlockUpdates {
 
     /** @return 1 when queued, or a negative {@code ERR_*} code */
     public static int update(ServerPlayerEntity player, boolean physics) {
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
-        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
-        BlockPos3i min = sel.getMin(), max = sel.getMax();
+        return update(player, physics, null);
+    }
+
+    /** @return 1 when queued over {@code boxOverride} (or selection when null), or a negative {@code ERR_*} code */
+    public static int update(ServerPlayerEntity player, boolean physics, BlockPos3i[] boxOverride) {
+        BlockPos3i min, max;
+        SelectionService sel = null;
+        boolean hasBox = boxOverride != null && boxOverride.length == 2;
+        if (hasBox) {
+            min = BlockPos3i.of(
+                Math.min(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.min(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.min(boxOverride[0].getZ(), boxOverride[1].getZ()));
+            max = BlockPos3i.of(
+                Math.max(boxOverride[0].getX(), boxOverride[1].getX()),
+                Math.max(boxOverride[0].getY(), boxOverride[1].getY()),
+                Math.max(boxOverride[0].getZ(), boxOverride[1].getZ()));
+        } else {
+            sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+            min = sel.getMin();
+            max = sel.getMax();
+        }
+        final SelectionService activeSel = hasBox ? null : sel;
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > MAX_VOLUME) return ERR_TOO_LARGE;
         ServerWorld world = player.getServerWorld();
@@ -59,7 +80,7 @@ public final class BlockUpdates {
                 for (int y = Math.max(min.getY(), world.getBottomY()); y <= Math.min(max.getY(), world.getTopY() - 1); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
                         BlockPos3i p = BlockPos3i.of(x, y, z);
-                        if (!sel.containsPos(p)) continue;
+                        if (activeSel != null && !activeSel.containsPos(p)) continue;
                         BlockState state = world.getBlockState(at.set(x, y, z));
                         if (state.isAir()) continue;
                         if (physics) awake.add(at.toImmutable());

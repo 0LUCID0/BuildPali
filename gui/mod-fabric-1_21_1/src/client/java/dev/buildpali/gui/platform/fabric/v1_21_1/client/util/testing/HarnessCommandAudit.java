@@ -39,7 +39,7 @@ public final class HarnessCommandAudit {
         // edit
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
-        "sys placement", "sys toggleplace", "sys toggleplace", "history snap list", "history tz",
+        "sys placement", "sys toggleplace", "sys toggleplace", "history snapshot list", "history tz",
         "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "near extinguish 3",
         "sys timeout", "sys timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
         "tool target block 0", "sys threads", "history distr",
@@ -47,7 +47,7 @@ public final class HarnessCommandAudit {
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
         "near replacenear 4 stone dirt",
-        "clip apply hollow 1", "clip history list",
+        "clip apply hollow 1",
         "sys job status", "sys job list", "sys info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
         "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
@@ -58,7 +58,7 @@ public final class HarnessCommandAudit {
         "sys physics off",
         "sys perf", "sys perf lighting",
         "history list", "history find 3",
-        "tool brush saved",
+        "tool brush list",
     };
 
     static int auditIndex = 0;

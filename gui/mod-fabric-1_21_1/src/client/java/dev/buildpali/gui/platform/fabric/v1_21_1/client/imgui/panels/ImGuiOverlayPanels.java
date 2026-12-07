@@ -508,7 +508,7 @@ public final class ImGuiOverlayPanels {
             }
             if (ImGui.beginCombo(label, mouseChordLabel(selected))) {
                 for (int chord = 0; chord < 32; chord++) {
-                    if (((chord & 3) == 3) != (action == ViewportBindings.Action.ZOOM)) continue;
+                    if (((chord & 3) == 3) != ViewportBindings.isWheelAction(action)) continue;
                     if (!ViewportBindings.available(st.mouseScheme, st.viewportBindings, action, chord)) continue;
                     if (ImGui.selectable(mouseChordLabel(chord), chord == selected)) {
                         st.viewportBindings = ViewportBindings.bind(st.mouseScheme, st.viewportBindings, action, chord);
@@ -522,7 +522,7 @@ public final class ImGuiOverlayPanels {
 
     private static String keySection(String id) {
         if (id.startsWith("focus_")) return "panels";
-        if (id.startsWith("tool_preset")) return "tools";
+        if (id.startsWith("tool_")) return "tools";
         return switch (id) {
             case "command_palette", "cheat_sheet" -> "editor";
             case "undo", "redo", "copy", "cut", "paste" -> "edit";
@@ -1426,7 +1426,7 @@ public final class ImGuiOverlayPanels {
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
                 + LargeNumberFormatter.format(ce.blockCount()) + ")";
             if (ImGui.selectable(txt(label), ce.current())) {
-                GuiEditorPackets.bpCommand("/bp clip history slot " + ce.slot());
+                GuiEditorPackets.bpCommand("/bp history clip slot " + ce.slot());
                 closePopup.run();
                 break;
             }

@@ -16,6 +16,7 @@ import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.registry.Registries;
 
@@ -48,8 +49,10 @@ public final class LongRangeClickHandler {
                 return TypedActionResult.pass(stack);
             }
             LAST_USE.put(sp.getUuidAsString(), System.currentTimeMillis());
-            // the compass and the wand have their own right-click-in-air packets from the client
-            if (stack.isOf(Items.COMPASS) || stack.isOf(Items.WOODEN_AXE)) return TypedActionResult.pass(stack);
+            // the configured compass and wand have their own right-click-in-air packets from the client
+            if (WandItems.isConfiguredNavWand(stack) || WandItems.isConfiguredSelWand(stack)) {
+                return TypedActionResult.pass(stack);
+            }
             return onAirClick(sp, false) ? TypedActionResult.success(stack) : TypedActionResult.pass(stack);
         });
     }
@@ -81,9 +84,10 @@ public final class LongRangeClickHandler {
     private static boolean onAirClick(ServerPlayerEntity player, boolean left) {
         ItemStack held = player.getMainHandStack();
         if (held.isEmpty()) return false;
-        boolean compass = held.isOf(Items.COMPASS);
-        boolean farWand = held.isOf(Items.WOODEN_AXE) && player.isSneaking() && WandEventHandler.wandActive(player);
-        BrushTool brush = left || compass || held.isOf(Items.WOODEN_AXE) ? null : boundBrush(player, held);
+        boolean compass = WandItems.isNavWand(player, held);
+        boolean farWand = WandItems.isSelWand(player, held) && player.isSneaking() && WandEventHandler.wandActive(player);
+        BrushTool brush = left || compass || (WandItems.isSelWand(player, held) && WandEventHandler.wandActive(player))
+            ? null : boundBrush(player, held);
         if (!compass && !farWand && brush == null && !ToolEventHandler.hasLongRangeTool(player, left)) return false;
 
         String key = player.getUuidAsString() + (left ? "|L" : "|R");

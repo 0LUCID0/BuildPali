@@ -1,6 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FlipDirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -24,14 +27,22 @@ public final class ObjectCommands {
         LiteralArgumentBuilder<ServerCommandSource> obj = CommandManager.literal("object")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
-        // /bp object scan [radius] [x y z]: round the player, or round the block given (the editor's scan clicks one)
+        // /bp object scan [radius] [at=x,y,z]: round the player, or round the block given (the editor's scan clicks one)
         obj.then(CommandManager.literal("scan")
             .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, 15))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(5, 50))
-                .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
-                .then(CommandManager.argument("center", net.minecraft.command.argument.BlockPosArgumentType.blockPos())
-                    .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                        net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(ctx, "center"))))));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(5, 50)),
+                OptionsArgument.AT, (ctx, o) -> {
+                    int[] pos = OptionsArgument.at(ctx, o);
+                    if (pos == OptionsArgument.INVALID_POS) return 0;
+                    net.minecraft.util.math.BlockPos bp = pos == null ? null : new net.minecraft.util.math.BlockPos(pos[0], pos[1], pos[2]);
+                    return ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius"), bp);
+                }))
+            .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> {
+                int[] pos = OptionsArgument.at(ctx, o);
+                if (pos == OptionsArgument.INVALID_POS) return 0;
+                net.minecraft.util.math.BlockPos bp = pos == null ? null : new net.minecraft.util.math.BlockPos(pos[0], pos[1], pos[2]);
+                return ObjectScanCommandHandler.executeScan(ctx, 15, bp);
+            })));
 
         // /bp object list
         obj.then(CommandManager.literal("list")
@@ -62,7 +73,7 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("info")
             .executes(ObjectSelectionCommandHandler::executeInfo));
 
-        // /bp object move <dx> <dy> <dz> [-copy]
+        // /bp object move <dx> <dy> <dz> [copy=true|-c]
         obj.then(CommandManager.literal("move")
             .then(CommandManager.argument("dx", IntegerArgumentType.integer(-256, 256))
                 .then(CommandManager.argument("dy", IntegerArgumentType.integer(-256, 256))
@@ -79,15 +90,26 @@ public final class ObjectCommands {
                                 IntegerArgumentType.getInteger(ctx, "dy"),
                                 IntegerArgumentType.getInteger(ctx, "dz"), o.flag("copy"))))))));
 
-        // /bp object rotate <deg>
+        // /bp object rotate <angle> [axis]
         obj.then(CommandManager.literal("rotate")
-            .then(CommandManager.argument("degrees", IntegerArgumentType.integer(-360, 360))
-                .executes(ctx -> ObjectModificationCommandHandler.executeRotate(ctx, IntegerArgumentType.getInteger(ctx, "degrees")))));
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "rotate"))
+            .then(CommandManager.argument("angle", IntegerArgumentType.integer(-360, 360))
+                .suggests((ctx, builder) -> {
+                    builder.suggest("90").suggest("180").suggest("270").suggest("-90");
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> ObjectModificationCommandHandler.executeRotate(ctx,
+                    IntegerArgumentType.getInteger(ctx, "angle"), "y"))
+                .then(CommandManager.argument("axis", AxisArgumentType.axis())
+                    .executes(ctx -> ObjectModificationCommandHandler.executeRotate(ctx,
+                        IntegerArgumentType.getInteger(ctx, "angle"),
+                        AxisArgumentType.getAxis(ctx, "axis"))))));
 
-        // /bp object flip <axis>
+        // /bp object flip [direction]
         obj.then(CommandManager.literal("flip")
-            .then(CommandManager.argument("axis", StringArgumentType.word())
-                .executes(ctx -> ObjectModificationCommandHandler.executeFlip(ctx, StringArgumentType.getString(ctx, "axis")))));
+            .executes(ctx -> ObjectModificationCommandHandler.executeFlip(ctx, "me"))
+            .then(CommandManager.argument("direction", FlipDirectionArgumentType.flipDirection())
+                .executes(ctx -> ObjectModificationCommandHandler.executeFlip(ctx, FlipDirectionArgumentType.getDirection(ctx, "direction")))));
 
         // /bp object clone [dx] [dy] [dz]
         obj.then(CommandManager.literal("clone")
@@ -106,11 +128,11 @@ public final class ObjectCommands {
 
         // /bp object replace <from> <to>
         obj.then(CommandManager.literal("replace")
-            .then(CommandManager.argument("from", StringArgumentType.word())
-                .then(CommandManager.argument("to", StringArgumentType.word())
+            .then(CommandManager.argument("from", PatternArgumentType.pattern())
+                .then(CommandManager.argument("to", PatternArgumentType.pattern())
                     .executes(ctx -> ObjectModificationCommandHandler.executeReplace(ctx,
-                            StringArgumentType.getString(ctx, "from"),
-                            StringArgumentType.getString(ctx, "to"))))));
+                            PatternArgumentType.getPattern(ctx, "from"),
+                            PatternArgumentType.getPattern(ctx, "to"))))));
 
         // /bp object recipe repeat <count>
         obj.then(CommandManager.literal("recipe")
@@ -122,41 +144,41 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("analyze")
             .executes(ObjectModificationCommandHandler::executeAnalyze));
 
-        // /bp object save <name>
-        obj.then(CommandManager.literal("save")
+        // /bp object archive (save|load|paste|list|info|delete)
+        LiteralArgumentBuilder<ServerCommandSource> archive = CommandManager.literal("archive")
+            .executes(ObjectArchiveCommandHandler::executeList);
+
+        archive.then(CommandManager.literal("save")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> ObjectArchiveCommandHandler.executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
 
-        // /bp object load <name>
-        obj.then(CommandManager.literal("load")
+        archive.then(CommandManager.literal("load")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executeLoad(ctx, StringArgumentType.getString(ctx, "name")))));
 
-        // /bp object paste <name> [hidden=true]
-        obj.then(CommandManager.literal("paste")
+        archive.then(CommandManager.literal("paste")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), false))
                 // hidden=true also pastes the blocks hidden inside the object
-                    .then(OptionsArgument.slot(OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN),
-                        (ctx, o) -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), o.flag("hidden"))))));
+                .then(OptionsArgument.slot(OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), o.flag("hidden"))))));
 
-        // /bp object archiveinfo <name>
-        obj.then(CommandManager.literal("archiveinfo")
+        archive.then(CommandManager.literal("list")
+            .executes(ObjectArchiveCommandHandler::executeList));
+
+        archive.then(CommandManager.literal("info")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executeSummary(ctx, StringArgumentType.getString(ctx, "name")))));
 
-        // /bp object archives
-        obj.then(CommandManager.literal("archives")
-            .executes(ObjectArchiveCommandHandler::executeList));
-
-        // /bp object delarchive <name>
-        obj.then(CommandManager.literal("delarchive")
+        archive.then(CommandManager.literal("delete")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ObjectArchiveCommandHandler::suggestNames)
                 .executes(ctx -> ObjectArchiveCommandHandler.executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
+
+        obj.then(archive);
 
         parent.then(obj);
     }

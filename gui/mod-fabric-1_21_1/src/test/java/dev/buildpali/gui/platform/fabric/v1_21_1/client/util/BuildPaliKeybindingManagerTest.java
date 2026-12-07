@@ -299,4 +299,36 @@ class BuildPaliKeybindingManagerTest {
         assertFalse(km.hasAnyConflict());
         km.resetAllDefaults();
     }
+
+    @Test
+    void individualToolSlotsAllowArbitraryMultiModifierChordsWithoutPresetConflicts() {
+        BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
+        km.resetAllDefaults();
+        assertFalse(km.hasAnyConflict());
+
+        var box = km.getEntry("tool_select_box");
+        var paint = km.getEntry("tool_brush_paint");
+        assertNotNull(box);
+        assertNotNull(paint);
+        assertFalse(box.hasPrimary());
+        assertFalse(paint.hasPrimary());
+
+        km.rebind("tool_select_box", true, true, true, GLFW.GLFW_KEY_B);
+        km.rebind("tool_brush_paint", false, true, true, GLFW.GLFW_KEY_M);
+        assertTrue(box.matchesCombo(true, true, true, GLFW.GLFW_KEY_B));
+        assertTrue(paint.matchesCombo(false, true, true, GLFW.GLFW_KEY_M));
+        assertFalse(km.hasConflict(box));
+
+        // Same-scope conflict check against another key in EDITOR scope
+        km.rebind("tool_brush_paint", true, true, true, GLFW.GLFW_KEY_B);
+        assertTrue(km.hasConflict(box));
+
+        // DTO round-trip preserves unbound and custom multi-modifier tool chords
+        var dto = EditorSettingsDtoMapper.buildDto(new EditorSettingsState(), new String[4], km);
+        km.resetAllDefaults();
+        assertFalse(km.getEntry("tool_select_box").hasPrimary());
+        EditorSettingsDtoMapper.restoreKeybindings(dto, km);
+        assertTrue(km.getEntry("tool_select_box").matchesCombo(true, true, true, GLFW.GLFW_KEY_B));
+        km.resetAllDefaults();
+    }
 }

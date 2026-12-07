@@ -7,6 +7,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
@@ -187,20 +188,20 @@ public final class SculptModeHandler {
     }
 
     /**
-     * Handles in-game mouse scroll for dynamic brush radius/strength adjustment (Axiom-style).
-     * Alt + Wheel: Brush radius
-     * Shift + Wheel: Brush strength
+     * Handles in-game mouse scroll for dynamic brush radius/strength adjustment using
+     * {@link ViewportBindings} chords (default: Ctrl+Wheel radius, Shift+Wheel strength).
      *
      * @return true if the scroll event was consumed
      */
     public static boolean handleMouseScroll(double vertical) {
         if (!active) return false;
-        boolean alt = Screen.hasAltDown();
-        boolean shift = Screen.hasShiftDown();
+        EditorState state = EditorState.get();
+        int chord = ViewportBindings.chord(3, Screen.hasShiftDown(), Screen.hasControlDown(), Screen.hasAltDown());
+        boolean radiusWheel = ViewportBindings.get(state.mouseScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_RADIUS) == chord;
+        boolean strengthWheel = ViewportBindings.get(state.mouseScheme, state.viewportBindings, ViewportBindings.Action.BRUSH_STRENGTH) == chord;
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        if (alt) {
-            EditorState state = EditorState.get();
+        if (radiusWheel) {
             int delta = (vertical > 0) ? 1 : -1;
             int newRadius = Math.clamp(state.brushRadius + delta, 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits.brushRadius());
             state.brushRadius = newRadius;
@@ -212,12 +213,11 @@ public final class SculptModeHandler {
                 );
             }
             return true;
-        } else if (shift) {
+        } else if (strengthWheel) {
             float delta = (vertical > 0) ? 0.5f : -0.5f;
             sculptStrength = Math.clamp(sculptStrength + delta, 0.5f, 20.0f);
             String str = String.format(Locale.ROOT, "%.1f", sculptStrength);
             if (mc.player != null) {
-                EditorState state = EditorState.get();
                 mc.player.sendMessage(
                     GuiText.tr("gui.sculpt.hud_status", state.brushRadius, str),
                     true
@@ -317,8 +317,9 @@ public final class SculptModeHandler {
                                              BlockPos target) {
         String cmd;
         if (op != null) {
+            String cmdOp = "slope_paint".equals(op) ? "slopepaint" : op;
             cmd = String.format(Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s at=%d,%d,%d",
-                op, radius, material, target.getX(), target.getY(), target.getZ());
+                cmdOp, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
             cmd = String.format("/bp shape sphere %s %d at=%d,%d,%d",
                 material, radius, target.getX(), target.getY(), target.getZ());

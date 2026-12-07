@@ -46,6 +46,12 @@ import net.minecraft.world.GameRules;
 
 /**
  * Carries out the GUI editor's operation actions (edits, rotations, world rules, schematics, selection points) as /bp work.
+ *
+ * Parts:
+ * - Game-rule registry and validation (ruleKeys, ruleValueOk)
+ * - Operation action routing and /bp command builders (handleOp, runOp, opCommand, quoteIfSpaced)
+ * - World rule, schematic, and selection handlers (handleWorld, handleSchem, setSel)
+ * - Editor sync payload senders (sendClipHistory, sendJobs, sendWorldRules, sendHistoryList)
  */
 final class EditorOpActionDispatcher {
 
@@ -563,7 +569,7 @@ final class EditorOpActionDispatcher {
             case "naturalize"     -> "edit naturalize";
             case "hollow"         -> "edit hollow " + amt;
             case "smooth"         -> "edit smooth " + amt;
-            case "deform"         -> block.isEmpty() ? null : "edit deform " + block;
+            case "deform"         -> block.isEmpty() ? null : "edit deform " + quoteIfSpaced(block);
             case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
             // the selection goes with the blocks (it stayed behind on the emptied cells, as if they had been deleted);
             // its air stays behind (moved, it cleared what stood where the blocks went)
@@ -594,5 +600,15 @@ final class EditorOpActionDispatcher {
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "sys physics " + dir : null;
             default               -> null;
         };
+    }
+
+    private static String quoteIfSpaced(String raw) {
+        if (raw.length() >= 2 && raw.startsWith("\"") && raw.endsWith("\"")) return raw;
+        for (int i = 0; i < raw.length(); i++) {
+            if (Character.isWhitespace(raw.charAt(i))) {
+                return "\"" + raw.replace("\"", "\\\"") + "\"";
+            }
+        }
+        return raw;
     }
 }

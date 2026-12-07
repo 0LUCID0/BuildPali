@@ -56,6 +56,7 @@ public final class SysReport {
         if (config != null) {
             r.append("\n== Settings\n");
             r.append("wand item: ").append(config.getWandItemId()).append('\n');
+            r.append("nav wand item: ").append(config.getNavWandItemId()).append('\n');
             r.append("ray trace distance: ").append(config.getRayTraceDistance()).append('\n');
             r.append("history: ").append(config.getHistoryPersistenceMode()).append(", max ").append(config.getHistoryMaxSize())
                 .append(", undo ").append(config.getHistoryMaxUndoCount()).append('\n');

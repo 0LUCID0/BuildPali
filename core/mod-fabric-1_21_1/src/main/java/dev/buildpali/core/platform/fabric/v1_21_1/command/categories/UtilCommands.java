@@ -143,22 +143,24 @@ public final class UtilCommands {
                     .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
                         OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
 
-        // ========== FILL COMMANDS (player position) ==========
+        // ========== FILL COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("fill")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fill"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                    .executes(ctx -> UtilCommandExecutor.executeFill(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 1))
-                    .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256))
-                        .executes(ctx -> UtilCommandExecutor.executeFill(ctx,
-                            IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "depth")))))));
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                        .then(OptionsArgument.attach(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)),
+                            OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
+                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                IntegerArgumentType.getInteger(ctx, "depth"), o))),
+                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), 1, o)))));
 
         near.then(CommandManager.literal("fillr")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fillr"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                    .executes(UtilCommandExecutor::executeFillRecursive))));
+                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
+                    OptionsArgument.AT, UtilCommandExecutor::executeFillRecursive))));
 
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
@@ -191,14 +193,16 @@ public final class UtilCommands {
             .executes(UtilCommandExecutor::executeBiomeInfo));
 
         // ========== ENTITY COMMANDS ==========
+        var butcherOpts = OptionsArgument.declare(
+            "armorstands", CommandOptions.Kind.BOOLEAN,
+            "at", CommandOptions.Kind.VALUE);
         near.then(CommandManager.literal("butcher")
             .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, -1, ""))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256))
-                .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, IntegerArgumentType.getInteger(ctx, "radius"), ""))
-                // [armorstands=true|-r]
-                .then(OptionsArgument.slot(OptionsArgument.declare("armorstands", CommandOptions.Kind.BOOLEAN),
-                    (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"), o.flag("armorstands") ? "-r" : "")))));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256)),
+                butcherOpts, (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius"), o)))
+            .then(OptionsArgument.slot(butcherOpts,
+                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, -1, o))));
 
         near.then(CommandManager.literal("remove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"))
@@ -208,8 +212,8 @@ public final class UtilCommands {
                     for (String t : types) builder.suggest(t);
                     return builder.buildFuture();
                 })
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256))
-                    .executes(UtilCommandExecutor::executeRemove))));
+                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256)),
+                    OptionsArgument.AT, UtilCommandExecutor::executeRemove))));
 
         // ========== CALCULATOR ==========
         sys.then(CommandManager.literal("calc")
@@ -236,16 +240,16 @@ public final class UtilCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "source"))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
-        // /bp mask gtransform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
+        // /bp mask transform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
         //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)
-        mask.then(CommandManager.literal("gtransform")
+        mask.then(CommandManager.literal("transform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
-        // /bp mask gtexture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
+        // /bp mask texture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
         //     and pictures (gen image, the image brush) pick from — the palette's blocks the mask matches, or those
         //     in your clipboard
-        mask.then(CommandManager.literal("gtexture")
+        mask.then(CommandManager.literal("texture")
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     List.of("none", "clipboard()", "#wool", "#terracotta"), b))
@@ -327,13 +331,14 @@ public final class UtilCommands {
             .then(CommandManager.argument("ms", IntegerArgumentType.integer(0, 3_600_000))
                 .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
 
-        // ========== EXTINGUISH (WorldEdit's /ex [radius]) ==========
-        for (String name : new String[]{"extinguish"}) {
-            near.then(CommandManager.literal(name)
-                .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, 40))
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200))
-                    .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
-        }
+        // ========== EXTINGUISH (WorldEdit's /ex [radius] [at=x,y,z]) ==========
+        near.then(CommandManager.literal("extinguish")
+            .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, 40))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200)),
+                OptionsArgument.AT, (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius"), o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT,
+                (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, 40, o))));
 
         // ========== NATURE AROUND PLAYER ==========
         near.then(CommandManager.literal("forest")
@@ -341,27 +346,35 @@ public final class UtilCommands {
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> CommandSource.suggestMatching(
                     FeatureScatter.treeTypes(), builder))
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .executes(ctx -> executeNearForest(ctx, 5))
-                    .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
-                        .executes(ctx -> executeNearForest(ctx, DoubleArgumentType.getDouble(ctx, "density")))))));
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                        .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100)),
+                            OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, DoubleArgumentType.getDouble(ctx, "density"), o))),
+                    OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, 5, o)))));
 
         near.then(CommandManager.literal("pumpkins")
-            .executes(ctx -> executeNearPumpkins(ctx, 10, 2))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2))
-                .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
-                    .executes(ctx -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                        DoubleArgumentType.getDouble(ctx, "density"))))));
+            .executes(ctx -> executeNearPumpkins(ctx, 10, 2, CommandOptions.none()))
+            .then(OptionsArgument.attach(
+                CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                    .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100)),
+                        OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx,
+                            IntegerArgumentType.getInteger(ctx, "radius"),
+                            DoubleArgumentType.getDouble(ctx, "density"), o))),
+                OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2, o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT,
+                (ctx, o) -> executeNearPumpkins(ctx, 10, 2, o))));
 
         near.then(CommandManager.literal("flora")
-            .executes(ctx -> executeNearFlora(ctx, 10, 20))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executeNearFlora(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 20))
-                .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
-                    .executes(ctx -> executeNearFlora(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"),
-                        IntegerArgumentType.getInteger(ctx, "density"))))));
+            .executes(ctx -> executeNearFlora(ctx, 10, 20, CommandOptions.none()))
+            .then(OptionsArgument.attach(
+                CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
+                    .then(OptionsArgument.attach(CommandManager.argument("density", IntegerArgumentType.integer(1, 100)),
+                        OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx,
+                            IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "density"), o))),
+                OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 20, o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT,
+                (ctx, o) -> executeNearFlora(ctx, 10, 20, o))));
 
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
         sys.then(CommandManager.literal("placement")
@@ -418,23 +431,31 @@ public final class UtilCommands {
         return UtilCommandExecutor.getPlayerLimit(playerId);
     }
 
-    private static int executeNearForest(CommandContext<ServerCommandSource> ctx, double density) {
+    private static int executeNearForest(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
         String type = StringArgumentType.getString(ctx, "type");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forestGen(player, radius, type, density), type);
+            FeatureScatter.forestGen(player, radius, type, density, center), type);
     }
 
-    private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density) {
+    private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.pumpkins(player, radius, density), "pumpkins");
+            FeatureScatter.pumpkins(player, radius, density, center), "pumpkins");
     }
 
-    private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {
-        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density);
+    private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, int density, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density, at);
     }
 }

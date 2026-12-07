@@ -70,7 +70,7 @@ public final class SelectionBoxRenderer {
             dragShape = lassoRegion;
             dragKey = lassoRegion;
         } else if (f.showGizmo && f.boxDragging && "box_select".equals(f.activeTool) && f.selectionPos1 != null && f.selectionPos2 != null) {
-            String op = f.selToolMode == null ? "new" : f.selToolMode;
+            String op = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SelectionModeResolver.resolveForActiveStroke(f);
             dev.buildpali.api.region.Region made = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect.region(
                 f.selectionMode, f.selectionPos1, f.selectionPos2);
             if (made == null && !"new".equals(op)) {   // a box, combined: the result, not the box (a plain new box is drawn as a box)

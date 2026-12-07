@@ -99,22 +99,17 @@ public final class MacroCommands {
             )
         );
 
-        // /bp macro root <name> - mounts macro as root slash command (/name and //name)
+        // /bp sys macro root add|delete <name>
         macro.then(CommandManager.literal("root")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "root"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(MACRO_SUGGESTIONS)
-                .executes(MacroCommands::executeRootMount)
-            )
-        );
-
-        // /bp macro unroot <name> - unmounts root slash command
-        macro.then(CommandManager.literal("unroot")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "unroot"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(MACRO_SUGGESTIONS)
-                .executes(MacroCommands::executeRootUnmount)
-            )
+            .then(CommandManager.literal("add")
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .suggests(MACRO_SUGGESTIONS)
+                    .executes(MacroCommands::executeRootMount)))
+            .then(CommandManager.literal("delete")
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .suggests(MACRO_SUGGESTIONS)
+                    .executes(MacroCommands::executeRootUnmount)))
         );
 
         parent.then(macro);

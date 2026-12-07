@@ -45,8 +45,10 @@ public final class ActiveToolExecutionHandler {
             case "magic_select": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                String mode = SelectionModeResolver.resolveForCurrentInput(state);
+                state.activeStrokeSelMode = mode;
                 GuiEditorPackets.magicSelect(bhr.getBlockPos(), state.magicWords(),
-                    Math.clamp(state.magicLimitK, 1, 500) * 1000, state.selToolMode);
+                    Math.clamp(state.magicLimitK, 1, 500) * 1000, mode);
                 return true;
             }
 
@@ -54,7 +56,9 @@ public final class ActiveToolExecutionHandler {
                 // a new stroke starts a new painted selection; the drag adds to it
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
-                GuiEditorPackets.selPaint(bhr.getBlockPos(), state.freehandRadius, true, state.selToolMode);
+                String mode = SelectionModeResolver.resolveForCurrentInput(state);
+                state.activeStrokeSelMode = mode;
+                GuiEditorPackets.selPaint(bhr.getBlockPos(), state.freehandRadius, true, mode);
                 state.tryConsumeDragPaint(bhr.getBlockPos().asLong());
                 state.freehandLast = bhr.getBlockPos();
                 return true;
@@ -72,6 +76,7 @@ public final class ActiveToolExecutionHandler {
 
             case "lasso_select": {
                 // the press starts a loop on the viewport; the drag draws it; letting go selects what is seen in it
+                state.activeStrokeSelMode = SelectionModeResolver.resolveForCurrentInput(state);
                 ScreenLasso.begin(mouseX, mouseY);
                 return true;
             }
@@ -82,7 +87,7 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos at = bhr.getBlockPos();
                 GuiEditorPackets.bpCommand("object scan " + Math.clamp(state.objectScanRadius, 5, 50)
-                    + " " + at.getX() + " " + at.getY() + " " + at.getZ());
+                    + " at=" + at.getX() + "," + at.getY() + "," + at.getZ());
                 return true;
             }
 
@@ -258,9 +263,11 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos();
-                // add / subtract / intersect: the server keeps the selection there is now, to combine with this one on
+                // add / sub / intersect: the server keeps the selection there is now, to combine with this one on
                 // release (it needed a region stored by hand first, which nothing in the editor did)
-                if (state.selToolMode != null && !"new".equals(state.selToolMode)) GuiEditorPackets.op("sel_base");
+                String mode = SelectionModeResolver.resolveForCurrentInput(state);
+                state.activeStrokeSelMode = mode;
+                if (!"new".equals(mode)) GuiEditorPackets.op("sel_base");
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.captureBase();   // for the preview
                 state.updatePos1(p);
                 state.updatePos2(p);
@@ -395,9 +402,10 @@ public final class ActiveToolExecutionHandler {
             case "freehand_select": {
                 // every block the stroke passes, however fast: dabs along the line from the last one, a radius apart
                 // (one dab per 110 ms, a quick stroke selected where it began and little else)
+                String mode = SelectionModeResolver.resolveForActiveStroke(state);
                 BlockPos last = state.freehandLast;
                 if (last == null || last.equals(hit)) {
-                    if (last == null) GuiEditorPackets.selPaint(hit, state.freehandRadius, false, state.selToolMode);
+                    if (last == null) GuiEditorPackets.selPaint(hit, state.freehandRadius, false, mode);
                     state.freehandLast = hit;
                     return true;
                 }
@@ -407,7 +415,7 @@ public final class ActiveToolExecutionHandler {
                     BlockPos p = BlockPos.ofFloored(last.getX() + (hit.getX() - last.getX()) * (double) i / n + 0.5,
                         last.getY() + (hit.getY() - last.getY()) * (double) i / n + 0.5,
                         last.getZ() + (hit.getZ() - last.getZ()) * (double) i / n + 0.5);
-                    GuiEditorPackets.selPaint(p, state.freehandRadius, false, state.selToolMode);
+                    GuiEditorPackets.selPaint(p, state.freehandRadius, false, mode);
                 }
                 state.freehandLast = hit;
                 return true;

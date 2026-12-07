@@ -37,14 +37,34 @@ public class DeformSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
-        String expression = context.getGroup(1).trim();
+        String rawInput = context.getGroup(1).trim();
+        boolean raw = false;
+        boolean offset = false;
+        String expression = rawInput;
+        int delim = rawInput.indexOf("-- ");
+        if (delim >= 0) {
+            String header = rawInput.substring(0, delim).trim();
+            boolean validHeader = header.isEmpty();
+            if (!validHeader) {
+                validHeader = true;
+                for (String tok : header.split("\\s+")) {
+                    if ("raw=true".equals(tok)) raw = true;
+                    else if ("origin=true".equals(tok)) offset = true;
+                    else { validHeader = false; break; }
+                }
+            }
+            if (validHeader) {
+                expression = rawInput.substring(delim + 3).trim();
+            } else {
+                raw = false;
+                offset = false;
+            }
+        }
         SelectionBounds bounds = context.getBounds();
         // WorldEdit's deform: statements that move x, y, z ("y-=0.2*sin(x*3)"), then each block
         // takes the block at its moved point. A plain true/false expression still carves.
-        String deformSource = expression.replaceFirst("^(-[ro]\\s+)+", "");
-        if (DeformExpression.isDeform(deformSource)) {
-            return deform(context, bounds, deformSource,
-                expression.matches("^(-[ro]\\s+)*-r\\s.*"), expression.matches("^(-[ro]\\s+)*-o\\s.*"));
+        if (DeformExpression.isDeform(expression)) {
+            return deform(context, bounds, expression, raw, offset);
         }
         if (!ExpressionParser.worldMasks(expression).isEmpty()) {
             // is() has no world here, and the carve below removes every block it can't evaluate
@@ -54,12 +74,11 @@ public class DeformSelectionCommand implements SelectionCommand {
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
 
-        ExpressionParser parser;
-        try {
-            parser = new ExpressionParser(expression);
-        } catch (Exception e) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
+        RuntimeException exprError = ExpressionParser.validateError(expression);
+        if (exprError != null) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", exprError));
         }
+        ExpressionParser parser = new ExpressionParser(expression);
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         int affected = 0;
@@ -87,8 +106,9 @@ public class DeformSelectionCommand implements SelectionCommand {
         }
 
         final int count = affected;
+        final String expr = expression;
         return context.getSession().commit().thenApply(r ->
-            new CommandResult(true, String.format("Deform: removed %d blocks using expression '%s'", count, expression))
+            new CommandResult(true, String.format("Deform: removed %d blocks using expression '%s'", count, expr))
         );
     }
 
@@ -153,7 +173,7 @@ public class DeformSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: deform [-r|-o] <x/y/z assignments>   e.g. deform y-=0.2*sin(x*5)\n"
-            + "       deform <true/false expression>        carves: e.g. deform x^2+z^2 < 100";
+        return "Usage: deform <expression> [raw=true] [origin=true|-o] [mask=<mask>] [box=x1,y1,z1..x2,y2,z2]   e.g. deform y-=0.2*sin(x*5)\n"
+            + "       deform \"x^2+z^2 < 100\"                                                                carves matching cells";
     }
 }

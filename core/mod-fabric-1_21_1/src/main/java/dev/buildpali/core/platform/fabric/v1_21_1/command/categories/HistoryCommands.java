@@ -4,7 +4,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgume
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.api.world.BlockPos3i;
 
-import net.minecraft.command.argument.BlockPosArgumentType;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
@@ -40,11 +39,13 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import net.minecraft.util.math.BlockPos;
 
 /**
  * History commands - unified history management for all operations.
  * Structure: /bp history <subcommand> ...
+ *
+ * <p>Parts: area restore helpers ({@code areaRestore}), list/find helpers, unified undo/redo,
+ * sel/clip/brush history, branches, rollback/rerun, compound sessions, and snapshot management.
  *
  * Subcommands:
  * - undo, redo: Block edit history
@@ -93,7 +94,7 @@ public final class HistoryCommands {
         return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0;
     }
 
-    /** rollback / rerun <player> [minutes] [radius [x y z] | inselection=true]. */
+    /** rollback / rerun <player> [minutes] [radius [at=x,y,z] | inselection=true]. */
     private static LiteralArgumentBuilder<ServerCommandSource> areaRestore(String name, boolean rerun) {
         return CommandManager.literal(name)
             .then(CommandManager.argument("player", StringArgumentType.word())
@@ -102,25 +103,20 @@ public final class HistoryCommands {
                 .executes(ctx -> restore(ctx, rerun, 60, null))
                 .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
                     .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), null))
-                    // within radius of you (0: the block you stand in); registered before the options slot so a
-                    // number parses as the radius
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
-                        .executes(ctx -> {
+                    // within radius of you (0: the block you stand in), or around at=x,y,z;
+                    // registered before the options slot so a number parses as the radius
+                    .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000)),
+                        OptionsArgument.AT, (ctx, o) -> {
                             int r = IntegerArgumentType.getInteger(ctx, "radius");
+                            int[] pos = OptionsArgument.at(ctx, o);
+                            if (pos == OptionsArgument.INVALID_POS) return 0;
                             return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), player -> {
-                                BlockPos3i at = BlockPos3i.of(player.getBlockX(), player.getBlockY(), player.getBlockZ());
+                                BlockPos3i at = pos != null
+                                    ? BlockPos3i.of(pos[0], pos[1], pos[2])
+                                    : BlockPos3i.of(player.getBlockX(), player.getBlockY(), player.getBlockZ());
                                 return p -> HistoryRollback.near(p, at, r);
                             });
-                        })
-                        // ... or of a block (the editor's aimed block; radius 0: that block alone)
-                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
-                            .executes(ctx -> {
-                                int r = IntegerArgumentType.getInteger(ctx, "radius");
-                                var b = BlockPosArgumentType.getBlockPos(ctx, "pos");
-                                BlockPos3i at = BlockPos3i.of(b.getX(), b.getY(), b.getZ());
-                                return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
-                                    player -> p -> HistoryRollback.near(p, at, r));
-                            })))
+                        }))
                     // inselection=true: the selection's blocks
                     .then(OptionsArgument.slot(OptionsArgument.declare("inselection", CommandOptions.Kind.BOOLEAN),
                         (ctx, o) -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
@@ -167,15 +163,16 @@ public final class HistoryCommands {
 
     /** /bp history find: everyone's edits with the permission, your own without. */
     private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes) {
-        return findHistory(ctx, radius, minutes, null);
+        return findHistory(ctx, radius, minutes, (int[]) null);
     }
 
-    /** ... around {@code at} (null: around you). */
-    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes, BlockPos at) {
+    /** ... around {@code pos} (null: around you). */
+    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes, int[] pos) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
+        if (pos == OptionsArgument.INVALID_POS) return 0;
         boolean everyone = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.find.others", 3);
-        BlockPos3i center = at == null ? null : BlockPos3i.of(at.getX(), at.getY(), at.getZ());
+        BlockPos3i center = pos == null ? null : BlockPos3i.of(pos[0], pos[1], pos[2]);
         return HistoryBrowse.showFind(caller, radius, minutes, everyone, center) > 0 ? 1 : 0;
     }
 
@@ -288,39 +285,11 @@ public final class HistoryCommands {
         history.then(CommandManager.literal("branches")
             .executes(HistoryBranchHandler::executeListBranches));
 
-        history.then(CommandManager.literal("branch")
-            .executes(HistoryBranchHandler::executeListBranches));
-
         history.then(CommandManager.literal("switch")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "switch"))
             .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
                 .executes(ctx -> HistoryBranchHandler.executeSwitchBranch(ctx,
                         IntegerArgumentType.getInteger(ctx, "index")))));
-
-        // ========== SNAPSHOT ==========
-
-        history.then(CommandManager.literal("snapshot")
-            .executes(ctx -> HistorySnapshotHandler.executeSnapshot(ctx, "default"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> HistorySnapshotHandler.executeSnapshot(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
-
-        history.then(CommandManager.literal("restore")
-            .executes(ctx -> HistorySnapshotHandler.executeRestore(ctx, null))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    ServerPlayerEntity p = ctx.getSource().getPlayer();
-                    if (p != null) {
-                        SnapshotManager.list(p.getUuidAsString())
-                            .forEach(builder::suggest);
-                    }
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> HistorySnapshotHandler.executeRestore(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
-
-        history.then(CommandManager.literal("snapshots")
-            .executes(HistorySnapshotHandler::executeSnapshotList));
 
         // /bp history distr — FastAsyncWorldEdit's //history distr: what your last edit placed and removed, by block
         history.then(CommandManager.literal("distr")
@@ -408,32 +377,51 @@ public final class HistoryCommands {
                     .executes(ctx -> listHistory(ctx, StringArgumentType.getString(ctx, "player"),
                         IntegerArgumentType.getInteger(ctx, "page"))))));
 
-        // /bp history find [radius] [minutes] — FastAsyncWorldEdit's //history find: whose edits of the last minutes
-        //     (60) changed blocks within radius (5) of you, each with its rollback. Without
+        // /bp history find [radius] [minutes] [at=x,y,z] — FastAsyncWorldEdit's //history find: whose edits of the last minutes
+        //     (60) changed blocks within radius (5) of you (or at=x,y,z), each with its rollback. Without
         //     buildpali.history.find.others (level 3) it looks through your own edits only
         history.then(CommandManager.literal("find")
             .executes(ctx -> findHistory(ctx, 5, 60))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
                 .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 60))
-                .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
-                    .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                        IntegerArgumentType.getInteger(ctx, "minutes")))
-                    // around a block instead of you (the editor's aimed block)
-                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
-                        .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "minutes"), BlockPosArgumentType.getBlockPos(ctx, "pos")))))));
+                .then(OptionsArgument.attach(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7)),
+                    OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"),
+                        IntegerArgumentType.getInteger(ctx, "minutes"), OptionsArgument.at(ctx, o))))
+                .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius"), 60, OptionsArgument.at(ctx, o)))))
+            .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx, 5, 60, OptionsArgument.at(ctx, o)))));
 
-        // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
-        history.then(CommandManager.literal("snap")
+        // /bp history snapshot save|restore|list|delete|use|sel|before|after
+        com.mojang.brigadier.suggestion.SuggestionProvider<ServerCommandSource> snapshotSuggest = (ctx, builder) -> {
+            ServerPlayerEntity p = ctx.getSource().getPlayer();
+            if (p != null) SnapshotManager.list(p.getUuidAsString()).forEach(builder::suggest);
+            return builder.buildFuture();
+        };
+        history.then(CommandManager.literal("snapshot")
             .executes(HistorySnapshotHandler::executeSnapshotList)
-            .then(CommandManager.literal("list").executes(HistorySnapshotHandler::executeSnapshotList))
+            .then(CommandManager.literal("save")
+                .executes(ctx -> HistorySnapshotHandler.executeSnapshot(ctx, "default"))
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .executes(ctx -> HistorySnapshotHandler.executeSnapshot(ctx,
+                        StringArgumentType.getString(ctx, "name")))))
+            .then(CommandManager.literal("restore")
+                .executes(ctx -> HistorySnapshotHandler.executeRestore(ctx, null))
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .suggests(snapshotSuggest)
+                    .executes(ctx -> HistorySnapshotHandler.executeRestore(ctx,
+                        StringArgumentType.getString(ctx, "name")))))
+            .then(CommandManager.literal("list")
+                .executes(HistorySnapshotHandler::executeSnapshotList))
+            .then(CommandManager.literal("delete")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "snapshot delete"))
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .suggests(snapshotSuggest)
+                    .executes(ctx -> HistorySnapshotHandler.executeDeleteSnapshot(ctx,
+                        StringArgumentType.getString(ctx, "name")))))
             .then(CommandManager.literal("use")
                 .then(CommandManager.argument("name", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
-                        ServerPlayerEntity p = ctx.getSource().getPlayer();
-                        if (p != null) SnapshotManager.list(p.getUuidAsString()).forEach(builder::suggest);
-                        return builder.buildFuture();
-                    })
+                    .suggests(snapshotSuggest)
                     .executes(ctx -> HistorySnapshotHandler.executeSnapUse(ctx, StringArgumentType.getString(ctx, "name")))))
             .then(CommandManager.literal("sel")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(1))
@@ -451,20 +439,6 @@ public final class HistoryCommands {
             .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, null))
             .then(CommandManager.argument("zone", StringArgumentType.greedyString())
                 .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, StringArgumentType.getString(ctx, "zone")))));
-
-        history.then(CommandManager.literal("delsnap")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "delsnap"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    ServerPlayerEntity p = ctx.getSource().getPlayer();
-                    if (p != null) {
-                        SnapshotManager.list(p.getUuidAsString())
-                            .forEach(builder::suggest);
-                    }
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> HistorySnapshotHandler.executeDeleteSnapshot(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
 
         parent.then(history);
     }

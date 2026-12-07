@@ -97,6 +97,9 @@ public final class OptionsArgument {
     /** Per-command {@code mask=<expr>} option on edit commands. */
     public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE);
 
+    /** Per-command {@code box=x1,y1,z1..x2,y2,z2} option on edit commands without a mask parameter. */
+    public static final Map<String, CommandOptions.Kind> BOX = declare("box", CommandOptions.Kind.VALUE);
+
     /** Per-command {@code mask=<expr>} and {@code box=x1,y1,z1..x2,y2,z2} options on edit commands. */
     public static final Map<String, CommandOptions.Kind> EDIT =
         declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
@@ -166,8 +169,13 @@ public final class OptionsArgument {
             String partial = typed.substring(cut).toLowerCase(Locale.ROOT);
             SuggestionsBuilder next = builder.createOffset(builder.getStart() + cut);
             int eq = partial.indexOf('=');
+            ServerPlayerEntity player = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
             if (eq > 0) {
                 String name = partial.substring(0, eq);
+                if ("at".equals(name) && player != null) {
+                    String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
+                    if (coord.startsWith(partial)) next.suggest(coord);
+                }
                 String[] known = values.get(name);
                 if (known != null) for (String v : known) if ((name + "=" + v).startsWith(partial)) next.suggest(name + "=" + v);
                 return next.buildFuture();
@@ -175,6 +183,10 @@ public final class OptionsArgument {
             for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
                 String s = e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : "");
                 if (s.startsWith(partial)) next.suggest(s);
+                if ("at".equals(e.getKey()) && player != null) {
+                    String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
+                    if (coord.startsWith(partial)) next.suggest(coord);
+                }
             }
             Map<Character, String> all = new LinkedHashMap<>(FlagDictionary.builtIn());
             all.putAll(flags().userFlags(owner(ctx.getSource())));

@@ -28,6 +28,7 @@ public class EditorSettingsState {
 
     // ── Core Module Settings (written to config/buildpali-core.json) ──
     public String wandItemId = "minecraft:wooden_axe";
+    public String navWandItemId = "minecraft:compass";
     public double rayTraceDistance = 256.0;
     public boolean includeFluids = false;
     public int tickTimeBudgetMs = 40;
@@ -148,6 +149,7 @@ public class EditorSettingsState {
         flightSpeed = 1.0;
 
         wandItemId = "minecraft:wooden_axe";
+        navWandItemId = "minecraft:compass";
         rayTraceDistance = 256.0;
         includeFluids = false;
         tickTimeBudgetMs = 40;

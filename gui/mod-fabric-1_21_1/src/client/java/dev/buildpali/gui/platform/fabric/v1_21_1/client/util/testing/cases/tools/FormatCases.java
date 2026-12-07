@@ -70,7 +70,7 @@ public final class FormatCases {
             () -> { selRegion(249, 1, 4); GuiEditorPackets.op("set", "gold_block"); },
             () -> {
                 BlockPos c = regionMin(249).add(3, 3, 3);
-                runCommand("sel ellipsoid " + c.getX() + " " + c.getY() + " " + c.getZ() + " 2 2 2");
+                runCommand("sel ellipsoid 2 2 2 at=" + xyz(c));
                 runCommand("clip copy");
                 runCommand("schem save fmt_shape_probe");
             },

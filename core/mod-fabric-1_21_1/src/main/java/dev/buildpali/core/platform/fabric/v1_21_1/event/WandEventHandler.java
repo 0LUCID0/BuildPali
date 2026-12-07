@@ -17,6 +17,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
 import net.minecraft.util.Identifier;
 import java.util.Set;
@@ -81,8 +82,8 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        // Only wooden axe acts as wand here (compass handled by CompassEventHandler)
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE) || !wandActive(serverPlayer)) {
+        // Only configured wand item or SEL_WAND-bound item acts as wand here
+        if (!WandItems.isSelWand(serverPlayer, serverPlayer.getStackInHand(hand)) || !wandActive(serverPlayer)) {
             return ActionResult.PASS;
         }
 
@@ -128,8 +129,8 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        // Only wooden axe acts as wand here (compass handled by CompassEventHandler)
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE) || !wandActive(serverPlayer)) {
+        // Only configured wand item or SEL_WAND-bound item acts as wand here
+        if (!WandItems.isSelWand(serverPlayer, serverPlayer.getStackInHand(hand)) || !wandActive(serverPlayer)) {
             return ActionResult.PASS;
         }
 

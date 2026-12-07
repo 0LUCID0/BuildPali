@@ -271,15 +271,16 @@ public final class CommandCases {
                     // the strings panels, keys and tools build inline
                     for (String c : new String[]{
                             "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "clip cut",
-                            "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
+                            "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel region save",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
                             "gen deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
                             "tool brush sphere stone 5", "shape sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
+                    String deformOp = "slope_paint".equals(st.meshDeformOp) ? "slopepaint" : st.meshDeformOp;
                     CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen deform %s %d %.1f %s %s",
-                        st.meshDeformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
+                        deformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
                     // the monitoring, navigation, alias and bridge rows
                     SystemCommandHelper.sendJumpToCommand();
                     SystemCommandHelper.sendThruCommand();
@@ -346,8 +347,8 @@ public final class CommandCases {
                     SystemCommandHelper.sendVerifyStopCommand();
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
-                            "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
-                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "sys perf", "sel trim existing()",
+                            "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel region save",
+                            "history clip clear", "history clip slot 1", "schem code", "clip cut", "sys perf", "sel trim existing()",
                             "sel trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -521,7 +522,7 @@ public final class CommandCases {
                     setOne(r.add(2, 1, 2), "$bpprobe");
                 }
                 if (++extraStep > 40 || serverHas(r.add(2, 1, 2), "minecraft:gold_block")) {
-                    runCommand("sys args remove bpprobe");
+                    runCommand("sys args delete bpprobe");
                     return true;
                 }
                 return false;

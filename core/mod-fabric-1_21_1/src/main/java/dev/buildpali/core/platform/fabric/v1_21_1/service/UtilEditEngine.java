@@ -1,9 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -150,21 +153,77 @@ public final class UtilEditEngine {
     // ------------------------------------------------------------------ fill
 
     /**
-     * Flood-fills outward from the player through air, bounded by {@code radius}.
-     * Expansion is 6-connected and stops at any solid block, which is what makes
-     * this useful for filling a cave or a room without touching its walls.
+     * Flood-fills horizontally and downward up to {@code depth} layers from the player through air, bounded by {@code radius}.
      */
-    public static int fillRecursive(ServerPlayerEntity player, String blockId, int radius) {
-        if (player == null || radius < 1) return 0;
+    public static int fill(ServerPlayerEntity player, String blockId, int radius, int depth) {
+        return fill(player, blockId, radius, depth, null);
+    }
+
+    /**
+     * Flood-fills horizontally and downward up to {@code depth} layers from {@code center} (or player when null) through air.
+     */
+    public static int fill(ServerPlayerEntity player, String patternExpr, int radius, int depth, BlockPos3i center) {
+        if (player == null || radius < 1 || depth < 1) return 0;
+        Pattern pattern = PatternParser.parse(patternExpr, ShapeBlockResolver::resolveBlock);
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
-        BlockPos3i start = playerPos(player);
+        BlockPos3i start = center != null ? center : playerPos(player);
+        int minY = Math.max(world.getBottomY(), start.getY() - depth + 1);
 
         Set<BlockPos3i> filled = new HashSet<>();
         Deque<BlockPos3i> queue = new ArrayDeque<>();
         queue.add(start);
         int visits = 0;
-        int r2 = radius * radius;
+        long r2 = (long) radius * radius;
+
+        while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
+            BlockPos3i p = queue.poll();
+            visits++;
+            if (filled.contains(p)) continue;
+            if (p.getY() < minY || p.getY() > start.getY()) continue;
+            long dx = p.getX() - start.getX();
+            long dz = p.getZ() - start.getZ();
+            if (dx * dx + dz * dz > r2) continue;
+            if (!isAirAt(access, p)) continue;
+
+            filled.add(p);
+            queue.add(BlockPos3i.of(p.getX() + 1, p.getY(), p.getZ()));
+            queue.add(BlockPos3i.of(p.getX() - 1, p.getY(), p.getZ()));
+            queue.add(BlockPos3i.of(p.getX(), p.getY() - 1, p.getZ()));
+            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
+            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
+        }
+        if (filled.isEmpty()) return 0;
+
+        SessionEditRunner.apply(player, session -> {
+            for (BlockPos3i p : filled) session.setBlockWithPattern(p, pattern);
+        });
+        return filled.size();
+    }
+
+    /**
+     * Flood-fills outward from the player through air, bounded by {@code radius}.
+     * Expansion is 6-connected and stops at any solid block, which is what makes
+     * this useful for filling a cave or a room without touching its walls.
+     */
+    public static int fillRecursive(ServerPlayerEntity player, String blockId, int radius) {
+        return fillRecursive(player, blockId, radius, null);
+    }
+
+    /**
+     * Flood-fills outward from {@code center} (or player when null) through air, bounded by {@code radius}.
+     */
+    public static int fillRecursive(ServerPlayerEntity player, String blockId, int radius, BlockPos3i center) {
+        if (player == null || radius < 1) return 0;
+        ServerWorld world = (ServerWorld) player.getWorld();
+        WorldAccess access = new FabricWorldAccess(world);
+        BlockPos3i start = center != null ? center : playerPos(player);
+
+        Set<BlockPos3i> filled = new HashSet<>();
+        Deque<BlockPos3i> queue = new ArrayDeque<>();
+        queue.add(start);
+        int visits = 0;
+        long r2 = (long) radius * radius;
 
         while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
             BlockPos3i p = queue.poll();
