@@ -30,7 +30,7 @@ import java.util.Locale;
  */
 public final class GradientToolLogic {
 
-    private static final String[] CURVE_FLAGS = {"", "[smooth]", "[in]", "[out]"};
+    private static final String[] CURVE_FLAGS = {"", ",curve=smooth", ",curve=in", ",curve=out"};
 
     private GradientToolLogic() {}
 
@@ -131,9 +131,10 @@ public final class GradientToolLogic {
             list.append(id.startsWith("minecraft:") ? id.substring(10) : id);
         }
         String shape = st.gradientSphere ? "sphere" : "line";
-        return String.format(Locale.ROOT, "#gradient[%s:%d,%d,%d:%d,%d,%d][%s]", shape, a.getX(), a.getY(), a.getZ(),
+        return String.format(Locale.ROOT, "gradient(%s(%d,%d,%d,%d,%d,%d),%s", shape, a.getX(), a.getY(), a.getZ(),
             b.getX(), b.getY(), b.getZ(), list)
-            + (st.gradientDither ? "[dither]" : "") + CURVE_FLAGS[Math.max(0, Math.min(3, st.gradientCurve))] + (st.gradientCut ? "[cut]" : "");
+            + (st.gradientDither ? ",dither=true" : "") + CURVE_FLAGS[Math.max(0, Math.min(3, st.gradientCurve))]
+            + (st.gradientCut ? ",cut=true" : "") + ")";
     }
 
     public static GradientPattern.Curve curve(EditorState st) {
@@ -152,7 +153,7 @@ public final class GradientToolLogic {
             return;
         }
         if (st.gradientFill) GuiEditorPackets.op("set", pattern);
-        else GuiEditorPackets.op("replace", pattern, 1, "", "#existing");
+        else GuiEditorPackets.op("replace", pattern, 1, "", "existing()");
         st.showToast(GuiText.tr("gui.toast.gradient_tool_done", stops.size()).getString(), false);
     }
 }

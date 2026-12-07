@@ -41,7 +41,11 @@ public class CommandAliasRegistry {
     public enum ParamType {
         STRING, INT, DOUBLE, BOOLEAN, PATTERN, PLAYER, WORD,
         /** The rest of the typed words: a mask written the WorldEdit way, given on in BuildPali's mask syntax. */
-        WEMASK
+        WEMASK,
+        /** A pattern written the WorldEdit/FAWE way, converted to BuildPali's native pattern syntax. */
+        WEPATTERN,
+        /** Any remaining optional words forwarded verbatim to the target command. */
+        REST
     }
 
     public static class ParamInfo {

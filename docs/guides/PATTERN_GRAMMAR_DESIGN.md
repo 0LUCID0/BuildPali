@@ -1,6 +1,6 @@
 # 패턴·마스크 문법 설계 (제안)
 
-> 상태: **뼈대 정함, 세부 검토 중** (2026-12-01). 결정한 것은 **[정함]**, 아직 고를 것은 **[결정 필요]**로 표시합니다. 함수 목록(2.3)은 아직 초안입니다.
+> 상태: **마스크(2026-12-06)·패턴(2026-12-07) 정규형 정하고 구현함**. 결정한 것은 **[정함]**, 아직 고를 것은 **[결정 필요]**로 표시합니다.
 
 패턴(무엇을 놓을지)과 마스크(어디에 적용할지)의 문법을 하나의 구조로 정합니다. 목표는 셋입니다.
 
@@ -8,7 +8,7 @@
 2. **이름 붙인 패턴을 부를 수 있게.** GUI에서 저장한 프리셋을 명령어에서 이름으로 부릅니다([GUI 화면 명세](gui-development/GUI_SCREEN_SPEC.md) 설계 원칙 3·4).
 3. **GUI와 글이 서로 바뀌게.** 재료 칸·마스크 칸에서 만든 것은 글(명령어)로, 글은 다시 칸으로 그대로 돌아옵니다.
 
-패턴은 WorldEdit·FAWE 문법을 계속 읽습니다(호환 입력). 마스크는 2026-12-06부터 `/bp`에서 정규형만 받고 옛 형식은 `we_compat`가 바꿉니다. 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
+마스크(2026-12-06)와 패턴(2026-12-07) 모두 `/bp`에서 정규형만 받고 옛 WorldEdit·FAWE 형식은 `we_compat`가 바꿉니다. 같은 트리로 읽고, GUI와 기록에는 이 문서의 정규형으로 보여 줍니다.
 
 ## 1. 지금 문법의 문제 (WorldEdit·FAWE 조사, 2026-12-01)
 
@@ -39,7 +39,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 |---|---|---|
 | 블록 | 바닐라 블록 문법 그대로: id, `[상태]`, `{NBT}` | `oak_stairs[facing=north]`, `chest{Lock:"key"}` |
 | 태그 | 바닐라 명령과 같은 `#` | `#logs`, `#minecraft:leaves` |
-| 함수 | `이름(인자, 이름=값)` | `noise(simplex, stone, dirt, scale=10)` |
+| 함수 | `이름(인자, 이름=값)` | `noise(simplex, stone, dirt, size=10)` |
 | 이름 붙인 값 | `$이름` | `$myWall`, `$myWall[2]`, `$myWall?` |
 | 연산자 | 아래 표 | `stone,dirt`, `stone&!air` |
 
@@ -60,12 +60,12 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 ### 2.3 함수 목록 (초안, BP 파서와 대조함)
 
-한 이름은 패턴과 마스크에서 같은 인자 구조를 씁니다. 'P'는 패턴, 'M'은 마스크에서 쓰는 함수입니다. 'BP 지금' 칸은 2026-12-01 `PatternParser`·`FawePatternSyntax`·`MaskParser`·`FaweMaskSyntax`에서 읽은 것입니다(✓ 있음, ✗ 없음).
+한 이름은 패턴과 마스크에서 같은 인자 구조를 씁니다. 'P'는 패턴, 'M'은 마스크에서 쓰는 함수입니다. 'BP 지금' 칸은 2026-12-01 기준 파서(`PatternFunctions`·`MaskParser` 등) 구현을 바탕으로 정리한 것입니다(✓ 있음, ✗ 없음).
 
 인자 규칙 **[정함, 2026-12-06]**:
 
 - **나누기:** 함수 안에서는 `,`가 가장 약합니다. `[ ]`·`( )` 밖의 `,`에서 인자를 먼저 나누고 조각마다 읽으므로 `touching(stone|dirt,1..3)`은 `touching((stone|dirt), 1..3)`입니다. 패턴의 섞기 목록을 한 인자로 넘기려면 괄호로 묶습니다: `weight(3,(stone,dirt))`.
-- **순서:** 바닐라 명령(`/setblock x y z 블록 [mode]`)과 같이 ① 꼭 필요한 설정(좌표·수·종류) ② 대상(블록·마스크·패턴, 여러 개면 이어서) ③ 생략할 수 있는 것 ④ 이름 붙인 인자(`scale=10`)는 맨 끝. 예: `offset(0,-1,0,stone)`, `touching(stone[,1..3])`, `weight(3,stone)`, `noise(simplex, stone, dirt, scale=10)`, `gradient(y, stone, dirt, dither=0.3)`.
+- **순서:** 바닐라 명령(`/setblock x y z 블록 [mode]`)과 같이 ① 꼭 필요한 설정(좌표·수·종류) ② 대상(블록·마스크·패턴, 여러 개면 이어서) ③ 생략할 수 있는 것 ④ 이름 붙인 인자(`size=10`)는 맨 끝. 예: `offset(0,-1,0,stone)`, `touching(stone[,1..3])`, `weight(3,stone)`, `noise(simplex, stone, dirt, size=10)`, `gradient(y, stone, dirt, dither=0.3)`.
 
 **패턴**
 
@@ -74,16 +74,17 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 출처 | `hand()` | 손에 든 블록 | `hand`, `#hand` | ✓ |
 | 출처 | `offhand()`, `slot(n)`, `pos1()` | 다른 손·슬롯·첫 점의 블록 | `offhand`, `slot5`, `pos1` | ✗ |
 | 출처 | `hotbar()` | 핫바 블록 중 하나 | `#hotbar` | ✓ (BP 추가) |
-| 출처 | `clipboard(offset=x,y,z)` | 클립보드 블록 | `#clipboard@[x,y,z]`, `#copy` | ✓ |
+| 출처 | `clipboard()`, `clipboard(x,y,z)` | 클립보드 블록 | `#clipboard@[x,y,z]`, `#copy` | ✓ |
 | 출처 | `fullcopy(...)` | 스키매틱·폴더·주소의 블록 | FAWE `#fullcopy` | ✗ |
 | 유지 | `existing()` | 있던 블록 그대로 | `##`, `#existing` | ✓ |
 | 바꾸기 | `keep(stairs)`, `keep([waterlogged=false])` | 종류나 상태만 바꾸고 나머지 유지 | `^acacia_stairs`, `^[..]` | ✓ |
 | 바꾸기 | `typeswap(a, b)` | 이름의 일부를 바꿔 같은 계열로 | FAWE `#typeswap`, `#ts` | ✓ |
 | 무작위 | `anystate(oak_log)`, `anystate(#logs)` | 아무 상태 | `*oak_log`, `##*logs` | ✓ |
 | 태그 | `#logs` | 태그의 블록 중 하나 | `##logs` | ✓ (`##` 표기) |
-| 노이즈 | `noise(simplex|perlin|ridged|voronoi, 패턴..., scale=)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
-| 흩기 | `scatter(밀도, 패턴)` | 일부 칸에만 놓기 | `#scatter[0.3](stone)` | ✓ (BP 추가) |
-| 그라데이션 | `gradient(축, 패턴..., dither=, curve=)` | 축(x·y·z·선·구·방사)을 따라 섞기 | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 노이즈 | `noise(simplex|perlin|ridged|voronoi, 패턴..., size=)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
+| 비율 | `weight(n, p)` | 상대 비율로 섞기(기본 1) | `50%stone`, `stone:3` | ✓ (정규형) |
+| 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
+| 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(x,y,z, p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표 순서로 돌아가며 | `#linear`, `#l2d`, `#l3d` | ✓ |
@@ -109,7 +110,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(x,y,z,m)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
 | 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
-| 무작위 | `chance(0.5)`, `noise(simplex|perlin, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
+| 무작위 | `chance(0.5)`, `noise(simplex|perlin|ridged|voronoi, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
 | 지형 | `angle(40..50)`, `roc(..)`, `extrema(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |
 | 바이옴 | `biome(desert)` | 바이옴 | `$desert` |
 | 데이터 | (없음) | 같은 종류 / 같은 상태 | FAWE `#id`, `#data` |
@@ -145,9 +146,9 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 ### 2.5 호환 입력과 정규형
 
-- 패턴: WorldEdit·FAWE 형식은 계속 받습니다. 마스크: `/bp`는 받지 않고 `we_compat`가 변환합니다(2.3). 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
+- **[정함, 2026-12-07]** 마스크와 패턴 모두 `/bp`는 WorldEdit·FAWE 형식을 받지 않고, 바꾼 정규형(`WorldEditMasks`, `WorldEditPatterns`)을 보여 주며 거절합니다. 옛 형식 변환은 `we_compat` 팩의 자리표시자 타입 `wemask`·`wepattern`만 합니다. 읽은 결과는 같은 트리이고, 기록·GUI·내보내기에는 정규형으로 보여 줍니다.
 - 한 식 안에서 두 형식을 섞으면 오류로 하고, 정규형으로 고친 식을 함께 보여 줍니다. 명령 팔레트와 입력 칸에서는 Tab으로 고친 식을 받아들일 수 있습니다. **[정함]**
-- 별칭·매크로에 저장된 옛 패턴 형식은 그대로 동작합니다. 옛 마스크 형식(프리셋, 브러시 설정, GUI 조건, 별칭·매크로)은 이제 거절되므로 옮기는 방법은 **[결정 필요]**입니다.
+- **[정함, 2026-12-07]** 구조화된 저장소(`PresetPack.masks`, `PresetPack.patterns`, `.bpbrush`의 `mask`/`smask` 줄, GUI `MaskRecipe`)에 남은 옛 형식은 불러올 때 `WorldEditMasks`·`WorldEditPatterns`로 자동 변환하고 알림을 남깁니다(디스크 파일은 다시 저장할 때 정규형으로 갱신). 사용자 별칭·매크로·`$변수` 같은 자유 명령줄·공용 저장소는 자동 변환하지 않고 실행 시 거절하며 고친 표기를 안내합니다.
 
 ### 2.6 문법 (EBNF)
 
@@ -198,23 +199,29 @@ EBNF 밖의 규칙(읽은 뒤 거절):
 - 마스크 사이의 `,`와 공백은 `|`, `&`로 고친 형태를 보여 줍니다.
 - WorldEdit·FAWE 형식(첫 글자 `< > % $ / { ~ ^`, `##`, `#이름[`, 태그가 아닌 `#함수이름`)은 `WorldEditMasks`가 바꾼 형태를 보여 줍니다. 연산자 바로 뒤의 `^`도 xor가 아니라 이 형식으로 봅니다.
 
-**패턴 [초안. 비율 표기만 정함]**
+**패턴 [정함, 2026-12-07, 구현과 같음: `PatternParser`, `PatternFunctions`]**
 
 ```ebnf
-pattern    = item , { "," , item } ;   (* 둘 이상이면 무작위로 고르기 *)
+pattern    = item , { "," , item } ;   (* 둘 이상이면 무작위 또는 weight에 따라 고르기 *)
 item       = "(" , pattern , ")"
            | weight
            | call
            | ref
            | tag
            | block ;
-weight     = "weight" , "(" , number , "," , item , ")" ;   (* 상대 비율, 기본 1. 섞인 것에 주려면 weight(3,(stone,dirt)) *)
-call       = name , "(" , [ args ] , ")" ;
+weight     = "weight" , "(" , number , "," , item , ")" ;   (* 상대 비율, 기본 1. percent() 가능. 섞인 것에 주려면 weight(3,(stone,dirt)) *)
+call       = name , "(" , [ args ] , ")" ;                  (* 인자가 없어도 () 필수 *)
 args       = value , { "," , value } , { "," , name , "=" , value }   (* 이름 붙인 인자는 맨 끝 *)
            | name , "=" , value , { "," , name , "=" , value } ;
-value      = range | bound | item | mask | name ;   (* 어느 것인지는 함수가 정함 *)
-ref        = "$" , name , [ "[" , int , "]" | "?" ] ;
+value      = bound | pattern | mask | name ;                (* 어느 것인지는 함수가 정함 *)
+ref        = "$" , name , [ "[" , int , "]" | "?" ] ;       (* 명령 전 ArgsService가 먼저 치환 *)
 ```
+
+EBNF 밖의 패턴 규칙(읽은 뒤 거절):
+
+- 괄호 없는 함수 이름(`hand`, `clipboard` 등)이 블록이 아니면 `hand()`처럼 고친 형태를 보여 주며 거절합니다.
+- WorldEdit·FAWE 형식(`50%stone`, `stone:3`, `##`, `^`, `*`, `$plains`, `%2%stone`, `#simplex[...]`, `#gradient[...]`, `#hand`, `#color:...` 등)은 `WorldEditPatterns`가 바꾼 형태를 보여 주며 거절합니다.
+- 예약 함수(`offhand()`, `slot()`, `pos1()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절합니다.
 
 `block`, `tag`, `range`, `number`, `mask`는 위 마스크 문법의 것과 같습니다.
 
@@ -229,7 +236,7 @@ ref        = "$" , name , [ "[" , int , "]" | "?" ] ;
 | 흙이나 돌이 아닌 것 | `!dirt,stone` | `!(dirt | stone)` |
 | 64 아래만 | `=y<64` | `expr(y < 64)` |
 | 저장한 벽 재료 | (없음) | `$myWall` |
-| 노이즈로 돌·안산암 | `#simplex[10][stone,andesite]` | `noise(simplex, stone, andesite, scale=10)` |
+| 노이즈로 돌·안산암 | `#simplex[10][stone,andesite]` | `noise(simplex, stone, andesite, size=10)` |
 
 ## 4. 아직 보지 않은 것
 

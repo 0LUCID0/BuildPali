@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -77,7 +78,14 @@ public final class BasicMaskChipCodec {
 
     public static String primaryBlockFromMaterial(String materialExpr) {
         if (materialExpr == null || materialExpr.isBlank()) return null;
-        String firstSeg = materialExpr.split(",", 2)[0].trim();
+        String firstSeg = MaskParser.splitTop(materialExpr, ',', false).get(0).trim();
+        while (firstSeg.startsWith("(") && firstSeg.endsWith(")") && firstSeg.length() >= 2) {
+            firstSeg = MaskParser.splitTop(firstSeg.substring(1, firstSeg.length() - 1), ',', false).get(0).trim();
+        }
+        if (firstSeg.toLowerCase(Locale.ROOT).startsWith("weight(") && firstSeg.endsWith(")")) {
+            List<String> wArgs = MaskParser.splitTop(firstSeg.substring("weight(".length(), firstSeg.length() - 1), ',', false);
+            if (wArgs.size() == 2) firstSeg = wArgs.get(1).trim();
+        }
         int pct = firstSeg.indexOf('%');
         if (pct >= 0) {
             firstSeg = firstSeg.substring(pct + 1).trim();
@@ -86,6 +94,7 @@ public final class BasicMaskChipCodec {
         if (br >= 0) {
             firstSeg = firstSeg.substring(0, br).trim();
         }
+        if (firstSeg.contains("(")) return null;
         return normalizeBlockId(firstSeg);
     }
 

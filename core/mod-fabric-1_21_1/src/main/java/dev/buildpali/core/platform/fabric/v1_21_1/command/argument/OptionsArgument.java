@@ -91,6 +91,13 @@ public final class OptionsArgument {
     /** Only {@code hollow} ({@code -h}): the shapes and shape brushes. */
     public static final Map<String, CommandOptions.Kind> HOLLOW = declare("hollow", CommandOptions.Kind.BOOLEAN);
 
+    /** Per-command {@code mask=<expr>} option on edit commands. */
+    public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE);
+
+    /** {@code hollow} ({@code -h}) and per-command {@code mask=<expr>} on shape commands. */
+    public static final Map<String, CommandOptions.Kind> HOLLOW_MASK =
+        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
+
     private static FlagDictionary flags() {
         return CommandRegistryState.getAliasRegistry().flags();
     }

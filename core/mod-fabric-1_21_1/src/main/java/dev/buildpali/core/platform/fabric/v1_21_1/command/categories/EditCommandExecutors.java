@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
@@ -31,23 +32,24 @@ final class EditCommandExecutors {
         Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", Pattern.CASE_INSENSITIVE);
 
     /**
-     * Creates a chain of 6 coordinate arguments (x1 y1 z1 x2 y2 z2) for selection override.
+     * Creates a chain of 6 coordinate arguments (x1 y1 z1 x2 y2 z2) for selection override, with optional {@code mask=}.
      */
     static RequiredArgumentBuilder<ServerCommandSource, Integer> coordsArgument(
-            Function<CommandContext<ServerCommandSource>, Integer> executor) {
+            Function<CommandContext<ServerCommandSource>, String> baseCommand) {
         return CommandManager.argument("x1", IntegerArgumentType.integer())
             .then(CommandManager.argument("y1", IntegerArgumentType.integer())
                 .then(CommandManager.argument("z1", IntegerArgumentType.integer())
                     .then(CommandManager.argument("x2", IntegerArgumentType.integer())
                         .then(CommandManager.argument("y2", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("z2", IntegerArgumentType.integer())
-                                .executes(ctx -> executor.apply(ctx)))))));
+                            .then(OptionsArgument.attach(CommandManager.argument("z2", IntegerArgumentType.integer()),
+                                OptionsArgument.MASK,
+                                (ctx, o) -> executeWithCoords(ctx, baseCommand.apply(ctx), o.value("mask", null))))))));
     }
 
     /**
-     * Executes a command with coordinate override.
+     * Executes a command with coordinate override and optional per-command mask.
      */
-    static int executeWithCoords(CommandContext<ServerCommandSource> ctx, String baseCommand) {
+    static int executeWithCoords(CommandContext<ServerCommandSource> ctx, String baseCommand, String mask) {
         int x1 = IntegerArgumentType.getInteger(ctx, "x1");
         int y1 = IntegerArgumentType.getInteger(ctx, "y1");
         int z1 = IntegerArgumentType.getInteger(ctx, "z1");
@@ -55,31 +57,33 @@ final class EditCommandExecutors {
         int y2 = IntegerArgumentType.getInteger(ctx, "y2");
         int z2 = IntegerArgumentType.getInteger(ctx, "z2");
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-            baseCommand + " " + x1 + " " + y1 + " " + z1 + " " + x2 + " " + y2 + " " + z2);
+            baseCommand + " " + x1 + " " + y1 + " " + z1 + " " + x2 + " " + y2 + " " + z2, mask);
     }
 
-    static int executeSet(CommandContext<ServerCommandSource> ctx) {
+    static int executeSet(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
-        var player = ctx.getSource().getPlayer();
-        boolean isArg = player != null && pattern.trim().startsWith("$")
-            && !ArgsService.getInstance()
-                .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
-        if (biome.matches() && !isArg) {
-            String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
-            if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
-                if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
-                ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
-                return 1;
+        if (mask == null) {
+            Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
+            var player = ctx.getSource().getPlayer();
+            boolean isArg = player != null && pattern.trim().startsWith("$")
+                && !ArgsService.getInstance()
+                    .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
+            if (biome.matches() && !isArg) {
+                String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
+                if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
+                    if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
+                    ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
+                    return 1;
+                }
             }
         }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "set " + pattern);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "set " + pattern, mask);
     }
 
-    static int executeReplace(CommandContext<ServerCommandSource> ctx) {
+    static int executeReplace(CommandContext<ServerCommandSource> ctx, String mask) {
         String from = PatternArgumentType.getPattern(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace " + from + " " + to);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace " + from + " " + to, mask);
     }
 
     static int executeReplaceNonAir(CommandContext<ServerCommandSource> ctx) {
@@ -91,50 +95,54 @@ final class EditCommandExecutors {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
     }
 
-    static int executeWalls(CommandContext<ServerCommandSource> ctx) {
+    static int executeCommand(CommandContext<ServerCommandSource> ctx, String command, String mask) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command, mask);
+    }
+
+    static int executeWalls(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "walls " + pattern);
+        return executeCommand(ctx, "walls " + pattern, mask);
     }
 
-    static int executeFaces(CommandContext<ServerCommandSource> ctx) {
+    static int executeFaces(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "faces " + pattern);
+        return executeCommand(ctx, "faces " + pattern, mask);
     }
 
-    static int executeOutline(CommandContext<ServerCommandSource> ctx) {
+    static int executeOutline(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "outline " + pattern);
+        return executeCommand(ctx, "outline " + pattern, mask);
     }
 
-    static int executeCenter(CommandContext<ServerCommandSource> ctx) {
+    static int executeCenter(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "center " + pattern);
+        return executeCommand(ctx, "center " + pattern, mask);
     }
 
-    static int executeLine(CommandContext<ServerCommandSource> ctx) {
+    static int executeLine(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "line " + pattern);
+        return executeCommand(ctx, "line " + pattern, mask);
     }
 
-    static int executeHollow(CommandContext<ServerCommandSource> ctx, int thickness) {
-        return executeCommand(ctx, "hollow " + thickness);
+    static int executeHollow(CommandContext<ServerCommandSource> ctx, int thickness, String mask) {
+        return executeCommand(ctx, "hollow " + thickness, mask);
     }
 
-    static int executeSmooth(CommandContext<ServerCommandSource> ctx, int iterations) {
-        return executeCommand(ctx, "smooth " + iterations);
+    static int executeSmooth(CommandContext<ServerCommandSource> ctx, int iterations, String mask) {
+        return executeCommand(ctx, "smooth " + iterations, mask);
     }
 
-    static int executeNaturalize(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "naturalize");
+    static int executeNaturalize(CommandContext<ServerCommandSource> ctx, String mask) {
+        return executeCommand(ctx, "naturalize", mask);
     }
 
-    static int executeOverlay(CommandContext<ServerCommandSource> ctx) {
+    static int executeOverlay(CommandContext<ServerCommandSource> ctx, String mask) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "overlay " + pattern);
+        return executeCommand(ctx, "overlay " + pattern, mask);
     }
 
-    static int executeFlora(CommandContext<ServerCommandSource> ctx, int density) {
-        return executeCommand(ctx, "flora " + density);
+    static int executeFlora(CommandContext<ServerCommandSource> ctx, int density, String mask) {
+        return executeCommand(ctx, "flora " + density, mask);
     }
 
     static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density) {
@@ -144,36 +152,38 @@ final class EditCommandExecutors {
             FeatureScatter.forest(player, type, density), type);
     }
 
-    static int executeGreen(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "green");
+    static int executeGreen(CommandContext<ServerCommandSource> ctx, String mask) {
+        return executeCommand(ctx, "green", mask);
     }
 
-    static int executeSnow(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "snow");
+    static int executeSnow(CommandContext<ServerCommandSource> ctx, String mask) {
+        return executeCommand(ctx, "snow", mask);
     }
 
-    static int executeThaw(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "thaw");
+    static int executeThaw(CommandContext<ServerCommandSource> ctx, String mask) {
+        return executeCommand(ctx, "thaw", mask);
     }
 
     static int executeMove(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection,
-                           boolean skipAir) {
+                           boolean skipAir, String mask) {
         String cmd = "move " + count + " " + direction;
         if (moveSelection) cmd += " -s";
         if (skipAir) cmd += " -a";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd, mask);
     }
 
-    static int executeStack(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
+    static int executeStack(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection,
+                            String mask) {
         String cmd = "stack " + count + " " + direction;
         if (moveSelection) cmd += " -s";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd, mask);
     }
 
-    static int executeClone(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
+    static int executeClone(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection,
+                            String mask) {
         String cmd = "clone " + count + " " + direction;
         if (moveSelection) cmd += " -s";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd, mask);
     }
 
     static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
@@ -278,10 +288,10 @@ final class EditCommandExecutors {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "light");
     }
 
-    static int executeSwap(CommandContext<ServerCommandSource> ctx) {
+    static int executeSwap(CommandContext<ServerCommandSource> ctx, String mask) {
         String block1 = PatternArgumentType.getPattern(ctx, "block1");
         String block2 = PatternArgumentType.getPattern(ctx, "block2");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "swap " + block1 + " " + block2);
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "swap " + block1 + " " + block2, mask);
     }
 
     static int executeRemap(CommandContext<ServerCommandSource> ctx) {

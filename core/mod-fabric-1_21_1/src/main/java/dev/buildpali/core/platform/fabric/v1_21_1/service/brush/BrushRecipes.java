@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.ServerCommandSource;
@@ -177,6 +178,26 @@ public final class BrushRecipes {
         return out;
     }
 
+    /** Rewrites legacy masks on {@code brush mask} / {@code brush smask} lines without touching other lines. */
+    static String migrateBrushLine(String line) {
+        if (line == null) return null;
+        String lower = line.toLowerCase(Locale.ROOT);
+        String prefix;
+        if (lower.startsWith("brush mask ")) {
+            prefix = line.substring(0, "brush mask ".length());
+        } else if (lower.startsWith("brush smask ")) {
+            prefix = line.substring(0, "brush smask ".length());
+        } else {
+            return line;
+        }
+        String mask = line.substring(prefix.length()).trim();
+        if (mask.isEmpty() || mask.equalsIgnoreCase("none") || mask.equalsIgnoreCase("clear")) {
+            return line;
+        }
+        String migrated = WorldEditMasks.migrate(mask);
+        return migrated.equals(mask) ? line : prefix + migrated;
+    }
+
     /**
      * Runs saved brush {@code name}'s brush lines as {@code source}.
      *
@@ -190,11 +211,16 @@ public final class BrushRecipes {
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
             if (!line.startsWith("brush ")) continue;   // a saved brush only sets up a brush
+            String migrated = migrateBrushLine(line);
+            if (!migrated.equals(line)) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.saved.migrated_mask",
+                    "old", line, "now", migrated), false);
+            }
             try {
-                dispatch(source, "bp tool " + line);
+                dispatch(source, "bp tool " + migrated);
                 ran++;
             } catch (CommandSyntaxException e) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", line + ": " + e.getMessage()));
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", migrated + ": " + e.getMessage()));
             }
         }
         return ran;

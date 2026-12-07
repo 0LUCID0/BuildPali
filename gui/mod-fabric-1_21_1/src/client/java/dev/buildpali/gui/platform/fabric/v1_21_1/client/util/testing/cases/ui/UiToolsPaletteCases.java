@@ -338,7 +338,7 @@ public final class UiToolsPaletteCases {
                 pbSeen = "";
                 QuickToolRegistry.rememberBrushSelection("pattern");
                 BlockPatternModel.integerMode = false;
-                CurrentMaterial.set("50%glass,50%andesite");
+                CurrentMaterial.set("weight(50,glass),weight(50,andesite)");
             },
             () -> {
                 EditorState.get().deactivateActiveTool();
@@ -375,7 +375,7 @@ public final class UiToolsPaletteCases {
                 EditorState.get().deactivateActiveTool();
                 BlockPatternModel.integerMode = false;
                 CurrentMaterial.set("stone");
-                boolean ok = pbSeen.equals("applied=3%glass,2%andesite");
+                boolean ok = pbSeen.equals("applied=weight(3,glass),weight(2,andesite)");
                 return (ok ? "PASS " : "FAIL ") + pbSeen;
             }, 0));
 
@@ -395,7 +395,7 @@ public final class UiToolsPaletteCases {
             () -> {
                 mtTicks++;
                 if (mtTicks == 4) {
-                    CurrentMaterial.set("70%gold_block,30%stone");
+                    CurrentMaterial.set("weight(70,gold_block),weight(30,stone)");
                     mtSeen = CurrentMaterial.get() + "|" + EditorState.get().brushBlock;
                     return true;
                 }
@@ -404,7 +404,7 @@ public final class UiToolsPaletteCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 CurrentMaterial.set("stone");
-                boolean ok = "70%gold_block,30%stone|70%gold_block,30%stone".equals(mtSeen);
+                boolean ok = "weight(70,gold_block),weight(30,stone)|weight(70,gold_block),weight(30,stone)".equals(mtSeen);
                 return (ok ? "PASS " : "FAIL ") + mtSeen;
             }, 0));
 

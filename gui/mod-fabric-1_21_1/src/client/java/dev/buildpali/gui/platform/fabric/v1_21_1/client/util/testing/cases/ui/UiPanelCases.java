@@ -605,8 +605,11 @@ public final class UiPanelCases {
                 GuiEditorPackets.selectPos(2, regionMin(214).add(6, 2, 4));
                 GuiEditorPackets.op("set", "gold_block");
             },
-            () -> dispRotTicks = 0,
-            () -> GuiEditorPackets.op("rotate_display", "30", 30, "y", ""),
+            () -> {
+                dispRotTicks = 0;
+                GuiEditorPackets.op("rotate_display", "30", 30, "y", "");
+            },
+            () -> { },
             () -> serverHas(regionMin(214).add(4, 2, 4), "minecraft:gold_block") ? false : ++dispRotTicks > 20,
             () -> {
                 BlockPos r = regionMin(214);

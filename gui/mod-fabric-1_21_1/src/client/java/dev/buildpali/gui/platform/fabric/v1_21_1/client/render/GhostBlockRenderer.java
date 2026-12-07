@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
@@ -440,16 +441,23 @@ public final class GhostBlockRenderer {
     }
 
     /**
-     * The block a ghost shows: the first block of {@code pattern} ("50%stone,dirt" is stone, "oak_stairs[facing=east]"
-     * is oak stairs), or null if it names none.
+     * The block a ghost shows: the first block of {@code pattern} ("weight(50,stone),dirt" is stone,
+     * "oak_stairs[facing=east]" is oak stairs), or null if it names none.
      */
     static String firstBlock(String pattern) {
         if (pattern == null || pattern.isBlank()) return null;
-        String first = pattern.split(",")[0].trim();
+        String first = MaskParser.splitTop(pattern, ',', false).get(0).trim();
+        while (first.startsWith("(") && first.endsWith(")") && first.length() >= 2) {
+            first = MaskParser.splitTop(first.substring(1, first.length() - 1), ',', false).get(0).trim();
+        }
+        if (first.toLowerCase(java.util.Locale.ROOT).startsWith("weight(") && first.endsWith(")")) {
+            var wArgs = MaskParser.splitTop(first.substring("weight(".length(), first.length() - 1), ',', false);
+            if (wArgs.size() == 2) first = wArgs.get(1).trim();
+        }
         int pct = first.indexOf('%');
         if (pct >= 0) first = first.substring(pct + 1).trim();
         int bracket = first.indexOf('[');
         if (bracket >= 0) first = first.substring(0, bracket);
-        return first.isEmpty() || Identifier.tryParse(first) == null ? null : first;
+        return first.isEmpty() || first.contains("(") || Identifier.tryParse(first) == null ? null : first;
     }
 }

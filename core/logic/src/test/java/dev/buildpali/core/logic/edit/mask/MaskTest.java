@@ -504,5 +504,75 @@ class MaskTest {
 
         assertEquals(2, affectedCount);
     }
+
+    @Test
+    @DisplayName("toString of chance and noise masks uses native syntax and round-trips through MaskParser")
+    void testNativeToStringAndNoiseKinds() {
+        Mask chance = MaskParser.parse("chance(0.5)");
+        assertEquals("chance(0.5)", chance.toString());
+        assertEquals("chance(0.25)", MaskParser.parse("chance(percent(25))").toString());
+
+        Mask simplex = MaskParser.parse("noise(simplex,0.3..0.7,size=8)");
+        assertEquals("noise(simplex,0.3..0.7,size=8)", simplex.toString());
+        assertEquals(simplex.toString(), MaskParser.parse(simplex.toString()).toString());
+
+        Mask perlin = MaskParser.parse("noise(perlin,0.2..0.8,size=16)");
+        assertEquals("noise(perlin,0.2..0.8,size=16)", perlin.toString());
+        assertEquals(perlin.toString(), MaskParser.parse(perlin.toString()).toString());
+
+        Mask ridged = MaskParser.parse("noise(ridged,percent(30..70),size=10)");
+        assertEquals("noise(ridged,0.3..0.7,size=10)", ridged.toString());
+        assertEquals(ridged.toString(), MaskParser.parse(ridged.toString()).toString());
+
+        Mask voronoi = MaskParser.parse("noise(voronoi,0..0.5,size=12)");
+        assertEquals("noise(voronoi,0..0.5,size=12)", voronoi.toString());
+        assertEquals(voronoi.toString(), MaskParser.parse(voronoi.toString()).toString());
+
+        // Deterministic evaluation for ridged & voronoi
+        BlockPos3i p = BlockPos3i.of(12, 64, -7);
+        assertEquals(ridged.test(p, "minecraft:stone"), ridged.test(p, "minecraft:stone"));
+        assertEquals(voronoi.test(p, "minecraft:stone"), voronoi.test(p, "minecraft:stone"));
+
+        // Legacy FAWE conversion for rmf / voronoi / perlin
+        assertEquals("noise(ridged,percent(30..70),size=10)", WorldEditMasks.convert("#rmf[10][30][70]"));
+        assertEquals("noise(voronoi,percent(0..50),size=8)", WorldEditMasks.convert("#voronoi[8][0][50]"));
+    }
+
+    @Test
+    @DisplayName("WorldEditMasks.migrate converts legacy saved masks while leaving native and broken masks untouched")
+    void testMigrateSavedMasks() {
+        assertEquals("solid()&above(stone)", WorldEditMasks.migrate("#solid >stone"));
+        assertEquals("stone|dirt", WorldEditMasks.migrate("stone,dirt"));
+        assertEquals("#wool", WorldEditMasks.migrate("##wool"));
+        assertEquals("noise(ridged,percent(30..70),size=10)", WorldEditMasks.migrate("#rmf[10][30][70]"));
+        assertEquals("noise(voronoi,percent(0..50),size=8)", WorldEditMasks.migrate("#voronoi[8][0][50]"));
+
+        try {
+            PlatformBlockInfo.install(new PlatformBlockInfo() {
+                @Override public boolean blockExists(String blockId) {
+                    return "minecraft:stone".equals(blockId) || "minecraft:dirt".equals(blockId);
+                }
+                @Override public boolean tagExists(String tagId) { return "minecraft:logs".equals(tagId); }
+                @Override public boolean inTag(String blockId, String tagId) { return false; }
+                @Override public List<String> tagBlocks(String tagId) { return Collections.emptyList(); }
+                @Override public boolean isSolid(String blockId) { return !Mask.isAir(blockId); }
+                @Override public List<Map<String, String>> allStates(String blockId) { return Collections.emptyList(); }
+                @Override public boolean biomeExists(String biomeId) { return true; }
+            });
+            assertEquals("solid()", WorldEditMasks.migrate("solid"));
+            assertEquals("#logs", WorldEditMasks.migrate("##logs"));
+        } finally {
+            PlatformBlockInfo.install(null);
+        }
+
+        // Valid native masks and expressions stay as written
+        assertEquals("stone ^ dirt", WorldEditMasks.migrate("stone ^ dirt"));
+        assertEquals("surface() & y=0..64", WorldEditMasks.migrate("surface() & y=0..64"));
+        assertEquals("=y>64 && x<0", WorldEditMasks.migrate("=y>64 && x<0"));
+
+        // Broken non-legacy syntax stays unchanged
+        assertEquals("unknownfn()", WorldEditMasks.migrate("unknownfn()"));
+        assertEquals("(stone", WorldEditMasks.migrate("(stone"));
+    }
 }
 

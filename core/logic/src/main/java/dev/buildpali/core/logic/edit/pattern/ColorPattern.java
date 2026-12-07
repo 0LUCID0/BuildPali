@@ -51,6 +51,10 @@ public final class ColorPattern implements Pattern {
         this.blocks = blocks;
     }
 
+    static ColorPattern fromRgb(int[] rgb, PatternParser.BlockResolver blocks) {
+        return new ColorPattern(rgb, blocks);
+    }
+
     /**
      * @param spec what follows "#color": ":ff0000", "[ff0000]", ":255,0,0", ":red"
      * @throws IllegalArgumentException when it isn't a colour
@@ -109,6 +113,6 @@ public final class ColorPattern implements Pattern {
 
     @Override
     public String toString() {
-        return String.format(Locale.ROOT, "#color:%02x%02x%02x", r, g, b);
+        return String.format(Locale.ROOT, "color(%02x%02x%02x)", r, g, b);
     }
 }

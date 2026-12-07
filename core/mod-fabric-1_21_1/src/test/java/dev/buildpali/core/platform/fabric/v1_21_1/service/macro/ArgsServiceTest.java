@@ -62,6 +62,16 @@ class ArgsServiceTest {
     }
 
     @Test
+    void builtInWeightedArgsUseNativeWeightSyntax() {
+        String terrain = args.listGlobalArgs().get("terrain");
+        assertTrue(terrain.contains("weight("), terrain);
+        assertEquals("dirt", args.resolveArgs(P, "$terrain[2]"));
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 400; i++) seen.add(args.resolveArgs(P, "$terrain?"));
+        assertTrue(seen.contains("grass_block") && seen.contains("dirt"));
+    }
+
+    @Test
     void savedAndLoaded(@TempDir Path dir) throws Exception {
         Path f = dir.resolve("args.json");
         args.load(f);

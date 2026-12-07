@@ -1298,7 +1298,7 @@
   "gui.panel.brush.mode.sweep": "Sweep",
   "gui.panel.brush.mode.weld": "Weld",
   "gui.panel.brush.pattern": "Pattern:",
-  "gui.panel.brush.pattern.hint": "e.g. 50%stone,50%dirt  ·  #existing",
+  "gui.panel.brush.pattern.hint": "e.g. weight(3,stone),dirt  |  existing()",
   "gui.panel.brush.pieces": "Pieces",
   "gui.panel.brush.radius": "Radius:",
   "gui.panel.brush.recursive.hint": "The clicked block and every block of its kind connected to it, within the radius",

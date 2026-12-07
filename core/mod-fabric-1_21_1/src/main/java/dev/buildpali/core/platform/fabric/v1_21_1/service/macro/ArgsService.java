@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import dev.buildpali.core.logic.edit.mask.MaskFunctions;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import com.google.gson.Gson;
@@ -68,9 +70,9 @@ public class ArgsService {
         globalArgs.put("glazed", "white_glazed_terracotta,orange_glazed_terracotta,magenta_glazed_terracotta,light_blue_glazed_terracotta,yellow_glazed_terracotta,lime_glazed_terracotta,pink_glazed_terracotta,gray_glazed_terracotta,light_gray_glazed_terracotta,cyan_glazed_terracotta,purple_glazed_terracotta,blue_glazed_terracotta,brown_glazed_terracotta,green_glazed_terracotta,red_glazed_terracotta,black_glazed_terracotta");
 
         // 비율 패턴 예시
-        globalArgs.put("terrain", "50%grass_block,30%dirt,15%stone,5%gravel");
-        globalArgs.put("cave", "80%air,15%stone,5%dirt");
-        globalArgs.put("forest_floor", "60%grass_block,25%podzol,10%coarse_dirt,5%moss_block");
+        globalArgs.put("terrain", "weight(50,grass_block),weight(30,dirt),weight(15,stone),weight(5,gravel)");
+        globalArgs.put("cave", "weight(80,air),weight(15,stone),weight(5,dirt)");
+        globalArgs.put("forest_floor", "weight(60,grass_block),weight(25,podzol),weight(10,coarse_dirt),weight(5,moss_block)");
 
         // 플래그 예시
         globalArgs.put("hollow", "-h");
@@ -315,7 +317,7 @@ public class ArgsService {
      */
     static String pick(String value, String selector, String index) {
         if (selector == null) return value;
-        String[] items = value.split(",");
+        String[] items = MaskParser.splitTop(value, ',', false).toArray(new String[0]);
         if (index != null) {
             int n = Integer.parseInt(index);
             return n >= 1 && n <= items.length ? unweighted(items[n - 1]) : null;
@@ -334,8 +336,25 @@ public class ArgsService {
         return unweighted(items[items.length - 1]);
     }
 
+    /** Extracts {@code [ratioText, innerPattern]} from {@code weight(n, pattern)}, or null. */
+    private static String[] parseNativeWeight(String trimmed) {
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("weight") || !trimmed.endsWith(")")) return null;
+        int open = trimmed.indexOf('(');
+        if (open < 6 || !trimmed.substring(6, open).trim().isEmpty()) return null;
+        List<String> args = MaskParser.splitTop(trimmed.substring(open + 1, trimmed.length() - 1), ',', false);
+        if (args.size() != 2) return null;
+        return new String[]{args.get(0).trim(), args.get(1).trim()};
+    }
+
     private static double weight(String item) {
         String trimmed = item.trim();
+        String[] nw = parseNativeWeight(trimmed);
+        if (nw != null) {
+            try {
+                return MaskFunctions.num(nw[0], MaskFunctions.Quantity.FRACTION, trimmed);
+            } catch (RuntimeException ignored) {}
+        }
         int pct = trimmed.indexOf('%');
         if (pct > 0) {
             try {
@@ -353,6 +372,13 @@ public class ArgsService {
 
     private static String unweighted(String item) {
         String s = item.trim();
+        String[] nw = parseNativeWeight(s);
+        if (nw != null) {
+            try {
+                MaskFunctions.num(nw[0], MaskFunctions.Quantity.FRACTION, s);
+                return nw[1];
+            } catch (RuntimeException ignored) {}
+        }
         int pct = s.indexOf('%');
         if (pct > 0) {
             try {

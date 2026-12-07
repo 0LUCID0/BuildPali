@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -140,8 +141,13 @@ public final class EditorConfigPersistenceManager {
             // 3. 백엔드 AI 설정 동기화
             syncWithAiBackend(target);
 
-            // 4. 커스텀 패턴 프리셋 복원
+            // 4. 커스텀 패턴 프리셋 복원 (구버전 식은 메모리에서 정규형으로 변환)
             EditorSettingsDtoMapper.restorePatternPresets(dto, USER_PATTERN_PRESETS);
+            for (int i = 0; i < USER_PATTERN_PRESETS.length; i++) {
+                if (USER_PATTERN_PRESETS[i] != null && !USER_PATTERN_PRESETS[i].isBlank()) {
+                    USER_PATTERN_PRESETS[i] = WorldEditPatterns.migrate(USER_PATTERN_PRESETS[i]);
+                }
+            }
 
             LOGGER.debug("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {

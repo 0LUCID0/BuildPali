@@ -32,8 +32,11 @@ class ColorPatternTest {
 
     @Test
     void theParserKnowsBothSpellings() {
-        assertEquals("minecraft:red_concrete", PatternParser.parse("#color:red", BLOCKS).apply(null, null, null).getId());
-        assertEquals("minecraft:lime_concrete", PatternParser.parse("#color[5ea918]", BLOCKS).apply(null, null, null).getId());
+        assertEquals("minecraft:red_concrete", PatternParser.parse("color(red)", BLOCKS).apply(null, null, null).getId());
+        assertEquals("minecraft:lime_concrete", PatternParser.parse("color(5ea918)", BLOCKS).apply(null, null, null).getId());
+        assertEquals("minecraft:lime_concrete", PatternParser.parse("color(94,169,24)", BLOCKS).apply(null, null, null).getId());
+        assertEquals("color(5ea918)", PatternParser.parse("color(5ea918)", BLOCKS).toString());
+        assertThrows(dev.buildpali.api.msg.InputException.class, () -> PatternParser.parse("#color:red", BLOCKS));
     }
 
     @Test
@@ -57,7 +60,7 @@ class ColorPatternTest {
         FewBlocks game = new FewBlocks(colours);
         PlatformBlockInfo.install(game);
         try {
-            Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            Pattern p = PatternParser.parse("color(806040)", BLOCKS);
             PatternContext a = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000001");
             PatternContext b = SessionPatternContext.of(null, "33333333-2222-3333-4444-000000000002");
             for (int i = 0; i < 1000; i++) assertEquals("minecraft:flat_near", p.apply(a, null, null).getId());
@@ -66,7 +69,7 @@ class ColorPatternTest {
             assertEquals(2, game.lookups, "another player picks from their own colours");
             // the control: a new pattern (the next command) picks again and sees the game as it is now
             colours.remove("minecraft:flat_near");
-            assertEquals("minecraft:flat_far", PatternParser.parse("#color:806040", BLOCKS).apply(a, null, null).getId());
+            assertEquals("minecraft:flat_far", PatternParser.parse("color(806040)", BLOCKS).apply(a, null, null).getId());
         } finally {
             PlatformBlockInfo.install(null);
         }
@@ -105,12 +108,12 @@ class ColorPatternTest {
         BlockColorTable.receive("33333333-2222-3333-4444-555555555555", true, true, BlockColorTable.of(table).format());
         try {
             PatternContext ctx = SessionPatternContext.of(null, "33333333-2222-3333-4444-555555555555");
-            Pattern p = PatternParser.parse("#color:806040", BLOCKS);
+            Pattern p = PatternParser.parse("color(806040)", BLOCKS);
             // not one of the 49 picture blocks: the wider pick
             assertEquals("minecraft:flat_near", p.apply(ctx, null, null).getId(), "a flat block a little off beats the busy exact one");
             // the control: the busy block when it is the only one near
             colours.remove("minecraft:flat_near");
-            assertEquals("minecraft:patterned", PatternParser.parse("#color:806040", BLOCKS).apply(ctx, null, null).getId());
+            assertEquals("minecraft:patterned", PatternParser.parse("color(806040)", BLOCKS).apply(ctx, null, null).getId());
         } finally {
             PlatformBlockInfo.install(null);
             BlockColorTable.forget("33333333-2222-3333-4444-555555555555");

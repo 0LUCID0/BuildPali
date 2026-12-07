@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProte
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
@@ -101,7 +102,7 @@ public final class ServerSculptHandler {
                 return;
             }
             String trimmed = patternExpr.trim();
-            if (!trimmed.contains(",") && !trimmed.contains("%")) {
+            if (!trimmed.contains(",") && !trimmed.contains("%") && !trimmed.contains("(")) {
                 isSingle = true;
                 singleBlock = trimmed.contains(":") ? trimmed : "minecraft:" + trimmed;
                 blocks = null;
@@ -109,21 +110,32 @@ public final class ServerSculptHandler {
                 totalWeight = 0;
                 return;
             }
-            String[] tokens = COMMA_PATTERN.split(trimmed);
-            List<String> bList = new ArrayList<>(tokens.length);
-            List<Double> wList = new ArrayList<>(tokens.length);
+            List<String> tokens = MaskParser.splitTop(trimmed, ',', false);
+            List<String> bList = new ArrayList<>(tokens.size());
+            List<Double> wList = new ArrayList<>(tokens.size());
             double sum = 0;
             for (String t : tokens) {
                 String token = t.trim();
                 if (token.isEmpty()) continue;
                 double weight = 1.0;
                 String blockName = token;
-                int percentIdx = token.indexOf('%');
-                if (percentIdx > 0) {
-                    try {
-                        weight = Double.parseDouble(token.substring(0, percentIdx).trim());
-                        blockName = token.substring(percentIdx + 1).trim();
-                    } catch (Exception ignored) {}
+                String lower = token.toLowerCase(Locale.ROOT);
+                if (lower.startsWith("weight(") && token.endsWith(")")) {
+                    List<String> wArgs = MaskParser.splitTop(token.substring("weight(".length(), token.length() - 1), ',', false);
+                    if (wArgs.size() == 2) {
+                        try {
+                            weight = Double.parseDouble(wArgs.get(0).trim());
+                            blockName = wArgs.get(1).trim();
+                        } catch (Exception ignored) {}
+                    }
+                } else {
+                    int percentIdx = token.indexOf('%');
+                    if (percentIdx > 0) {
+                        try {
+                            weight = Double.parseDouble(token.substring(0, percentIdx).trim());
+                            blockName = token.substring(percentIdx + 1).trim();
+                        } catch (Exception ignored) {}
+                    }
                 }
                 if (!blockName.isEmpty()) {
                     String fullId = blockName.contains(":") ? blockName : "minecraft:" + blockName;

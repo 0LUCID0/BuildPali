@@ -86,7 +86,7 @@ public final class ResourcePackCases {
                         checkFacesWithPack(me);
                         // #color picks from the 49 flat blocks: the pack's blue red wool, for this player
                         FormatCases.selBox(cell, cell);
-                        runCommand("edit set #color:" + String.format(Locale.ROOT, "%06x", WOOL));
+                        runCommand("edit set color(" + String.format(Locale.ROOT, "%06x", WOOL) + ")");
                         step = 1;
                         return false;
                     }
@@ -105,7 +105,7 @@ public final class ResourcePackCases {
                         checkFacesWithout(me);
                         // the control: the same colour with the default colours picks a blue block
                         FormatCases.selBox(control, control);
-                        runCommand("edit set #color:" + String.format(Locale.ROOT, "%06x", WOOL));
+                        runCommand("edit set color(" + String.format(Locale.ROOT, "%06x", WOOL) + ")");
                         step = 3;
                         return false;
                     }

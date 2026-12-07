@@ -5,6 +5,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.BatchProcessor;
 import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
@@ -229,5 +230,23 @@ class SelectionAndEnvCommandsTest {
         cancelled.cancel();
         processor.processBatch(cancelled).get(10, TimeUnit.SECONDS);
         assertEquals("minecraft:air", world.id(7, 70, 5));
+    }
+
+    @Test
+    void activeMaskFiltersSetCommandAndStacksWithGlobalMask() throws Exception {
+        world.put(0, 64, 0, "minecraft:stone");
+        world.put(1, 64, 0, "minecraft:stone");
+        world.put(0, 64, 1, "minecraft:dirt");
+        world.put(1, 64, 1, "minecraft:grass_block");
+        commands.setSelection(BlockPos3i.of(0, 64, 0), BlockPos3i.of(1, 64, 1));
+        commands.setActiveMask(MaskParser.parse("stone|dirt"));
+        commands.setGlobalMask(MaskParser.parse("!dirt"));
+
+        CommandResult res = run("set minecraft:gold_block");
+        assertTrue(res.isSuccess(), res.getMessage());
+        assertEquals("minecraft:gold_block", world.id(0, 64, 0));
+        assertEquals("minecraft:gold_block", world.id(1, 64, 0));
+        assertEquals("minecraft:dirt", world.id(0, 64, 1));
+        assertEquals("minecraft:grass_block", world.id(1, 64, 1));
     }
 }

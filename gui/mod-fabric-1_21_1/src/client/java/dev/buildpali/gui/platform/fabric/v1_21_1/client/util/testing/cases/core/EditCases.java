@@ -328,7 +328,7 @@ public final class EditCases {
                 GuiEditorPackets.selectPos(1, regionMin(92).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(92).add(4, 1, 1));
                 GuiEditorPackets.op("replace", "dirt", 1, "", "stone");
-                GuiEditorPackets.op("replace", "^spruce_stairs", 1, "", "oak_stairs");
+                GuiEditorPackets.op("replace", "keep(spruce_stairs)", 1, "", "oak_stairs");
             },
             () -> {
                 BlockPos r = regionMin(92);
@@ -383,7 +383,7 @@ public final class EditCases {
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(103).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(103).add(4, 1, 1));
-                GuiEditorPackets.paletteReplace("stone>andesite; dirt>coarse_dirt; oak_stairs>^spruce_stairs");
+                GuiEditorPackets.paletteReplace("stone>andesite; dirt>coarse_dirt; oak_stairs>keep(spruce_stairs)");
             },
             () -> {
                 BlockPos r = regionMin(103);

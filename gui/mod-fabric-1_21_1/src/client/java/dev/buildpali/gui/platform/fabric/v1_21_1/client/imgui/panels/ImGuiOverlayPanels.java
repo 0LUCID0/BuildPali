@@ -888,7 +888,7 @@ public final class ImGuiOverlayPanels {
                 ImGui.sameLine(0, 4f);
                 ImFloat sc = new ImFloat((float) patternModel.getNoiseScale());
                 ImGui.setNextItemWidth(Math.max(60f, Math.min(110f, paneW - 60f)));
-                if (ImGui.dragFloat("##pat_nscale", sc.getData(), 0.005f, 0.01f, 0.50f, "%.3f")) {
+                if (ImGui.dragFloat("##pat_nscale", sc.getData(), 0.5f, 1.0f, 64.0f, "%.1f")) {
                     patternModel.setNoiseScale(sc.get());
                     commitPatternModel();
                 }
@@ -1045,15 +1045,15 @@ public final class ImGuiOverlayPanels {
     }
 
     private void drawPatternQuickFooter(float paneW) {
-        // Special FAWE/WorldEdit tokens
+        // Special native pattern functions
         String[][] specials = {
-            {"##", "gui.pattern.special.keep"},
-            {"#hand", "gui.pattern.special.hand"},
-            {"#hotbar", "gui.pattern.special.hotbar"},
-            {"#biome", "gui.pattern.special.biome"},
-            {"#clipboard", "gui.pattern.special.clipboard"},
-            {"#darken", "gui.pattern.special.darken"},
-            {"#lighten", "gui.pattern.special.lighten"}
+            {"existing()", "gui.pattern.special.keep"},
+            {"hand()", "gui.pattern.special.hand"},
+            {"hotbar()", "gui.pattern.special.hotbar"},
+            {"biomesurface()", "gui.pattern.special.biome"},
+            {"clipboard()", "gui.pattern.special.clipboard"},
+            {"darken()", "gui.pattern.special.darken"},
+            {"lighten()", "gui.pattern.special.lighten"}
         };
         for (int i = 0; i < specials.length; i++) {
             String tok = specials[i][0];

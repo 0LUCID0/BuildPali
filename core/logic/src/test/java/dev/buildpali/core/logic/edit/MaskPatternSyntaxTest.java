@@ -211,34 +211,43 @@ class MaskPatternSyntaxTest {
     @Test
     void typeAndStateApply() {
         Block stairs = resolve("spruce_stairs[facing=east,half=top]");
-        assertEquals(Collections.singleton("minecraft:oak_stairs{facing=east, half=top}"), outputs("^oak_stairs", stairs));
-        assertEquals(Collections.singleton("minecraft:spruce_stairs{facing=north, half=top}"), outputs("^[facing=north]", stairs));
-        assertEquals(Collections.singleton("minecraft:oak_stairs{facing=north, half=top}"), outputs("^oak_stairs[facing=north]", stairs));
+        assertEquals(Collections.singleton("minecraft:oak_stairs{facing=east, half=top}"), outputs("keep(oak_stairs)", stairs));
+        assertEquals(Collections.singleton("minecraft:spruce_stairs{facing=north, half=top}"), outputs("keep([facing=north])", stairs));
+        assertEquals(Collections.singleton("minecraft:oak_stairs{facing=north, half=top}"), outputs("keep(oak_stairs[facing=north])", stairs));
         Block air = resolve("air");
-        assertSame(air, PatternParser.parse("^oak_stairs", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), air),
+        assertSame(air, PatternParser.parse("keep(oak_stairs)", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), air),
             "nothing to change on air: the current block comes back (the session skips it)");
     }
 
     @Test
     void randomStateAndTags() {
         assertEquals(new HashSet<>(Arrays.asList("minecraft:oak_log{axis=x}", "minecraft:oak_log{axis=y}", "minecraft:oak_log{axis=z}")),
-            outputs("*oak_log", null));
-        assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("##wool", null));
-        assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("##*wool", null));
-        assertThrows(IllegalArgumentException.class, () -> PatternParser.parse("##no_such_tag", MaskPatternSyntaxTest::resolve));
+            outputs("anystate(oak_log)", null));
+        assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("#wool", null));
+        assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("anystate(#wool)", null));
+        assertThrows(IllegalArgumentException.class, () -> PatternParser.parse("#no_such_tag", MaskPatternSyntaxTest::resolve));
         Block kept = resolve("dirt");
-        assertSame(kept, PatternParser.parse("##", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), kept),
-            "## alone still keeps the block");
+        assertSame(kept, PatternParser.parse("existing()", MaskPatternSyntaxTest::resolve).apply(null, BlockPos3i.of(0, 0, 0), kept),
+            "existing() keeps the block");
     }
 
     @Test
     void clipboardAndHandForms() {
-        assertTrue(PatternParser.parse("#copy", MaskPatternSyntaxTest::resolve) instanceof ClipboardPattern);
-        assertTrue(PatternParser.parse("#clipboard@[1,0,-2]", MaskPatternSyntaxTest::resolve) instanceof ClipboardPattern);
-        assertTrue(PatternParser.parse("hand", MaskPatternSyntaxTest::resolve) instanceof HandPattern);
+        assertTrue(PatternParser.parse("clipboard()", MaskPatternSyntaxTest::resolve) instanceof ClipboardPattern);
+        assertTrue(PatternParser.parse("clipboard(1,0,-2)", MaskPatternSyntaxTest::resolve) instanceof ClipboardPattern);
+        assertTrue(PatternParser.parse("hand()", MaskPatternSyntaxTest::resolve) instanceof HandPattern);
         Block kept = resolve("dirt");
         assertSame(kept, new ClipboardPattern().apply(null, BlockPos3i.of(0, 0, 0), kept), "no context: keeps the block, no NPE");
         assertSame(kept, new HandPattern().apply(null, BlockPos3i.of(0, 0, 0), kept));
+    }
+
+    @Test
+    void worldEditPatternFormsAreRefusedWithNativeRewrite() {
+        for (String legacy : new String[]{"50%stone,50%dirt", "stone:3,dirt:1", "##wool", "##*wool", "*oak_log", "^oak_stairs", "#existing", "##", "#copy", "#clipboard@[1,0,-2]", "$desert"}) {
+            dev.buildpali.api.msg.InputException ex = assertThrows(dev.buildpali.api.msg.InputException.class,
+                () -> PatternParser.parse(legacy, MaskPatternSyntaxTest::resolve), legacy);
+            assertEquals("msg.parse.pattern.worldedit_form", ex.getKey(), legacy);
+        }
     }
 
     /** The game's answers, for a handful of blocks. */

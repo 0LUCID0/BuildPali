@@ -315,7 +315,7 @@ public final class MaskParser {
      * Splits on {@code sep} outside [] and (). With {@code skipDoubled}, "&&" / "||" are left
      * alone — they belong to expression masks.
      */
-    static List<String> splitTop(String s, char sep, boolean skipDoubled) {
+    public static List<String> splitTop(String s, char sep, boolean skipDoubled) {
         List<String> out = new ArrayList<>();
         int depth = 0;
         int start = 0;
@@ -375,7 +375,7 @@ public final class MaskParser {
                "  chance(0.5)  biome(plains) - Random half / that biome\n" +
                "  angle(0..30[,exposed])     - Ground slope in degrees; roc() extrema() too\n" +
                "  surfaceangle(0..45[,size]) - Surface facing within those degrees of up\n" +
-               "  noise(simplex,0.4..0.6,size=20) - A band of the noise, 0..1 (perlin too)\n" +
+               "  noise(simplex,0.4..0.6,size=20) - A band of the noise, 0..1 (perlin, ridged, voronoi too)\n" +
                "  brightness(0..4[,sky])     - Light level\n" +
                "  radius(3..5)               - 3 to 5 blocks from where the edit starts\n" +
                "  axis(x)                    - The layer through where the edit starts\n" +

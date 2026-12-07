@@ -1,5 +1,6 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
@@ -54,7 +55,7 @@ public final class EditCommandHelper {
         GuiEditorPackets.op("deform", expr);
     }
 
-    /** The #gradient pattern for {@code stops} along {@code axis} (x|y|z|radial, - to reverse). */
+    /** The native {@code gradient(...)} pattern for {@code stops} along {@code axis} (x|y|z|radial, - to reverse). */
     public static String gradientPattern(String axis, List<String> stops, boolean dither) {
         StringBuilder list = new StringBuilder();
         for (String s : stops) {
@@ -64,7 +65,7 @@ public final class EditCommandHelper {
             list.append(id.startsWith("minecraft:") ? id.substring(10) : id);
         }
         String a = axis == null || axis.isBlank() ? "y" : axis.trim();
-        return "#gradient[" + a + "][" + list + "]" + (dither ? "[dither]" : "");
+        return "gradient(" + a + "," + list + (dither ? ",dither=true" : "") + ")";
     }
 
     /**
@@ -91,20 +92,25 @@ public final class EditCommandHelper {
     /**
      * Scatter: {@code blocks} (weighted) laid on the selection's surface, only where the block
      * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
-     * ({@code #mask[>surface][list]}), so no mask is left set for later edits.
+     * ({@code if(above(surface),list)}), so no mask is left set for later edits.
      */
     public static boolean sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
         StringBuilder list = new StringBuilder();
+        int count = 0;
         for (int i = 0; i < blocks.size(); i++) {
             String id = CommandContextHelper.patternToken(blocks.get(i));
             if (id.isEmpty()) continue;
             if (list.length() > 0) list.append(',');
+            String shortId = id.startsWith("minecraft:") ? id.substring(10) : id;
             int w = weights != null && i < weights.size() ? Math.max(1, weights.get(i)) : 1;
-            list.append(w).append('%').append(id.startsWith("minecraft:") ? id.substring(10) : id);
+            if (w == 1) list.append(shortId);
+            else list.append("weight(").append(w).append(',').append(shortId).append(')');
+            count++;
         }
         if (list.length() == 0) return false;
         String under = CommandContextHelper.patternToken(surface);
-        String pattern = under.isEmpty() ? list.toString() : "#mask[>" + under + "][" + list + "]";
+        String wrapped = count > 1 ? "(" + list + ")" : list.toString();
+        String pattern = under.isEmpty() ? list.toString() : "if(above(" + WorldEditMasks.convert(under) + ")," + wrapped + ")";
         if (pattern.length() > 256) {
             EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
             return false;

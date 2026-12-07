@@ -29,6 +29,8 @@ public class SimplexMask implements Mask {
 
     @Override
     public String toString() {
-        return "#simplex[" + (1 / frequency) + "][" + (low * 50 + 50) + "][" + (high * 50 + 50) + "]";
+        return "noise(simplex," + MaskFunctions.formatNum((low + 1.0) * 0.5)
+            + ".." + MaskFunctions.formatNum((high + 1.0) * 0.5)
+            + ",size=" + MaskFunctions.formatNum(1.0 / frequency) + ")";
     }
 }

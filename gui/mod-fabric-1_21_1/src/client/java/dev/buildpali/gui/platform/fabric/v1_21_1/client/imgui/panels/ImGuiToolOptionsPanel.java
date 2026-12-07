@@ -586,7 +586,7 @@ public final class ImGuiToolOptionsPanel {
             }
             ImGui.sameLine(0, 2f);
             if (iconTile("##bmask_bld_h", GuiIconResources.icon16("filter"), 20f,
-                tr("gui.panel.mask.btn_set"), "/bp mask mask", false)) {
+                tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
                 openScreen.accept(EditorScreenId.MASK_BUILDER.id);
             }
             return;
@@ -1163,7 +1163,7 @@ public final class ImGuiToolOptionsPanel {
         }
         ImGui.sameLine(0, 3f);
         if (iconTile("##bmask_bld", GuiIconResources.icon16("filter"), 22f,
-            tr("gui.panel.mask.btn_set"), "/bp mask mask", false)) {
+            tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
             openScreen.accept(EditorScreenId.MASK_BUILDER.id);
         }
     }

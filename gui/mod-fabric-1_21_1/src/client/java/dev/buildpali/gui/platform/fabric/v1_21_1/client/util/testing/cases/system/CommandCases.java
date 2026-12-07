@@ -346,7 +346,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
-                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "sys perf", "sel trim #existing",
+                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "sys perf", "sel trim existing()",
                             "sel trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -594,8 +594,8 @@ public final class CommandCases {
                 }, List.of("?"));
                 String maskPage = String.join("\n", helpPages.getOrDefault("mask", new HelpPage(List.of(), List.of())).lines());
                 String patternPage = String.join("\n", helpPages.getOrDefault("pattern", new HelpPage(List.of(), List.of())).lines());
-                boolean syntax = maskPage.contains("angle(") && maskPage.contains("touching(stone") && patternPage.contains("#typeswap")
-                    && patternPage.contains("$desert");
+                boolean syntax = maskPage.contains("angle(") && maskPage.contains("touching(stone") && patternPage.contains("typeswap(")
+                    && patternPage.contains("biome(desert)");
                 boolean arg = serverHas(r.add(2, 1, 2), "minecraft:gold_block");
                 extraStep = 0;
                 boolean ok = dead.isEmpty() && noWayUp.isEmpty() && unreached.isEmpty() && shadowing.isEmpty() && broken.isEmpty()

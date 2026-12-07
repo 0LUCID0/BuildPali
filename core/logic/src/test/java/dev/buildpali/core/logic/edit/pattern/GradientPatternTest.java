@@ -45,19 +45,20 @@ class GradientPatternTest {
     @Test
     void bandsRunUpTheSelection() {
         box(0, 0, 0, 4, 8, 4);
-        Pattern p = parse("#gradient[y][stone,dirt,grass_block]");
+        Pattern p = parse("gradient(y,stone,dirt,grass_block)");
         assertEquals("stone", at(p, 2, 0, 2));
         assertEquals("stone", at(p, 2, 2, 2));
         assertEquals("dirt", at(p, 2, 4, 2));
         assertEquals("grass_block", at(p, 2, 6, 2));
         assertEquals("grass_block", at(p, 2, 8, 2), "the top belongs to the last entry");
         assertEquals("grass_block", at(p, 2, 30, 2), "past the box: clamped to the end");
+        assertEquals("gradient(y,minecraft:stone,minecraft:dirt,minecraft:grass_block)", p.toString());
     }
 
     @Test
     void aMinusRunsTheOtherWay() {
         box(0, 0, 0, 10, 0, 0);
-        Pattern p = parse("#gradient[-x][stone,dirt]");
+        Pattern p = parse("gradient(-x,stone,dirt)");
         assertEquals("dirt", at(p, 0, 0, 0));
         assertEquals("stone", at(p, 10, 0, 0));
     }
@@ -65,7 +66,7 @@ class GradientPatternTest {
     @Test
     void radialRunsFromTheCentreToTheCorners() {
         box(-4, -4, -4, 4, 4, 4);
-        Pattern p = parse("#gradient[radial][stone,dirt]");
+        Pattern p = parse("gradient(radial,stone,dirt)");
         assertEquals("stone", at(p, 0, 0, 0));
         assertEquals("dirt", at(p, 4, 4, 4));
         assertEquals("dirt", at(p, -4, 4, -4));
@@ -73,7 +74,7 @@ class GradientPatternTest {
 
     @Test
     void aRangeWorksWithoutASelection() {
-        Pattern p = parse("#gradient[y][stone,dirt][60][70]");
+        Pattern p = parse("gradient(y,stone,dirt,from=60,to=70)");
         assertEquals("stone", at(p, 0, 60, 0));
         assertEquals("dirt", at(p, 0, 70, 0));
         assertEquals("stone", at(p, 0, 10, 0), "below the range: the first entry");
@@ -81,14 +82,14 @@ class GradientPatternTest {
 
     @Test
     void withNeitherItKeepsTheBlock() {
-        assertNull(at(parse("#gradient[y][stone,dirt]"), 0, 64, 0));
-        assertNull(at(parse("#gradient[radial][stone,dirt]"), 0, 64, 0));
+        assertNull(at(parse("gradient(y,stone,dirt)"), 0, 64, 0));
+        assertNull(at(parse("gradient(radial,stone,dirt)"), 0, 64, 0));
     }
 
     @Test
-    void ditherBlendsTheEdgesAndIsTheSameEveryTime() {
+    void ditherBlendsTheEdgesAndAcceptsNumericStrength() {
         box(0, 0, 0, 63, 99, 63);
-        Pattern p = parse("#gradient[y][stone,dirt][dither]");
+        Pattern p = parse("gradient(y,stone,dirt,dither=true)");
         // at the middle both entries show up; a quarter of the way in, only the first
         Set<String> middle = new HashSet<>(), low = new HashSet<>();
         for (int x = 0; x < 64; x++) {
@@ -100,31 +101,41 @@ class GradientPatternTest {
         }
         assertEquals(new HashSet<>(Arrays.asList("stone", "dirt")), middle);
         assertEquals(new HashSet<>(Arrays.asList("stone")), low);
+
+        Pattern soft = parse("gradient(y,stone,dirt,dither=0.3)");
+        assertEquals("gradient(y,minecraft:stone,minecraft:dirt,dither=0.3)", soft.toString());
+        Pattern pct = parse("gradient(y,stone,dirt,dither=percent(30))");
+        assertEquals("gradient(y,minecraft:stone,minecraft:dirt,dither=0.3)", pct.toString());
+        Pattern off = parse("gradient(y,stone,dirt,dither=false)");
+        assertEquals("gradient(y,minecraft:stone,minecraft:dirt)", off.toString());
     }
 
     @Test
     void entriesCanBePatterns() {
         box(0, 0, 0, 0, 9, 0);
-        Pattern p = parse("#gradient[y][#linear[stone,cobblestone],dirt]");
+        Pattern p = parse("gradient(y,linear(stone,cobblestone),dirt)");
         assertTrue(new HashSet<>(Arrays.asList("stone", "cobblestone")).contains(at(p, 0, 0, 0)));
         assertEquals("dirt", at(p, 0, 9, 0));
     }
 
     @Test
     void badInputIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[w][stone,dirt]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y][stone,dirt][5]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[line:0,0,0][stone,dirt]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[line:0,0:9,0,0][stone,dirt]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[sphere:0,0,0:a,0,0][stone,dirt]"));
-        assertThrows(IllegalArgumentException.class, () -> parse("#gradient[y][stone,dirt][1][2][3]"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(w,stone,dirt)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt,from=5)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(y)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(line(0,0,0),stone,dirt)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(line(0,0,9,0,0),stone,dirt)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(sphere(0,0,0,a,0,0),stone,dirt)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt,dither=-0.1)"));
+        assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt,unknown=1)"));
+        assertEquals("msg.parse.pattern.worldedit_form",
+            assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("#gradient[y][stone,dirt]")).getKey());
     }
 
     @Test
     void aLineRunsBetweenItsPointsWithoutASelection() {
         // no selection bound: the points alone measure it
-        Pattern p = parse("#gradient[line:0,0,0:9,0,0][stone,dirt,grass_block]");
+        Pattern p = parse("gradient(line(0,0,0,9,0,0),stone,dirt,grass_block)");
         assertEquals("stone", at(p, 0, 0, 0));
         assertEquals("stone", at(p, 2, 5, -7), "the same across every plane square to the line");
         assertEquals("dirt", at(p, 4, 0, 0));
@@ -136,7 +147,7 @@ class GradientPatternTest {
     @Test
     void aSlantedLineMeasuresAlongItself() {
         // from (0,0,0) to (6,6,0): a point's place is its projection on that direction
-        Pattern p = parse("#gradient[line:0,0,0:6,6,0][stone,dirt]");
+        Pattern p = parse("gradient(line(0,0,0,6,6,0),stone,dirt)");
         assertEquals("stone", at(p, 2, 0, 0), "projection 1/6 of the way");
         assertEquals("dirt", at(p, 6, 2, 0), "projection 2/3 of the way");
         assertEquals("stone", at(p, 0, 5, 0), "projection 5/12 of the way: still the first half");
@@ -144,7 +155,7 @@ class GradientPatternTest {
 
     @Test
     void aSphereRunsOutFromItsCentre() {
-        Pattern p = parse("#gradient[sphere:10,64,10:10,64,18][stone,dirt]");
+        Pattern p = parse("gradient(sphere(10,64,10,10,64,18),stone,dirt)");
         assertEquals("stone", at(p, 10, 64, 10));
         assertEquals("stone", at(p, 13, 64, 10), "3 of 8 out, any direction");
         assertEquals("stone", at(p, 10, 67, 10));
@@ -154,33 +165,35 @@ class GradientPatternTest {
 
     @Test
     void cutLeavesWhatIsPastTheEnds() {
-        Pattern p = parse("#gradient[line:0,0,0:9,0,0][stone,dirt][cut]");
+        Pattern p = parse("gradient(line(0,0,0,9,0,0),stone,dirt,cut=true)");
         assertEquals("stone", at(p, 0, 0, 0));
         assertEquals("dirt", at(p, 9, 0, 0));
         assertNull(at(p, 10, 0, 0), "past the end: kept");
         assertNull(at(p, -1, 0, 0), "before the start: kept");
-        assertNull(at(parse("#gradient[sphere:0,0,0:4,0,0][stone][cut]"), 5, 0, 0));
+        assertNull(at(parse("gradient(sphere(0,0,0,4,0,0),stone,cut=true)"), 5, 0, 0));
     }
 
     @Test
     void smoothWidensTheEndBands() {
         // three entries over 0..12: linear bands 0-4, 4-8, 8-12; smooth eases, so the ends grow
-        Pattern linear = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block]");
-        Pattern smooth = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][smooth]");
+        Pattern linear = parse("gradient(line(0,0,0,12,0,0),stone,dirt,grass_block)");
+        Pattern smooth = parse("gradient(line(0,0,0,12,0,0),stone,dirt,grass_block,curve=smooth)");
         assertEquals("dirt", at(linear, 4, 0, 0));
         assertEquals("stone", at(smooth, 4, 0, 0), "at 1/3 the smooth curve is still 0.26: the first entry");
         assertEquals("dirt", at(smooth, 6, 0, 0), "the middle stays the middle");
         assertEquals("grass_block", at(smooth, 12, 0, 0));
         // flags in any order, with dither
-        Pattern all = parse("#gradient[line:0,0,0:12,0,0][stone,dirt][cut][smooth][dither]");
+        Pattern all = parse("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=true)");
         assertNull(at(all, 13, 0, 0));
+        assertEquals("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=true)",
+            WorldEditPatterns.convert("#gradient[line:0,0,0:12,0,0][stone,dirt][cut][smooth][dither]"));
     }
 
     @Test
     void inAndOutEaseOneEnd() {
         // three entries over 0..12; linear bands 0-4, 4-8, 8-12
-        Pattern in = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][in]");
-        Pattern out = parse("#gradient[line:0,0,0:12,0,0][stone,dirt,grass_block][out]");
+        Pattern in = parse("gradient(line(0,0,0,12,0,0),stone,dirt,grass_block,curve=in)");
+        Pattern out = parse("gradient(line(0,0,0,12,0,0),stone,dirt,grass_block,curve=out)");
         // in: t^2 - the first entry runs to t = sqrt(1/3) = 0.58 (x 6.9), the last starts at sqrt(2/3) = 0.82 (x 9.8)
         assertEquals("stone", at(in, 6, 0, 0));
         assertEquals("dirt", at(in, 9, 0, 0));

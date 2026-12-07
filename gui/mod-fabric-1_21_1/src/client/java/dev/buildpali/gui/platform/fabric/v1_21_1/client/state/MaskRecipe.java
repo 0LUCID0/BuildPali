@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -148,6 +150,9 @@ public final class MaskRecipe {
     /** The groups: a block matches when all of any one group's conditions hold. */
     public final List<List<Cond>> groups = new ArrayList<List<Cond>>();
 
+    /** Original legacy mask text when {@link #parse} migrated old WorldEdit/FAWE syntax, else null. */
+    public String migratedFrom;
+
     /** The mask text: groups joined by {@code |}, conditions by {@code &}; empty with no conditions. */
     public String text() {
         StringBuilder sb = new StringBuilder();
@@ -185,6 +190,11 @@ public final class MaskRecipe {
             g.add(c);
             r.groups.add(g);
             return r;
+        }
+        String migrated = WorldEditMasks.migrate(m);
+        if (migrated != null && !migrated.equals(m)) {
+            r.migratedFrom = m;
+            m = migrated;
         }
         for (String part : splitTop(m, '|')) {
             List<Cond> g = new ArrayList<Cond>();

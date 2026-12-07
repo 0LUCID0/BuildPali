@@ -122,4 +122,39 @@ class AliasArgsTest {
         assertEquals("bp near replacenear 5 above(stone) glass", run("bp near replacenear {r} {from:wemask} {to}", "5 >stone glass").command);
         assertEquals("bp sel count #wool", run("bp sel count {m:wemask}", "##wool").command);
     }
+
+    @Test
+    void replaceAcceptsOneOrTwoArgumentsAndGmaskConvertsOrClears() {
+        String replace = "bp edit replace {from:wemask=!air} {to}";
+        assertEquals("bp edit replace !air glass", run(replace, "glass").command);
+        assertEquals("bp edit replace stone glass", run(replace, "stone glass").command);
+        assertEquals("bp edit replace (stone|dirt)&!air glass", run(replace, "stone,dirt !air glass").command);
+        AliasArgs.Result missing = run(replace, "");
+        assertFalse(missing.ok());
+        assertEquals("alias.arg_missing", missing.errorKey);
+        assertEquals("<to>", arg(missing, "name"));
+
+        String gmask = "bp mask set {mask:wemask=none}";
+        assertEquals("bp mask set none", run(gmask, "").command);
+        assertEquals("bp mask set above(stone)", run(gmask, ">stone").command);
+        assertEquals("bp mask set (stone|dirt)&!air", run(gmask, "stone,dirt !air").command);
+    }
+
+    @Test
+    void worldEditPatternAndRestConvertOnCompatAliases() {
+        String set = "bp edit set {pattern:wepattern} {args:rest=}";
+        assertEquals("bp edit set weight(50,stone),weight(50,dirt)", run(set, "50%stone,50%dirt").command);
+        assertEquals("bp edit set weight(50,stone) mask=air", run(set, "50%stone mask=air").command);
+
+        String sphere = "bp shape sphere {pattern:wepattern} {args:rest=}";
+        assertEquals("bp shape sphere weight(50,stone) 5 -h", run(sphere, "50%stone 5 -h").command);
+
+        String replace = "bp edit replace {from:wemask=!air} {to:wepattern}";
+        assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "50%dirt").command);
+        assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "!air 50%dirt").command);
+
+        String replacenear = "bp near replacenear {radius} {from:wemask} {to:wepattern}";
+        assertEquals("bp near replacenear 10 air noise(simplex,stone,dirt,size=10)",
+            run(replacenear, "10 air #simplex[10][stone,dirt]").command);
+    }
 }

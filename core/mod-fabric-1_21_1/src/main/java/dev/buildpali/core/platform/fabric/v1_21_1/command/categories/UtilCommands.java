@@ -286,7 +286,7 @@ public final class UtilCommands {
         mask.then(CommandManager.literal("gtexture")
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
-                    List.of("none", "#clipboard", "##wool", "##terracotta"), b))
+                    List.of("none", "clipboard()", "#wool", "#terracotta"), b))
                 .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
         // FastAsyncWorldEdit's /cancel is /bp sys job cancel all (JobControlCommands)

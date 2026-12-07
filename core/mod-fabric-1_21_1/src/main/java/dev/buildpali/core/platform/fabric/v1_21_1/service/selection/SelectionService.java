@@ -19,9 +19,7 @@ public class SelectionService {
     private BlockPos3i pos2;
     private BlockPos3i hPos1;
     private BlockPos3i hPos2;
-    /** Per-player mask expression (e.g. "!air", "stone,dirt", "y>64"). */
-    private String maskExpression = null;
-    /** Global mask expression — stacked on top of maskExpression for all operations. */
+    /** Global mask expression applied across operations for this player. */
     private String globalMaskExpression = null;
     /** Named/extra stored regions for multi-region editing. */
     private final List<StoredRegion> storedRegions = new ArrayList<>();
@@ -154,8 +152,6 @@ public class SelectionService {
     }
 
     // ── Mask state ──
-    public String getMaskExpression()       { return maskExpression; }
-    public void   setMaskExpression(String e) { this.maskExpression = e; }
     public String getGlobalMaskExpression()       { return globalMaskExpression; }
     public void   setGlobalMaskExpression(String e) { this.globalMaskExpression = e; }
 

@@ -18,6 +18,10 @@ public class SingleBlockPattern implements Pattern {
         this.block = Objects.requireNonNull(block, "block cannot be null");
     }
 
+    public Block getBlock() {
+        return block;
+    }
+
     @Override
     public String getId() {
         return "block";
@@ -26,6 +30,11 @@ public class SingleBlockPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         return block;
+    }
+
+    @Override
+    public String toString() {
+        return block.getId();
     }
 }
 

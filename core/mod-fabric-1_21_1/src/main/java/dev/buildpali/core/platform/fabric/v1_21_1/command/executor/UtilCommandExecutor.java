@@ -56,22 +56,14 @@ public final class UtilCommandExecutor {
     // saw them. They now live on the player's SelectionService, which the edit
     // executor reads (mask: brushes and selection commands; gmask: every selection edit).
 
-    public static int executeMaskClear(CommandContext<ServerCommandSource> ctx) {
-        return storeMask(ctx, false, null, "msg.mask.cleared");
-    }
-
-    public static int executeMaskSet(CommandContext<ServerCommandSource> ctx) {
-        return storeMask(ctx, false, StringArgumentType.getString(ctx, "mask"), "msg.mask.set");
-    }
-
     /** {@code mask set <mask>}; {@code none} clears it, as {@code source none} and {@code gtexture none} do. */
     public static int executeGmaskSet(CommandContext<ServerCommandSource> ctx) {
         String mask = StringArgumentType.getString(ctx, "mask").trim();
-        if (mask.equalsIgnoreCase("none")) return storeMask(ctx, true, null, "msg.gmask.cleared");
-        return storeMask(ctx, true, mask, "msg.gmask.set");
+        if (mask.equalsIgnoreCase("none")) return storeMask(ctx, null, "msg.gmask.cleared");
+        return storeMask(ctx, mask, "msg.gmask.set");
     }
 
-    private static int storeMask(CommandContext<ServerCommandSource> ctx, boolean global, String mask, String msgKey) {
+    private static int storeMask(CommandContext<ServerCommandSource> ctx, String mask, String msgKey) {
         String playerId = CommandUtils.getPlayerId(ctx.getSource());
         if (playerId == null) return 0;
         if (mask != null) {
@@ -84,7 +76,7 @@ public final class UtilCommandExecutor {
         }
         var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return 0;
-        if (global) sel.setGlobalMaskExpression(mask); else sel.setMaskExpression(mask);
+        sel.setGlobalMaskExpression(mask);
         ctx.getSource().sendFeedback(() -> mask == null
             ? BuildPaliCoreFabricMod.msg(msgKey)
             : BuildPaliCoreFabricMod.msg(msgKey, "expression", mask), false);   // the keys say {expression}

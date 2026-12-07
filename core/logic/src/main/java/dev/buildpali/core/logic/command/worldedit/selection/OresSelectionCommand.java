@@ -26,7 +26,7 @@ import java.util.HashMap;
  */
 public class OresSelectionCommand implements SelectionCommand {
 
-    public static final String DEFAULT_MASK = "stone,deepslate,tuff,granite,diorite,andesite";
+    public static final String DEFAULT_MASK = "stone|deepslate|tuff|granite|diorite|andesite";
 
     /** name, vein size, veins per 16×16 column, lowest y, highest y (Minecraft 1.18+, simplified). */
     private static final Object[][] ORES = {

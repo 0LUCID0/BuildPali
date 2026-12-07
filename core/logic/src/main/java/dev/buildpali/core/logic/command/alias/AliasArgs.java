@@ -2,14 +2,17 @@ package dev.buildpali.core.logic.command.alias;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
+import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 
 /**
  * An alias template filled with what the player typed - the one place both ways of running an alias go through
@@ -252,8 +255,17 @@ public final class AliasArgs {
         for (int i = 0; i < params.size(); i++) {
             Param p = params.get(i);
             if (given.containsKey(p)) continue;
-            if (next < loose.size() && p.type == CommandAliasRegistry.ParamType.WEMASK) {
-                // a WorldEdit mask takes the words up to the ones the later places need ("stone !air" then "glass")
+            if (!p.required()) {
+                int laterRequired = 0;
+                for (int j = i + 1; j < params.size(); j++) {
+                    Param q = params.get(j);
+                    if (!given.containsKey(q) && q.required()) laterRequired++;
+                }
+                if (loose.size() - next <= laterRequired) continue;
+            }
+            if (next < loose.size() && (p.type == CommandAliasRegistry.ParamType.WEMASK
+                    || p.type == CommandAliasRegistry.ParamType.REST)) {
+                // a WorldEdit mask (or trailing REST args) takes the words up to the ones the later places need
                 int later = 0;
                 for (int j = i + 1; j < params.size(); j++) if (!given.containsKey(params.get(j))) later++;
                 int end = Math.max(next + 1, loose.size() - later);
@@ -267,11 +279,13 @@ public final class AliasArgs {
             List<String> extra = loose.subList(next, loose.size());
             return Result.error("alias.arg_extra", "extra", join(extra), "usage", usage);
         }
+        Set<Param> defaulted = new HashSet<Param>();
         for (Param p : params) {
             String v = given.get(p);
             if (v == null) {
                 if (p.required()) return Result.error("alias.arg_missing", "name", p.label(), "usage", usage);
                 given.put(p, p.defaultValue);
+                defaulted.add(p);
                 continue;
             }
             String why = ctx.check(p, v);
@@ -295,14 +309,20 @@ public final class AliasArgs {
             } else if (named.matches()) {
                 Param p = byName.get(named.group(1).toLowerCase(Locale.ROOT));
                 value = given.get(p);
-                if (p != null && p.type == CommandAliasRegistry.ParamType.WEMASK) value = WorldEditMasks.convert(value);
+                if (p != null && !defaulted.contains(p)) {
+                    if (p.type == CommandAliasRegistry.ParamType.WEMASK) {
+                        value = WorldEditMasks.convert(value);
+                    } else if (p.type == CommandAliasRegistry.ParamType.WEPATTERN) {
+                        value = WorldEditPatterns.convert(value);
+                    }
+                }
             } else {
                 value = m.group(0);   // not a placeholder
             }
             m.appendReplacement(sb, Matcher.quoteReplacement(value));
         }
         m.appendTail(sb);
-        return Result.ok(sb.toString());
+        return Result.ok(sb.toString().replaceAll("\\s+$", ""));
     }
 
     /** int / double / bool / word as written; anything else passes. */

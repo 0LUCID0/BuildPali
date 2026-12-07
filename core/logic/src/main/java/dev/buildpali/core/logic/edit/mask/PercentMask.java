@@ -45,7 +45,7 @@ public class PercentMask implements Mask {
 
     @Override
     public String toString() {
-        return "%" + percent;
+        return "chance(" + MaskFunctions.formatNum(threshold) + ")";
     }
 }
 

@@ -28,13 +28,13 @@ public final class MaskFunctions {
     private MaskFunctions() {}
 
     /** What a number measures, so a unit function can be checked against it. */
-    enum Quantity { PLAIN, FRACTION, ANGLE }
+    public enum Quantity { PLAIN, FRACTION, ANGLE }
 
     /** Blocks across one noise blob when {@code size=} is not given. */
-    static final double DEFAULT_NOISE_SIZE = 16;
+    public static final double DEFAULT_NOISE_SIZE = 16;
 
     /** The named arguments each function takes (written {@code name=value} after the others). */
-    private static final Map<String, List<String>> NAMED_ARGS = Map.of("noise", List.of("size"));
+    private static final Map<String, List<String>> NAMED_ARGS = Collections.singletonMap("noise", Collections.singletonList("size"));
 
     /** Every function with how it is called, for the refusal message and the help; ordered as the help lists them. */
     public static final Map<String, String> USAGE;
@@ -56,7 +56,7 @@ public final class MaskFunctions {
         u.put("roc", "roc(min..max[,exposed])");
         u.put("extrema", "extrema(min..max[,exposed])");
         u.put("surfaceangle", "surfaceangle(min..max[,size])");
-        u.put("noise", "noise(simplex|perlin,min..max[,size=blocks])");
+        u.put("noise", "noise(simplex|perlin|ridged|voronoi,min..max[,size=blocks])");
         u.put("brightness", "brightness(min..max[,sky])");
         u.put("radius", "radius(min..max)");
         USAGE = Collections.unmodifiableMap(u);
@@ -76,7 +76,7 @@ public final class MaskFunctions {
         }
         List<String> a = new ArrayList<>();
         Map<String, String> opt = new LinkedHashMap<>();
-        List<String> names = NAMED_ARGS.getOrDefault(fn, List.of());
+        List<String> names = NAMED_ARGS.getOrDefault(fn, Collections.<String>emptyList());
         if (!argsText.trim().isEmpty()) {
             for (String s : MaskParser.splitTop(argsText, ',', false)) {
                 String arg = s.trim();
@@ -166,7 +166,9 @@ public final class MaskFunctions {
                 double size = opt.containsKey("size") ? num(opt.get("size"), Quantity.PLAIN, token) : DEFAULT_NOISE_SIZE;
                 if (lo < 0 || hi > 1 || lo > hi || size <= 0) throw usage(fn, token);
                 if (kind.equals("simplex")) return new SimplexMask(size, lo * 100, hi * 100);
-                if (kind.equals("perlin")) return new NoiseMask(1.0 / size, lo, hi, 0L);
+                if (kind.equals("perlin")) return new NoiseMask(NoiseMask.Kind.PERLIN, 1.0 / size, lo, hi, 0L);
+                if (kind.equals("ridged")) return new NoiseMask(NoiseMask.Kind.RIDGED, 1.0 / size, lo, hi, 0L);
+                if (kind.equals("voronoi")) return new NoiseMask(NoiseMask.Kind.VORONOI, 1.0 / size, lo, hi, 0L);
                 throw usage(fn, token);
             }
             case "brightness": {
@@ -259,7 +261,7 @@ public final class MaskFunctions {
      * A number in the value's own unit: plain ({@code 0.3}, {@code 30}) or written in a unit ({@code percent(30)},
      * {@code deg(30)}, {@code rad(0.52)}, {@code slope(0.5)}) that this kind of value takes.
      */
-    static double num(String s, Quantity q, String token) {
+    public static double num(String s, Quantity q, String token) {
         String t = s.trim();
         int open = t.indexOf('(');
         if (open > 0 && t.endsWith(")")) {
@@ -306,7 +308,7 @@ public final class MaskFunctions {
         return new int[]{r[0].isEmpty() ? min : intArg(r[0], token), r[1].isEmpty() ? max : intArg(r[1], token)};
     }
 
-    static int intArg(String s, String token) {
+    public static int intArg(String s, String token) {
         try {
             return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
@@ -314,12 +316,23 @@ public final class MaskFunctions {
         }
     }
 
-    static double doubleArg(String s, String token) {
+    public static double doubleArg(String s, String token) {
         try {
             return Double.parseDouble(s.trim());
         } catch (NumberFormatException e) {
             throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + token, "value", s, "token", token);
         }
+    }
+
+    /** Formats a number for canonical mask {@code toString()} without trailing {@code .0} or float noise. */
+    public static String formatNum(double v) {
+        if (!Double.isFinite(v)) return Double.toString(v);
+        if (v == 0.0) return "0";
+        String t = java.math.BigDecimal.valueOf(v)
+            .round(new java.math.MathContext(6))
+            .stripTrailingZeros()
+            .toPlainString();
+        return "-0".equals(t) ? "0" : t;
     }
 
     private static void requireCount(String fn, List<String> a, int min, int max, String token) {

@@ -269,7 +269,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-MASK-01 | `mask set <마스크>`는 내 모든 선택 영역 편집에 적용되고 `mask set none`은 해제한다. 틀린 식은 저장 전에 거절 | `mask.gmask_limits_set`, `gen.maze_under_mask`, `MaskPatternSyntaxTest` | `UtilCommandExecutor`, `MaskParser`, `UtilCommands` |
-| CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 `|` `&` `^` `!` `( )`를 더한 식이다. `[a=b]`는 적힌 속성이 모두 맞아야 하고 `[a]`는 속성이 있기만 하면 된다. 쉼표와 공백은 이유를 대며 거절 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `BlockStateMask`, `CompositeMask` |
+| CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 논리 연산(또는, 그리고 `&`, 배타적 또는 `^`, 아님 `!`, 묶기 `( )`)을 더한 식이다. `[a=b]`는 적힌 속성이 모두 맞아야 하고 `[a]`는 속성이 있기만 하면 된다. 쉼표와 공백은 이유를 대며 거절 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `BlockStateMask`, `CompositeMask` |
 | CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `Masks` |
 | CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size=`)는 맨 끝. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent()`, `deg()`, `rad()`, `slope()`가 다른 단위를 말한다. 괄호 없는 함수 이름이나 모르는 함수, 틀린 인자는 쓰는 법을 보여 주며 거절 | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | `MaskFunctions`, `MaskParser`, `AdjacentMask` |
 | CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |

@@ -327,7 +327,7 @@ public final class UtilCases {
                 BlockPos r = regionMin(173);
                 runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
-                runCommand("edit set #color:ff0000");
+                runCommand("edit set color(ff0000)");
                 extraStep = 0;
             },
             () -> { },
@@ -336,10 +336,10 @@ public final class UtilCases {
                 BlockPos r = regionMin(173);
                 if (extraStep == 0) {
                     if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
-                    runCommand("mask gtexture red_terracotta,orange_terracotta");
+                    runCommand("mask gtexture red_terracotta|orange_terracotta");
                     runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
-                    runCommand("edit set #color:ff0000");
+                    runCommand("edit set color(ff0000)");
                     extraStep = 1;
                     return false;
                 }

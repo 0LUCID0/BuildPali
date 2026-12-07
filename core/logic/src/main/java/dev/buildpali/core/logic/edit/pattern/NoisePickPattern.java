@@ -68,6 +68,25 @@ public class NoisePickPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "#" + kind.name().toLowerCase(Locale.ROOT) + "[" + (1 / frequency) + "][" + entries.length + "]";
+        StringBuilder sb = new StringBuilder();
+        sb.append("noise(").append(kind.name().toLowerCase(Locale.ROOT));
+        for (int i = 0; i < entries.length; i++) {
+            sb.append(',');
+            double w = cumulative[i] - (i == 0 ? 0.0 : cumulative[i - 1]);
+            if (Math.abs(w - 1.0) > 1e-9) {
+                sb.append("weight(")
+                        .append(dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(w))
+                        .append(',')
+                        .append(entries[i])
+                        .append(')');
+            } else {
+                sb.append(entries[i]);
+            }
+        }
+        double size = 1.0 / frequency;
+        sb.append(",size=")
+                .append(dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(size))
+                .append(')');
+        return sb.toString();
     }
 }

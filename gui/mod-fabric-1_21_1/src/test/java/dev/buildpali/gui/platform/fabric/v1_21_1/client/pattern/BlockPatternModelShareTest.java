@@ -33,7 +33,7 @@ class BlockPatternModelShareTest {
         assertEquals(1, w(m, 1));
         assertEquals(1, w(m, 2));
         assertFalse(m.approx);
-        assertEquals("3%stone,1%dirt,1%gravel", m.toPatternString());
+        assertEquals("weight(3,stone),dirt,gravel", m.toPatternString());
     }
 
     @Test
@@ -57,7 +57,7 @@ class BlockPatternModelShareTest {
     @Test
     void wholeNumbersBackToPercent() {
         BlockPatternModel.integerMode = true;
-        BlockPatternModel m = of("3%stone,1%dirt,1%gravel");
+        BlockPatternModel m = of("weight(3,stone),dirt,gravel");
         assertEquals(5, m.getTotalWeight(), 1e-9);   // whole numbers keep their own total
         m.toPercentMode();
         assertEquals(60, w(m, 0), 0.05);
@@ -101,67 +101,85 @@ class BlockPatternModelShareTest {
     @Test
     void wholeNumbersAddOneUnit() {
         BlockPatternModel.integerMode = true;
-        BlockPatternModel m = of("3%stone,1%dirt");
+        BlockPatternModel m = of("weight(3,stone),dirt");
         m.addShare("gravel");
         assertEquals(1, w(m, 2));
-        assertEquals("3%stone,1%dirt,1%gravel", m.toPatternString());
+        assertEquals("weight(3,stone),dirt,gravel", m.toPatternString());
     }
 
     @Test
     void decimalsAreWrittenOut() {
-        BlockPatternModel m = of("33.3%stone,66.7%dirt");
-        assertEquals("33.3%stone,66.7%dirt", m.toPatternString());
+        BlockPatternModel m = of("weight(33.3,stone),weight(66.7,dirt)");
+        assertEquals("weight(33.3,stone),weight(66.7,dirt)", m.toPatternString());
     }
 
     @Test
     void multiTypePatternsRoundTripCleanly() {
-        BlockPatternModel grad = of("#gradient[-y][deepslate,tuff,stone,andesite][dither][smooth]");
+        BlockPatternModel grad = of("gradient(-y,deepslate,tuff,stone,andesite,dither=true,curve=smooth)");
         assertEquals(BlockPatternModel.PatternType.GRADIENT, grad.getPatternType());
         assertEquals("-y", grad.getGradientAxis());
         assertTrue(grad.isGradientDither());
         assertTrue(grad.isGradientSmooth());
         assertEquals(4, grad.getEntries().size());
-        assertEquals("#gradient[-y][deepslate,tuff,stone,andesite][dither][smooth]", grad.toPatternString());
+        assertEquals("gradient(-y,deepslate,tuff,stone,andesite,dither=true,curve=smooth)", grad.toPatternString());
 
-        BlockPatternModel perlin = of("#perlin[0.08][60%stone_bricks,40%mossy_stone_bricks]");
+        BlockPatternModel perlin = of("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)");
         assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());
-        assertEquals(0.08, perlin.getNoiseScale(), 1e-4);
-        assertEquals("#perlin[0.08][60%stone_bricks,40%mossy_stone_bricks]", perlin.toPatternString());
+        assertEquals(12.0, perlin.getNoiseScale(), 1e-4);
+        assertEquals("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)", perlin.toPatternString());
 
-        BlockPatternModel simplex = of("#simplex[0.12][70%dirt,30%coarse_dirt]");
+        BlockPatternModel simplex = of("noise(simplex,weight(70,dirt),weight(30,coarse_dirt),size=8)");
         assertEquals(BlockPatternModel.PatternType.SIMPLEX, simplex.getPatternType());
-        assertEquals("#simplex[0.12][70%dirt,30%coarse_dirt]", simplex.toPatternString());
+        assertEquals("noise(simplex,weight(70,dirt),weight(30,coarse_dirt),size=8)", simplex.toPatternString());
 
-        BlockPatternModel voronoi = of("#voronoi[0.05][50%oak_planks,50%spruce_planks]");
+        BlockPatternModel voronoi = of("noise(voronoi,weight(50,oak_planks),weight(50,spruce_planks),size=20)");
         assertEquals(BlockPatternModel.PatternType.VORONOI, voronoi.getPatternType());
-        assertEquals("#voronoi[0.05][50%oak_planks,50%spruce_planks]", voronoi.toPatternString());
+        assertEquals("noise(voronoi,weight(50,oak_planks),weight(50,spruce_planks),size=20)", voronoi.toPatternString());
 
-        BlockPatternModel lin1 = of("#linear[stone,bricks,deepslate]");
+        BlockPatternModel lin1 = of("linear(stone,bricks,deepslate)");
         assertEquals(BlockPatternModel.PatternType.LINEAR, lin1.getPatternType());
         assertEquals(1, lin1.getLinearDims());
-        assertEquals("#linear[stone,bricks,deepslate]", lin1.toPatternString());
+        assertEquals("linear(stone,bricks,deepslate)", lin1.toPatternString());
 
-        BlockPatternModel lin2 = of("#linear2d[stone,bricks][3][3]");
+        BlockPatternModel lin2 = of("linear2d(stone,bricks,x=3,z=3)");
         assertEquals(BlockPatternModel.PatternType.LINEAR, lin2.getPatternType());
         assertEquals(2, lin2.getLinearDims());
         assertEquals(3, lin2.getLinearScale());
-        assertEquals("#linear2d[stone,bricks][3][3]", lin2.toPatternString());
+        assertEquals("linear2d(stone,bricks,x=3,z=3)", lin2.toPatternString());
 
-        BlockPatternModel lin3 = of("#linear3d[stone,bricks][2][2][2]");
+        BlockPatternModel lin3 = of("linear3d(stone,bricks,x=2,y=2,z=2)");
         assertEquals(BlockPatternModel.PatternType.LINEAR, lin3.getPatternType());
         assertEquals(3, lin3.getLinearDims());
         assertEquals(2, lin3.getLinearScale());
-        assertEquals("#linear3d[stone,bricks][2][2][2]", lin3.toPatternString());
+        assertEquals("linear3d(stone,bricks,x=2,y=2,z=2)", lin3.toPatternString());
 
-        BlockPatternModel scatter = of("#scatter[0.25](50%poppy,50%dandelion)");
+        BlockPatternModel scatter = of("scatter(0.25,(weight(50,poppy),weight(50,dandelion)))");
         assertEquals(BlockPatternModel.PatternType.SCATTER, scatter.getPatternType());
         assertEquals(0.25, scatter.getScatterDensity(), 1e-4);
-        assertEquals("#scatter[0.25](50%poppy,50%dandelion)", scatter.toPatternString());
+        assertEquals("scatter(0.25,(weight(50,poppy),weight(50,dandelion)))", scatter.toPatternString());
 
-        BlockPatternModel surface = of("%3%75%grass_block,25%moss_block");
+        BlockPatternModel surface = of("surfacelayer(3,(weight(75,grass_block),weight(25,moss_block)))");
         assertEquals(BlockPatternModel.PatternType.SURFACE, surface.getPatternType());
         assertEquals(3, surface.getSurfaceDepth());
-        assertEquals("%3%75%grass_block,25%moss_block", surface.toPatternString());
+        assertEquals("surfacelayer(3,(weight(75,grass_block),weight(25,moss_block)))", surface.toPatternString());
+    }
+
+    @Test
+    void legacyPatternsMigrateCleanlyOnLoad() {
+        BlockPatternModel pct = of("60%stone,20%dirt,20%gravel");
+        assertEquals("weight(60,stone),weight(20,dirt),weight(20,gravel)", pct.toPatternString());
+
+        BlockPatternModel grad = of("#gradient[-y][stone,dirt][dither]");
+        assertEquals(BlockPatternModel.PatternType.GRADIENT, grad.getPatternType());
+        assertEquals("gradient(-y,stone,dirt,dither=true)", grad.toPatternString());
+
+        BlockPatternModel perlin = of("#perlin[0.08][60%stone,40%dirt]");
+        assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());
+        assertEquals(12.5, perlin.getNoiseScale(), 1e-4);
+        assertEquals("noise(perlin,weight(60,stone),weight(40,dirt),size=12.5)", perlin.toPatternString());
+
+        BlockPatternModel hand = of("#hand");
+        assertEquals("hand()", hand.toPatternString());
     }
 
     @Test
@@ -169,16 +187,16 @@ class BlockPatternModelShareTest {
         BlockPatternModel m = of("oak_stairs[facing=east,half=top],stone");
         assertEquals(2, m.getEntries().size());
         assertEquals("oak_stairs[facing=east,half=top]", m.getEntries().get(0).getBlockId());
-        assertEquals("50%oak_stairs[facing=east,half=top],50%stone", m.toPatternString());
+        assertEquals("weight(50,oak_stairs[facing=east,half=top]),weight(50,stone)", m.toPatternString());
 
         m.moveEntry(0, 1);
         assertEquals("stone", m.getEntries().get(0).getBlockId());
 
         m.replaceEntry(0, "andesite");
-        assertEquals("50%andesite,50%oak_stairs[facing=east,half=top]", m.toPatternString());
+        assertEquals("weight(50,andesite),weight(50,oak_stairs[facing=east,half=top])", m.toPatternString());
 
         m.setSpecialPattern("#hand");
-        assertEquals("#hand", m.toPatternString());
+        assertEquals("hand()", m.toPatternString());
         m.addShare("granite");
         assertEquals("granite", m.toPatternString());
 

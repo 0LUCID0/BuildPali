@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.msg.InputException;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -47,6 +49,50 @@ public final class WorldEditMasks {
     /** Whether {@code #name} (no brackets) is one of WorldEdit's or FAWE's named masks. */
     static boolean isFunctionName(String name) {
         return NAMED.containsKey(name);
+    }
+
+    /**
+     * Migrates a mask from a structured saved store (preset pack, saved brush, GUI recipe) when it uses legacy
+     * WorldEdit/FAWE syntax or missing function brackets, leaving valid native masks and broken non-legacy masks
+     * unchanged.
+     */
+    public static String migrate(String mask) {
+        if (mask == null) return null;
+        String trimmed = mask.trim();
+        if (trimmed.isEmpty()) return mask;
+        try {
+            MaskParser.parse(trimmed);
+            return mask;
+        } catch (InputException e) {
+            String key = e.getKey();
+            if (!"msg.parse.mask.worldedit_form".equals(key)
+                    && !"msg.parse.mask.space_not_and".equals(key)
+                    && !"msg.parse.mask.comma_not_or".equals(key)
+                    && !"msg.parse.mask.function_needs_brackets".equals(key)) {
+                return mask;
+            }
+            String converted = convert(trimmed);
+            if (converted.equals(trimmed) && "msg.parse.mask.function_needs_brackets".equals(key)) {
+                converted = trimmed + "()";
+            }
+            if (converted.equals(trimmed)) return mask;
+            try {
+                MaskParser.parse(converted);
+                return converted;
+            } catch (InputException check) {
+                String ck = check.getKey();
+                if ("msg.parse.mask.unknown_block_tag".equals(ck)
+                        || "msg.parse.mask.unknown_biome".equals(ck)
+                        || "msg.parse.mask.unknown_block_mask".equals(ck)) {
+                    return converted;
+                }
+                return mask;
+            } catch (Exception ignored) {
+                return mask;
+            }
+        } catch (Exception ignored) {
+            return mask;
+        }
     }
 
     /**
@@ -147,10 +193,15 @@ public final class WorldEditMasks {
                 if (a.size() < 2) break;
                 return "surfaceangle(" + a.get(0) + ".." + a.get(1) + (a.size() > 2 ? "," + a.get(2) : "") + ")";
             }
-            case "simplex": {
+            case "simplex":
+            case "perlin":
+            case "rmf":
+            case "ridged":
+            case "voronoi": {
                 List<String> a = FaweMaskSyntax.richArgs(args);
                 if (a.size() != 3) break;
-                return "noise(simplex,percent(" + a.get(1) + ".." + a.get(2) + "),size=" + a.get(0) + ")";
+                String kind = name.equals("rmf") ? "ridged" : name;
+                return "noise(" + kind + ",percent(" + a.get(1) + ".." + a.get(2) + "),size=" + a.get(0) + ")";
             }
             case "noise": {   // BuildPali's old #noise[scale,threshold]: scale was a frequency, so size is 1/scale
                 List<String> a = FaweMaskSyntax.richArgs(args);

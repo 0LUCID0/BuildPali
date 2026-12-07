@@ -1298,7 +1298,7 @@
   "gui.panel.brush.mode.sweep": "스윕",
   "gui.panel.brush.mode.weld": "메우기",
   "gui.panel.brush.pattern": "패턴:",
-  "gui.panel.brush.pattern.hint": "예: 50%stone,50%dirt  ·  #existing",
+  "gui.panel.brush.pattern.hint": "예: weight(3,stone),dirt  |  existing()",
   "gui.panel.brush.pieces": "조각 수",
   "gui.panel.brush.radius": "반경:",
   "gui.panel.brush.recursive.hint": "클릭한 블록과, 반경 안에서 그것과 이어진 같은 종류의 블록 전부",

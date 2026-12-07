@@ -256,7 +256,7 @@ public final class FaceTableCases {
                         tableMatched = BlockColorTable.forPlayer(me).format()
                             .equals(BlockColorTable.parse(BlockColorUpload.tableText()).format());
                         FormatCases.selBox(control, control);
-                        runCommand("edit set #color:0000ff");
+                        runCommand("edit set color(0000ff)");
                         tableStep = 1;
                         return false;
                     }
@@ -273,7 +273,7 @@ public final class FaceTableCases {
                     case 2 -> {
                         if (BlockColorTable.forPlayer(me).top("minecraft:red_wool") != 0x0000FF) return false;
                         FormatCases.selBox(faked, faked);
-                        runCommand("edit set #color:0000ff");
+                        runCommand("edit set color(0000ff)");
                         tableStep = 3;
                         return false;
                     }

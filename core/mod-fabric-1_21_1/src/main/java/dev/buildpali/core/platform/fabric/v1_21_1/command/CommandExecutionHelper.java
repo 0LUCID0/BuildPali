@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
@@ -58,13 +59,47 @@ public final class CommandExecutionHelper {
         }
     }
 
+    /** Resolves {@code $var} placeholders in a per-command {@code mask=} option and rejects syntax errors up front. */
+    public static String prepareMask(ServerCommandSource source, String rawMask) {
+        if (rawMask == null || rawMask.trim().isEmpty()) return null;
+        String resolvedMask = rawMask.trim();
+        try {
+            var player = source.getPlayer();
+            if (player != null) {
+                var resolved = ArgsService.getInstance().resolve(player.getUuidAsString(), resolvedMask);
+                if (!resolved.unknown().isEmpty()) {
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("args.unknown",
+                        "names", String.join(", ", resolved.unknown())), false);
+                }
+                resolvedMask = resolved.command();
+            }
+        } catch (Exception failure) {
+            LOG.debug("Mask argument resolving failed", failure);
+        }
+        try {
+            MaskParser.parse(resolvedMask);
+            return resolvedMask;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
+            return null;
+        }
+    }
+
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
+        return executeShapeCommand(ctx, commandArgs, (String) null);
+    }
+
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, String commandMask) {
         final String command = prepareCommand(ctx.getSource(), commandArgs);
+        final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
+        final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
+        if (hasMask && mask == null) return 0;
         // over the player's /bp sys limit: held for /bp sys job confirm
-        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, () -> ShapeCommandExecutor.execute(ctx, command))) {
+        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command,
+                () -> ShapeCommandExecutor.executePrepared(ctx, command, null, mask, null))) {
             return Command.SINGLE_SUCCESS;
         }
-        return ShapeCommandExecutor.execute(ctx, command);
+        return ShapeCommandExecutor.executePrepared(ctx, command, null, mask, null);
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {

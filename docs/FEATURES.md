@@ -133,7 +133,7 @@ SCH-04의 `BlockEntityTransformer` 회전(상자 180° 슬롯 반전, 표지판 
 | MP-01 | WorldEdit 마스크 문법 | `//gmask`, 마스크 문법 | 완료 | 통합 | `mask.we_offset_gmask`, `mask.we_biome_expr_state`, `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `MaskBinding`, `UtilCommandExecutor` |
 | MP-02 | WorldEdit 패턴 문법 | 패턴 문법 | 완료 | 통합 | `pattern.we_state_random_tag`, `SingleBlockPatternTest` | `PatternParser`, `PatternArgumentType` |
 | MP-03 | FAWE 마스크 확장 | FAWE 마스크 | 일부 | 통합 | `mask.fawe_adjacent_angle_yaxis`, `FaweMaskSyntaxTest` | `FaweMaskSyntax`, `MaskParser` |
-| MP-04 | FAWE 패턴 확장 | FAWE 패턴 | 일부 | 통합 | `pattern.fawe_linear_offset_typeswap`, `FawePatternSyntaxTest` | `FawePatternSyntax`, `PatternParser` |
+| MP-04 | FAWE 패턴 확장 | FAWE 패턴 | 일부 | 통합 | `pattern.fawe_linear_offset_typeswap`, `FawePatternSyntaxTest` | `PatternFunctions`, `PatternParser` |
 | MP-05 | 색·그라디언트 패턴 | (BP) | 완료 | 통합 | `edit.gradient_and_scatter`, `GradientPatternTest`, `ColorPatternTest` | `GradientPattern`, `ColorPattern`, `PatternParser` |
 
 MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니다(범위 밖 절).

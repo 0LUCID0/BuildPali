@@ -119,9 +119,10 @@ public class WorldEditCommands {
         String normalizedCmd = normalizeCommand(command);
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
-        MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+        BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
+        MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
             session != null ? session.getSourceId() : null);
-        MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+        MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
             session != null ? session.getSourceId() : null);
 
         // Try Command Pattern registries first (Shape + Selection commands)
@@ -136,11 +137,13 @@ public class WorldEditCommands {
         SelectionCommandRegistry.CommandMatch selectionMatch = selectionCommandRegistry.findCommandWithMatcher(normalizedCmd);
         if (selectionMatch != null) {
             Predicate<BlockPos3i> filter = selectionRegion;
-            if (globalMask != null) {
+            if (activeMask != null || globalMask != null) {
+                final Mask am = activeMask;
                 final Mask gm = globalMask;
                 Predicate<BlockPos3i> inMask = pos -> {
                     Block cur = worldAccess.getBlock(pos);
-                    return gm.test(pos, cur != null ? cur.getId() : "minecraft:air");
+                    String curId = cur != null ? cur.getId() : "minecraft:air";
+                    return (am == null || am.test(pos, curId)) && (gm == null || gm.test(pos, curId));
                 };
                 filter = filter == null ? inMask : filter.and(inMask);
             }

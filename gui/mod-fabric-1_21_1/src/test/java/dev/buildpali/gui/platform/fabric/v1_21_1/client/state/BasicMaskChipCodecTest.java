@@ -60,8 +60,10 @@ class BasicMaskChipCodecTest {
         assertEquals("!oak_planks", removed);
         assertEquals("", BasicMaskChipCodec.removeBlock(BasicMaskChipCodec.parse(removed), "oak_planks"));
 
+        assertEquals("stone", BasicMaskChipCodec.primaryBlockFromMaterial("weight(50,minecraft:stone),weight(50,dirt)"));
         assertEquals("stone", BasicMaskChipCodec.primaryBlockFromMaterial("50%minecraft:stone,50%dirt"));
         assertEquals("oak_planks", BasicMaskChipCodec.primaryBlockFromMaterial("oak_planks[facing=north]"));
+        assertNull(BasicMaskChipCodec.primaryBlockFromMaterial("gradient(y,stone,dirt)"));
         assertNull(BasicMaskChipCodec.primaryBlockFromMaterial("#gradient(stone,dirt)"));
     }
 }

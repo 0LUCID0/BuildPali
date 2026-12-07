@@ -108,4 +108,19 @@ class CommandOptionsTest {
         assertEquals("unknown_flag", assertThrows(OptionException.class,
             () -> CommandOptions.parse("-m", maze(), flags, "p1")).key());
     }
+
+    @Test
+    void maskOptionKeepsSpacesInsideBrackets() throws OptionException {
+        Map<String, CommandOptions.Kind> d = new LinkedHashMap<>();
+        d.put("hollow", CommandOptions.Kind.BOOLEAN);
+        d.put("mask", CommandOptions.Kind.VALUE);
+
+        CommandOptions o1 = CommandOptions.parse("mask=touching(stone, 1..3) hollow=true", d, new FlagDictionary(), null);
+        assertEquals("touching(stone, 1..3)", o1.value("mask", null));
+        assertTrue(o1.flag("hollow"));
+
+        CommandOptions o2 = CommandOptions.parse("mask=(stone | dirt) -h", d, new FlagDictionary(), null);
+        assertEquals("(stone | dirt)", o2.value("mask", null));
+        assertTrue(o2.flag("hollow"));
+    }
 }

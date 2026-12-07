@@ -2,6 +2,9 @@ package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.math.MathUtil;
+import dev.buildpali.core.logic.edit.NoiseFunctions;
+
+import java.util.Locale;
 
 
 /**
@@ -18,6 +21,10 @@ import dev.buildpali.api.math.MathUtil;
  */
 public class NoiseMask implements Mask {
 
+    /** Which procedural noise function {@link NoiseMask} evaluates. */
+    public enum Kind { PERLIN, RIDGED, VORONOI }
+
+    private final Kind kind;
     private final double scale;
     private final double threshold;
     private final double max;
@@ -70,6 +77,14 @@ public class NoiseMask implements Mask {
      * @param seed  seed for shuffling the permutation table
      */
     public NoiseMask(double scale, double min, double max, long seed) {
+        this(Kind.PERLIN, scale, min, max, seed);
+    }
+
+    /**
+     * Creates a noise mask using {@code kind} and passing noise values in {@code [min, max]} (0.0–1.0).
+     */
+    public NoiseMask(Kind kind, double scale, double min, double max, long seed) {
+        this.kind      = kind != null ? kind : Kind.PERLIN;
         this.scale     = scale;
         this.threshold = MathUtil.clamp(min, 0.0, 1.0);
         this.max       = MathUtil.clamp(max, 0.0, 1.0);
@@ -83,11 +98,15 @@ public class NoiseMask implements Mask {
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        double n = perlin(pos.getX() * scale + seed * 0.01,
-                          pos.getY() * scale,
-                          pos.getZ() * scale + seed * 0.01);
-        // Normalize [-1,1] → [0,1]
-        double normalized = (n + 1.0) * 0.5;
+        double x = pos.getX() * scale + seed * 0.01;
+        double y = pos.getY() * scale;
+        double z = pos.getZ() * scale + seed * 0.01;
+        double normalized;
+        switch (kind) {
+            case RIDGED: normalized = NoiseFunctions.ridged01(x, y, z); break;
+            case VORONOI: normalized = NoiseFunctions.voronoi01(x, y, z); break;
+            default: normalized = (perlin(x, y, z) + 1.0) * 0.5; break;
+        }
         return normalized >= threshold && normalized <= max;
     }
 
@@ -132,7 +151,9 @@ public class NoiseMask implements Mask {
 
     @Override
     public String toString() {
-        return "#noise[" + scale + "," + threshold + "]";
+        return "noise(" + kind.name().toLowerCase(Locale.ROOT)
+            + "," + MaskFunctions.formatNum(threshold) + ".." + MaskFunctions.formatNum(max)
+            + ",size=" + MaskFunctions.formatNum(scale > 0 ? 1.0 / scale : 0) + ")";
     }
 }
 

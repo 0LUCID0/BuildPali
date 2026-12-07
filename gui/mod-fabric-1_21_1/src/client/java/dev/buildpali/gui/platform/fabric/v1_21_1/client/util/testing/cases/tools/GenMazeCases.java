@@ -463,12 +463,12 @@ public final class GenMazeCases {
                 BlockPos m = regionMin(336).add(1, 1, 1);
                 runCommand("sel pos1 " + xyz(m).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                runCommand("gen maze 50%stone,50%andesite 2 1 entrances=s seed=3");
+                runCommand("gen maze weight(50,stone),weight(50,andesite) 2 1 entrances=s seed=3");
             },
             () -> {
                 int[] c = patternMazeCounts(regionMin(336).add(1, 1, 1));
                 // the preview of the same material shows both blocks
-                MazePreview.settings.material = "50%stone,50%andesite";
+                MazePreview.settings.material = "weight(50,stone),weight(50,andesite)";
                 BlockPos m = regionMin(336).add(1, 1, 1);
                 var cells = MazePreview.cells(m, m.add(20, 2, 20), null);
                 MazePreview.settings.material = null;

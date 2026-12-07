@@ -1,13 +1,13 @@
 # BuildPali MCP 서버 설계 (제안)
 
-> 상태: `ai:logic` v1 어댑터·스키마·HTTP/Bearer 전송·제안/승인·stdio-to-HTTP 브리지(`McpStdioBridge`, `tools/mcp-bridge/`)·로컬 트레이스 옵트인/필터(`McpTraceRecorder`, `McpTraceDatasetFilter`, `McpGoldenEvaluationTest`), `ai:mod-fabric-1_21_1` 런타임 배선(`/bp ai mcp status|start|stop|proposals|approve|apply|reject|trace`, `FabricMcpService`, `FabricMcpWorldAccess`, `FabricMcpCoreServices`), S2C 고스트 블록 미리보기(`FabricMcpGhostBridge`), 인게임 종단 하네스(`mcp.propose_ghost_apply_and_reject`) 구현 및 실게임 검증 완료(2026-11-19). 방향은 [ROADMAP](../../ROADMAP.md) 1·2단계입니다.
+> 상태: `ai:logic` v1 어댑터·스키마·HTTP/Bearer 전송·제안/승인·stdio-to-HTTP 브리지(`McpStdioBridge`, `tools/mcp-bridge/`)·로컬 트레이스 옵트인/필터(`McpTraceRecorder`, `McpTraceDatasetFilter`, `McpGoldenEvaluationTest`), `ai:mod-fabric-1_21_1` 런타임 배선(`/bp ai mcp status|start|stop|proposals|approve|apply|reject|trace`, `FabricMcpService`, `FabricMcpWorldAccess`, `FabricMcpCoreServices`), S2C 고스트 블록 미리보기(`FabricMcpGhostBridge`), 인게임 종단 하네스(`mcp.propose_ghost_apply_and_reject`) 구현 및 실게임 검증 완료(2026-11-19). 파인튜닝·평가 세트 확장은 [ROADMAP](../../ROADMAP.md)을 따릅니다.
 
 ## 목적
 
 지금의 `/bp ai`는 BP가 LLM을 직접 부릅니다. 이 문서의 설계는 방향을 뒤집어, **BP가 MCP 서버가 되고 모델(에이전트)이 BP의 도구를 호출하는** 구조입니다.
 - 어떤 모델을 쓸지는 사용자가 고르는 설정이 됩니다. 로컬 모델(Ollama 등)이든 원격 고성능 모델이든 같은 서버에 붙습니다.
 - 보안 경계는 BP가 맡습니다. 모델이 어디서 돌든 권한, 되돌리기, 승인, 데이터 최소화 규칙이 똑같이 적용됩니다.
-- 도구 호출 기록은 나중에 평가 세트와 파인튜닝 데이터가 됩니다(ROADMAP 2·3단계).
+- 도구 호출 기록은 나중에 평가 세트 확장과 파인튜닝 데이터가 됩니다([ROADMAP](../../ROADMAP.md) 1단계).
 
 ## 원칙
 

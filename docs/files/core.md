@@ -272,22 +272,23 @@ Package dev.buildpali.core.logic.edit.brush .
 
 Package dev.buildpali.core.logic.edit.mask .
 
-- `AdjacentMask.java` — FastAsyncWorldEdit's adjacent masks: a block passes when between min and max of its neighbours match inner.
+- `AdjacentMask.java` — Neighbour-count mask: a block passes when between min and max of its neighbours match inner.
 - `AllMask.java` — Mask that accepts all blocks.
 - `AxisMask.java` — FastAsyncWorldEdit's #xaxis, #yaxis, #zaxis: only the one layer through where the edit starts — for a brush, the plane through the clicked block, so a sphere brush paints a disc; for a region edit, its first corner.
 - `BiomeMask.java` — WorldEdit's biome mask, $plains: blocks in that biome.
 - `BlockMask.java` — A mask that matches specific block types.
-- `BlockStateMask.java` — Masks that look at block states, WorldEdit's way: oak_stairs[facing=north] — that block, with those properties; ^[facing=north] — any block whose listed properties it has match (a block without the property is not hel...
+- `BlockStateMask.java` — Masks that look at block states, written the way Minecraft writes them, so a state test reads like a block id.
 - `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
-- `CompositeMask.java` — AND, OR and NOT over other masks.
+- `CompositeMask.java` — AND, OR, XOR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
 - `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
-- `FaweMaskSyntax.java` — FAWE bracket syntax parser and special mask handler for MaskParser.
+- `FaweMaskSyntax.java` — Reads FAWE's bracketed arguments ([stone][1][3]), which only the conversion of FAWE masks and patterns into BuildPali's spelling needs (WorldEditMasks, the pattern syntax); /bp masks call functions instead.
 - `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
 - `Mask.java` — A mask determines which blocks should be affected by an operation.
 - `MaskBinding.java` — Connects a parsed mask to the world it will be tested in and the player's selection: neighbour masks (#surface, &gt;stone, #offset), state masks, biome masks and #region read through it.
 - `MaskExpressionWorld.java` — Answers an expression's is('mask', dx, dy, dz) through the mask parser and a bound world, so the mask text inside an expression means exactly what the same text means as a mask anywhere else.
-- `MaskParser.java` — Parser for mask expressions — WorldEdit's syntax, plus BP's own additions.
+- `MaskFunctions.java` — The masks written as functions, name(args), so every mask that is not a block, a tag or logic has one spelling with its arguments in order and ranges as Minecraft writes them (1..3).
+- `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
 - `NoiseMask.java` — A mask that passes blocks based on a Perlin-noise value at their position.
@@ -302,6 +303,7 @@ Package dev.buildpali.core.logic.edit.mask .
 - `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
 - `TagMask.java` — WorldEdit's block-tag mask, ##wool: any block in the tag (the game answers).
 - `WorldAwareMask.java` — Extension of Mask that requires access to the surrounding world blocks to evaluate its condition.
+- `WorldEditMasks.java` — Rewrites a mask written the WorldEdit or FAWE way into BuildPali's spelling (Minecraft's notation, logic operators and functions), so their habits keep working through the we_compat aliases while /bp has one spelling...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/operation
 
@@ -353,7 +355,6 @@ Package dev.buildpali.core.logic.edit.pattern .
 - `BufferedPattern.java` — FastAsyncWorldEdit's #buffer[pattern] and #buffer2d[pattern]: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
 - `ClipboardPattern.java` — A spatially-aware pattern that reads blocks from the player's active clipboard.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
-- `FawePatternSyntax.java` — FastAsyncWorldEdit's bracketed patterns (#name[arg][arg]...), for PatternParser.
 - `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
 - `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: a random one of the blocks in the player's hotbar.
@@ -361,9 +362,10 @@ Package dev.buildpali.core.logic.edit.pattern .
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
 - `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
-- `PatternParser.java` — Parser for WorldEdit-style pattern strings.
+- `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
+- `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
-- `RandomPattern.java` — Pattern that randomly selects from multiple blocks with equal probability.
+- `RandomPattern.java` — Pattern that randomly selects from multiple blocks or patterns with equal probability.
 - `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block.
 - `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around) and the player, by id (for #clipboard and hand, which are bound per player).
 - `ShadePattern.java` — FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is nearest a colour worked out from its own — #darken / #lighten: the nearest one darker / lighter; #desaturate[percent]: that m...
@@ -373,7 +375,8 @@ Package dev.buildpali.core.logic.edit.pattern .
 - `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
 - `TypeOrStateApplyPattern.java` — WorldEdit's ^ patterns, which change what is there instead of replacing it: ^spruce_stairs — the type changes, the state (facing, half...) stays; ^[facing=north] — those properties change, the type stays; ^spruce_stai...
 - `TypeSwapPattern.java` — FastAsyncWorldEdit's #typeswap[from][to] (also #ts, #swaptype): each block's id with from changed to to, its state kept — #typeswap[oak][spruce] turns oak stairs into spruce stairs facing the same way.
-- `WeightedPattern.java` — Pattern that randomly selects from multiple blocks with weighted probabilities.
+- `WeightedPattern.java` — Pattern that randomly selects from multiple blocks or patterns with weighted probabilities.
+- `WorldEditPatterns.java` — Rewrites patterns written in WorldEdit or FAWE syntax (50%stone, stone:3, #simplex[10][stone,dirt], ##logs, ^oak_stairs, $plains, ...) into BuildPali's canonical native pattern syntax (weight(50,stone), noise(...), ...).
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/remap
 
@@ -749,7 +752,7 @@ Package Structure 1 files | 1 classes Core Types Implementations: MaterialRemapp
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 
 - `DeformExpressionTest.java` — WorldEdit's deform statements over BuildPali's expression parser.
-- `ExpressionParserTest.java` — Pins expression operator precedence: comparisons bind tighter than &&, and && binds tighter than ||.
+- `ExpressionParserTest.java` — Pins expression operator precedence (comparisons bind tighter than &&, && tighter than ||) and the angle units.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/generator/tree
 
@@ -1434,6 +1437,10 @@ Package Structure 1 files | 1 classes Core Types Implementations: BuildPaliI18nT
 Package Structure 1 files | 1 classes Core Types Implementations: SelectionStorageTest
 
 - `UtilEditEngineTest.java` — Pins which blocks a 'from' selector matches: wildcards skip every air variant, #air matches only air, ids and lists exactly.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
+
+- `BrushRecipesTest.java` — Tests saved brush recipe line migration for legacy mask syntax.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 

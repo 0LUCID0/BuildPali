@@ -244,6 +244,10 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return CommandExecutionHelper.executeShapeCommand(ctx, commandArgs);
     }
 
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, String commandMask) {
+        return CommandExecutionHelper.executeShapeCommand(ctx, commandArgs, commandMask);
+    }
+
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
         return CommandExecutionHelper.executeShapeCommand(ctx, commandArgs, onComplete);
     }

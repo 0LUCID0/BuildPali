@@ -6,6 +6,76 @@
 
 ---
 
+## 2026-12-07 패턴 네이티브 문법 전환(Phase A·B) 및 로드맵 SSOT 정리 검증
+
+**범위:**
+- 코어 패턴 모델·파서 네이티브 전환(`PatternFunctions`, `WorldEditPatterns`, `PatternParser` 전면 개편, `FawePatternSyntax` 제거, `ParamType.WEPATTERN`·`REST` 및 `we_compat.json` 연결, `PresetPackManager.migratePatterns`, `ArgsService`, `ServerSculptHandler.PatternSampler`, 한/영 언어 파일·`PATTERN_GRAMMAR_DESIGN.md`·`FEATURES.md`).
+- GUI 패턴 빌더·직렬화·코덱 정규화(`BlockPatternModel`, `EditCommandHelper`, `GradientToolLogic`, `ImGuiOverlayPanels`, `EditorConfigPersistenceManager`, 첫 블록 추출기 3곳, `gtexture` `clipboard()`).
+- [ROADMAP](ROADMAP.md) SSOT 정리(완료된 상태 요약·MCP 구현 목록·완료 품질 항목을 제거하고 남은 장기 방향만 유지, [docs/README.md](README.md)·[MCP_SERVER_DESIGN.md](guides/ai/MCP_SERVER_DESIGN.md) 연결 정비).
+
+**방법:**
+- 헤드리스 테스트·정적 검사: `.\gradlew.bat :core:logic:test :core:mod-fabric-1_21_1:test :gui:mod-fabric-1_21_1:test fileMap staticAudit --no-build-cache -q --console=plain`.
+- 인게임 하네스(대상 47건): `.\gradlew.bat :gui:mod-fabric-1_21_1:runClient -PeditorTest "-PeditorTestOnly=pattern.*,edit.*,util.*,gen.maze_pattern*,ui.pattern_bar,ui.material_typed,row.gradient,help.covers_every_command,color.*"` (`editor-test-report.txt` 확인).
+
+**발견**
+- 헤드리스 검증(`:core:logic:test` 620건 포함, `:core:mod-fabric-1_21_1:test`, `:gui:mod-fabric-1_21_1:test`, `fileMap`, `staticAudit`) 모두 종료 코드 0 통과.
+- 대상 인게임 하네스 47건 중 **46/47 통과, 47/47 복원** (`integration` 43/43, `e2e` 3/3, `contract` 0/1).
+- 유일한 실패 1건은 기존 미해결 `help.covers_every_command`: `no way up [mask syntax]`, 미연결/미설명 명령 외에 `CommandCases`가 `"mask syntax"` 대신 카테고리 주소 `"mask"`를 읽어 `syntax pages false`가 남음(직전 세션에도 동일하게 실패하던 건).
+
+**보지 않은 것**
+- 이번 패턴 전환 이후 `brush`, `clipboard`/`clip`, `history`, `schem`, `world`, `tools` 등 나머지 하네스 패밀리는 재실행하지 않았음(직전 마스크 마무리 4배치에서는 회귀 없이 통과).
+- `we_compat.json`을 서버 `config/buildpali/presets/`에 넣은 상태의 인게임 `//set`/`//replace` 실실행(`AliasArgsTest` 단위로만 확인).
+
+---
+
+## 2026-12-07 마스크 문법 마무리(1~4번)와 전체 하네스 분할 검증
+
+**범위:** 마스크 재작업 남은 일(저장 마스크 마이그레이션, `toString` 정규형, 명령어별 `mask=` 옵션과 세션 `maskExpression` 제거, `ridged`·`voronoi` 노이즈 마스크, 1인자 `//replace`와 `we_compat`의 `gmask`) 구현과 전체 하네스(배치 1~4, 총 299개) 검증.
+
+**방법:**
+- 단위 테스트·정적 검사: `:core:logic:test`(Java 8), `:core:mod-fabric-1_21_1:test`, `:gui:mod-fabric-1_21_1:test`, `fileMap`, `staticAudit`.
+- 인게임 하네스: 399개 일괄 실행이 `display.rotate_selection`에서 멈춰 원인을 고친 뒤, 4개 가족 배치로 나누어 실행하고 `docs/spec/evidence.tsv`와 대조.
+
+**발견**
+- `display.rotate_selection` 지연 버그 수정: `UiPanelCases`에서 `act2Ready`가 `act2`(`rotate_display`) 실행 전에 금 블록 소멸을 기다려 `ACT2_GATE_TIMEOUT`(6,000회 폴링)을 태우던 문제를 `act`로 옮겨 해결(통과).
+- 배치 1 (`mask/fawe/edit/shape/selection/sel/wand/util`): 53/54 통과, 54/54 복원 (`sel.trim_to_blocks` 실패).
+- 배치 2 (`brush/clipboard/clip/history/schem`): 62/62 통과, 62/62 복원.
+- 배치 3 (`world/blockentity/state/nbt/block/entities/physics/biome/light/ghost/object/jobs/sync/tools`): 37/38 통과, 38/38 복원 (`biome.panel_picks_biome` 실패 — 2026-12-05에도 실패하던 기존 건).
+- 배치 4 (`ui/gizmo/display/camera/keys/settings/capabilities/viewport/chat/row/gui/window/views/creative/builder/annotations/palette`): 143/145 통과, 145/145 복원 (`row.gradient` 실패, `settings.ai_provider_key` 실패 — 2026-12-05에도 실패하던 기존 건).
+- 이번 회귀 2건(`sel.trim_to_blocks`, `row.gradient`)은 남은 `#existing` 마스크 기본값·전송(`SelCommands`, `SelMaskFilterHandler`, `GradientToolLogic`, `CommandCases`) 때문이었고, `existing()`으로 고친 뒤 두 케이스 재실행에서 **2/2 통과·복원** 확인.
+- JUnit(`:core:logic:test` 617건, `:core:mod-fabric-1_21_1:test`, `:gui:mod-fabric-1_21_1:test` 167건)·`fileMap`·`staticAudit` 모두 통과.
+
+**보지 않은 것**
+- **6번 패턴 단계:** `weight` / `noise(kind, patterns..., size=)` / `gradient(axis, patterns..., dither=)` 네이티브 문법, WE 패턴 네이티브 거절, 하네스의 옛 패턴 줄 정리.
+- `bench.text_metrics` (성능 벤치마크 케이스, 2026-12-05 통과).
+- 기존부터 실패하던 건: `commands.gui_buttons_parse`, `help.covers_every_command`, `gen.maze_preview_cut_shape`, `biome.panel_picks_biome`, `settings.ai_provider_key`, `checkUiSymbols`.
+
+## 2026-12-06 마스크 네이티브 문법과 명령 재편 빌드·하네스 확인
+
+**범위:** 커밋 `cc56ec3b`(명령 재편, 마스크 문법을 마인크래프트 표기 + 논리 연산 + 함수로, 단위 함수)가 빌드되고, 그 변경이 닿는 하네스 계열이 도는지.
+
+**방법:** 게임을 끄고 Gradle로 전체 컴파일, `test`(모든 JUnit), `fileMap`, `staticAudit`, `checkUiSymbols`, `checkLogging`, `specStatus`. 하네스는 `-PeditorTestOnly=mask.*,fawe.*,pattern.*,util.*,sys.*,cmd.*,commands.*,help.*,gen.*,tool.*`(79개). 실패한 케이스는 `docs/spec/evidence.tsv`의 이전 결과와 맞대 이번 변경 탓인지 갈랐습니다.
+
+**발견**
+- 컴파일이 처음에 깨짐: core/logic은 Java 8인데 `Map.of`, `List.of`를 썼습니다(커밋 전 확인을 JDK 21 javac로 해서 못 봄). Java 8 호출로 고침.
+- `staticAudit`: `CMD-MASK-02` 행의 백틱 안 `|`가 표 칸을 갈라 증거 칸이 깨졌습니다. 행을 글로 바꿈.
+- 하네스 79개 중 74 통과. 이번 변경 탓인 실패 둘을 고침:
+  - `gen.ores_in_stone`: `gen ores`의 기본 마스크가 쉼표 목록(`stone,deepslate,...`)이라 새 문법이 거절. `OresSelectionCommand.DEFAULT_MASK`를 `|`로.
+  - `util.gtexture_color`: 케이스가 `mask gtexture red_terracotta,orange_terracotta`를 보냄. `|`로 고치고, 명령 제안의 `##wool`, `##terracotta`도 `#wool`, `#terracotta`로.
+  - 둘 다 다시 돌려 통과.
+- GUI 마스크 버튼의 명령 안내가 없어진 `/bp mask mask`를 가리켜 `/bp mask set`으로.
+
+**고치지 않은 것(이번 변경 전부터 실패)**
+- `commands.gui_buttons_parse`: GUI 명령 676개 중 142개가 명령에 닿지 않음. 대부분 인자가 빠진 틀(`gen blob` 등)과, 분류 없이 보내는 옛 낱말(`ascend`, `copy`, `cyl` 등, 별칭 catch-all만 받음).
+- `help.covers_every_command`: 위로 가는 길이 없는 페이지 `mask syntax`, 흐름 단계가 없는 명령 14개(`sel refine *`, `sys preset *`, `sys menu`), 설명 없는 명령 11개, 문법 페이지 검사 false. `mask syntax` 항목은 이번 도움말 흐름 변경과 겹칠 수 있음.
+- `gen.maze_preview_cut_shape`: 클라이언트에 선택 모양이 없음.
+- `checkUiSymbols`: `LargeNumberFormatter`의 한자 단위와 GUI 문구 `gui.setup.slots`의 `–`. 이번 커밋이 건드리지 않은 파일.
+
+**보지 않은 것**
+- 전체 하네스(이번 계열 밖: 브러시, 클립보드, 기록, 스키매틱, 마우스·키 등). 명령 재편은 그 계열의 명령 문자열도 바꿨으므로 다음에 돌려야 합니다.
+- 옛 표기로 저장된 마스크(프리셋, 브러시 설정, GUI 조건, 별칭·매크로)를 불러올 때의 동작. 지금은 거절되며 옮기는 방법은 정하지 않았습니다.
+- 새 단위(`percent()`, `deg()`, `size=`)를 게임 안에서 직접 친 확인. JUnit만 있음.
+
 ## 2026-12-05 (4차) 식 함수 `is()`·노이즈 게임 안 확인
 
 **범위:** 새 식 함수(`is('마스크', dx, dy, dz)`, `simplex` 등)가 실제 서버에서 마스크·`gen generate`·`edit deform`에서 약속대로 도는지(`CMD-EXPR-01`–`04`).

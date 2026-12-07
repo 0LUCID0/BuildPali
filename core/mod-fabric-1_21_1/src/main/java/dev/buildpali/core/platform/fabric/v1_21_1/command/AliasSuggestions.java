@@ -106,6 +106,7 @@ public final class AliasSuggestions {
                 }
                 break;
             }
+            case WEPATTERN:
             case PATTERN: {
                 // the last part of a list ("stone,gl" -> glass), $variables too
                 int cut = Math.max(partial.lastIndexOf(','), partial.lastIndexOf('%'));

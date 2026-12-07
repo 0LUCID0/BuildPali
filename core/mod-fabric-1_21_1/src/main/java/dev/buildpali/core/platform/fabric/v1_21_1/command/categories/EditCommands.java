@@ -48,112 +48,91 @@ public final class EditCommands {
 
         // ========== BASIC BLOCK OPERATIONS ==========
 
-        // /bp edit set <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit set <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "set"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeSet)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "set " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeSet(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "set " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit replace <from> <to> [x1 y1 z1 x2 y2 z2]
+        // /bp edit replace <from> <to> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "replace"))
             .then(CommandManager.argument("from", PatternArgumentType.pattern())
                 .executes(ctx -> executeReplaceNonAir(ctx))
-                .then(CommandManager.argument("to", PatternArgumentType.pattern())
-                    .executes(EditCommandExecutors::executeReplace)
-                    .then(coordsArgument(ctx2 -> {
-                        String from = PatternArgumentType.getPattern(ctx2, "from");
-                        String to = PatternArgumentType.getPattern(ctx2, "to");
-                        return executeWithCoords(ctx2, "replace " + from + " " + to);
-                    })))));
+                .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
+                    OptionsArgument.MASK, (ctx, o) -> executeReplace(ctx, o.value("mask", null)))
+                    .then(coordsArgument(ctx2 -> "replace " + PatternArgumentType.getPattern(ctx2, "from")
+                        + " " + PatternArgumentType.getPattern(ctx2, "to"))))));
 
         // ========== STRUCTURE EDGES ==========
 
-        // /bp edit walls <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit walls <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("walls")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "walls"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeWalls)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "walls " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeWalls(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "walls " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit faces <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit faces <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("faces")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "faces"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeFaces)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "faces " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeFaces(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "faces " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit outline <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit outline <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("outline")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "outline"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeOutline)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "outline " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeOutline(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "outline " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit center <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit center <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("center")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "center"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeCenter)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "center " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeCenter(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "center " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit line <pattern> [x1 y1 z1 x2 y2 z2]
+        // /bp edit line <pattern> [x1 y1 z1 x2 y2 z2] [mask=<mask>]
         edit.then(CommandManager.literal("line")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "line"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeLine)
-                .then(coordsArgument(ctx2 -> {
-                    String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
-                    return executeWithCoords(ctx2, "line " + pattern);
-                }))));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeLine(ctx, o.value("mask", null)))
+                .then(coordsArgument(ctx2 -> "line " + PatternArgumentType.getPattern(ctx2, "pattern")))));
 
-        // /bp edit hollow [thickness]
-        edit.then(CommandManager.literal("hollow")
-            .executes(ctx -> executeHollow(ctx, 1))
-            .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10))
-                .executes(ctx -> executeHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness")))));
+        // /bp edit hollow [thickness] [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("hollow"),
+                OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, 1, o.value("mask", null)))
+            .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10)),
+                OptionsArgument.MASK, (ctx, o) -> executeHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness"), o.value("mask", null)))));
 
         // ========== TERRAIN EDITING ==========
 
-        // /bp edit smooth [iterations]
-        edit.then(CommandManager.literal("smooth")
-            .executes(ctx -> executeSmooth(ctx, 1))
-            .then(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10))
-                .executes(ctx -> executeSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations")))));
+        // /bp edit smooth [iterations] [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("smooth"),
+                OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, 1, o.value("mask", null)))
+            .then(OptionsArgument.attach(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10)),
+                OptionsArgument.MASK, (ctx, o) -> executeSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations"), o.value("mask", null)))));
 
-        // /bp edit naturalize
-        edit.then(CommandManager.literal("naturalize")
-            .executes(EditCommandExecutors::executeNaturalize));
+        // /bp edit naturalize [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("naturalize"),
+            OptionsArgument.MASK, (ctx, o) -> executeNaturalize(ctx, o.value("mask", null))));
 
-        // /bp edit overlay <pattern>
+        // /bp edit overlay <pattern> [mask=<mask>]
         edit.then(CommandManager.literal("overlay")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "overlay"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommandExecutors::executeOverlay)));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeOverlay(ctx, o.value("mask", null)))));
 
         // ========== NATURE EFFECTS ==========
 
-        // /bp edit flora [density]
-        edit.then(CommandManager.literal("flora")
-            .executes(ctx -> executeFlora(ctx, 10))
-            .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density")))));
+        // /bp edit flora [density] [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("flora"),
+                OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, 10, o.value("mask", null)))
+            .then(OptionsArgument.attach(CommandManager.argument("density", IntegerArgumentType.integer(1, 100)),
+                OptionsArgument.MASK, (ctx, o) -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density"), o.value("mask", null)))));
 
         // /bp edit forest [type] [density] — WorldEdit's //forest: trees on the selection's ground
         edit.then(CommandManager.literal("forest")
@@ -166,63 +145,65 @@ public final class EditCommands {
                     .executes(ctx -> executeForest(ctx, StringArgumentType.getString(ctx, "type"),
                         DoubleArgumentType.getDouble(ctx, "density"))))));
 
-        // /bp edit green
-        edit.then(CommandManager.literal("green")
-            .executes(EditCommandExecutors::executeGreen));
+        // /bp edit green [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("green"),
+            OptionsArgument.MASK, (ctx, o) -> executeGreen(ctx, o.value("mask", null))));
 
-        // /bp edit snow
-        edit.then(CommandManager.literal("snow")
-            .executes(EditCommandExecutors::executeSnow));
+        // /bp edit snow [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("snow"),
+            OptionsArgument.MASK, (ctx, o) -> executeSnow(ctx, o.value("mask", null))));
 
-        // /bp edit thaw
-        edit.then(CommandManager.literal("thaw")
-            .executes(EditCommandExecutors::executeThaw));
+        // /bp edit thaw [mask=<mask>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("thaw"),
+            OptionsArgument.MASK, (ctx, o) -> executeThaw(ctx, o.value("mask", null))));
 
         // ========== MOVE/STACK ==========
 
-        // /bp edit move <count> [direction] [-s]
+        // /bp edit move <count> [direction] [-s] [-a] [mask=<mask>]
         edit.then(CommandManager.literal("move")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, false))
+                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, false, null))
                 // [moveselection=true|-s] [skipair=true|-a]: -a leaves the selection's air behind
                 .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
                     }),
-                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN, "skipair", CommandOptions.Kind.BOOLEAN),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN,
+                        "skipair", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE),
                     (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"), o.flag("skipair"))))));
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"), o.flag("skipair"),
+                        o.value("mask", null))))));
 
-        // /bp edit stack <count> [direction] [moveselection=true|-s]
+        // /bp edit stack <count> [direction] [moveselection=true|-s] [mask=<mask>]
         edit.then(CommandManager.literal("stack")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "stack"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
+                .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, null))
                 .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
                     }),
-                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE),
                     (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"))))));
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"), o.value("mask", null))))));
 
-        // /bp edit clone <count> [direction] [moveselection=true|-s] — like stack, but non-destructive
+        // /bp edit clone <count> [direction] [moveselection=true|-s] [mask=<mask>] — like stack, but non-destructive
         // to the "count" (a single copy placed at count*direction, source untouched).
         edit.then(CommandManager.literal("clone")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
+                .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false, null))
                 .then(OptionsArgument.attach(CommandManager.argument("direction", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String dir : DIRECTIONS) builder.suggest(dir);
                         return builder.buildFuture();
                     }),
-                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN),
+                    OptionsArgument.declare("moveselection", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE),
                     (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"))))));
+                        StringArgumentType.getString(ctx, "direction"), o.flag("moveselection"), o.value("mask", null))))));
 
         // /bp edit rotate <degrees> — rotate the selection in place about its centre
         edit.then(CommandManager.literal("rotate")
@@ -251,17 +232,17 @@ public final class EditCommands {
         edit.then(CommandManager.literal("regen")
             .executes(EditCommandExecutors::executeRegen));
 
-        // /bp edit lay <pattern> — FastAsyncWorldEdit's //lay: each column's top block becomes the pattern
+        // /bp edit lay <pattern> [mask=<mask>] — FastAsyncWorldEdit's //lay: each column's top block becomes the pattern
         edit.then(CommandManager.literal("lay")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "lay"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(ctx -> executeCommand(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern")))));
-        // /bp edit fall — FastAsyncWorldEdit's //fall: floating blocks in the selection fall
-        edit.then(CommandManager.literal("fall")
-            .executes(ctx -> executeCommand(ctx, "fall")));
-        // /bp edit air — FastAsyncWorldEdit's //air: the selection becomes air
-        edit.then(CommandManager.literal("air")
-            .executes(ctx -> executeCommand(ctx, "set air")));
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                OptionsArgument.MASK, (ctx, o) -> executeCommand(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern"), o.value("mask", null)))));
+        // /bp edit fall [mask=<mask>] — FastAsyncWorldEdit's //fall: floating blocks in the selection fall
+        edit.then(OptionsArgument.attach(CommandManager.literal("fall"),
+            OptionsArgument.MASK, (ctx, o) -> executeCommand(ctx, "fall", o.value("mask", null))));
+        // /bp edit air [mask=<mask>] — FastAsyncWorldEdit's //air: the selection becomes air
+        edit.then(OptionsArgument.attach(CommandManager.literal("air"),
+            OptionsArgument.MASK, (ctx, o) -> executeCommand(ctx, "set air", o.value("mask", null))));
         // /bp edit fixblocks — FastAsyncWorldEdit's //fixblocks: the shapes and connections (edit update)
         edit.then(CommandManager.literal("fixblocks")
             .executes(ctx -> executeUpdate(ctx, false)));
@@ -287,13 +268,13 @@ public final class EditCommands {
 
         // ========== SWAP/REMAP ==========
 
-        // /bp edit swap <block1> <block2> - 두 블록 종류를 서로 교환
+        // /bp edit swap <block1> <block2> [mask=<mask>] - 두 블록 종류를 서로 교환
         edit.then(CommandManager.literal("swap")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "swap"))
             .then(CommandManager.argument("block1", PatternArgumentType.pattern())
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "swap"))
-                .then(CommandManager.argument("block2", PatternArgumentType.pattern())
-                    .executes(EditCommandExecutors::executeSwap))));
+                .then(OptionsArgument.attach(CommandManager.argument("block2", PatternArgumentType.pattern()),
+                    OptionsArgument.MASK, (ctx, o) -> executeSwap(ctx, o.value("mask", null))))));
 
         // /bp edit remap <from_material> <to_material> or /bp edit remap <mapping>
         // 예: /bp edit remap oaks birches or /bp edit remap oaks>birches

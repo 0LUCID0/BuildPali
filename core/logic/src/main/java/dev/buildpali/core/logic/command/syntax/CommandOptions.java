@@ -42,7 +42,7 @@ public final class CommandOptions {
             throws OptionException {
         Map<String, String> got = new LinkedHashMap<>();
         if (text == null || text.trim().isEmpty()) return new CommandOptions(got);
-        for (String word : text.trim().split("\\s+")) {
+        for (String word : splitWords(text)) {
             if (FLAGS.matcher(word).matches()) {
                 for (int i = 1; i < word.length(); i++) {
                     char letter = word.charAt(i);
@@ -63,7 +63,7 @@ public final class CommandOptions {
     static List<String[]> pairs(String text) throws OptionException {
         List<String[]> out = new ArrayList<>();
         if (text == null) return out;
-        for (String word : text.trim().split("\\s+")) {
+        for (String word : splitWords(text)) {
             if (word.isEmpty()) continue;
             int eq = word.indexOf('=');
             if (eq <= 0 || eq == word.length() - 1 || !NAME.matcher(word.substring(0, eq)).matches()) {
@@ -71,6 +71,33 @@ public final class CommandOptions {
             }
             out.add(new String[]{word.substring(0, eq), word.substring(eq + 1)});
         }
+        return out;
+    }
+
+    /** Splits {@code text} on whitespace outside {@code ( )} and {@code [ ]}, so {@code mask=touching(stone, 1..3)} stays one word. */
+    static List<String> splitWords(String text) {
+        List<String> out = new ArrayList<>();
+        if (text == null) return out;
+        int depth = 0;
+        int start = -1;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '(' || ch == '[') {
+                if (start < 0) start = i;
+                depth++;
+            } else if (ch == ')' || ch == ']') {
+                if (start < 0) start = i;
+                if (depth > 0) depth--;
+            } else if (Character.isWhitespace(ch) && depth == 0) {
+                if (start >= 0) {
+                    out.add(text.substring(start, i));
+                    start = -1;
+                }
+            } else if (start < 0) {
+                start = i;
+            }
+        }
+        if (start >= 0) out.add(text.substring(start));
         return out;
     }
 

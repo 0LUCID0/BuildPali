@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.preset;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
+import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,6 +85,8 @@ public final class PresetPackManager {
                         if (key.isEmpty()) key = sanitizePackId(baseName);
                         pack.setName(key);
                         pack.setSourceFile(p.getFileName().toString());
+                        migrateMasks(pack);
+                        migratePatterns(pack);
                         packs.put(key, pack);
                     }
                 } catch (Exception e) {
@@ -135,6 +139,8 @@ public final class PresetPackManager {
             return new ImportResult(false, false, Collections.<String>emptyList(), 0, null);
         }
         pack.setName(id);
+        migrateMasks(pack);
+        migratePatterns(pack);
 
         List<String> conflicts = detectConflicts(pack, id);
         if (!conflicts.isEmpty() && !overwrite) {
@@ -157,6 +163,34 @@ public final class PresetPackManager {
         disabledPacks.remove(id);
         saveDisabledState();
         return new ImportResult(true, false, Collections.<String>emptyList(), pack.totalEntries(), fileName);
+    }
+
+    /** Converts legacy mask entries in memory on load/import without overwriting the source file on disk. */
+    private static void migrateMasks(PresetPack pack) {
+        if (pack == null || pack.getMasks().isEmpty()) return;
+        for (Map.Entry<String, String> entry : pack.getMasks().entrySet()) {
+            String raw = entry.getValue();
+            String migrated = WorldEditMasks.migrate(raw);
+            if (migrated != null && !migrated.equals(raw)) {
+                entry.setValue(migrated);
+                LOG.info("Migrated legacy mask '{}' in preset pack '{}': '{}' -> '{}'",
+                    entry.getKey(), pack.getName(), raw, migrated);
+            }
+        }
+    }
+
+    /** Converts legacy pattern entries in memory on load/import without overwriting the source file on disk. */
+    private static void migratePatterns(PresetPack pack) {
+        if (pack == null || pack.getPatterns().isEmpty()) return;
+        for (Map.Entry<String, String> entry : pack.getPatterns().entrySet()) {
+            String raw = entry.getValue();
+            String migrated = WorldEditPatterns.migrate(raw);
+            if (migrated != null && !migrated.equals(raw)) {
+                entry.setValue(migrated);
+                LOG.info("Migrated legacy pattern '{}' in preset pack '{}': '{}' -> '{}'",
+                    entry.getKey(), pack.getName(), raw, migrated);
+            }
+        }
     }
 
     public synchronized boolean removePack(String name) {

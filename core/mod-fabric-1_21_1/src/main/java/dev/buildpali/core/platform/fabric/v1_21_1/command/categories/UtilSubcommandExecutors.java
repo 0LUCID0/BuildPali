@@ -50,7 +50,7 @@ final class UtilSubcommandExecutors {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
             return 1;
         }
-        if (v.equalsIgnoreCase("#clipboard") || v.equalsIgnoreCase("#copy")) {
+        if (v.equalsIgnoreCase("clipboard()") || v.equalsIgnoreCase("#clipboard") || v.equalsIgnoreCase("#copy")) {
             var clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             Set<String> ids = new HashSet<>();
             if (clipboard != null) clipboard.streamBlocks().forEach(e -> { if (e.block() != null) ids.add(e.block().getId()); });

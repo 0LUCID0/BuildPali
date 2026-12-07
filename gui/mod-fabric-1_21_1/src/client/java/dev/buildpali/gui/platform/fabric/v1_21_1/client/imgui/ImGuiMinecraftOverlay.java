@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -36,20 +37,25 @@ public final class ImGuiMinecraftOverlay {
         SLOTS.clear();
         scaleFactor = scale;
     }
-    /** Resolves a block ID or pattern token (e.g. {@code "60%stone[axis=x]"}) to its display {@link ItemStack}. */
+    /** Resolves a block ID or pattern token (e.g. {@code "weight(60,stone[axis=x])"}) to its display {@link ItemStack}. */
     public static ItemStack stackOf(String blockIdOrPattern) {
         if (blockIdOrPattern == null || blockIdOrPattern.isBlank()) {
             return new ItemStack(Items.STONE);
         }
-        String first = blockIdOrPattern;
-        int comma = first.indexOf(',');
-        if (comma >= 0) first = first.substring(0, comma);
-        first = first.trim();
+        String first = MaskParser.splitTop(blockIdOrPattern, ',', false).get(0).trim();
+        while (first.startsWith("(") && first.endsWith(")") && first.length() >= 2) {
+            first = MaskParser.splitTop(first.substring(1, first.length() - 1), ',', false).get(0).trim();
+        }
+        if (first.toLowerCase(java.util.Locale.ROOT).startsWith("weight(") && first.endsWith(")")) {
+            List<String> wArgs = MaskParser.splitTop(first.substring("weight(".length(), first.length() - 1), ',', false);
+            if (wArgs.size() == 2) first = wArgs.get(1).trim();
+        }
         int pct = first.indexOf('%');
         if (pct >= 0) first = first.substring(pct + 1).trim();
         int state = first.indexOf('[');
         if (state >= 0) first = first.substring(0, state).trim();
-        if (first.isEmpty() || first.startsWith("#") || first.startsWith("$") || first.startsWith("^") || "*".equals(first)) {
+        if (first.isEmpty() || first.startsWith("#") || first.startsWith("$")
+                || first.startsWith("^") || "*".equals(first) || first.contains("(")) {
             return new ItemStack(Items.STONE);
         }
         return STACK_CACHE.computeIfAbsent(first, key -> {

@@ -71,7 +71,7 @@ public class GradientPattern implements Pattern {
     private final Axis axis;
     private final boolean reversed;
     private final Pattern[] stops;
-    private final boolean dither;
+    private final double ditherStrength;
     private final Double from;
     private final Double to;
     private final double[] p1;
@@ -80,7 +80,7 @@ public class GradientPattern implements Pattern {
     private final boolean cut;
 
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to) {
-        this(axis, reversed, stops, dither, from, to, null, null, false, false);
+        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, null, null, Curve.LINEAR, false);
     }
 
     /**
@@ -89,18 +89,27 @@ public class GradientPattern implements Pattern {
      */
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
                            double[] p1, double[] p2, boolean smooth, boolean cut) {
-        this(axis, reversed, stops, dither, from, to, p1, p2, smooth ? Curve.SMOOTH : Curve.LINEAR, cut);
+        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, p1, p2, smooth ? Curve.SMOOTH : Curve.LINEAR, cut);
     }
 
     /** As above, with any {@link Curve}. */
     public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
                            double[] p1, double[] p2, Curve curve, boolean cut) {
+        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, p1, p2, curve, cut);
+    }
+
+    /** Full constructor accepting a numeric {@code ditherStrength} ({@code 0} = none, {@code 1} = full band width). */
+    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, double ditherStrength, Double from, Double to,
+                           double[] p1, double[] p2, Curve curve, boolean cut) {
         if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
         if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
+        if (ditherStrength < 0 || Double.isNaN(ditherStrength) || Double.isInfinite(ditherStrength)) {
+            throw new InputException("msg.parse.pattern.invalid_dither", "Invalid dither strength: " + ditherStrength, "value", Double.toString(ditherStrength));
+        }
         this.axis = axis;
         this.reversed = reversed;
         this.stops = stops.clone();
-        this.dither = dither;
+        this.ditherStrength = ditherStrength;
         this.from = from;
         this.to = to;
         if ((axis == Axis.LINE || axis == Axis.SPHERE) && (p1 == null || p2 == null || p1.length != 3 || p2.length != 3)) {
@@ -193,7 +202,7 @@ public class GradientPattern implements Pattern {
     int band(double t, BlockPos3i pos) {
         int n = stops.length;
         double at = t * n;
-        if (dither) at += noise(pos) - 0.5;
+        if (ditherStrength > 0) at += (noise(pos) - 0.5) * ditherStrength;
         return Math.max(0, Math.min(n - 1, (int) Math.floor(at)));
     }
 
@@ -210,11 +219,33 @@ public class GradientPattern implements Pattern {
 
     @Override
     public String toString() {
+        StringBuilder sb = new StringBuilder("gradient(");
         String ax = axis.name().toLowerCase(Locale.ROOT);
-        if (p1 != null) ax += ":" + point(p1) + ":" + point(p2);
-        return "#gradient[" + (reversed ? "-" : "") + ax + "][" + stops.length + "]" + (from != null ? "[" + from + "][" + to + "]" : "")
-            + (dither ? "[dither]" : "") + (curve == Curve.LINEAR ? "" : "[" + curve.name().toLowerCase(Locale.ROOT) + "]")
-            + (cut ? "[cut]" : "");
+        if (reversed) sb.append('-');
+        if (p1 != null) {
+            sb.append(ax).append('(').append(point(p1)).append(',').append(point(p2)).append(')');
+        } else {
+            sb.append(ax);
+        }
+        for (Pattern s : stops) {
+            sb.append(',').append(s);
+        }
+        if (from != null) {
+            sb.append(",from=").append(fmt(from)).append(",to=").append(fmt(to));
+        }
+        if (ditherStrength > 0) {
+            sb.append(",dither=").append(ditherStrength == 1.0
+                ? "true"
+                : dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(ditherStrength));
+        }
+        if (curve != Curve.LINEAR) {
+            sb.append(",curve=").append(curve.name().toLowerCase(Locale.ROOT));
+        }
+        if (cut) {
+            sb.append(",cut=true");
+        }
+        sb.append(')');
+        return sb.toString();
     }
 
     private static String point(double[] p) {

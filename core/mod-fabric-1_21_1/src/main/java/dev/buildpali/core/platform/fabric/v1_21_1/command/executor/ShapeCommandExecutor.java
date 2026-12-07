@@ -16,6 +16,7 @@ import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
@@ -66,14 +67,32 @@ public final class ShapeCommandExecutor {
     private ShapeCommandExecutor() {}
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command) {
-        return execute(ctx, command, null, null);
+        return executePrepared(ctx, command, null, null, null);
     }
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command, int[] coords) {
-        return execute(ctx, command, coords, null);
+        return executePrepared(ctx, command, coords, null, null);
     }
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command, int[] coords, Runnable onComplete) {
+        return executePrepared(ctx, command, coords, null, onComplete);
+    }
+
+    public static int execute(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
+                              String commandMask, Runnable onComplete) {
+        String preparedMask = null;
+        if (commandMask != null && !commandMask.trim().isEmpty()) {
+            preparedMask = CommandExecutionHelper.prepareMask(ctx.getSource(), commandMask);
+            if (preparedMask == null) {
+                if (onComplete != null) onComplete.run();
+                return 0;
+            }
+        }
+        return executePrepared(ctx, command, coords, preparedMask, onComplete);
+    }
+
+    public static int executePrepared(CommandContext<ServerCommandSource> ctx, String command, int[] coords,
+                                      String preparedMask, Runnable onComplete) {
         ServerCommandSource source = ctx.getSource();
 
         try {
@@ -108,7 +127,8 @@ public final class ShapeCommandExecutor {
             // behind others, or just a cold start) and by then the player may already have
             // moved the selection for the next edit. Like WorldEdit, each command applies to
             // the selection it was issued on.
-            final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
+            final IssuedSelection issued = IssuedSelection.capture(
+                BuildPaliCoreFabricMod.getPlayerSelection(playerId), preparedMask);
             // and as a whole, to put back when the edit is undone (a move -s, an extrude moves it with the blocks)
             final var selectionBefore = UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
@@ -326,11 +346,7 @@ public final class ShapeCommandExecutor {
 
                         if (sel != null && result.isSuccess()) {
                             String msg = result.getMessage();
-                            if (msg.startsWith("Mask set: ")) {
-                                sel.setMaskExpression(msg.substring("Mask set: ".length()));
-                            } else if (msg.equals("Mask cleared")) {
-                                sel.setMaskExpression(null);
-                            } else if (msg.startsWith("Global mask set: ")) {
+                            if (msg.startsWith("Global mask set: ")) {
                                 sel.setGlobalMaskExpression(msg.substring("Global mask set: ".length()));
                             } else if (msg.equals("Global mask cleared")) {
                                 sel.setGlobalMaskExpression(null);
@@ -442,8 +458,8 @@ public final class ShapeCommandExecutor {
                 * (Math.abs(pos1.getZ() - pos2.getZ()) + 1);
         }
 
-        static IssuedSelection capture(SelectionService sel) {
-            if (sel == null) return new IssuedSelection(null, null, null, null, null);
+        static IssuedSelection capture(SelectionService sel, String commandMask) {
+            if (sel == null) return new IssuedSelection(null, null, null, commandMask, null);
             BlockPos3i p1 = null, p2 = null;
             Region region = null;
             if (sel.isComplete()) {
@@ -456,7 +472,7 @@ public final class ShapeCommandExecutor {
                 p1 = sel.getHPos1();
                 p2 = sel.getHPos2();
             }
-            return new IssuedSelection(p1, p2, region, sel.getMaskExpression(), sel.getGlobalMaskExpression());
+            return new IssuedSelection(p1, p2, region, commandMask, sel.getGlobalMaskExpression());
         }
 
         void applyTo(WorldEditCommands commands) {
