@@ -10,12 +10,12 @@ import net.minecraft.text.Text;
 
 import java.util.Objects;
 import java.util.UUID;
-import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
 
 /**
- * Lets core logic read a server player's id, name and position, message them and check operator level (any permission name means op level 2).
- * Wraps Minecraft ServerPlayerEntity.
+ * Wraps Minecraft {@link ServerPlayerEntity} for core logic: id, name, position, messaging, and
+ * node-based permission checks delegated to {@link BuildPaliCoreFabricMod#hasPermission} (fallback OP level 2).
  */
 public class FabricPlayer implements Player {
     private final ServerPlayerEntity minecraftPlayer;
@@ -60,7 +60,10 @@ public class FabricPlayer implements Player {
 
     @Override
     public boolean hasPermission(String permission) {
-        return minecraftPlayer.hasPermissionLevel(2);
+        if (permission == null || permission.isBlank()) {
+            return minecraftPlayer.hasPermissionLevel(2);
+        }
+        return BuildPaliCoreFabricMod.hasPermission(minecraftPlayer.getCommandSource(), permission, 2);
     }
 
     @Override

@@ -2,13 +2,13 @@
 
 <!-- names: record -->
 
-> 상태: **1차 검토 끝** (2026-12-01). 1–8절은 ImGui 이전 전의 owo-lib 구현을 읽어 옮겨 적은 기록이라 거기 나오는 클래스 이름은 지금 코드에 없을 수 있습니다(staticAudit 이름 검사에서 제외). 설계 원칙·0절·9절의 **[정함]**이 이전 후 목표입니다. 아직 제안인 것: 9절 10번의 우측 패널·창 기본/고급 분류. 화면별 세부 컨트롤(입력 칸, 범위, 기본값)은 아직 적지 않았습니다.
+> 상태: **2차 현행화 완료** (2026-12-07). ImGui 에디터(`BuildPaliEditorScreen`, `EditorScreenId`, `ImGuiOverlayPanels`) 기준으로 정리했습니다. 1–8절의 구 owo-lib 클래스 언급을 현행 이름·규칙에 맞게 맞추고, 설계 원칙·0절·9절의 **[정함]**과 11절 세부 컨트롤 명세를 함께 둡니다.
 
-에디터 GUI가 **무엇을 보여 주고, 무엇을 받아, 무엇을 보내는지**를 UI 라이브러리와 상관없이 적습니다. owo-lib에서 ImGui로 옮기거나 다른 로더로 포팅할 때 이 문서와 하네스 케이스가 기준입니다. 기능의 구현·검증 상태는 [`FEATURES.md`](../../FEATURES.md) 13절, 클래스와 패키지는 각 `package-info.java`에 있습니다.
+에디터 GUI가 **무엇을 보여 주고, 무엇을 받아, 무엇을 보내는지**를 UI 라이브러리와 상관없이 적습니다. 새 화면을 추가하거나 다른 로더로 포팅할 때 이 문서와 하네스 케이스가 기준입니다. 기능의 구현·검증 상태는 [`FEATURES.md`](../../FEATURES.md) 13절, 클래스와 패키지는 각 `package-info.java`에 있습니다.
 
 ## 읽는 법
 
-- **화면 ID**: 각 화면의 고유 이름입니다. 하네스가 화면을 열고 조작할 때, 명령 팔레트가 화면을 찾을 때 함께 쓰는 액션 ID 후보입니다. 지금은 대부분 `DockablePanel.PanelType` 이름이나 모달 이름과 같습니다.
+- **화면 ID**: 각 화면의 고유 이름입니다. 하네스가 화면을 열고 조작할 때, 명령 팔레트가 화면을 찾을 때 함께 쓰는 액션 ID 후보이며 [`EditorScreenId`](../../../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/EditorScreenId.java)에 정의됩니다.
 - **여는 곳**: 사용자가 그 화면에 닿는 길입니다.
 - **보내는 것**: 서버로 가는 `/bp` 명령 계열(GUI는 `bp_command` 패킷으로만 보냄), 또는 클라이언트 로컬 상태입니다.
 - **증거**: 그 화면을 실제로 여는 하네스 케이스입니다. 비어 있으면 자동 검증이 없습니다.
@@ -159,7 +159,7 @@
 | GS-MASK-04 | 칩으로 나타낼 수 없는 마스크 문법이 들어 있으면 기본 칸은 그 문법을 읽기 전용으로 보여 주고 "고급에서 편집"으로 안내한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션이다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
-| GS-LAYOUT-03 | 작업 블록은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
+| GS-LAYOUT-03 | 좌측·상단 작업 블록(재료 칸·명령 카테고리·동적 바로가기·도구 옵션)은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크 하단·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-04 | 좌측 명령 카테고리는 고정 6분류(선택, 편집, 도형, 조각·지형, 칠하기, 생성)이고, 분류를 누르면 도구·하위 모드가 1단계만 펼쳐진다 | 수동 | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 빈 상태 안내만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-06 | 도구, 도구 프리셋, `/bp` 명령·별칭·매크로, 화면 열기를 우클릭 또는 핀으로 동적 바로가기에 꽂고 뺀다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
@@ -167,7 +167,7 @@
 | GS-LAYOUT-08 | 선택 영역이 없으면 뷰포트 선택 바가 보이지 않고, 선택 영역을 고르면 뷰포트 아래 가운데에 나타난다 | 수동 | `BuildPaliEditorScreen` |
 | GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | `EditorScreenId`, `ImGuiRightPanels` |
 | GS-LAYOUT-10 | 작업 모니터는 월드와 작업의 패널 하나이고 작업 모니터 모달은 없다 | 수동 | `EditorScreenId`, `ImGuiRightPanels` |
-| GS-LAYOUT-11 | 패널 나누기·옮기기·띄우기는 없고, 사용자가 바꾸는 패널 배치는 도크 폭과 접기/펼치기뿐이다 | 수동 | `ImGuiLayoutState`, `EditorWorkspaceLayout` |
+| GS-LAYOUT-11 | 우측 활동 패널(살펴보기·라이브러리·월드와 작업·AI 탭)에는 분할·반대쪽 도크 이동·떼어 내 띄우기가 없고, 사용자가 바꾸는 패널 배치는 도크 폭과 접기/펼치기뿐이다 | `ui.side_buttons_follow_docks`, `ui.activities_cover_panels` | `ImGuiLayoutState`, `ImGuiRightPanels` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
@@ -216,11 +216,11 @@
 
 **도구 옵션 위치 설정 [정함]**: 설정(`레이아웃` 페이지)에서 도구 옵션을 `좌측 도크 인라인`(기본), `상단 컨텍스트 바`, `뷰포트 플로팅 창`, `우측 도크 하단` 중 원하는 슬롯으로 옮길 수 있습니다. 재료 칸·카테고리·동적 바로가기 블록도 같은 방식으로 표시 여부·슬롯·순서를 바꾸고 JSON으로 공유합니다.
 
-도구 아래 공통 동작 줄(`LeftToolGlobalActionsView`)에는 실행 취소/다시 실행, 붙여넣기 같은 전역 버튼이 있습니다.
+도구 아래 공통 동작 줄(`ImGuiToolsetLauncher`)에는 실행 취소/다시 실행, 붙여넣기 같은 전역 버튼이 있습니다.
 
 ## 3. 좌측: 선택 작업 섹션
 
-도구가 선택된 상태에서 선택 영역에 할 일을 섹션으로 보여 줍니다. 명령 팔레트에서는 섹션 하나를 작은 창(`SectionModal`)으로 따로 열 수 있습니다.
+도구가 선택된 상태에서 선택 영역에 할 일을 섹션으로 보여 줍니다. 명령 팔레트에서는 설정에 따라 좌측 도크 섹션을 펼치거나 작은 팝업(`ImGuiOverlayPanels`)으로 열 수 있습니다.
 
 | 화면 ID | 섹션 | 하는 일 | 보내는 것 | 증거 |
 |---|---|---|---|---|
@@ -369,7 +369,7 @@
 | GS-KEYMAP-11 | 누르는 동안 정밀 확대 | 에디터 | C | `row.keys.c_hold_zooms` | `PrecisionZoom`, `BuildPaliKeybindingManager` |
 | GS-KEYMAP-12 | 기즈모 잡기 / 밀어내기, 잡는 중 축 고정, Enter로 놓기, Esc로 취소 | 에디터 | G / E, X / Y / Z | `row.keys.g_grab_x_enter` | `EditorKeyActions`, `SelectionGrabHandler` |
 | GS-KEYMAP-13 | 격자 맞추기 0.5 → 1 → 2 → 4 순환 | 에디터 | Ctrl+G | `row.keys.ctrl_g_ctrl_o_cycle` | `EditorKeyActions`, `EditorState` |
-| GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 | 에디터 | F6 / Shift+F6 | 수동 | `FocusManager`, `BuildPaliKeybindingManager` |
+| GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 (비입력 시 Ctrl+0~3 직접 이동 포함) | 에디터 | F6 / Shift+F6 | `row.keys.text_input_and_focus_zones` | `FocusManager`, `BuildPaliEditorScreen`, `BuildPaliKeybindingManager` |
 
 조합 키로 서로 구분되지만, 수식 키 없는 글자 키(R, F, C, G, E, X, Y, Z)가 많습니다. 텍스트 칸에 포커스가 있을 때 이 키를 누가 받는지는 9절에서 정합니다.
 
@@ -461,7 +461,7 @@
     | GS-KEY-01 | 키는 키보드 포커스를 가진 곳 하나가 받고, 순서는 텍스트 칸, 팝업, 모달, 창, 도크, 뷰포트다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge`, `ImGuiWindowManager` |
     | GS-KEY-02 | 텍스트 입력 중이 아니면 도크 버튼을 누른 뒤나 창을 클릭한 뒤에도 편집 키(8절 '에디터' 범위)가 동작한다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
     | GS-KEY-03 | 모달이 열려 있으면 편집 키는 동작하지 않는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWindowManager` |
-    | GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge`, `BuildPaliKeybindingManager` |
+    | GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | `row.keys.text_input_and_focus_zones` | `BuildPaliEditorScreen`, `ImGuiInputBridge`, `BuildPaliKeybindingManager` |
     | GS-KEY-05 | 텍스트 입력 중 글자, Shift+글자(Shift+T 포함), 숫자, Backspace는 입력으로 간다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
     | GS-KEY-06 | 텍스트 입력 중 Ctrl+C/X/V/Z/Y/A는 에디터 동작이 아니라 텍스트 편집이다 | 수동 | `BuildPaliEditorScreen`, `ImGuiInputBridge` |
     | GS-KEY-07 | 입력 칸에서 Enter는 값을 적용하고 포커스를 뷰포트로 돌려 바로 편집 키를 쓸 수 있게 한다 | 수동 | `ImGuiWidgets`, `BuildPaliEditorScreen` |
@@ -599,7 +599,7 @@
     | GS-FIND-08 | 팔레트 결과는 최근에 쓴 것, 자주 쓴 것이 먼저 나온다 | 수동 | `PaletteCatalog` |
 9. **이름 정리** **[정함]** (2026-12-01): 아래 '용어집'을 둡니다.
     - 개념 하나에 한국어 낱말 하나와 영어 ID 하나. UI, 문서, 명령 도움말에 같은 낱말만 씁니다. 내부 이름(클래스·상수·화면 ID)은 영어 ID를 따릅니다.
-    - 라이브러리 이름은 클래스 이름에서 뺍니다(`BuildPaliOwoMainScreen` 등, ImGui로 옮길 때). 비어 있는 `LeftActivity` 같은 껍데기는 지웁니다. `CAT_BRIDGE`는 `CAT_PERFORMANCE`로.
+    - 라이브러리 이름은 클래스 이름에서 뺍니다(완료: `BuildPaliEditorScreen`으로 ImGui 이전 완료, `LeftActivity` 빈 껍데기 및 `CAT_BRIDGE` 제거).
     - 라벨에 `&`, `+` 같은 기호를 쓰지 않습니다('라이브러리 & 월드', '채팅+에이전트').
     - 용어집의 '쓰지 않는 낱말'이 언어 파일에 나오면 `staticAudit`이 실패하게 합니다.
     - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로)은 모두 `/bp sys` 아래에 둡니다. `/bp args`는 `/bp sys args`로 옮기고, 옛 명령은 한동안 같은 동작으로 남기되 도움말에는 새 이름만 보입니다.

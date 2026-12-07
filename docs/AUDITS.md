@@ -6,6 +6,36 @@
 
 ---
 
+## 2026-12-07 단기 코드 위생·`GUI_SCREEN_SPEC.md` 현행화·인게임 하네스 CI화
+
+**범위:**
+- 권한/죽은 코드 정리:
+  - [FabricPlayer.hasPermission](../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/identity/FabricPlayer.java): OP 레벨 2 하드코딩을 제거하고 `BuildPaliCoreFabricMod.hasPermission(source, permission, 2)`로 위임.
+  - 미사용 패키지·코드 제거: `core/platform/faric/*`(3개), `command/categories/tool/*`(2개), `ScreenLasso.preview()`·[SelectionBoxRenderer](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/SelectionBoxRenderer.java) 빈 미리보기 분기, [FEATURES.md](FEATURES.md) `TL-04`/`TL-07`의 죽은 클래스 참조 제거.
+- [GUI_SCREEN_SPEC.md](guides/gui-development/GUI_SCREEN_SPEC.md) 현행화 및 단축키/포커스 자동화:
+  - `GS-LAYOUT-03`(좌측·상단 작업 블록 배치)과 `GS-LAYOUT-11`(우측 활동 패널 고정 도크)의 적용 대상을 명확히 분리해 충돌 해소, 구 owo-lib 클래스 언급을 `EditorScreenId`/`ImGuiToolsetLauncher`/`ImGuiOverlayPanels`/`BuildPaliEditorScreen`으로 정비.
+  - [KeyCases](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/ui/KeyCases.java)에 `row.keys.text_input_and_focus_zones` 추가(`GS-KEY-04`, `GS-KEYMAP-14`: `F6`/`Shift+F6`·`Ctrl+0~3` 영역 전환, `COMMAND_PALETTE` 텍스트 입력 중 `G` 차단 및 `F6`/`F1`/`Ctrl+P` 동작 검증).
+- 헤드리스 하네스 CI화:
+  - [AliasArgCases](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/system/AliasArgCases.java): `worldedit` 미로드 환경(CI)에서도 `commands.alias_info_transfer_palette`가 오탐 실패하지 않도록 `FabricLoader.isModLoaded("worldedit")` 가드 추가.
+  - [verify-editor-test-report.py](../scripts/verify-editor-test-report.py) 추가(적용·복원 전수 통과 검증, `HARNESS ERROR`/`NO CASES RAN` 실패 처리, `$GITHUB_STEP_SUMMARY` 출력) 및 [.github/workflows/harness.yml](../.github/workflows/harness.yml) 구성(PR `contract-smoke` 14종 + 야간/수동 4샤드 전체 스위트, `xvfb-run` + Mesa `llvmpipe` + `ALSOFT_DRIVERS=null`, `-PnoScalableLux`).
+  - [FILES.md](../FILES.md), `docs/files/*`, [ROADMAP.md](ROADMAP.md) 동기화.
+
+**방법:**
+- `.\gradlew.bat fileMap --no-build-cache -q --console=plain` 후 `.\gradlew.bat :core:logic:benchmarkTest staticAudit checkLogging checkUiSymbols checkArchitecture unitTest specVerify --no-build-cache -q --console=plain`.
+- CI i18n/이모지 감사(`audit_mc_i18n.py`, `detect_emojis.py --strict`) 및 `verify-editor-test-report.py` 정상/실패 리포트 검증.
+- 인게임 하네스 19건(`:gui:mod-fabric-1_21_1:runClient -PeditorTest`: `contract-smoke` 14종 + `row.select.lasso_twice_round` + `selection.freehand_paint`, `selection.lasso_triangle`, `tool.stacker`, `tool.range_tracemask`), `graphify update .`.
+
+**발견:**
+- `fileMap` · `benchmarkTest`(`NF-06`) · `unitTest` · `staticAudit` · `checkLogging` · `checkUiSymbols` · `checkArchitecture` · `specVerify` · i18n/이모지 감사 모두 **종료 코드 0 통과**.
+- 인게임 하네스 19건: **19/19 통과, 19/19 복원** (`contract` 6/6, `integration` 10/10, `e2e` 3/3; `row.keys.text_input_and_focus_zones`·`row.select.lasso_twice_round`·`commands.alias_info_transfer_palette` 포함).
+- [STATUS](spec/STATUS.md) 갱신 결과(17:43): **실패 0**, **다시 확인 0**, **기록 없음 258**(수동 257 + `ADM-MOD-02`), **정상 348**.
+
+**보지 않은 것:**
+- [.github/workflows/harness.yml](../.github/workflows/harness.yml)은 원격 GitHub Actions `ubuntu-latest` (`xvfb` + `llvmpipe`) 러너에 푸시/실행하기 전이므로, 리눅스 헤드리스 GL 컨텍스트 초기화 및 아티팩트 업로드 실기동은 아직 확인하지 않음.
+- [STATUS](spec/STATUS.md) `기록 없음` 중 수동 257건(`specConfirm`) 및 `ADM-MOD-02`(`schem.reads_real_litematic`, 외부 Litematica/MaLiLib JAR 필요).
+
+---
+
 ## 2026-12-07 알려진 버그 4종 수정, 전 모듈 JUnit 및 `specVerify` 매칭 정비
 
 **범위:**

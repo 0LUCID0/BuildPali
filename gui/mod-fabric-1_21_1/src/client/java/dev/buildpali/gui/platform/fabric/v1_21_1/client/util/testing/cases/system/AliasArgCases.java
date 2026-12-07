@@ -195,10 +195,16 @@ public final class AliasArgCases {
                     }
                     // a name another mod has: info and listroot say to run it as /bp <name>
                     String taken = takenName();
-                    seen.append(" taken=").append(taken);
+                    boolean hasWorldEdit = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
                     if (taken == null) {
-                        problems.add("no alias name was taken by another mod (WorldEdit is in the dev run)");
+                        if (hasWorldEdit) {
+                            seen.append(" taken=null");
+                            problems.add("no alias name was taken by another mod (WorldEdit is in the dev run)");
+                        } else {
+                            seen.append(" taken=none(no-worldedit)");
+                        }
                     } else {
+                        seen.append(" taken=").append(taken);
                         String ti = String.join(" | ", run("/bp sys alias info " + taken));
                         if (!ti.contains("/bp " + taken)) problems.add("info of " + taken + " does not say /bp " + taken + ": " + ti);
                         String lr = String.join(" | ", run("/bp sys alias listroot"));

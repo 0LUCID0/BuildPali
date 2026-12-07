@@ -43,8 +43,6 @@ public final class ScreenLasso {
         return POINTS;
     }
 
-    /** What the selection becomes if let go now (the loop so far, the tool's mode), its faces; null when none. */
-    private static volatile List<SelectionShapeStore.Face> preview;
     private static long previewAt;
     /** Rays for a preview while drawing (fewer than the final selection's, it is redone as the loop grows). */
     private static final int PREVIEW_SAMPLES = 5_000;
@@ -52,7 +50,6 @@ public final class ScreenLasso {
     public static void begin(double x, double y) {
         POINTS.clear();
         POINTS.add(new double[]{x, y});
-        preview = null;
         previewRegion = null;
     }
 
@@ -69,12 +66,7 @@ public final class ScreenLasso {
 
     public static void cancel() {
         POINTS.clear();
-        preview = null;
-    }
-
-    /** The preview's faces while a loop is drawn, else null. */
-    public static List<SelectionShapeStore.Face> preview() {
-        return POINTS.isEmpty() ? null : preview;
+        previewRegion = null;
     }
 
     private static void updatePreview() {
@@ -88,7 +80,6 @@ public final class ScreenLasso {
         for (BlockPos p : seen) made.add(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
         previewRegion = made.isEmpty() ? null
             : SelectionShapeStore.combined(new dev.buildpali.api.region.BlockSetRegion(made), mode);
-        preview = java.util.List.of();
     }
 
     private static volatile dev.buildpali.api.region.Region previewRegion;
@@ -102,7 +93,7 @@ public final class ScreenLasso {
     public static int finish(int screenW, int screenH) {
         List<double[]> poly = new ArrayList<>(POINTS);
         POINTS.clear();
-        preview = null;
+        previewRegion = null;
         if (poly.size() < 3 || screenW <= 0 || screenH <= 0) return 0;
         Set<BlockPos> seen = visibleInside(poly, screenW, screenH);
         if (seen.isEmpty()) return 0;

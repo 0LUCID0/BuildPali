@@ -10,8 +10,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManag
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.PrecisionZoom;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelZone;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.util.math.BlockPos;
@@ -85,6 +87,10 @@ public final class KeyCases {
 
     public static EditorUiSurface editor() {
         return MC.currentScreen instanceof EditorUiSurface s ? s : null;
+    }
+
+    private static PanelZone focusZone() {
+        return MC.currentScreen instanceof BuildPaliEditorScreen s ? s.focusManager().getActiveZone() : null;
     }
 
     public static void add(List<Case> CASES) {
@@ -225,6 +231,49 @@ public final class KeyCases {
             key(GLFW.GLFW_KEY_F1, 0);
             step(4, () -> note("shut " + (editor() != null && !editor().isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))));
         }, "open true shut true");
+
+        // GS-KEYMAP-14 & GS-KEY-04: F6/Shift+F6 & Ctrl+0..3 cycle/jump zones; during text input, Ctrl+P/F1/F6 work while G does not grab
+        keyCase(CASES, "row.keys.text_input_and_focus_zones", () -> {
+            set(C, 4, 2, 9, 4, 2, 9, "gold_block");
+            BlockPos r = regionMin(C);
+            GuiEditorPackets.selectPos(1, r.add(4, 2, 9));
+            GuiEditorPackets.selectPos(2, r.add(4, 2, 9));
+        }, 1, () -> {
+            step(5, () -> {
+                if (MC.currentScreen instanceof BuildPaliEditorScreen s) {
+                    s.focusManager().setActiveZone(PanelZone.VIEWPORT);
+                }
+            });
+            key(GLFW.GLFW_KEY_F6, 0);
+            step(4, () -> note("f6=" + focusZone()));
+            key(GLFW.GLFW_KEY_F6, SHIFT);
+            step(4, () -> note("sf6=" + focusZone()));
+            key(GLFW.GLFW_KEY_0, CTRL);
+            step(2, () -> note("z0=" + focusZone()));
+            key(GLFW.GLFW_KEY_1, CTRL);
+            step(2, () -> note("z1=" + focusZone()));
+            key(GLFW.GLFW_KEY_2, CTRL);
+            step(2, () -> note("z2=" + focusZone()));
+            key(GLFW.GLFW_KEY_3, CTRL);
+            step(2, () -> note("z3=" + focusZone()));
+            key(GLFW.GLFW_KEY_P, CTRL);
+            step(8, () -> note("pOpen=" + (editor() != null && editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id))));
+            key(GLFW.GLFW_KEY_G, 0);
+            step(4, () -> note("gGrab=" + SelectionGrabHandler.isGrabbing()));
+            key(GLFW.GLFW_KEY_F6, 0);
+            step(4, () -> note("tf6=" + focusZone()));
+            key(GLFW.GLFW_KEY_F1, 0);
+            step(4, () -> note("f1Open=" + (editor() != null && editor().isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))));
+            key(GLFW.GLFW_KEY_F1, 0);
+            step(4, () -> note("f1Shut=" + (editor() != null && !editor().isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))));
+            key(GLFW.GLFW_KEY_P, CTRL);
+            step(4, () -> {
+                note("pShut=" + (editor() != null && !editor().isScreenOpen(EditorScreenId.COMMAND_PALETTE.id)));
+                if (MC.currentScreen instanceof BuildPaliEditorScreen s) {
+                    s.focusManager().setActiveZone(PanelZone.VIEWPORT);
+                }
+            });
+        }, "f6=RIGHT_DOCK sf6=VIEWPORT z0=HEADER_BAR z1=LEFT_DOCK z2=VIEWPORT z3=RIGHT_DOCK pOpen=true gGrab=false tf6=HEADER_BAR f1Open=true f1Shut=true pShut=true");
 
         // F4: the free camera; W held flies it forward along its look; Backspace brings it back to the player; F4: off
         keyCase(CASES, "row.keys.f4_camera_flight", () -> setSpeed(1.0), 0, () -> {

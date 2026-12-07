@@ -108,12 +108,9 @@ public final class SelectionBoxRenderer {
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         try {
-            // 1. Check for complex non-box selection shape faces (lasso, sphere, polygon, etc.)
-            var lassoPreview = ScreenLasso.preview();
-            var shapeFaces = lassoPreview != null ? lassoPreview : SelectionShapeStore.faces();
-            boolean hasComplexShape = !shapeFaces.isEmpty();
-            // drawn as blocks above: no faces from the block list too
-            if (selSkin && lassoPreview == null) hasComplexShape = false;
+            // 1. Check for complex non-box selection shape faces (sphere, polygon, etc.; lasso drags use dragShape above)
+            var shapeFaces = SelectionShapeStore.faces();
+            boolean hasComplexShape = !selSkin && !shapeFaces.isEmpty();
             // a shape the skin can draw hides the box even while the skin is still being worked out (a moment, for a big
             // sphere: the box showed meanwhile)
             boolean shaped = hasComplexShape || selSkin || dragSkin
@@ -145,7 +142,7 @@ public final class SelectionBoxRenderer {
             }
 
             // 3. Complex non-box selection shape faces (while a lasso loop is drawn: the selection it would make)
-            if (f.showGizmo && (f.hasSelection || lassoPreview != null) && hasComplexShape) {
+            if (f.showGizmo && f.hasSelection && hasComplexShape) {
                 VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
                 Matrix4f m = matrices.peek().getPositionMatrix();
                 for (var face : shapeFaces) {

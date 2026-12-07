@@ -863,13 +863,6 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.client .
 - `SelectionRenderer.java` — Fallback selection box renderer for the core module.
 - `VisualizerClientInit.java` — Holds the client's copy of the selection corners for SelectionRenderer, plus a render hook used only as an entrypoint.
 
-## core/mod-fabric-1_21_1/src/client/java/dev/buildpali/core/platform/faric/v1_21_1/client
-
-Package dev.buildpali.core.platform.faric.v1_21_1.client .
-
-- `BuildPaliCoreFAbricModClient.java` — Empty client initializer left in a misspelled package; nothing registers it, the live one is in the fabric package.
-- `BuildPaliCoreFAbricModDataGenerator.java` — Empty data generator left in a misspelled package; nothing registers it, the live one is in the fabric package.
-
 ## core/mod-fabric-1_21_1/src/client/resources
 
 - `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
@@ -1035,12 +1028,6 @@ Handlers behind /bp schem: schematic file save, load, paste, list, delete and sh
 - `SchemIOCommandHandler.java` — Handles schematic file I/O operations (save, load, paste, list, delete, move, export, share code).
 - `SchemPoolCommandHandler.java` — Handles multi-schematic clipboard pool commands: loadall, unload, clear.
 
-## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/tool
-
-Helpers for binding, configuring and inspecting player tools and their raycast trace settings.
-
-- `ToolActionService.java` — Service for binding, configuring, and inspecting player tools and raycast trace parameters.
-
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.command.executor .
@@ -1150,7 +1137,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.event .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.identity .
 
-- `FabricPlayer.java` — Lets core logic read a server player's id, name and position, message them and check operator level (any permission name means op level 2).
+- `FabricPlayer.java` — Wraps Minecraft ServerPlayerEntity for core logic: id, name, position, messaging, and node-based permission checks delegated to BuildPaliCoreFabricMod#hasPermission (fallback OP level 2).
 - `FabricPlayerMessenger.java` — Sends plain or formatted chat messages from core logic to a player on the Fabric server.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/io

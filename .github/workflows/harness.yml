@@ -1,0 +1,182 @@
+name: Editor Harness (Headless)
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - "api/**"
+      - "core/**"
+      - "gui/**"
+      - "3dio/**"
+      - "ai/**"
+      - "terrain/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/harness.yml"
+      - "scripts/verify-editor-test-report.py"
+  schedule:
+    # 04:00 KST (19:00 UTC previous day) nightly sharded full harness
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Harness run mode"
+        required: true
+        default: "contract-smoke"
+        type: choice
+        options:
+          - contract-smoke
+          - sharded-full
+          - custom
+      suites:
+        description: "Comma-separated suites for custom mode (e.g. contract,core-edit)"
+        required: false
+        default: ""
+        type: string
+      only:
+        description: "Comma-separated case names for custom mode"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  GALLIUM_DRIVER: "llvmpipe"
+  MESA_GL_VERSION_OVERRIDE: "4.5"
+  MESA_GLSL_VERSION_OVERRIDE: "450"
+  ALSOFT_DRIVERS: "null"
+  PYTHONUTF8: "1"
+
+jobs:
+  contract-smoke:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'sharded-full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install headless X11, Mesa software OpenGL, and OpenAL runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb mesa-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxi6 libxinerama1 libxxf86vm1 libopenal1
+
+      - name: Run headless editor harness (contract & core smoke)
+        shell: bash
+        run: |
+          ARGS=(
+            -Dorg.gradle.java.home="$JAVA_HOME"
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+            :gui:mod-fabric-1_21_1:runClient
+            -PeditorTest
+            -PnoScalableLux
+            --console=plain
+          )
+          if [ "${{ inputs.mode }}" = "custom" ]; then
+            if [ -n "${{ inputs.suites }}" ]; then
+              ARGS+=("-PeditorTestSuite=${{ inputs.suites }}")
+            fi
+            if [ -n "${{ inputs.only }}" ]; then
+              ARGS+=("-PeditorTestOnly=${{ inputs.only }}")
+            fi
+          else
+            SMOKE_CASES="commands.documented_paths_parse,ui.icons_load,ui.activities_cover_panels,commands.gui_buttons_parse,help.covers_every_command,help.bare_equals_help,selection.set,clipboard.copy_paste,clipboard.slots_rotate_axis_flip_paste_opts,commands.we_compat_aliases,commands.alias_args_one_way,commands.alias_info_transfer_palette,row.keys.text_input_and_focus_zones,ui.window_stack_and_escape"
+            ARGS+=("-PeditorTestOnly=${SMOKE_CASES}")
+          fi
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew "${ARGS[@]}"
+
+      - name: Verify editor test report
+        if: always()
+        run: python3 scripts/verify-editor-test-report.py "../.gradle/mc-run/editor-test-report*.txt"
+
+      - name: Upload harness reports, screenshots, and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-contract-smoke
+          if-no-files-found: warn
+          path: |
+            ../.gradle/mc-run/editor-test-report*.txt
+            ../.gradle/mc-run/editor-test-screenshot*.png
+            ../.gradle/mc-run/logs/latest.log
+
+  sharded-full:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'sharded-full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install headless X11, Mesa software OpenGL, and OpenAL runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb mesa-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxi6 libxinerama1 libxxf86vm1 libopenal1
+
+      - name: Run headless editor harness shard ${{ matrix.shard }}/4
+        run: >-
+          xvfb-run -a -s "-screen 0 1280x720x24"
+          ./gradlew
+          -Dorg.gradle.java.home="$JAVA_HOME"
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          :gui:mod-fabric-1_21_1:runClient
+          -PeditorTest
+          -PnoScalableLux
+          -PeditorTestSuite=contract,core-edit,gen-brush,schem-clip,ui-interaction
+          -PeditorTestShard=${{ matrix.shard }}/4
+          --console=plain
+
+      - name: Verify shard report
+        if: always()
+        run: python3 scripts/verify-editor-test-report.py "../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt"
+
+      - name: Upload shard artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-shard-${{ matrix.shard }}of4
+          if-no-files-found: warn
+          path: |
+            ../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt
+            ../.gradle/mc-run/editor-test-screenshot-shard-${{ matrix.shard }}of4.png
+            ../.gradle/mc-run/logs/latest.log

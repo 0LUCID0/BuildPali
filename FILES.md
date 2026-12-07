@@ -20,6 +20,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `.gitattributes` — Line-ending and diff rules git applies per file type.
 - `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
 - `.github/workflows/ci.yml` — CI on pull requests: static audit, unit tests and the release jars.
+- `.github/workflows/harness.yml` — Headless in-game editor interaction harness CI (PR smoke and nightly 4-shard full run).
 - `.vscode/settings.json` — Workspace settings for VS Code users (Java build-configuration updates and null analysis).
 - `.codex/hooks.json` — Hook configuration for the Codex agent: which scripts run before commands and after edits.
 - `.codex/hooks/*.js` — Codex agent hooks: guard risky commands, check edits, refresh the graphify graph.
