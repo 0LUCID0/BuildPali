@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.preset;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.edit.pattern.WeightedPattern;
 import org.junit.jupiter.api.Test;
@@ -11,8 +13,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -176,5 +180,60 @@ class PresetPackManagerTest {
         assertEquals("stone ^ dirt", manager.resolvePatternOrMask("native"));
         // Disk file stays untouched until explicitly re-saved
         assertEquals(originalJson, new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void weCompatExamplePackDecodesAndExpandsWorldEditAliases() throws Exception {
+        Path root = Paths.get("").toAbsolutePath();
+        Path weCompat = null;
+        for (Path cur = root; cur != null; cur = cur.getParent()) {
+            Path candidate = cur.resolve("examples").resolve("presets").resolve("we_compat.json");
+            if (Files.isRegularFile(candidate)) {
+                weCompat = candidate;
+                break;
+            }
+        }
+        assertNotNull(weCompat, "examples/presets/we_compat.json must exist above " + root);
+
+        String json = new String(Files.readAllBytes(weCompat), StandardCharsets.UTF_8);
+        PresetPack decoded = PresetPackCodec.decode(json, "we_compat");
+        assertNotNull(decoded);
+        assertEquals("we_compat", decoded.getName());
+        assertTrue(decoded.getAliases().size() >= 30, "expected >= 30 aliases in we_compat.json");
+
+        assertEquals("bp edit set {pattern:wepattern} {args:rest=}", decoded.getAliases().get("set"));
+        assertEquals("bp edit replace {from:wemask=!air} {to:wepattern}", decoded.getAliases().get("replace"));
+        assertEquals("bp mask set {mask:wemask=none}", decoded.getAliases().get("gmask"));
+
+        // Every alias placeholder type in we_compat.json must be a recognized built-in type
+        for (Map.Entry<String, String> entry : decoded.getAliases().entrySet()) {
+            for (AliasArgs.Param p : AliasArgs.params(entry.getValue())) {
+                assertTrue(
+                    AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType.toLowerCase(Locale.ROOT)),
+                    "Unknown param type '" + p.rawType + "' in we_compat alias '" + entry.getKey() + "'"
+                );
+            }
+        }
+
+        // Verify WorldEdit pattern/mask/rest conversions through AliasArgs.apply
+        AliasArgs.Result setRes = AliasArgs.apply("/set", decoded.getAliases().get("set"), "50%stone,50%dirt", AliasArgs.PLAIN);
+        assertTrue(setRes.ok(), "set failed: " + setRes.errorKey);
+        assertEquals("bp edit set weight(50,stone),weight(50,dirt)", setRes.command);
+
+        AliasArgs.Result setRestRes = AliasArgs.apply("/set", decoded.getAliases().get("set"), "100%stone -a", AliasArgs.PLAIN);
+        assertTrue(setRestRes.ok(), "set with rest failed: " + setRestRes.errorKey);
+        assertEquals("bp edit set weight(100,stone) -a", setRestRes.command);
+
+        AliasArgs.Result gmaskSet = AliasArgs.apply("/gmask", decoded.getAliases().get("gmask"), ">stone", AliasArgs.PLAIN);
+        assertTrue(gmaskSet.ok(), "gmask >stone failed: " + gmaskSet.errorKey);
+        assertEquals("bp mask set above(stone)", gmaskSet.command);
+
+        AliasArgs.Result gmaskDefault = AliasArgs.apply("/gmask", decoded.getAliases().get("gmask"), "", AliasArgs.PLAIN);
+        assertTrue(gmaskDefault.ok(), "gmask default failed: " + gmaskDefault.errorKey);
+        assertEquals("bp mask set none", gmaskDefault.command);
+
+        AliasArgs.Result replaceRes = AliasArgs.apply("/replace", decoded.getAliases().get("replace"), ">stone 50%gold_block,50%iron_block", AliasArgs.PLAIN);
+        assertTrue(replaceRes.ok(), "replace failed: " + replaceRes.errorKey);
+        assertEquals("bp edit replace above(stone) weight(50,gold_block),weight(50,iron_block)", replaceRes.command);
     }
 }

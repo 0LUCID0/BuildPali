@@ -6,6 +6,31 @@
 
 ---
 
+## 2026-12-07 `STATUS.md` `다시 확인` 23건 해소 및 `we_compat.json` 종단 검증
+
+**범위:**
+- 앞선 `EditCommands`·`ShapeCommands`·`BuildPaliEditorScreen` 수정으로 `다시 확인` 상태였던 23개 명세 항목(`CMD-SHAPE-*`, `CMD-EDIT-*`, `GS-*` 등)을 포괄하는 26개 하네스 케이스 재검증.
+- `examples/presets/we_compat.json`의 WorldEdit 호환 별칭 변환(`{pattern:wepattern}`, `{from:wemask=!air}`, `{mask:wemask=none}`, `{args:rest=}`) 단위 테스트 및 인게임 하네스 검증 추가:
+  - `PresetPackManagerTest.weCompatExamplePackDecodesAndExpandsWorldEditAliases`(`core/logic`): 30+ 별칭 디코드, 모든 플레이스홀더 타입(`BUILT_IN_TYPES`) 유효성, `set`/`gmask`/`replace` 치환 문자열 검사.
+  - `AliasArgCases` `commands.we_compat_aliases`(`gui` 테스트 하네스, 슬롯 `247`): `bpt_we_set`, `bpt_we_gmask >stone`, `bpt_we_gmask` 기본값(`none`), `bpt_we_replace` 인게임 블록 배치·마스크 제한·치환·되돌리기 검증.
+
+**방법:**
+- `:gui:mod-fabric-1_21_1:runClient -PeditorTest`로 `다시 확인` 대상 26개 케이스 일괄 실행(종료 후 `:specVerify` 자동 실행).
+- `:core:mod-fabric-1_21_1:runAllModsClient -PeditorTest`로 `commands.we_compat_aliases`, `commands.alias_args_one_way`, `commands.gui_buttons_parse`, `help.covers_every_command`, `mcp.propose_ghost_apply_and_reject` 5개 케이스 실행.
+- 전체 헤드리스 검증: `.\gradlew.bat :core:logic:test :core:mod-fabric-1_21_1:test :gui:mod-fabric-1_21_1:test :checkUiSymbols fileMap staticAudit specVerify --no-build-cache -q --console=plain` 및 `graphify update .`.
+
+**발견:**
+- 26개 하네스 재검증: **26/26 통과, 26/26 복원** (`contract` 1/1, `integration` 21/21, `e2e` 4/4).
+- `runAllModsClient` 5개 케이스: **5/5 통과, 5/5 복원** (`commands.we_compat_aliases`: `box=(39,25)`, `masked=(gold=16,stone=16)`, `replaced=(gold=0,dia=9,eme=7,stone=16)`, 복원 완료).
+- 전체 헤드리스 JUnit·`:checkUiSymbols`·`fileMap`·`staticAudit`·`specVerify` 종료 코드 0 통과.
+- [STATUS](spec/STATUS.md) 갱신 결과: **실패 0**, **다시 확인 0**, 기록 없음 276, 정상 330.
+
+**보지 않은 것:**
+- `gen.ai_llm_watchtower`(실제 LLM 엔드포인트 필요)와 `we_compat.json` 전체 60+ 별칭의 일일이 인게임 실행(단위 테스트로 전 별칭 타입 파싱을, 인게임으로 핵심 `set`/`replace`/`gmask` 3종을 검증함).
+- `STATUS.md`의 `기록 없음` 276건 중 `수동` 항목(미확인 약 270+건)에 대한 사람 확인(`specConfirm`).
+
+---
+
 ## 2026-12-07 명세 실패 8건 해소, 사용자 문서 패턴 동기화, 잔여 하네스 재검증
 
 **범위:**

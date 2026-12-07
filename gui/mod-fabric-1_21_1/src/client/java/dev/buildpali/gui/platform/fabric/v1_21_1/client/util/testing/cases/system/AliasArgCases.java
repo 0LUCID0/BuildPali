@@ -2,11 +2,13 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.syst
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandOutput;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -243,6 +245,89 @@ public final class AliasArgCases {
             () -> { },
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+
+        // End-to-end verification of examples/presets/we_compat.json alias templates (wepattern, wemask, rest).
+        CASES.add(new Case("commands.we_compat_aliases", 247,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos min = regionMin(247);
+                BlockPos p1 = min.add(1, 1, 1);
+                BlockPos p2 = min.add(4, 4, 4);
+                BlockPos[] box = {p1, p2};
+                BlockPos floorEnd = min.add(4, 1, 4);
+                BlockPos upperStart = min.add(1, 2, 1);
+
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : new String[]{"bpt_we_set", "bpt_we_replace", "bpt_we_gmask"}) {
+                        run("/bp sys alias remove " + n);
+                    }
+                    run("/bp sys alias add bpt_we_set bp edit set {pattern:wepattern} {args:rest=}");
+                    run("/bp sys alias add bpt_we_replace bp edit replace {from:wemask=!air} {to:wepattern}");
+                    run("/bp sys alias add bpt_we_gmask bp mask set {mask:wemask=none}");
+                    run("/bp bpt_we_gmask");
+                    run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    seen.append(" set50=").append(run("/bp bpt_we_set 50%stone,50%dirt"));
+                });
+                stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
+                step(2, () -> {
+                    int stone = HarnessWorld.countIn(box, "minecraft:stone");
+                    int dirt = HarnessWorld.countIn(box, "minecraft:dirt");
+                    seen.append(" box=(").append(stone).append(',').append(dirt).append(')');
+                    if (stone <= 0 || dirt <= 0 || stone + dirt != 64) {
+                        problems.add("we_set 50%stone,50%dirt expected mixed 64, got stone=" + stone + " dirt=" + dirt);
+                    }
+                    run("/bp sel pos2 " + floorEnd.getX() + " " + floorEnd.getY() + " " + floorEnd.getZ());
+                    run("/bp bpt_we_set 100%stone");
+                });
+                stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
+                step(2, () -> {
+                    run("/bp sel pos1 " + upperStart.getX() + " " + upperStart.getY() + " " + upperStart.getZ());
+                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    run("/bp bpt_we_set air");
+                });
+                stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
+                step(2, () -> {
+                    seen.append(" gmask=").append(run("/bp bpt_we_gmask >stone"));
+                    run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    run("/bp bpt_we_set 100%gold_block");
+                });
+                stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
+                step(2, () -> {
+                    int gold = HarnessWorld.countIn(box, "minecraft:gold_block");
+                    int stone = HarnessWorld.countIn(box, "minecraft:stone");
+                    seen.append(" masked=(gold=").append(gold).append(",stone=").append(stone).append(')');
+                    if (gold != 16 || stone != 16) {
+                        problems.add("gmask >stone + we_set expected gold=16,stone=16, got gold=" + gold + " stone=" + stone);
+                    }
+                    seen.append(" gmask_clr=").append(run("/bp bpt_we_gmask"));
+                    seen.append(" rep=").append(run("/bp bpt_we_replace gold_block 50%diamond_block,50%emerald_block"));
+                });
+                stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
+                step(2, () -> {
+                    int gold = HarnessWorld.countIn(box, "minecraft:gold_block");
+                    int diamond = HarnessWorld.countIn(box, "minecraft:diamond_block");
+                    int emerald = HarnessWorld.countIn(box, "minecraft:emerald_block");
+                    int stone = HarnessWorld.countIn(box, "minecraft:stone");
+                    seen.append(" replaced=(gold=").append(gold).append(",dia=").append(diamond)
+                        .append(",eme=").append(emerald).append(",stone=").append(stone).append(')');
+                    if (gold != 0 || diamond <= 0 || emerald <= 0 || diamond + emerald != 16 || stone != 16) {
+                        problems.add("we_replace expected mixed 16 diamond+emerald & 16 stone, got gold="
+                            + gold + " dia=" + diamond + " eme=" + emerald + " stone=" + stone);
+                    }
+                    run("/bp bpt_we_gmask");
+                    for (String n : new String[]{"bpt_we_set", "bpt_we_replace", "bpt_we_gmask"}) {
+                        run("/bp sys alias remove " + n);
+                    }
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 7));
     }
 }
 
