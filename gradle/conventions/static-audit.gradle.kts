@@ -19,6 +19,7 @@ import org.gradle.api.GradleException
  *  12. docs/spec/COMMANDS.md out of date with the command tree and help text (./gradlew commandRef)
  *  13. /bp commands in docs that the tracked command tree (docs/spec/command-tree.txt) does not have
  *  14. Hand-written last-updated lines in docs
+ *  15. Version labels and notes on older forms in the user guides (one version before release)
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -843,6 +844,30 @@ tasks.register("staticAudit") {
             File(root, p).readLines().forEachIndexed { i, line ->
                 if (line.contains("최종 업데이트") || line.contains("Last updated", ignoreCase = true))
                     problems += "$p:${i + 1}: hand-written last-updated line (git and docs/spec/STATUS.md record this)"
+            }
+        }
+
+        // 15. before release the user guides describe one version: no version labels or notes on older forms
+        run {
+            val older = Regex("""\(새\)|\(신규\)|\bv\d+\.\d+|예전 |구버전|이전 버전에서|더 이상 (열리|지원|쓰지|받지)""")
+            tracked.filter { it.startsWith("docs/guides/user-guides/") && it.endsWith(".md") }.forEach { p ->
+                File(root, p).readLines().forEachIndexed { i, line ->
+                    older.find(line)?.let { problems += "$p:${i + 1}: version or migration note '${it.value}' (user guides describe the current version only)" }
+                }
+            }
+        }
+
+
+        // 16. one word per kind of action (docs/ROADMAP.md section 3): stores use add/save, list/info, set/rename, delete, clear
+        run {
+            val lines = commandTreeLines(root) ?: return@run
+            val other = mapOf("del" to "delete", "rm" to "delete", "ls" to "list", "show" to "info", "get" to "info", "create" to "add", "new" to "add")
+            lines.map { l -> l.split(Regex("""\s+""")).takeWhile { !it.startsWith("<") && it != "->" } }.distinct().forEach { w ->
+                w.forEachIndexed { i, word ->
+                    other[word]?.let { problems += "command-tree: /${w.take(i + 1).joinToString(" ")}: use '$it' for this action" }
+                    // remove takes blocks or entities out of the world; a saved thing is deleted
+                    if (word == "remove" && w.getOrNull(1) != "near") problems += "command-tree: /${w.take(i + 1).joinToString(" ")}: 'remove' is for blocks and entities in the world (near remove); use 'delete' for saved things"
+                }
             }
         }
 

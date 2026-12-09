@@ -139,7 +139,7 @@
 | 지금 | 갈 곳 | 정할 점 |
 |---|---|---|
 | butcher, remove entity, remove block, removeabove, removebelow, replacenear, fill, fillr, drain, fixwater, fixlava, extinguish | 새 분류 `near`(플레이어 주변, 선택 영역 없이) | 분류 이름 |
-| biome info, biome list, relight, removelighting, setblocklight, setskylight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
+| biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 2번 명령 트리 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
 | gmask, gsmask, mask, gtexture, gtransform | 새 분류 `mask`(`set`, `clear`, `global` 등) | 패턴 문법 정리(`PATTERN_GRAMMAR_DESIGN.md`)와 함께 정함 |
 | limit, timeout, perf, placement, toggleplace, speed, fast, physics | `sys` | `sys config`의 키로 합칠지, 동작으로 둘지 |
 | cancel, confirm | `sys job` | |
@@ -190,7 +190,7 @@
 - **글자**: 기본 사전이 쓰는 글자는 다시 정할 수 없습니다. 그래야 같은 글자가 사람마다 다른 뜻이 되지 않습니다. 남은 글자만 씁니다.
 - **검사**: 펼친 이름이 그 명령에 선언돼 있지 않으면, 다른 플래그와 똑같이 거절하고 어느 이름이 없는지 알려 줍니다.
 - **저장과 공유**: 명령 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 두고, 프리셋 묶음(`PresetPackCodec`)으로 내보내고 가져옵니다.
-- **관리 명령**: `sys alias`, `sys preset` 옆에 `sys flag`(`set`, `remove`, `list`)를 둡니다.
+- **관리 명령**: `sys alias`, `sys preset` 옆에 `sys flag`(`set`, `delete`, `list`)를 둡니다.
 - **보이는 형태**: GUI와 명령 기록에는 펼친 원래 형태를 씁니다. 다른 사람이 그대로 복사해 실행해도 같은 결과가 나와야 하기 때문입니다.
 
 ### 2.2 도움말은 여러 자리에서 닿음 [정함]
