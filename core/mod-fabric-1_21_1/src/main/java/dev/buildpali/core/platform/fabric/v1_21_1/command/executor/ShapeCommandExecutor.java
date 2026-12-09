@@ -60,6 +60,8 @@ import java.util.regex.Pattern;
 public final class ShapeCommandExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+    /** Trailing shape words ({@code height=}, {@code dir=}, {@code scale=}) that come after the x y z of a shape line. */
+    private static final Pattern SHAPE_WORDS_TAIL = Pattern.compile("(\\s+(?:height|dir|scale)=\\S+)+$");
     private static final Pattern ME_WORD_PATTERN = Pattern.compile("\\bme\\b");
 
     private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();
@@ -272,12 +274,17 @@ public final class ShapeCommandExecutor {
 
                 String cmdWithCoords = resolvedCommand;
                 if (coords != null && coords.length >= 3) {
-                    if (resolvedCommand.endsWith(" hollow")) {
-                        cmdWithCoords = resolvedCommand.substring(0, resolvedCommand.length() - 7) + " " + coords[0] + " " + coords[1] + " " + coords[2] + " hollow";
-                    } else if (resolvedCommand.endsWith(" h")) {
-                        cmdWithCoords = resolvedCommand.substring(0, resolvedCommand.length() - 2) + " " + coords[0] + " " + coords[1] + " " + coords[2] + " h";
+                    // trailing shape words (height=, dir=, scale=) stay after the x y z and the hollow mark
+                    java.util.regex.Matcher tail = SHAPE_WORDS_TAIL.matcher(resolvedCommand);
+                    String words = tail.find() ? tail.group() : "";
+                    String head = resolvedCommand.substring(0, resolvedCommand.length() - words.length());
+                    String xyz = " " + coords[0] + " " + coords[1] + " " + coords[2];
+                    if (head.endsWith(" hollow")) {
+                        cmdWithCoords = head.substring(0, head.length() - 7) + xyz + " hollow" + words;
+                    } else if (head.endsWith(" h")) {
+                        cmdWithCoords = head.substring(0, head.length() - 2) + xyz + " h" + words;
                     } else {
-                        cmdWithCoords = resolvedCommand + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                        cmdWithCoords = head + xyz + words;
                     }
                 }
 

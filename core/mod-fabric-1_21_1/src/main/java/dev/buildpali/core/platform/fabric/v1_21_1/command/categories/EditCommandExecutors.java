@@ -40,6 +40,39 @@ final class EditCommandExecutors {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers, options.value("mask", null), box);
     }
 
+    /** Runs a selection generator ({@code generate}, {@code ore}, {@code ores}, {@code caves}) with mask= and box=. */
+    static int executeInSelection(CommandContext<ServerCommandSource> ctx, String engineLine, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, engineLine, options.value("mask", null), box);
+    }
+
+    static int executeGenerate(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        return executeInSelection(ctx, "generate " + PatternArgumentType.getPattern(ctx, "pattern") + " "
+            + ExpressionArgumentType.getExpression(ctx, "expression"), options);
+    }
+
+    static int executeOre(CommandContext<ServerCommandSource> ctx, int size, int count, CommandOptions options) {
+        return executeInSelection(ctx, "ore " + PatternArgumentType.getPattern(ctx, "pattern") + " " + size + " " + count,
+            options);
+    }
+
+    /** {@code edit caves}: density and an optional {@code seed=} (an integer) passed to the carver. */
+    static int executeCaves(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options) {
+        String line = String.format(Locale.ROOT, "caves %.2f", density);
+        if (options.has("seed")) {
+            String raw = options.value("seed", "");
+            try {
+                line += " " + Long.parseLong(raw);
+            } catch (NumberFormatException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                    "word", "seed=" + raw, "allowed", "integer"));
+                return 0;
+            }
+        }
+        return executeInSelection(ctx, line, options);
+    }
+
     static final java.util.List<String> NOISE_TYPES = java.util.List.of(
         "perlin", "simplex", "value", "ridged", "billow", "voronoi", "cellular", "worley");
 

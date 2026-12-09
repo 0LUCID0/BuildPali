@@ -119,6 +119,29 @@ public final class EditCases {
                     : "FAIL solid=" + solid + " (expected 100..400)";
             }, 1));
 
+        // 9i) dir= 과 scale= — 원기둥을 동쪽으로 눕히고, 구를 세로로 세 배 늘인다(CMD-SHAPE-05, 06).
+        //     dir 이 먹지 않으면 원기둥이 위로 서고, scale 이 먹지 않으면 구가 위아래 한 칸에서 끝난다.
+        CASES.add(new Case("shape.dir_and_scale", 295,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(295);
+                runCommand("shape cylinder gold_block 1 6 at=" + xyz(r.add(6, 5, 12)) + " dir=east");
+                runCommand("shape sphere emerald_block 1 at=" + xyz(r.add(4, 7, 4)) + " scale=1,3,1");
+            },
+            () -> {
+                BlockPos c = regionMin(295).add(6, 5, 12);
+                boolean lying = true;
+                for (int i = 0; i < 6; i++) lying &= serverHas(c.east(i), "minecraft:gold_block");
+                boolean notStanding = !serverHas(c.up(3), "minecraft:gold_block") && !serverHas(c.east(6), "minecraft:gold_block");
+                BlockPos s = regionMin(295).add(4, 7, 4);
+                boolean tall = serverHas(s.up(4), "minecraft:emerald_block") && serverHas(s.down(4), "minecraft:emerald_block")
+                    && !serverHas(s.up(5), "minecraft:emerald_block");
+                boolean notWide = !serverHas(s.east(2), "minecraft:emerald_block");
+                return (lying && notStanding && tall && notWide)
+                    ? "PASS the cylinder lies east (6 long) and the sphere is 9 tall, 3 wide"
+                    : "FAIL lying " + lying + " notStanding " + notStanding + " tall " + tall + " notWide " + notWide;
+            }, 2));
+
         // 9h) 토러스 — core/logic 에 있었지만 에디터에 노출돼 있지 않던 도형
         CASES.add(new Case("shape.torus", 17,
             () -> {},

@@ -24,7 +24,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenOreCommand(String block, int size, int count) {
-        String cmd = String.format("gen ore %s %d %d", CommandContextHelper.sanitizeCommandToken(block), size, count)
+        String cmd = String.format("edit ore %s %d %d", CommandContextHelper.sanitizeCommandToken(block), size, count)
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
@@ -36,7 +36,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenHeightmapCommand(String expr) {
-        CommandContextHelper.sendCommand(String.format("gen generate stone \"%s\"", expr));
+        CommandContextHelper.sendCommand(String.format("edit generate stone \"%s\"", expr));
     }
 
     public static void sendGenVoronoiCommand(double scale) {
@@ -44,7 +44,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenCavesCommand(double density) {
-        String cmd = String.format(Locale.ROOT, "gen caves %.2f", density)
+        String cmd = String.format(Locale.ROOT, "edit caves %.2f", density)
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }

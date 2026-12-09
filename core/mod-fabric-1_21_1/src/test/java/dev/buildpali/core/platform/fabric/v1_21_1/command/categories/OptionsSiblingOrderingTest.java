@@ -189,6 +189,34 @@ class OptionsSiblingOrderingTest {
     }
 
     @Test
+    void selectionGeneratorsLiveUnderEditWithMaskAndBox() {
+        assertEquals(List.of("bp", "edit", "ore", "pattern", "size", "count", "opts"),
+            parsedNodeNames("bp edit ore coal_ore 4 8 mask=stone box=0,0,0..9,9,9"));
+        assertEquals(List.of("bp", "edit", "ore", "pattern", "size"),
+            parsedNodeNames("bp edit ore coal_ore 4"));
+        assertEquals(List.of("bp", "edit", "ores", "opts"),
+            parsedNodeNames("bp edit ores ground=stone|dirt box=0,0,0..9,9,9"));
+        assertEquals(List.of("bp", "edit", "caves", "density", "opts"),
+            parsedNodeNames("bp edit caves 0.7 seed=42 mask=stone"));
+        assertEquals(List.of("bp", "edit", "caves"), parsedNodeNames("bp edit caves"));
+        for (String gone : new String[]{"bp gen generate stone y<0", "bp gen ore coal_ore 4", "bp gen ores", "bp gen caves"}) {
+            ParseResults<ServerCommandSource> parsed = dispatcher.parse(gone, null);
+            assertTrue(parsed.getContext().getCommand() == null || parsed.getReader().canRead()
+                    || !parsed.getExceptions().isEmpty(), () -> "'" + gone + "' should no longer reach a command");
+        }
+    }
+
+    @Test
+    void shapesTakeDirScaleAndPyramidHeight() {
+        assertEquals(List.of("bp", "shape", "cylinder", "pattern", "radius", "height", "opts"),
+            parsedNodeNames("bp shape cylinder stone 3 10 dir=east scale=1,2,1"));
+        assertEquals(List.of("bp", "shape", "pyramid", "pattern", "size", "opts"),
+            parsedNodeNames("bp shape pyramid stone 9 height=4 dir=down -h"));
+        assertEquals(List.of("bp", "shape", "torus", "pattern", "majorRadius", "minorRadius", "opts"),
+            parsedNodeNames("bp shape torus stone 8 2 dir=north"));
+    }
+
+    @Test
     void shapeSphereAndCircleRouteAtOptionWhileKeepingFlagsAndAxis() {
         assertEquals(
             List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
@@ -263,8 +291,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "schem", "materials", "name"), parsedNodeNames("bp schem materials demo"));
         assertEquals(List.of("bp", "clip", "list"), parsedNodeNames("bp clip list"));
         assertEquals(List.of("bp", "clip", "rotate", "angle", "axis"), parsedNodeNames("bp clip rotate 90 x"));
-        assertEquals(List.of("bp", "gen", "generate", "pattern", "expression", "opts"),
-            parsedNodeNames("bp gen generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "generate", "pattern", "expression", "opts"),
+            parsedNodeNames("bp edit generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
             parsedNodeNames("bp edit layers -64..-1 stone 0..4 dirt box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),

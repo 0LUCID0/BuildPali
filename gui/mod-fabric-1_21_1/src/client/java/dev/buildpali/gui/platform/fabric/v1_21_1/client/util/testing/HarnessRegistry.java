@@ -82,6 +82,7 @@ final class HarnessRegistry {
         "brush.sphere",
         "shape.sphere",
         "shape.cylinder",
+        "shape.dir_and_scale",
         "selection.set",
         "selection.walls",
         "brush.replace_mask",

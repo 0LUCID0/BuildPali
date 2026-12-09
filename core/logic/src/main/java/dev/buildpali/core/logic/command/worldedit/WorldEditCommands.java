@@ -126,11 +126,19 @@ public class WorldEditCommands {
             session != null ? session.getSourceId() : null);
 
         // Try Command Pattern registries first (Shape + Selection commands)
-        ShapeCommandRegistry.CommandMatch shapeMatch = shapeCommandRegistry.findCommandWithMatcher(normalizedCmd);
+        // dir= / scale= at the end of a shape line turn and stretch it; the shape's own pattern never sees them
+        dev.buildpali.core.logic.shape.ShapeTransform.Split shapeSplit =
+            dev.buildpali.core.logic.shape.ShapeTransform.split(normalizedCmd);
+        ShapeCommandRegistry.CommandMatch shapeMatch = shapeCommandRegistry.findCommandWithMatcher(shapeSplit.line);
         if (shapeMatch != null) {
+            if (shapeSplit.error != null) {
+                return CompletableFuture.completedFuture(
+                    CommandResult.refused("msg.engine.bad_shape_option", "word", shapeSplit.error));
+            }
             ShapeCommandContext context = new ShapeCommandContext(
                 shapeMatch.matcher, session, blockProvider, worldAccess, currentPosition, activeMask, globalMask
             );
+            context.setTransform(shapeSplit.transform);
             return shapeMatch.command.execute(context);
         }
 

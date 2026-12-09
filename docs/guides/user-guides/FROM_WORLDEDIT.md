@@ -21,9 +21,9 @@ WorldEdit이나 FAWE를 써 본 사람에게 BuildPali가 무엇이 같고 무�
 | 분류 | 하는 일 | WorldEdit에서 오는 명령 예 |
 |---|---|---|
 | `selection` | 선택 영역 만들기·바꾸기·정보 | `//pos1` `//hpos1` `//expand` `//contract` `//shift` `//outset` `//inset` `//size` `//count` `//distr` `//chunk` `//sel` `//desel`(→ `selection clear`) |
-| `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//curve` `//forest` `//flora` `//snow` `//thaw` `//green` |
+| `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//curve` `//forest` `//flora` `//snow` `//thaw` `//green`, `//generate`, FAWE `//ore` `//ores` `//caves`(→ `edit generate`·`ore`·`ores`·`caves`) |
 | `shape` | 플레이어 자리에 도형 짓기 | `//sphere` `//cyl` `//pyramid`(속 비우기는 `-h`, 2.3) |
-| `gen` | 식·이미지·미로·바닐라 지형지물 같은 생성 | `//generate` `//generatebiome`, FAWE `//ore` `//ores` |
+| `gen` | 이미지·미로·나무·바닐라 지형지물처럼 한 점에 새로 짓는 생성 | `//generatebiome` |
 | `clip` | 클립보드 | `//copy` `//cut` `//paste` `//rotate` `//flip` `/clearclipboard`(→ `clip clear`), FAWE `//lazycopy` |
 | `schem` | 설계도 파일 | `/schem save/load/list/delete/formats` |
 | `history` | 되돌리기·기록·스냅샷 | `//undo` `//redo` `//clearhistory`, `/snapshot …` `/restore`, FAWE `/history` `//rollback` |

@@ -183,7 +183,7 @@ Dispatches compatible editing commands to handlers.
 
 Package dev.buildpali.core.logic.command.worldedit.selection .
 
-- `CavesSelectionCommand.java` — Carves random noise-shaped caves out of the solid blocks in the selection, with an optional density.
+- `CavesSelectionCommand.java` — Carves noise-shaped caves out of the solid blocks in the selection, where a higher density hollows out more.
 - `CenterSelectionCommand.java` — Center command - the selection's middle block: one along an axis of odd size, two along one of even size.
 - `CloneSelectionCommand.java` — Clone selection command — like MoveSelectionCommand but the source is left untouched (no "clear source" step).
 - `CountSelectionCommand.java` — Counts the non-air blocks in the selection, or only those of one given block type, and reports the number.
@@ -205,7 +205,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `MoveSelectionCommand.java` — Moves the selected blocks a number of blocks in a direction, optionally taking the selection along.
 - `NaturalizeSelectionCommand.java` — Turns the surface of the selection into grass over two blocks of dirt, so edited terrain looks natural.
 - `NoiseSelectionCommand.java` — Raises and lowers the terrain surface in the selection by a named noise type, for random hills and dips.
-- `OreSelectionCommand.java` — Scatters round veins of a block through the solid blocks of the selection to place ore deposits.
+- `OreSelectionCommand.java` — Scatters round veins of a pattern through the solid blocks of the selection to place ore deposits.
 - `OresSelectionCommand.java` — FastAsyncWorldEdit's //ores: the overworld's ores through the selection, about as the world generator spreads them — per 16×16 column, in each ore's height band, in veins that grow through the blocks the mask allows (...
 - `OutlineSelectionCommand.java` — Outline command - the selection's six faces (the same as faces).
 - `OverlaySelectionCommand.java` — Places a pattern on top of each surface column in the selection, to lay a cover over terrain.
@@ -549,6 +549,7 @@ Describes and generates block geometry.
 - `MeshDeformMaskFilter.java` — Block mask and protection filter for sculpt operations.
 - `PyramidShape.java` — Pyramid shape generator.
 - `ShapeRegistryImpl.java` — Implementation of ShapeRegistry with built-in shape generators.
+- `ShapeTransform.java` — Turns and stretches a shape's blocks around its anchor (dir=, scale=), so every shape gets both from one place instead of each generator taking its own axis and size arguments.
 - `SphereShape.java` — Sphere shape generator.
 - `StructureRecipes.java` — Small ready-made structures ("recipes"): the blocks of a pillar, an arch, a spiral staircase or a fortress wall, as positions with a role.
 - `SurfaceGenerator.java` — Axiom's modelling surfaces, through clicked control points: flat — the plane that fits the points best, filled over their outline (convex hull); smart — a smooth sheet through every point: a thin-plate spline height o...
@@ -709,6 +710,7 @@ Regression tests for core logic command impl behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit/selection
 
+- `CavesAndOreCommandTest.java` — Checks that edit caves carves more as its density rises and repeats with a seed, and what ore and pyramid lines accept.
 - `DeformSelectionCommandTest.java` — Tests DeformSelectionCommand option headers (raw=true, origin=true) and verifies that legacy inline -r / -o flags are no longer parsed as deform flags.
 - `FloraSelectionCommandTest.java` — //flora was routed to an engine command that didn't exist; this is WorldEdit's.
 - `MazeSelectionCommandTest.java` — The maze command line: options in any order, block places with negative coordinates, the aim point last.
@@ -817,6 +819,7 @@ Regression tests for core logic pos behavior.
 - `BlockTextTest.java` — Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
 - `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
+- `ShapeTransformTest.java` — Checks that dir= turns a shape's top to the named side without mirroring, and that scale= stretches it without gaps.
 - `StructureRecipesTest.java` — The recipe structures' shapes.
 - `SurfaceGeneratorTest.java` — Axiom's modelling surfaces through control points.
 
@@ -1010,9 +1013,9 @@ Runs procedural geometry generation commands.
 - `CurveCommandHandler.java` — Handles Catmull-Rom spline curve generation commands.
 - `GenCurveCommandHandler.java` — Command registrations for spline curve and surface generation commands.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
-- `GenMazeAndShapeCommandHandler.java` — Command registrations and handlers for procedural mazes, blobs, ores, trees, caves, and noise generation.
+- `GenMazeAndShapeCommandHandler.java` — Command registrations for gen maze, blob and tree: generators that build something new at a point or in the selection.
 - `GenMeshDeformCommandHandler.java` — Command registrations for mesh deformation commands.
-- `GenTerrainCommandHandler.java` — Command registrations and handlers for heightmap and mathematical/biome terrain generation.
+- `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and generatebiome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
 - `RecipeCommandHandler.java` — /bp gen recipe pillar|arch|spiral|wall: the ready-made structures of StructureRecipes in a material.

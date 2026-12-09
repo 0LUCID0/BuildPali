@@ -83,7 +83,7 @@
 | GEN-01 | 구·속 빈 구 | `//sphere` `//hsphere` | 완료 | 통합 | `shape.sphere`, `shape.hollow_sphere`, `ShapeBlockResolverTest` | `SphereShape`, `SphereShapeCommand`, `ShapeCommandExecutor` |
 | GEN-02 | 원기둥·속 빈 원기둥 | `//cyl` `//hcyl` | 완료 | 통합 | `shape.cylinder` | `CylinderShape`, `CylinderShapeCommand`, `ShapeCommandExecutor` |
 | GEN-03 | 피라미드 | `//pyramid` `//hpyramid` | 완료 | 단위 | `ShapeBlockResolverTest` | `PyramidShape`, `PyramidShapeCommand`, `ShapeCommandExecutor` |
-| GEN-04 | 식으로 생성 | `//generate` | 완료 | 단위 | `ExpressionParserTest`, `DeformExpressionTest` | `GenerateSelectionCommand`, `ExpressionParser`, `GenExecutionHelper`, `GenTerrainCommandHandler` |
+| GEN-04 | 식으로 생성 | `//generate` | 완료 | 단위 | `ExpressionParserTest`, `DeformExpressionTest` | `GenerateSelectionCommand`, `ExpressionParser`, `EditCommandExecutors`, `EditCommands` |
 | GEN-05 | 식으로 바이옴 생성 | `//generatebiome` | 완료 | 통합 | `tool.biome_paint_undo` | `ShapeBiomeGhostHelper`, `BiomeEdits`, `GenTerrainCommandHandler`, `ShapeCommandExecutor` |
 | GEN-06 | 도넛 등 BP 추가 모양 | (BP) `torus` 외 | 완료 | 통합 | `shape.torus` | `TorusShape`, `TorusShapeCommand`, `ShapeCommandExecutor` |
 | GEN-07 | 나무 모양 생성 | (BP) 절차적 나무 | 완료 | 단위 | `TreeShapeGeneratorTest` | `TreeShapeGenerator`, `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
@@ -190,7 +190,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 |----|------|-----------|------|------|------|----------|
 | TER-01 | 지형 브러시(terrain 모듈) | (BP) `/bp terrain brush` | 완료 | 단위 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush`, `TerrainCommands`, `BuildPaliTerrainExtension` |
 | TER-02 | 절차적 지형 생성 | (BP) `/bp terrain generate` | 완료 | 단위 | `TerrainGenerationNoiseTest` | `TerrainCommands`, `PerlinNoise`, `SimplexNoise`, `InverseNoiseEstimator` |
-| TER-03 | 광석 생성 | FAWE `//ore` `//ores` | 완료 | 통합 | `gen.ores_in_stone` | `OresSelectionCommand`, `OreSelectionCommand`, `GenMazeAndShapeCommandHandler` |
+| TER-03 | 광석 생성 | FAWE `//ore` `//ores` | 완료 | 통합 | `gen.ores_in_stone` | `OresSelectionCommand`, `OreSelectionCommand`, `EditCommands` |
 
 TER-02: `TerrainCommands`가 `<type> [radius] [seed]` 인자를 받아 `PerlinNoise`/`SimplexNoise`로 지형을 생성하며, `TerrainGenerationNoiseTest`가 노이즈 결정성·범위와 `InverseNoiseEstimator`를 검증합니다.
 

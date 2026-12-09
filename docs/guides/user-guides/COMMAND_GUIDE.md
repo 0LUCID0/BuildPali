@@ -200,6 +200,66 @@
 /bp edit noise billow 1.5               # 구름 모양 지형
 ```
 
+#### 수식 기반 생성 (Generate) — 선택 영역 필요
+```bash
+/bp edit generate <블록패턴> <수학식> [mask=...] [box=...]
+
+# 수학식: x, y, z는 선택 영역 중심에서 잰 상대 좌표 (공백 포함 시 따옴표로 묶기). 식이 참인 위치에 블록 배치
+# 예시
+/bp edit generate stone x^2+y^2+z^2<100          # 구
+/bp edit generate glass x^2+y^2<50               # 원기둥
+/bp edit generate dirt sqrt(x^2+z^2)<20          # 원
+/bp edit generate stone abs(x)+abs(z)<10         # 다이아몬드
+/bp edit generate stone "y < sin(x/5)*5"         # 사인파 경계
+# sin, cos, tan과 그 역함수는 라디안. 도는 deg(30), 라디안임을 밝히려면 rad(0.5)
+/bp edit generate stone "y < tan(deg(30))*x"     # 30도 경사면
+```
+
+#### 식에서 쓰는 노이즈·월드 함수
+```bash
+# 노이즈(식을 받는 곳 어디서나): simplex(x,y,z) perlin(x,y,z) ridged(x,y,z) voronoi(x,y,z)
+#   값은 0~1, 같은 점이면 늘 같은 값. 나눠서 크기를 정함(x/12 → 12칸 크기 무늬)
+/bp edit generate stone "simplex(x/12,y/12,z/12) > 0.5"
+
+# 월드 읽기: is('마스크', dx, dy, dz)
+#   지금 정하는 블록에서 (dx, dy, dz)만큼 떨어진 블록이 마스크에 맞으면 1, 아니면 0. 오프셋을 빼면 그 블록 자신
+#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, existing(), surface() ...)
+#   마스크(=...), GUI 스크립트 브러시, edit generate에서만 됨. edit deform과 sys calc는 거절
+/bp mask set =is('grass_block',0,-1,0) && is('air')                        # 잔디 바로 위 빈칸만
+/bp edit generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
+```
+
+스크립트 브러시는 한 번 칠할 때 놓을 칸을 모두 먼저 정하고 나서 놓습니다. 그래서 `is()`는 칠하기 전의 월드를 읽고, 같은 획에서 방금 놓은 블록은 보지 않습니다.
+
+#### 광석 (Ore, Ores) — 선택 영역 필요
+```bash
+/bp edit ore <패턴> <크기> [개수] [mask=...] [box=...]
+
+# 크기: 광맥 지름 (1~64)
+# 개수: 생성할 광맥 수 (1~256, 기본=1)
+# 고체 블록 속에만 놓고, 패턴은 섞임·가중치를 받음
+/bp edit ore diamond_ore 6 10                  # 지름 6의 다이아 광맥 10개
+/bp edit ore weight(3,iron_ore),copper_ore 8 20
+
+/bp edit ores [ground=<마스크>] [mask=...] [box=...]
+# 오버월드 광석 여덟 가지를 높이대별 분포대로 넣음
+# ground=: 광맥이 자라는 블록 (기본 stone|deepslate|tuff|granite|diorite|andesite)
+# mask=: 바꿔도 되는 곳 (모든 편집 명령과 같은 뜻)
+/bp edit ores
+/bp edit ores ground=stone|dirt
+```
+
+#### 동굴 (Caves) — 선택 영역 필요
+```bash
+/bp edit caves [밀도] [seed=<정수>] [mask=...] [box=...]
+
+# 밀도: 0.1(조금)~1.0(많이), 기본=0.5
+# seed=: 같은 시드와 밀도면 같은 동굴. 생략하면 무작위로 고르고 결과 메시지에 적음
+/bp edit caves                         # 기본 밀도 (0.5)
+/bp edit caves 0.3                     # 적은 동굴
+/bp edit caves 0.8 seed=42             # 많은 동굴, 다시 만들 수 있게
+```
+
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash
 /bp mask set <마스크>                 # 내 모든 편집이 거치는 마스크 (맞는 칸만 바뀐다)
@@ -254,13 +314,15 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp sys placement`로 바꿀 수 있습니다.
 - 끝에 `-h` 또는 `hollow=true`를 붙이면 속이 빈 도형이 됩니다.
 - 모든 도형은 `at=x,y,z` 옵션을 붙이면 그 위치에 놓입니다.
+- 모든 도형은 `dir=`로 윗면이 향할 방향을 고릅니다: `up`(기본), `down`, `north`, `south`, `east`, `west`, `me`(바라보는 방향). 원기둥·원뿔·피라미드·반구는 그쪽으로 자라고, 원과 토러스는 그 방향을 법선으로 눕거나 섭니다. `at=` 자리를 중심으로 돌립니다.
+- 모든 도형은 `scale=`로 늘이거나 줄입니다. 숫자 하나(`scale=2`)면 세 축 모두, `scale=x,y,z`면 축마다(각 0.1~8)입니다. 축은 도형 자신의 축이라 `y`는 늘 도형의 높이 쪽이고, 늘인 뒤에 `dir=`로 돌립니다. 속 빈 도형을 늘여도 빈틈이 생기지 않습니다(껍질도 같이 두꺼워짐).
 
 | 도형 | 명령 | 범위 | 빈 도형 |
 |---|---|---|---|
 | 구 | `/bp shape sphere <패턴> <반지름>` | 반지름 0.1~1000 | 속 빔 |
 | 원기둥 | `/bp shape cylinder <패턴> <반지름> <높이>` (`cyl`) | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
 | 원뿔 | `/bp shape cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
-| 피라미드 | `/bp shape pyramid <패턴> <크기>` | 1~500 | 속 빔 |
+| 피라미드 | `/bp shape pyramid <패턴> <밑변> [height=<높이>]` | 1~500 (높이 생략 시 밑변과 같음) | 속 빔 |
 | 토러스 | `/bp shape torus <패턴> <주반경> <부반경>` | 1~500, 0.1~100 | 속 빔 |
 | 반구 | `/bp shape dome <패턴> <반지름>` | 0.1~1000 | 속 빔 |
 | 원 | `/bp shape circle <패턴> <반지름> [축]` | 0.1~1000 | 테두리 |
@@ -276,12 +338,16 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp shape cylinder oak_log 5 20
 /bp shape cone dirt 10 20 -h
 /bp shape torus stone 20 5
-/bp shape circle stone 10 z                # 원만 축을 받음: x, y(기본), z
+/bp shape circle stone 10 dir=north        # 북쪽을 보고 선 원 (예전 표기: circle stone 10 z)
 /bp shape cuboid stone 10 20 15 hollow=true
+/bp shape cylinder oak_log 2 12 dir=east   # 동쪽으로 누운 통나무 기둥
+/bp shape cone stone 6 10 dir=down         # 꼭짓점이 아래를 향한 원뿔
+/bp shape dome glass 8 dir=me -h           # 볼록한 쪽이 바라보는 방향을 향한 유리 반구
+/bp shape pyramid sandstone 21 height=6    # 납작한 피라미드
+/bp shape sphere stone 6 scale=1,2,1       # 세로로 두 배 긴 구
+/bp shape torus stone 10 2 dir=south scale=1,1,0.5   # 남쪽을 보고 서고 위아래로 납작한 고리
 ```
 
-- 원기둥과 원뿔은 늘 세로(Y축)입니다.
-- 반구는 늘 위쪽입니다.
 - 블록 자리에는 패턴(`stone,glass`, `weight(3,stone),dirt`, `$변수`)을 쓸 수 있습니다.
 
 ### 좌표와 영역 지정
@@ -407,37 +473,6 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 > GUI에서는 왼쪽 도구 줄의 **미로** 도구(배치 묶음)를 쓰면 됩니다. 설정은 도구 칸에 있고, 선택 영역 위에 미리보기가 보이며, 월드를 클릭하면 만들어집니다. 미리보기는 서버와 같은 계산으로 미로를 미리 보여 줍니다. 켜면 시드가 정해져서, 그대로 생성하면 미리보기와 같은 미로가 됩니다. 선택 모양(원기둥 등)은 미리보기에 반영되지만, 마스크는 반영되지 않습니다. 기본 설정 아래 네 묶음(층 / 알고리즘·문·순환 길 / 입구·목표·정답 길 / 시드·미리보기)은 눌러서 펼칩니다.
 > 미로마다 모든 방이 정확히 한 길로 이어집니다(여러 층이면 층을 오가는 길까지 포함).
 
-#### 수식 기반 생성 (Generate) — 선택 영역 필요
-```bash
-/bp gen generate <블록패턴> <수학식> [mask=...] [box=...]
-
-# 수학식: x, y, z는 선택 영역 중심에서 잰 상대 좌표 (공백 포함 시 따옴표로 묶기). 식이 참인 위치에 블록 배치
-# 예시
-/bp gen generate stone x^2+y^2+z^2<100          # 구
-/bp gen generate glass x^2+y^2<50               # 원기둥
-/bp gen generate dirt sqrt(x^2+z^2)<20          # 원
-/bp gen generate stone abs(x)+abs(z)<10         # 다이아몬드
-/bp gen generate stone "y < sin(x/5)*5"         # 사인파 경계
-# sin, cos, tan과 그 역함수는 라디안. 도는 deg(30), 라디안임을 밝히려면 rad(0.5)
-/bp gen generate stone "y < tan(deg(30))*x"     # 30도 경사면
-```
-
-#### 식에서 쓰는 노이즈·월드 함수
-```bash
-# 노이즈(식을 받는 곳 어디서나): simplex(x,y,z) perlin(x,y,z) ridged(x,y,z) voronoi(x,y,z)
-#   값은 0~1, 같은 점이면 늘 같은 값. 나눠서 크기를 정함(x/12 → 12칸 크기 무늬)
-/bp gen generate stone "simplex(x/12,y/12,z/12) > 0.5"
-
-# 월드 읽기: is('마스크', dx, dy, dz)
-#   지금 정하는 블록에서 (dx, dy, dz)만큼 떨어진 블록이 마스크에 맞으면 1, 아니면 0. 오프셋을 빼면 그 블록 자신
-#   따옴표 안은 마스크 문법 그대로(블록, 상태 [age=7], 태그, existing(), surface() ...)
-#   마스크(=...), GUI 스크립트 브러시, gen generate에서만 됨. edit deform과 sys calc는 거절
-/bp mask set =is('grass_block',0,-1,0) && is('air')                        # 잔디 바로 위 빈칸만
-/bp gen generate oak_leaves "is('air') && is('existing()',0,-1,0) && simplex(x/4,y/4,z/4) > 0.6"
-```
-
-스크립트 브러시는 한 번 칠할 때 놓을 칸을 모두 먼저 정하고 나서 놓습니다. 그래서 `is()`는 칠하기 전의 월드를 읽고, 같은 획에서 방금 놓은 블록은 보지 않습니다.
-
 #### 높이맵 적용 (Heightmap)
 ```bash
 /bp gen heightmap <파일> <블록패턴> [최대높이] [at=x,y,z]
@@ -448,28 +483,6 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 예시
 /bp gen heightmap mountain.png stone 100
 /bp gen heightmap terrain.jpg dirt,grass 200
-```
-
-#### 광석 생성 (Ore) — 선택 영역 필요
-```bash
-/bp gen ore <블록> <크기> [개수]
-
-# 크기: 광맥 반지름 (1~64)
-# 개수: 생성할 광맥 수 (1~256, 기본=1)
-# 예시
-/bp gen ore diamond_ore 3 10           # 반지름 3의 다이아 광맥 10개
-/bp gen ore iron_ore 5 20              # 반지름 5의 철 광맥 20개
-```
-
-#### 동굴 생성 (Caves) — 선택 영역 필요
-```bash
-/bp gen caves [밀도]
-
-# 밀도: 0.1(조금)~1.0(많이), 기본=0.5
-# 예시
-/bp gen caves                          # 기본 밀도 (0.5)
-/bp gen caves 0.3                      # 적은 동굴
-/bp gen caves 0.8                      # 많은 동굴
 ```
 
 #### 나무 생성 (Tree)

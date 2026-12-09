@@ -125,6 +125,35 @@
 |----|------|------|-----------|
 | CMD-EDIT-NOISE-01 | `edit noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. seed와 rng가 같으면 같은 좌표의 표본이 재현되며 perlin, simplex, value를 구분한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | `NoiseSelectionCommand`, `WorldEditCommandsHelper`, `EditCommands` |
 
+### 수식 기반 생성 (Generate) — 선택 영역 필요
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp sys timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+
+### 식에서 쓰는 노이즈·월드 함수
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 값이다. 인자가 셋이 아니면 거절 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `NoiseFunctions` |
+| CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식(`=...`)은 묶이기 전에는 모두 통과시키고, 따옴표 안의 틀린 마스크는 마스크를 만들 때 거절한다 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `MaskExpressionWorld`, `ExpressionMask` |
+| CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | `ScriptBrush`, `MaskExpressionWorld` |
+| CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | `DeformExpression`, `DeformSelectionCommand` |
+
+### 광석 (Ore, Ores) — 선택 영역 필요
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-ORE-01 | `edit ore <패턴> <1~64> [1~256, 기본 1] [mask=] [box=]`은 선택 영역의 고체 블록 속에 그 크기의 둥근 광맥을 개수만큼 흩어 놓는다. 패턴은 섞임·가중치를 받는다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `OreSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-ORES-01 | `edit ores [ground=<마스크>] [mask=] [box=]`는 오버월드 광석을 높이대별 분포대로 `ground=`(기본 돌·심층암·응회암·화강암·섬록암·안산암) 속에 넣는다. `ground=`는 광맥이 자라는 블록, `mask=`는 바꿔도 되는 곳이다 | `gen.ores_in_stone`, `OptionsSiblingOrderingTest` | `OresSelectionCommand`, `EditCommands` |
+
+### 동굴 (Caves) — 선택 영역 필요
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-EDIT-CAVES-01 | `edit caves [0.1~1.0, 기본 0.5] [seed=<정수>] [mask=] [box=]`는 선택 영역의 고체 블록에 노이즈 동굴을 판다. 밀도가 높을수록 더 많이 판다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `CavesSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-CAVES-02 | 같은 `seed=`와 밀도면 같은 자리에 같은 동굴이 생긴다. 시드를 주지 않으면 무작위로 고르고 결과 메시지에 적는다 | `CavesAndOreCommandTest` | `CavesSelectionCommand`, `EditCommandExecutors` |
+
 ### 마스크 (Mask) — 편집 필터
 
 | ID | 서술 | 증거 | 관련 코드 |
@@ -150,7 +179,9 @@
 | CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
 | CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되어 있으면 되고, 미지정 점은 오류다. | `BoxOptionTest` | `PosOption`, `BoxOption`, `OptionsArgument` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
-| CMD-SHAPE-05 | `shape circle`만 축(x, y(기본), z)을 받는다 | 수동 | `CircleShapeCommand`, `ShapeCommands` |
+| CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라는 쪽, 원·원환의 법선)을 그쪽으로 돌린다. 기준점은 `at=` 자리이고, 거울상 없이 회전만 한다. `me`는 바라보는 방향이며, `shape circle`의 위치 인자 축(x, y, z)은 예전 표기로 남는다 | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `WorldEditCommands`, `ShapeCommands`, `ShapeCommandExecutor` |
+| CMD-SHAPE-06 | 모든 도형은 `scale=<배율>` 또는 `scale=x,y,z`(각 0.1~8)로 도형 자신의 축을 따라 늘이거나 줄인 뒤 `dir=`로 돌린다. 늘인 껍질에도 빈틈이 없고, 늘린 경계 상자가 64Mi 칸을 넘으면 거절한다 | `ShapeTransformTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `ShapeCommands` |
+| CMD-SHAPE-07 | `shape pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `PyramidShapeCommand`, `ShapeCommands` |
 
 ### 좌표와 영역 지정
 
@@ -210,38 +241,11 @@
 | CMD-GEN-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | `MazeGenerator`, `MazeSelectionCommand` |
 | CMD-GEN-MAZE-14 | GUI 미로 도구의 미리보기는 서버와 같은 계산이고, 켜면 시드가 정해져 그대로 생성하면 같은 미로가 된다(선택 모양은 반영, 마스크는 미반영) | `gen.maze_preview_is_the_maze`, `gen.maze_preview_cut_shape` | `MazeGenerator`, `MazeSelectionCommand` |
 
-### 수식 기반 생성 (Generate) — 선택 영역 필요
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-GEN-01 | `gen generate <패턴> <식>`은 선택 영역 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp sys timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest` | `GenerateSelectionCommand`, `GenTerrainCommandHandler` |
-
-### 식에서 쓰는 노이즈·월드 함수
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 값이다. 인자가 셋이 아니면 거절 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `NoiseFunctions` |
-| CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식(`=...`)은 묶이기 전에는 모두 통과시키고, 따옴표 안의 틀린 마스크는 마스크를 만들 때 거절한다 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `MaskExpressionWorld`, `ExpressionMask` |
-| CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | `ScriptBrush`, `MaskExpressionWorld` |
-| CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | `DeformExpression`, `DeformSelectionCommand` |
-
 ### 높이맵 적용 (Heightmap)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-GEN-03 | `gen heightmap <파일> <패턴> [최대높이]`는 픽셀 밝기만큼 높은 기둥을 세운다. 선택 영역이 있으면 그 바닥에 맞추고, 너무 크면 거절 | `gen.heightmap_image_and_brush` | `Heightmaps`, `GenTerrainCommandHandler` |
-
-### 광석 생성 (Ore) — 선택 영역 필요
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-GEN-05 | `gen ore <블록> <1~64> [1~256, 기본 1]`은 선택 영역의 고체 블록 속에 둥근 광맥을 흩어 놓는다 | 수동 | `OreSelectionCommand`, `GenMazeAndShapeCommandHandler` |
-
-### 동굴 생성 (Caves) — 선택 영역 필요
-
-| ID | 서술 | 증거 | 관련 코드 |
-|----|------|------|-----------|
-| CMD-GEN-06 | `gen caves [0.1~1.0, 기본 0.5]`는 선택 영역의 고체 블록에 노이즈 동굴을 판다 | 수동 | `CavesSelectionCommand`, `GenMazeAndShapeCommandHandler` |
 
 ### 나무 생성 (Tree)
 

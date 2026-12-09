@@ -1,19 +1,20 @@
 package dev.buildpali.core.logic.command.worldedit.selection;
 
-import dev.buildpali.core.logic.command.worldedit.CommandResult;
-import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
-import java.util.concurrent.ThreadLocalRandom;
-
-
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.worldedit.CommandResult;
+import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Scatters round veins of a block through the solid blocks of the selection to place ore deposits.
- * Usage: ore <block> <size> [count]
+ * Scatters round veins of a pattern through the solid blocks of the selection to place ore deposits.
+ * Usage: ore <pattern> <size> [count]
  */
 public class OreSelectionCommand implements SelectionCommand {
 
@@ -33,17 +34,17 @@ public class OreSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
 
-        String blockId = context.getGroup(1);
+        String patternText = context.getGroup(1);
         int size = Integer.parseInt(context.getGroup(2));
         int count = context.getGroup(3) != null ? Integer.parseInt(context.getGroup(3)) : 1;
 
-        Block ore = context.getBlockProvider().getBlock("minecraft:" + blockId);
-        if (ore == null) ore = context.getBlockProvider().getBlock(blockId);
-        if (ore == null) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.unknown_block", "block", blockId));
+        Pattern pattern;
+        try {
+            pattern = PatternParser.parse(patternText, context.getBlockProvider()::getBlock);
+        } catch (Exception e) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
 
-        final Block oreBlock = ore;
         SelectionBounds bounds = context.getBounds();
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         int sizeX = bounds.maxX() - bounds.minX(), sizeY = bounds.maxY() - bounds.minY(), sizeZ = bounds.maxZ() - bounds.minZ();
@@ -51,6 +52,8 @@ public class OreSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.ore_too_small"));
         }
 
+        Mask active = context.getActiveMask();
+        Mask global = context.getGlobalMask();
         int placed = 0;
         for (int v = 0; v < count; v++) {
             int ox = bounds.minX() + rng.nextInt(sizeX + 1);
@@ -62,17 +65,16 @@ public class OreSelectionCommand implements SelectionCommand {
                     for (int dz = -r; dz <= r; dz++) {
                         if (dx*dx + dy*dy + dz*dz > r*r) continue;
                         if (rng.nextDouble() > 0.7) continue;
-                        BlockPos3i pos = BlockPos3i.of(ox+dx, oy+dy, oz+dz);
-                        if (ox+dx >= bounds.minX() && ox+dx <= bounds.maxX() &&
-                            oy+dy >= bounds.minY() && oy+dy <= bounds.maxY() &&
-                            oz+dz >= bounds.minZ() && oz+dz <= bounds.maxZ()) {
-                            Block cur = context.getWorldAccess().getBlock(pos);
-                            if (cur != null && !WorldEditCommandsHelper.isAir(cur)) {
-                                WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
-                                    context.getActiveMask(), context.getGlobalMask(), pos, oreBlock);
-                                placed++;
-                            }
-                        }
+                        int x = ox + dx, y = oy + dy, z = oz + dz;
+                        if (x < bounds.minX() || x > bounds.maxX() || y < bounds.minY() || y > bounds.maxY()
+                            || z < bounds.minZ() || z > bounds.maxZ()) continue;
+                        BlockPos3i pos = BlockPos3i.of(x, y, z);
+                        Block cur = context.getWorldAccess().getBlock(pos);
+                        if (cur == null || WorldEditCommandsHelper.isAir(cur)) continue;
+                        if (active != null && !active.test(pos, cur.getId())) continue;
+                        if (global != null && !global.test(pos, cur.getId())) continue;
+                        context.getSession().setBlockWithPattern(pos, pattern);
+                        placed++;
                     }
                 }
             }
@@ -81,12 +83,12 @@ public class OreSelectionCommand implements SelectionCommand {
         final int total = placed;
         final int finalCount = count;
         return context.getSession().commit().thenApply(r ->
-            new CommandResult(true, String.format("Ore '%s': placed %d blocks in %d veins", blockId, total, finalCount))
+            new CommandResult(true, String.format("Ore '%s': placed %d blocks in %d veins", patternText, total, finalCount))
         );
     }
 
     @Override
     public String getUsageMessage() {
-        return "Usage: ore <block> <size> [count]\nExample: ore coal_ore 4 8";
+        return "Usage: ore <pattern> <size> [count]\nExample: ore coal_ore 4 8";
     }
 }

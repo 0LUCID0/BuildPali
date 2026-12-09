@@ -16,7 +16,7 @@ import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
 
 /**
- * Command registrations and handlers for procedural mazes, blobs, ores, trees, caves, and noise generation.
+ * Command registrations for gen maze, blob and tree: generators that build something new at a point or in the selection.
  */
 public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
@@ -56,12 +56,6 @@ public final class GenMazeAndShapeCommandHandler {
                         return pos == OptionsArgument.INVALID_POS ? 0 : blob(ctx, 1.0, 0.5, pos);
                     }))));
 
-        // /bp gen ores [mask]
-        gen.then(CommandManager.literal("ores")
-            .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "ores"))
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "ores " + StringArgumentType.getString(ctx, "mask").trim()))));
-
         // /bp gen tree <type> [at=x,y,z] [salt=<seed>]
         gen.then(CommandManager.literal("tree")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "tree"))
@@ -91,40 +85,6 @@ public final class GenMazeAndShapeCommandHandler {
                     }
                     return GenExecutionHelper.executeTree(ctx, pos, salt);
                 })));
-
-        // /bp gen ore <block> <size> [count] [at=x,y,z]
-        gen.then(CommandManager.literal("ore")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "ore"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(
-                    CommandManager.argument("size", IntegerArgumentType.integer(1, 64))
-                        .then(OptionsArgument.attach(CommandManager.argument("count", IntegerArgumentType.integer(1, 256)),
-                            OptionsArgument.AT, (ctx, o) -> {
-                                int[] pos = OptionsArgument.at(ctx, o);
-                                return pos == OptionsArgument.INVALID_POS ? 0
-                                    : GenExecutionHelper.executeOre(ctx,
-                                        IntegerArgumentType.getInteger(ctx, "size"),
-                                        IntegerArgumentType.getInteger(ctx, "count"), pos);
-                            })),
-                    OptionsArgument.AT, (ctx, o) -> {
-                        int[] pos = OptionsArgument.at(ctx, o);
-                        return pos == OptionsArgument.INVALID_POS ? 0
-                            : GenExecutionHelper.executeOre(ctx, IntegerArgumentType.getInteger(ctx, "size"), 1, pos);
-                    }))));
-
-        // /bp gen caves [density] [at=x,y,z]
-        gen.then(OptionsArgument.attach(
-            CommandManager.literal("caves")
-                .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.1, 1.0)),
-                    OptionsArgument.AT, (ctx, o) -> {
-                        int[] pos = OptionsArgument.at(ctx, o);
-                        return pos == OptionsArgument.INVALID_POS ? 0
-                            : GenExecutionHelper.executeCaves(ctx, DoubleArgumentType.getDouble(ctx, "density"), pos);
-                    })),
-            OptionsArgument.AT, (ctx, o) -> {
-                int[] pos = OptionsArgument.at(ctx, o);
-                return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeCaves(ctx, 0.5, pos);
-            }));
     }
 
     private static final String[][] MAZE_OPTIONS = MazeOptionNames.OPTIONS;

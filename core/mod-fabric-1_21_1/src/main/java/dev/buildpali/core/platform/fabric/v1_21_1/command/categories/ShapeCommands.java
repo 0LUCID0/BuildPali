@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.logic.shape.ShapeTransform;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -22,6 +23,13 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSugg
  * All shapes accept {@code hollow=true} ({@code -h}), {@code mask=<expr>}, and {@code at=x,y,z}.
  */
 public final class ShapeCommands {
+    /** Shape options plus {@code height=} for the pyramid (its base size is the positional argument). */
+    private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> PYRAMID;
+    static {
+        PYRAMID = new java.util.LinkedHashMap<>(OptionsArgument.SHAPE);
+        PYRAMID.put("height", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+    }
+
     private ShapeCommands() {}
 
     @SuppressWarnings("unused")
@@ -68,7 +76,7 @@ public final class ShapeCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 500)),
-                    OptionsArgument.SHAPE, (ctx, o) -> executePyramid(ctx, o)))));
+                    PYRAMID, (ctx, o) -> executePyramid(ctx, o)))));
 
         // ========== CONE ==========
         // /bp shape cone <pattern> <radius> <height> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
@@ -134,7 +142,59 @@ public final class ShapeCommands {
         if (coords == OptionsArgument.INVALID_POS) return 0;
         String cmd = commandPrefix + " " + params;
         if (options.flag("hollow")) cmd += " h";
+        if (options.has("height")) {
+            String raw = options.value("height", "");
+            try {
+                int h = Integer.parseInt(raw);
+                if (h < 1 || h > 500) throw new NumberFormatException();
+                cmd += " height=" + h;
+            } catch (NumberFormatException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                    "word", "height=" + raw, "allowed", "1..500"));
+                return 0;
+            }
+        }
+        if (options.has("dir")) {
+            String dir = shapeDirection(ctx.getSource(), options.value("dir", ""));
+            if (dir == null) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                    "word", "dir=" + options.value("dir", ""), "allowed", "up, down, north, south, east, west, me"));
+                return 0;
+            }
+            cmd += " dir=" + dir;
+        }
+        if (options.has("scale")) {
+            String raw = options.value("scale", "");
+            try {
+                ShapeTransform.parseScale(raw);
+            } catch (IllegalArgumentException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                    "word", "scale=" + raw, "allowed", ShapeTransform.MIN_SCALE + ".." + ShapeTransform.MAX_SCALE
+                        + " (one number, or x,y,z)"));
+                return 0;
+            }
+            cmd += " scale=" + raw;
+        }
         return ShapeCommandExecutor.execute(ctx, cmd, coords, options.value("mask", null), null);
+    }
+
+    /** A {@code dir=} word as one of the six directions; {@code me} is where the player looks. Null when unknown. */
+    static String shapeDirection(ServerCommandSource source, String raw) {
+        String d = raw.toLowerCase(java.util.Locale.ROOT);
+        switch (d) {
+            case "u": return "up";
+            case "d": return "down";
+            case "n": return "north";
+            case "s": return "south";
+            case "e": return "east";
+            case "w": return "west";
+            case "me": {
+                var player = source.getPlayer();
+                if (player == null) return null;
+                return net.minecraft.util.math.Direction.getEntityFacingOrder(player)[0].asString();
+            }
+            default: return ShapeTransform.DIRECTIONS.contains(d) ? d : null;
+        }
     }
 
     private static int executeGenericShape(CommandContext<ServerCommandSource> ctx, String pattern,

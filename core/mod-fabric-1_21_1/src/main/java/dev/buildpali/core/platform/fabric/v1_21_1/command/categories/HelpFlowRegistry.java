@@ -67,6 +67,10 @@ final class HelpFlowRegistry {
         flow("edit fall").related("tool brush gravity");
         flow("edit relight").related("world lighting");
         flow("edit deform").related("gen deform", "tool brush deform");
+        flow("edit generate").related("edit deform", "sys calc");
+        flow("edit ore").related("edit ores");
+        flow("edit ores").related("edit ore", "edit caves");
+        flow("edit caves").related("edit noise", "edit ores");
 
         // ---- clip: copy or cut the selection, turn it, paste it
         flow("clip copy").prev("selection").next("clip paste", "clip transform", "schem save", "tool brush clipboard").related("clip lazycopy", "clip cut");
@@ -143,20 +147,17 @@ final class HelpFlowRegistry {
         flow("object archive delete").related("object archive list");
 
         // ---- gen
-        for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers"}) flow("gen " + g).prev("selection");
-        for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers", "image", "feature", "structure",
-                "surface", "blob", "ores", "tree", "ore", "noise", "caves", "recipe"}) {
+        for (String g : new String[]{"maze", "generatebiome", "heightmap"}) flow("gen " + g).prev("selection");
+        for (String g : new String[]{"maze", "generatebiome", "heightmap", "image", "feature", "structure",
+                "surface", "blob", "tree", "recipe"}) {
             flow("gen " + g).next("history undo");
         }
-        flow("gen generate").related("gen generatebiome", "sys calc");
         flow("gen generatebiome").related("edit biome set");
         flow("gen image").related("gen heightmap", "tool brush image");
         flow("gen heightmap").related("tool brush heightmap");
         flow("gen feature").related("gen structure", "tool featureplacer");
         flow("gen structure").related("tool structureplacer");
         flow("gen tree").related("tool tree", "edit forest");
-        flow("gen ore").related("gen ores");
-        flow("gen caves").related("edit noise");
         flow("gen curve").related("tool brush spline");
         flow("gen curve waypoint").next("gen curve run").related("gen curve list", "gen curve clear");
         flow("gen curve run").next("history undo");
@@ -239,7 +240,7 @@ final class HelpFlowRegistry {
         flow("sys placement").related("clip paste", "sys toggleplace");
         flow("selection count").related("selection distr", "mask syntax");
         flow("selection distr").related("schem materials");
-        flow("sys calc").related("gen generate");
+        flow("sys calc").related("edit generate");
         flow("sys searchitem").related("edit set", "selection count", "selection distr");
         flow("world pregen").prev("selection").next("world pregen status").related("edit set", "world pregen stop");
         flow("world pregen status").related("world pregen stop", "edit set");

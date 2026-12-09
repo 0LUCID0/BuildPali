@@ -834,7 +834,7 @@ public final class GenCases {
                         if (countIn(oresBox, "minecraft:dirt") != 256 || countIn(oresBox, "minecraft:stone") != 3840) return false;
                         runCommand("selection pos1 " + xyz(oresBox[0]).replace(',', ' '));
                         runCommand("selection pos2 " + xyz(oresBox[1]).replace(',', ' '));
-                        runCommand("gen ores");
+                        runCommand("edit ores");
                         oresStep = 1;
                     }
                     case 1 -> {
@@ -859,7 +859,7 @@ public final class GenCases {
                 boolean cleared = countIn(oresBox, "minecraft:stone") == oresBase[0] && countIn(oresBox, "minecraft:dirt") == oresBase[1]
                     && countOres(oresBox) == oresBase[2];
                 return (oresCounts[1] > 0 && dirtKept && cleared)
-                    ? "PASS gen ores put " + oresCounts[1] + " ore blocks in the stone, none in the dirt layer; the three undos put the box back as it was (stone " + oresBase[0] + ", ores " + oresBase[2] + ")"
+                    ? "PASS edit ores put " + oresCounts[1] + " ore blocks in the stone, none in the dirt layer; the three undos put the box back as it was (stone " + oresBase[0] + ", ores " + oresBase[2] + ")"
                     : "FAIL ores " + oresCounts[1] + ", dirt after ores " + oresCounts[4] + "/256, box restored " + cleared + " (step " + oresStep
                         + "; stone " + countIn(oresBox, "minecraft:stone") + "/" + oresBase[0] + ", dirt " + countIn(oresBox, "minecraft:dirt") + "/" + oresBase[1]
                         + ", ores " + countOres(oresBox) + "/" + oresBase[2] + ")";

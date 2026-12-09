@@ -22,6 +22,8 @@ public class ShapeCommandContext {
     private final BlockPos3i currentPosition;
     private final Mask activeMask;
     private final Mask globalMask;
+    private dev.buildpali.core.logic.shape.ShapeTransform transform = dev.buildpali.core.logic.shape.ShapeTransform.NONE;
+    private BlockPos3i anchor;
 
     public ShapeCommandContext(
             Matcher matcher,
@@ -88,12 +90,26 @@ public class ShapeCommandContext {
                     int x = Integer.parseInt(xStr);
                     int y = Integer.parseInt(yStr);
                     int z = Integer.parseInt(zStr);
-                    return BlockPos3i.of(x, y, z);
+                    return anchor = BlockPos3i.of(x, y, z);
                 }
             }
         } catch (Exception e) {
             // Fall back to current position on error
         }
-        return currentPosition;
+        return anchor = currentPosition;
+    }
+
+    /** The turn and stretch ({@code dir=}, {@code scale=}) the shape gets around its anchor; none by default. */
+    public dev.buildpali.core.logic.shape.ShapeTransform getTransform() {
+        return transform;
+    }
+
+    public void setTransform(dev.buildpali.core.logic.shape.ShapeTransform transform) {
+        this.transform = transform != null ? transform : dev.buildpali.core.logic.shape.ShapeTransform.NONE;
+    }
+
+    /** The point the shape was placed at: what {@link #extractCoordinates} last gave, else the current position. */
+    public BlockPos3i getAnchor() {
+        return anchor != null ? anchor : currentPosition;
     }
 }

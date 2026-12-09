@@ -644,12 +644,12 @@ public final class UtilCases {
                 runCommand("selection pos1 " + xyz(r).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
                 runCommand("sys timeout 1");
-                runCommand("gen generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
+                runCommand("edit generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
             () -> {
                 runCommand("sys timeout 0");
-                runCommand("gen generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
+                runCommand("edit generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> {
                 int gold = countOf(MC, 145, "minecraft:gold_block");

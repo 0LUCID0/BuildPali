@@ -92,6 +92,43 @@ public final class EditCommands {
                         noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), o))),
                 noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, 1.0, o))));
 
+        // ========== SELECTION GENERATORS ==========
+
+        // /bp edit generate <pattern> <expression> [mask=...] [box=...]
+        edit.then(CommandManager.literal("generate")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "generate"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("expression", ExpressionArgumentType.expression()),
+                    OptionsArgument.EDIT, EditCommandExecutors::executeGenerate))));
+
+        // /bp edit ore <pattern> <size 1..64> [count 1..256] [mask=...] [box=...]
+        edit.then(CommandManager.literal("ore")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "ore"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(OptionsArgument.attach(
+                    CommandManager.argument("size", IntegerArgumentType.integer(1, 64))
+                        .then(OptionsArgument.attach(CommandManager.argument("count", IntegerArgumentType.integer(1, 256)),
+                            OptionsArgument.EDIT, (ctx, o) -> EditCommandExecutors.executeOre(ctx,
+                                IntegerArgumentType.getInteger(ctx, "size"), IntegerArgumentType.getInteger(ctx, "count"), o))),
+                    OptionsArgument.EDIT, (ctx, o) -> EditCommandExecutors.executeOre(ctx,
+                        IntegerArgumentType.getInteger(ctx, "size"), 1, o)))));
+
+        // /bp edit ores [ground=<mask>] [mask=...] [box=...]: the overworld's ores through ground= (stone and its kin by default)
+        var oresOptions = OptionsArgument.declare("ground", CommandOptions.Kind.VALUE,
+            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+        edit.then(OptionsArgument.attach(CommandManager.literal("ores"), oresOptions,
+            (ctx, o) -> EditCommandExecutors.executeInSelection(ctx,
+                o.has("ground") ? "ores " + o.value("ground", "").trim() : "ores", o)));
+
+        // /bp edit caves [density 0.1..1.0] [seed=<n>] [mask=...] [box=...]
+        var cavesOptions = OptionsArgument.declare("seed", CommandOptions.Kind.VALUE,
+            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+        edit.then(OptionsArgument.attach(CommandManager.literal("caves")
+                .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.1, 1.0)),
+                    cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, DoubleArgumentType.getDouble(ctx, "density"), o))),
+            cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, 0.5, o)));
+
         // ========== BASIC BLOCK OPERATIONS ==========
 
         // /bp edit set <pattern> [mask=<mask>] [box=x1,y1,z1..x2,y2,z2]

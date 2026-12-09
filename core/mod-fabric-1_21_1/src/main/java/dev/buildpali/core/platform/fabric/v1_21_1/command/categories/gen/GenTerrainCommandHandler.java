@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
@@ -16,7 +15,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Command registrations and handlers for heightmap and mathematical/biome terrain generation.
+ * Command registrations for gen heightmap and generatebiome: terrain made at a point rather than in the selection.
  */
 public final class GenTerrainCommandHandler {
     private GenTerrainCommandHandler() {}
@@ -42,14 +41,6 @@ public final class GenTerrainCommandHandler {
                         int[] pos = OptionsArgument.at(ctx, o);
                         return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeHeightmap(ctx, 255, pos);
                     }))));
-
-        // /bp gen generate <pattern> <expression> [mask=...] [box=...]
-        gen.then(CommandManager.literal("generate")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generate"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(
-                    CommandManager.argument("expression", ExpressionArgumentType.expression()),
-                    OptionsArgument.EDIT, GenExecutionHelper::executeGenerate))));
 
         // /bp gen generatebiome <biome> [at=x,y,z] [radius=<0..64>]
         gen.then(CommandManager.literal("generatebiome")

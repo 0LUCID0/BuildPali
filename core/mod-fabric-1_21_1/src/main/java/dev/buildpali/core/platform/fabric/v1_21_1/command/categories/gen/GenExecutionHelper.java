@@ -2,18 +2,13 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.util.Identifier;
-import java.util.Locale;
 
 /**
  * Helper for delegating procedural generation commands to ShapeCommand execution.
@@ -63,25 +58,6 @@ public final class GenExecutionHelper {
         return Heightmaps.generate(player, file, pattern, maxHeight, coords);
     }
 
-    public static int executeGenerate(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        BlockPos3i[] box = OptionsArgument.box(ctx, options);
-        if (box == OptionsArgument.INVALID_BOX) return 0;
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        String expression = ExpressionArgumentType.getExpression(ctx, "expression");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "generate " + pattern + " " + expression,
-            options.value("mask", null), box);
-    }
-
-    public static int executeGenerate(CommandContext<ServerCommandSource> ctx, int[] coords) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        String expression = ExpressionArgumentType.getExpression(ctx, "expression");
-        String cmd = "generate " + pattern + " " + expression;
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
     /** The biome argument as the generator takes it: vanilla biomes bare ("plains"), others "ns:path". */
     public static String biomeArg(CommandContext<ServerCommandSource> ctx) {
         Identifier id = IdentifierArgumentType.getIdentifier(ctx, "biome");
@@ -128,22 +104,5 @@ public final class GenExecutionHelper {
         }
         var p = Placement.resolve(player);
         return new int[]{p.getX(), p.getY(), p.getZ()};
-    }
-
-    public static int executeOre(CommandContext<ServerCommandSource> ctx, int size, int count, int[] coords) {
-        String block = PatternArgumentType.getPattern(ctx, "block");
-        String cmd = "ore " + block + " " + size + " " + count;
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
-    public static int executeCaves(CommandContext<ServerCommandSource> ctx, double density, int[] coords) {
-        String cmd = String.format(Locale.ROOT, "caves %.2f", density);
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 }

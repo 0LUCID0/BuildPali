@@ -9,6 +9,7 @@ import dev.buildpali.core.logic.edit.pattern.PatternParser;
 
 
 import dev.buildpali.api.shape.Shape;
+import dev.buildpali.core.logic.shape.ShapeTransform;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
@@ -34,6 +35,12 @@ public class WorldEditCommandsHelper {
         try {
             List<BlockPos3i> positions = shape.generatePositions()
                     .collect(Collectors.toList());
+            try {
+                positions = context.getTransform().apply(positions, context.getAnchor());
+            } catch (IllegalStateException tooBig) {
+                return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.shape_too_big",
+                    "cells", tooBig.getMessage(), "limit", String.valueOf(ShapeTransform.MAX_CELLS)));
+            }
 
             Mask activeMask = context.getActiveMask();
             Mask globalMask = context.getGlobalMask();
