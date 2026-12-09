@@ -1,0 +1,958 @@
+bp
+bp <alias_name>
+bp <alias_name> <alias_args>
+bp clip
+bp clip apply
+bp clip apply center <pattern>
+bp clip apply hollow
+bp clip apply hollow <thickness>
+bp clip clear
+bp clip copy
+bp clip copy <opts>
+bp clip cut
+bp clip delete
+bp clip delete <name>
+bp clip flip
+bp clip flip <direction>
+bp clip info
+bp clip lazycopy
+bp clip list
+bp clip load
+bp clip load <name>
+bp clip paste
+bp clip paste <opts>
+bp clip rotate
+bp clip rotate <angle>
+bp clip rotate <angle> <axis>
+bp clip save
+bp clip save <name>
+bp clip scale
+bp clip scale <factor>
+bp clip share
+bp clip share <target>
+bp edit
+bp edit biome
+bp edit biome set
+bp edit biome set <biome>
+bp edit caves
+bp edit caves <density>
+bp edit caves <density> <opts>
+bp edit caves <opts>
+bp edit center
+bp edit center <pattern>
+bp edit center <pattern> <opts>
+bp edit clone
+bp edit clone <count>
+bp edit clone <count> <direction>
+bp edit clone <count> <direction> <opts>
+bp edit clone <count> <opts>
+bp edit deform
+bp edit deform <expression>
+bp edit deform <expression> <opts>
+bp edit extrude
+bp edit extrude <amount>
+bp edit extrude <amount> <direction>
+bp edit extrude <amount> <direction> <opts>
+bp edit extrude <amount> <opts>
+bp edit faces
+bp edit faces <pattern>
+bp edit faces <pattern> <opts>
+bp edit fall
+bp edit fall <opts>
+bp edit flip
+bp edit flip <direction>
+bp edit flip <direction> <opts>
+bp edit flip <opts>
+bp edit flora
+bp edit flora <density>
+bp edit flora <density> <opts>
+bp edit flora <opts>
+bp edit forest
+bp edit forest <opts>
+bp edit forest <type>
+bp edit forest <type> <density>
+bp edit forest <type> <density> <opts>
+bp edit forest <type> <opts>
+bp edit generate
+bp edit generate <pattern> <expression>
+bp edit generate <pattern> <expression> <opts>
+bp edit green
+bp edit green <opts>
+bp edit hollow
+bp edit hollow <opts>
+bp edit hollow <thickness>
+bp edit hollow <thickness> <opts>
+bp edit lay
+bp edit lay <pattern>
+bp edit lay <pattern> <opts>
+bp edit layers
+bp edit layers <layers>
+bp edit layers <layers> <opts>
+bp edit line
+bp edit line <pattern>
+bp edit line <pattern> <opts>
+bp edit move
+bp edit move <count>
+bp edit move <count> <direction>
+bp edit move <count> <direction> <opts>
+bp edit move <count> <opts>
+bp edit naturalize
+bp edit naturalize <opts>
+bp edit noise
+bp edit noise <type>
+bp edit noise <type> <opts>
+bp edit noise <type> <scale>
+bp edit noise <type> <scale> <opts>
+bp edit ore
+bp edit ore <pattern> <size>
+bp edit ore <pattern> <size> <count>
+bp edit ore <pattern> <size> <count> <opts>
+bp edit ore <pattern> <size> <opts>
+bp edit ores
+bp edit ores <opts>
+bp edit overlay
+bp edit overlay <pattern>
+bp edit overlay <pattern> <opts>
+bp edit regen
+bp edit regen <opts>
+bp edit relight
+bp edit relight <opts>
+bp edit remap
+bp edit remap <from>
+bp edit remap <from> <opts>
+bp edit remap <from> <to>
+bp edit remap <from> <to> <opts>
+bp edit remap form <fromForm> <toForm>
+bp edit remap form <fromForm> <toForm> <opts>
+bp edit remap material <from>
+bp edit remap material <from> <opts>
+bp edit remap material <from> <to>
+bp edit remap material <from> <to> <opts>
+bp edit replace
+bp edit replace <from>
+bp edit replace <from> <to>
+bp edit replace <from> <to> <opts>
+bp edit rotate
+bp edit rotate <angle>
+bp edit rotate <angle> <axis>
+bp edit rotate <angle> <axis> <opts>
+bp edit rotate <angle> <opts>
+bp edit set
+bp edit set <pattern>
+bp edit set <pattern> <opts>
+bp edit smooth
+bp edit smooth <iterations>
+bp edit smooth <iterations> <opts>
+bp edit smooth <opts>
+bp edit snow
+bp edit snow <opts>
+bp edit snowsmooth
+bp edit snowsmooth <iterations>
+bp edit snowsmooth <iterations> <maxStack>
+bp edit snowsmooth <iterations> <maxStack> <opts>
+bp edit snowsmooth <iterations> <opts>
+bp edit snowsmooth <opts>
+bp edit stack
+bp edit stack <count>
+bp edit stack <count> <direction>
+bp edit stack <count> <direction> <opts>
+bp edit stack <count> <opts>
+bp edit swap
+bp edit swap <block1>
+bp edit swap <block1> <block2>
+bp edit swap <block1> <block2> <opts>
+bp edit thaw
+bp edit thaw <opts>
+bp edit update
+bp edit update <opts>
+bp edit update physics
+bp edit update physics <opts>
+bp edit update shapes
+bp edit update shapes <opts>
+bp edit walls
+bp edit walls <pattern>
+bp edit walls <pattern> <opts>
+bp gen
+bp gen blob <pattern> <radius>
+bp gen blob <pattern> <radius> <frequency> <amplitude>
+bp gen blob <pattern> <radius> <frequency> <amplitude> <opts>
+bp gen blob <pattern> <radius> <opts>
+bp gen curve
+bp gen curve clear
+bp gen curve list
+bp gen curve run
+bp gen curve run <pattern>
+bp gen curve run <pattern> <tension>
+bp gen curve run <pattern> <tension> <thickness>
+bp gen curve waypoint
+bp gen curve waypoint <x> <y> <z>
+bp gen deform
+bp gen deform carve
+bp gen deform carve <radius>
+bp gen deform carve <radius> <strength>
+bp gen deform carve <radius> <strength> <falloff>
+bp gen deform carve <radius> <strength> <falloff> <material>
+bp gen deform carve <radius> <strength> <falloff> <material> <opts>
+bp gen deform flatten
+bp gen deform flatten <radius>
+bp gen deform flatten <radius> <strength>
+bp gen deform flatten <radius> <strength> <falloff>
+bp gen deform flatten <radius> <strength> <falloff> <material>
+bp gen deform flatten <radius> <strength> <falloff> <material> <opts>
+bp gen deform inflate
+bp gen deform inflate <radius>
+bp gen deform inflate <radius> <strength>
+bp gen deform inflate <radius> <strength> <falloff>
+bp gen deform inflate <radius> <strength> <falloff> <material>
+bp gen deform inflate <radius> <strength> <falloff> <material> <opts>
+bp gen deform lower
+bp gen deform lower <radius>
+bp gen deform lower <radius> <strength>
+bp gen deform lower <radius> <strength> <falloff>
+bp gen deform lower <radius> <strength> <falloff> <material>
+bp gen deform lower <radius> <strength> <falloff> <material> <opts>
+bp gen deform pinch
+bp gen deform pinch <radius>
+bp gen deform pinch <radius> <strength>
+bp gen deform pinch <radius> <strength> <falloff>
+bp gen deform pinch <radius> <strength> <falloff> <material>
+bp gen deform pinch <radius> <strength> <falloff> <material> <opts>
+bp gen deform raise
+bp gen deform raise <radius>
+bp gen deform raise <radius> <strength>
+bp gen deform raise <radius> <strength> <falloff>
+bp gen deform raise <radius> <strength> <falloff> <material>
+bp gen deform raise <radius> <strength> <falloff> <material> <opts>
+bp gen deform rock
+bp gen deform rock <radius>
+bp gen deform rock <radius> <strength>
+bp gen deform rock <radius> <strength> <falloff>
+bp gen deform rock <radius> <strength> <falloff> <material>
+bp gen deform rock <radius> <strength> <falloff> <material> <opts>
+bp gen deform slopepaint
+bp gen deform slopepaint <radius>
+bp gen deform slopepaint <radius> <strength>
+bp gen deform slopepaint <radius> <strength> <falloff>
+bp gen deform slopepaint <radius> <strength> <falloff> <material>
+bp gen deform slopepaint <radius> <strength> <falloff> <material> <opts>
+bp gen deform smooth
+bp gen deform smooth <radius>
+bp gen deform smooth <radius> <strength>
+bp gen deform smooth <radius> <strength> <falloff>
+bp gen deform smooth <radius> <strength> <falloff> <material>
+bp gen deform smooth <radius> <strength> <falloff> <material> <opts>
+bp gen deform spike
+bp gen deform spike <radius>
+bp gen deform spike <radius> <strength>
+bp gen deform spike <radius> <strength> <falloff>
+bp gen deform spike <radius> <strength> <falloff> <material>
+bp gen deform spike <radius> <strength> <falloff> <material> <opts>
+bp gen feature
+bp gen feature <id>
+bp gen feature <id> <opts>
+bp gen generatebiome
+bp gen generatebiome <biome>
+bp gen generatebiome <biome> <opts>
+bp gen heightmap
+bp gen heightmap <file> <pattern>
+bp gen heightmap <file> <pattern> <maxHeight>
+bp gen heightmap <file> <pattern> <maxHeight> <opts>
+bp gen heightmap <file> <pattern> <opts>
+bp gen image
+bp gen image <file>
+bp gen image <file> <width>
+bp gen image <file> <width> <opts>
+bp gen maze
+bp gen maze <wallBlock>
+bp gen maze <wallBlock> <roomSize>
+bp gen maze <wallBlock> <roomSize> <wallThickness>
+bp gen maze <wallBlock> <roomSize> <wallThickness> <opts>
+bp gen recipe
+bp gen recipe arch <span> <pattern>
+bp gen recipe arch <span> <pattern> <opts>
+bp gen recipe pillar <height> <pattern>
+bp gen recipe pillar <height> <pattern> <opts>
+bp gen recipe spiral <radius> <height> <pattern>
+bp gen recipe spiral <radius> <height> <pattern> <opts>
+bp gen recipe wall <length> <pattern>
+bp gen recipe wall <length> <pattern> <opts>
+bp gen structure
+bp gen structure <id>
+bp gen structure <id> <opts>
+bp gen surface <type> <pattern>
+bp gen surface <type> <pattern> <thickness>
+bp gen tree
+bp gen tree <type>
+bp gen tree <type> <opts>
+bp help
+bp help <path>
+bp history
+bp history block clear
+bp history block redo
+bp history block redo <times>
+bp history block undo
+bp history block undo <times>
+bp history branches
+bp history brush
+bp history brush clear
+bp history brush redo
+bp history brush undo
+bp history clear
+bp history clearall
+bp history clip
+bp history clip clear
+bp history clip list
+bp history clip redo
+bp history clip slot <index>
+bp history clip undo
+bp history compound end
+bp history compound start <name>
+bp history distr
+bp history find
+bp history find <opts>
+bp history find <radius>
+bp history find <radius> <minutes>
+bp history find <radius> <minutes> <opts>
+bp history find <radius> <opts>
+bp history info
+bp history list
+bp history list <page>
+bp history list <player>
+bp history list <player> <page>
+bp history redo
+bp history redo <type>
+bp history redo <type> <times>
+bp history rerun <player>
+bp history rerun <player> <minutes>
+bp history rerun <player> <minutes> <opts>
+bp history rerun <player> <minutes> <radius>
+bp history rerun <player> <minutes> <radius> <opts>
+bp history rollback <player>
+bp history rollback <player> <minutes>
+bp history rollback <player> <minutes> <opts>
+bp history rollback <player> <minutes> <radius>
+bp history rollback <player> <minutes> <radius> <opts>
+bp history rollback job
+bp history rollback job <tag>
+bp history selection
+bp history selection clear
+bp history selection redo
+bp history selection undo
+bp history snapshot
+bp history snapshot after <time>
+bp history snapshot before <time>
+bp history snapshot delete
+bp history snapshot delete <name>
+bp history snapshot list
+bp history snapshot restore
+bp history snapshot restore <name>
+bp history snapshot save
+bp history snapshot save <name>
+bp history snapshot select <index>
+bp history snapshot use <name>
+bp history switch
+bp history switch <index>
+bp history tz
+bp history tz <zone>
+bp history undo
+bp history undo <type>
+bp history undo <type> <times>
+bp mask
+bp mask set
+bp mask set <mask>
+bp mask source
+bp mask source <mask>
+bp mask texture <blocks>
+bp mask transform <transform>
+bp nav
+bp nav ascend
+bp nav ascend <levels>
+bp nav ceil
+bp nav ceil <clearance>
+bp nav descend
+bp nav descend <levels>
+bp nav jumpto
+bp nav jumpto <x> <y> <z>
+bp nav thru
+bp nav thru <x> <y> <z>
+bp nav unstuck
+bp nav up
+bp nav up <distance>
+bp near
+bp near butcher
+bp near butcher <opts>
+bp near butcher <radius>
+bp near butcher <radius> <opts>
+bp near drain
+bp near drain <radius>
+bp near drain <radius> <opts>
+bp near extinguish
+bp near extinguish <opts>
+bp near extinguish <radius>
+bp near extinguish <radius> <opts>
+bp near fill
+bp near fill <pattern> <radius>
+bp near fill <pattern> <radius> <depth>
+bp near fill <pattern> <radius> <depth> <opts>
+bp near fill <pattern> <radius> <opts>
+bp near fillr
+bp near fillr <pattern> <radius>
+bp near fillr <pattern> <radius> <opts>
+bp near fixlava
+bp near fixlava <radius>
+bp near fixlava <radius> <opts>
+bp near fixwater
+bp near fixwater <radius>
+bp near fixwater <radius> <opts>
+bp near flora
+bp near flora <opts>
+bp near flora <radius>
+bp near flora <radius> <density>
+bp near flora <radius> <density> <opts>
+bp near flora <radius> <opts>
+bp near forest
+bp near forest <type> <radius>
+bp near forest <type> <radius> <density>
+bp near forest <type> <radius> <density> <opts>
+bp near forest <type> <radius> <opts>
+bp near pumpkins
+bp near pumpkins <opts>
+bp near pumpkins <radius>
+bp near pumpkins <radius> <density>
+bp near pumpkins <radius> <density> <opts>
+bp near pumpkins <radius> <opts>
+bp near remove
+bp near remove block
+bp near remove block <block> <size>
+bp near remove block <block> <size> <opts>
+bp near remove entity
+bp near remove entity <type> <radius>
+bp near remove entity <type> <radius> <opts>
+bp near removeabove
+bp near removeabove <size>
+bp near removeabove <size> <height>
+bp near removeabove <size> <height> <opts>
+bp near removeabove <size> <opts>
+bp near removebelow
+bp near removebelow <size>
+bp near removebelow <size> <height>
+bp near removebelow <size> <height> <opts>
+bp near removebelow <size> <opts>
+bp near replace
+bp near replace <size> <from> <to>
+bp near replace <size> <from> <to> <opts>
+bp object
+bp object analyze
+bp object archive
+bp object archive delete <name>
+bp object archive info <name>
+bp object archive list
+bp object archive load <name>
+bp object archive paste <name>
+bp object archive paste <name> <opts>
+bp object archive save <name>
+bp object clone
+bp object clone <dx> <dy> <dz>
+bp object delete
+bp object deselect
+bp object flip
+bp object flip <direction>
+bp object info
+bp object list
+bp object move <dx> <dy> <dz>
+bp object move <dx> <dy> <dz> <opts>
+bp object next
+bp object prev
+bp object recipe repeat <count>
+bp object replace <from> <to>
+bp object rotate
+bp object rotate <angle>
+bp object rotate <angle> <axis>
+bp object scan
+bp object scan <opts>
+bp object scan <radius>
+bp object scan <radius> <opts>
+bp object select <id>
+bp object target
+bp schem
+bp schem clear
+bp schem code
+bp schem code <name>
+bp schem delete
+bp schem delete <name>
+bp schem export
+bp schem export <name>
+bp schem export <name> <opts>
+bp schem formats
+bp schem list
+bp schem load
+bp schem load <name>
+bp schem loadall <folder>
+bp schem materials
+bp schem materials <name>
+bp schem move <name> <folder>
+bp schem paste
+bp schem paste <name>
+bp schem save
+bp schem save <name>
+bp schem unload
+bp schem unload <name>
+bp schem verify start <file>
+bp schem verify start <file> <opts>
+bp schem verify status
+bp schem verify stop
+bp selection
+bp selection chunk
+bp selection chunk <opts>
+bp selection clear
+bp selection contract
+bp selection contract <amount>
+bp selection contract <amount> <direction>
+bp selection count
+bp selection count <pattern>
+bp selection cylinder
+bp selection cylinder <radius> <height>
+bp selection cylinder <radius> <height> <opts>
+bp selection distr
+bp selection distr <opts>
+bp selection ellipsoid
+bp selection ellipsoid <rx> <ry> <rz>
+bp selection ellipsoid <rx> <ry> <rz> <opts>
+bp selection expand
+bp selection expand <amount>
+bp selection expand <amount> <direction>
+bp selection expandvert
+bp selection face
+bp selection face <maxBlocks>
+bp selection fuzzy
+bp selection fuzzy <maxBlocks>
+bp selection grow
+bp selection grow <amount>
+bp selection info
+bp selection inset
+bp selection inset <amount>
+bp selection intersect
+bp selection lasso
+bp selection lasso add
+bp selection lasso add <x> <z>
+bp selection lasso clear
+bp selection lasso finish <minY> <maxY>
+bp selection lasso3d
+bp selection lasso3d add
+bp selection lasso3d add <x> <y> <z>
+bp selection lasso3d clear
+bp selection lasso3d finish
+bp selection listchunks
+bp selection outset
+bp selection outset <amount>
+bp selection pos1
+bp selection pos1 <x> <y> <z>
+bp selection pos1 ray
+bp selection pos2
+bp selection pos2 <x> <y> <z>
+bp selection pos2 ray
+bp selection redo
+bp selection refine bbox
+bp selection refine distort
+bp selection refine distort <size>
+bp selection refine distort <size> <strength>
+bp selection refine grow
+bp selection refine grow <amount>
+bp selection refine hull
+bp selection refine shrink
+bp selection refine shrink <amount>
+bp selection refine smooth
+bp selection refine smooth <radius>
+bp selection refine smooth <radius> <thresholdPercent>
+bp selection region
+bp selection region clear
+bp selection region delete
+bp selection region delete <nameOrIndex>
+bp selection region list
+bp selection region save
+bp selection region save <name>
+bp selection shift
+bp selection shift <amount>
+bp selection shift <amount> <direction>
+bp selection size
+bp selection sphere
+bp selection sphere <radius>
+bp selection sphere <radius> <opts>
+bp selection subtract
+bp selection trim
+bp selection trim <mask>
+bp selection undo
+bp selection union
+bp selection wand
+bp selection wand mode
+bp selection wand mode <type>
+bp selection wand off
+bp selection wand on
+bp shape
+bp shape circle
+bp shape circle <pattern> <radius>
+bp shape circle <pattern> <radius> <axis>
+bp shape circle <pattern> <radius> <axis> <opts>
+bp shape circle <pattern> <radius> <opts>
+bp shape cone
+bp shape cone <pattern> <radius> <height>
+bp shape cone <pattern> <radius> <height> <opts>
+bp shape cuboid
+bp shape cuboid <pattern> <width> <height> <depth>
+bp shape cuboid <pattern> <width> <height> <depth> <opts>
+bp shape cylinder
+bp shape cylinder <pattern> <radius> <height>
+bp shape cylinder <pattern> <radius> <height> <opts>
+bp shape dome
+bp shape dome <pattern> <radius>
+bp shape dome <pattern> <radius> <opts>
+bp shape ellipsoid
+bp shape ellipsoid <pattern> <rx> <ry> <rz>
+bp shape ellipsoid <pattern> <rx> <ry> <rz> <opts>
+bp shape pyramid
+bp shape pyramid <pattern> <size>
+bp shape pyramid <pattern> <size> <opts>
+bp shape sphere
+bp shape sphere <pattern>
+bp shape sphere <pattern> <radius>
+bp shape sphere <pattern> <radius> <opts>
+bp shape torus
+bp shape torus <pattern> <majorRadius> <minorRadius>
+bp shape torus <pattern> <majorRadius> <minorRadius> <opts>
+bp sys
+bp sys alias
+bp sys alias add
+bp sys alias add <name>
+bp sys alias add <name> <command>
+bp sys alias clear
+bp sys alias clear confirm
+bp sys alias delete
+bp sys alias delete <name>
+bp sys alias export <names>
+bp sys alias global
+bp sys alias global add
+bp sys alias global add <name>
+bp sys alias global delete
+bp sys alias global delete <name>
+bp sys alias global list
+bp sys alias import <data>
+bp sys alias info
+bp sys alias info <name>
+bp sys alias list
+bp sys alias list all
+bp sys alias rename
+bp sys alias rename <oldname>
+bp sys alias rename <oldname> <newname>
+bp sys alias root
+bp sys alias root add
+bp sys alias root add <name>
+bp sys alias root delete
+bp sys alias root delete <name>
+bp sys alias root list
+bp sys alias share
+bp sys alias share <name>
+bp sys alias share <name> <player>
+bp sys alias unshare
+bp sys alias unshare <name>
+bp sys alias unshare <name> <player>
+bp sys args
+bp sys args add
+bp sys args add <name>
+bp sys args add <name> <value>
+bp sys args clear
+bp sys args delete
+bp sys args delete <name>
+bp sys args global add <name> <value>
+bp sys args global delete <name>
+bp sys args global list
+bp sys args info
+bp sys args info <name>
+bp sys args list
+bp sys bridge
+bp sys bridge connect
+bp sys bridge connect <url>
+bp sys bridge disconnect
+bp sys bridge status
+bp sys calc
+bp sys calc <expression>
+bp sys config
+bp sys config <key>
+bp sys config <key> <value>
+bp sys cs again
+bp sys cs again <args>
+bp sys cs list
+bp sys cs run <name>
+bp sys cs run <name> <args>
+bp sys fast
+bp sys fast off
+bp sys fast on
+bp sys flag
+bp sys flag delete
+bp sys flag delete <letter>
+bp sys flag list
+bp sys flag set
+bp sys flag set <letter>
+bp sys flag set <letter> <expansion>
+bp sys gui
+bp sys gui open
+bp sys gui open <screen>
+bp sys gui tutorial
+bp sys gui tutorial <part>
+bp sys info
+bp sys job
+bp sys job cancel
+bp sys job cancel <id>
+bp sys job cancel all
+bp sys job confirm
+bp sys job list
+bp sys job pause
+bp sys job pause <id>
+bp sys job pause all
+bp sys job resume
+bp sys job resume <id>
+bp sys job resume all
+bp sys job status
+bp sys job stop
+bp sys job stop <id>
+bp sys job stop all
+bp sys limit
+bp sys limit <blocks>
+bp sys limit unlimited
+bp sys macro
+bp sys macro cancel
+bp sys macro delete
+bp sys macro delete <name>
+bp sys macro info
+bp sys macro info <name>
+bp sys macro list
+bp sys macro play
+bp sys macro play <name>
+bp sys macro record
+bp sys macro record <name>
+bp sys macro root
+bp sys macro root add <name>
+bp sys macro root delete <name>
+bp sys macro stop
+bp sys menu
+bp sys perf
+bp sys perf <effect>
+bp sys perf <effect> <state>
+bp sys physics
+bp sys physics off
+bp sys physics on
+bp sys placement
+bp sys placement <type>
+bp sys placement <type> <dx> <dy> <dz>
+bp sys preset
+bp sys preset delete <pack>
+bp sys preset disable <pack>
+bp sys preset enable <pack>
+bp sys preset export <name>
+bp sys preset export <name> <types>
+bp sys preset import <data>
+bp sys preset import overwrite <data>
+bp sys preset info <pack>
+bp sys preset list
+bp sys reload
+bp sys report
+bp sys searchitem
+bp sys searchitem <query>
+bp sys searchitem <query> <page>
+bp sys speed
+bp sys speed <multiplier>
+bp sys speed reset
+bp sys threads
+bp sys timeout
+bp sys timeout <ms>
+bp sys tips
+bp sys toggleplace
+bp sys trace
+bp sys trace off
+bp sys trace on
+bp tool
+bp tool bind
+bp tool bind command <command>
+bp tool bind selection
+bp tool blockinfo
+bp tool brush
+bp tool brush apply
+bp tool brush butcher
+bp tool brush butcher <radius>
+bp tool brush catenary <pattern>
+bp tool brush catenary <pattern> <slack>
+bp tool brush catenary <pattern> <slack> <size>
+bp tool brush catenary <pattern> <slack> <size> <opts>
+bp tool brush circle <pattern>
+bp tool brush circle <pattern> <radius>
+bp tool brush circle <pattern> <radius> <opts>
+bp tool brush cliff <radius>
+bp tool brush cliff <radius> <depth>
+bp tool brush clipboard
+bp tool brush command <radius> <commands>
+bp tool brush cylinder
+bp tool brush cylinder <pattern> <radius> <height>
+bp tool brush cylinder <pattern> <radius> <height> <opts>
+bp tool brush deform
+bp tool brush deform <radius>
+bp tool brush deform <radius> <expression>
+bp tool brush dilate
+bp tool brush dilate <radius>
+bp tool brush erosion
+bp tool brush erosion <radius>
+bp tool brush extinguish
+bp tool brush extinguish <radius>
+bp tool brush feature
+bp tool brush feature <id>
+bp tool brush feature <id> <radius>
+bp tool brush feature <id> <radius> <density>
+bp tool brush fill
+bp tool brush fill <pattern> <radius>
+bp tool brush fill <pattern> <radius> <depth>
+bp tool brush flatten
+bp tool brush flatten <radius>
+bp tool brush flatten <radius> <depth>
+bp tool brush gradient
+bp tool brush gradient <innerBlock> <outerBlock> <radius>
+bp tool brush gravity
+bp tool brush gravity <radius>
+bp tool brush heightmap <image>
+bp tool brush heightmap <image> <radius>
+bp tool brush heightmap <image> <radius> <intensity>
+bp tool brush heightmap <image> <radius> <intensity> <opts>
+bp tool brush history
+bp tool brush history clear
+bp tool brush history redo
+bp tool brush history undo
+bp tool brush image <file>
+bp tool brush image <file> <radius>
+bp tool brush item <item>
+bp tool brush item <item> <radius>
+bp tool brush item <item> <radius> <density>
+bp tool brush item <item> <radius> <density> <face>
+bp tool brush layer
+bp tool brush layer <topBlock>
+bp tool brush layer <topBlock> <radius>
+bp tool brush layer <topBlock> <radius> <midBlock> <baseBlock>
+bp tool brush line
+bp tool brush line <pattern>
+bp tool brush list
+bp tool brush load <name>
+bp tool brush lower
+bp tool brush lower <radius>
+bp tool brush mask
+bp tool brush mask <mask>
+bp tool brush morph
+bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+bp tool brush noise
+bp tool brush noise <type>
+bp tool brush noise <type> <radius>
+bp tool brush noise <type> <radius> <scale>
+bp tool brush paint
+bp tool brush paint <pattern>
+bp tool brush paint <pattern> <radius>
+bp tool brush populateschematic <radius> <points> <spacing>
+bp tool brush primary <brush>
+bp tool brush pull
+bp tool brush pull <radius>
+bp tool brush raise
+bp tool brush raise <radius>
+bp tool brush recursive <pattern>
+bp tool brush recursive <pattern> <radius>
+bp tool brush save <name>
+bp tool brush scatter
+bp tool brush scatter <pattern> <radius>
+bp tool brush scatter <pattern> <radius> <density>
+bp tool brush scattercommand <radius> <points> <spacing> <commands>
+bp tool brush scroll <action>
+bp tool brush secondary <brush>
+bp tool brush set
+bp tool brush set <pattern>
+bp tool brush set <pattern> <radius>
+bp tool brush shatter
+bp tool brush shatter <pattern>
+bp tool brush shatter <pattern> <radius>
+bp tool brush shatter <pattern> <radius> <pieces>
+bp tool brush size
+bp tool brush size <size>
+bp tool brush smooth
+bp tool brush smooth <radius>
+bp tool brush snow
+bp tool brush snow <radius>
+bp tool brush snowsmooth
+bp tool brush snowsmooth <radius>
+bp tool brush snowsmooth <radius> <iterations>
+bp tool brush source <mask>
+bp tool brush sphere
+bp tool brush sphere <pattern> <radius>
+bp tool brush sphere <pattern> <radius> <opts>
+bp tool brush splatter
+bp tool brush splatter <pattern> <radius>
+bp tool brush splatter <pattern> <radius> <intensity>
+bp tool brush spline <pattern>
+bp tool brush spline <pattern> <size>
+bp tool brush stencil <pattern> <image>
+bp tool brush stencil <pattern> <image> <radius>
+bp tool brush stencil <pattern> <image> <radius> <opts>
+bp tool brush structure <id>
+bp tool brush surface <pattern>
+bp tool brush surface <pattern> <radius>
+bp tool brush surfacespline <pattern>
+bp tool brush surfacespline <pattern> <radius>
+bp tool brush surfacespline <pattern> <radius> <tension>
+bp tool brush sweep
+bp tool brush sweep <copies>
+bp tool brush texture
+bp tool brush texture <flatBlock> <steepBlock> <radius>
+bp tool brush texture <flatBlock> <steepBlock> <radius> <slope>
+bp tool brush transform <transform>
+bp tool cycler
+bp tool deletetree
+bp tool farwand
+bp tool featureplacer <id>
+bp tool flood
+bp tool flood <block>
+bp tool flood <block> <range>
+bp tool give selection
+bp tool info
+bp tool inspect
+bp tool list
+bp tool lrbuild
+bp tool lrbuild <leftClick> <rightClick>
+bp tool navwand
+bp tool none
+bp tool range
+bp tool range <range>
+bp tool replace
+bp tool replace <block>
+bp tool stacker
+bp tool stacker <range>
+bp tool stacker <range> <mask>
+bp tool structureplacer <id>
+bp tool superpickaxe
+bp tool superpickaxe area
+bp tool superpickaxe area <range>
+bp tool superpickaxe recursive
+bp tool superpickaxe recursive <range>
+bp tool superpickaxe single
+bp tool target <mode>
+bp tool target <mode> <offset>
+bp tool targetoffset <offset>
+bp tool tracemask
+bp tool tracemask <mask>
+bp tool tree
+bp tool tree <type>
+bp tool unbind
+bp world
+bp world biome
+bp world biome info
+bp world biome list
+bp world biome list <page>
+bp world chunkinfo
+bp world pregen
+bp world pregen <radius>
+bp world pregen status
+bp world pregen stop
+bp world relight
+bp world removelighting
+bp world setblocklight <level>
+bp world setskylight <level>

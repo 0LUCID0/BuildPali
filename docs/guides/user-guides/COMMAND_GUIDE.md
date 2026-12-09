@@ -1,7 +1,4 @@
-# BuildPali 명령어 완전 레퍼런스
-
-**최종 업데이트**: 2026-12-05  
-**상태**: docs 완전 통합 (모든 명령어 최신 - object 및 ai 모듈 포함)
+# BuildPali 명령 안내 (사용법과 예시)
 
 ---
 
@@ -19,6 +16,8 @@
 
 ## 명령어 목록
 
+모든 명령 경로와 한 줄 설명은 서버의 실제 명령 트리와 게임 안 도움말에서 만든 [명령 참조](../../spec/COMMANDS.md)에 있습니다. 이 문서는 범주별 사용법과 예시를 다룹니다.
+
 ### 도움말
 ```bash
 /bp help                     # 카테고리 목록
@@ -33,52 +32,13 @@
 
 ### 선택 영역
 
-```bash
-/bp tool give selection              # 선택 도구 받기
-/bp selection wand off          # 선택 클릭 끄기 (도구 연결 보존)
-/bp selection wand on           # 선택 클릭 켜기
-/bp selection wand mode         # 현재 선택 모드 확인
-/bp selection wand mode sphere  # 완드로 구형 선택
-/bp tool bind selection         # 손에 든 아이템 종류에 선택 기능 연결
-/bp tool bind command bp selection face  # 우클릭으로 조준한 면 선택
-```
-
-#### Wand 사용법
-| 동작 | 결과 | 거리 |
-|------|------|------|
-| **왼쪽 클릭** | pos1 설정 | 블록 직접 클릭 |
-| **오른쪽 클릭** | pos2 설정 | 블록 직접 클릭 |
-| **Shift+왼쪽 클릭** | 멀리 있는 블록을 pos1으로 | `/bp tool range` 거리 (기본 256, 최대 1024) |
-| **Shift+오른쪽 클릭** | 멀리 있는 블록을 pos2로 | `/bp tool range` 거리 (기본 256, 최대 1024) |
+선택 도구(`/bp tool give selection`)로 두 모서리를 클릭하거나 `/bp selection pos1`·`pos2`로 정하고, `expand`·`contract`·`shift`로 조정합니다. 완드 단축키, 도형·올가미 선택, 저장한 영역과 합치기는 [선택 가이드](SELECTION_GUIDE.md)에 있습니다.
 
 ```bash
-/bp selection pos1              # 현재 위치를 pos1으로
-/bp selection pos2              # 현재 위치를 pos2로
-/bp selection pos1 <x> <y> <z>  # 좌표로 pos1 지정
-
-/bp selection pos1 ray             # 바라보는 블록을 pos1으로 (최대 256블록)
-/bp selection pos2 ray             # 바라보는 블록을 pos2로 (최대 256블록)
-
-/bp selection info              # 선택 영역 정보
-
-# 도형 기반 선택
-/bp selection sphere <radius> [at=x,y,z]                     # 구형 선택
-/bp selection cylinder <radius> <height> [at=x,y,z]          # 원통형 선택
-```
-
-#### 영역 조작
-```bash
-/bp selection expand <량> [방향]    # 확장
-/bp selection contract <량> [방향]  # 축소
-/bp selection shift <량> [방향]     # 이동
-
-# 방향: up, down, north, south, east, west, me (생략하거나 me면 바라보는 수평 방향: 동서남북 중 하나)
-# 예시:
+/bp tool give selection            # 선택 도구 받기
 /bp selection expand 10 up         # 위로 10블록 확장
 /bp selection shift 5              # 바라보는 방향으로 5블록 이동
 ```
-
-완드로 먼 블록을 지정하거나 선택 범위를 조정하는 방법은 [선택 가이드](SELECTION_GUIDE.md)를 참고하세요.
 
 ---
 
@@ -365,56 +325,12 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 클립보드 (Clipboard - /bp clip)
 
-선택 영역을 메모리에 복사, 잘라내기, 변형(회전/반전), 붙여넣기 및 슬롯 파일로 관리합니다.
+선택 영역을 복사(`copy`, `cut`)해 붙여넣고(`paste`), 회전·반전·크기 바꾸기를 하고, 이름 슬롯(`save`, `load`)으로 보관합니다. 붙여넣기 기준점, 플래그, 변형, 슬롯은 [클립보드 가이드](CLIPBOARD_GUIDE.md)에 있습니다.
 
-#### 1. 복사 및 잘라내기 (Copy & Cut)
 ```bash
-/bp clip copy                      # 기본 복사 (플레이어 발 위치가 origin)
-/bp clip copy -e                   # 엔티티(Entity) 포함 복사
-/bp clip copy -b                   # 바이옴(Biome) 정보 포함 복사
-/bp clip copy -eb                  # 엔티티 및 바이옴 동시 포함 복사
-/bp clip lazycopy                  # 참조 기반 가상 복사 (붙여넣을 때 원본을 실시간 참조, FAWE 스타일)
-
-/bp clip cut                       # 잘라내기 (클립보드 저장 후 원본은 공기로 치환)
-/bp clip cut -e                    # 엔티티 포함 잘라내기
-/bp clip cut -b                    # 바이옴 포함 잘라내기
-```
-
-#### 2. 붙여넣기 (Paste) 및 고급 플래그
-```bash
-/bp clip paste                     # 클립보드의 가장 작은 모서리를 플레이어가 선 블록에 맞춰 붙여넣기
-/bp clip paste -a                  # [-a] 클립보드의 공기 칸은 건너뜀 (기존 블록 보존)
-/bp clip paste -o                  # [-o] 복사한 원래 위치(origin)에 붙여넣기
-/bp clip paste -s                  # [-s] 붙여넣은 영역으로 선택(pos1/pos2) 이동
-```
-
-`-a`(`skipair=true`), `-o`(`origin=true`), `-s`(`moveselection=true`) 플래그와 묶음 표기(`-os`, `-a -o`)를 지원합니다. 자세한 것은 [클립보드 가이드](CLIPBOARD_GUIDE.md).
-
-기본 붙여넣기의 기준점과 공기 칸 처리는 [클립보드 가이드](CLIPBOARD_GUIDE.md)에서 확인합니다.
-
-#### 3. 클립보드 변형 및 관리 (Transform & Manage)
-```bash
-/bp clip rotate <각도> [축]        # 클립보드를 지정 축(x/y/z, 기본 y)으로 회전 (-360~360도)
-/bp clip flip [방향]               # 클립보드 반전 (생략·me면 플레이어 시선 방향 반전)
-/bp clip info                      # 클립보드 블록 수
-/bp clip clear                     # 클립보드 메모리 비우기
-/bp clip share <플레이어>          # 다른 플레이어에게 활성 클립보드 복사 공유
-```
-
-#### 4. flip 방향 옵션
-| 방향 인수 | 설명 |
-| :--- | :--- |
-| `z`, `north`, `south` | 남북 뒤집기 |
-| `y`, `up`, `down` | 상하 뒤집기 |
-| `x`, `east`, `west` | 동서 뒤집기 |
-| `me` 또는 생략 | 플레이어 시선 방향(위/아래 45도 이상이면 상하, 수평이면 바라보는 동서남북) |
-
-#### 5. 이름 기반 슬롯 관리
-```bash
-/bp clip save <이름>               # 현재 클립보드를 이름 슬롯에 저장
-/bp clip load <이름>               # 저장된 슬롯을 활성 클립보드로 불러오기
-/bp clip list                      # 저장된 슬롯 목록 및 용량 확인
-/bp clip delete <이름>             # 슬롯 삭제
+/bp clip copy -e                   # 엔티티 포함 복사
+/bp clip paste -as                 # 공기 건너뛰고 붙여넣은 뒤 선택을 옮김
+/bp clip rotate 90                 # y축으로 90도 회전
 ```
 
 ---
@@ -506,6 +422,13 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp gen generatebiome swamp
 ```
 
+#### 곡선 (Curve)
+```bash
+/bp gen curve waypoint [x y z]           # 웨이포인트 추가
+/bp gen curve run <pattern> [t] [thick]  # 곡선 생성
+/bp gen maze stone 3 1 -a prim -s circle   # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
+```
+
 ---
 
 원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp sys preset list`에서 확인할 수 있습니다.
@@ -533,6 +456,11 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
 
+#### 매크로
+
+`/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  
+재생: `/bp sys macro play <이름>` | 목록: `/bp sys macro list`
+
 ---
 
 ### 실행 취소 / 다시 실행
@@ -544,6 +472,17 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp history undo <종류> [횟수]       # 종류: auto, block, sel, all / 횟수 1~1000 (예: undo block 3)
 /bp history redo                     # 다시 실행
 /bp history redo <종류> [횟수]
+```
+
+#### 스냅샷
+```bash
+/bp history snapshot save [name]           # 선택 영역 스냅샷 저장 (이름 생략 시 default)
+/bp history snapshot restore [name]        # 스냅샷 복원
+/bp history snapshot list                  # 목록
+/bp history snapshot delete <name>         # 삭제
+/bp history snapshot select <index>        # 목록 번호로 복원할 스냅샷 고르기
+/bp history snapshot use <name>            # 이름으로 복원할 스냅샷 고르기
+/bp history snapshot before|after <time>   # 지정한 시각 전후의 스냅샷 고르기
 ```
 
 ---
@@ -589,142 +528,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-## 패턴 문법
-
-| 형식 | 예시 | 설명 |
-|------|------|------|
-| 단일 | `stone` | 돌 블록 |
-| 네임스페이스 | `minecraft:stone` | 전체 ID |
-| 모드 | `create:cogwheel` | 모드 블록 |
-| 랜덤 | `stone,dirt,sand` | 균등 분포 |
-| 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
-
----
-
-### 사용자 정의 함수
-
-게임 설정 폴더의 `config/buildpali/functions.json`에 정의 목록을 저장하세요. 다음 함수는 마스크가 참인 칸에 지정한 패턴을 놓고, 거짓인 칸은 기본값으로 유지합니다.
-
-```json
-[
-  {
-    "name": "paint_if",
-    "type": "pattern",
-    "parameters": [
-      {"name": "where", "type": "mask"},
-      {"name": "paint", "type": "pattern"},
-      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
-    ],
-    "body": "if($where,$paint,$otherwise)"
-  }
-]
-```
-
-`/bp sys reload` 후 `/bp edit set paint_if(stone,dirt)`를 실행하세요. 세 번째 인자까지 준 `paint_if(stone,dirt,sand)`는 나머지 칸에 모래를 놓습니다. 마스크를 반환하려면 `type`을 `mask`로 정하고, 예를 들어 두 마스크 인자에 대한 본문을 `$a|$b`로 씁니다. 필수 인자를 앞에 두고 기본값은 `fallback`으로 지정합니다. 한 이름에는 한 정의만 등록할 수 있습니다.
-
-인자와 반환값에는 같은 다섯 타입을 씁니다.
-
-| 타입 | 값의 예 | 사용할 자리 |
-|------|---------|-------------|
-| `mask` | `stone\|dirt` | `if`의 조건, 편집 대상 필터 |
-| `pattern` | `stone,dirt` | 놓을 블록, 브러시 패턴 |
-| `number` | `2.5`, `length(offset(3,4,0))` | 가중치, 반경, 크기 |
-| `position` | `position(10,64,20)` | 월드의 절대 블록 좌표 |
-| `offset` | `offset(0,1,0)` | 기준점에서의 이동량 |
-
-좌표 성분은 정수입니다. `translate(위치,오프셋)`은 이동한 위치, `difference(끝위치,시작위치)`는 시작에서 끝까지의 오프셋을 반환합니다. `distance(위치,위치)`와 `length(오프셋)`은 블록 단위의 직선 거리를 반환합니다.
-
-숫자·오프셋 식에서는 다음 연산을 쓸 수 있습니다. 곱셈과 나눗셈이 덧셈과 뺄셈보다 먼저 계산되고, 같은 우선순위에서는 왼쪽부터 계산합니다. 괄호로 순서를 바꿀 수 있습니다.
-
-| 입력 타입 | 연산 예 | 반환 타입 |
-|------|---------|------|
-| 숫자 | `($radius + 2) * 3 / 2`, `-$radius` | `number` |
-| 오프셋 두 개 | `$a + $b`, `$a - $b` | `offset` |
-| 오프셋과 정수 | `-$step`, `$step * 3`, `3 * $step` | `offset` |
-| 위치 또는 오프셋 | `x($point)`, `y($step)`, `z($point)` | `number` |
-
-예를 들어 숫자 함수 본문에 `y($top)-y($bottom)`을 쓰면 두 위치의 높이 차를 구합니다. 위치를 이동할 때는 `translate($origin,$step*2)`를 씁니다. 오프셋 성분은 정수이므로 소수 배율과 범위를 넘는 결과는 거절합니다. 마스크의 `^`는 XOR, 패턴 목록의 `,`는 혼합으로 유지합니다.
-
-예를 들어 아래 정의를 목록에 추가한 뒤 `/bp edit set if(zone(position(10,64,20)),gold_block)`을 실행하면, 선택 영역 중 중심에서 5블록 이내인 칸만 금 블록으로 바뀝니다. 중심과 반경은 호출할 때 정하고 `within`은 각 칸의 좌표에서 판정합니다.
-
-```json
-{
-  "name": "zone",
-  "type": "mask",
-  "parameters": [
-    {"name": "center", "type": "position"},
-    {"name": "radius", "type": "number", "fallback": "length(offset(3,4,0))"}
-  ],
-  "body": "within($center,$radius)"
-}
-```
-
-`offset(이동량,패턴)`과 `offset(이동량,마스크)`에는 오프셋을 반환하는 사용자 함수도 넣을 수 있습니다. 기존 `offset(x,y,z,대상)`도 지원합니다.
-
-멀티플레이 명령은 서버의 정의를 사용합니다. 클라이언트가 직접 해석하는 미리보기에도 쓰려면 같은 파일을 클라이언트 설정에 넣고 재시작하세요.
-
-## 팁
-
-### 탭 자동완성
-```bash
-/bp shape sphere [TAB]              # 패턴 인자 자동 완성
-/bp shape sphere minecraft:oa[TAB]  # oak 관련 필터
-```
-
-### 이동 속도 권장값
-- 기본: 1.0
-- 빠르게: 2.0~3.0
-- 매우 빠르게: 5.0~10.0
-- 느리게: 0.5
-
-### 중공(Hollow) 옵션
-```bash
-/bp shape sphere stone 10 h      # h 접미사
-/bp shape sphere stone 10 hollow=true # hollow=true 옵션
-```
-
----
-
-## 주의사항
-
-1. `/bp edit set`은 선택 영역 필요 (`pos1`, `pos2`)
-2. 도형은 플레이어 위치 기준이며, 필요하면 `at=x,y,z` 옵션을 명시
-3. 큰 도형(반지름 50+)은 서버 렉 가능
-4. WorldEdit과 **별개 모드** - `/bp`만 사용
-
----
-
-## 추가된 기능 (v0.5 ~ v0.7)
-
-마스크 함수 목록과 예시는 위 [마스크](#마스크-mask--편집-필터-유틸리티) 절에 있다.
-
-### 패턴
-```bash
-/bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
-/bp edit set "existing()"                           # 현재 블록 유지
-/bp edit set "hand()"                               # 손에 든 블록
-/bp edit set "biomesurface()"                       # 바이옴 표면 블록
-/bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
-/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴
-/bp edit set "gradient(y,stone,andesite,dirt,dither=true)"   # 그라디언트 패턴
-```
-
-### 선택
-```bash
-/bp selection fuzzy [max]                        # 연결된 같은 블록 전부 선택
-/bp selection sphere <r> [at=x,y,z]               # 구형 선택
-/bp selection cylinder <r> <h> [at=x,y,z]        # 원통형 선택
-/bp selection ellipsoid <rx> <ry> <rz> [at=x,y,z] # 타원체 선택 (새)
-/bp selection grow [amount]                     # 인접 블록으로 확장 (새)
-/bp selection region save [이름]                # 현재 선택 영역을 이름 붙여 저장
-/bp selection region list|delete|clear [이름]   # 저장한 영역 목록·삭제·비우기
-/bp selection union                             # 현재 + 저장 영역 합집합 (새)
-/bp selection intersect                         # 교집합 (새)
-/bp selection subtract                          # 차집합 (새)
-/bp selection expandvert                        # 전체 높이로 확장
-```
-
-### 유틸리티 (위치/분석/도구)
+### 주변 작업과 월드 (/bp near, /bp world)
 ```bash
 /bp near drain <radius> [at=x,y,z]              # 물/용암 제거 (반경 1~256)
 /bp near fixwater <radius> [at=x,y,z]           # 물 근원 블록 복원
@@ -751,25 +555,9 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
-### 스냅샷
-```bash
-/bp history snapshot save [name]           # 선택 영역 스냅샷 저장 (이름 생략 시 default)
-/bp history snapshot restore [name]        # 스냅샷 복원
-/bp history snapshot list                  # 목록
-/bp history snapshot delete <name>         # 삭제
-/bp history snapshot select <index>        # 목록 번호로 복원할 스냅샷 고르기
-/bp history snapshot use <name>            # 이름으로 복원할 스냅샷 고르기
-/bp history snapshot before|after <time>   # 지정한 시각 전후의 스냅샷 고르기
-```
+---
 
-### 클립보드
-```bash
-/bp clip copy -e                          # 엔티티 포함 복사
-/bp clip share <플레이어>                 # 클립보드 공유 (새)
-/bp clip save/load/slots/delete          # 이름 기반 슬롯
-```
-
-### 설계도 (스키매틱)
+### 설계도 (/bp schem)
 ```bash
 /bp schem save <이름>                     # 클립보드를 config/buildpali/schematics/<이름>.nbt로 저장
 /bp schem load <이름>                     # 불러오기 (.nbt, 3D I/O 모듈이 있으면 .schem .schematic .litematic도)
@@ -784,32 +572,6 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 저장 형식은 바닐라 구조물 파일(`.nbt`)입니다. 구조물 블록과 `/place template`도 이 파일을 읽습니다.
 - 구·원기둥·올가미로 복사하면 그 모양 안의 칸만 저장되어, 붙여 넣을 때 모양 밖은 그대로 남습니다. `.schem`은 상자 하나를 채우는 형식이라 빈칸이 공기로 저장됩니다.
 - 2026-10 이전의 `.bpschem` 파일과 `bpschem1:` 공유 코드는 더 이상 열리지 않습니다.
-
-### Curve / Gen
-```bash
-/bp gen curve waypoint [x y z]           # 웨이포인트 추가
-/bp gen curve run <pattern> [t] [thick]  # 곡선 생성
-/bp gen maze stone 3 1 -a prim -s circle   # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
-```
-
-> **스크립팅 대신 매크로**: `/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  
-> 재생: `/bp sys macro play <이름>` | 목록: `/bp sys macro list`
-
----
-
-## 문제 해결
-
-| 오류 | 해결 |
-|------|------|
-| "No selection" | `/bp tool give selection`으로 완드를 받은 뒤 두 모서리를 클릭 |
-| "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
-| 별칭 안됨 | `/bp sys alias list`로 확인 |
-| 비행 느림 | `/bp sys speed 3` |
-| surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
-
----
-
-**BuildPali는 독립 모드입니다. `/bp` 명령어만 사용하세요!**
 
 ---
 
@@ -1013,3 +775,134 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ```
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#명령어-동작-명세)
+
+---
+
+## 패턴 문법
+
+| 형식 | 예시 | 설명 |
+|------|------|------|
+| 단일 | `stone` | 돌 블록 |
+| 네임스페이스 | `minecraft:stone` | 전체 ID |
+| 모드 | `create:cogwheel` | 모드 블록 |
+| 랜덤 | `stone,dirt,sand` | 균등 분포 |
+| 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
+
+### 패턴 함수
+```bash
+/bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
+/bp edit set "existing()"                           # 현재 블록 유지
+/bp edit set "hand()"                               # 손에 든 블록
+/bp edit set "biomesurface()"                       # 바이옴 표면 블록
+/bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
+/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴
+/bp edit set "gradient(y,stone,andesite,dirt,dither=true)"   # 그라디언트 패턴
+```
+
+### 사용자 정의 함수
+
+게임 설정 폴더의 `config/buildpali/functions.json`에 정의 목록을 저장하세요. 다음 함수는 마스크가 참인 칸에 지정한 패턴을 놓고, 거짓인 칸은 기본값으로 유지합니다.
+
+```json
+[
+  {
+    "name": "paint_if",
+    "type": "pattern",
+    "parameters": [
+      {"name": "where", "type": "mask"},
+      {"name": "paint", "type": "pattern"},
+      {"name": "otherwise", "type": "pattern", "fallback": "existing()"}
+    ],
+    "body": "if($where,$paint,$otherwise)"
+  }
+]
+```
+
+`/bp sys reload` 후 `/bp edit set paint_if(stone,dirt)`를 실행하세요. 세 번째 인자까지 준 `paint_if(stone,dirt,sand)`는 나머지 칸에 모래를 놓습니다. 마스크를 반환하려면 `type`을 `mask`로 정하고, 예를 들어 두 마스크 인자에 대한 본문을 `$a|$b`로 씁니다. 필수 인자를 앞에 두고 기본값은 `fallback`으로 지정합니다. 한 이름에는 한 정의만 등록할 수 있습니다.
+
+인자와 반환값에는 같은 다섯 타입을 씁니다.
+
+| 타입 | 값의 예 | 사용할 자리 |
+|------|---------|-------------|
+| `mask` | `stone\|dirt` | `if`의 조건, 편집 대상 필터 |
+| `pattern` | `stone,dirt` | 놓을 블록, 브러시 패턴 |
+| `number` | `2.5`, `length(offset(3,4,0))` | 가중치, 반경, 크기 |
+| `position` | `position(10,64,20)` | 월드의 절대 블록 좌표 |
+| `offset` | `offset(0,1,0)` | 기준점에서의 이동량 |
+
+좌표 성분은 정수입니다. `translate(위치,오프셋)`은 이동한 위치, `difference(끝위치,시작위치)`는 시작에서 끝까지의 오프셋을 반환합니다. `distance(위치,위치)`와 `length(오프셋)`은 블록 단위의 직선 거리를 반환합니다.
+
+숫자·오프셋 식에서는 다음 연산을 쓸 수 있습니다. 곱셈과 나눗셈이 덧셈과 뺄셈보다 먼저 계산되고, 같은 우선순위에서는 왼쪽부터 계산합니다. 괄호로 순서를 바꿀 수 있습니다.
+
+| 입력 타입 | 연산 예 | 반환 타입 |
+|------|---------|------|
+| 숫자 | `($radius + 2) * 3 / 2`, `-$radius` | `number` |
+| 오프셋 두 개 | `$a + $b`, `$a - $b` | `offset` |
+| 오프셋과 정수 | `-$step`, `$step * 3`, `3 * $step` | `offset` |
+| 위치 또는 오프셋 | `x($point)`, `y($step)`, `z($point)` | `number` |
+
+예를 들어 숫자 함수 본문에 `y($top)-y($bottom)`을 쓰면 두 위치의 높이 차를 구합니다. 위치를 이동할 때는 `translate($origin,$step*2)`를 씁니다. 오프셋 성분은 정수이므로 소수 배율과 범위를 넘는 결과는 거절합니다. 마스크의 `^`는 XOR, 패턴 목록의 `,`는 혼합으로 유지합니다.
+
+예를 들어 아래 정의를 목록에 추가한 뒤 `/bp edit set if(zone(position(10,64,20)),gold_block)`을 실행하면, 선택 영역 중 중심에서 5블록 이내인 칸만 금 블록으로 바뀝니다. 중심과 반경은 호출할 때 정하고 `within`은 각 칸의 좌표에서 판정합니다.
+
+```json
+{
+  "name": "zone",
+  "type": "mask",
+  "parameters": [
+    {"name": "center", "type": "position"},
+    {"name": "radius", "type": "number", "fallback": "length(offset(3,4,0))"}
+  ],
+  "body": "within($center,$radius)"
+}
+```
+
+`offset(이동량,패턴)`과 `offset(이동량,마스크)`에는 오프셋을 반환하는 사용자 함수도 넣을 수 있습니다. 기존 `offset(x,y,z,대상)`도 지원합니다.
+
+멀티플레이 명령은 서버의 정의를 사용합니다. 클라이언트가 직접 해석하는 미리보기에도 쓰려면 같은 파일을 클라이언트 설정에 넣고 재시작하세요.
+
+## 팁
+
+### 탭 자동완성
+```bash
+/bp shape sphere [TAB]              # 패턴 인자 자동 완성
+/bp shape sphere minecraft:oa[TAB]  # oak 관련 필터
+```
+
+### 이동 속도 권장값
+- 기본: 1.0
+- 빠르게: 2.0~3.0
+- 매우 빠르게: 5.0~10.0
+- 느리게: 0.5
+
+### 중공(Hollow) 옵션
+```bash
+/bp shape sphere stone 10 -h     # -h 플래그
+/bp shape sphere stone 10 hollow=true # hollow=true 옵션
+```
+
+---
+
+## 주의사항
+
+1. `/bp edit set`은 선택 영역 필요 (`pos1`, `pos2`)
+2. 도형은 플레이어 위치 기준이며, 필요하면 `at=x,y,z` 옵션을 명시
+3. 큰 도형(반지름 50+)은 서버 렉 가능
+4. WorldEdit과 **별개 모드** - `/bp`만 사용
+
+---
+
+## 문제 해결
+
+| 오류 | 해결 |
+|------|------|
+| "No selection" | `/bp tool give selection`으로 완드를 받은 뒤 두 모서리를 클릭 |
+| "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
+| 별칭 안됨 | `/bp sys alias list`로 확인 |
+| 비행 느림 | `/bp sys speed 3` |
+| surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
+
+---
+
+**BuildPali는 독립 모드입니다. `/bp` 명령어만 사용하세요!**
+

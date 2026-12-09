@@ -15,6 +15,10 @@ import org.gradle.api.GradleException
  *      a Parts: list, packages without package-info.java (AGENT.md "Docs")
  *   9. docs/files/ out of date with the descriptions (regenerate with ./gradlew fileMap)
  *  10. Class names in docs/ and package-info.java that are not in the repo nor in docs/external-names.txt
+ *  11. Spec items: unique ids, evidence that exists, related code that resolves
+ *  12. docs/spec/COMMANDS.md out of date with the command tree and help text (./gradlew commandRef)
+ *  13. /bp commands in docs that the tracked command tree (docs/spec/command-tree.txt) does not have
+ *  14. Hand-written last-updated lines in docs
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -204,6 +208,84 @@ fun writeGenerated(f: File, text: String) {
         try { f.writeText(text); return } catch (e: java.io.IOException) { last = e; Thread.sleep(500) }
     }
     throw last!!
+}
+
+// ── command tree (harness case docs.command_tree_dump) and the command reference generated from it ──
+class TreeNode {
+    val literals = sortedMapOf<String, TreeNode>()
+    var hasArg = false
+    var redirect = false
+}
+
+class CommandTree(val root: TreeNode) {
+    /** The leading words that are not a command path, or null when the words fit the tree. */
+    fun unknownPrefix(words: List<String>): String? {
+        var node = root
+        words.forEachIndexed { i, w ->
+            if (node.redirect) return null
+            val next = node.literals[w]
+            if (next != null) { node = next; return@forEachIndexed }
+            // an argument takes the word; a node with nothing below means the rest is values or prose
+            if ((node.hasArg && node !== root) || (node.literals.isEmpty() && !node.hasArg)) return null
+            return words.subList(0, i + 1).joinToString(" ")
+        }
+        return null
+    }
+}
+
+fun commandTreeLines(root: File): List<String>? =
+    File(root, "docs/spec/command-tree.txt").takeIf { it.isFile }?.readLines()?.filter { it.startsWith("bp") }
+
+fun commandTree(root: File): CommandTree? {
+    val lines = commandTreeLines(root) ?: return null
+    val top = TreeNode()
+    lines.forEach { raw ->
+        val redirect = raw.endsWith("-> (redirect)")
+        val tokens = raw.removeSuffix("-> (redirect)").trim().split(" ").drop(1)
+        var node = top
+        for (t in tokens) {
+            if (t.startsWith("<")) { node.hasArg = true; break }
+            node = node.literals.getOrPut(t) { TreeNode() }
+        }
+        if (redirect) node.redirect = true
+    }
+    return CommandTree(top)
+}
+
+/** docs/spec/COMMANDS.md: every literal command path, its argument forms and its Korean help line. */
+fun commandReference(root: File): String? {
+    val lines = commandTreeLines(root)?.filter { !it.endsWith("-> (redirect)") } ?: return null
+    val langFile = File(root, "core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang/ko_kr.json")
+    @Suppress("UNCHECKED_CAST")
+    val lang = (groovy.json.JsonSlurper().parse(langFile) as Map<String, Any?>).mapValues { it.value?.toString().orEmpty() }
+    fun literalPrefix(l: String) = l.split(" ").takeWhile { !it.startsWith("<") }.joinToString(" ")
+    val all = lines.toSet()
+    val maximal = lines.filter { l -> all.none { it.startsWith("$l ") } }
+    val forms = maximal.groupBy { literalPrefix(it) }
+    val paths = forms.keys.filter { it != "bp" && !it.startsWith("bp <") }.sorted()
+    fun cell(s: String) = s.replace("|", "\\|")
+    val sb = StringBuilder()
+    sb.append("# 명령 참조\n\n")
+    sb.append("> `./gradlew commandRef`가 만든 파일입니다. 손으로 고치지 마세요. 명령 경로는 하네스 `docs.command_tree_dump`가 쓴 ")
+    sb.append("`docs/spec/command-tree.txt`, 설명은 게임 안 도움말(`help.cmd.*`, 한국어)이 원본입니다. 하네스 클라이언트는 core·gui·3dio만 실으므로 ai·terrain 명령은 아직 없습니다. 사용법과 예시는 [명령 안내](../guides/user-guides/COMMAND_GUIDE.md)에 있습니다.\n")
+    paths.groupBy { it.split(" ").getOrElse(1) { "" } }.toSortedMap().forEach { (category, group) ->
+        sb.append("\n## ").append(category).append("\n\n| 명령 | 형태 | 설명 |\n| --- | --- | --- |\n")
+        group.forEach { p ->
+            val key = "help.cmd." + p.split(" ").drop(1).joinToString(".")
+            val shapes = forms[p].orEmpty().map { it.removePrefix(p).trim() }.filter { it.isNotEmpty() }.distinct()
+            val shapeCell = if (shapes.isEmpty()) "" else shapes.joinToString("<br>") { "`${cell(it)}`" }
+            sb.append("| `/").append(cell(p)).append("` | ").append(shapeCell).append(" | ").append(cell(lang[key].orEmpty())).append(" |\n")
+        }
+    }
+    return sb.toString()
+}
+
+/** Copies the harness's newer command-tree.txt into docs/spec and rewrites the command reference. */
+fun syncCommandTree(root: File, runDir: File) {
+    val src = runDir.resolve("command-tree.txt")
+    val dst = File(root, "docs/spec/command-tree.txt")
+    if (src.isFile && (!dst.isFile || src.lastModified() > dst.lastModified())) writeGenerated(dst, src.readText())
+    commandReference(root)?.let { writeGenerated(File(root, "docs/spec/COMMANDS.md"), it) }
 }
 
 fun writeEvidence(f: File, m: Map<String, EvidenceRecord>) {
@@ -447,6 +529,7 @@ tasks.register("specVerify") {
             }
         }
         writeEvidence(file, m)
+        syncCommandTree(root, editorHarnessRunDir)
         confirmFromEvidence(root, ranNow)
         writeSpecStatus(root)
         logger.lifecycle("specVerify: ${ranNow.size} new evidence results, docs/spec/STATUS.md rewritten")
@@ -495,6 +578,16 @@ subprojects {
             systemProperty("buildpali.editorTest.report", report.path)
         }
         finalizedBy(rootProject.tasks.named("specVerify"))
+    }
+}
+
+tasks.register("commandRef") {
+    group = "documentation"
+    description = "Copies the harness's command-tree.txt into docs/spec when newer and writes docs/spec/COMMANDS.md from it and the help text"
+    val root = rootDir
+    doLast {
+        syncCommandTree(root, editorHarnessRunDir)
+        logger.lifecycle("commandRef: docs/spec/COMMANDS.md written")
     }
 }
 
@@ -709,6 +802,47 @@ tasks.register("staticAudit") {
                 if (s.code.isEmpty()) problems += "$at: no 관련 코드"
                 s.code.filter { resolveCode(root, it, classFiles, tracked).isEmpty() }
                     .forEach { problems += "$at: related code $it matches no class or path" }
+            }
+        }
+
+        // 12. the command reference matches the tracked command tree and help text
+        run {
+            val f = File(root, "docs/spec/COMMANDS.md")
+            val text = commandReference(root)
+            if (text != null && (!f.exists() || f.readText() != text)) problems += "docs/spec/COMMANDS.md: out of date (run ./gradlew commandRef)"
+        }
+
+        // 13. /bp commands written in docs exist in the tracked command tree
+        run {
+            val tree = commandTree(root) ?: return@run
+            val skip = setOf("docs/CHANGELOG.md", "docs/AUDITS.md", "docs/ROADMAP.md", "docs/spec/COMMANDS.md", "docs/spec/STATUS.md")
+            val design = Regex("""_DESIGN\.md$""")  // design docs discuss old and proposed forms on purpose
+            val cmd = Regex("""/bp((?:\s+[a-z][a-z0-9_]*)+)""")
+            // the harness client loads core, gui and 3dio only: commands of the other modules are not in the dump
+            val unloadedRoots = setOf("ai", "terrain")
+            // a first word an example preset defines as an alias ("/bp set stone" with we_compat) is a command too
+            val presetAliases = fileTree(File(root, "examples/presets")) { include("*.json") }.flatMap { f ->
+                Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
+            }.toSet()
+            tracked.filter { it.endsWith(".md") && it.startsWith("docs/") && it !in skip && !it.startsWith("docs/files/") && !design.containsMatchIn(it) }
+                .forEach { p ->
+                    File(root, p).readLines().forEachIndexed { i, line ->
+                        if (line.contains("→")) return@forEachIndexed  // an alias and what it expands to
+                        cmd.findAll(line).forEach { m ->
+                            val words = m.groupValues[1].trim().split(Regex("""\s+"""))
+                            if (words[0] in unloadedRoots || words[0] in presetAliases) return@forEach
+                            val bad = tree.unknownPrefix(words)
+                            if (bad != null) problems += "$p:${i + 1}: /bp $bad is not a command (docs/spec/command-tree.txt)"
+                        }
+                    }
+                }
+        }
+
+        // 14. confirmation dates are recorded by specVerify/specConfirm, not written by hand
+        tracked.filter { it.endsWith(".md") && it.startsWith("docs/") && it != "docs/CHANGELOG.md" && it != "docs/AUDITS.md" }.forEach { p ->
+            File(root, p).readLines().forEachIndexed { i, line ->
+                if (line.contains("최종 업데이트") || line.contains("Last updated", ignoreCase = true))
+                    problems += "$p:${i + 1}: hand-written last-updated line (git and docs/spec/STATUS.md record this)"
             }
         }
 

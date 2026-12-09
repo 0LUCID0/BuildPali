@@ -6,6 +6,21 @@
 
 ---
 
+## 2026-12-09 마크다운 문서 수와 원본 하나 원칙
+
+추적되는 `.md` 80개를 폴더별로 세고, 명령 설명이 겹치는 곳은 `/bp <범주>` 줄 수를 문서별로 셌다. 80개 중 생성 파일 지도 18개, 에이전트 스킬 11개, 모듈 README(패키지 지도) 약 10개, 입구 파일 4개(`CLAUDE.md`, `AGENT.md`, `AGENTS.md`, `FILES.md`)를 빼면 손으로 쓰는 문서는 약 37개다. 개수보다 겹침이 문제다.
+
+| 발견 | 근거 |
+| --- | --- |
+| 명령 하나가 최대 네 곳에 설명된다 | 게임 안 도움말(lang `help.cmd.*`), `COMMAND_GUIDE`(1015줄), 주제 안내서(`SELECTION_GUIDE`, `CLIPBOARD_GUIDE`, `BRUSH_GUIDE`), `USER_OPERATIONS`. `/bp selection` 줄: 명령 안내 35, 선택 안내 69, 명세 16. `/bp clip` 줄: 24, 71, 11 |
+| 명령 안내에 변경 기록이 있다 | `COMMAND_GUIDE`의 "추가된 기능 (v0.5 ~ v0.7)" 절(약 100줄). 변경 요약은 `CHANGELOG`가 원본이다 |
+| 패턴·마스크 문법이 여러 곳에 있다 | `COMMAND_GUIDE`의 "패턴 문법" 표와 위 절의 패턴 예시, `PATTERN_GRAMMAR_DESIGN` |
+| 손으로 쓴 "최종 업데이트" 날짜 | 9개 문서. 확인 시점은 손으로 쓰지 않는다는 AGENT.md 규칙과 어긋나고 낡는다 |
+
+조치: 명령 경로와 한 줄 설명은 생성 문서 `docs/spec/COMMANDS.md`(하네스 트리 + 게임 안 도움말)로 옮기고, staticAudit에 문서의 `/bp` 명령이 트리에 있는지(13)와 손으로 쓴 날짜 줄(14) 검사를 더했다. 명령 안내는 범주별 사용법·예시로 재배치하고 선택·클립보드는 주제 안내서로 보냈다. 새 검사가 찾은 잘못된 경로(`/bp maze` 등 4개, `/bp args`)를 고쳤다. 하네스 클라이언트가 ai·terrain을 싣지 않아 그 명령은 트리와 검사에서 빠진다.
+
+확인하지 않은 것: AI 문서 세 개(`AI_AGENT_GUIDE`, `LOCAL_LLM_GUIDE`, `MCP_SERVER_DESIGN`)와 `ai/README.md`의 내용 겹침, 개발 문서(`dev-environment`, `MULTIPLATFORM_TOOLING`, `ARCHITECTURE_RUNTIME`, `STRUCTURE`)끼리의 겹침, 주제 안내서와 명령 안내 사이 설명이 서로 다른 곳(겹친 줄 수만 셈).
+
 ## 2026-12-09 shape 아홉 도형의 재료 인자와 방향
 
 공개 명령 등록, 내부 명령 파서, 도형 좌표 계산을 대조했다. 아홉 도형 모두 첫 인자를 패턴으로 읽고 배치 위치마다 적용한다. 현재 공개 명령에서 축을 받는 도형은 원뿐이다.

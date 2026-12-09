@@ -1,7 +1,5 @@
 # 선택 영역 가이드
 
-> 최종 업데이트: 2026-12-05
-
 BuildPali의 선택 영역 시스템으로 영역을 지정하고 편집하는 방법입니다.
 
 각 절 끝의 표는 그 절이 약속하는 동작(스펙 항목)입니다. `증거`는 그 동작을 확인하는 JUnit 테스트나 하네스 케이스이고, `관련 코드`의 첫 항목이 동작을 정하는 곳입니다.
@@ -45,6 +43,13 @@ pos1 (모서리 1) ────────────┐
 | **웅크리고(Shift) 허공에 오른쪽 클릭** | 바라보는 먼 블록이 pos2 | 위와 같음 |
 
 `/bp selection wand off`는 내 완드의 선택 클릭을 멈추고, `/bp selection wand on`은 다시 켭니다. 두 명령 모두 아이템 연결을 보존합니다. `/bp tool unbind`는 손에 든 아이템 종류에 연결한 도구와 기본·보조 브러시를 해제합니다.
+
+```bash
+/bp selection wand mode         # 현재 선택 모드 확인
+/bp selection wand mode sphere  # 완드로 구형 선택
+/bp tool bind selection         # 손에 든 아이템 종류에 선택 기능 연결
+/bp tool bind command bp selection face  # 우클릭으로 조준한 면 선택
+```
 
 ### 방법 2: 명령어로 직접 지정
 ```bash
@@ -235,6 +240,18 @@ pos1 (모서리 1) ────────────┐
 
 구와 원통 선택은 아래 [도형 기반 선택](#도형-기반-선택-sphere--cylinder)에 있습니다.
 
+### 연결된 블록, 넓히기, 저장한 영역과 합치기
+```bash
+/bp selection fuzzy [max]                       # 연결된 같은 블록 전부 선택
+/bp selection grow [amount]                     # 인접 블록으로 넓히기
+/bp selection expandvert                        # 월드 전체 높이로 넓히기
+/bp selection region save [이름]                # 현재 선택 영역을 이름 붙여 저장
+/bp selection region list|delete|clear [이름]   # 저장한 영역 목록·삭제·비우기
+/bp selection union                             # 현재 영역과 저장한 영역의 합집합
+/bp selection intersect                         # 교집합
+/bp selection subtract                          # 차집합
+```
+
 ---
 
 ## 실전 활용 예시
@@ -305,18 +322,9 @@ pos1 (모서리 1) ────────────┐
 
 ## 선택 영역 패턴
 
-### 패턴 문법
+채울 블록을 쓰는 법(여러 블록, 가중치, 패턴 함수)은 [명령 안내의 패턴 문법](COMMAND_GUIDE.md#패턴-문법)에 있습니다.
+
 ```bash
-# 단일 블록
-stone
-
-# 여러 블록 (같은 확률로 랜덤)
-stone,dirt,gravel
-
-# 가중치
-weight(5,stone),weight(3,dirt),weight(2,gravel)
-
-# 예시
 /bp edit set weight(6,stone),weight(3,cobblestone),andesite
 ```
 

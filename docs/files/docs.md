@@ -47,7 +47,7 @@
 
 - `BRUSH_GUIDE.md` — 브러시 시스템 가이드
 - `CLIPBOARD_GUIDE.md` — 클립보드 시스템 가이드
-- `COMMAND_GUIDE.md` — BuildPali 명령어 완전 레퍼런스
+- `COMMAND_GUIDE.md` — BuildPali 명령 안내 (사용법과 예시)
 - `FROM_AXIOM.md` — Axiom 사용자를 위한 BuildPali 안내
 - `FROM_WORLDEDIT.md` — WorldEdit·FAWE 사용자를 위한 BuildPali 안내
 - `SELECTION_GUIDE.md` — 선택 영역 가이드
@@ -55,4 +55,6 @@
 
 ## docs/spec
 
+- `COMMANDS.md` — 명령 참조
 - `USER_OPERATIONS.md` — 사용자 동작 명세
+- `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump; doc checks and COMMANDS.md read it.

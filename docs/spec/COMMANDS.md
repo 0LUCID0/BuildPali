@@ -1,0 +1,504 @@
+# 명령 참조
+
+> `./gradlew commandRef`가 만든 파일입니다. 손으로 고치지 마세요. 명령 경로는 하네스 `docs.command_tree_dump`가 쓴 `docs/spec/command-tree.txt`, 설명은 게임 안 도움말(`help.cmd.*`, 한국어)이 원본입니다. 하네스 클라이언트는 core·gui·3dio만 실으므로 ai·terrain 명령은 아직 없습니다. 사용법과 예시는 [명령 안내](../guides/user-guides/COMMAND_GUIDE.md)에 있습니다.
+
+## clip
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp clip apply center` | `<pattern>` | 클립보드 가운데를 패턴으로 채우기 |
+| `/bp clip apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
+| `/bp clip clear` |  | 클립보드 비우기 |
+| `/bp clip copy` | `<opts>` | 선택 영역 복사 |
+| `/bp clip cut` |  | 선택 영역 잘라내기 |
+| `/bp clip delete` | `<name>` | 이름 붙인 클립보드 슬롯 지우기 |
+| `/bp clip flip` | `<direction>` | 클립보드 뒤집기 |
+| `/bp clip info` |  | 클립보드 정보 |
+| `/bp clip lazycopy` |  | 참조로 복사: 붙여넣을 때마다 그 시점의 모습으로 |
+| `/bp clip list` |  | 이름 붙인 클립보드 슬롯 목록 |
+| `/bp clip load` | `<name>` | 이름 붙인 슬롯을 클립보드로 불러오기 |
+| `/bp clip paste` | `<opts>` | 클립보드 붙여넣기 |
+| `/bp clip rotate` | `<angle> <axis>` | 클립보드 회전 |
+| `/bp clip save` | `<name>` | 클립보드를 이름 붙인 슬롯에 저장 |
+| `/bp clip scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
+| `/bp clip share` | `<target>` | 클립보드를 다른 플레이어에게 보내기 |
+
+## edit
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp edit biome set` | `<biome>` | 선택 영역의 바이옴 설정 |
+| `/bp edit caves` | `<density> <opts>`<br>`<opts>` | 선택 영역에 노이즈 동굴 파기. 밀도가 높을수록 많이 파고, seed=로 같은 동굴을 다시 만듦 |
+| `/bp edit center` | `<pattern> <opts>` | 중앙에 블록 놓기 |
+| `/bp edit clone` | `<count> <direction> <opts>`<br>`<count> <opts>` | 블록 복제 (원본 유지) |
+| `/bp edit deform` | `<expression> <opts>` | 선택 영역 변형 (수식, raw=true, origin=true, mask=, box=) |
+| `/bp edit extrude` | `<amount> <direction> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
+| `/bp edit faces` | `<pattern> <opts>` | 면 생성 |
+| `/bp edit fall` | `<opts>` | 선택 영역의 떠 있는 블록 떨어뜨리기 |
+| `/bp edit flip` | `<direction> <opts>`<br>`<opts>` | 선택 영역 제자리 뒤집기 |
+| `/bp edit flora` | `<density> <opts>`<br>`<opts>` | 식물 생성 |
+| `/bp edit forest` | `<opts>`<br>`<type> <density> <opts>`<br>`<type> <opts>` | 땅 위에 나무 심기 |
+| `/bp edit generate` | `<pattern> <expression> <opts>` | 선택 영역에서 식이 참인 칸을 채움 |
+| `/bp edit green` | `<opts>` | 잔디로 바꾸기 |
+| `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
+| `/bp edit lay` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
+| `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
+| `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
+| `/bp edit move` | `<count> <direction> <opts>`<br>`<count> <opts>` | 블록 이동 |
+| `/bp edit naturalize` | `<opts>` | 지형 자연화 |
+| `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | 노이즈로 선택 영역의 지표 높이 변경 |
+| `/bp edit ore` | `<pattern> <size> <count> <opts>`<br>`<pattern> <size> <opts>` | 고체 블록 속에 패턴으로 광맥 흩기 (패턴·크기·개수) |
+| `/bp edit ores` | `<opts>` | 선택 영역에 오버월드 광석을 자연 분포대로 배치 (ground=, 기본 돌 종류) |
+| `/bp edit overlay` | `<pattern> <opts>` | 표면 덮기 |
+| `/bp edit regen` | `<opts>` | 지형 재생성 |
+| `/bp edit relight` | `<opts>` | 선택 영역 조명 다시 계산 |
+| `/bp edit remap` | `<from> <opts>`<br>`<from> <to> <opts>` | 원래 블록에 대응하는 재질이나 형태로 변환 |
+| `/bp edit remap form` | `<fromForm> <toForm> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
+| `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
+| `/bp edit replace` | `<from> <to> <opts>` | 블록 교체 |
+| `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 |
+| `/bp edit set` | `<pattern> <opts>` | 블록 채우기 |
+| `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | 지형 다듬기 |
+| `/bp edit snow` | `<opts>` | 눈 덮기 |
+| `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
+| `/bp edit stack` | `<count> <direction> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
+| `/bp edit swap` | `<block1> <block2> <opts>` | 두 블록 종류 교환 |
+| `/bp edit thaw` | `<opts>` | 눈/얼음 제거 |
+| `/bp edit update` | `<opts>` | 선택 영역 블록 갱신 (모양 또는 물리) |
+| `/bp edit update physics` | `<opts>` | 물리 갱신: 모래 낙하·물 흐름 등 |
+| `/bp edit update shapes` | `<opts>` | 모양 갱신: 연결되는 블록 다시 맞추기 |
+| `/bp edit walls` | `<pattern> <opts>` | 벽 생성 |
+
+## gen
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp gen blob` | `<pattern> <radius> <frequency> <amplitude> <opts>`<br>`<pattern> <radius> <opts>` | 울퉁불퉁한 덩어리 |
+| `/bp gen curve clear` |  | 웨이포인트 지우기 |
+| `/bp gen curve list` |  | 웨이포인트 목록 |
+| `/bp gen curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
+| `/bp gen curve waypoint` | `<x> <y> <z>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
+| `/bp gen deform carve` | `<radius> <strength> <falloff> <material> <opts>` | 파내기 |
+| `/bp gen deform flatten` | `<radius> <strength> <falloff> <material> <opts>` | 평탄화 |
+| `/bp gen deform inflate` | `<radius> <strength> <falloff> <material> <opts>` | 부풀리기 |
+| `/bp gen deform lower` | `<radius> <strength> <falloff> <material> <opts>` | 내리기 |
+| `/bp gen deform pinch` | `<radius> <strength> <falloff> <material> <opts>` | 가운데로 모으기 |
+| `/bp gen deform raise` | `<radius> <strength> <falloff> <material> <opts>` | 올리기 |
+| `/bp gen deform rock` | `<radius> <strength> <falloff> <material> <opts>` | 바위처럼 거칠게 |
+| `/bp gen deform slopepaint` | `<radius> <strength> <falloff> <material> <opts>` | 경사에 따라 칠하기 |
+| `/bp gen deform smooth` | `<radius> <strength> <falloff> <material> <opts>` | 다듬기 |
+| `/bp gen deform spike` | `<radius> <strength> <falloff> <material> <opts>` | 뾰족하게 솟기 |
+| `/bp gen feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
+| `/bp gen generatebiome` | `<biome> <opts>` | 선택 영역에 바이옴 생성 |
+| `/bp gen heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
+| `/bp gen image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp gen maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
+| `/bp gen recipe arch` | `<span> <pattern> <opts>` | 두 다리 위의 둥근 아치, 보는 방향을 가로질러 (폭, 재료) |
+| `/bp gen recipe pillar` | `<height> <pattern> <opts>` | 기둥: 3x3 받침과 머리, 한 칸 기둥몸 (높이, 재료) |
+| `/bp gen recipe spiral` | `<radius> <height> <pattern> <opts>` | 가운데 기둥을 도는 나선 계단. 재료에 계단이 있으면 그 계단으로 |
+| `/bp gen recipe wall` | `<length> <pattern> <opts>` | 총안이 있는 성벽, 보는 방향으로 (길이, 재료) |
+| `/bp gen structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
+| `/bp gen surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
+| `/bp gen tree` | `<type> <opts>` | 나무 한 그루 |
+
+## help
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp help` | `<path>` |  |
+
+## history
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp history block clear` |  | 블록 편집 기록 비우기 |
+| `/bp history block redo` | `<times>` | 블록 편집 다시 실행 |
+| `/bp history block undo` | `<times>` | 블록 편집 실행 취소 |
+| `/bp history branches` |  | 실행 취소 분기 목록 |
+| `/bp history brush clear` |  | 브러시 기록 비우기 |
+| `/bp history brush redo` |  | 브러시 다시 실행 |
+| `/bp history brush undo` |  | 브러시 실행 취소 |
+| `/bp history clear` |  | 기록 비우기 |
+| `/bp history clearall` |  | 모든 기록 비우기 |
+| `/bp history clip clear` |  | 클립보드 기록 비우기 |
+| `/bp history clip list` |  | 클립보드 목록 |
+| `/bp history clip redo` |  | 클립보드 변경 다시 실행 |
+| `/bp history clip slot` | `<index>` | 클립보드 슬롯 선택 |
+| `/bp history clip undo` |  | 이전 클립보드로 실행 취소 |
+| `/bp history compound end` |  | 진행 중인 묶음 편집을 종료하고 하나의 되돌리기 단위로 확정 |
+| `/bp history compound start` | `<name>` | 이후 편집을 하나의 되돌리기 단위로 묶기 시작 |
+| `/bp history distr` |  | 마지막 편집이 놓고 치운 블록 분포 |
+| `/bp history find` | `<opts>`<br>`<radius> <minutes> <opts>`<br>`<radius> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
+| `/bp history info` |  | 기록 정보 |
+| `/bp history list` | `<page>`<br>`<player> <page>` | 내 기록 목록, 최신순 (다른 플레이어 것은 권한 레벨 3 필요) |
+| `/bp history redo` | `<type> <times>` | 다시 실행 |
+| `/bp history rerun` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 편집한 대로 다시 적용합니다. 롤백이 되돌린 것을 다시 놓습니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true). 실행 취소할 수 있습니다 |
+| `/bp history rollback` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 원래대로 되돌립니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true면 선택 영역). 롤백도 실행 취소할 수 있습니다 |
+| `/bp history rollback job` | `<tag>` | 특정 작업 ID의 편집을 되돌리기 |
+| `/bp history selection clear` |  | 선택 기록 비우기 |
+| `/bp history selection redo` |  | 선택 영역 변경 다시 실행 |
+| `/bp history selection undo` |  | 선택 영역 변경 실행 취소 |
+| `/bp history snapshot after` | `<time>` | 그 시각 이후의 첫 스냅샷 고르기 |
+| `/bp history snapshot before` | `<time>` | 그 시각 이전의 마지막 스냅샷 고르기 |
+| `/bp history snapshot delete` | `<name>` | 스냅샷 삭제 |
+| `/bp history snapshot list` |  | 스냅샷 목록 |
+| `/bp history snapshot restore` | `<name>` | 스냅샷에서 선택 영역 복원 |
+| `/bp history snapshot save` | `<name>` | 선택 영역 스냅샷 찍기 |
+| `/bp history snapshot select` | `<index>` | 목록 번호로 스냅샷 고르기 |
+| `/bp history snapshot use` | `<name>` | 이름으로 스냅샷 고르기 |
+| `/bp history switch` | `<index>` | 다른 실행 취소 분기로 옮기기 |
+| `/bp history tz` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
+| `/bp history undo` | `<type> <times>` | 실행 취소 |
+
+## mask
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp mask set` | `<mask>` | 내 모든 편집에 걸리는 마스크를 정합니다. none은 해제 |
+| `/bp mask source` | `<mask>` | 모든 브러시에 적용되는 소스 마스크 |
+| `/bp mask texture` | `<blocks>` | #color 등 색 패턴이 고를 수 있는 블록 |
+| `/bp mask transform` | `<transform>` | 모든 편집과 브러시에 적용되는 변형 |
+
+## nav
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp nav ascend` | `<levels>` | 한 층 올라가기 |
+| `/bp nav ceil` | `<clearance>` | 천장으로 이동 |
+| `/bp nav descend` | `<levels>` | 한 층 내려가기 |
+| `/bp nav jumpto` | `<x> <y> <z>` | 바라보는 블록으로 이동 |
+| `/bp nav thru` | `<x> <y> <z>` | 벽 통과 |
+| `/bp nav unstuck` |  | 끼인 곳에서 빠져나오기 |
+| `/bp nav up` | `<distance>` | 발판을 놓고 위로 올라가기 |
+
+## near
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp near butcher` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
+| `/bp near drain` | `<radius> <opts>` | 물·용암 제거 |
+| `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | 주변 불 끄기 |
+| `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 |
+| `/bp near fillr` | `<pattern> <radius> <opts>` | 구멍 채우기 (바닥까지) |
+| `/bp near fixlava` | `<radius> <opts>` | 흐르는 용암 고정 |
+| `/bp near fixwater` | `<radius> <opts>` | 흐르는 물 고정 |
+| `/bp near flora` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 풀과 꽃 심기 |
+| `/bp near forest` | `<type> <radius> <density> <opts>`<br>`<type> <radius> <opts>` | 주변에 숲 생성 |
+| `/bp near pumpkins` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 호박 밭 생성 |
+| `/bp near remove block` | `<block> <size> <opts>` | 주변 블록 제거 |
+| `/bp near remove entity` | `<type> <radius> <opts>` | 종류별 엔티티 제거 |
+| `/bp near removeabove` | `<size> <height> <opts>`<br>`<size> <opts>` | 위쪽 블록 제거 |
+| `/bp near removebelow` | `<size> <height> <opts>`<br>`<size> <opts>` | 아래쪽 블록 제거 |
+| `/bp near replace` | `<size> <from> <to> <opts>` | 주변 블록 교체 |
+
+## object
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp object analyze` |  | 선택 영역 크기와 복셀 수 |
+| `/bp object archive delete` | `<name>` | 저장된 오브젝트 아카이브 삭제 |
+| `/bp object archive info` | `<name>` | 저장된 오브젝트 아카이브 정보 보기 |
+| `/bp object archive list` |  | 저장된 오브젝트 아카이브 목록 보기 |
+| `/bp object archive load` | `<name>` | 저장된 오브젝트 아카이브 불러오기 |
+| `/bp object archive paste` | `<name> <opts>` | 저장된 오브젝트 아카이브를 현재 위치에 붙여넣기 |
+| `/bp object archive save` | `<name>` | 선택한 오브젝트를 아카이브 파일로 저장 |
+| `/bp object clone` | `<dx> <dy> <dz>` | 선택한 오브젝트 복제 |
+| `/bp object delete` |  | 선택한 오브젝트 지우기 |
+| `/bp object deselect` |  | 오브젝트 선택 풀기 |
+| `/bp object flip` | `<direction>` | 선택한 오브젝트 뒤집기 (방향 또는 me 생략 가능) |
+| `/bp object info` |  | 선택한 오브젝트 정보 |
+| `/bp object list` |  | 스캔한 오브젝트 목록 |
+| `/bp object move` | `<dx> <dy> <dz> <opts>` | 선택한 오브젝트 옮기기 (copy=true / -c: 복사해서) |
+| `/bp object next` |  | 다음 오브젝트 선택 |
+| `/bp object prev` |  | 이전 오브젝트 선택 |
+| `/bp object recipe repeat` | `<count>` | 반복 무늬를 N번 더 이어 붙이기 |
+| `/bp object replace` | `<from> <to>` | 선택한 오브젝트 안의 블록 바꾸기 |
+| `/bp object rotate` | `<angle> <axis>` | 선택한 오브젝트 회전 (축 x, y, z 생략 가능) |
+| `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
+| `/bp object select` | `<id>` | ID로 오브젝트 선택 |
+| `/bp object target` |  | 바라보는 오브젝트 선택 |
+
+## schem
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp schem clear` |  | 클립보드와 loadall 묶음 비우기 |
+| `/bp schem code` | `<name>` | 클립보드를 공유 코드로 (클릭해 복사) |
+| `/bp schem delete` | `<name>` | 스키매틱 삭제 |
+| `/bp schem export` | `<name> <opts>` | 클립보드를 WorldEdit 폴더에 .schem으로 저장 |
+| `/bp schem formats` |  | 형식 보기 |
+| `/bp schem list` |  | 스키매틱 목록 |
+| `/bp schem load` | `<name>` | 스키매틱 불러오기 |
+| `/bp schem loadall` | `<folder>` | 폴더의 블루프린트를 모두 불러와 붙여넣을 때마다 무작위로 하나씩 |
+| `/bp schem materials` | `<name>` | 클립보드(또는 파일)의 블록 개수 |
+| `/bp schem move` | `<name> <folder>` | 블루프린트를 다른 폴더로 옮기기 |
+| `/bp schem paste` | `<name>` | 스키매틱 붙여넣기 |
+| `/bp schem save` | `<name>` | 스키매틱 저장 |
+| `/bp schem unload` | `<name>` | loadall 묶음에서 블루프린트 하나 또는 전부 빼기 |
+| `/bp schem verify start` | `<file> <opts>` | 스키매틱 배치 검증 시작 |
+| `/bp schem verify status` |  | 스키매틱 배치 검증 상태 표시 |
+| `/bp schem verify stop` |  | 스키매틱 배치 검증 중지 |
+
+## selection
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
+| `/bp selection clear` |  | 선택 영역 해제 |
+| `/bp selection contract` | `<amount> <direction>` | 선택 영역 축소 |
+| `/bp selection count` | `<pattern>` | 블록 세기 |
+| `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
+| `/bp selection distr` | `<opts>` | 블록 분포 |
+| `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | 내 위치(또는 at=x,y,z) 기준 타원체 선택 |
+| `/bp selection expand` | `<amount> <direction>` | 선택 영역 확장 |
+| `/bp selection expandvert` |  | 위아래 끝까지 확장 (월드 높이 전체) |
+| `/bp selection face` | `<maxBlocks>` | 바라보는 면에서 이어진 같은 블록 선택 |
+| `/bp selection fuzzy` | `<maxBlocks>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
+| `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
+| `/bp selection info` |  | 선택 영역 정보 |
+| `/bp selection inset` | `<amount>` | 모든 면 안쪽으로 줄이기 |
+| `/bp selection intersect` |  | 선택 영역과 저장한 영역이 겹치는 곳만 남기기 |
+| `/bp selection lasso add` | `<x> <z>` | 올가미에 점 추가 (서 있는 곳 또는 x z) |
+| `/bp selection lasso clear` |  | 올가미 점 지우기 |
+| `/bp selection lasso finish` | `<minY> <maxY>` | 올가미를 높이 범위로 닫아 선택 |
+| `/bp selection lasso3d add` | `<x> <y> <z>` | 3D 올가미에 점 추가 |
+| `/bp selection lasso3d clear` |  | 3D 올가미 점 지우기 |
+| `/bp selection lasso3d finish` |  | 3D 올가미를 닫아 선택 |
+| `/bp selection listchunks` |  | 선택 영역이 걸친 청크 목록 |
+| `/bp selection outset` | `<amount>` | 모든 면 바깥으로 넓히기 |
+| `/bp selection pos1` | `<x> <y> <z>` | 첫 번째 위치 설정 |
+| `/bp selection pos1 ray` |  | 바라보는 블록을 pos1로 |
+| `/bp selection pos2` | `<x> <y> <z>` | 두 번째 위치 설정 |
+| `/bp selection pos2 ray` |  | 바라보는 블록을 pos2로 |
+| `/bp selection redo` |  | 선택 영역 변경 다시 실행 |
+| `/bp selection refine bbox` |  | 선택을 감싸는 상자로 바꾸기 |
+| `/bp selection refine distort` | `<size> <strength>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |
+| `/bp selection refine grow` | `<amount>` | 선택을 1~8블록 바깥으로 키우기 |
+| `/bp selection refine hull` |  | 선택의 오목한 곳 채우기 (볼록 껍질) |
+| `/bp selection refine shrink` | `<amount>` | 선택을 1~8블록 안쪽으로 줄이기 |
+| `/bp selection refine smooth` | `<radius> <thresholdPercent>` | 선택 다듬기 (반경, 그다음 안으로 칠 비율 %) |
+| `/bp selection region clear` |  | 저장한 영역 모두 지우기 |
+| `/bp selection region delete` | `<nameOrIndex>` | 저장한 영역 하나 지우기 |
+| `/bp selection region list` |  | 저장한 영역 목록 |
+| `/bp selection region save` | `<name>` | 지금 선택 영역에 이름을 붙여 저장 |
+| `/bp selection shift` | `<amount> <direction>` | 선택 영역 이동 |
+| `/bp selection size` |  | 선택 영역 크기 |
+| `/bp selection sphere` | `<radius> <opts>` | 내 위치(또는 at=x,y,z) 기준 구 선택 |
+| `/bp selection subtract` |  | 선택 영역에서 저장한 영역 빼기 |
+| `/bp selection trim` | `<mask>` | 마스크에 맞는 블록을 감싸는 가장 작은 상자로 줄이기 |
+| `/bp selection undo` |  | 선택 영역 변경 실행 취소 |
+| `/bp selection union` |  | 선택 영역에 저장한 영역 더하기 |
+| `/bp selection wand mode` | `<type>` | 클릭으로 만들 선택 모양 (구·원기둥·타원체·상자) |
+| `/bp selection wand off` |  |  |
+| `/bp selection wand on` |  |  |
+
+## shape
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp shape circle` | `<pattern> <radius> <axis> <opts>`<br>`<pattern> <radius> <opts>` | 원 (축 선택 가능, 속 빈 원도) |
+| `/bp shape cone` | `<pattern> <radius> <height> <opts>` | 원뿔 만들기 |
+| `/bp shape cuboid` | `<pattern> <width> <height> <depth> <opts>` | 직육면체 (속 빈 것도 가능) |
+| `/bp shape cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 (속 빈 것도 가능) |
+| `/bp shape dome` | `<pattern> <radius> <opts>` | 돔 만들기 |
+| `/bp shape ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
+| `/bp shape pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
+| `/bp shape sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
+| `/bp shape torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
+
+## sys
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp sys alias add` | `<name> <command>` |  |
+| `/bp sys alias clear confirm` |  |  |
+| `/bp sys alias delete` | `<name>` |  |
+| `/bp sys alias export` | `<names>` | 내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all) |
+| `/bp sys alias global add` | `<name>` |  |
+| `/bp sys alias global delete` | `<name>` |  |
+| `/bp sys alias global list` |  |  |
+| `/bp sys alias import` | `<data>` | 내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가 |
+| `/bp sys alias info` | `<name>` |  |
+| `/bp sys alias list all` |  |  |
+| `/bp sys alias rename` | `<oldname> <newname>` |  |
+| `/bp sys alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
+| `/bp sys alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
+| `/bp sys alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
+| `/bp sys alias share` | `<name> <player>` |  |
+| `/bp sys alias unshare` | `<name> <player>` |  |
+| `/bp sys args add` | `<name> <value>` |  |
+| `/bp sys args clear` |  |  |
+| `/bp sys args delete` | `<name>` |  |
+| `/bp sys args global add` | `<name> <value>` |  |
+| `/bp sys args global delete` | `<name>` |  |
+| `/bp sys args global list` |  |  |
+| `/bp sys args info` | `<name>` |  |
+| `/bp sys args list` |  |  |
+| `/bp sys bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
+| `/bp sys bridge disconnect` |  | 외부 편집기 브리지 끊기 |
+| `/bp sys bridge status` |  | 브리지 연결 여부와 주소 |
+| `/bp sys calc` | `<expression>` | 수식 계산 |
+| `/bp sys config` | `<key> <value>` | 설정 보기/변경 |
+| `/bp sys cs again` | `<args>` | 마지막 스크립트 다시 실행 |
+| `/bp sys cs list` |  | 스크립트 목록 (buildpali/scripts) |
+| `/bp sys cs run` | `<name> <args>` |  |
+| `/bp sys fast off` |  |  |
+| `/bp sys fast on` |  |  |
+| `/bp sys flag delete` | `<letter>` |  |
+| `/bp sys flag list` |  |  |
+| `/bp sys flag set` | `<letter> <expansion>` |  |
+| `/bp sys gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |
+| `/bp sys gui tutorial` | `<part>` | 에디터 튜토리얼을 열거나 지정 단계로 이동합니다 |
+| `/bp sys info` |  | 시스템 정보 |
+| `/bp sys job cancel` | `<id>` |  |
+| `/bp sys job cancel all` |  |  |
+| `/bp sys job confirm` |  |  |
+| `/bp sys job list` |  |  |
+| `/bp sys job pause` | `<id>` |  |
+| `/bp sys job pause all` |  |  |
+| `/bp sys job resume` | `<id>` |  |
+| `/bp sys job resume all` |  |  |
+| `/bp sys job status` |  |  |
+| `/bp sys job stop` | `<id>` |  |
+| `/bp sys job stop all` |  |  |
+| `/bp sys limit` | `<blocks>` | 편집이 확인 없이 바꿀 수 있는 블록 수 |
+| `/bp sys limit unlimited` |  |  |
+| `/bp sys macro cancel` |  |  |
+| `/bp sys macro delete` | `<name>` |  |
+| `/bp sys macro info` | `<name>` |  |
+| `/bp sys macro list` |  |  |
+| `/bp sys macro play` | `<name>` |  |
+| `/bp sys macro record` | `<name>` |  |
+| `/bp sys macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
+| `/bp sys macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
+| `/bp sys macro stop` |  |  |
+| `/bp sys menu` |  | BuildPali 화면 안내 (gui와 같음) |
+| `/bp sys perf` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
+| `/bp sys physics off` |  |  |
+| `/bp sys physics on` |  |  |
+| `/bp sys placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
+| `/bp sys preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
+| `/bp sys preset disable` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
+| `/bp sys preset enable` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
+| `/bp sys preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
+| `/bp sys preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
+| `/bp sys preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
+| `/bp sys preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
+| `/bp sys preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
+| `/bp sys reload` |  | 설정 다시 불러오기 |
+| `/bp sys report` |  | 버전·모드·편집 상태를 파일로 저장 |
+| `/bp sys searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |
+| `/bp sys speed` | `<multiplier>` | 이동 속도 배율 (reset: 원래대로) |
+| `/bp sys speed reset` |  |  |
+| `/bp sys threads` |  | JVM 스레드와 BuildPali 작업 대기열 |
+| `/bp sys timeout` | `<ms>` | generate·deform·스크립트 브러시의 최대 실행 시간 |
+| `/bp sys tips` |  | BuildPali 팁 |
+| `/bp sys toggleplace` |  | 붙여넣는 기준을 pos1과 내 위치 사이에서 바꾸기 |
+| `/bp sys trace off` |  |  |
+| `/bp sys trace on` |  |  |
+
+## tool
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp tool bind command` | `<command>` | 우클릭으로 명령 실행 |
+| `/bp tool bind selection` |  | 손에 든 아이템에 선택 완드 기능 연결 |
+| `/bp tool blockinfo` |  | 블록 정보 도구: 클릭한 블록의 상태 |
+| `/bp tool brush apply` |  |  |
+| `/bp tool brush butcher` | `<radius>` |  |
+| `/bp tool brush catenary` | `<pattern> <slack> <size> <opts>` |  |
+| `/bp tool brush circle` | `<pattern> <radius> <opts>` |  |
+| `/bp tool brush cliff` | `<radius> <depth>` |  |
+| `/bp tool brush clipboard` |  |  |
+| `/bp tool brush command` | `<radius> <commands>` |  |
+| `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` |  |
+| `/bp tool brush deform` | `<radius> <expression>` |  |
+| `/bp tool brush dilate` | `<radius>` |  |
+| `/bp tool brush erosion` | `<radius>` |  |
+| `/bp tool brush extinguish` | `<radius>` |  |
+| `/bp tool brush feature` | `<id> <radius> <density>` |  |
+| `/bp tool brush fill` | `<pattern> <radius> <depth>` |  |
+| `/bp tool brush flatten` | `<radius> <depth>` |  |
+| `/bp tool brush gradient` | `<innerBlock> <outerBlock> <radius>` |  |
+| `/bp tool brush gravity` | `<radius>` |  |
+| `/bp tool brush heightmap` | `<image> <radius> <intensity> <opts>` |  |
+| `/bp tool brush history clear` |  |  |
+| `/bp tool brush history redo` |  |  |
+| `/bp tool brush history undo` |  |  |
+| `/bp tool brush image` | `<file> <radius>` |  |
+| `/bp tool brush item` | `<item> <radius> <density> <face>` |  |
+| `/bp tool brush layer` | `<topBlock> <radius> <midBlock> <baseBlock>` |  |
+| `/bp tool brush line` | `<pattern>` |  |
+| `/bp tool brush list` |  |  |
+| `/bp tool brush load` | `<name>` |  |
+| `/bp tool brush lower` | `<radius>` |  |
+| `/bp tool brush mask` | `<mask>` |  |
+| `/bp tool brush morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>` |  |
+| `/bp tool brush noise` | `<type> <radius> <scale>` |  |
+| `/bp tool brush paint` | `<pattern> <radius>` |  |
+| `/bp tool brush populateschematic` | `<radius> <points> <spacing>` |  |
+| `/bp tool brush primary` | `<brush>` |  |
+| `/bp tool brush pull` | `<radius>` |  |
+| `/bp tool brush raise` | `<radius>` |  |
+| `/bp tool brush recursive` | `<pattern> <radius>` |  |
+| `/bp tool brush save` | `<name>` |  |
+| `/bp tool brush scatter` | `<pattern> <radius> <density>` |  |
+| `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` |  |
+| `/bp tool brush scroll` | `<action>` |  |
+| `/bp tool brush secondary` | `<brush>` |  |
+| `/bp tool brush set` | `<pattern> <radius>` |  |
+| `/bp tool brush shatter` | `<pattern> <radius> <pieces>` |  |
+| `/bp tool brush size` | `<size>` |  |
+| `/bp tool brush smooth` | `<radius>` |  |
+| `/bp tool brush snow` | `<radius>` |  |
+| `/bp tool brush snowsmooth` | `<radius> <iterations>` |  |
+| `/bp tool brush source` | `<mask>` |  |
+| `/bp tool brush sphere` | `<pattern> <radius> <opts>` |  |
+| `/bp tool brush splatter` | `<pattern> <radius> <intensity>` |  |
+| `/bp tool brush spline` | `<pattern> <size>` |  |
+| `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` |  |
+| `/bp tool brush structure` | `<id>` |  |
+| `/bp tool brush surface` | `<pattern> <radius>` |  |
+| `/bp tool brush surfacespline` | `<pattern> <radius> <tension>` |  |
+| `/bp tool brush sweep` | `<copies>` |  |
+| `/bp tool brush texture` | `<flatBlock> <steepBlock> <radius> <slope>` |  |
+| `/bp tool brush transform` | `<transform>` |  |
+| `/bp tool cycler` |  | 블록 상태 순환 도구 |
+| `/bp tool deletetree` |  | 나무 제거 도구 |
+| `/bp tool farwand` |  | 원거리 선택 도구 |
+| `/bp tool featureplacer` | `<id>` | 우클릭한 면 앞에 바닐라 지형지물을 놓는 도구 |
+| `/bp tool flood` | `<block> <range>` | 채우기 도구 (플러드 필) |
+| `/bp tool give selection` |  | 선택 완드 받기 |
+| `/bp tool info` |  | 손에 든 아이템의 왼쪽·오른쪽 클릭 동작(도구나 브러시) |
+| `/bp tool inspect` |  | 블록 정보 도구 (blockinfo와 같음) |
+| `/bp tool list` |  | 도구나 브러시가 묶인 아이템 전부 |
+| `/bp tool lrbuild` | `<leftClick> <rightClick>` | 건축 도구 (좌클릭 제거, 우클릭 설치) |
+| `/bp tool navwand` |  | 이동 도구 |
+| `/bp tool none` |  | 손에 든 아이템의 도구와 브러시를 풂 |
+| `/bp tool range` | `<range>` | 원거리 클릭이 닿는 거리 |
+| `/bp tool replace` | `<block>` | 블록 교체 도구 |
+| `/bp tool stacker` | `<range> <mask>` | 쌓기 도구: 클릭한 블록을 면 방향으로 반복 |
+| `/bp tool structureplacer` | `<id>` | 우클릭한 청크에 바닐라 구조물을 놓는 도구 |
+| `/bp tool superpickaxe area` | `<range>` | 클릭한 곳 둘레 정육면체 안의 같은 블록(범위 0-16, 기본 2) |
+| `/bp tool superpickaxe recursive` | `<range>` | 범위 안에서 이어진 같은 블록(0-64, 기본 5) |
+| `/bp tool superpickaxe single` |  | 클릭한 블록 하나만 |
+| `/bp tool target` | `<mode> <offset>` | 브러시가 닿는 곳 (블록·면 앞·지점) |
+| `/bp tool targetoffset` | `<offset>` | 브러시 닿는 곳을 시선 방향으로 옮기기 |
+| `/bp tool tracemask` | `<mask>` | 원거리 클릭이 멈출 블록 (마스크) |
+| `/bp tool tree` | `<type>` | 나무 생성 도구 |
+| `/bp tool unbind` |  | 손에 든 아이템의 도구 지정 해제 |
+
+## world
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp world biome info` |  | 현재 바이옴 정보 |
+| `/bp world biome list` | `<page>` | 바이옴 목록 |
+| `/bp world chunkinfo` |  | 서 있는 청크의 좌표와 리전 파일 |
+| `/bp world pregen` | `<radius>` | 선택 영역(또는 반경)의 청크를 미리 생성 |
+| `/bp world pregen status` |  | 청크 생성 진행 상황 |
+| `/bp world pregen stop` |  | 청크 생성 중지 |
+| `/bp world relight` |  | 현재 차원에 로드된 청크 전체의 조명 갱신 |
+| `/bp world removelighting` |  | 선택 영역의 블록 빛과 하늘 빛을 0으로 (한 번에 실행 취소) |
+| `/bp world setblocklight` | `<level>` | 선택 영역의 블록 빛을 직접 설정 (실행 취소 가능) |
+| `/bp world setskylight` | `<level>` | 선택 영역의 하늘 빛을 직접 설정 (실행 취소 가능) |
