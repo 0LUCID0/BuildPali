@@ -52,50 +52,6 @@ public final class WorldEditMasks {
     }
 
     /**
-     * Migrates a mask from a structured saved store (preset pack, saved brush, GUI recipe) when it uses legacy
-     * WorldEdit/FAWE syntax or missing function brackets, leaving valid native masks and broken non-legacy masks
-     * unchanged.
-     */
-    public static String migrate(String mask) {
-        if (mask == null) return null;
-        String trimmed = mask.trim();
-        if (trimmed.isEmpty()) return mask;
-        try {
-            MaskParser.parse(trimmed);
-            return mask;
-        } catch (InputException e) {
-            String key = e.getKey();
-            if (!"msg.parse.mask.worldedit_form".equals(key)
-                    && !"msg.parse.mask.space_not_and".equals(key)
-                    && !"msg.parse.mask.comma_not_or".equals(key)
-                    && !"msg.parse.mask.function_needs_brackets".equals(key)) {
-                return mask;
-            }
-            String converted = convert(trimmed);
-            if (converted.equals(trimmed) && "msg.parse.mask.function_needs_brackets".equals(key)) {
-                converted = trimmed + "()";
-            }
-            if (converted.equals(trimmed)) return mask;
-            try {
-                MaskParser.parse(converted);
-                return converted;
-            } catch (InputException check) {
-                String ck = check.getKey();
-                if ("msg.parse.mask.unknown_block_tag".equals(ck)
-                        || "msg.parse.mask.unknown_biome".equals(ck)
-                        || "msg.parse.mask.unknown_block_mask".equals(ck)) {
-                    return converted;
-                }
-                return mask;
-            } catch (Exception ignored) {
-                return mask;
-            }
-        } catch (Exception ignored) {
-            return mask;
-        }
-    }
-
-    /**
      * WorldEdit's mask as BuildPali writes it: masks joined by spaces become {@code &}, a comma list becomes {@code |}
      * (grouped when it sits next to others), and a sign covers everything after it: {@code !stone,dirt} meant
      * "neither", so it becomes {@code !(stone|dirt)}; {@code >stone,dirt} becomes {@code above(stone|dirt)}.

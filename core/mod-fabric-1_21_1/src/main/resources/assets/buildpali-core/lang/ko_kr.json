@@ -826,7 +826,6 @@
   "msg.brush.raise_bound": "{prefix} §a지형 높이기 브러시 지정: §f{item}",
   "msg.brush.saved.bad_name": "{prefix} §c브러시 이름은 영문·숫자·_ . - (48자까지): {name}",
   "msg.brush.saved.loaded": "{prefix} §a손에 든 아이템에 브러시 불러옴: §f{name}§a ({lines}줄 실행)",
-  "msg.brush.saved.migrated_mask": "{prefix} §e저장된 브러시의 옛 마스크를 바꿨습니다: §7{old} §e→ §f{now}",
   "msg.brush.saved.no_recipe": "{prefix} §c{item}의 브러시는 /bp tool brush 명령어로 지정한 것이 아니라서 저장할 내용이 없습니다. 명령어로 다시 지정해 주세요",
   "msg.brush.saved.none": "{prefix} §7저장된 브러시가 없습니다 (/bp tool brush save <이름>으로 손에 든 브러시를 저장)",
   "msg.brush.saved.saved": "{prefix} §a브러시 저장됨: §f{name}§a → {brush} ({lines}줄, buildpali/brushes)",

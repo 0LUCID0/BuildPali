@@ -9,13 +9,6 @@ import java.util.Locale;
  */
 public class AliasMemoryStore {
 
-    /**
-     * Shown as the owner of published aliases in old saves and listings. A published alias is no longer copied under
-     * this owner (each preset was then in the store twice: counts, lists and the root command mount saw it twice); it
-     * stays its owner's, marked in {@link #published}.
-     */
-    public static final String GLOBAL_OWNER = "__global__";
-
     // aliasName -> the owner whose alias of that name everyone can run
     private final Map<String, String> published = new ConcurrentHashMap<>();
 
@@ -204,7 +197,7 @@ public class AliasMemoryStore {
 
             for (Map.Entry<String, Map<String, String>> ownerEntry : aliasesByOwner.entrySet()) {
                 String ownerId = ownerEntry.getKey();
-                if (ownerId.equals(playerId) || ownerId.equals(GLOBAL_OWNER)) continue;
+                if (ownerId.equals(playerId)) continue;
 
                 for (Map.Entry<String, String> aliasEntry : ownerEntry.getValue().entrySet()) {
                     String aliasName = aliasEntry.getKey();

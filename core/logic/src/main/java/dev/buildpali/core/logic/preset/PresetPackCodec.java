@@ -16,7 +16,7 @@ import java.util.Map;
  * JSON serializer/deserializer for {@link PresetPack}. Supports:
  * <ul>
  *   <li>Unified v1 format: {@code {"buildpali_presets": 1, "name": "...", ...}}</li>
- *   <li>Legacy alias export format: {@code {"buildpali_aliases": 1, "aliases": {...}}}</li>
+ *   <li>Alias export format ({@code /bp sys alias export}): {@code {"buildpali_aliases": 1, "aliases": {...}}}</li>
  *   <li>Flat string-map alias file (e.g., {@code we_compat.json})</li>
  * </ul>
  */

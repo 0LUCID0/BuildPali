@@ -89,22 +89,6 @@ class MaskRecipeTest {
     }
 
     @Test
-    void oldWorldEditTextMigratesOnParseWhileBrokenTextStaysText() {
-        MaskRecipe r = MaskRecipe.parse("#solid >stone");
-        assertEquals("#solid >stone", r.migratedFrom);
-        assertEquals(1, r.groups.size());
-        assertEquals(2, r.groups.get(0).size());
-        assertEquals(MaskRecipe.Kind.BLOCK, r.groups.get(0).get(0).kind);
-        assertEquals(MaskRecipe.Kind.ON_TOP_OF, r.groups.get(0).get(1).kind);
-        assertEquals("solid() & above(stone)", r.text());
-
-        MaskRecipe broken = MaskRecipe.parse("unknownfn(1,2)");
-        assertEquals(null, broken.migratedFrom);
-        assertEquals(MaskRecipe.Kind.TEXT, broken.groups.get(0).get(0).kind);
-        assertEquals("unknownfn(1,2)", broken.text());
-    }
-
-    @Test
     void aNegatedListAndAFunctionInsideAFunctionReadBack() {
         MaskRecipe r = MaskRecipe.parse("!(stone|dirt) & touching(air|water,1..3)");
         assertEquals(MaskRecipe.Kind.BLOCK, r.groups.get(0).get(0).kind);

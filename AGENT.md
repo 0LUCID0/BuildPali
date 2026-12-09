@@ -27,6 +27,7 @@ One source per topic; the index is `docs/README.md` (read it before looking for 
 - Class names in `docs/` and `package-info.java` must exist in the repo; names from Minecraft or libraries go in `docs/external-names.txt`. `docs/CHANGELOG.md` and `docs/AUDITS.md` are records and are not checked.
 - Versions and why they are pinned: `gradle.properties` (with comments). Never repeat a version number in docs.
 - Changes: the user-visible summary goes in `docs/CHANGELOG.md`, how it was fixed is in git. No "what changed this time" in other docs.
+- Before release there is one version: user guides describe only the current form (no version labels, no "old spelling" or migration notes; staticAudit check 15), and code keeps no fallbacks for old file names or spellings. A migration of the developer's own local data is done locally, not shipped.
 - Creating or deleting a doc: update `docs/README.md` in the same change.
 
 ## Keep tool output small

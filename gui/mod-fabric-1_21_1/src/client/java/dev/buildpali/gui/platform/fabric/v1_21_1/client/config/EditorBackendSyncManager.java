@@ -54,19 +54,6 @@ public final class EditorBackendSyncManager {
         }
     }
 
-    public static String oldEditorFileKey() {
-        try (Reader r = Files.newBufferedReader(EDITOR_CONFIG_PATH, StandardCharsets.UTF_8)) {
-            JsonObject o = GSON.fromJson(r, JsonObject.class);
-            JsonObject s = o != null && o.has("settings") ? o.getAsJsonObject("settings") : null;
-            String k = s != null && s.has("aiApiKey") && !s.get("aiApiKey").isJsonNull()
-                    ? s.get("aiApiKey").getAsString()
-                    : "";
-            return k.isBlank() || k.startsWith("sk-...") ? null : k;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     public static String localEndpoint(String url) {
         String u = url == null ? "" : url.trim();
         if (u.isEmpty()) return "http://localhost:11434/api/chat";

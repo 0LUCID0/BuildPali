@@ -175,12 +175,4 @@ public final class InventoryCollectHandler {
 
         LOGGER.debug("Consolidated same items with priority slot {}: {}", prioritySlot, referenceItem.getItem());
     }
-
-    /**
-     * 더블클릭 아이템 모으기 (커서 기준)
-     */
-    @Deprecated
-    public static void handleCollectItemsFromCursor(PlayerEntity player, ItemStack cursorItem) {
-        handleCollectItemsFromCursorExcept(player, cursorItem, -1);
-    }
 }

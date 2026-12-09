@@ -120,7 +120,7 @@ public class PlayerConfig {
         if (personalTickBudgetMs <= 0) {
             return serverDefaultMs;
         }
-        // Convert serverMaxMs (which may be expressed in BPT in legacy data) - here we assume callers pass ms
+        // callers pass milliseconds
         return Math.min(personalTickBudgetMs, serverMaxMs);
     }
 }

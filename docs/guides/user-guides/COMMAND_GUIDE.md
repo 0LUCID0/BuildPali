@@ -298,7 +298,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp shape cylinder oak_log 5 20
 /bp shape cone dirt 10 20 -h
 /bp shape torus stone 20 5
-/bp shape circle stone 10 dir=north        # 북쪽을 보고 선 원 (예전 표기: circle stone 10 z)
+/bp shape circle stone 10 dir=north        # 북쪽을 보고 선 원 (축으로도 씀: circle stone 10 z)
 /bp shape cuboid stone 10 20 15 hollow=true
 /bp shape cylinder oak_log 2 12 dir=east   # 동쪽으로 누운 통나무 기둥
 /bp shape cone stone 6 10 dir=down         # 꼭짓점이 아래를 향한 원뿔
@@ -551,7 +551,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp world chunkinfo                             # 서 있는 청크의 좌표와 리전 파일
 /bp world biome info                            # 현재 위치의 바이옴 확인
 /bp world biome list [page]                     # 등록된 바이옴 목록
-/bp selection distr -d                                # 블록 상태까지 세부 분포 (새)
+/bp selection distr -d                                # 블록 상태까지 세부 분포
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
@@ -571,7 +571,6 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 - 저장 형식은 바닐라 구조물 파일(`.nbt`)입니다. 구조물 블록과 `/place template`도 이 파일을 읽습니다.
 - 구·원기둥·올가미로 복사하면 그 모양 안의 칸만 저장되어, 붙여 넣을 때 모양 밖은 그대로 남습니다. `.schem`은 상자 하나를 채우는 형식이라 빈칸이 공기로 저장됩니다.
-- 2026-10 이전의 `.bpschem` 파일과 `bpschem1:` 공유 코드는 더 이상 열리지 않습니다.
 
 ---
 

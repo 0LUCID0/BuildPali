@@ -22,7 +22,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read legacy alias files.
+ * Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read alias export files.
  */
 class PresetPackManagerTest {
 
@@ -90,7 +90,7 @@ class PresetPackManagerTest {
         mgr.loadDirectory(dir);
 
         PresetPack first = new PresetPack("pack_a", "");
-        first.getPatterns().put("wallMix", "stone:3, dirt:1");
+        first.getPatterns().put("wallMix", "weight(3,stone),dirt");
         first.getAliases().put("wa", "/bp edit fill $wallMix");
         PresetPackManager.ImportResult r1 = mgr.importPack(first, false);
         assertTrue(r1.imported);
@@ -109,7 +109,7 @@ class PresetPackManagerTest {
 
         // Overwrite same pack name
         PresetPack updated = new PresetPack("pack_a", "Updated");
-        updated.getPatterns().put("wallMix", "cobblestone:2, stone:1");
+        updated.getPatterns().put("wallMix", "weight(2,cobblestone),stone");
         PresetPackManager.ImportResult r3 = mgr.importPack(updated, true);
         assertTrue(r3.imported);
         assertEquals("weight(2,cobblestone),stone", mgr.resolvePatternOrMask("wallMix"));
@@ -146,40 +146,6 @@ class PresetPackManagerTest {
         dev.buildpali.api.msg.InputException legacy = assertThrows(dev.buildpali.api.msg.InputException.class,
             () -> PatternParser.parse("stone:3, minecraft:dirt:1", resolver));
         assertEquals("msg.parse.pattern.worldedit_form", legacy.getKey());
-    }
-
-    @Test
-    void legacyMasksInPresetPacksMigrateInMemoryWithoutRewritingDiskFile(@TempDir Path dir) throws Exception {
-        String originalJson = "{\n"
-            + "  \"buildpali_presets\": 1,\n"
-            + "  \"name\": \"legacy_pack\",\n"
-            + "  \"patterns\": {\n"
-            + "    \"wall_legacy\": \"stone:3, minecraft:dirt:1\",\n"
-            + "    \"pct_legacy\": \"50%stone,50%dirt\",\n"
-            + "    \"simplex_legacy\": \"#simplex[10][stone,dirt]\",\n"
-            + "    \"native_pat\": \"weight(2,stone),andesite\"\n"
-            + "  },\n"
-            + "  \"masks\": {\n"
-            + "    \"top_stone\": \"#solid >stone\",\n"
-            + "    \"earth\": \"dirt,grass_block\",\n"
-            + "    \"native\": \"stone ^ dirt\"\n"
-            + "  }\n"
-            + "}\n";
-        Path file = dir.resolve("legacy_pack.json");
-        Files.write(file, originalJson.getBytes(StandardCharsets.UTF_8));
-
-        PresetPackManager manager = new PresetPackManager();
-        manager.loadDirectory(dir);
-
-        assertEquals("weight(3,stone),minecraft:dirt", manager.resolvePatternOrMask("wall_legacy"));
-        assertEquals("weight(50,stone),weight(50,dirt)", manager.resolvePatternOrMask("pct_legacy"));
-        assertEquals("noise(simplex,stone,dirt,size=10)", manager.resolvePatternOrMask("simplex_legacy"));
-        assertEquals("weight(2,stone),andesite", manager.resolvePatternOrMask("native_pat"));
-        assertEquals("solid()&above(stone)", manager.resolvePatternOrMask("top_stone"));
-        assertEquals("dirt|grass_block", manager.resolvePatternOrMask("earth"));
-        assertEquals("stone ^ dirt", manager.resolvePatternOrMask("native"));
-        // Disk file stays untouched until explicitly re-saved
-        assertEquals(originalJson, new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
     }
 
     @Test

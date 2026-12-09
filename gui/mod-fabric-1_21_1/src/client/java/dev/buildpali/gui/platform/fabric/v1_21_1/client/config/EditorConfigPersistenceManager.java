@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -122,16 +121,10 @@ public final class EditorConfigPersistenceManager {
                 return;
             }
 
-            // 1. EditorSettingsState 복원 (기존 설정 파일에 onboardingCompleted가 없으면 이미 사용 중인 사용자로 간주하여 건너뜀)
-            if (dto.settings.onboardingCompleted == null) {
-                dto.settings.onboardingCompleted = Boolean.TRUE;
-            }
+            // 1. EditorSettingsState 복원
             EditorSettingsDtoMapper.copySettings(dto.settings, target);
-            String oldKey = EditorBackendSyncManager.oldEditorFileKey();
-            target.aiApiKey = oldKey != null ? oldKey : readAiApiKey();
+            target.aiApiKey = readAiApiKey();
             if (target.useLocalLlm) target.selectedAiModel = 3;
-            if (target.selectionBoxColor == 0xFF00E5FF) target.selectionBoxColor = 0xFF4A9EFF;
-            if (target.hologramColor == 0xFF55FF55) target.hologramColor = 0xFF4A9EFF;
             syncStyle(target);
 
             // 2. 단축키 및 사용자 프리셋 복원
@@ -143,11 +136,6 @@ public final class EditorConfigPersistenceManager {
 
             // 4. 커스텀 패턴 프리셋 복원 (구버전 식은 메모리에서 정규형으로 변환)
             EditorSettingsDtoMapper.restorePatternPresets(dto, USER_PATTERN_PRESETS);
-            for (int i = 0; i < USER_PATTERN_PRESETS.length; i++) {
-                if (USER_PATTERN_PRESETS[i] != null && !USER_PATTERN_PRESETS[i].isBlank()) {
-                    USER_PATTERN_PRESETS[i] = WorldEditPatterns.migrate(USER_PATTERN_PRESETS[i]);
-                }
-            }
 
             LOGGER.debug("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {

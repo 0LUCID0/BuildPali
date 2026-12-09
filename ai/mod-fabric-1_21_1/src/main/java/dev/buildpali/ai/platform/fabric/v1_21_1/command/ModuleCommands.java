@@ -75,19 +75,19 @@ public final class ModuleCommands {
         // /bp ai prompts [list | reload | show <id> | reset <id>]
         aiNode.then(CommandManager.literal("prompts")
                 .executes(ctx -> {
-                    sendPromptsHelp(ctx.getSource());
+                    PromptsSubCommandHandler.sendPromptsHelp(ctx.getSource());
                     return Command.SINGLE_SUCCESS;
                 })
-                .then(CommandManager.literal("list").executes(ModuleCommands::executePromptsList))
-                .then(CommandManager.literal("reload").executes(ModuleCommands::executePromptsReload))
+                .then(CommandManager.literal("list").executes(PromptsSubCommandHandler::executePromptsList))
+                .then(CommandManager.literal("reload").executes(PromptsSubCommandHandler::executePromptsReload))
                 .then(CommandManager.literal("show")
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
-                                .executes(ctx -> executePromptsShow(ctx, StringArgumentType.getString(ctx, "id")))))
+                                .executes(ctx -> PromptsSubCommandHandler.executePromptsShow(ctx, StringArgumentType.getString(ctx, "id")))))
                 .then(CommandManager.literal("reset")
                         .then(CommandManager.argument("id", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
-                                .executes(ctx -> executePromptsReset(ctx, StringArgumentType.getString(ctx, "id"))))));
+                                .executes(ctx -> PromptsSubCommandHandler.executePromptsReset(ctx, StringArgumentType.getString(ctx, "id"))))));
     }
 
     // ------------------------------------------------------------------
@@ -151,53 +151,5 @@ public final class ModuleCommands {
         ModulePipelineExecutor.executePipelineCore(src, Collections.singletonList(m), goal,
                 "module:" + id + ":run-until", Math.max(1, maxCycles));
         return Command.SINGLE_SUCCESS;
-    }
-
-    // ------------------------------------------------------------------
-    // Backward-compatibility delegations
-    // ------------------------------------------------------------------
-
-    public static void sendPipelineHelp(ServerCommandSource src) {
-        PipelineSubCommandHandler.sendPipelineHelp(src);
-    }
-
-    public static void sendPromptsHelp(ServerCommandSource src) {
-        PromptsSubCommandHandler.sendPromptsHelp(src);
-    }
-
-    public static int executePromptsList(CommandContext<ServerCommandSource> ctx) {
-        return PromptsSubCommandHandler.executePromptsList(ctx);
-    }
-
-    public static int executePromptsReload(CommandContext<ServerCommandSource> ctx) {
-        return PromptsSubCommandHandler.executePromptsReload(ctx);
-    }
-
-    public static int executePromptsShow(CommandContext<ServerCommandSource> ctx, String id) {
-        return PromptsSubCommandHandler.executePromptsShow(ctx, id);
-    }
-
-    public static int executePromptsReset(CommandContext<ServerCommandSource> ctx, String id) {
-        return PromptsSubCommandHandler.executePromptsReset(ctx, id);
-    }
-
-    public static int executePipelineList(CommandContext<ServerCommandSource> ctx) {
-        return PipelineSubCommandHandler.executePipelineList(ctx);
-    }
-
-    public static int executePipelineRun(CommandContext<ServerCommandSource> ctx, String preset, String goal) {
-        return PipelineSubCommandHandler.executePipelineRun(ctx, preset, goal);
-    }
-
-    public static int executePipelineRunUntil(CommandContext<ServerCommandSource> ctx, String preset, String goal, int maxCycles) {
-        return PipelineSubCommandHandler.executePipelineRunUntil(ctx, preset, goal, maxCycles);
-    }
-
-    public static int executePipelineDefine(CommandContext<ServerCommandSource> ctx, String name, String csv) {
-        return PipelineSubCommandHandler.executePipelineDefine(ctx, name, csv);
-    }
-
-    public static void executePipelineCore(ServerCommandSource src, List<BuildModule> modules, String goal, String label, int maxCycles) {
-        ModulePipelineExecutor.executePipelineCore(src, modules, goal, label, maxCycles);
     }
 }

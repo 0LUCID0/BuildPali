@@ -92,11 +92,6 @@ public class InventoryClickHandler {
         InventoryCollectHandler.consolidateSameItems(player, referenceItem, prioritySlot);
     }
 
-    @Deprecated
-    public static void handleCollectItemsFromCursor(PlayerEntity player, ItemStack cursorItem) {
-        InventoryCollectHandler.handleCollectItemsFromCursor(player, cursorItem);
-    }
-
     // ========== Slot Click Handling ==========
 
     /**

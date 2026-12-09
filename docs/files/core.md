@@ -808,7 +808,7 @@ Regression tests for core logic pos behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/preset
 
-- `PresetPackManagerTest.java` — Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read legacy alias files.
+- `PresetPackManagerTest.java` — Pins that preset pack imports refuse silent overwrites, keep enable state across reloads, and read alias export files.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/protection
 
@@ -1451,10 +1451,6 @@ Checks live-world edit services and wand settings.
 
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
-
-## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/brush
-
-- `BrushRecipesTest.java` — Tests saved brush recipe line migration for legacy mask syntax.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard
 

@@ -542,43 +542,6 @@ class MaskTest {
     }
 
     @Test
-    @DisplayName("WorldEditMasks.migrate converts legacy saved masks while leaving native and broken masks untouched")
-    void testMigrateSavedMasks() {
-        assertEquals("solid()&above(stone)", WorldEditMasks.migrate("#solid >stone"));
-        assertEquals("stone|dirt", WorldEditMasks.migrate("stone,dirt"));
-        assertEquals("#wool", WorldEditMasks.migrate("##wool"));
-        assertEquals("noise(ridged,percent(30..70),size=10)", WorldEditMasks.migrate("#rmf[10][30][70]"));
-        assertEquals("noise(voronoi,percent(0..50),size=8)", WorldEditMasks.migrate("#voronoi[8][0][50]"));
-
-        try {
-            PlatformBlockInfo.install(new PlatformBlockInfo() {
-                @Override public boolean blockExists(String blockId) {
-                    return "minecraft:stone".equals(blockId) || "minecraft:dirt".equals(blockId);
-                }
-                @Override public boolean tagExists(String tagId) { return "minecraft:logs".equals(tagId); }
-                @Override public boolean inTag(String blockId, String tagId) { return false; }
-                @Override public List<String> tagBlocks(String tagId) { return Collections.emptyList(); }
-                @Override public boolean isSolid(String blockId) { return !Mask.isAir(blockId); }
-                @Override public List<Map<String, String>> allStates(String blockId) { return Collections.emptyList(); }
-                @Override public boolean biomeExists(String biomeId) { return true; }
-            });
-            assertEquals("solid()", WorldEditMasks.migrate("solid"));
-            assertEquals("#logs", WorldEditMasks.migrate("##logs"));
-        } finally {
-            PlatformBlockInfo.install(null);
-        }
-
-        // Valid native masks and expressions stay as written
-        assertEquals("stone ^ dirt", WorldEditMasks.migrate("stone ^ dirt"));
-        assertEquals("surface() & y=0..64", WorldEditMasks.migrate("surface() & y=0..64"));
-        assertEquals("=y>64 && x<0", WorldEditMasks.migrate("=y>64 && x<0"));
-
-        // Broken non-legacy syntax stays unchanged
-        assertEquals("unknownfn()", WorldEditMasks.migrate("unknownfn()"));
-        assertEquals("(stone", WorldEditMasks.migrate("(stone"));
-    }
-
-    @Test
     @DisplayName("expr(...) wraps expression masks in unified function syntax")
     void testExprFunctionMask() {
         Mask m = MaskParser.parse("expr(y>64 & x<10)");

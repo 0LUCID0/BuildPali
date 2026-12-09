@@ -151,7 +151,7 @@ public class ToolEventHandler {
     }
 
     /**
-     * Legacy method for backward compatibility
+     * Binds with the tool's usual click (the left click for most tools)
      */
     public static void bindTool(String playerId, String itemId, ToolType toolType) {
         // Default: bind based on tool's typical usage

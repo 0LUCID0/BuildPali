@@ -76,7 +76,7 @@ public final class AliasQueryCommandHandler {
                 }
 
                 for (var ownerEntry : byOwner.entrySet()) {
-                    String ownerDisplay = ownerEntry.getKey().equals("__global__") ? "§e[GLOBAL]" : "§7" + ownerEntry.getKey();
+                    String ownerDisplay = "§7" + ownerEntry.getKey();
                     source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.alias.owner_header", "owner", ownerDisplay), false);
                     for (var alias : ownerEntry.getValue()) {
                         boolean isPublished = registry.isPublishedGlobally(alias.aliasName);

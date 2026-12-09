@@ -29,20 +29,12 @@ public final class PermissionMapper {
     }
 
     /**
-     * Load mappings from a file under the provided configDir. For backward compatibility
-     * this method first looks for 'permission_nodes.csv' (legacy name) and if missing
-     * falls back to 'permissions.csv'. Returns an empty mapper if neither exists or
-     * cannot be read.
+     * Load mappings from 'buildpali/permissions.csv' under the provided configDir. Returns an empty mapper if the
+     * file does not exist or cannot be read.
      */
     public static PermissionMapper loadFrom(Path configDir) {
-        Path legacy = configDir.resolve("buildpali").resolve("permission_nodes.csv");
         Path modern = configDir.resolve("buildpali").resolve("permissions.csv");
-        Path file = null;
-        if (Files.exists(legacy) && Files.isRegularFile(legacy)) {
-            file = legacy;
-        } else if (Files.exists(modern) && Files.isRegularFile(modern)) {
-            file = modern;
-        }
+        Path file = Files.isRegularFile(modern) ? modern : null;
 
         Map<String, String> collected = new HashMap<>();
         if (file != null) {

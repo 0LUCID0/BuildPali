@@ -826,7 +826,6 @@
   "msg.brush.raise_bound": "{prefix} §aRaise brush bound to §f{item}",
   "msg.brush.saved.bad_name": "{prefix} §cA brush name is letters, digits, _ . - (up to 48): {name}",
   "msg.brush.saved.loaded": "{prefix} §aLoaded brush §f{name}§a onto the item in your hand ({lines} lines ran)",
-  "msg.brush.saved.migrated_mask": "{prefix} §eUpdated old mask in saved brush: §7{old} §e→ §f{now}",
   "msg.brush.saved.no_recipe": "{prefix} §cThe brush on {item} wasn't bound by a /bp tool brush command, so there's nothing to save; bind it again with one",
   "msg.brush.saved.none": "{prefix} §7No saved brushes yet (/bp tool brush save <name> saves the one in your hand)",
   "msg.brush.saved.saved": "{prefix} §aSaved brush §f{name}§a: {brush} ({lines} lines, buildpali/brushes)",

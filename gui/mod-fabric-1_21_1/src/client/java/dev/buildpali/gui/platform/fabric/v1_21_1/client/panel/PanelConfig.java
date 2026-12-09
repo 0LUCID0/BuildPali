@@ -126,18 +126,12 @@ public class PanelConfig {
 
         try {
             String rawJson = Files.readString(configPath);
-            JsonObject root = JsonParser.parseString(rawJson).getAsJsonObject();
-            int sourceSchemaVersion = readSchemaVersion(root);
 
             Config config = GSON.fromJson(rawJson, Config.class);
             if (config == null) {
                 config = new Config();
             }
             normalizeConfig(config);
-
-            // split 독 구버전 설정(leftTop/leftBottom/rightTop/rightBottom) 마이그레이션
-            migrateLegacySplitTabs(root, config);
-            migrateBySchemaVersion(config, sourceSchemaVersion);
             config.schemaVersion = CURRENT_SCHEMA_VERSION;
 
             LOGGER.debug("Loaded panel config: {} panels, {} left tabs",
@@ -202,58 +196,6 @@ public class PanelConfig {
         save(config);
     }
 
-    private static void migrateLegacySplitTabs(JsonObject root, Config config) {
-        if (config == null) return;
-        if (root == null) return;
-        if ((config.leftTabs != null && !config.leftTabs.tabs.isEmpty())
-            || (config.rightTabs != null && !config.rightTabs.tabs.isEmpty())) {
-            return;
-        }
-
-        mergeLegacyTabs(root, "leftTopTabs", config.leftTabs);
-        mergeLegacyTabs(root, "leftBottomTabs", config.leftTabs);
-        mergeLegacyTabs(root, "rightTopTabs", config.rightTabs);
-        mergeLegacyTabs(root, "rightBottomTabs", config.rightTabs);
-    }
-
-    private static void mergeLegacyTabs(JsonObject root, String key, TabManagerData target) {
-        if (root == null || target == null || !root.has(key)) {
-            return;
-        }
-
-        TabManagerData legacy = GSON.fromJson(root.get(key), TabManagerData.class);
-        if (legacy == null || legacy.tabs == null || legacy.tabs.isEmpty()) {
-            return;
-        }
-
-        for (TabData tab : legacy.tabs) {
-            if (tab == null || tab.panelData == null || tab.panelType == null) {
-                continue;
-            }
-            boolean duplicate = false;
-            for (TabData existing : target.tabs) {
-                if (existing != null && existing.panelType != null && existing.panelType.equals(tab.panelType)) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (!duplicate) {
-                target.tabs.add(tab);
-            }
-        }
-    }
-
-    private static int readSchemaVersion(JsonObject root) {
-        if (root == null || !root.has("schemaVersion")) {
-            return 0;
-        }
-        try {
-            return root.get("schemaVersion").getAsInt();
-        } catch (Exception ignored) {
-            return 0;
-        }
-    }
-
     private static void normalizeConfig(Config config) {
         if (config.panels == null) config.panels = new HashMap<>();
         if (config.leftTabs == null) config.leftTabs = new TabManagerData();
@@ -270,44 +212,6 @@ public class PanelConfig {
         }
         if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
             config.settings.overlapResolutionPolicy = "ASK";
-        }
-    }
-
-    private static void migrateBySchemaVersion(Config config, int sourceSchemaVersion) {
-        if (sourceSchemaVersion >= CURRENT_SCHEMA_VERSION) {
-            return;
-        }
-        migrateDockWidths(config);
-    }
-
-    private static void migrateDockWidths(Config config) {
-        if (config == null) return;
-
-        for (PanelData panel : config.panels.values()) {
-            normalizeDockWidth(panel);
-        }
-        normalizeDockWidthForTabs(config.leftTabs);
-        normalizeDockWidthForTabs(config.rightTabs);
-    }
-
-    private static void normalizeDockWidthForTabs(TabManagerData tabManagerData) {
-        if (tabManagerData == null || tabManagerData.tabs == null) return;
-        for (TabData tabData : tabManagerData.tabs) {
-            if (tabData == null) continue;
-            normalizeDockWidth(tabData.panelData);
-        }
-    }
-
-    private static void normalizeDockWidth(PanelData panel) {
-        if (panel == null) return;
-        if (!Float.isFinite(panel.splitRatio)) {
-            panel.splitRatio = 0.5f;
-        }
-        if (panel.dockMode == GuiLayoutConstants.DOCK_LEFT) {
-            panel.width = GuiLayoutConstants.LEFT_PANEL_WIDTH;
-            panel.x = 0;
-        } else if (panel.dockMode == GuiLayoutConstants.DOCK_RIGHT) {
-            panel.width = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
         }
     }
 }
