@@ -4,6 +4,7 @@
 
 ## api
 
+- `LICENSE` — The MIT license of the api module, so addons can build on it under any license.
 - `README.md` — 빌드빨리 (BuildPali) API Module (`:api`)
 - `build.gradle.kts` — Builds the public API jar (Java 8, no Minecraft or loader types) that every BuildPali module and extension compiles against.
 

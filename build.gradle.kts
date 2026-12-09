@@ -395,6 +395,17 @@ tasks.register("runAllModsServer") {
     dependsOn(":core:mod-fabric-1_21_1:runServer")
 }
 
+// Every jar carries the license texts and the bundled-library notices (api's own jar: its MIT license).
+subprojects {
+    tasks.withType<Jar>().configureEach {
+        if (project.path == ":api") {
+            from(rootProject.file("api/LICENSE"))
+        } else {
+            from(rootProject.file("LICENSE"), rootProject.file("COPYING"), rootProject.file("THIRD_PARTY_NOTICES.md"))
+        }
+    }
+}
+
 // Disable ideaSyncTask to prevent Groovy 2 vs Groovy 3/4 class mismatch in IntelliJ Minecraft Development plugin
 subprojects {
     tasks.matching { it.name == "ideaSyncTask" }.configureEach {

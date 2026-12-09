@@ -331,12 +331,6 @@ tasks.register("prepareModsFolder") {
 }
 
 
-tasks.jar {
-    from("LICENSE") {
-        rename { "${it}_${archiveBaseName.get()}" }
-    }
-}
-
 tasks.withType<Jar> {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

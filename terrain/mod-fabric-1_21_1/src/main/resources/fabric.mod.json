@@ -9,7 +9,7 @@
     "homepage": "https://github.com/buildpali/buildpali",
     "sources": "https://github.com/buildpali/buildpali"
   },
-  "license": "All-Rights-Reserved",
+  "license": "LGPL-3.0-only",
   "icon": "assets/buildpali-terrain/icon.png",
   "environment": "*",
   "entrypoints": {

@@ -39,6 +39,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 라이선스: BuildPali는 GNU LGPL v3.0(`api` 모듈은 MIT)으로 배포합니다. 모드 jar마다 라이선스 본문과 함께 넣은 라이브러리의 고지(`THIRD_PARTY_NOTICES.md`)가 들어 있습니다.
 - 선택 영역을 채우는 `gen generate`, `gen ore`, `gen ores`, `gen caves`를 `edit generate`, `edit ore`, `edit ores`, `edit caves`로 옮겼습니다. 네 명령 모두 `mask=`와 `box=`를 받습니다. `ores`가 위치 인자로 받던 마스크는 `ground=`(광맥이 자라는 블록)로 바뀌었고, `edit ore`는 블록 하나 대신 패턴을 받습니다.
 
 - `/bp shape` 아홉 도형의 첫 인자를 도움말과 가이드에 `<패턴>`으로 표시합니다.

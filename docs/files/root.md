@@ -10,8 +10,11 @@
 - `AGENT.md` — AGENT GUIDELINES & CONSTRAINTS
 - `AGENTS.md` — AGENTS.md
 - `CLAUDE.md` — CLAUDE.md
+- `COPYING` — The GNU GPL v3.0 text the LGPL builds on, shipped beside LICENSE and packed into each mod jar.
 - `FILES.md` — Descriptions of files that cannot describe themselves (repo-wide patterns)
+- `LICENSE` — The GNU LGPL v3.0 text BuildPali is licensed under (every module except api); packed into each mod jar.
 - `README.md` — 빌드빨리 (BuildPali)
+- `THIRD_PARTY_NOTICES.md` — Third-party libraries bundled in the BuildPali jars and their licenses
 - `build.gradle.kts` — Root build.gradle.kts
 - `gradle.properties` — Gradle Properties Gradle itself runs on the JDK in gradle/gradle-daemon-jvm.properties (25); the mods compile with their own toolchains
 - `gradlew` — Gradle wrapper launcher for Unix shells; runs the Gradle version pinned in gradle/wrapper.

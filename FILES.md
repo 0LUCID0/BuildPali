@@ -16,6 +16,9 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `**/build.gradle.kts.template` — Template build script `tools/scripts` copies when scaffolding a new module of that kind.
 - `**/pack.mcmeta` — Resource pack metadata Forge needs to load the module's resources.
 - `**/LICENSE.txt` — License text shipped inside the module's jar.
+- `LICENSE` — The GNU LGPL v3.0 text BuildPali is licensed under (every module except api); packed into each mod jar.
+- `COPYING` — The GNU GPL v3.0 text the LGPL builds on, shipped beside LICENSE and packed into each mod jar.
+- `api/LICENSE` — The MIT license of the api module, so addons can build on it under any license.
 - `.git-blame-ignore-revs` — Commits `git blame` skips (bulk reformatting), so blame points at real changes.
 - `.gitattributes` — Line-ending and diff rules git applies per file type.
 - `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
