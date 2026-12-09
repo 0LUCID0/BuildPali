@@ -81,8 +81,8 @@ public final class PatternMaskCases {
             () -> {
                 BlockPos r = regionMin(120);
                 runCommand("mask set above(stone)");
-                runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(7, 2, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(7, 2, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 runCommand("mask set none");
             },
@@ -113,8 +113,8 @@ public final class PatternMaskCases {
             () -> {
                 BlockPos r = regionMin(121);
                 runCommand("mask set surface()&stone");
-                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 runCommand("mask set none");
             },
@@ -143,14 +143,14 @@ public final class PatternMaskCases {
             },
             () -> {
                 BlockPos r = regionMin(122);
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
                 runCommand("edit set keep([facing=north])");
-                runCommand("sel pos1 " + xyz(r.add(1, 3, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 3, 3)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 3, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 3, 3)).replace(',', ' '));
                 runCommand("edit set anystate(oak_log)");
-                runCommand("sel pos1 " + xyz(r.add(1, 5, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 5, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 5, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 5, 1)).replace(',', ' '));
                 runCommand("edit set #wool");
             },
             () -> {},
@@ -219,20 +219,20 @@ public final class PatternMaskCases {
                 String other = "minecraft:the_void".equals(here) ? "minecraft:desert" : "minecraft:the_void";
                 weBiomeHere = here;
                 runCommand("mask set biome(" + here + ")");
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 runCommand("mask set biome(" + other + ")");
-                runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(3, 2, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(3, 2, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 runCommand("mask set =y>" + (r.getY() + 1));
-                runCommand("sel pos1 " + xyz(r.add(5, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(5, 3, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(5, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(5, 3, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(r.add(7, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(8, 1, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(7, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(8, 1, 1)).replace(',', ' '));
                 runCommand("edit replace oak_stairs[facing=north] gold_block");
             },
             () -> {},
@@ -271,8 +271,8 @@ public final class PatternMaskCases {
             },
             () -> {
                 BlockPos r = regionMin(146);
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
                 runCommand("edit lay grass_block");
             },
             () -> {
@@ -354,12 +354,12 @@ public final class PatternMaskCases {
             () -> {
                 BlockPos r = regionMin(178);
                 for (int x = 1; x <= 5; x++) {
-                    runCommand("sel pos1 " + (r.getX() + x) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                    runCommand("sel pos2 " + (r.getX() + x) + " " + (r.getY() + x) + " " + (r.getZ() + 3));
+                    runCommand("selection pos1 " + (r.getX() + x) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                    runCommand("selection pos2 " + (r.getX() + x) + " " + (r.getY() + x) + " " + (r.getZ() + 3));
                     runCommand("edit set stone");
                 }
-                runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
-                runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                runCommand("selection pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                runCommand("selection pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
                 runCommand("edit set stone");
                 setOne(r.add(9, 1, 9), "gold_block");
                 setOne(r.add(8, 6, 4), "stone");
@@ -375,11 +375,11 @@ public final class PatternMaskCases {
                         extraStep = 0;
                         return false;
                     }
-                    runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                    runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 5) + " " + (r.getZ() + 3));
+                    runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                    runCommand("selection pos2 " + (r.getX() + 5) + " " + (r.getY() + 5) + " " + (r.getZ() + 3));
                     runCommand("edit replace angle(40..50) gold_block");
-                    runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
-                    runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                    runCommand("selection pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                    runCommand("selection pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
                     runCommand("edit replace touching(gold_block) diamond_block");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 2");
@@ -426,21 +426,21 @@ public final class PatternMaskCases {
                 BlockPos r = regionMin(179);
                 runRaw("item replace entity @s hotbar.0 with minecraft:gold_block");
                 runRaw("item replace entity @s hotbar.1 with minecraft:diamond_block");
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
                 runCommand("edit set linear2d(gold_block,diamond_block)");
                 runCommand("edit set if(gold_block,emerald_block,lapis_block)");
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
-                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("edit set oak_stairs[facing=east]");
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
-                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
                 runCommand("edit set offset(0,-1,0,existing())");
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
-                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("selection pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
                 runCommand("edit set typeswap(oak,spruce)");
-                runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
-                runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                runCommand("selection pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                runCommand("selection pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
                 runCommand("edit set hotbar()");
                 extraStep = 0;
             },
@@ -508,17 +508,17 @@ public final class PatternMaskCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(180);
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
                 runCommand("edit set stone");
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("sel pos2 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos2 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
                 runCommand("edit set darken()");
-                runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("selection pos1 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
                 runCommand("edit set lighten()");
-                runCommand("sel pos1 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
-                runCommand("sel pos2 " + (r.getX() + 8) + " " + (r.getY() + 2) + " " + (r.getZ() + 8));
+                runCommand("selection pos1 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                runCommand("selection pos2 " + (r.getX() + 8) + " " + (r.getY() + 2) + " " + (r.getZ() + 8));
                 runCommand("edit set stone");
                 runCommand("edit set biome(desert)");
                 setOne(r.add(5, 8, 3), "stone");
@@ -617,8 +617,8 @@ public final class PatternMaskCases {
                     case 0 -> {
                         if (!serverHas(r.add(4, 1, 6), "minecraft:" + patBiomeOther)) return false;
                         patBiomeBefore = biomeAt.apply(r.add(2, 1, 2)) + "/" + biomeAt.apply(r.add(9, 1, 9));
-                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                        runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                        runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                        runCommand("selection pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
                         runCommand("edit replace stone biome(mushroom_fields)");
                         perfWait = 0;
                         extraStep = 1;
@@ -635,8 +635,8 @@ public final class PatternMaskCases {
                     case 2 -> {
                         if (biomeAt.apply(r.add(2, 1, 2)).equals("mushroom_fields") && ++perfWait < 60) return false;
                         patBiomeUndone = biomeAt.apply(r.add(2, 1, 2));
-                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
-                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                        runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                        runCommand("selection pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
                         runCommand("edit replace hotbar() gold_block");
                         perfWait = 0;
                         extraStep = 3;
@@ -725,8 +725,8 @@ public final class PatternMaskCases {
             },
             () -> {
                 runCommand("mask set stone");
-                runCommand("sel pos1 " + xyz(regionMin(62).add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(62).add(3, 1, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(62).add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(62).add(3, 1, 1)).replace(',', ' '));
                 GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
             },
             () -> {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.FunctionValues;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.msg.InputException;
@@ -66,7 +67,7 @@ public final class PatternFunctions {
         u.put("spread", "spread(dx,dy,dz,pattern)");
         u.put("solidspread", "solidspread(dx,dy,dz,pattern)");
         u.put("surfacespread", "surfacespread(moves,pattern)");
-        u.put("offset", "offset(dx,dy,dz,pattern)");
+        u.put("offset", "offset(displacement,pattern) / offset(dx,dy,dz,pattern)");
         u.put("randomoffset", "randomoffset(dx,dy,dz,pattern)");
         u.put("relative", "relative(pattern)");
         u.put("linear", "linear(pattern...)");
@@ -204,6 +205,11 @@ public final class PatternFunctions {
                 return new SpreadPattern(PatternParser.parse(a.get(1), r), SpreadPattern.Mode.SURFACE, moves, 0, 0);
             }
             case "offset": {
+                if (a.size() == 2) {
+                    BlockPos3i d = FunctionValues.offset(a.get(0));
+                    return new ShiftedPattern(PatternParser.parse(a.get(1), r), ShiftedPattern.Mode.OFFSET,
+                        d.getX(), d.getY(), d.getZ());
+                }
                 requireCount(fn, a, 4, 4, token);
                 return new ShiftedPattern(PatternParser.parse(a.get(3), r), ShiftedPattern.Mode.OFFSET,
                     MaskFunctions.intArg(a.get(0), token),

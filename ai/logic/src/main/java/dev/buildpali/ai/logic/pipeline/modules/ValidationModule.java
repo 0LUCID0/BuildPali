@@ -78,6 +78,7 @@ public final class ValidationModule extends AbstractBuildModule {
         }
         AestheticReport aestheticReport = new AestheticEvaluator().evaluate(simulated.getRawVoxels());
         Map<String, Object> aestheticsData = new LinkedHashMap<>();
+        aestheticsData.put("skippedPreviewCommands", simulated.skippedCommandCount());
         aestheticsData.put("evaluated", aestheticReport.isEvaluated());
         aestheticsData.put("overallScore", aestheticReport.overallScore());
         aestheticsData.put("meetsTarget", aestheticReport.meetsTarget());
@@ -91,6 +92,9 @@ public final class ValidationModule extends AbstractBuildModule {
                 .artifact("structural.report", new ModuleArtifact("structural.report", structuralData))
                 .artifact("aesthetics.report", new ModuleArtifact("aesthetics.report", aestheticsData));
 
+        if (simulated.skippedCommandCount() > 0) {
+            b.note("Partial preview: skipped " + simulated.skippedCommandCount() + " commands when evaluating geometry.");
+        }
         if (aestheticReport.isEvaluated()) {
             b.note(String.format(Locale.ROOT, "Aesthetic score: %d/100 (%s, %d issues).",
                     aestheticReport.overallScore(),

@@ -244,7 +244,7 @@ public final class SelectionViewportCases {
             }, 0));
 
         // 마법 선택 — 클릭한 블록과 이어진 같은 블록만. 금 5칸짜리 ㄱ자(상자 3x3 중 4칸은 빈칸)를
-        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp sel fuzzy 는 이어진 블록을 찾고도
+        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp selection fuzzy 는 이어진 블록을 찾고도
         //     상자만 선택으로 남겨 9칸을 채웠다. 도구를 켜고 화면 클릭 경로로 누른다.
         CASES.add(new Case("selection.magic_select_exact", 81,
             () -> {
@@ -332,7 +332,7 @@ public final class SelectionViewportCases {
                         + "; unmoved = the teleport never ran)";
             }, 0));
 
-        // 올가미 — /bp sel lasso 는 점을 모으고 "다각형 안에만 적용" 이라 했지만 어떤 편집도 그 점을
+        // 올가미 — /bp selection lasso 는 점을 모으고 "다각형 안에만 적용" 이라 했지만 어떤 편집도 그 점을
         //     읽지 않았다. 이제 올가미가 선택 영역이 된다: 세 점 삼각형을 금으로 채우면 대각선까지의
         //     45칸만 금이고, 삼각형 밖 모서리는 비어 있다.
         CASES.add(new Case("selection.lasso_triangle", 93,
@@ -438,13 +438,13 @@ public final class SelectionViewportCases {
             },
             () -> {
                 BlockPos r = regionMin(129);
-                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
-                runCommand("sel trim");
+                runCommand("selection pos1 " + xyz(r).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("selection trim");
             },
             () -> {
                 trimFirst = selBounds();
-                runCommand("sel trim minecraft:gold_block");
+                runCommand("selection trim minecraft:gold_block");
             },
             () -> {
                 BlockPos r = regionMin(129);
@@ -472,8 +472,9 @@ public final class SelectionViewportCases {
                 reportsBefore = reportCount();
                 runRaw("item replace entity @s weapon.mainhand with minecraft:wooden_axe");
                 teleportLooking(regionMin(141).add(5, 3, 2), 0f, 45f);
-                runCommand("sel pos2 " + xyz(regionMin(141).add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel toggleeditwand");
+                runCommand("selection pos2 " + xyz(regionMin(141).add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection wand off");
+                runCommand("selection wand off");
                 runCommand("sys report");
             },
             () -> {},
@@ -487,7 +488,7 @@ public final class SelectionViewportCases {
                 switch (wandStep++) {
                     case 0 -> rightClickBlock(gold);                       // wand off: pos2 stays
                     case 12 -> { wandPos2Off = MC.player == null ? null : EditorState.get().selectionPos2;
-                                 runCommand("sel toggleeditwand"); }
+                                 runCommand("selection wand on"); }
                     case 24 -> rightClickBlock(gold);                      // wand on: pos2 = the gold
                     default -> {}
                 }
@@ -510,21 +511,21 @@ public final class SelectionViewportCases {
         //      바운딩 박스(6x2x2=24)로 채워지면 사이 공간까지 채운 것.
         CASES.add(new Case("selection.union_fills_only_boxes", 60,
             () -> {
-                runCommand("sel pos1 " + xyz(regionMin(60).add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(60).add(2, 2, 2)).replace(',', ' '));
-                runCommand("sel region save harness_box_a");
+                runCommand("selection pos1 " + xyz(regionMin(60).add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(60).add(2, 2, 2)).replace(',', ' '));
+                runCommand("selection region save harness_box_a");
             },
             () -> {
-                runCommand("sel pos1 " + xyz(regionMin(60).add(5, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(60).add(6, 2, 2)).replace(',', ' '));
-                runCommand("sel union");
+                runCommand("selection pos1 " + xyz(regionMin(60).add(5, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(60).add(6, 2, 2)).replace(',', ' '));
+                runCommand("selection union");
                 GuiEditorPackets.op("set", "gold_block");               // packet: after the commands
             },
             () -> {
                 int gold = countOf(MC, 60, "minecraft:gold_block");
                 boolean gapEmpty = !isBlock(regionMin(60).add(3, 1, 1), "minecraft:gold_block")
                         && !isBlock(regionMin(60).add(4, 2, 2), "minecraft:gold_block");
-                runCommand("sel region clear");
+                runCommand("selection region clear");
                 return (gold == 16 && gapEmpty)
                     ? "PASS union of two boxes filled just the boxes (16), not the gap"
                     : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";

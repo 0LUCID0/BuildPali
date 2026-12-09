@@ -12,7 +12,7 @@
 
 ## terrain/logic/src/main/java/dev/buildpali/terrain/logic
 
-Package dev.buildpali.terrain.logic .
+Registers the editing services provided by this module.
 
 - `BuildPaliTerrainExtension.java` — BuildPali Terrain 확장 모듈.
 
@@ -24,7 +24,7 @@ Reads existing terrain and describes it in generator terms, so brushes and gener
 
 ## terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush
 
-Package dev.buildpali.terrain.logic.brush .
+Applies editing tools over a region around a target.
 
 - `ErodeBrush.java` — Erode 브러시 - 지형을 침식시킨다.
 - `LowerBrush.java` — Lower 브러시 - 지형을 낮춘다.
@@ -47,19 +47,19 @@ Package dev.buildpali.terrain.logic.brush .
 
 ## terrain/mod-fabric-1_21_1/src/client/java/dev/buildpali/terrain/platform/fabric/v1_21_1/client
 
-Package dev.buildpali.terrain.platform.fabric.v1_21_1.client .
+Connects client-side editing services to the game.
 
 - `BuildPaliTerrainModClient.java` — BuildPali Terrain 클라이언트 초기화.
 
 ## terrain/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
 
-Package dev.buildpali.core.platform.fabric .
+Starts the development game client with the module classpath.
 
 - `LauncherWrapper.java` — Dev-run main class that unpacks Gradle's pathing-jar classpath so Fabric's Knot loader sees every entry, then starts Knot.
 
 ## terrain/mod-fabric-1_21_1/src/main/java/dev/buildpali/terrain/platform/fabric/v1_21_1
 
-Package dev.buildpali.terrain.platform.fabric.v1_21_1 .
+Initializes the module and connects it to the game.
 
 - `BuildPaliTerrainFabricMod.java` — BuildPali Terrain 모드 - Fabric 1.21.1 구현.
 - `TerrainCommands.java` — Terrain 관련 명령어 구현.

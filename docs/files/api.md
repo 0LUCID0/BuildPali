@@ -9,26 +9,26 @@
 
 ## api/src/main/java/dev/buildpali/api
 
-Central API Module Root package for all shared API contracts | Java 8+ | Platform-agnostic Sub-packages annotations/ - Custom annotation framework (marker, config, validation) capabilities/ - Capability provider regis...
+Defines the platform-neutral editing contracts shared by BuildPali modules.
 
 
 ## api/src/main/java/dev/buildpali/api/annotations
 
-Package dev.buildpali.api.annotations .
+Marks public extension contracts and internal interfaces.
 
 - `Internal.java` — Internal API annotation.
 - `SPI.java` — Service Provider Interface annotation.
 
 ## api/src/main/java/dev/buildpali/api/capabilities
 
-Package dev.buildpali.api.capabilities .
+Exposes the edit operations a backend supports.
 
 - `CapabilityProvider.java` — SPI interface for querying editing capabilities of a given world.
 - `EditCapabilities.java` — Describes what kind of edit operations are supported for a given world.
 
 ## api/src/main/java/dev/buildpali/api/clipboard
 
-Package dev.buildpali.api.clipboard .
+Stores copied blocks and their placement bounds.
 
 - `Clipboard.java` — Represents a clipboard that stores blocks and entities.
 - `ClipboardBlockEntry.java` — Represents a block entry in a clipboard.
@@ -42,20 +42,20 @@ Package dev.buildpali.api.clipboard .
 
 ## api/src/main/java/dev/buildpali/api/clipboard/impl
 
-Package dev.buildpali.api.clipboard.impl .
+Provides in-memory clipboard storage.
 
 - `SimpleClipboard.java` — Clipboard 인터페이스의 표준 불변 구현체.
 - `SimpleClipboardBounds.java` — ClipboardBounds 인터페이스의 표준 불변 구현체.
 
 ## api/src/main/java/dev/buildpali/api/clipboard/schematic
 
-Package dev.buildpali.api.clipboard.schematic .
+Transforms block metadata during schematic operations.
 
 - `BlockEntityTransformer.java` — Rotates block-entity data with its blocks so a turned clipboard keeps chests, signs and banners pointing the right way.
 
 ## api/src/main/java/dev/buildpali/api/command/alias
 
-Package dev.buildpali.api.command.alias .
+Resolves command aliases and their arguments.
 
 - `CommandAliasDefinition.java` — Represents a single user-defined or built-in alias.
 - `CommandAliasService.java` — Service responsible for: - Expanding user-defined aliases in a raw command line.
@@ -63,7 +63,7 @@ Package dev.buildpali.api.command.alias .
 
 ## api/src/main/java/dev/buildpali/api/command/model
 
-Package dev.buildpali.api.command.model .
+Describes commands, their arguments and execution context.
 
 - `ArgumentSpec.java` — Specification for a command argument.
 - `CommandContext.java` — Context for command execution.
@@ -74,19 +74,20 @@ Package dev.buildpali.api.command.model .
 
 ## api/src/main/java/dev/buildpali/api/command/spi
 
-Package dev.buildpali.api.command.spi .
+Exposes the command handler extension contract.
 
 - `CommandHandler.java` — Handler for executing commands.
 
 ## api/src/main/java/dev/buildpali/api/command/syntax
 
-Package dev.buildpali.api.command.syntax .
+Defines typed arguments and options for editor commands.
 
 - `ArgType.java` — Enum representing command argument types.
+- `BlockBoxArgument.java` — Encodes and reads inclusive block coordinates used by editor commands and offline previews.
 
 ## api/src/main/java/dev/buildpali/api/concurrency
 
-Package dev.buildpali.api.concurrency .
+Schedules edit work and propagates cancellation.
 
 - `AsyncEditExecutor.java` — API-level contract for cancelling asynchronous edit operations.
 - `CancellationToken.java` — Token for cancelling an ongoing operation.
@@ -94,7 +95,7 @@ Package dev.buildpali.api.concurrency .
 
 ## api/src/main/java/dev/buildpali/api/edit/brush
 
-Package dev.buildpali.api.edit.brush .
+Applies editing tools over a region around a target.
 
 - `Brush.java` — Represents a high-level brush tool that performs an editing action based on the given BrushContext.
 - `BrushContext.java` — Provides all contextual information required for executing a Brush.
@@ -102,7 +103,7 @@ Package dev.buildpali.api.edit.brush .
 
 ## api/src/main/java/dev/buildpali/api/edit/mask
 
-Package dev.buildpali.api.edit.mask .
+Decides which positions an edit may affect.
 
 - `Mask.java` — Represents a boolean condition used to determine whether a block position is eligible for editing.
 - `MaskContext.java` — Provides contextual information required for evaluating a Mask.
@@ -110,7 +111,7 @@ Package dev.buildpali.api.edit.mask .
 
 ## api/src/main/java/dev/buildpali/api/edit/operation
 
-Package dev.buildpali.api.edit.operation .
+Batches block changes and coordinates edit execution.
 
 - `BatchConfig.java` — Configuration for batch processing behavior.
 - `BatchOperation.java` — Represents a batch of block changes that can be processed together for better performance in async world editing.
@@ -122,7 +123,7 @@ Package dev.buildpali.api.edit.operation .
 
 ## api/src/main/java/dev/buildpali/api/edit/pattern
 
-Package dev.buildpali.api.edit.pattern .
+Selects which block an edit places at a position.
 
 - `Pattern.java` — Represents a block-producing function used during world editing.
 - `PatternContext.java` — Provides contextual information required for evaluating a Pattern.
@@ -130,7 +131,7 @@ Package dev.buildpali.api.edit.pattern .
 
 ## api/src/main/java/dev/buildpali/api/history
 
-Package dev.buildpali.api.history .
+Tracks changes for undo, redo and branching.
 
 - `BranchHistoryService.java` — Extension of HistoryService with branching undo-tree support.
 - `ChangeSet.java` — Represents a single atomic edit consisting of: - Block changes (before → after) - Entity changes (spawn/remove/modify) A ChangeSet is immutable, created typically by EditSession.
@@ -139,21 +140,21 @@ Package dev.buildpali.api.history .
 
 ## api/src/main/java/dev/buildpali/api/identity
 
-Package dev.buildpali.api.identity .
+Represents players and delivers player-specific messages.
 
 - `Player.java` — Represents a player in the game.
 - `PlayerMessenger.java` — Service for sending messages to players.
 
 ## api/src/main/java/dev/buildpali/api/io
 
-Package dev.buildpali.api.io .
+Provides access to block data and lighting for edits.
 
 - `LightingAccess.java` — Provides platform-level access to lighting manipulation.
 - `WorldAccess.java` — Interface for accessing and modifying blocks in the world.
 
 ## api/src/main/java/dev/buildpali/api/macro
 
-Package dev.buildpali.api.macro .
+Defines and executes named command sequences.
 
 - `MacroContext.java` — Context passed to macro execution.
 - `MacroDefinition.java` — Immutable macro definition.
@@ -163,7 +164,7 @@ Package dev.buildpali.api.macro .
 
 ## api/src/main/java/dev/buildpali/api/materials
 
-Package dev.buildpali.api.materials .
+Maps historical material identifiers to current block states.
 
 - `LegacyMappingStore.java` — SPI for loading legacy id:meta -> canonical mappings.
 - `MappingException.java` — Thrown by a material mapper when a legacy block value cannot be mapped and its policy is to fail rather than return null.
@@ -175,14 +176,14 @@ Package dev.buildpali.api.materials .
 
 ## api/src/main/java/dev/buildpali/api/math
 
-Package dev.buildpali.api.math .
+Supplies vector and transformation calculations for editing.
 
 - `MathUtil.java` — Math utility methods for Java 8 compatibility in logic modules.
 - `Transform3f.java` — Represents a 3D transformation (translation, rotation, scale).
 
 ## api/src/main/java/dev/buildpali/api/maze
 
-Package dev.buildpali.api.maze .
+Builds maze layouts and translates them into block placements.
 
 - `MazeConfig.java` — Immutable high-level configuration for maze generation.
 - `MazeGenerator.java` — Service Provider Interface for generating maze layouts.
@@ -192,34 +193,34 @@ Package dev.buildpali.api.maze .
 
 ## api/src/main/java/dev/buildpali/api/msg
 
-Package dev.buildpali.api.msg .
+Resolves localizable messages and input errors.
 
 - `InputException.java` — Something the player typed was refused (a mask, a pattern, an expression, a size).
 - `MessageCatalog.java` — Service Provider Interface for message template lookup.
 
 ## api/src/main/java/dev/buildpali/api/msg/message
 
-Package dev.buildpali.api.msg.message .
+Identifies translated messages and groups them into bundles.
 
 - `MessageBundle.java` — SPI representing a logical bundle of messages.
 - `MessageKey.java` — Represents a message key for internationalization.
 
 ## api/src/main/java/dev/buildpali/api/nbt
 
-Package dev.buildpali.api.nbt .
+Handles compatible access to block metadata.
 
 - `NbtCompat.java` — 공용 NBT 유틸리티: 간단한 NBT 값 읽기/쓰기 및 helper 메서드 이 클래스는 경량화된 내부 구현을 제공하며 프로젝트 전반에서 중복 제거용으로 사용됩니다.
 
 ## api/src/main/java/dev/buildpali/api/network
 
-Package dev.buildpali.api.network .
+Exchanges editor messages across the platform boundary.
 
 - `BridgeClientRegistry.java` — 플랫폼 독립적으로 웹소켓 브리지 연결 인스턴스를 보관하고, 연결 수립 전이라도 메시지 수신 핸들러를 등록할 수 있게 하는 범용 레지스트리.
 - `BridgeConnection.java` — 외부 에디터 브리지와의 웹소켓 연결을 추상화하는 API 인터페이스.
 
 ## api/src/main/java/dev/buildpali/api/object
 
-Package dev.buildpali.api.object .
+Represents voxel objects, metadata and spatial transformations.
 
 - `ProceduralRecipe.java` — Represents a reverse-engineered procedural generation recipe.
 - `Transform3d.java` — Represents a 3D transformation (offset, rotation angle around Y, scale/extrude).
@@ -229,13 +230,13 @@ Package dev.buildpali.api.object .
 
 ## api/src/main/java/dev/buildpali/api/platform
 
-Package dev.buildpali.api.platform .
+Adapts platform permissions to editor callers.
 
 - `PermissionUtil.java` — Lightweight reflection-based permission helper usable from extensions without a compile-time dependency on core.
 
 ## api/src/main/java/dev/buildpali/api/preset
 
-Package dev.buildpali.api.preset .
+Stores named brush and command settings.
 
 - `BrushPreset.java` — Value object representing a saved brush preset.
 - `CommandPreset.java` — Value object representing a stored command preset.
@@ -243,7 +244,7 @@ Package dev.buildpali.api.preset .
 
 ## api/src/main/java/dev/buildpali/api/region
 
-Package dev.buildpali.api.region .
+Represents selection volumes and their set operations.
 
 - `BlockSetRegion.java` — A region of exactly the given blocks, of any shape — what a fuzzy ("magic") selection picks: the blocks connected to the clicked one.
 - `CompositeRegions.java` — Composite region implementations for boolean operations on regions.
@@ -259,14 +260,14 @@ Package dev.buildpali.api.region .
 
 ## api/src/main/java/dev/buildpali/api/shape
 
-Package dev.buildpali.api.shape .
+Describes and generates block geometry.
 
 - `Shape.java` — Represents a 3D shape that can generate block positions.
 - `ShapeRegistry.java` — Registry for shape generators.
 
 ## api/src/main/java/dev/buildpali/api/spi
 
-Package dev.buildpali.api.spi .
+Defines extension points for module services.
 
 - `Brush.java` — 브러시 인터페이스.
 - `BrushRegistry.java` — 브러시 레지스트리 인터페이스.
@@ -284,7 +285,7 @@ Shared terrain brush contracts in :api.
 
 ## api/src/main/java/dev/buildpali/api/terrain/gen
 
-Package dev.buildpali.api.terrain.gen .
+특정 건축 테마에 구애받지 않는 범용 절차적 지형(Procedural Landscape) 생성 엔진을 제공합니다.
 
 - `GenerativeHeightmap.java` — 프랙탈 노이즈와 왜곡 연산을 결합한 연속 높이장(Continuous Heightfield) 계산기.
 - `HeightfieldSpec.java` — 지형 높이장 생성에 필요한 수학적 파라미터 명세.
@@ -295,7 +296,7 @@ Package dev.buildpali.api.terrain.gen .
 
 ## api/src/main/java/dev/buildpali/api/terrain/noise
 
-Package dev.buildpali.api.terrain.noise .
+Samples noise fields for procedural terrain.
 
 - `NoiseGenerator.java` — 노이즈 생성기 인터페이스.
 - `PerlinNoise.java` — Perlin 노이즈 생성기.
@@ -304,13 +305,13 @@ Package dev.buildpali.api.terrain.noise .
 
 ## api/src/main/java/dev/buildpali/api/ui
 
-Package dev.buildpali.api.ui .
+Reports progress to the player.
 
 - `ProgressDisplay.java` — Interface for displaying multiple job progress to a player.
 
 ## api/src/main/java/dev/buildpali/api/world
 
-Package dev.buildpali.api.world .
+Reads and writes world blocks and their states.
 
 - `Block.java` — Represents a block in the world with its type and properties.
 - `BlockPlacement.java` — 복셀 세계에 배치될 블록의 정규화된 중간 표현 (IR: Intermediate Representation).
@@ -326,20 +327,20 @@ Package dev.buildpali.api.world .
 
 ## api/src/main/java/dev/buildpali/api/world/biome
 
-Package dev.buildpali.api.world.biome .
+Exposes biome identities and biome lookup.
 
 - `BiomeRef.java` — Immutable reference to a biome.
 - `BiomeView.java` — SPI for biome access on a per-block basis.
 
 ## api/src/main/java/dev/buildpali/api/world/geom
 
-Package dev.buildpali.api.world.geom .
+Represents axis-aligned bounds in world space.
 
 - `AABBf.java` — Simple axis-aligned bounding box using float precision.
 
 ## api/src/main/java/dev/buildpali/api/world/impl
 
-Package dev.buildpali.api.world.impl .
+Provides simple block values for offline callers.
 
 - `SimpleBlock.java` — Block 인터페이스의 표준 불변 구현체.
 

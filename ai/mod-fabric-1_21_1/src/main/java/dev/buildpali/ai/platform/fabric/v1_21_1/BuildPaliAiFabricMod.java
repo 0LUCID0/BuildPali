@@ -247,7 +247,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 .invoke(null, "ai", categoryHelp, true);
             Object aiFlow = hrClass.getMethod("flow", String.class).invoke(null, "ai");
             aiFlow.getClass().getMethod("related", String[].class)
-                .invoke(aiFlow, (Object) new String[]{"sel", "edit"});
+                .invoke(aiFlow, (Object) new String[]{"selection", "edit"});
 
         } catch (Throwable t) {
             LOG.debug("AI help not registered (core not available): {}", t.toString());

@@ -169,11 +169,11 @@ public final class HistoryCases {
             () -> {
                 BlockPos r = regionMin(172);
                 teleportLooking(r.add(2, 3, 2), 0f, 90f);
-                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("sel pos1 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
                 runCommand("edit set diamond_block");
                 extraStep = 0;
             },
@@ -203,8 +203,8 @@ public final class HistoryCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(176);
-                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
-                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("selection pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
                 runCommand("edit set gold_block");
                 extraStep = 0;
             },
@@ -214,8 +214,8 @@ public final class HistoryCases {
                 switch (extraStep) {
                     case 0 -> {
                         if (!serverHas(r.add(3, 1, 1), "minecraft:gold_block")) return false;
-                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
-                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
+                        runCommand("selection pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
+                        runCommand("selection pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
                         runCommand("edit set diamond_block");
                         extraStep = 1;
                     }
@@ -266,8 +266,8 @@ public final class HistoryCases {
                     }
                     return m;
                 }, new HashMap<BlockPos, BlockState>()));
-                runCommand("sel pos1 " + xyz(bigCol).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(bigCol.add(15, 39, 15)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(bigCol).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(bigCol.add(15, 39, 15)).replace(',', ' '));
                 runCommand("edit set stone");
                 bigStone = -1;
                 bigDiff = -1;
@@ -316,7 +316,7 @@ public final class HistoryCases {
                     case 0 -> { if (!serverHas(c, "minecraft:gold_block")) return false;
                                 runCommand("history snapshot save snapb"); GuiEditorPackets.op("set", "diamond_block"); snapStep = 1; }
                     case 1 -> { if (!serverHas(c, "minecraft:diamond_block")) return false;
-                                runCommand("history snapshot sel 2"); runCommand("history snapshot restore"); snapStep = 2; }
+                                runCommand("history snapshot select 2"); runCommand("history snapshot restore"); snapStep = 2; }
                     case 2 -> { if (!serverHas(c, "minecraft:stone")) return false;
                                 snapStoneBack = true; runCommand("history snapshot use snapb"); runCommand("history snapshot restore"); snapStep = 3; }
                     case 3 -> { return serverHas(c, "minecraft:gold_block"); }

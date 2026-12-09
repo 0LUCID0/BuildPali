@@ -213,11 +213,11 @@ public final class EditCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(73);
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 10, 10)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 10, 10)).replace(',', ' '));
                 runCommand("edit set stone");
-                runCommand("sel pos1 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(5, 5, 5)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(5, 5, 5)).replace(',', ' '));
                 runCommand("edit set gold_block");
             },
             () -> {
@@ -234,11 +234,11 @@ public final class EditCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(74);
-                runCommand("world setbiome harness_no_such_biome");
-                runCommand("world setbiome harness_no_such_biome");
-                runCommand("world setbiome harness_no_such_biome");
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("edit biome set harness_no_such_biome");
+                runCommand("edit biome set harness_no_such_biome");
+                runCommand("edit biome set harness_no_such_biome");
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
             },
             () -> isBlock(regionMin(74).add(1, 1, 1), "minecraft:gold_block")
@@ -472,8 +472,8 @@ public final class EditCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(135);
-                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(8, 6, 8)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(8, 6, 8)).replace(',', ' '));
                 runCommand("edit snowsmooth 1");
             },
             () -> snowLayers(regionMin(135).add(4, 2, 4)) == 8,   // the snow peak has landed
@@ -552,8 +552,8 @@ public final class EditCases {
             },
             () -> {
                 BlockPos r = regionMin(143);
-                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(8, 7, 8)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(8, 7, 8)).replace(',', ' '));
                 runCommand("edit deform y-=2 raw=true");
             },
             () -> {
@@ -583,8 +583,8 @@ public final class EditCases {
             () -> {},
             () -> {
                 fenceConnectedBefore = fenceSides(regionMin(132).add(3, 1, 6));
-                runCommand("sel pos1 " + xyz(regionMin(132).add(1, 0, 5)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(132).add(6, 2, 7)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(132).add(1, 0, 5)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(132).add(6, 2, 7)).replace(',', ' '));
                 runCommand("edit update");
             },
             () -> !"?".equals(fenceSides(regionMin(132).add(5, 1, 6))),   // the (cold, first) set has landed
@@ -628,8 +628,8 @@ public final class EditCases {
                 }
                 BlockPos a = new BlockPos(regionMin(61).getX() + 1, lo, regionMin(61).getZ() + 1);
                 BlockPos b = new BlockPos(regionMin(61).getX() + 2, hi, regionMin(61).getZ() + 2);
-                runCommand("sel pos1 " + xyz(a).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(b).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(a).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(b).replace(',', ' '));
                 GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
             },
             () -> runCommand("edit regen"),
@@ -656,8 +656,8 @@ public final class EditCases {
                 step(2, () -> {
                     HarnessCommandAudit.clearBox(r.add(0, 0, 0), r.add(10, 6, 10));
                     // 1x3x1 vertical gold pillar at (1, 1..3, 2)
-                    runCommand("sel pos1 " + xyz(r.add(1, 1, 2)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(1, 3, 2)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(1, 1, 2)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(1, 3, 2)).replace(',', ' '));
                     runCommand("edit set gold_block");
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
@@ -675,14 +675,14 @@ public final class EditCases {
                     // Setup asymmetric block at (2, 1, 5) inside (2,1,5)..(2,1,6), look south -> flip defaults to me (Z)
                     HarnessCommandAudit.clearBox(r.add(0, 0, 0), r.add(10, 6, 10));
                     teleportLooking(r.add(2, 2, 3), 0f, 0f);
-                    runCommand("sel pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
                     runCommand("edit set diamond_block");
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {
-                    runCommand("sel pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(2, 1, 6)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(2, 1, 5)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(2, 1, 6)).replace(',', ' '));
                     runCommand("edit flip");
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
@@ -711,7 +711,7 @@ public final class EditCases {
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {
                     BlockPos sAt = r.add(8, 2, 8);
-                    runCommand("near replacenear 1 obsidian lapis_block at=" + xyz(sAt));
+                    runCommand("near replace 1 obsidian lapis_block at=" + xyz(sAt));
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {

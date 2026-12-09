@@ -21,15 +21,17 @@ import org.gradle.api.GradleException
 // ── file descriptions (AGENT.md "Docs") ──────────────────────────────────────────────────────────────────────────
 
 /** Paths (from the repo root) left out of descriptions and the file map. */
-val describeSkip = listOf("graphify-out/", "docs/files/", "docs/spec/", "libs/", "datasets/", "scratch/", "mcp_servers/", "ml/.venv/")
+val describeSkip = listOf("graphify-out/", "docs/files/", "docs/spec/STATUS.md", "docs/spec/evidence.tsv", "docs/spec/confirmed.tsv", "libs/", "datasets/", "scratch/", "mcp_servers/", "ml/.venv/")
 
 fun trackedFiles(root: File): List<String> {
     // tracked files and new ones git does not ignore (a file added in this change is checked before it is committed)
     val p = ProcessBuilder("git", "-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-        .directory(root).start()
+        .directory(root).redirectError(ProcessBuilder.Redirect.INHERIT).start()
     val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
-    p.waitFor()
-    return out.split('\u0000').filter { it.isNotBlank() && describeSkip.none { s -> it.startsWith(s) } && File(root, it).isFile }
+    check(p.waitFor() == 0) { "Git could not enumerate repository files in $root" }
+    val paths = out.split('\u0000').filter { it.isNotBlank() && describeSkip.none { s -> it.startsWith(s) } && File(root, it).isFile }
+    check(paths.isNotEmpty()) { "Git returned no project files in $root" }
+    return paths
 }
 
 /** Javadoc / block-comment text without the comment marks, tags dropped, whitespace folded. */
@@ -157,7 +159,7 @@ val specIdPattern = Regex("""[A-Z]{2,}(?:-[A-Z0-9]+)*-\d+""")
 fun specItems(root: File, tracked: List<String>): List<SpecItem> {
     val out = mutableListOf<SpecItem>()
     fun ticks(s: String) = Regex("`([^`]+)`").findAll(s).map { it.groupValues[1].trim() }.toList()
-    tracked.filter { it.endsWith(".md") && !it.startsWith("docs/spec/") && !it.startsWith("docs/files/") }.forEach { p ->
+    tracked.filter { it.endsWith(".md") && !it.startsWith("docs/files/") }.forEach { p ->
         var cols: List<String>? = null
         File(root, p).readLines().forEachIndexed { i, raw ->
             val l = raw.trim()
@@ -180,6 +182,7 @@ fun specItems(root: File, tracked: List<String>): List<SpecItem> {
             out += SpecItem(id, p, i + 1, text, ev, ticks(col("관련 코드")))
         }
     }
+    check(out.isNotEmpty()) { "No specification rows found in $root" }
     return out
 }
 
@@ -249,8 +252,8 @@ fun specFingerprints(root: File, items: List<SpecItem>, tracked: List<String>): 
         val p = ProcessBuilder("git", "hash-object", "--stdin-paths").directory(root).start()
         Thread { p.outputStream.bufferedWriter(Charsets.UTF_8).use { w -> all.forEach { w.write(it); w.write("\n") } } }.start()
         val out = p.inputStream.bufferedReader().readLines()
-        p.waitFor()
-        all.forEachIndexed { i, f -> hash[f] = out.getOrElse(i) { "" } }
+        check(p.waitFor() == 0 && out.size == all.size) { "Git did not return all specification fingerprints" }
+        all.forEachIndexed { i, f -> hash[f] = out[i] }
     }
     val md = java.security.MessageDigest.getInstance("SHA-1")
     return filesOf.mapValues { (_, fs) ->
@@ -275,12 +278,12 @@ fun specStatusText(root: File): String {
         p.inputStream.bufferedReader(Charsets.UTF_8).forEachLine { l ->
             if (l.startsWith("@")) time = l.drop(1) else if (l.isNotBlank()) lastChange.putIfAbsent(l, time)
         }
-        p.waitFor()
+        check(p.waitFor() == 0) { "Git history lookup failed" }
     }
     val dirty = run {
         val p = ProcessBuilder("git", "-c", "core.quotepath=off", "status", "--porcelain").directory(root).start()
         val s = p.inputStream.bufferedReader(Charsets.UTF_8).readLines().map { it.drop(3).substringAfter(" -> ").trim('"') }.toSet()
-        p.waitFor(); s
+        check(p.waitFor() == 0) { "Git status lookup failed" }; s
     }
     val zone = java.time.ZoneId.of("Asia/Seoul")
     fun inst(s: String) = try { java.time.OffsetDateTime.parse(s).toInstant() } catch (e: Exception) { null }
@@ -312,6 +315,14 @@ fun specStatusText(root: File): String {
     val meaning = mapOf("실패" to "증거(테스트·하네스·정적 검사)가 마지막 실행에서 실패", "다시 확인" to "확인한 뒤 관련 코드의 내용이 바뀜",
         "기록 없음" to "아직 확인 기록이 없음(증거가 확인 뒤 다시 통과하지 않았거나, 수동 항목은 specConfirm 전)", "정상" to "확인한 내용 그대로")
     order.forEach { s -> sb.append("| $s | ${rows.count { it.state == s }} | ${meaning[s]} |\n") }
+    sb.append("\n## 명세 원본별 검증 상태\n\n")
+    sb.append("원본 문서의 명세 표에서 동작과 증거를 수정합니다. 아래 수치는 각 명세의 최근 검증 기록을 집계한 값입니다.\n\n")
+    sb.append("| 원본 문서 | 항목 수 | ").append(order.joinToString(" | ")).append(" |\n")
+    sb.append("|---|---:|").append("---:|".repeat(order.size)).append('\n')
+    rows.groupBy { it.item.doc }.toSortedMap().forEach { (doc, entries) ->
+        sb.append("| [`$doc`](../../$doc) | ${entries.size} | ")
+        sb.append(order.joinToString(" | ") { state -> entries.count { it.state == state }.toString() }).append(" |\n")
+    }
     order.forEach { s ->
         val list = rows.filter { it.state == s }.sortedWith(compareBy<Row>({ it.verified ?: java.time.Instant.EPOCH }, { it.item.id }))
         if (list.isEmpty()) return@forEach
@@ -374,11 +385,32 @@ fun confirmFromEvidence(root: File, ranNow: Set<String>) {
     writeConfirmed(root, confirmed)
 }
 
+fun Project.editorReportName(): String {
+    val requested = providers.gradleProperty("editorTestReport").orNull?.trim().orEmpty()
+    val shard = providers.gradleProperty("editorTestShard").orNull?.trim().orEmpty()
+    return when {
+        requested.isNotEmpty() -> requested
+        shard.isEmpty() -> "editor-test-report.txt"
+        else -> {
+            val parts = shard.split('/').map { it.trim().toInt() }
+            require(parts.size == 2 && parts[0] in 1..parts[1]) { "Invalid editorTestShard: $shard" }
+            "editor-test-report-shard-${parts[0]}of${parts[1]}.txt"
+        }
+    }
+}
+
+val editorHarnessRunDir = File(rootDir.parentFile, ".gradle/mc-run")
+rootProject.extra["editorHarnessRunDir"] = editorHarnessRunDir
+var activeHarnessReport: File? = null
+var previousReportTime: Long? = null
+
 tasks.register("specVerify") {
     group = "verification"
     description = "Records the evidence results of the last JUnit and harness runs in docs/spec/evidence.tsv and rewrites docs/spec/STATUS.md"
     val root = rootDir
     doLast {
+        val tracked = trackedFiles(root)
+        specItems(root, tracked) // Validate the source before updating any evidence files.
         val file = File(root, "docs/spec/evidence.tsv")
         val m = readEvidence(file)
         val ranNow = mutableSetOf<String>()
@@ -400,7 +432,13 @@ tasks.register("specVerify") {
             record(className, run, pass)
         }
         // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
-        val report = File(root.parentFile, ".gradle/mc-run/editor-test-report.txt")
+        val report = activeHarnessReport ?: editorHarnessRunDir.resolve(editorReportName())
+        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || project.hasProperty("editorTest")) {
+            check(report.isFile) { "Missing harness report: $report" }
+            check(previousReportTime == null || report.lastModified() != previousReportTime) {
+                "The harness did not update its report: $report"
+            }
+        }
         if (report.exists()) {
             val run = java.time.Instant.ofEpochMilli(report.lastModified()).toString()
             val line = Regex("""^\s+([a-z0-9_]+\.[a-z0-9_.]+)\s+apply=""")
@@ -449,7 +487,15 @@ tasks.register("specStatus") {
 // every test run and harness run records its evidence
 subprojects {
     tasks.matching { it.name == "test" }.configureEach { finalizedBy(rootProject.tasks.named("specVerify")) }
-    if (hasProperty("editorTest")) tasks.matching { it.name == "runClient" }.configureEach { finalizedBy(rootProject.tasks.named("specVerify")) }
+    if (hasProperty("editorTest") || System.getProperty("buildpali.editorTest") == "true") tasks.withType<JavaExec>().matching { it.name == "runClient" }.configureEach {
+        doFirst {
+            val report = editorHarnessRunDir.resolve(project.editorReportName()).absoluteFile
+            activeHarnessReport = report
+            previousReportTime = report.lastModified()
+            systemProperty("buildpali.editorTest.report", report.path)
+        }
+        finalizedBy(rootProject.tasks.named("specVerify"))
+    }
 }
 
 tasks.register("fileMap") {
@@ -593,6 +639,9 @@ tasks.register("staticAudit") {
             val d = describe(root, p, filesMd)
             val name = p.substringAfterLast("/").substringBeforeLast(".")
             if (d.text == null) { problems += "$p: no description (AGENT.md \"Docs\")"; return@forEach }
+            if (p.endsWith("/package-info.java") && ("Components, Key State" in d.full || "Key Methods:" in d.full)) {
+                problems += "$p: keep class and method inventories in the generated file map (AGENT.md, Docs)"
+            }
             if (!p.endsWith("package-info.java") && words(d.text).all { it in filler || it in words(name) })
                 problems += "$p: description only repeats the name: \"${d.text}\""
             if (p.endsWith(".java") && !p.endsWith("package-info.java")) {
@@ -651,6 +700,7 @@ tasks.register("staticAudit") {
             }
             items.forEach { s ->
                 val at = "${s.doc}:${s.line} ${s.id}"
+                if (s.doc.startsWith("docs/guides/user-guides/")) problems += "$at: move the specification row to docs/spec/USER_OPERATIONS.md"
                 if (s.evidence.isEmpty()) problems += "$at: no 증거 (a test class, a harness case, or 수동)"
                 s.evidence.filter { it != "수동" }.forEach { e ->
                     val known = e == "staticAudit" || if (Regex("""[a-z0-9_]+\.[a-z0-9_.]+""").matches(e)) e in caseNames else e in testNames

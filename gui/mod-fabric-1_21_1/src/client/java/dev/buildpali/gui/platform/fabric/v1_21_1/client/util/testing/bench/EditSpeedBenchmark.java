@@ -122,8 +122,8 @@ public final class EditSpeedBenchmark {
                         EditSpeedBenchmarkReport.runCommand(server, "//pos1 " + s.box().weFrom());
                         EditSpeedBenchmarkReport.runCommand(server, "//pos2 " + s.box().weTo());
                     } else {
-                        EditSpeedBenchmarkReport.runCommand(server, "/bp sel pos1 " + s.box().bpFrom());
-                        EditSpeedBenchmarkReport.runCommand(server, "/bp sel pos2 " + s.box().bpTo());
+                        EditSpeedBenchmarkReport.runCommand(server, "/bp selection pos1 " + s.box().bpFrom());
+                        EditSpeedBenchmarkReport.runCommand(server, "/bp selection pos2 " + s.box().bpTo());
                     }
                 }
                 stage = 2;

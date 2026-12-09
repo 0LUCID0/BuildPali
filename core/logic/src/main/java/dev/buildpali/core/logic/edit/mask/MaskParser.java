@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
@@ -183,6 +184,7 @@ public final class MaskParser {
         Mask height = heightMask(token);
         if (height != null) return height;
 
+        if (UserFunctions.isParameter(token)) return UserFunctions.parameter(token, Mask.class);
         char c = token.charAt(0);
         String rest = token.substring(1).trim();
         if (isWorldEditForm(token)) {
@@ -207,6 +209,8 @@ public final class MaskParser {
             default: {
                 int open = token.indexOf('(');
                 if (open > 0 && token.endsWith(")")) {
+                    Mask custom = UserFunctions.mask(token.substring(0, open), token.substring(open + 1, token.length() - 1));
+                    if (custom != null) return custom;
                     return MaskFunctions.call(token.substring(0, open), token.substring(open + 1, token.length() - 1), token);
                 }
                 if (token.equalsIgnoreCase("true")) return Mask.ALLOW_ALL;

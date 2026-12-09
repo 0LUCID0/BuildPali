@@ -151,17 +151,28 @@ public class WorldEditCommandsHelper {
 
     // ========== Noise Generation Helpers ==========
 
-    public static double sampleNoise(String type, double x, double z, long seed) {
-        switch (type.toLowerCase(Locale.ROOT)) {
-            case "ridged":
-                return 1.0 - 2.0 * Math.abs(valueNoise2D(x, z, seed));
-            case "billow":
-                return 2.0 * Math.abs(valueNoise2D(x, z, seed)) - 1.0;
-            case "voronoi": case "cellular":
-                return voronoiNoise2D(x, z, seed);
-            default: // perlin, simplex, value, etc.
-                return valueNoise2D(x, z, seed);
+    /** Constructs the seeded field once per operation, then samples by coordinate in any order. */
+    public static java.util.function.DoubleBinaryOperator noiseField(String type, long seed, String rng) {
+        final long fieldSeed;
+        switch (rng) {
+            case "java": fieldSeed = new java.util.Random(seed).nextLong(); break;
+            case "splitmix64": fieldSeed = new java.util.SplittableRandom(seed).nextLong(); break;
+            default: throw new IllegalArgumentException("Unknown rng: " + rng);
         }
+        switch (type.toLowerCase(Locale.ROOT)) {
+            case "perlin": return new dev.buildpali.api.terrain.noise.PerlinNoise(fieldSeed)::noise2D;
+            case "simplex": return new dev.buildpali.api.terrain.noise.SimplexNoise(fieldSeed)::noise2D;
+            case "value": return (x, z) -> valueNoise2D(x, z, fieldSeed);
+            case "ridged": return (x, z) -> 1.0 - 2.0 * Math.abs(valueNoise2D(x, z, fieldSeed));
+            case "billow": return (x, z) -> 2.0 * Math.abs(valueNoise2D(x, z, fieldSeed)) - 1.0;
+            case "voronoi": case "cellular": case "worley":
+                return (x, z) -> voronoiNoise2D(x, z, fieldSeed);
+            default: throw new IllegalArgumentException("Unknown noise: " + type);
+        }
+    }
+
+    public static double sampleNoise(String type, double x, double z, long seed) {
+        return noiseField(type, seed, "java").applyAsDouble(x, z);
     }
 
     public static double sampleNoise3D(double x, double y, double z, long seed) {

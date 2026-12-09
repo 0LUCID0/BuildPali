@@ -114,7 +114,11 @@ public final class SelGeometryHandler {
         if (player == null) return 0;
         String playerId = player.getUuidAsString();
 
-        if (type == null || type.equalsIgnoreCase("off") || type.equalsIgnoreCase("cuboid")) {
+        if (type == null) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.current_mode", "mode", getSelMode(playerId)), false);
+            return 1;
+        }
+        if (type.equalsIgnoreCase("off") || type.equalsIgnoreCase("cuboid")) {
             PLAYER_SEL_MODE.remove(playerId);
             PENDING_CENTER.remove(playerId);
             // back to a box: the sphere/cylinder/ellipsoid picked before no longer shapes the edits

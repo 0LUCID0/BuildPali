@@ -145,10 +145,14 @@ public final class AiRuntime {
 
     public AiService getService() {
         return service;
-    }
-
-    public AiCommandHistory getHistory() {
-        return commandHistory;
+    }
+
+
+
+    public AiCommandHistory getHistory() {
+
+        return commandHistory;
+
     }
 
     public boolean markJoinGuideShown(String playerId) {

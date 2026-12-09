@@ -11,7 +11,6 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
-import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -26,6 +25,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRu
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WorldRelight;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
@@ -34,7 +35,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.command.CommandSource;
-import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.text.ClickEvent;
 import net.minecraft.text.HoverEvent;
@@ -47,7 +47,7 @@ import java.util.List;
 
 /**
  * Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks
- * (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp sel).
+ * (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp selection).
  */
 public final class UtilCommands {
 
@@ -66,8 +66,8 @@ public final class UtilCommands {
         LiteralArgumentBuilder<ServerCommandSource> near = category("near");
         LiteralArgumentBuilder<ServerCommandSource> worldCat = category("world");
         LiteralArgumentBuilder<ServerCommandSource> mask = category("mask");
-        // children of /bp sel, /bp sys and /bp sys job (those nodes keep their own gate and help page)
-        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("sel");
+        // children of /bp selection, /bp sys and /bp sys job (those nodes keep their own gate and help page)
+        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("selection");
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys");
         LiteralArgumentBuilder<ServerCommandSource> job = CommandManager.literal("job");
 
@@ -80,7 +80,7 @@ public final class UtilCommands {
 
         // ========== ANALYSIS COMMANDS (selection required) ==========
         sel.then(CommandManager.literal("count")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "count"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "count"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(UtilCommandExecutor::executeCount)));
 
@@ -130,14 +130,16 @@ public final class UtilCommands {
                 OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
                     IntegerArgumentType.getInteger(ctx, "size"), 256, o))));
 
-        near.then(CommandManager.literal("removenear")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removenear"))
+        var remove = CommandManager.literal("remove")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"));
+        remove.then(CommandManager.literal("block")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove block"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
                 .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256)),
                     OptionsArgument.AT, UtilCommandExecutor::executeRemoveNear))));
 
-        near.then(CommandManager.literal("replacenear")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replacenear"))
+        near.then(CommandManager.literal("replace")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replace"))
             .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
                 .then(CommandManager.argument("from", PatternArgumentType.pattern())
                     .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
@@ -171,26 +173,16 @@ public final class UtilCommands {
                 .executes(UtilCommandExecutor::executeSpeedReset)));
 
         // ========== BIOME COMMANDS ==========
-        worldCat.then(CommandManager.literal("setbiome")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "world", "setbiome"))
-            .then(CommandManager.argument("biome", IdentifierArgumentType.identifier())
-                .suggests((ctx, builder) -> {
-                    try {
-                        var world = ctx.getSource().getWorld();
-                        var biomeRegistry = world.getRegistryManager().get(RegistryKeys.BIOME);
-                        biomeRegistry.getIds().forEach(id -> builder.suggest(id.toString()));
-                    } catch (Exception ignored) {}
-                    return builder.buildFuture();
-                })
-                .executes(UtilCommandExecutor::executeSetBiome)));
-
-        worldCat.then(CommandManager.literal("biomelist")
+        var biome = CommandManager.literal("biome")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "world", "biome"));
+        biome.then(CommandManager.literal("list")
             .executes(ctx -> UtilCommandExecutor.executeBiomeList(ctx, 1))
             .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
                 .executes(ctx -> UtilCommandExecutor.executeBiomeList(ctx, IntegerArgumentType.getInteger(ctx, "page")))));
 
-        worldCat.then(CommandManager.literal("biomeinfo")
+        biome.then(CommandManager.literal("info")
             .executes(UtilCommandExecutor::executeBiomeInfo));
+        worldCat.then(biome);
 
         // ========== ENTITY COMMANDS ==========
         var butcherOpts = OptionsArgument.declare(
@@ -204,8 +196,8 @@ public final class UtilCommands {
             .then(OptionsArgument.slot(butcherOpts,
                 (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, -1, o))));
 
-        near.then(CommandManager.literal("remove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"))
+        remove.then(CommandManager.literal("entity")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove entity"))
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     String[] types = {"all", "items", "arrows", "boats", "minecarts", "xp", "paintings", "itemframes", "projectiles"};
@@ -214,6 +206,8 @@ public final class UtilCommands {
                 })
                 .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256)),
                     OptionsArgument.AT, UtilCommandExecutor::executeRemove))));
+
+        near.then(remove);
 
         // ========== CALCULATOR ==========
         sys.then(CommandManager.literal("calc")
@@ -411,8 +405,10 @@ public final class UtilCommands {
             .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, null, 0)));
 
         // ========== FIX LIGHTING ==========
-        worldCat.then(CommandManager.literal("fixlighting")
-            .executes(UtilCommandExecutor::executeFixLighting));
+        worldCat.then(CommandManager.literal("relight")
+            .executes(ctx -> WorldRelight.start(ctx.getSource())));
+        worldCat.then(CommandManager.literal("chunkinfo")
+            .executes(SelTransformHandler::executeChunkInfo));
 
         parent.then(near);
         parent.then(worldCat);

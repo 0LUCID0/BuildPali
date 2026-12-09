@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
 import com.mojang.brigadier.CommandDispatcher;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelCommandExecutor;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -39,7 +40,7 @@ import net.minecraft.registry.RegistryKeys;
  * - none: Unbind tool from current item
  * - info: Show tool info for current item
  * - list: List all bound tools
- * - selwand: Selection wand tool
+ * - give selection: Give the configured selection wand
  * - navwand: Navigation wand tool
  * - tree: Tree generator tool
  * - repl: Block replacer tool
@@ -78,9 +79,9 @@ public final class ToolCommands {
 
         // ========== SELECTION TOOLS ==========
 
-        // /bp tool selwand - selection wand
-        tool.then(CommandManager.literal("selwand")
-            .executes(ToolCommands::executeSelWand));
+        // /bp tool give selection - give the configured wand
+        tool.then(CommandManager.literal("give")
+            .then(CommandManager.literal("selection").executes(SelCommandExecutor::executeWand)));
 
         // /bp tool farwand - far selection wand (long distance)
         tool.then(CommandManager.literal("farwand")
@@ -217,11 +218,14 @@ public final class ToolCommands {
 
         // ========== CUSTOM BIND ==========
 
-        // /bp tool bind <command> - bind custom command to tool
+        // Bind a selection tool or a command to the held item type.
         tool.then(CommandManager.literal("bind")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "bind"))
-            .then(CommandManager.argument("command", StringArgumentType.greedyString())
-                .executes(ToolCommands::executeBind)));
+            .then(CommandManager.literal("selection")
+                .executes(ctx -> bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "")))
+            .then(CommandManager.literal("command")
+                .then(CommandManager.argument("command", StringArgumentType.greedyString())
+                    .executes(ToolCommands::executeBind))));
 
         // /bp tool unbind - alias for none
         tool.then(CommandManager.literal("unbind")
@@ -335,12 +339,6 @@ public final class ToolCommands {
         return type == ToolType.NONE ? "-" : toolName(type, arg);
     }
 
-    /** Runs another /bp command as the player (the wands are handed out by /bp sel wand). */
-    private static int runAsPlayer(CommandContext<ServerCommandSource> ctx, String command) {
-        ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), command);
-        return Command.SINGLE_SUCCESS;
-    }
-
     // ========== Tool Management ==========
 
     // Brushes (BrushManager) and tools (ToolEventHandler) are both bindings on an item, so none/info/list cover both.
@@ -432,7 +430,7 @@ public final class ToolCommands {
         if (!held.isEmpty() && !WandItems.isConfiguredSelWand(held)) {
             return bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "");
         }
-        return runAsPlayer(ctx, "/bp sel wand");
+        return SelCommandExecutor.executeWand(ctx);
     }
 
     private static int executeFarWand(CommandContext<ServerCommandSource> ctx) {

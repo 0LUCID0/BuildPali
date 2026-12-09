@@ -238,7 +238,7 @@ public final class HistoryCommands {
 
         // ========== SELECTION HISTORY ==========
 
-        history.then(CommandManager.literal("sel")
+        history.then(CommandManager.literal("selection")
             .executes(SelectionHistoryHandler::executeSelHistoryInfo)
             .then(CommandManager.literal("undo")
                 .executes(SelectionHistoryHandler::executeSelHistoryUndo))
@@ -392,7 +392,7 @@ public final class HistoryCommands {
                     IntegerArgumentType.getInteger(ctx, "radius"), 60, OptionsArgument.at(ctx, o)))))
             .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx, 5, 60, OptionsArgument.at(ctx, o)))));
 
-        // /bp history snapshot save|restore|list|delete|use|sel|before|after
+        // /bp history snapshot save|restore|list|delete|use|select|before|after
         com.mojang.brigadier.suggestion.SuggestionProvider<ServerCommandSource> snapshotSuggest = (ctx, builder) -> {
             ServerPlayerEntity p = ctx.getSource().getPlayer();
             if (p != null) SnapshotManager.list(p.getUuidAsString()).forEach(builder::suggest);
@@ -423,7 +423,7 @@ public final class HistoryCommands {
                 .then(CommandManager.argument("name", StringArgumentType.word())
                     .suggests(snapshotSuggest)
                     .executes(ctx -> HistorySnapshotHandler.executeSnapUse(ctx, StringArgumentType.getString(ctx, "name")))))
-            .then(CommandManager.literal("sel")
+            .then(CommandManager.literal("select")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(1))
                     .executes(ctx -> HistorySnapshotHandler.executeSnapSel(ctx,
                         IntegerArgumentType.getInteger(ctx, "index")))))

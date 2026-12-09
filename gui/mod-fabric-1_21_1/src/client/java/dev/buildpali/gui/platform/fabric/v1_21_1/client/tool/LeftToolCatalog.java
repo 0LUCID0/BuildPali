@@ -13,7 +13,7 @@ import java.util.List;
 public final class LeftToolCatalog {
 
     public enum Category {
-        SELECT("sel", "gui.cat.select", "/bp sel", "selection"),
+        SELECT("sel", "gui.cat.select", "/bp selection", "selection"),
         EDIT("edit", "gui.cat.edit", "/bp edit", "edit"),
         SHAPE("shape", "gui.cat.shape", "/bp shape", "shapes"),
         SCULPT("sculpt", "gui.cat.sculpt", "/bp tool brush", "sculpt"),
@@ -54,12 +54,12 @@ public final class LeftToolCatalog {
     ) {}
 
     public static final List<ToolItem> ITEMS = List.of(
-        // SELECT (/bp sel)
-        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp sel mode cuboid", "marquee"),
-        new ToolItem("panel.sel.mode.magic", ItemKind.TOOL_ACTION, "panel.sel.mode.magic", "gui.sel.mode.magic", "Magic", Category.SELECT, "/bp sel expand", "magic"),
-        new ToolItem("panel.sel.mode.free", ItemKind.TOOL_ACTION, "panel.sel.mode.free", "gui.sel.mode.free", "Free", Category.SELECT, "/bp sel sphere", "freehand"),
-        new ToolItem("panel.sel.mode.lasso", ItemKind.TOOL_ACTION, "panel.sel.mode.lasso", "gui.sel.mode.lasso", "Lasso", Category.SELECT, "/bp sel lasso", "lasso"),
-        new ToolItem("panel.sel.mode.ruler", ItemKind.TOOL_ACTION, "panel.sel.mode.ruler", "gui.sel.mode.ruler", "Ruler", Category.SELECT, "/bp sel info", "ruler"),
+        // SELECT (/bp selection)
+        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp selection wand mode cuboid", "marquee"),
+        new ToolItem("panel.sel.mode.magic", ItemKind.TOOL_ACTION, "panel.sel.mode.magic", "gui.sel.mode.magic", "Magic", Category.SELECT, "/bp selection expand", "magic"),
+        new ToolItem("panel.sel.mode.free", ItemKind.TOOL_ACTION, "panel.sel.mode.free", "gui.sel.mode.free", "Free", Category.SELECT, "/bp selection sphere", "freehand"),
+        new ToolItem("panel.sel.mode.lasso", ItemKind.TOOL_ACTION, "panel.sel.mode.lasso", "gui.sel.mode.lasso", "Lasso", Category.SELECT, "/bp selection lasso", "lasso"),
+        new ToolItem("panel.sel.mode.ruler", ItemKind.TOOL_ACTION, "panel.sel.mode.ruler", "gui.sel.mode.ruler", "Ruler", Category.SELECT, "/bp selection info", "ruler"),
 
         // EDIT (/bp edit)
         new ToolItem("panel.line.mode.line", ItemKind.TOOL_ACTION, "panel.line.mode.line", "gui.line.mode.line", "Line", Category.EDIT, "/bp edit line", "line"),

@@ -5,7 +5,6 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -30,11 +29,6 @@ public class LayersSelectionCommand implements SelectionCommand {
         return "^layers\\s+(.+)$";
     }
 
-    private static final java.util.regex.Pattern LAYER_SPEC_PATTERN =
-            java.util.regex.Pattern.compile("(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)");
-
-    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
-
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
@@ -42,24 +36,19 @@ public class LayersSelectionCommand implements SelectionCommand {
         }
 
         String spec = context.getGroup(1).trim();
-        List<int[]> ranges = new ArrayList<>();
+        LayerBands layers;
+        try {
+            layers = LayerBands.read(spec, 0);
+            if (layers.end != spec.length()) throw new IllegalArgumentException(spec.substring(layers.end).trim());
+        } catch (IllegalArgumentException invalid) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_layer", "spec", spec));
+        }
         List<Pattern> patterns = new ArrayList<>();
-
-        for (String part : COMMA_PATTERN.split(spec)) {
-            part = part.trim();
-            Matcher m = LAYER_SPEC_PATTERN.matcher(part);
-            if (!m.matches()) {
-                return CompletableFuture.completedFuture(
-                    CommandResult.refused("msg.engine.bad_layer", "spec", part)
-                );
-            }
-            int lo = Integer.parseInt(m.group(1));
-            int hi = Integer.parseInt(m.group(2));
-            String blockStr = m.group(3).trim();
+        for (LayerBands.Band band : layers.bands) {
+            String blockStr = band.pattern;
             try {
                 Pattern p =
                         PatternParser.parse(blockStr, context.getBlockProvider()::getBlock);
-                ranges.add(new int[]{lo, hi});
                 patterns.add(p);
             } catch (Exception e) {
                 return CompletableFuture.completedFuture(
@@ -74,9 +63,9 @@ public class LayersSelectionCommand implements SelectionCommand {
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    for (int i = 0; i < ranges.size(); i++) {
-                        int lo = ranges.get(i)[0], hi = ranges.get(i)[1];
-                        if (y >= lo && y <= hi) {
+                    for (int i = 0; i < patterns.size(); i++) {
+                        LayerBands.Band band = layers.bands.get(i);
+                        if (y >= band.low && y <= band.high) {
                             if (context.getActiveMask() != null || context.getGlobalMask() != null) {
                                 BlockPos3i pos = BlockPos3i.of(x, y, z);
                                 Block cur = context.getWorldAccess().getBlock(pos);
@@ -101,6 +90,6 @@ public class LayersSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: layers y=start-end:block,y=start-end:block,...\nExample: layers y=0-10:stone,y=11-20:grass_block";
+        return "Usage: layers <minY..maxY> <pattern> [range pattern ...]\nExample: layers 0..10 stone 11..20 grass_block";
     }
 }

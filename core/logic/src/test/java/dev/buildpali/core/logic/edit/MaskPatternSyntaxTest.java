@@ -223,6 +223,8 @@ class MaskPatternSyntaxTest {
     void randomStateAndTags() {
         assertEquals(new HashSet<>(Arrays.asList("minecraft:oak_log{axis=x}", "minecraft:oak_log{axis=y}", "minecraft:oak_log{axis=z}")),
             outputs("anystate(oak_log)", null));
+        assertDoesNotThrow(() -> PatternParser.parse("#wool,weight(3,stone)", MaskPatternSyntaxTest::resolve));
+        assertDoesNotThrow(() -> PatternParser.parse("weight(3,stone),#wool", MaskPatternSyntaxTest::resolve));
         assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("#wool", null));
         assertEquals(new HashSet<>(Arrays.asList("minecraft:white_wool", "minecraft:red_wool")), outputs("anystate(#wool)", null));
         assertThrows(IllegalArgumentException.class, () -> PatternParser.parse("#no_such_tag", MaskPatternSyntaxTest::resolve));

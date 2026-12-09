@@ -76,6 +76,66 @@ class SelectionAndEnvCommandsTest {
         }
     }
 
+    @Test
+    void layersRequireBoundsAndAcceptSignedInclusiveBands() throws Exception {
+        String cmd = "layers -4..-2 minecraft:stone -1..0 minecraft:dirt";
+        org.junit.jupiter.api.Assertions.assertFalse(run(cmd).isSuccess());
+        commands.setSelection(BlockPos3i.of(0, -5, 0), BlockPos3i.of(0, 1, 0));
+        assertTrue(run(cmd).isSuccess());
+        assertEquals("minecraft:air", world.id(0, -5, 0));
+        assertEquals("minecraft:stone", world.id(0, -2, 0));
+        assertEquals("minecraft:dirt", world.id(0, 0, 0));
+        assertEquals("minecraft:air", world.id(0, 1, 0));
+        org.junit.jupiter.api.Assertions.assertFalse(run("layers 0..-1 stone").isSuccess());
+    }
+
+    @Test
+    void seededNoiseReplaysTheSameTerrainFromTheSameFloor() throws Exception {
+        java.util.List<String> first = new java.util.ArrayList<>();
+        for (int pass = 0; pass < 2; pass++) {
+            setUp();
+            floor(12, 64, "minecraft:stone");
+            commands.setSelection(BlockPos3i.of(0, 56, 0), BlockPos3i.of(11, 72, 11));
+            CommandResult result = run("noise simplex 1.5 seed=-42 rng=splitmix64 2 64 3");
+            assertTrue(result.isSuccess(), result.getMessage());
+            java.util.List<String> surface = new java.util.ArrayList<>();
+            for (int x = 0; x < 12; x++) {
+                for (int z = 0; z < 12; z++) surface.add(world.id(x, 65, z));
+            }
+            assertTrue(surface.contains("minecraft:stone"));
+            assertTrue(surface.contains("minecraft:air"));
+            if (pass == 0) first.addAll(surface);
+            else assertEquals(first, surface);
+        }
+    }
+
+    @Test
+    void noiseIsRepeatableAcrossColumnOrdersAndUsesTheSelectedAlgorithms() {
+        java.util.Set<java.util.List<Double>> fields = new java.util.HashSet<>();
+        for (String type : new String[]{"simplex", "perlin", "value"}) {
+            for (String rng : new String[]{"java", "splitmix64"}) {
+                for (long seed : new long[]{-42, 42}) {
+                    java.util.function.DoubleBinaryOperator first = WorldEditCommandsHelper.noiseField(type, seed, rng);
+                    java.util.function.DoubleBinaryOperator replay = WorldEditCommandsHelper.noiseField(type, seed, rng);
+                    double a = first.applyAsDouble(0.37, -4.21), b = first.applyAsDouble(1.42, 0.55);
+                    assertEquals(b, replay.applyAsDouble(1.42, 0.55));
+                    assertEquals(a, replay.applyAsDouble(0.37, -4.21));
+                    assertTrue(fields.add(java.util.Arrays.asList(a, b)));
+                }
+            }
+        }
+    }
+
+    @Test
+    void shapeEvaluatesThePatternAtEachPlacedBlock() throws Exception {
+        commands.setPosition(BlockPos3i.of(0, 64, 0));
+        world.put(0, 64, 0, "minecraft:stone");
+        CommandResult result = run("sphere if(stone,gold_block,glass) 2");
+        assertTrue(result.isSuccess(), result.getMessage());
+        assertEquals("minecraft:gold_block", world.id(0, 64, 0));
+        assertEquals("minecraft:glass", world.id(1, 64, 0));
+    }
+
     // ---- SEL-04: //count, //distr
 
     @Test

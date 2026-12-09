@@ -115,7 +115,7 @@ public final class OptionsArgument {
         String raw = options.value("box", null);
         if (raw == null) return null;
         try {
-            return BoxOption.parse(raw);
+            return BoxOption.parse(raw, owner(ctx.getSource()));
         } catch (OptionException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
             return INVALID_BOX;
@@ -144,7 +144,7 @@ public final class OptionsArgument {
         String raw = options.value("at", null);
         if (raw == null) return null;
         try {
-            return PosOption.parse(raw);
+            return PosOption.parse(raw, owner(ctx.getSource()));
         } catch (OptionException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
             return INVALID_POS;
@@ -172,6 +172,15 @@ public final class OptionsArgument {
             ServerPlayerEntity player = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
             if (eq > 0) {
                 String name = partial.substring(0, eq);
+                if (declared.containsKey(name) && ("at".equals(name) || "box".equals(name))) {
+                    int dots = partial.indexOf("..", eq + 1);
+                    String prefix = dots >= 0 ? partial.substring(0, dots + 2) : name + "=";
+                    for (String point : new String[]{"pos1", "pos2"}) {
+                        String suggestion = prefix + point;
+                        if ("box".equals(name) && dots < 0) suggestion += "..";
+                        if (suggestion.startsWith(partial)) next.suggest(suggestion);
+                    }
+                }
                 if ("at".equals(name) && player != null) {
                     String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
                     if (coord.startsWith(partial)) next.suggest(coord);

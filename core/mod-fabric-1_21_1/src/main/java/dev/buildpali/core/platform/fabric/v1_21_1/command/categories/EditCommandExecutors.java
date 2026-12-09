@@ -33,6 +33,43 @@ final class EditCommandExecutors {
         Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", Pattern.CASE_INSENSITIVE);
 
 
+    static int executeLayers(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        String layers = StringArgumentType.getString(ctx, "layers");
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers, options.value("mask", null), box);
+    }
+
+    static final java.util.List<String> NOISE_TYPES = java.util.List.of(
+        "perlin", "simplex", "value", "ridged", "billow", "voronoi", "cellular", "worley");
+
+    static int executeNoise(CommandContext<ServerCommandSource> ctx, double scale, CommandOptions options) {
+        String type = StringArgumentType.getString(ctx, "type").toLowerCase(Locale.ROOT);
+        if (!NOISE_TYPES.contains(type)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", type, "allowed", String.join(", ", NOISE_TYPES)));
+            return 0;
+        }
+        int[] coords = OptionsArgument.at(ctx, options);
+        String rng = OptionsArgument.choice(ctx, options, "rng", "java", "java", "splitmix64");
+        if (coords == OptionsArgument.INVALID_POS || rng == null) return 0;
+        long seed;
+        try {
+            seed = options.has("seed") ? Long.parseLong(options.value("seed", ""))
+                : java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        } catch (NumberFormatException invalid) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", "seed=" + options.value("seed", ""), "allowed", "int64"));
+            return 0;
+        }
+        String cmd = "noise " + type + " " + java.math.BigDecimal.valueOf(scale).toPlainString()
+            + " seed=" + seed + " rng=" + rng;
+        if (coords != null) cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        int result = BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+        if (result > 0) ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("seed=" + seed + " rng=" + rng), false);
+        return result;
+    }
+
     static int executeSet(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;

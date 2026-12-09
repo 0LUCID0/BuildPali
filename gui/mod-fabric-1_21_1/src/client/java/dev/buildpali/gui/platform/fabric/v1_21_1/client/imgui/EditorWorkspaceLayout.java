@@ -44,8 +44,21 @@ public final class EditorWorkspaceLayout {
         SHORTCUTS("gui.layout.block.shortcuts"),
         MATERIAL_BAR("gui.layout.block.material"),
         TOOL_OPTIONS("gui.layout.block.tool_options"),
-        // selection actions live only on the viewport selection bar (GS-AREA-04), so no layout block repeats them
+        SELECTION_ACTIONS("gui.layout.block.selection"),
+        GLOBAL_ACTIONS("gui.layout.block.global"),
         ACTIVITY_PANEL("gui.layout.block.activity"),
+        FILL("gui.panel.actions.fill", "fill", SELECTION_ACTIONS),
+        REPLACE("gui.panel.edit.btn_replace", "replace", SELECTION_ACTIONS),
+        HOLLOW("gui.panel.edit.btn_hollow", "hollow", SELECTION_ACTIONS),
+        WALLS("gui.panel.edit.btn_walls", "wall", SELECTION_ACTIONS),
+        EXPAND("gui.sel.expand", "expand", SELECTION_ACTIONS),
+        CLEAR_SELECTION("gui.panel.actions.clear", "deselect", SELECTION_ACTIONS),
+        COPY("gui.panel.actions.copy", "copy", GLOBAL_ACTIONS),
+        CUT("gui.panel.actions.cut", "cut", GLOBAL_ACTIONS),
+        PASTE("gui.panel.actions.paste", "paste", GLOBAL_ACTIONS),
+        ROTATE("gui.panel.clip.rotate", "rotate", GLOBAL_ACTIONS),
+        FLIP("gui.panel.clip.flip", "flip", GLOBAL_ACTIONS),
+        GLOBAL_MASK("gui.panel.mask.btn_set", "filter", GLOBAL_ACTIONS),
         PANEL_TARGET(EditorScreenId.TARGET, ACTIVITY_PANEL),
         PANEL_REGION_INFO(EditorScreenId.REGION_INFO, ACTIVITY_PANEL),
         PANEL_ENTITY_MANAGER(EditorScreenId.ENTITY_MANAGER, ACTIVITY_PANEL),
@@ -217,7 +230,9 @@ public final class EditorWorkspaceLayout {
         placements.put(BlockId.CATEGORIES, new BlockPlacement(BlockId.CATEGORIES, Slot.LEFT_DOCK, 1, true));
         placements.put(BlockId.SHORTCUTS, new BlockPlacement(BlockId.SHORTCUTS, Slot.LEFT_DOCK, 2, true));
         placements.put(BlockId.TOOL_OPTIONS, new BlockPlacement(BlockId.TOOL_OPTIONS, Slot.LEFT_DOCK, 3, true));
+        placements.put(BlockId.SELECTION_ACTIONS, new BlockPlacement(BlockId.SELECTION_ACTIONS, Slot.LEFT_DOCK, 4, false));
         placements.put(BlockId.ACTIVITY_PANEL, new BlockPlacement(BlockId.ACTIVITY_PANEL, Slot.RIGHT_DOCK, 0, true));
+        placements.put(BlockId.GLOBAL_ACTIONS, new BlockPlacement(BlockId.GLOBAL_ACTIONS, Slot.LEFT_DOCK, 5, false));
         shortcuts.clear();
         if (toolset != null) {
             toolset.resetDefaults();

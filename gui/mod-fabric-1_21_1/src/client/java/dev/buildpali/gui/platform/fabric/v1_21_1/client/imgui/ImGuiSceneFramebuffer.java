@@ -17,6 +17,7 @@ import java.util.function.Consumer;
  * consumed by {@code ImGui.image(...)}. Must be invoked outside an active ImGui frame.
  */
 public final class ImGuiSceneFramebuffer {
+    public static final int MAX_PIXEL_SCALE = 16;
 
     private SimpleFramebuffer fbo;
     private int lastLogicalW;
@@ -88,7 +89,7 @@ public final class ImGuiSceneFramebuffer {
     }
 
     long ensureTexture(int logicalW, int logicalH, double scaleFactor) {
-        float scale = (float) Math.max(1.0, Math.min(4.0, scaleFactor));
+        float scale = (float) Math.max(1.0, Math.min(MAX_PIXEL_SCALE, scaleFactor));
         int physW = Math.max(1, Math.round(logicalW * scale));
         int physH = Math.max(1, Math.round(logicalH * scale));
 

@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow sphere of a block with a radius, at your position or given x y z.
- * Usage: /bp sphere <block> <radius> [x y z] [h|hollow]
+ * Usage: /bp sphere <pattern> <radius> [x y z] [h|hollow]
  */
 public class SphereShapeCommand implements ShapeCommand {
 
@@ -37,7 +37,7 @@ public class SphereShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp sphere <block> <radius> [x y z] [h|hollow]\n" +
+        return "Usage: /bp sphere <pattern> <radius> [x y z] [h|hollow]\n" +
                 "Example: /bp sphere stone 10\n" +
                 "Example: /bp sphere stone 10 h (hollow sphere)\n" +
                 "Example: /bp sphere stone 10 0 0 0 (at specific coordinates)";

@@ -1,4 +1,6 @@
 {
+  "gui.layout.block.selection": "Selection actions",
+  "gui.layout.block.global": "Global actions",
   "gui.layout.block.activity": "Activity panel",
   "gui.layout.components": "Components",
   "gui.header.classic": "Classic menu bar",

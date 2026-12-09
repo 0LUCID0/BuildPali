@@ -533,6 +533,8 @@ public final class ImGuiLayoutBoard {
             case CATEGORIES -> "tools";
             case SHORTCUTS -> "sparkles";
             case TOOL_OPTIONS -> "settings";
+            case SELECTION_ACTIONS -> "marquee";
+            case GLOBAL_ACTIONS -> "command";
             case ACTIVITY_PANEL -> "settings";
             default -> id.panel == null ? id.icon : ImGuiRightPanels.panelIcon(id.panel);
         };

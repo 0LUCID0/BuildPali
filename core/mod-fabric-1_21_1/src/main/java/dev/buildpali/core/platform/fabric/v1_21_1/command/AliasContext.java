@@ -19,7 +19,7 @@ import java.util.Locale;
  *
  * <ul>
  *   <li>{@code @pos} the player's block position, {@code @pos1}/{@code @pos2} the selection's corners ("x y z", as
- *       /bp sel pos1 takes them)</li>
+ *       /bp selection pos1 takes them)</li>
  *   <li>{@code @facing} north/south/east/west/up/down, {@code @hand} the block in the main hand, {@code @player} the
  *       player's name</li>
  * </ul>

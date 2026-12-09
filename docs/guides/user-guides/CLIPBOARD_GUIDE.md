@@ -33,8 +33,8 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 **사용 예시:**
 ```bash
 # 1. 영역 선택
-/bp sel pos1
-/bp sel pos2
+/bp selection pos1
+/bp selection pos2
 
 # 2. 복사
 /bp clip copy
@@ -62,18 +62,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 - 기본(`-o` 없음)에서는 플레이어가 서 있는 블록이 클립보드의 가장 작은 모서리(서·아래·북쪽 끝)가 됩니다. `-o`(`origin=true`)를 붙이면 복사한 원래 최소 모서리 위치에 붙여넣습니다.
 - `-s`(`moveselection=true`)를 붙이면 붙여넣은 범위로 `pos1`/`pos2` 선택 영역이 바뀝니다. `-a`(`skipair=true`)는 클립보드의 공기 블록을 건너뜁니다.
 - 붙여넣기는 언제나 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있습니다(`-n`은 받지 않음).
-
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-COPY-01 | `/bp clip copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipCommands` |
-| CLG-COPY-02 | 구·원통·다각형 선택을 복사하면 모양 밖의 칸은 클립보드에 들어가지 않는다 | 수동 | `ClipboardEngine`, `SelectionService` |
-| CLG-COPY-03 | 선택이 없으면 복사를 거절하고, 선택 부피가 `maxSelectionVolume`을 넘으면 클립보드 한도를 넘는다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler`, `BuildPaliConfig` |
-| CLG-COPY-04 | `/bp clip copy -e`는 선택 안의 엔티티도 담아 붙여넣을 때 같은 상대 위치에 함께 놓는다 | 수동 | `EntityClipboardHandler`, `BasicClipboardActionHandler` |
-| CLG-CUT-01 | `/bp clip cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
-| CLG-PASTE-01 | `/bp clip paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | 수동 | `BasicClipboardActionHandler`, `ClipboardEngine` |
-| CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-PASTE-03 | 붙여넣기는 (`-n`을 붙여도) 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
-| CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ---
 
@@ -134,13 +122,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```
 - 배율을 적용한 결과가 200만 블록을 넘으면 거절합니다.
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-ROT-01 | `/bp clip rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | `ClipboardTransformService`, `ClipboardTransform` |
-| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `ClipboardFlipDirectionTest` | `ClipboardTransformService`, `ClipboardTransform`, `BasicClipboardActionHandler` |
-| CLG-SCALE-01 | `/bp clip scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-
 ---
 
 ## 클립보드 관리
@@ -160,11 +141,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```bash
 /bp clip clear                   # 클립보드 삭제 (클립보드 기록은 남음)
 ```
-
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-INFO-01 | `/bp clip info`는 클립보드의 칸 수를 알리고, 비어 있으면 비어 있다고 알린다 | 수동 | `BasicClipboardActionHandler`, `ClipboardEngine` |
-| CLG-CLEAR-01 | `/bp clip clear`는 현재 클립보드와 붙여넣기 미리보기를 비우고, 클립보드 기록은 그대로 둔다 | 수동 | `BasicClipboardActionHandler`, `ServerClipboardHandler` |
 
 ---
 
@@ -196,12 +172,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp history clip slot 1
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-HIST-01 | 복사와 클립보드 변환은 기록에 한 칸씩 남고, `/bp history clip undo`/`redo`는 이전/다음 칸을 현재 클립보드로 만든다 | `clipboard.history_undo` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardTransformService` |
-| CLG-HIST-02 | 기록은 플레이어마다 최근 10개까지이고, `slot <0~9>`는 오래된 것부터 센 번호의 클립보드를 고른다 | 수동 | `ClipboardHistory`, `BasicClipboardActionHandler` |
-| CLG-HIST-03 | 이전 칸으로 돌아간 뒤 새 클립보드가 생기면 그 뒤의 기록은 버려진다 | 수동 | `ClipboardHistory` |
-
 ---
 
 ## 고급 기능
@@ -219,11 +189,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 - hollow는 바깥 공기에 닿은 껍질만 남기고 속을 비웁니다. 안에 갇힌 빈 공간은 바깥으로 치지 않습니다.
 - center는 각 축의 가운데 칸(길이가 짝수인 축은 두 칸)을 채워, 최대 8칸을 바꿉니다.
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-APPLY-01 | `/bp clip apply hollow [두께]`는 클립보드에서 바깥 껍질(두께만큼)만 남기고 안쪽을 비운다 | `clipboard.apply_hollow` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-APPLY-02 | `/bp clip apply center <패턴>`은 클립보드의 가운데 칸(짝수 축은 두 칸, 최대 8칸)만 패턴으로 바꾼다 | `clipboard.apply_center` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-
 ---
 
 ## 실전 활용 예시
@@ -231,7 +196,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ### 예시 1: 건물 복사
 ```bash
 # 1. 건물 선택 (완드 사용)
-/bp sel wand
+/bp tool give selection
 [왼쪽 클릭 - 모서리 1]
 [오른쪽 클릭 - 모서리 2]
 
@@ -306,10 +271,6 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp clip paste
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-SCHEM-01 | `/bp schem save <이름>`으로 저장한 클립보드는 클립보드를 비운 뒤에도 `/bp schem load <이름>`으로 다시 클립보드에 불러올 수 있다 | `schem.cli_roundtrip` | `SchemIOCommandHandler`, `SchemCommands` |
-
 ---
 
 ## 팁 & 트릭
@@ -365,18 +326,13 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 # = 180도 회전 (90도 × 2)
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| CLG-OWN-01 | 클립보드는 플레이어마다 따로 있고 메모리에만 있어 서버를 재시작하면 사라진다 | 수동 | `ServerClipboardHandler`, `ClipboardHistory` |
-| CLG-XFORM-01 | 회전·뒤집기 같은 변환은 지금 클립보드에 이어서 적용되어 누적된다 | `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardTransform` |
-
 ---
 
 ## 체크리스트
 
 클립보드 사용 전:
 - [ ] 영역을 정확히 선택했는가?
-- [ ] 복사할 내용이 맞는가? (`/bp sel info`)
+- [ ] 복사할 내용이 맞는가? (`/bp selection info`)
 - [ ] 충분한 메모리가 있는가?
 
 붙여넣기 전:
@@ -403,3 +359,5 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
 - 스케매틱 가이드 (준비 중)
+
+[상세 동작 명세](../../spec/USER_OPERATIONS.md#클립보드-동작-명세)

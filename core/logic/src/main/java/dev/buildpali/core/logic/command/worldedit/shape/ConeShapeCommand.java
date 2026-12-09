@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow cone of a block with a base radius and height, at your position or given x y z.
- * Usage: /bp cone <block> <radius> <height> [x y z] [h|hollow]
+ * Usage: /bp cone <pattern> <radius> <height> [x y z] [h|hollow]
  */
 public class ConeShapeCommand implements ShapeCommand {
 
@@ -38,7 +38,7 @@ public class ConeShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp cone <block> <radius> <height> [x y z] [h|hollow]\n" +
+        return "Usage: /bp cone <pattern> <radius> <height> [x y z] [h|hollow]\n" +
                 "Example: /bp cone stone 5 10\n" +
                 "Example: /bp cone stone 5 10 h (hollow cone)\n" +
                 "Example: /bp cone stone 5 10 0 0 0 (at specific coordinates)";

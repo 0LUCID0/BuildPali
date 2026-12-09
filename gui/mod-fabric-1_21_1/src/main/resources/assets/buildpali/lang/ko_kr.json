@@ -1,4 +1,6 @@
 {
+  "gui.layout.block.selection": "선택 작업",
+  "gui.layout.block.global": "전역 작업",
   "gui.layout.block.activity": "활동 패널",
   "gui.layout.components": "컴포넌트",
   "gui.header.classic": "클래식 메뉴 바",

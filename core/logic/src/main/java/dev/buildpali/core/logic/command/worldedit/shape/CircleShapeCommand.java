@@ -12,7 +12,7 @@ import java.util.Locale;
 
 /**
  * Places a flat filled or hollow disc of a block at a radius, facing a chosen axis, at your position or given x y z.
- * Usage: /bp circle <block> <radius> [axis] [x y z] [h|hollow]
+ * Usage: /bp circle <pattern> <radius> [axis] [x y z] [h|hollow]
  * Axis: x, y (default), z
  */
 public class CircleShapeCommand implements ShapeCommand {
@@ -40,7 +40,7 @@ public class CircleShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp circle <block> <radius> [axis] [x y z] [h|hollow]\n" +
+        return "Usage: /bp circle <pattern> <radius> [axis] [x y z] [h|hollow]\n" +
                 "Axis: x, y (default), z\n" +
                 "Example: /bp circle stone 10\n" +
                 "Example: /bp circle stone 10 y h (hollow circle on Y axis)\n" +

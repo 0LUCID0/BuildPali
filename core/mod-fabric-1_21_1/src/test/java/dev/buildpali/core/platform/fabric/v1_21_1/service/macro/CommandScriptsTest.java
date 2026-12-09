@@ -15,14 +15,14 @@ class CommandScriptsTest {
         List<String> out = CommandScripts.expand(Arrays.asList(
             "# a tower",
             "",
-            "/bp sel pos1 $x $y $z",
-            "bp sel pos2 $x $2 $z",
+            "/bp selection pos1 $x $y $z",
+            "bp selection pos2 $x $2 $z",
             "edit set $1",
             "gen blob $* $9"),
             new String[]{"stone", "80"}, 10, 64, -5);
         assertEquals(Arrays.asList(
-            "sel pos1 10 64 -5",
-            "sel pos2 10 80 -5",
+            "selection pos1 10 64 -5",
+            "selection pos2 10 80 -5",
             "edit set stone",
             "gen blob stone 80"), out);
     }

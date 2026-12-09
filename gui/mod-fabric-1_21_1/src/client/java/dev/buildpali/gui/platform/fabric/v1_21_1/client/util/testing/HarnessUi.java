@@ -28,7 +28,7 @@ public final class HarnessUi {
     public static final List<String> CHAT = Collections.synchronizedList(new ArrayList<>());
     /** Action-bar messages the client got, oldest first. */
     public static final List<String> OVERLAY = Collections.synchronizedList(new ArrayList<>());
-    /** A clickable or hoverable part of a game message: what it says, "run_command:/bp help sel", and its hover text. */
+    /** A clickable or hoverable part of a game message: what it says, "run_command:/bp help selection", and its hover text. */
     public record ChatLink(String text, String click, String hover) {}
     /** Each game message's links, at the same index as {@link #CHAT} (added under its lock). */
     public static final List<List<ChatLink>> CHAT_LINKS = Collections.synchronizedList(new ArrayList<>());

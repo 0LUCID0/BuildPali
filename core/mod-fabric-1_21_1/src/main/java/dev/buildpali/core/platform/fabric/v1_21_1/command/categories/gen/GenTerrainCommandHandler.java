@@ -16,7 +16,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Command registrations and handlers for heightmap, layers, and mathematical/biome terrain generation.
+ * Command registrations and handlers for heightmap and mathematical/biome terrain generation.
  */
 public final class GenTerrainCommandHandler {
     private GenTerrainCommandHandler() {}
@@ -42,13 +42,6 @@ public final class GenTerrainCommandHandler {
                         int[] pos = OptionsArgument.at(ctx, o);
                         return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeHeightmap(ctx, 255, pos);
                     }))));
-
-        // /bp gen layers <layers> [mask=...] [box=...]
-        gen.then(CommandManager.literal("layers")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "layers"))
-            .then(OptionsArgument.attach(
-                CommandManager.argument("layers", ExpressionArgumentType.expression()),
-                OptionsArgument.EDIT, GenExecutionHelper::executeLayers)));
 
         // /bp gen generate <pattern> <expression> [mask=...] [box=...]
         gen.then(CommandManager.literal("generate")

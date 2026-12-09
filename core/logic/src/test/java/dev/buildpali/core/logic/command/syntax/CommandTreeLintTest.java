@@ -21,7 +21,7 @@ class CommandTreeLintTest {
     private static final List<String> CLEAN = Arrays.asList(
         "bp edit set <pattern>",
         "bp shape sphere <pattern> <radius>",
-        "bp sel cylinder <radius> <height> <opts>",
+        "bp selection cylinder <radius> <height> <opts>",
         "bp nav jumpto <x> <y> <z>",
         "bp help <path>");
 
@@ -60,7 +60,7 @@ class CommandTreeLintTest {
         }
         assertEquals(Arrays.asList("mirror-subtree: bp brush = bp tool brush"), CommandTreeLint.check(paths, Collections.<String, String>emptyMap()));
 
-        List<String> small = CommandTreeLint.check(Arrays.asList("bp sel pos1 <x>", "bp sel pos2 <x>"), Collections.<String, String>emptyMap());
+        List<String> small = CommandTreeLint.check(Arrays.asList("bp selection pos1 <x>", "bp selection pos2 <x>"), Collections.<String, String>emptyMap());
         assertEquals(Collections.<String>emptyList(), small, "two look-alike commands are not a mirrored subtree");
     }
 
@@ -81,7 +81,7 @@ class CommandTreeLintTest {
             "bp tool brush smask <mask>",
             "bp history branch",
             "bp history branches",
-            "bp sel cyl <cx>"), Collections.<String, String>emptyMap());
+            "bp selection cyl <cx>"), Collections.<String, String>emptyMap());
         List<String> synonymBreaks = out.stream()
             .filter(s -> s.startsWith("synonym: "))
             .collect(Collectors.toList());
@@ -92,7 +92,7 @@ class CommandTreeLintTest {
             "synonym: bp mask gtexture = texture",
             "synonym: bp mask gtransform = transform",
             "synonym: bp shape cyl = cylinder",
-            "synonym: bp tool brush smask = source"), synonymBreaks, "sel cyl alone is not a synonym");
+            "synonym: bp tool brush smask = source"), synonymBreaks, "selection cyl alone is not a synonym");
     }
 
     @Test
@@ -101,7 +101,7 @@ class CommandTreeLintTest {
             "bp ai analyzeTree",
             "bp ai module run-until <id> <goal>",
             "bp foo bar_baz",
-            "bp sel pos1 <x> <y> <z>",
+            "bp selection pos1 <x> <y> <z>",
             "bp ai analyzetree",
             "bp ai module rununtil <id> <goal>"), Collections.<String, String>emptyMap());
         assertEquals(Arrays.asList(
@@ -136,11 +136,11 @@ class CommandTreeLintTest {
     void aliasesMustReachAPath() {
         Map<String, String> aliases = new HashMap<>();
         aliases.put("hsphere", "bp shape hsphere");
-        aliases.put("count", "bp sel count");
+        aliases.put("count", "bp selection count");
         aliases.put("sphere", "bp shape sphere");
         aliases.put("wall", "bp edit set {block:block=stone}");
         aliases.put("other", "say hi");
         List<String> out = CommandTreeLint.check(CLEAN, aliases);
-        assertEquals(Arrays.asList("alias: count -> bp sel count", "alias: hsphere -> bp shape hsphere"), out);
+        assertEquals(Arrays.asList("alias: count -> bp selection count", "alias: hsphere -> bp shape hsphere"), out);
     }
 }

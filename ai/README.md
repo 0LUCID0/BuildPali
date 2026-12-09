@@ -6,7 +6,7 @@
 
 ## 3단계 정보 탐색 (Progressive Navigation)
 - **1단계 (현재 마크다운)**: AI 계획 파이프라인 개요, 프롬프트 엔지니어링 흐름, 패키지 맵
-- **2단계 (하위 `package-info.java`)**: 각 서브패키지 책임, 클래스 목록, 핵심 상태(`Key State`) 및 주요 메서드(`Key Methods`)
+- **2단계 (하위 `package-info.java`)**: 패키지의 책임·경계·진입점. 파일 목록은 [생성된 파일 지도](../docs/files/ai.md)를 참조
 - **3단계 (클래스/메서드 Javadoc)**: 프롬프트 템플릿, 스키마 검증, 비동기 LLM 클라이언트 호출 상세
 
 ---
@@ -21,16 +21,16 @@
 ## 2단계 핵심 패키지 네비게이션 맵
 
 ### 1. `ai:logic` (순수 AI 파이프라인 로직)
-| 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
+| 도메인 영역 | 2단계 `package-info.java` | 담당 기능 |
 | :--- | :--- | :--- |
-| **파이프라인 코어**| [`logic.pipeline`](logic/src/main/java/dev/buildpali/ai/logic/pipeline/package-info.java) | `BuildPipeline`, `ModuleRegistry`, `PipelinePresets`, 다단계 건축 모듈 실행 |
+| **파이프라인 코어**| [`logic.pipeline`](logic/src/main/java/dev/buildpali/ai/logic/pipeline/package-info.java) | 다단계 건축 모듈 실행 |
 | **계획 합성** | [`logic.synthesis`](logic/src/main/java/dev/buildpali/ai/logic/synthesis/package-info.java) | 구조물 레이아웃 및 복셀 배치 시퀀스 생성 |
 | **구조물 분석** | [`logic.analysis`](logic/src/main/java/dev/buildpali/ai/logic/analysis/package-info.java) | 기존 건물 구조 및 레드스톤 로직 정적 분석 |
 | **실행 및 시뮬** | [`logic.simulation`](logic/src/main/java/dev/buildpali/ai/logic/simulation/package-info.java) | 가상 월드 배치 시뮬레이션 및 충돌 감지 |
 
 ### 2. `ai:mod-fabric-1_21_1` (Fabric 런타임 통합)
-| 도메인 영역 | 2단계 `package-info.java` | 주요 역할 및 컴포넌트 |
+| 도메인 영역 | 2단계 `package-info.java` | 담당 기능 |
 | :--- | :--- | :--- |
-| **계획 명령어** | [`command.handlers.plan`](mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers/plan/package-info.java) | `AiPlanHandler`, `AiPlanPresentationHelper`, 다단계 빌드 UI |
-| **공간 앵커/서포트**| [`command.support`](mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support/package-info.java) | `AiSpatialAnchorHelper`, `AiBuildingRequestFactory` |
+| **계획 명령어** | [`command.handlers.plan`](mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers/plan/package-info.java) | 다단계 빌드 UI |
+| **공간 앵커/서포트**| [`command.support`](mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support/package-info.java) | 요청 위치와 실행 컨텍스트 구성 |
 | **클라이언트 피드백**| [`analysis`](mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/analysis/package-info.java) | 실시간 계획 미리보기 및 런타임 분석 |

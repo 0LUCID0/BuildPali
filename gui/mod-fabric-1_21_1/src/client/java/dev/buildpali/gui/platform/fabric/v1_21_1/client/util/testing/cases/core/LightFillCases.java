@@ -45,14 +45,14 @@ public final class LightFillCases {
 
     /** A stone slab over the region, a stone cube in it and a glowstone: shade, and a light source. */
     public static void lightShapes(BlockPos r) {
-        runCommand("sel pos1 " + xyz(r.add(0, 9, 0)).replace(',', ' '));
-        runCommand("sel pos2 " + xyz(r.add(REGION - 1, 9, REGION - 1)).replace(',', ' '));
+        runCommand("selection pos1 " + xyz(r.add(0, 9, 0)).replace(',', ' '));
+        runCommand("selection pos2 " + xyz(r.add(REGION - 1, 9, REGION - 1)).replace(',', ' '));
         runCommand("edit set stone");
-        runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
-        runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+        runCommand("selection pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+        runCommand("selection pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
         runCommand("edit set stone");
-        runCommand("sel pos1 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
-        runCommand("sel pos2 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
+        runCommand("selection pos1 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
+        runCommand("selection pos2 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
         runCommand("edit set glowstone");
     }
 
@@ -197,13 +197,13 @@ public final class LightFillCases {
     }
 
     public static void selectFillBox(BlockPos c) {
-        runCommand("sel pos1 " + xyz(c).replace(',', ' '));
-        runCommand("sel pos2 " + xyz(c.add(FILL - 1, FILL - 1, FILL - 1)).replace(',', ' '));
+        runCommand("selection pos1 " + xyz(c).replace(',', ' '));
+        runCommand("selection pos2 " + xyz(c.add(FILL - 1, FILL - 1, FILL - 1)).replace(',', ' '));
     }
 
     public static void setOneBlock(BlockPos p, String id) {
-        runCommand("sel pos1 " + xyz(p).replace(',', ' '));
-        runCommand("sel pos2 " + xyz(p).replace(',', ' '));
+        runCommand("selection pos1 " + xyz(p).replace(',', ' '));
+        runCommand("selection pos2 " + xyz(p).replace(',', ' '));
         runCommand("edit set " + id);
     }
 

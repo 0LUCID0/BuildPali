@@ -86,7 +86,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
 | 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
-| 위치 | `offset(x,y,z, p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
+| 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표 순서로 돌아가며 | `#linear`, `#l2d`, `#l3d` | ✓ |
 | 위치 | `buffer(p)`, `buffer2d(p)`, `noaxis(x|y|z, p)` | 같은 칸 반복 막기 / 축 무시 | `#buffer`, `#buffer2d`, `#!x` | ✓ |
 | 조건 | `if(마스크, 참일 때, 거짓일 때)` | 마스크로 갈라 놓기 | FAWE `#mask` | ✓ |
@@ -108,7 +108,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 식 | `expr(y<64 & x<0)` 또는 `=y<64&&x<0` | 식이 참인 곳(`expr(...)`는 바깥과 같은 `&`/`|` 및 식 언어 연산자 지원) | `=y<64&&x<0` |
 | 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
 | 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
-| 위치 | `above(m)`, `below(m)`, `offset(x,y,z,m)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
+| 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
 | 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
 | 무작위 | `chance(0.5)`, `noise(simplex|perlin|ridged|voronoi, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
 | 지형 | `angle(40..50)`, `roc(..)`, `extrema(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |

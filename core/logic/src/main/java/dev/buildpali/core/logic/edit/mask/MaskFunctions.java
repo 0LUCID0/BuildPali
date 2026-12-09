@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.core.logic.edit.FunctionValues;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
@@ -47,7 +49,8 @@ public final class MaskFunctions {
         u.put("axis", "axis(x|y|z)");
         u.put("above", "above(mask)");
         u.put("below", "below(mask)");
-        u.put("offset", "offset(x,y,z,mask)");
+        u.put("within", "within(position,radius)");
+        u.put("offset", "offset(displacement,mask) / offset(x,y,z,mask)");
         u.put("touching", "touching(mask[,min..max])");
         u.put("beside", "beside(mask[,min..max])");
         u.put("chance", "chance(0..1)");
@@ -116,7 +119,18 @@ public final class MaskFunctions {
             case "below":
                 requireCount(fn, a, 1, 1, token);
                 return new OffsetMask(0, 1, 0, MaskParser.parse(a.get(0)));
+            case "within": {
+                requireCount(fn, a, 2, 2, token);
+                BlockPos3i center = FunctionValues.position(a.get(0));
+                double radius = FunctionValues.number(a.get(1));
+                if (radius < 0) throw usage(fn, token);
+                return (pos, id) -> FunctionValues.distance(pos, center) <= radius;
+            }
             case "offset":
+                if (a.size() == 2) {
+                    BlockPos3i d = FunctionValues.offset(a.get(0));
+                    return new OffsetMask(d.getX(), d.getY(), d.getZ(), MaskParser.parse(a.get(1)));
+                }
                 requireCount(fn, a, 4, 4, token);
                 return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token),
                     MaskParser.parse(a.get(3)));
@@ -269,15 +283,23 @@ public final class MaskFunctions {
      * {@code deg(30)}, {@code rad(0.52)}, {@code slope(0.5)}) that this kind of value takes.
      */
     public static double num(String s, Quantity q, String token) {
-        String t = s.trim();
-        int open = t.indexOf('(');
-        if (open > 0 && t.endsWith(")")) {
-            return unit(t.substring(0, open), doubleArg(t.substring(open + 1, t.length() - 1), token), q, s, token);
-        }
-        return doubleArg(t, token);
+        return FunctionValues.number(s, atom -> {
+            int open = atom.indexOf('(');
+            if (open <= 0 || !isUnit(atom.substring(0, open))) return null;
+            String name = atom.substring(0, open);
+            double value = doubleArg(atom.substring(open + 1, atom.length() - 1), token);
+            return unit(name, value, q, atom, token);
+        });
     }
 
     /** {@code value} written in {@code unit}, as the value's own unit; refused when the unit does not fit. */
+    private static boolean isUnit(String name) {
+        switch (name.trim().toLowerCase(Locale.ROOT)) {
+            case "percent": case "deg": case "rad": case "slope": return true;
+            default: return false;
+        }
+    }
+
     private static double unit(String unit, double value, Quantity q, String s, String token) {
         switch (unit.trim().toLowerCase(Locale.ROOT)) {
             case "percent": if (q == Quantity.FRACTION) return value / 100.0; break;
@@ -298,7 +320,7 @@ public final class MaskFunctions {
     static double[] numRange(String s, Quantity q, String token) {
         String t = s.trim();
         int open = t.indexOf('(');
-        if (topDots(t) < 0 && open > 0 && t.endsWith(")") && t.indexOf("..") > open) {
+        if (topDots(t) < 0 && open > 0 && t.endsWith(")") && t.indexOf("..") > open && isUnit(t.substring(0, open))) {
             String unitName = t.substring(0, open);
             String[] r = range(t.substring(open + 1, t.length() - 1), token);
             return new double[]{
@@ -316,19 +338,11 @@ public final class MaskFunctions {
     }
 
     public static int intArg(String s, String token) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            throw new InputException("msg.parse.mask.not_whole_number", "Not a whole number: '" + s + "' in " + token, "value", s, "token", token);
-        }
+        return FunctionValues.component(s);
     }
 
     public static double doubleArg(String s, String token) {
-        try {
-            return Double.parseDouble(s.trim());
-        } catch (NumberFormatException e) {
-            throw new InputException("msg.parse.mask.not_number", "Not a number: '" + s + "' in " + token, "value", s, "token", token);
-        }
+        return FunctionValues.number(s);
     }
 
     /** Formats a number for canonical mask {@code toString()} without trailing {@code .0} or float noise. */

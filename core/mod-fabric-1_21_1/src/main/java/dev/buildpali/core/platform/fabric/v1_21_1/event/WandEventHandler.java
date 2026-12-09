@@ -32,15 +32,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class WandEventHandler {
 
-    /** Players who turned the wand off with /bp sel toggleeditwand (WorldEdit's //toggleeditwand). */
+    /** Players who turned the wand off with /bp selection wand off. */
     private static final Set<String> WAND_OFF = ConcurrentHashMap.newKeySet();
 
-    /** Toggles the wand for {@code player}; @return whether it is on now. */
-    public static boolean toggleWand(ServerPlayerEntity player) {
+    /** Enables or disables selection clicks without changing the player's tool bindings. */
+    public static void setWandActive(ServerPlayerEntity player, boolean active) {
         String id = player.getUuidAsString();
-        if (WAND_OFF.remove(id)) return true;
-        WAND_OFF.add(id);
-        return false;
+        if (active) WAND_OFF.remove(id);
+        else WAND_OFF.add(id);
     }
 
     /** Whether the wooden axe selects for {@code player} (on unless turned off). */
@@ -53,7 +52,7 @@ public class WandEventHandler {
      * which mod registers first changes from launch to launch, so in some launches WorldEdit took
      * every wooden-axe click and BuildPali's wand did nothing. BuildPali's wand listens in a phase
      * ahead of the default one: while it is on it gets the click first; turned off
-     * (/bp sel toggleeditwand) it passes, and WorldEdit's wand works.
+     * (/bp selection wand off) it passes, and WorldEdit's wand works.
      */
     private static final Identifier WAND_PHASE = Identifier.of("buildpali", "wand");
 

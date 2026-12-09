@@ -302,7 +302,7 @@ public final class GuiEditorPackets {
         String all = sb.toString();
         String head = all.length() > 256 ? all.substring(0, all.lastIndexOf(';', 255) + 1) : all;
         String tail = all.substring(head.length());
-        recordExecutedCommand("/bp sel lasso");
+        recordExecutedCommand("/bp selection lasso");
         send("op", "lasso", "", head, maxY, minY, BlockPos.ORIGIN, tail);
     }
 
@@ -310,7 +310,7 @@ public final class GuiEditorPackets {
     public static void selFilter(String mask) {
         String m = mask == null ? "" : mask.trim();
         if (m.isEmpty()) return;
-        recordExecutedCommand("/bp sel filter " + m);
+        recordExecutedCommand("/bp selection filter " + m);
         send("op", "sel_filter", "", m.length() > 256 ? m.substring(0, 256) : m, 1, 1, BlockPos.ORIGIN, "");
     }
 

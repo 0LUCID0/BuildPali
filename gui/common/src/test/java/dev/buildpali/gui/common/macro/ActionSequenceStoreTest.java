@@ -138,14 +138,14 @@ class ActionSequenceStoreTest {
 
         ActionSequenceStore.recordEditorOp("set", "stone", 1, "", "");
         ActionSequenceStore.recordEditorOp("rotate", "", 90, "", "");
-        ActionSequenceStore.recordBpCommand("sel expand 5 north");
+        ActionSequenceStore.recordBpCommand("selection expand 5 north");
         // Internal queries must be ignored during recording
         ActionSequenceStore.recordBpCommand("job list");
 
         assertEquals(3, seq.getActions().size());
         assertEquals("/bp edit set stone", seq.getActions().get(0).getCommand());
         assertEquals("/bp clip rotate 90", seq.getActions().get(1).getCommand());
-        assertEquals("/bp sel expand 5 north", seq.getActions().get(2).getCommand());
+        assertEquals("/bp selection expand 5 north", seq.getActions().get(2).getCommand());
 
         // Step cursor advances 0 -> 1 -> 2 -> wraps to 0
         assertEquals(0, seq.advanceStepCursor());

@@ -8,6 +8,26 @@ import dev.buildpali.api.world.BlockPos3i;
  */
 public final class PosOption {
 
+    private static volatile java.util.function.BiFunction<String, Integer, BlockPos3i> selectionPoint = (player, point) -> null;
+
+    /** Installs the platform reader shared by core and extension commands. */
+    public static void setSelectionReader(java.util.function.BiFunction<String, Integer, BlockPos3i> reader) {
+        selectionPoint = java.util.Objects.requireNonNull(reader);
+    }
+
+    public static int[] parse(String raw, String playerId) throws OptionException {
+        BlockPos3i point = parsePos(raw, playerId);
+        return new int[]{point.getX(), point.getY(), point.getZ()};
+    }
+
+    public static BlockPos3i parsePos(String raw, String playerId) throws OptionException {
+        String name = raw == null ? "" : raw.trim();
+        if (!"pos1".equals(name) && !"pos2".equals(name)) return parsePos(raw);
+        BlockPos3i point = playerId == null ? null : selectionPoint.apply(playerId, "pos1".equals(name) ? 1 : 2);
+        if (point == null) throw new OptionException("missing_point", name);
+        return point;
+    }
+
     private PosOption() {}
 
     /**

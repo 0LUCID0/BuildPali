@@ -7,26 +7,12 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper;
 
 /**
  * Handles biome related utility commands.
  */
 public final class UtilBiomeHandler {
     private UtilBiomeHandler() {}
-
-    public static int executeSetBiome(CommandContext<ServerCommandSource> ctx) {
-        String biome = GenExecutionHelper.biomeArg(ctx);
-        // "setbiome" had no selection-command backing it, so this answered
-        // "Unknown command". The selection-based biome writer already exists
-        // behind /bp gen generatebiome — delegate rather than duplicate it.
-        ServerCommandSource source = ctx.getSource();
-        var server = source.getServer();
-        if (server == null) return 0;
-        String bare = biome.startsWith("minecraft:") ? biome.substring("minecraft:".length()) : biome;
-        server.getCommandManager().executeWithPrefix(source, "/bp gen generatebiome " + bare);
-        return 1;
-    }
 
     public static int executeBiomeList(CommandContext<ServerCommandSource> ctx, int page) {
         ServerCommandSource source = ctx.getSource();
@@ -51,7 +37,7 @@ public final class UtilBiomeHandler {
 
             if (actualPage < totalPages) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.biomelist.nextpage",
-                    "cmd", "/bp world biomelist " + (actualPage + 1)), false);
+                    "cmd", "/bp world biome list " + (actualPage + 1)), false);
             }
             return 1;
         } catch (Exception e) {

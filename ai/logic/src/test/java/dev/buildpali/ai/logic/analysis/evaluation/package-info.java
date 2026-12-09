@@ -1,12 +1,4 @@
 /**
- *
- * <h2> Package Structure</h2>
- * <p><strong>3 files</strong> | <strong>3 classes</strong>
- *
- * <h3> Core Types</h3>
- * <ul>
- * <li><strong>Implementations:</strong> <code>AntiBiasBuildEvaluatorTest</code>, <code>EvaluationSmokeHarness</code>, <code>ResourcePackColorVarianceDetectorTest</code>
- * </ul>
- *
+ * Regression tests for ai logic analysis evaluation behavior.
  */
 package dev.buildpali.ai.logic.analysis.evaluation;

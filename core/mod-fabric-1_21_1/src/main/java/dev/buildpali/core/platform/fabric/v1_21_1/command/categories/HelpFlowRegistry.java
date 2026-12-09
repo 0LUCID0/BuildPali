@@ -12,38 +12,40 @@ final class HelpFlowRegistry {
 
     static void registerFlows() {
         // ---- sel: how a selection is made and changed; most of what follows needs one
-        flow("sel wand").next("sel pos1", "sel pos2").related("tool selwand", "sel toggleeditwand");
-        flow("sel pos1").next("sel pos2").related("sel hpos1");
-        flow("sel pos2").next("edit", "clip copy", "sel adjust").related("sel hpos2");
-        flow("sel hpos1").next("sel hpos2");
-        flow("sel hpos2").next("edit", "clip copy");
-        flow("sel adjust").prev("sel basic").next("edit", "clip copy");
-        flow("sel expand").related("sel contract", "sel expandvert");
-        flow("sel inset").related("sel outset");
-        flow("sel trim").related("sel contract");
-        flow("sel chunk").next("edit", "clip copy").related("sel chunkinfo", "sel listchunks");
-        flow("sel info").related("sel size", "sel region list");
-        flow("sel undo").next("sel redo").related("history sel");
-        flow("sel clear").related("sel undo");
-        flow("sel region save").next("sel region list", "sel union").related("sel region delete", "sel region clear");
-        flow("sel region list").next("sel region delete", "sel region clear").related("sel region save");
-        flow("sel region delete").related("sel region list", "sel region clear");
-        flow("sel region clear").related("sel region list");
-        flow("sel union").related("sel intersect", "sel subtract", "sel mode");
-        flow("sel lasso").related("sel lasso3d");
-        flow("sel lasso3d").related("sel lasso");
-        flow("sel face").next("edit", "clip copy").related("sel fuzzy");
-        flow("sel lasso add").next("sel lasso finish");
-        flow("sel lasso finish").next("edit", "clip copy");
-        flow("sel lasso3d add").next("sel lasso3d finish");
-        flow("sel lasso3d finish").next("edit", "clip copy");
-        flow("sel refine").prev("sel pos2").next("edit", "clip copy").related("sel adjust");
-        for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "fuzzy", "grow"}) flow("sel " + s).next("edit", "clip copy");
-        flow("sel sphere").related("sel cylinder", "sel ellipsoid");
-        flow("sel fuzzy").related("sel grow");
+        flow("tool give selection").next("selection pos1", "selection pos2").related("tool bind selection");
+        flow("selection pos1").next("selection pos2").related("selection pos1 ray");
+        flow("selection pos2").next("edit", "clip copy", "selection adjust").related("selection pos2 ray");
+        flow("selection pos1 ray").next("selection pos2 ray");
+        flow("selection pos2 ray").next("edit", "clip copy");
+        flow("selection adjust").prev("selection basic").next("edit", "clip copy");
+        flow("selection expand").related("selection contract", "selection expandvert");
+        flow("selection inset").related("selection outset");
+        flow("selection trim").related("selection contract");
+        flow("selection chunk").next("edit", "clip copy").related("world chunkinfo", "selection listchunks");
+        flow("selection info").related("selection size", "selection region list");
+        flow("selection undo").next("selection redo").related("history selection");
+        flow("selection clear").related("selection undo");
+        flow("selection region save").next("selection region list", "selection union").related("selection region delete", "selection region clear");
+        flow("selection region list").next("selection region delete", "selection region clear").related("selection region save");
+        flow("selection region delete").related("selection region list", "selection region clear");
+        flow("selection region clear").related("selection region list");
+        flow("selection wand").related("tool give selection", "tool bind selection", "selection wand mode");
+        flow("tool bind command").related("tool info", "tool unbind");
+        flow("selection union").related("selection intersect", "selection subtract", "selection wand mode");
+        flow("selection lasso").related("selection lasso3d");
+        flow("selection lasso3d").related("selection lasso");
+        flow("selection face").next("edit", "clip copy").related("selection fuzzy");
+        flow("selection lasso add").next("selection lasso finish");
+        flow("selection lasso finish").next("edit", "clip copy");
+        flow("selection lasso3d add").next("selection lasso3d finish");
+        flow("selection lasso3d finish").next("edit", "clip copy");
+        flow("selection refine").prev("selection pos2").next("edit", "clip copy").related("selection adjust");
+        for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "fuzzy", "grow"}) flow("selection " + s).next("edit", "clip copy");
+        flow("selection sphere").related("selection cylinder", "selection ellipsoid");
+        flow("selection fuzzy").related("selection grow");
 
         // ---- edit: on the selection, undone like any edit
-        flow("edit").prev("sel").next("history undo");
+        flow("edit").prev("selection").next("history undo");
         flow("edit set").related("edit replace", "pattern");
         flow("edit replace").related("edit swap", "edit remap", "mask syntax", "pattern");
         flow("edit swap").related("edit remap");
@@ -63,14 +65,13 @@ final class HelpFlowRegistry {
         flow("edit extrude").related("edit move");
         flow("edit regen").related("gen");
         flow("edit fall").related("tool brush gravity");
-        flow("edit air").related("edit set");
-        flow("edit light").related("world lighting");
+        flow("edit relight").related("world lighting");
         flow("edit deform").related("gen deform", "tool brush deform");
 
         // ---- clip: copy or cut the selection, turn it, paste it
-        flow("clip copy").prev("sel").next("clip paste", "clip transform", "schem save", "tool brush clipboard").related("clip lazycopy", "clip cut");
-        flow("clip lazycopy").prev("sel").next("clip paste");
-        flow("clip cut").prev("sel").next("clip paste").related("edit move");
+        flow("clip copy").prev("selection").next("clip paste", "clip transform", "schem save", "tool brush clipboard").related("clip lazycopy", "clip cut");
+        flow("clip lazycopy").prev("selection").next("clip paste");
+        flow("clip cut").prev("selection").next("clip paste").related("edit move");
         flow("clip paste").prev("schem load").next("history undo").related("clip info");
         flow("clip transform").prev("clip copy").next("clip paste");
         flow("clip rotate").related("edit rotate");
@@ -92,8 +93,8 @@ final class HelpFlowRegistry {
         flow("history rerun").next("history undo").related("history rollback");
         flow("history clear").related("history clearall");
         flow("history block").related("history undo");
-        flow("history sel undo").next("history sel redo").related("sel undo");
-        flow("history sel clear").related("sel clear");
+        flow("history selection undo").next("history selection redo").related("selection undo");
+        flow("history selection clear").related("selection clear");
         flow("history clip list").next("history clip slot").related("history clip clear", "clip info");
         flow("history clip undo").next("history clip redo").related("history clip list");
         flow("history clip slot").prev("history clip list").next("clip paste");
@@ -102,23 +103,23 @@ final class HelpFlowRegistry {
         flow("history brush undo").next("history brush redo");
         flow("history branches").next("history switch");
         flow("history snapshot save").next("history snapshot list", "history snapshot restore");
-        flow("history snapshot list").next("history snapshot use", "history snapshot sel", "history snapshot delete");
+        flow("history snapshot list").next("history snapshot use", "history snapshot select", "history snapshot delete");
         flow("history snapshot restore").prev("history snapshot save").related("history undo", "history snapshot use");
         flow("history snapshot delete").related("history snapshot list");
-        flow("history snapshot use").next("history snapshot restore").related("history snapshot sel");
-        flow("history snapshot sel").next("history snapshot restore").related("history snapshot use");
+        flow("history snapshot use").next("history snapshot restore").related("history snapshot select");
+        flow("history snapshot select").next("history snapshot restore").related("history snapshot use");
         flow("history snapshot before").next("history snapshot restore").related("history snapshot after", "history tz");
         flow("history snapshot after").next("history snapshot restore").related("history snapshot before", "history tz");
         flow("history tz").related("history snapshot before", "history snapshot after");
-        flow("history distr").related("sel distr");
+        flow("history distr").related("selection distr");
 
         // ---- shape: placed where you stand, undone like an edit
         flow("shape").next("history undo");
-        flow("shape sphere").related("tool brush sphere", "sel sphere");
-        flow("shape cylinder").related("tool brush cylinder", "sel cylinder");
+        flow("shape sphere").related("tool brush sphere", "selection sphere");
+        flow("shape cylinder").related("tool brush cylinder", "selection cylinder");
         flow("shape cuboid").related("edit set");
         flow("shape circle").related("tool brush circle");
-        flow("shape ellipsoid").related("sel ellipsoid");
+        flow("shape ellipsoid").related("selection ellipsoid");
         flow("shape pyramid").related("shape cone");
         flow("shape dome").related("shape sphere");
         flow("near forest").related("edit forest", "gen tree");
@@ -142,20 +143,20 @@ final class HelpFlowRegistry {
         flow("object archive delete").related("object archive list");
 
         // ---- gen
-        for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers"}) flow("gen " + g).prev("sel");
+        for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers"}) flow("gen " + g).prev("selection");
         for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers", "image", "feature", "structure",
                 "surface", "blob", "ores", "tree", "ore", "noise", "caves", "recipe"}) {
             flow("gen " + g).next("history undo");
         }
         flow("gen generate").related("gen generatebiome", "sys calc");
-        flow("gen generatebiome").related("world setbiome");
+        flow("gen generatebiome").related("edit biome set");
         flow("gen image").related("gen heightmap", "tool brush image");
         flow("gen heightmap").related("tool brush heightmap");
         flow("gen feature").related("gen structure", "tool featureplacer");
         flow("gen structure").related("tool structureplacer");
         flow("gen tree").related("tool tree", "edit forest");
         flow("gen ore").related("gen ores");
-        flow("gen caves").related("gen noise");
+        flow("gen caves").related("edit noise");
         flow("gen curve").related("tool brush spline");
         flow("gen curve waypoint").next("gen curve run").related("gen curve list", "gen curve clear");
         flow("gen curve run").next("history undo");
@@ -170,15 +171,15 @@ final class HelpFlowRegistry {
         flow("schem clear").related("schem unload");
         flow("schem code").prev("clip copy").related("clip share");
         flow("schem export").prev("clip copy").related("schem formats");
-        flow("schem materials").related("sel count", "sel distr");
+        flow("schem materials").related("selection count", "selection distr");
         // /bp schem verify is the 3D I/O module's: its steps only when that module is there to register it
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-3dio")) {
             flow("schem verify start").next("schem verify status", "schem verify stop");
         }
 
         // ---- tool: a job bound to the item in hand
-        flow("tool selwand").next("sel pos1", "sel pos2").related("sel wand", "tool farwand");
-        flow("tool farwand").next("sel pos1", "sel pos2");
+        flow("tool bind selection").next("selection pos1", "selection pos2").related("tool give selection", "tool farwand");
+        flow("tool farwand").next("selection pos1", "selection pos2");
         flow("tool navwand").next("nav jumpto", "nav thru");
         flow("tool replace").related("tool cycler", "tool lrbuild");
         flow("tool flood").related("tool replace");
@@ -236,27 +237,27 @@ final class HelpFlowRegistry {
         flow("sys limit").next("sys job").related("sys timeout");
         flow("sys perf").related("sys physics", "sys fast", "sys speed");
         flow("sys placement").related("clip paste", "sys toggleplace");
-        flow("sel count").related("sel distr", "mask syntax");
-        flow("sel distr").related("schem materials");
+        flow("selection count").related("selection distr", "mask syntax");
+        flow("selection distr").related("schem materials");
         flow("sys calc").related("gen generate");
-        flow("sys searchitem").related("edit set", "sel count", "sel distr");
-        flow("world pregen").prev("sel").next("world pregen status").related("edit set", "world pregen stop");
+        flow("sys searchitem").related("edit set", "selection count", "selection distr");
+        flow("world pregen").prev("selection").next("world pregen status").related("edit set", "world pregen stop");
         flow("world pregen status").related("world pregen stop", "edit set");
         flow("world pregen stop").related("world pregen status", "sys job cancel");
         flow("near drain").related("near fixwater", "near fixlava");
         flow("near fixwater").related("near fixlava");
         flow("near removeabove").related("near removebelow");
-        flow("near removenear").related("near replacenear");
-        flow("near replacenear").related("edit replace");
+        flow("near remove block").related("near replace");
+        flow("near replace").related("edit replace");
         flow("near fill").related("near fillr");
-        flow("near butcher").related("near remove", "tool brush butcher");
-        flow("world setbiome").prev("sel").next("history undo").related("world biomelist", "world biomeinfo", "gen generatebiome");
-        flow("world biomelist").next("world setbiome");
-        flow("world biomeinfo").related("world biomelist");
-        flow("world setblocklight").prev("sel").next("history undo").related("world setskylight");
-        flow("world setskylight").prev("sel").next("history undo");
-        flow("world removelighting").prev("sel").next("world fixlighting", "history undo");
-        flow("world fixlighting").related("edit light");
+        flow("near butcher").related("near remove entity", "tool brush butcher");
+        flow("edit biome set").prev("selection").next("history undo").related("world biome list", "world biome info", "gen generatebiome");
+        flow("world biome list").next("edit biome set");
+        flow("world biome info").related("world biome list");
+        flow("world setblocklight").prev("selection").next("history undo").related("world setskylight");
+        flow("world setskylight").prev("selection").next("history undo");
+        flow("world removelighting").prev("selection").next("world relight", "history undo");
+        flow("world relight").related("edit relight");
         flow("near extinguish").related("tool brush extinguish");
 
         // ---- nav
@@ -314,6 +315,6 @@ final class HelpFlowRegistry {
 
         // ---- compound history & object archives
         flow("history compound").prev("edit").next("history undo");
-        flow("object").related("sel", "clip");
+        flow("object").related("selection", "clip");
     }
 }

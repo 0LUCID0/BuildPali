@@ -13,13 +13,13 @@
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic
 
-Package dev.buildpali.ai.logic .
+Registers the editing services provided by this module.
 
 - `BuildPaliAiExtension.java` — Minimal AI logic extension placeholder.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/agent
 
-Package dev.buildpali.ai.logic.agent .
+LLM이 하드코딩 없이 도구를 호출하며 주도적으로 건축을 완수하는 에이전틱 런타임 루프를 제공합니다.
 
 - `AgentToolLoop.java` — 에이전트 도구 반복 실행 루프.
 - `MasterSubagentOrchestrator.java` — 7대 객체 표현 계층(L7~L1)에 기반한 마스터-서브에이전트 오케스트레이터.
@@ -28,7 +28,7 @@ Package dev.buildpali.ai.logic.agent .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/analysis
 
-Package dev.buildpali.ai.logic.analysis .
+Analyzes blocks, structural integrity and building style.
 
 - `BlockHierarchyClassifier.java` — Classifies blocks into architectural role, family, and subtype hierarchies.
 - `BlockVariantDeriver.java` — 블록 ID 명명 규칙(Minecraft naming convention)만으로 동일 재질의 형태 변형을 유도하는 순수 유틸리티.
@@ -53,7 +53,7 @@ Measures a build's visual quality from voxels alone (wall depth, opening ratio a
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/analysis/evaluation
 
-Package dev.buildpali.ai.logic.analysis.evaluation .
+Assesses generated builds against evaluation criteria.
 
 - `AntiBiasBuildEvaluator.java` — 점수 편향(Goodhart's Law) 완화를 위한 건축 평가기.
 - `BuildEvaluationRequest.java` — 편향 방지형 건축 평가 입력 모델.
@@ -65,7 +65,7 @@ Package dev.buildpali.ai.logic.analysis.evaluation .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/analysis/redstone
 
-Package dev.buildpali.ai.logic.analysis.redstone .
+Models redstone circuits for offline analysis.
 
 - `RedstoneCircuitAnalyzer.java` — Counts redstone parts in a clipboard or block list and scores how compact the circuit is, with hints to shrink it.
 - `RedstoneCircuitProfile.java` — Immutable result of a redstone scan: part counts by kind, size and density, a 0-100 compactness score, and hints.
@@ -73,7 +73,7 @@ Package dev.buildpali.ai.logic.analysis.redstone .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/bridge
 
-Package dev.buildpali.ai.logic.bridge .
+외부 클라이언트/에디터 WebSocket 브리지 요청을 구독하고 AI 분석 결과를 응답으로 송신하는 플랫폼 독립 브리지 계층입니다.
 
 - `AiAuditBridgeHandler.java` — AI 감사 리포트 요청(BUILDPALI_AUDIT_REQ)을 구독하고 처리하는 플랫폼 독립적인 브리지 핸들러.
 
@@ -85,7 +85,7 @@ Static checks for vanilla Minecraft commands and datapack text before they reach
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/design
 
-Package dev.buildpali.ai.logic.design .
+건축 형상 합성, 평면도 그래프 분할, 구조 자동 수복, 방폭/스폰 방지 조명 배치, 계단실 헤드룸 클리어런스 등 설계·시공 솔버 엔진을 제공합니다.
 
 - `AntiSpawnLightingSolver.java` — Computes optimal, aesthetic interior lighting distribution to strictly prevent hostile mob spawning (guaranteeing block light level >= 1 everywhere on walkable floors in MC 1.18+).
 - `FloorplanGraphPartitioner.java` — Procedural Floorplan Graph Partitioner & Room Division Solver.
@@ -95,7 +95,7 @@ Package dev.buildpali.ai.logic.design .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/feedback
 
-Package dev.buildpali.ai.logic.feedback .
+Collects build outcomes and uses them to refine generation.
 
 - `ContinuousFeedbackLoop.java` — 연속 피드백 루프 피드백 수집 → 분석 → 학습 → 개선을 자동으로 반복합니다.
 - `FeedbackAnalyzer.java` — 피드백 분석 엔진 사용자 피드백을 분석하여 패턴과 인사이트를 추출합니다.
@@ -106,7 +106,7 @@ Package dev.buildpali.ai.logic.feedback .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/interaction
 
-Package dev.buildpali.ai.logic.interaction .
+Provides multi-tier interactive world synthesis (pure Redstone Survival vs Command Block Adventure vs Hybrid) and deep version-aware intelligence across Minecraft 1.13 through 1.21.4+ and 1.22+.
 
 - `InteractionTier.java` — Defines the execution tier of interactivity in the Minecraft world.
 - `InteractiveContraptionSynthesizer.java` — Procedural synthesizer for interactive Minecraft mechanisms (Redstone Survival, Adventure Command Blocks, Hybrid).
@@ -133,7 +133,7 @@ Package dev.buildpali.ai.logic.mcp.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline
 
-Package dev.buildpali.ai.logic.pipeline .
+Coordinates generation stages and passes build context between them.
 
 - `AbstractBuildModule.java` — 기본 모듈 구현 베이스: 프롬프트 로더 사용, LLM의 직접 명령어 및 도구 호출(Tool Calls)을 파싱하여 실행합니다.
 - `BuildContext.java` — 모듈 실행에 필요한 환경 정보.
@@ -149,7 +149,7 @@ Package dev.buildpali.ai.logic.pipeline .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline/artifacts
 
-Package dev.buildpali.ai.logic.pipeline.artifacts .
+Carries terrain, road and building decisions between pipeline stages.
 
 - `ArchitecturalStyleSpec.java` — Immutable architectural specification artifact that standardizes structural DNA (palette, floor height, window cadence, roof style) across all partitioned sectors to completely eliminate stylistic drift in macro builds.
 - `BuildingFootprint.java` — 건물 모듈의 산출: 외곽 풋프린트 + 주재료/부재료/지붕재.
@@ -159,13 +159,13 @@ Package dev.buildpali.ai.logic.pipeline.artifacts .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline/layout
 
-Package dev.buildpali.ai.logic.pipeline.layout .
+Divides build sites into plots and road networks.
 
 - `VoronoiLayoutGenerator.java` — 순수 수학적 Voronoi 알고리즘으로 공간 구획 및 도로망 위상 그래프를 생성하는 기하학적 유틸리티.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline/modules
 
-Package dev.buildpali.ai.logic.pipeline.modules .
+Plans and validates individual stages of a generated settlement.
 
 - `BuildingModule.java` — 건물 본체 구축 모듈.
 - `DecorationModule.java` — 장식 및 환경 디테일링 모듈.
@@ -188,7 +188,7 @@ Package dev.buildpali.ai.logic.pipeline.modules .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline/schema
 
-Package dev.buildpali.ai.logic.pipeline.schema .
+Defines build requests and generation results shared between pipeline stages.
 
 - `BuildingGenerationModel.java` — 건축 생성 모델의 메타데이터.
 - `BuildingGenerationRequest.java` — 건축 생성 요청 입력.
@@ -197,7 +197,7 @@ Package dev.buildpali.ai.logic.pipeline.schema .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/simulation
 
-Package dev.buildpali.ai.logic.simulation .
+Replays generated edits in an in-memory world for preview and evaluation.
 
 - `OfflineBlockPlacer.java` — 오프라인 블록 배치 처리
 - `OfflineSimulationEngine.java` — 오프라인 시뮬레이션 엔진 실제 게임 없이 AI 명령어의 예상 결과를 시뮬레이션합니다.
@@ -208,7 +208,7 @@ Package dev.buildpali.ai.logic.simulation .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/strategy
 
-Package dev.buildpali.ai.logic.strategy .
+Adapts build strategies using outcomes and performance signals.
 
 - `AiOutcomeEvent.java` — Immutable event describing one AI generation outcome.
 - `AiPerformanceAnomalyDetector.java` — Detects performance anomalies between a baseline snapshot and a current snapshot.
@@ -222,7 +222,7 @@ Package dev.buildpali.ai.logic.strategy .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/synthesis
 
-Package dev.buildpali.ai.logic.synthesis .
+Transforms build requirements into ordered construction steps.
 
 - `BridgeLayer.java` — Optional-mod bridge for synthesis: tracks which economy/quest mods exist and emits their commands, or logs a skip.
 - `DataLayer.java` — Turns a data schema into /bp db and /bp registry commands and gives each spatial element a stable id in a world registry.
@@ -235,7 +235,7 @@ Package dev.buildpali.ai.logic.synthesis .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/synthesis/schema
 
-Package dev.buildpali.ai.logic.synthesis.schema .
+Describes the data, logic and geometry required for a generated build.
 
 - `DataSchema.java` — Data part of a synthesized system: registry namespace, variables to store, and database tables to create.
 - `LogicSchema.java` — State-machine part of a synthesized system: states, initial state, transitions, and position-bound triggers.
@@ -245,7 +245,7 @@ Package dev.buildpali.ai.logic.synthesis.schema .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/tools
 
-Package dev.buildpali.ai.logic.tools .
+하드코딩 0을 실현하기 위해 LLM에게 제공되는 자율 에이전트 도구(Agent Tools) 세트를 정의합니다.
 
 - `AgentTool.java` — LLM이 자율적으로 환경을 인지하고 조작하기 위해 호출하는 도구(Tool / Function) 인터페이스.
 - `AnalyzePaletteHarmonyTool.java` — Agent tool to analyze block palette harmony, color temperature, luminance contrast, and texture noise.
@@ -276,13 +276,13 @@ Package dev.buildpali.ai.logic.tools .
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/tools/support
 
-Package dev.buildpali.ai.logic.tools.support .
+AgentTool 구현체들이 누적 실행 컨텍스트와 가상 복셀 월드를 조회·추론할 때 사용하는 공용 지원 유틸리티를 제공합니다.
 
 - `BuildContextInspector.java` — 도구 실행 컨텍스트에 누적된 실제 빌드 명령을 시뮬레이션하여 재질·경계를 추론하는 헬퍼.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/vision
 
-Package dev.buildpali.ai.logic.vision .
+Provides Vision-Language Model (VLM) image deconstruction and visual critique closed-loop interfaces.
 
 - `ImageToSpecDeconstructor.java` — Translates structured visual traits extracted by a Vision-Language Model (VLM) from a photograph or concept sketch into an immutable ArchitecturalStyleSpec.
 - `VlmVisualCritique.java` — Result model emitted by a Vision-Language Model (VLM) inspecting a rendered 2D/3D viewpoint of a voxel construction.
@@ -325,7 +325,7 @@ Package dev.buildpali.ai.logic.vision .
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/analysis/evaluation
 
-Package Structure 3 files | 3 classes Core Types Implementations: AntiBiasBuildEvaluatorTest , EvaluationSmokeHarness , ResourcePackColorVarianceDetectorTest
+Regression tests for ai logic analysis evaluation behavior.
 
 - `AntiBiasBuildEvaluatorTest.java` — Pins that the build evaluator rejects low safety or performance and penalises a gap between visible and hidden scores.
 - `ResourcePackColorVarianceDetectorTest.java` — Pins that blocks whose colour differs widely between resource packs are flagged as high variance.
@@ -371,13 +371,13 @@ Package Structure 3 files | 3 classes Core Types Implementations: AntiBiasBuildE
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/simulation
 
-Package Structure 2 files | 2 classes Core Types Implementations: GoldenDatasetBenchmarkTest , OfflineSimulationEngineTest
+Regression tests for ai logic simulation behavior.
 
 - `GoldenDatasetBenchmarkTest.java` — Pins golden cases: a watchtower meets structure and grounding criteria, placement batches round-trip, a tool loop is stable.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/strategy
 
-Package Structure 2 files | 2 classes Core Types Implementations: AdvancedIntegrationTest , PolicyBanditOptimizerTest
+Regression tests for ai logic strategy behavior.
 
 - `AiPerformanceAnomalyDetectorTest.java` — Unit tests for anomaly detector behavior.
 - `AiStrategyCircuitBreakerTest.java` — Unit tests for strategy circuit breaker behavior.
@@ -404,19 +404,19 @@ Package Structure 2 files | 2 classes Core Types Implementations: AdvancedIntegr
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/logic/pipeline
 
-Package dev.buildpali.ai.logic.pipeline .
+Coordinates generation stages and passes build context between them.
 
 - `PromptLoader.java` — Runtime prompt loader fallback for Fabric AI module startup.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1 .
+Initializes the module and connects it to the game.
 
 - `BuildPaliAiFabricMod.java` — Fabric entrypoint for BuildPali AI module (1.21.1).
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/ai
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.ai .
+Manages AI requests, replies and configuration.
 
 - `AiCommandHistory.java` — AI-specific command history manager.
 - `AiConfig.java` — Configuration for the AI bridge.
@@ -434,13 +434,13 @@ Package dev.buildpali.ai.platform.fabric.v1_21_1.ai .
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/analysis
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.analysis .
+Analyzes blocks, structural integrity and building style.
 
 - `FabricTreeAnalyzer.java` — Fabric 플랫폼용 TreeAnalyzer 구현.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.command .
+Registers and dispatches editor commands.
 
 - `AiCommandExecutor.java` — Tracks the execution completion of AI commands.
 - `AiCommands.java` — /bp ai commands (chat + agent) with auto execution and history.
@@ -448,7 +448,7 @@ Package dev.buildpali.ai.platform.fabric.v1_21_1.command .
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers .
+Dispatches player requests to AI planning and analysis services.
 
 - `AiAgentHandler.java` — /bp ai 의 핵심 에이전트 핸들러 (i18n).
 - `AiAnalysisHandler.java` — 구조/나무 분석 명령 핸들러 (i18n).
@@ -465,14 +465,14 @@ Package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers .
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/handlers/plan
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.plan .
+Executes and presents multi-step construction plans.
 
 - `AiPlanMultiStepHandler.java` — Handles multi-step plan generation, execution, advancing, feedback, and status inspection.
 - `AiPlanPresentationHelper.java` — Helper for formatting and displaying plan messages, summaries, and step parsing.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.command.support .
+Prepares build requests and execution context for AI commands.
 
 - `AiBuildingRequestFactory.java` — Builds structured generation requests and catalogs block registry snapshots for AI building pipelines.
 - `AiCommandRunner.java` — AI 에이전트가 생성한 명령 시퀀스의 실행 파이프라인.
@@ -492,7 +492,7 @@ Package dev.buildpali.ai.platform.fabric.v1_21_1.command.support .
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.mcp.
+Connects the local MCP server to Fabric world access, proposal previews and server lifecycle events.
 
 - `FabricMcpCoreServices.java` — CoreServices implementation for ai:mod-fabric-1_21_1.
 - `FabricMcpGhostBridge.java` — Bridges staged MCP EditProposal block maps to the client ghost preview renderer via VisualizerNetworkHandler.sendGhostBlockMap(player, map, false) using reflection so ai:mod-fabric-1_21_1 stays decoupled from core:mod...
@@ -507,14 +507,14 @@ Mixins the AI module needs inside Minecraft itself; registered in the AI module'
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/network
 
-Package dev.buildpali.ai.platform.fabric.v1_21_1.network .
+Exchanges editor messages across the platform boundary.
 
 - `AiChatEventBridge.java` — Reflection bridge to AiChatPackets in buildpali-core.
 - `FabricBuildScorer.java` — Fabric 환경에서 플레이어 데이터 및 블록 데이터를 수집하여 점수를 계산하는 PlatformBuildScorer의 Fabric 전용 구현체.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
 
-Package dev.buildpali.core.platform.fabric .
+Starts the development game client with the module classpath.
 
 - `LauncherWrapper.java` — Dev-run main class that unpacks Gradle's pathing-jar classpath so Fabric's Knot loader sees every entry, then starts Knot.
 

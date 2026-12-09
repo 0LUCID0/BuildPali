@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow upright cylinder of a block with a radius and height, at your position or given x y z.
- * Usage: /bp cylinder <block> <radius> <height> [x y z] [h|hollow]
+ * Usage: /bp cylinder <pattern> <radius> <height> [x y z] [h|hollow]
  */
 public class CylinderShapeCommand implements ShapeCommand {
 
@@ -38,8 +38,8 @@ public class CylinderShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp cylinder <block> <radius> <height> [x y z] [h|hollow]\n" +
-                "Usage: /bp cyl <block> <radius> <height> [x y z] [h|hollow] (shorthand)\n" +
+        return "Usage: /bp cylinder <pattern> <radius> <height> [x y z] [h|hollow]\n" +
+                "Usage: /bp cyl <pattern> <radius> <height> [x y z] [h|hollow] (shorthand)\n" +
                 "Example: /bp cylinder stone 5 10\n" +
                 "Example: /bp cylinder stone 5 10 h (hollow cylinder)\n" +
                 "Example: /bp cylinder stone 5 10 0 0 0 (at specific coordinates)";

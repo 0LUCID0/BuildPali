@@ -352,7 +352,7 @@ public class SelectionService {
 
     /**
      * Sets the active non-cuboid region for shape-aware operations.
-     * This is set automatically by {@code /bp sel sphere} and {@code /bp sel cyl}.
+     * This is set automatically by {@code /bp selection sphere} and {@code /bp selection cyl}.
      *
      * @param region the region, or {@code null} to reset to plain cuboid
      */

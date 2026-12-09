@@ -77,6 +77,47 @@ class OptionsSiblingOrderingTest {
         return copy;
     }
 
+    @Test
+    void namedCommandFamiliesResolveToTheirOwnActions() {
+        assertEquals(List.of("bp", "history", "selection", "undo"), parsedNodeNames("bp history selection undo"));
+        assertEquals(List.of("bp", "history", "snapshot", "select", "index"), parsedNodeNames("bp history snapshot select 2"));
+        assertEquals(List.of("bp", "near", "remove", "block", "block", "size"), parsedNodeNames("bp near remove block stone 4"));
+        assertEquals(List.of("bp", "world", "biome", "list", "page"), parsedNodeNames("bp world biome list 2"));
+        assertEquals(List.of("bp", "edit", "noise", "type", "opts"), parsedNodeNames("bp edit noise simplex rng=splitmix64 seed=-42"));
+        assertEquals(List.of("bp", "edit", "noise", "type", "scale", "opts"), parsedNodeNames("bp edit noise value 0.25 seed=0 at=pos2"));
+        assertCannotExecute("bp gen noise simplex seed=42");
+        assertCannotExecute("bp gen layers 0..1 stone");
+        assertCannotExecute("bp edit layers 0-1:stone");
+        assertCannotExecute("bp edit layers -4..-1 box=0,0,0..1,1,1");
+        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
+            parsedNodeNames("bp edit layers -4..-1 minecraft:stone 0..2 scatter(0.5, dirt) mask=air box=pos1..pos2"));
+        assertCannotExecute("bp world biome set plains");
+        assertEquals(List.of("bp", "edit", "biome", "set", "biome"), parsedNodeNames("bp edit biome set plains"));
+        assertEquals(List.of("bp", "world", "biome", "info"), parsedNodeNames("bp world biome info"));
+    }
+
+    @Test
+    void selectionPointsAcceptPlayerPositionCoordinatesOrRay() {
+        for (int i = 1; i <= 2; i++) {
+            String point = "pos" + i;
+            String command = "bp selection " + point;
+            assertEquals(List.of("bp", "selection", point), parsedNodeNames(command));
+            assertEquals(List.of("bp", "selection", point, "x", "y", "z"), parsedNodeNames(command + " -2 64 8"));
+            assertEquals(List.of("bp", "selection", point, "ray"), parsedNodeNames(command + " ray"));
+            assertCannotExecute("bp selection hpos" + i);
+            assertCannotExecute(command + " -r");
+        }
+    }
+
+    @Test
+    void everyShapeAcceptsAPatternAsItsFirstArgument() {
+        for (String spec : List.of("sphere 2", "cylinder 2 3", "cone 2 3", "pyramid 3", "torus 3 1",
+                "dome 2", "circle 2", "ellipsoid 2 3 4", "cuboid 2 3 4")) {
+            String[] args = spec.split(" ", 2);
+            assertEquals("pattern", parsedNodeNames("bp shape " + args[0] + " stone,dirt " + args[1]).get(3));
+        }
+    }
+
     private static void assertCannotExecute(String command) {
         ParseResults<ServerCommandSource> parsed = dispatcher.parse(command, null);
         boolean rejected = !parsed.getExceptions().isEmpty()
@@ -150,27 +191,27 @@ class OptionsSiblingOrderingTest {
     @Test
     void shapeSphereAndCircleRouteAtOptionWhileKeepingFlagsAndAxis() {
         assertEquals(
-            List.of("bp", "shape", "sphere", "block", "radius", "opts"),
+            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
             parsedNodeNames("bp shape sphere stone 5 at=0,64,0"));
         assertEquals(
-            List.of("bp", "shape", "sphere", "block", "radius", "opts"),
+            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
             parsedNodeNames("bp shape sphere stone 5 -h"));
         assertEquals(
-            List.of("bp", "shape", "sphere", "block", "radius", "opts"),
+            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
             parsedNodeNames("bp shape sphere stone 5 at=0,64,0 -h mask=air"));
         assertLegacyCoordsRejected("bp shape sphere stone 5 0 64 0", OptionsArgument.SHAPE);
 
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "opts"),
+            List.of("bp", "shape", "circle", "pattern", "radius", "opts"),
             parsedNodeNames("bp shape circle stone 5 at=0,64,0"));
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "axis"),
+            List.of("bp", "shape", "circle", "pattern", "radius", "axis"),
             parsedNodeNames("bp shape circle stone 5 x"));
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "axis", "opts"),
+            List.of("bp", "shape", "circle", "pattern", "radius", "axis", "opts"),
             parsedNodeNames("bp shape circle stone 5 x at=0,64,0 -h"));
         assertEquals(
-            List.of("bp", "shape", "circle", "block", "radius", "opts"),
+            List.of("bp", "shape", "circle", "pattern", "radius", "opts"),
             parsedNodeNames("bp shape circle stone 5 -h"));
         assertLegacyCoordsRejected("bp shape circle stone 5 0 64 0", OptionsArgument.SHAPE);
     }
@@ -208,26 +249,26 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "tool", "brush", "source", "mask"), parsedNodeNames("bp tool brush source stone"));
         assertEquals(List.of("bp", "tool", "brush", "list"), parsedNodeNames("bp tool brush list"));
 
-        assertEquals(List.of("bp", "sel", "cylinder", "radius", "height", "opts"),
-            parsedNodeNames("bp sel cylinder 5 10 at=0,64,0"));
-        assertEquals(List.of("bp", "sel", "sphere", "radius", "opts"),
-            parsedNodeNames("bp sel sphere 5 at=0,64,0"));
-        assertEquals(List.of("bp", "sel", "ellipsoid", "rx", "ry", "rz", "opts"),
-            parsedNodeNames("bp sel ellipsoid 3 4 5 at=0,64,0"));
-        assertCannotExecute("bp sel cylinder 0 64 0 5 10");
-        assertCannotExecute("bp sel sphere 0 64 0 5");
-        assertLegacyCoordsRejected("bp sel cylinder 5 10 0 64 0", OptionsArgument.AT);
-        assertLegacyCoordsRejected("bp sel sphere 5 0 64 0", OptionsArgument.AT);
+        assertEquals(List.of("bp", "selection", "cylinder", "radius", "height", "opts"),
+            parsedNodeNames("bp selection cylinder 5 10 at=0,64,0"));
+        assertEquals(List.of("bp", "selection", "sphere", "radius", "opts"),
+            parsedNodeNames("bp selection sphere 5 at=0,64,0"));
+        assertEquals(List.of("bp", "selection", "ellipsoid", "rx", "ry", "rz", "opts"),
+            parsedNodeNames("bp selection ellipsoid 3 4 5 at=0,64,0"));
+        assertCannotExecute("bp selection cylinder 0 64 0 5 10");
+        assertCannotExecute("bp selection sphere 0 64 0 5");
+        assertLegacyCoordsRejected("bp selection cylinder 5 10 0 64 0", OptionsArgument.AT);
+        assertLegacyCoordsRejected("bp selection sphere 5 0 64 0", OptionsArgument.AT);
 
         assertEquals(List.of("bp", "schem", "materials", "name"), parsedNodeNames("bp schem materials demo"));
         assertEquals(List.of("bp", "clip", "list"), parsedNodeNames("bp clip list"));
         assertEquals(List.of("bp", "clip", "rotate", "angle", "axis"), parsedNodeNames("bp clip rotate 90 x"));
         assertEquals(List.of("bp", "gen", "generate", "pattern", "expression", "opts"),
             parsedNodeNames("bp gen generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "gen", "layers", "layers", "opts"),
-            parsedNodeNames("bp gen layers stone,dirt box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "gen", "layers", "layers", "opts"),
-            parsedNodeNames("bp gen layers y=0-10:stone,y=11-20:dirt box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
+            parsedNodeNames("bp edit layers -64..-1 stone 0..4 dirt box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
+            parsedNodeNames("bp edit layers 0..10 stone 11..20 dirt box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "tool", "brush", "deform", "radius", "expression"),
             parsedNodeNames("bp tool brush deform 5 y-=1"));
         assertEquals(List.of("bp", "tool", "replace", "block"), parsedNodeNames("bp tool replace stone"));
@@ -256,10 +297,10 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "sys", "args", "global", "delete", "name"), parsedNodeNames("bp sys args global delete foo"));
         assertEquals(List.of("bp", "sys", "flag", "delete", "letter"), parsedNodeNames("bp sys flag delete f"));
         assertEquals(List.of("bp", "sys", "preset", "delete", "pack"), parsedNodeNames("bp sys preset delete foo"));
-        assertEquals(List.of("bp", "sel", "region", "save", "name"), parsedNodeNames("bp sel region save foo"));
-        assertEquals(List.of("bp", "sel", "region", "list"), parsedNodeNames("bp sel region list"));
-        assertEquals(List.of("bp", "sel", "region", "delete", "nameOrIndex"), parsedNodeNames("bp sel region delete foo"));
-        assertEquals(List.of("bp", "sel", "region", "clear"), parsedNodeNames("bp sel region clear"));
+        assertEquals(List.of("bp", "selection", "region", "save", "name"), parsedNodeNames("bp selection region save foo"));
+        assertEquals(List.of("bp", "selection", "region", "list"), parsedNodeNames("bp selection region list"));
+        assertEquals(List.of("bp", "selection", "region", "delete", "nameOrIndex"), parsedNodeNames("bp selection region delete foo"));
+        assertEquals(List.of("bp", "selection", "region", "clear"), parsedNodeNames("bp selection region clear"));
 
         assertEquals(List.of("bp", "gen", "deform", "slopepaint", "radius"),
             parsedNodeNames("bp gen deform slopepaint 10"));
@@ -282,7 +323,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "forest", "type", "radius", "density", "opts"), parsedNodeNames("bp near forest oak 5 10 at=0,64,0"));
         assertEquals(List.of("bp", "near", "pumpkins", "radius", "density", "opts"), parsedNodeNames("bp near pumpkins 5 10 at=0,64,0"));
         assertEquals(List.of("bp", "near", "butcher", "radius", "opts"), parsedNodeNames("bp near butcher 10 -r at=0,64,0"));
-        assertEquals(List.of("bp", "near", "remove", "type", "radius", "opts"), parsedNodeNames("bp near remove items 10 at=0,64,0"));
+        assertEquals(List.of("bp", "near", "remove", "entity", "type", "radius", "opts"), parsedNodeNames("bp near remove entity items 10 at=0,64,0"));
 
         assertEquals(List.of("bp", "object", "scan", "radius", "opts"), parsedNodeNames("bp object scan 10 at=0,64,0"));
         assertEquals(List.of("bp", "object", "rotate", "angle", "axis"), parsedNodeNames("bp object rotate 90 x"));
@@ -302,20 +343,25 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "clone", "count", "opts"), parsedNodeNames("bp edit clone 2 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "extrude", "amount", "direction", "opts"), parsedNodeNames("bp edit extrude 2 north box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "extrude", "amount", "opts"), parsedNodeNames("bp edit extrude 2 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "sel", "expand", "amount", "direction"), parsedNodeNames("bp sel expand 5 north"));
-        assertEquals(List.of("bp", "sel", "contract", "amount", "direction"), parsedNodeNames("bp sel contract 5 up"));
-        assertEquals(List.of("bp", "sel", "shift", "amount", "direction"), parsedNodeNames("bp sel shift 5 me"));
-        assertEquals(List.of("bp", "sel", "mode", "type"), parsedNodeNames("bp sel mode chunk"));
+        assertEquals(List.of("bp", "selection", "expand", "amount", "direction"), parsedNodeNames("bp selection expand 5 north"));
+        assertEquals(List.of("bp", "selection", "contract", "amount", "direction"), parsedNodeNames("bp selection contract 5 up"));
+        assertEquals(List.of("bp", "selection", "shift", "amount", "direction"), parsedNodeNames("bp selection shift 5 me"));
+        assertEquals(List.of("bp", "selection", "wand", "mode", "type"), parsedNodeNames("bp selection wand mode chunk"));
         assertEquals(List.of("bp", "clip", "flip"), parsedNodeNames("bp clip flip"));
         assertEquals(List.of("bp", "clip", "flip", "direction"), parsedNodeNames("bp clip flip north"));
         assertEquals(List.of("bp", "clip", "flip", "direction"), parsedNodeNames("bp clip flip x"));
         assertEquals(List.of("bp", "object", "flip", "direction"), parsedNodeNames("bp object flip z"));
+        assertEquals(List.of("bp", "near", "replace", "size", "from", "to", "opts"),
+            parsedNodeNames("bp near replace 5 existing() stone at=1,64,2"));
+        assertNull(dispatcher.getRoot().getChild("bp").getChild("near").getChild("replacenear"));
         assertEquals(List.of("bp", "edit", "forest", "type", "density", "opts"), parsedNodeNames("bp edit forest oak 10 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "snowsmooth", "iterations", "maxStack", "opts"), parsedNodeNames("bp edit snowsmooth 2 4 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "update", "physics", "opts"), parsedNodeNames("bp edit update physics box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "light", "opts"), parsedNodeNames("bp edit light box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "relight", "opts"), parsedNodeNames("bp edit relight box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "regen", "opts"), parsedNodeNames("bp edit regen box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "from", "to", "opts"), parsedNodeNames("bp edit remap oak spruce box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "remap", "material", "from", "to", "opts"), parsedNodeNames("bp edit remap material oak spruce box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "remap", "form", "fromForm", "toForm", "opts"), parsedNodeNames("bp edit remap form slab full box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "deform", "expression", "opts"),
             parsedNodeNames("bp edit deform y-=2 raw=true origin=true box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "deform", "expression", "opts"),
@@ -328,11 +374,11 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp mask gtexture none");
         assertCannotExecute("bp tool brush smask stone");
         assertCannotExecute("bp tool brush saved");
-        assertCannotExecute("bp sel cyl 0 64 0 5 10");
-        assertCannotExecute("bp sel store foo");
-        assertCannotExecute("bp sel regions");
-        assertCannotExecute("bp sel delregion foo");
-        assertCannotExecute("bp sel clearregions");
+        assertCannotExecute("bp selection cyl 0 64 0 5 10");
+        assertCannotExecute("bp selection store foo");
+        assertCannotExecute("bp selection regions");
+        assertCannotExecute("bp selection delregion foo");
+        assertCannotExecute("bp selection clearregions");
         assertCannotExecute("bp clip history list");
         assertCannotExecute("bp history branch");
         assertCannotExecute("bp history snapshots");
@@ -367,7 +413,7 @@ class OptionsSiblingOrderingTest {
         assertOptionsRejected("bp edit deform -r y-=2", deformDeclared);
         assertOptionsRejected("bp edit deform y-=2 -r", deformDeclared);
 
-        assertCannotExecute("bp sel expand 5 sideways");
+        assertCannotExecute("bp selection expand 5 sideways");
         assertCannotExecute("bp clip flip sideways");
         assertCannotExecute("bp object flip sideways");
         Map<String, CommandOptions.Kind> moveDeclared = OptionsArgument.declare(

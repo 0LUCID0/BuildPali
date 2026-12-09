@@ -274,8 +274,8 @@ public final class ClipboardCases {
                 BlockPos r = regionMin(165), a = r.add(2, 2, 2);
                 if (lazyStep == 0) {
                     if (!serverHas(a, "minecraft:gold_block")) return false;
-                    runCommand("sel pos1 " + xyz(a).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(a).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(a).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(a).replace(',', ' '));
                     runCommand("clip lazycopy");
                     GuiEditorPackets.selectPos(1, a);
                     GuiEditorPackets.selectPos(2, a);
@@ -356,7 +356,7 @@ public final class ClipboardCases {
                         + " preview blocks=" + clipGhostAfterSelect + " entries=" + ClipboardHistoryStore.getEntries().size());
             }, 3));
 
-        // Named slots, X-axis rotation, paste -o -s (origin + move selection), and /bp edit light.
+        // Named slots, X-axis rotation, paste -o -s (origin + move selection), and /bp edit relight.
         CASES.add(new Case("clipboard.slots_rotate_axis_flip_paste_opts", 248,
             () -> { },
             () -> {
@@ -368,8 +368,8 @@ public final class ClipboardCases {
                 BlockPos p2 = min.add(1, 3, 1);
                 MouseCases.step(2, () -> {
                     AliasArgCases.run("/bp clip delete bpt_slot");
-                    AliasArgCases.run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
-                    AliasArgCases.run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    AliasArgCases.run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    AliasArgCases.run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
                     AliasArgCases.run("/bp edit set oak_planks");
                 });
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
@@ -397,10 +397,10 @@ public final class ClipboardCases {
                         && serverHas(min.add(1, 1, 3), "minecraft:oak_planks")
                         && !serverHas(min.add(1, 3, 1), "minecraft:oak_planks");
                     if (!laidAlongZ) opsProblems.add("paste -o after rotate 90 x did not place 1x1x3 along Z at origin");
-                    String lightOut = String.join(" ", AliasArgCases.run("/bp edit light"));
+                    String lightOut = String.join(" ", AliasArgCases.run("/bp edit relight"));
                     opsSeen.append(" light=").append(lightOut);
                     if (lightOut.contains("Marked region") || !lightOut.contains("3")) {
-                        opsProblems.add("edit light expected relight count 3 (using -s selection), got: " + lightOut);
+                        opsProblems.add("edit relight expected relight count 3 (using -s selection), got: " + lightOut);
                     }
                 });
             },

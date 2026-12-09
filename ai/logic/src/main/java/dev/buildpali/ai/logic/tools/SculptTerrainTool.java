@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.tools;
 
+import dev.buildpali.api.command.syntax.BlockBoxArgument;
 import dev.buildpali.api.terrain.brush.TerrainBrush;
 import dev.buildpali.api.terrain.gen.GenerativeHeightmap;
 import dev.buildpali.api.terrain.gen.HeightfieldSpec;
@@ -104,7 +105,7 @@ public class SculptTerrainTool implements AgentTool {
         List<String> commands = new ArrayList<>();
         generator.generateRegion(minX, minZ, maxX, maxZ, minY, maxY, change -> {
             if (change.getType() == TerrainBrush.TerrainChange.ChangeType.PLACE) {
-                commands.add(String.format("/bp edit set %s @%d,%d,%d",
+                commands.add(BlockBoxArgument.singleBlockSet(
                         change.getBlockId(),
                         change.getPosition().getX(),
                         change.getPosition().getY(),

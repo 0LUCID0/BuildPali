@@ -18,6 +18,16 @@ public interface PlatformBlockInfo {
     /** Whether {@code blockId} ("minecraft:stone") is a registered block. */
     boolean blockExists(String blockId);
 
+    /** Registered counterpart with the same family role, or null if no counterpart is known. */
+    default String materialVariant(String blockId, String fromBase, String toBase) {
+        return null;
+    }
+
+    /** Counterpart of a form in the same block family, or null if the pair is unknown. */
+    default String formVariant(String blockId, String fromForm, String toForm) {
+        return null;
+    }
+
     /** Whether the block tag {@code tagId} ("minecraft:wool") exists. */
     boolean tagExists(String tagId);
 

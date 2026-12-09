@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.LayerBandsArgument;
 
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -17,6 +18,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import java.util.Map;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -33,6 +35,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
 import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper;
 import net.minecraft.command.CommandSource;
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.EditCommandExecutors.*;
 
@@ -50,6 +55,42 @@ public final class EditCommands {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.edit", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "edit"));
+
+        var biome = CommandManager.literal("biome")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "biome"));
+        biome.then(CommandManager.literal("set")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "biome set"))
+            .then(CommandManager.argument("biome", IdentifierArgumentType.identifier())
+                .suggests((ctx, builder) -> {
+                    try {
+                        var world = ctx.getSource().getWorld();
+                        var biomeRegistry = world.getRegistryManager().get(RegistryKeys.BIOME);
+                        biomeRegistry.getIds().forEach(id -> builder.suggest(id.toString()));
+                    } catch (Exception ignored) {}
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx, null))));
+        edit.then(biome);
+
+        // /bp edit layers <layers> [mask=...] [box=...]
+        edit.then(CommandManager.literal("layers")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "layers"))
+            .then(OptionsArgument.attach(
+                CommandManager.argument("layers", new LayerBandsArgument()),
+                OptionsArgument.EDIT, EditCommandExecutors::executeLayers)));
+
+        // /bp edit noise <type> [scale] [at=x,y,z]
+        var noiseOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE,
+            "seed", CommandOptions.Kind.VALUE, "rng", CommandOptions.Kind.VALUE);
+        edit.then(CommandManager.literal("noise")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "noise"))
+            .then(OptionsArgument.attach(
+                CommandManager.argument("type", StringArgumentType.word())
+                    .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                        EditCommandExecutors.NOISE_TYPES, builder))
+                    .then(OptionsArgument.attach(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0)),
+                        noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), o))),
+                noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, 1.0, o))));
 
         // ========== BASIC BLOCK OPERATIONS ==========
 
@@ -251,9 +292,6 @@ public final class EditCommands {
         // /bp edit fall [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //fall: floating blocks in selection fall
         edit.then(OptionsArgument.attach(CommandManager.literal("fall"),
             OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "fall", o)));
-        // /bp edit air [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //air: the selection becomes air
-        edit.then(OptionsArgument.attach(CommandManager.literal("air"),
-            OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "set air", o)));
 
         // /bp edit snowsmooth [iterations] [maxStack] [box=<...>] — WorldEdit's //snowsmooth
         edit.then(CommandManager.literal("snowsmooth")
@@ -277,8 +315,8 @@ public final class EditCommands {
                 OptionsArgument.BOX, (ctx, o) -> executeUpdate(ctx, true, o)))
             .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeUpdate(ctx, false, o))));
 
-        // /bp edit light [box=<...>] - 주변 light 업데이트
-        edit.then(OptionsArgument.attach(CommandManager.literal("light"),
+        // /bp edit relight [box=<...>] - 주변 light 업데이트
+        edit.then(OptionsArgument.attach(CommandManager.literal("relight"),
             OptionsArgument.BOX, EditCommandExecutors::executeLight));
 
         // ========== SWAP/REMAP ==========
@@ -291,18 +329,26 @@ public final class EditCommands {
                 .then(OptionsArgument.attach(CommandManager.argument("block2", PatternArgumentType.pattern()),
                     OptionsArgument.EDIT, (ctx, o) -> executeSwap(ctx, o)))));
 
-        // /bp edit remap <from_material> [to_material] [mask=<mask>] [box=<...>]
-        // 예: /bp edit remap oaks birches or /bp edit remap oaks>birches
-        edit.then(CommandManager.literal("remap")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap"))
-            .then(OptionsArgument.attach(
+        var materialArgs = OptionsArgument.attach(
                 CommandManager.argument("from", PatternArgumentType.pattern())
                     .suggests(RemapSuggestionProvider::suggest)
                     .then(OptionsArgument.attach(
                         CommandManager.argument("to", StringArgumentType.word())
                             .suggests(RemapSuggestionProvider::suggest),
                         OptionsArgument.EDIT, EditCommandExecutors::executeRemapPair)),
-                OptionsArgument.EDIT, EditCommandExecutors::executeRemapSingle)));
+                OptionsArgument.EDIT, EditCommandExecutors::executeRemapSingle);
+        edit.then(CommandManager.literal("remap")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap"))
+            .then(CommandManager.literal("material").then(materialArgs))
+            .then(CommandManager.literal("form")
+                .then(CommandManager.argument("fromForm", StringArgumentType.word())
+                    .suggests((ctx, builder) -> CommandSource.suggestMatching(FabricBlockInfo.formNames(), builder))
+                    .then(OptionsArgument.attach(CommandManager.argument("toForm", StringArgumentType.word())
+                        .suggests((ctx, builder) -> CommandSource.suggestMatching(FabricBlockInfo.formNames(), builder)),
+                        OptionsArgument.EDIT, (ctx, options) -> executeWithOptions(ctx,
+                            "remap form " + StringArgumentType.getString(ctx, "fromForm") + " "
+                                + StringArgumentType.getString(ctx, "toForm"), options)))))
+            .then(materialArgs));
 
         // ========== DEFORM ==========
 

@@ -59,6 +59,8 @@ public class TerrainCommands {
 
     private static final SuggestionProvider<ServerCommandSource> AT_SUGGESTIONS = (ctx, builder) -> {
         builder.suggest("at=");
+        builder.suggest("at=pos1");
+        builder.suggest("at=pos2");
         ServerPlayerEntity p = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
         if (p != null) {
             builder.suggest("at=" + p.getBlockX() + "," + p.getBlockY() + "," + p.getBlockZ());
@@ -204,7 +206,7 @@ public class TerrainCommands {
         CommandOptions parsed = CommandOptions.parse(
             StringArgumentType.getString(ctx, "opts"), AT_OPT, new FlagDictionary(), null);
         if (parsed.has("at")) {
-            BlockPos3i p = PosOption.parsePos(parsed.value("at", ""));
+            BlockPos3i p = PosOption.parsePos(parsed.value("at", ""), ctx.getSource().getPlayer() == null ? null : ctx.getSource().getPlayer().getUuidAsString());
             return new BlockPos(p.getX(), p.getY(), p.getZ());
         }
         return fallback;

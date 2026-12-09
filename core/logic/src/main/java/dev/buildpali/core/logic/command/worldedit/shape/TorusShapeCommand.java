@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow ring (torus) of a block with major and minor radii, at your position or given x y z.
- * Usage: /bp torus <block> <major> <minor> [x y z] [h|hollow]
+ * Usage: /bp torus <pattern> <major> <minor> [x y z] [h|hollow]
  */
 public class TorusShapeCommand implements ShapeCommand {
 
@@ -38,7 +38,7 @@ public class TorusShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp torus <block> <major> <minor> [x y z] [h|hollow]\n" +
+        return "Usage: /bp torus <pattern> <major> <minor> [x y z] [h|hollow]\n" +
                 "Example: /bp torus stone 10 5\n" +
                 "Example: /bp torus stone 10 5 h (hollow torus)\n" +
                 "Example: /bp torus stone 10 5 0 0 0 (at specific coordinates)";

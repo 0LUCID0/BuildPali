@@ -1,5 +1,7 @@
 package dev.buildpali.ai.logic.simulation;
 
+import dev.buildpali.api.command.syntax.BlockBoxArgument;
+import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.WorldVoxelReader;
 
 import java.util.*;
@@ -16,6 +18,11 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
 
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private final Map<String, String> voxels = new HashMap<String, String>();
+
+    private static final Pattern BLOCK = Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+(?:\\[[a-z0-9_=,.-]+\\])?");
+    private int skippedCommands;
+
+    public int skippedCommandCount() { return skippedCommands; }
 
     public VirtualVoxelWorld() {}
 
@@ -53,6 +60,7 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
 
     public void clear() {
         voxels.clear();
+        skippedCommands = 0;
     }
 
     /**
@@ -87,89 +95,98 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
             tokens[idx] = tokens[idx].substring(1);
         }
 
+        boolean bpEdit = false;
         if (idx < tokens.length && "bp".equalsIgnoreCase(tokens[idx])) {
             idx++;
             if (idx < tokens.length && "edit".equalsIgnoreCase(tokens[idx])) {
+                bpEdit = true;
                 idx++;
             }
         }
 
-        if (idx >= tokens.length) return;
+        if (idx >= tokens.length) {
+            if (!cmd.isEmpty()) skippedCommands++;
+            return;
+        }
         String verb = tokens[idx].toLowerCase(Locale.ROOT);
 
-        if ("setblock".equals(verb)) {
-            // setblock <x> <y> <z> <block>
-            if (idx + 4 <= tokens.length) {
-                try {
-                    int x = Integer.parseInt(tokens[idx + 1]);
-                    int y = Integer.parseInt(tokens[idx + 2]);
-                    int z = Integer.parseInt(tokens[idx + 3]);
-                    String block = idx + 4 < tokens.length ? tokens[idx + 4] : "minecraft:stone";
-                    setBlock(x, y, z, block);
-                } catch (NumberFormatException ignored) {}
-            }
-        } else if ("fill".equals(verb)) {
-            // fill <x1> <y1> <z1> <x2> <y2> <z2> <block> [hollow|outline|replace|keep|destroy]
-            if (idx + 7 <= tokens.length) {
-                try {
-                    int x1 = Integer.parseInt(tokens[idx + 1]);
-                    int y1 = Integer.parseInt(tokens[idx + 2]);
-                    int z1 = Integer.parseInt(tokens[idx + 3]);
-                    int x2 = Integer.parseInt(tokens[idx + 4]);
-                    int y2 = Integer.parseInt(tokens[idx + 5]);
-                    int z2 = Integer.parseInt(tokens[idx + 6]);
-                    String block = idx + 7 < tokens.length ? tokens[idx + 7] : "minecraft:stone";
-
-                    boolean hollow = false;
-                    for (int i = idx + 7; i < tokens.length; i++) {
-                        if ("hollow".equalsIgnoreCase(tokens[i])) {
-                            hollow = true;
-                            break;
-                        }
-                    }
-
-                    int minX = Math.min(x1, x2);
-                    int maxX = Math.max(x1, x2);
-                    int minY = Math.min(y1, y2);
-                    int maxY = Math.max(y1, y2);
-                    int minZ = Math.min(z1, z2);
-                    int maxZ = Math.max(z1, z2);
-
-                    for (int x = minX; x <= maxX; x++) {
-                        for (int y = minY; y <= maxY; y++) {
-                            for (int z = minZ; z <= maxZ; z++) {
-                                boolean border = (x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ);
-                                if (hollow) {
-                                    if (border) {
-                                        setBlock(x, y, z, block);
-                                    } else {
-                                        setBlock(x, y, z, "minecraft:air");
-                                    }
-                                } else {
-                                    setBlock(x, y, z, block);
-                                }
-                            }
-                        }
-                    }
-                } catch (NumberFormatException ignored) {}
-            }
-        } else if ("shape".equals(verb)) {
-            executeShapeCommand(tokens, idx);
+        boolean applied;
+        try {
+            if (bpEdit && "set".equals(verb)) applied = applyBoxSet(tokens, idx);
+            else if ("setblock".equals(verb)) applied = applyVanillaBlocks(tokens, idx, false);
+            else if ("fill".equals(verb)) applied = applyVanillaBlocks(tokens, idx, true);
+            else applied = "shape".equals(verb) && executeShapeCommand(tokens, idx);
+        } catch (IllegalArgumentException invalid) {
+            applied = false;
         }
+        if (!applied) skippedCommands++;
     }
 
-    private void executeShapeCommand(String[] tokens, int idx) {
-        if (idx + 1 >= tokens.length) return;
+    private boolean applyVanillaBlocks(String[] tokens, int idx, boolean fill) {
+        int blockIndex = idx + (fill ? 7 : 4);
+        if (blockIndex >= tokens.length || tokens.length > blockIndex + 2) return false;
+        String mode = tokens.length > blockIndex + 1 ? tokens[blockIndex + 1] : "replace";
+        if (!("replace".equals(mode) || "destroy".equals(mode) || "keep".equals(mode)
+                || fill && ("hollow".equals(mode) || "outline".equals(mode)))) return false;
+        BlockPos3i from = BlockPos3i.of(Integer.parseInt(tokens[idx + 1]), Integer.parseInt(tokens[idx + 2]),
+                Integer.parseInt(tokens[idx + 3]));
+        BlockPos3i to = fill ? BlockPos3i.of(Integer.parseInt(tokens[idx + 4]), Integer.parseInt(tokens[idx + 5]),
+                Integer.parseInt(tokens[idx + 6])) : from;
+        return fillBox(from, to, tokens[blockIndex], mode);
+    }
+
+    private boolean applyBoxSet(String[] tokens, int idx) {
+        if (tokens.length != idx + 3 || !tokens[idx + 2].startsWith("box=")
+                || !BLOCK.matcher(tokens[idx + 1]).matches()) return false;
+        BlockPos3i[] box = BlockBoxArgument.parse(tokens[idx + 2].substring(4));
+        return fillBox(box[0], box[1], tokens[idx + 1], "replace");
+    }
+
+    private boolean fillBox(BlockPos3i from, BlockPos3i to, String material, String mode) {
+        long minX = Math.min(from.getX(), to.getX()), maxX = Math.max(from.getX(), to.getX());
+        long minY = Math.min(from.getY(), to.getY()), maxY = Math.max(from.getY(), to.getY());
+        long minZ = Math.min(from.getZ(), to.getZ()), maxZ = Math.max(from.getZ(), to.getZ());
+        // Match the AI build tool's preview budget, including for boxes at integer coordinate limits.
+        if (maxX - minX + 1 > 500_000L / (maxY - minY + 1) / (maxZ - minZ + 1)) return false;
+        for (long x = minX; x <= maxX; x++) {
+            for (long y = minY; y <= maxY; y++) {
+                for (long z = minZ; z <= maxZ; z++) {
+                    boolean inside = x != minX && x != maxX && y != minY && y != maxY && z != minZ && z != maxZ;
+                    if (inside && "outline".equals(mode)) continue;
+                    if ("keep".equals(mode) && !isAir((int) x, (int) y, (int) z)) continue;
+                    setBlock((int) x, (int) y, (int) z, inside && "hollow".equals(mode) ? "minecraft:air" : material);
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean executeShapeCommand(String[] tokens, int idx) {
+        if (idx + 1 >= tokens.length) return false;
         String sub = tokens[idx + 1].toLowerCase(Locale.ROOT);
-        boolean hollow = "hollow".equalsIgnoreCase(tokens[tokens.length - 1]);
+        int centerIndex = idx + 5;
+        if ("sphere".equals(sub) || "dome".equals(sub) || "pyramid".equals(sub)) centerIndex = idx + 4;
+        if ("cuboid".equals(sub)) centerIndex = idx + 6;
+        boolean hollow = false;
+        String[] center = null;
+        for (int i = centerIndex; i < tokens.length; i++) {
+            String token = tokens[i];
+            if (token.startsWith("at=")) center = token.substring(3).split(",", -1);
+            else if ("hollow".equalsIgnoreCase(token) || "hollow=true".equalsIgnoreCase(token) || "-h".equals(token)) hollow = true;
+            else if ("hollow=false".equalsIgnoreCase(token)) hollow = false;
+            else if (i >= centerIndex + 3 || token.indexOf('=') >= 0) return false;
+        }
         try {
-            if ("cylinder".equals(sub) && idx + 8 <= tokens.length) {
+            if (center == null && centerIndex + 3 <= tokens.length)
+                center = Arrays.copyOfRange(tokens, centerIndex, centerIndex + 3);
+            if (center == null || center.length != 3) return false;
+            int cx = Integer.parseInt(center[0]);
+            int cy = Integer.parseInt(center[1]);
+            int cz = Integer.parseInt(center[2]);
+            if ("cylinder".equals(sub)) {
                 String block = tokens[idx + 2];
                 int r = Math.max(1, Integer.parseInt(tokens[idx + 3]));
                 int h = Math.max(1, Integer.parseInt(tokens[idx + 4]));
-                int cx = Integer.parseInt(tokens[idx + 5]);
-                int cy = Integer.parseInt(tokens[idx + 6]);
-                int cz = Integer.parseInt(tokens[idx + 7]);
                 for (int y = cy; y < cy + h; y++) {
                     for (int dx = -r; dx <= r; dx++) {
                         for (int dz = -r; dz <= r; dz++) {
@@ -183,13 +200,10 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
                         }
                     }
                 }
-            } else if ("cone".equals(sub) && idx + 8 <= tokens.length) {
+            } else if ("cone".equals(sub)) {
                 String block = tokens[idx + 2];
                 int r = Math.max(1, Integer.parseInt(tokens[idx + 3]));
                 int h = Math.max(1, Integer.parseInt(tokens[idx + 4]));
-                int cx = Integer.parseInt(tokens[idx + 5]);
-                int cy = Integer.parseInt(tokens[idx + 6]);
-                int cz = Integer.parseInt(tokens[idx + 7]);
                 for (int dy = 0; dy < h; dy++) {
                     double frac = 1.0 - (double) dy / Math.max(1, h);
                     double curR = r * frac;
@@ -203,12 +217,9 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
                         }
                     }
                 }
-            } else if (("sphere".equals(sub) || "dome".equals(sub)) && idx + 7 <= tokens.length) {
+            } else if (("sphere".equals(sub) || "dome".equals(sub))) {
                 String block = tokens[idx + 2];
                 int r = Math.max(1, Integer.parseInt(tokens[idx + 3]));
-                int cx = Integer.parseInt(tokens[idx + 4]);
-                int cy = Integer.parseInt(tokens[idx + 5]);
-                int cz = Integer.parseInt(tokens[idx + 6]);
                 int minDy = "dome".equals(sub) ? 0 : -r;
                 for (int dy = minDy; dy <= r; dy++) {
                     for (int dx = -r; dx <= r; dx++) {
@@ -220,12 +231,9 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
                         }
                     }
                 }
-            } else if ("pyramid".equals(sub) && idx + 7 <= tokens.length) {
+            } else if ("pyramid".equals(sub)) {
                 String block = tokens[idx + 2];
                 int size = Math.max(1, Integer.parseInt(tokens[idx + 3]));
-                int cx = Integer.parseInt(tokens[idx + 4]);
-                int cy = Integer.parseInt(tokens[idx + 5]);
-                int cz = Integer.parseInt(tokens[idx + 6]);
                 int half = size / 2;
                 for (int dy = 0; dy <= half; dy++) {
                     int r = half - dy;
@@ -238,14 +246,11 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
                         }
                     }
                 }
-            } else if ("cuboid".equals(sub) && idx + 9 <= tokens.length) {
+            } else if ("cuboid".equals(sub)) {
                 String block = tokens[idx + 2];
                 int w = Math.max(1, Integer.parseInt(tokens[idx + 3]));
                 int h = Math.max(1, Integer.parseInt(tokens[idx + 4]));
                 int l = Math.max(1, Integer.parseInt(tokens[idx + 5]));
-                int cx = Integer.parseInt(tokens[idx + 6]);
-                int cy = Integer.parseInt(tokens[idx + 7]);
-                int cz = Integer.parseInt(tokens[idx + 8]);
                 int minX = cx - w / 2, maxX = minX + w - 1;
                 int minY = cy, maxY = cy + h - 1;
                 int minZ = cz - l / 2, maxZ = minZ + l - 1;
@@ -276,8 +281,11 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
                         }
                     }
                 }
+            } else {
+                return false;
             }
-        } catch (NumberFormatException ignored) {}
+            return true;
+        } catch (NumberFormatException invalid) { return false; }
     }
 
     public int countBlocksAtY(int targetY) {

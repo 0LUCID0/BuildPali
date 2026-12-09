@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow box of a block with given width, height and depth, at your position or given x y z.
- * Usage: /bp cuboid <block> <width> <height> <depth> [x y z] [h|hollow]
+ * Usage: /bp cuboid <pattern> <width> <height> <depth> [x y z] [h|hollow]
  */
 public class CuboidShapeCommand implements ShapeCommand {
 
@@ -39,7 +39,7 @@ public class CuboidShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp cuboid <block> <width> <height> <depth> [x y z] [h|hollow]\n" +
+        return "Usage: /bp cuboid <pattern> <width> <height> <depth> [x y z] [h|hollow]\n" +
                 "Example: /bp cuboid stone 10 10 10\n" +
                 "Example: /bp cuboid stone 10 10 10 h (hollow cuboid)\n" +
                 "Example: /bp cuboid stone 10 10 10 0 0 0 (at specific coordinates)";

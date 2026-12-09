@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow stepped pyramid of a block of a given size, at your position or given x y z.
- * Usage: /bp pyramid <block> <size> [x y z] [h|hollow]
+ * Usage: /bp pyramid <pattern> <size> [x y z] [h|hollow]
  */
 public class PyramidShapeCommand implements ShapeCommand {
 
@@ -37,7 +37,7 @@ public class PyramidShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp pyramid <block> <size> [x y z] [h|hollow]\n" +
+        return "Usage: /bp pyramid <pattern> <size> [x y z] [h|hollow]\n" +
                 "Example: /bp pyramid stone 10\n" +
                 "Example: /bp pyramid stone 10 h (hollow pyramid)\n" +
                 "Example: /bp pyramid stone 10 0 0 0 (at specific coordinates)";

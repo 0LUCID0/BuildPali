@@ -18,23 +18,36 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformH
 import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
 
 /**
- * Registers /bp sel: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
+ * Registers /bp selection: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
  */
 public final class SelCommands {
     private SelCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("sel")
+        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("selection")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.sel", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "sel"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "selection"));
 
         // ========== WAND ==========
         sel.then(CommandManager.literal("wand")
-            .executes(SelCommandExecutor::executeWand));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "selection wand"))
+            .then(CommandManager.literal("on").executes(ctx -> setWandActive(ctx, true)))
+            .then(CommandManager.literal("off").executes(ctx -> setWandActive(ctx, false)))
+            .then(CommandManager.literal("mode")
+                .executes(ctx -> SelCommandExecutor.executeSelMode(ctx, null))
+                .then(CommandManager.argument("type", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String t : new String[]{"cuboid","sphere","cylinder","ellipsoid","chunk","off"})
+                            builder.suggest(t);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> SelCommandExecutor.executeSelMode(ctx,
+                        StringArgumentType.getString(ctx, "type"))))));
 
         // ========== POS1 ==========
         sel.then(CommandManager.literal("pos1")
             .executes(SelCommandExecutor::executePos1AtPlayer)
+            .then(CommandManager.literal("ray").executes(SelCommandExecutor::executeHPos1))
             .then(CommandManager.argument("x", IntegerArgumentType.integer())
                 .then(CommandManager.argument("y", IntegerArgumentType.integer())
                     .then(CommandManager.argument("z", IntegerArgumentType.integer())
@@ -43,17 +56,11 @@ public final class SelCommands {
         // ========== POS2 ==========
         sel.then(CommandManager.literal("pos2")
             .executes(SelCommandExecutor::executePos2AtPlayer)
+            .then(CommandManager.literal("ray").executes(SelCommandExecutor::executeHPos2))
             .then(CommandManager.argument("x", IntegerArgumentType.integer())
                 .then(CommandManager.argument("y", IntegerArgumentType.integer())
                     .then(CommandManager.argument("z", IntegerArgumentType.integer())
                         .executes(SelCommandExecutor::executePos2WithCoords)))));
-
-        // ========== HPOS1/HPOS2 (raytrace) ==========
-        sel.then(CommandManager.literal("hpos1")
-            .executes(SelCommandExecutor::executeHPos1));
-
-        sel.then(CommandManager.literal("hpos2")
-            .executes(SelCommandExecutor::executeHPos2));
 
         // ========== INFO (selection info) ==========
         sel.then(CommandManager.literal("info")
@@ -84,7 +91,7 @@ public final class SelCommands {
 
         // ========== EXPAND ==========
         sel.then(CommandManager.literal("expand")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "expand"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "expand"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeExpand(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
                 .then(CommandManager.argument("direction", DirectionArgumentType.direction())
@@ -97,30 +104,18 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeExpandVert));
 
         // ========== CONTRACT ==========
-        // /bp sel toggleeditwand — WorldEdit's //toggleeditwand: the wooden axe stops (or starts) selecting
-        sel.then(CommandManager.literal("toggleeditwand")
-            .executes(ctx -> {
-                ServerPlayerEntity player = ctx.getSource().getPlayer();
-                if (player == null) return 0;
-                boolean on = WandEventHandler.toggleWand(player);
-                player.sendMessage(BuildPaliCoreFabricMod.msg(on ? "msg.sel.wand.on" : "msg.sel.wand.off"), false);
-                return 1;
-            }));
 
-        // /bp sel chunkinfo, /bp sel listchunks — WorldEdit's /chunkinfo and /listchunks
-        sel.then(CommandManager.literal("chunkinfo")
-            .executes(SelTransformHandler::executeChunkInfo));
         sel.then(CommandManager.literal("listchunks")
             .executes(SelTransformHandler::executeListChunks));
 
-        // /bp sel trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
+        // /bp selection trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
         sel.then(CommandManager.literal("trim")
             .executes(ctx -> SelTransformHandler.executeTrim(ctx, "existing()"))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
                 .executes(ctx -> SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
 
         sel.then(CommandManager.literal("contract")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "contract"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "contract"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeContract(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
                 .then(CommandManager.argument("direction", DirectionArgumentType.direction())
@@ -130,7 +125,7 @@ public final class SelCommands {
 
         // ========== SHIFT ==========
         sel.then(CommandManager.literal("shift")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "shift"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "shift"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeShift(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
                 .then(CommandManager.argument("direction", DirectionArgumentType.direction())
@@ -140,13 +135,13 @@ public final class SelCommands {
 
         // ========== INSET ==========
         sel.then(CommandManager.literal("inset")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "inset"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "inset"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeInset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
 
         // ========== OUTSET ==========
         sel.then(CommandManager.literal("outset")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "outset"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "outset"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
 
@@ -168,7 +163,7 @@ public final class SelCommands {
             .then(CommandManager.literal("list")
                 .executes(SelCommandExecutor::executeListRegions))
             .then(CommandManager.literal("delete")
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "region delete"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "region delete"))
                 .then(CommandManager.argument("nameOrIndex", StringArgumentType.word())
                     .executes(ctx -> SelCommandExecutor.executeRemoveRegion(ctx,
                             StringArgumentType.getString(ctx, "nameOrIndex")))))
@@ -213,7 +208,7 @@ public final class SelCommands {
 
         // ========== SPHERE SELECTION ==========
         sel.then(CommandManager.literal("sphere")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "sphere"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "sphere"))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", IntegerArgumentType.integer(1, 512)),
                 OptionsArgument.AT, (ctx, o) -> {
@@ -224,7 +219,7 @@ public final class SelCommands {
 
         // ========== CYLINDER SELECTION ==========
         sel.then(CommandManager.literal("cylinder")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "cylinder"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "cylinder"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
                 .then(OptionsArgument.attach(
                     CommandManager.argument("height", IntegerArgumentType.integer(1, 512)),
@@ -245,7 +240,7 @@ public final class SelCommands {
 
         // ========== ELLIPSOID SELECTION ==========
         sel.then(CommandManager.literal("ellipsoid")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "ellipsoid"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "ellipsoid"))
             .then(CommandManager.argument("rx", IntegerArgumentType.integer(1, 512))
                 .then(CommandManager.argument("ry", IntegerArgumentType.integer(1, 512))
                     .then(OptionsArgument.attach(
@@ -260,7 +255,7 @@ public final class SelCommands {
                         })))));
 
         // ========== GROW SELECTION ==========
-        // /bp sel refine <op>: reshape the selection, whatever its shape (only the selection changes, not the blocks)
+        // /bp selection refine <op>: reshape the selection, whatever its shape (only the selection changes, not the blocks)
         int maxN = dev.buildpali.core.logic.edit.SelectionRefine.MAX_AMOUNT;
         sel.then(CommandManager.literal("refine")
             .then(CommandManager.literal("grow")
@@ -304,20 +299,16 @@ public final class SelCommands {
         sel.then(CommandManager.literal("subtract")
             .executes(ctx -> SelCommandExecutor.executeSelBoolean(ctx, "subtract")));
 
-        // ========== INTERACTIVE SELECTION MODE ==========
-        sel.then(CommandManager.literal("mode")
-            .executes(ctx -> SelCommandExecutor.executeSelMode(ctx, null))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String t : new String[]{"cuboid","sphere","cylinder","ellipsoid","chunk","off"})
-                        builder.suggest(t);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> SelCommandExecutor.executeSelMode(ctx,
-                    StringArgumentType.getString(ctx, "type")))));
-
         // Register the sel category
         parent.then(sel);
+    }
+
+    private static int setWandActive(CommandContext<ServerCommandSource> ctx, boolean active) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        WandEventHandler.setWandActive(player, active);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(active ? "msg.sel.wand.on" : "msg.sel.wand.off"), false);
+        return 1;
     }
 
     private static int[] resolveSelCenter(CommandContext<ServerCommandSource> ctx, CommandOptions options) {

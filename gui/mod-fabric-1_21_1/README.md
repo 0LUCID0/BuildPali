@@ -6,8 +6,8 @@ The package map is in [gui/README.md](../README.md); what each package and file 
 
 ## Design principles
 
-- **Split by reason to change, not by line count.** A class is split when it has more than one reason to change. Size is a review signal (typically 100-300 lines; past ~500, check for mixed responsibilities), not a cap. No pure forwarding layers: if most of a class's methods are one-line delegations, callers reach the owner directly ([docs/STRUCTURE.md](../../docs/STRUCTURE.md), rule 4).
-- **GUI and commands have no border.** Every action the editor takes is one `/bp` command sent through the `bp_command` packet (`gui.integration`), so a GUI action can be typed, aliased and recorded like any other command.
+- Class boundaries follow [architecture rule 4](../../docs/STRUCTURE.md#아키텍처-규칙).
+- **GUI and commands have no border.** Editor actions and commands share editing operations. The integration layer sends textual commands through `bp_command` and structured operations such as fill through the `op` packet. Local interactions such as moving a panel stay on the client.
 - **No allocation in the render loop.** Raycasts and viewport overlays reuse mutable positions and cached vectors.
 - **The harness drives screens by ID.** Harness cases open and operate editor screens through `EditorScreenId` and `EditorUiSurface`, not through widget internals, so they survive a change of UI library.
 

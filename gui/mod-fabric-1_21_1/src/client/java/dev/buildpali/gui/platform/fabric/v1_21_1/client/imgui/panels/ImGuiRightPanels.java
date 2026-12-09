@@ -109,6 +109,8 @@ public final class ImGuiRightPanels {
     private int dialHoverLocalX = -1;
     private int dialHoverLocalY = -1;
     private boolean dialHovered = false;
+    /** Screen pixels per canvas pixel from last frame (whole number), so blocks stay on the pixel grid. 0 = not known yet. */
+    private int lastScenePixelScale = 0;
 
     private final WorldSliceCanvas sliceCanvas = new WorldSliceCanvas(
         WorldRuleStore::on,
@@ -156,12 +158,43 @@ public final class ImGuiRightPanels {
             return;
         }
         if (dialOpen) {
-            worldSceneFbo.render(context, TimeDialCanvas.WIDTH, TimeDialCanvas.HEIGHT, scaleFactor,
+            worldSceneFbo.render(context, TimeDialCanvas.WIDTH, TimeDialCanvas.HEIGHT,
+                sceneScale(scaleFactor),
                 ctx -> timeDialCanvas.draw(ctx, dialHoverLocalX, dialHoverLocalY, dialHovered, partialTicks));
         } else if (worldDetail == null) {
-            worldSceneFbo.render(context, WorldSliceCanvas.W, WorldSliceCanvas.TOTAL_H, scaleFactor,
+            worldSceneFbo.render(context, WorldSliceCanvas.W, WorldSliceCanvas.TOTAL_H,
+                sceneScale(scaleFactor),
                 ctx -> sliceCanvas.draw(ctx, sceneHoverLocalX, sceneHoverLocalY, sceneHovered, partialTicks));
         }
+    }
+
+    /** Texture scale: one canvas pixel becomes exactly {@code lastScenePixelScale} texture pixels, matching the screen. */
+    private double sceneScale(double scaleFactor) {
+        return lastScenePixelScale > 0 ? lastScenePixelScale : scaleFactor;
+    }
+
+    /**
+     * Fits a pixel-art canvas to the panel width at a whole-number screen-pixel scale and places the cursor on the
+     * physical pixel grid, so every canvas pixel covers the same number of screen pixels (no uneven or shifted pixels).
+     * Returns the draw width in ImGui units.
+     */
+    private float fitPixelCanvas(float availW, int logicalW) {
+        float fb = ImGui.getIO().getDisplayFramebufferScaleX();
+        if (fb <= 0f) fb = 1f;
+        // Reserve the vertical scrollbar gutter even on frames where the content fits.
+        float stableWidth = Math.max(1f, Math.min(availW, ImGui.getWindowWidth() - ImGui.getCursorPosX()
+            - ImGui.getStyle().getWindowPaddingX() - ImGui.getStyle().getScrollbarSize()));
+        int k = Math.min(ImGuiSceneFramebuffer.MAX_PIXEL_SCALE, (int) Math.floor(stableWidth * fb / logicalW));
+        if (k < 1) {
+            lastScenePixelScale = 0;
+            return stableWidth;
+        }
+        lastScenePixelScale = k;
+        float drawW = (float) k * logicalW / fb;
+        float startX = ImGui.getCursorScreenPos().x + Math.max(0f, (availW - drawW) * 0.5f);
+        float startY = ImGui.getCursorScreenPos().y;
+        ImGui.setCursorScreenPos(Math.round(startX * fb) / fb, Math.round(startY * fb) / fb);
+        return drawW;
     }
 
     private static final String DEFAULT_QUICK_BAR_ITEMS = "time,weather,noclip,reach,force_place,grid_snap";
@@ -469,11 +502,11 @@ public final class ImGuiRightPanels {
         ImGui.text(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
         ImGui.text(tr("gui.panel.region_info.dims", w, h, d, vol));
         ImGui.spacing();
-        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp sel size", false)) {
+        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp selection size", false)) {
             SelectionCommandHelper.sendRegionSizeCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp sel center", false)) {
+        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp selection center", false)) {
             SelectionCommandHelper.sendRegionCenterCommand();
         }
         ImGui.sameLine(0, 4f);
@@ -830,12 +863,8 @@ public final class ImGuiRightPanels {
             ImGui.sameLine(0, 4f);
             ImGui.text(tr("gui.panel.world.slice.clock"));
 
-            float drawW = Math.min(availW, TimeDialCanvas.WIDTH);
+            float drawW = fitPixelCanvas(availW, TimeDialCanvas.WIDTH);
             float drawH = TimeDialCanvas.HEIGHT * (drawW / TimeDialCanvas.WIDTH);
-            float padX = Math.max(0f, (availW - drawW) * 0.5f);
-            if (padX > 0.5f) {
-                ImGui.setCursorPosX(ImGui.getCursorPosX() + padX);
-            }
             ImVec2 p = ImGui.getCursorScreenPos();
             long tex = worldSceneFbo.textureId();
             if (tex > 0L) {
@@ -878,12 +907,8 @@ public final class ImGuiRightPanels {
             return;
         }
 
-        float drawW = Math.min(availW, WorldSliceCanvas.W);
+        float drawW = fitPixelCanvas(availW, WorldSliceCanvas.W);
         float drawH = WorldSliceCanvas.TOTAL_H * (drawW / WorldSliceCanvas.W);
-        float padX = Math.max(0f, (availW - drawW) * 0.5f);
-        if (padX > 0.5f) {
-            ImGui.setCursorPosX(ImGui.getCursorPosX() + padX);
-        }
         ImVec2 p = ImGui.getCursorScreenPos();
         long tex = worldSceneFbo.textureId();
         if (tex > 0L) {

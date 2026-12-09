@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Raises and lowers the terrain surface in the selection by a named noise type, for random hills and dips.
- * Usage: noise <type> [scale]
+ * Usage: noise <type> [scale] [seed=n rng=java|splitmix64]
  */
 public class NoiseSelectionCommand implements SelectionCommand {
 
@@ -24,7 +24,7 @@ public class NoiseSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^noise\\s+(\\w+)(?:\\s+([0-9.]+))?$";
+        return "^noise\\s+(\\w+)(?:\\s+([0-9.]+))?(?: seed=(-?\\d+) rng=(java|splitmix64))?(?: (-?\\d+) (-?\\d+) (-?\\d+))?$";
     }
 
     @Override
@@ -37,16 +37,21 @@ public class NoiseSelectionCommand implements SelectionCommand {
         double scale = context.getGroup(2) != null ? Double.parseDouble(context.getGroup(2)) : 1.0;
 
         SelectionBounds bounds = context.getBounds();
-        long seed = System.currentTimeMillis();
+        long seed = context.getGroup(3) == null ? java.util.concurrent.ThreadLocalRandom.current().nextLong()
+            : Long.parseLong(context.getGroup(3));
+        String rng = context.getGroup(4) == null ? "java" : context.getGroup(4);
+        double originX = context.getGroup(5) == null ? 0 : Integer.parseInt(context.getGroup(5));
+        double originZ = context.getGroup(7) == null ? 0 : Integer.parseInt(context.getGroup(7));
+        java.util.function.DoubleBinaryOperator field = WorldEditCommandsHelper.noiseField(type, seed, rng);
         int modified = 0;
 
         int amplitude = Math.max(1, (bounds.maxY() - bounds.minY()) / 4);
 
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                double nx = x * scale * 0.1;
-                double nz = z * scale * 0.1;
-                double raw = WorldEditCommandsHelper.sampleNoise(type, nx, nz, seed);
+                double nx = (x - originX) * scale * 0.1;
+                double nz = (z - originZ) * scale * 0.1;
+                double raw = field.applyAsDouble(nx, nz);
                 int delta = (int)(raw * amplitude);
                 int currentTop = WorldEditCommandsHelper.findTopSolidY(context.getWorldAccess(), x, z, bounds.minY(), bounds.maxY());
                 if (currentTop < bounds.minY()) continue;
@@ -84,6 +89,6 @@ public class NoiseSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: noise <type> [scale]\nExample: noise perlin 1.5";
+        return "Usage: noise <type> [scale] [seed=n rng=java|splitmix64]\nExample: noise perlin 1.5";
     }
 }

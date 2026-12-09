@@ -73,7 +73,7 @@ public final class SelectionCombine {
     }
 
     /**
-     * The selection reshaped ({@code /bp sel refine}): {@code op} on the selection there is, whatever its shape; the
+     * The selection reshaped ({@code /bp selection refine}): {@code op} on the selection there is, whatever its shape; the
      * selection before kept for undo. Says how many blocks it has now, or why it did not.
      */
     public static int refine(ServerPlayerEntity player, String op, int a, int b) {
@@ -123,7 +123,7 @@ public final class SelectionCombine {
         if (dev.buildpali.api.region.RegionSetOps.emptyBounds(result)) {   // none left, or nothing in common
             if ("sub".equals(mode)) {   // all of it taken out: no selection, as clearing it
                 var server = player.getServer();
-                if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp sel clear");
+                if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp selection clear");
                 return;
             }
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.combine.empty"), true);

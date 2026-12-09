@@ -82,8 +82,8 @@ public final class HarnessWorld {
 
     /** One cell set through /bp, as its own edit (one history entry). */
     public static void setOne(BlockPos p, String block) {
-        runCommand("sel pos1 " + p.getX() + " " + p.getY() + " " + p.getZ());
-        runCommand("sel pos2 " + p.getX() + " " + p.getY() + " " + p.getZ());
+        runCommand("selection pos1 " + p.getX() + " " + p.getY() + " " + p.getZ());
+        runCommand("selection pos2 " + p.getX() + " " + p.getY() + " " + p.getZ());
         runCommand("edit set " + block);
     }
 

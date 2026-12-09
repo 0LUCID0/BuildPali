@@ -9,7 +9,7 @@
 - `FEATURES.md` — 기능 명세와 진행도
 - `README.md` — 빌드빨리 (BuildPali) 문서 색인 (Single Source of Truth)
 - `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
-- `STRUCTURE.md` — 빌드빨리 (BuildPali) 구조 안내
+- `STRUCTURE.md` — BuildPali 모듈 경계와 코드 배치 원칙
 - `external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
 
 ## docs/guides
@@ -52,3 +52,7 @@
 - `FROM_WORLDEDIT.md` — WorldEdit·FAWE 사용자를 위한 BuildPali 안내
 - `SELECTION_GUIDE.md` — 선택 영역 가이드
 - `SERVER_ADMIN_GUIDE.md` — BuildPali 서버 관리 가이드
+
+## docs/spec
+
+- `USER_OPERATIONS.md` — 사용자 동작 명세

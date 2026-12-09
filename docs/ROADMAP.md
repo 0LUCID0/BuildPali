@@ -31,7 +31,7 @@ MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다.
 ### 7. 키워드 일관성 · 아이콘 1:1 매핑 · Textless UI 정리
 - **확정 원칙**:
   - **미출시 브레이킹 일괄 통일 (내부 하위 호환 없음)**: 내부 도구 ID·패킷/API 문자열 토큰·브러시 ID·설정 스키마 폴백·고아/레거시 키는 호환 심 없이 표준명으로 한 번에 정리합니다. 단, UX 검색 동의어(`PaletteCatalog`의 `box`/`cuboid`/`magic`/`fuzzy`/`sub`/`erosion` 등)와 제품 목표의 외부 호환(`.schem`/`.litematic`/`.nbt`, `we_compat`)만 유지합니다.
-  - **개념 SSOT (CLI 표준 영어 키워드 기준)**: CLI 표준 키워드(`sel mode cuboid|sphere|cylinder|ellipsoid|chunk`, `sel fuzzy`, `sel union|subtract|intersect`, `terrain brush erode` 등)를 내부·API·GUI 공통 표준명으로 두고 한글 용어집과 1:1 정렬합니다. 확정 표준 ID는 `box_select` → `region_select`, 선택 결합 `new`/`union`/`subtract`/`intersect`(`add`/`sub` 대체), 침식 브러시 동사형 `erode`(`erosion` 대체)입니다.
+  - **개념 SSOT (CLI 표준 영어 키워드 기준)**: CLI 표준 키워드(`selection wand mode cuboid|sphere|cylinder|ellipsoid|chunk`, `selection fuzzy`, `selection union|subtract|intersect`, `terrain brush erode` 등)를 내부·API·GUI 공통 표준명으로 두고 한글 용어집과 1:1 정렬합니다. 확정 표준 ID는 `box_select` → `region_select`, 선택 결합 `new`/`union`/`subtract`/`intersect`(`add`/`sub` 대체), 침식 브러시 동사형 `erode`(`erosion` 대체)입니다.
   - **내부 표준명 vs 좁은 UI 잘림 방지 분리**: 내부 ID·토큰·CLI는 풀네임 표준명을 쓰되, 좁은 버튼·칩·세로 도크는 글자 잘림 방지를 위해 아이콘 전용(Textless) 우선 또는 짧은 i18n 라벨(`New`/`Add`/`Sub`/`Int`, `새로`/`합`/`차`/`교`, 필요 시 `*.short`)을 허용하고 풀네임·단축키·표준 `/bp` 명령은 호버 툴팁과 커맨드 팔레트에 표기합니다.
   - **`region_select` 동적 연동**: 내부 ID는 `region_select`로 통일하되, 표시명과 아이콘은 현재 선택 형태(`cuboid`/`sphere`/`cylinder`/`ellipsoid`/`chunk`)에 맞게 동적으로 연동합니다(`selection_box`/`sphere`/`cylinder`/`ellipsoid`/`chunk`).
   - **3단 표시 밀도**: `아이콘 전용(Textless)` / `아이콘+라벨` / `키워드·명령 병기` 3단 옵션을 제공하고, 기본값은 아이콘 중심 + 표준 호버 툴팁(`[이름 · 단축키 · /bp 키워드]`)으로 둡니다.

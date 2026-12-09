@@ -12,7 +12,7 @@
 
 ## 3dio/logic/src/main/java/dev/buildpali/io/logic
 
-Package dev.buildpali.io.logic .
+Registers the editing services provided by this module.
 
 - `BuildPali3dioExtension.java` — BuildPali 3D I/O 확장 모듈.
 
@@ -26,7 +26,7 @@ Package dev.buildpali.io.logic .
 
 ## 3dio/logic/src/main/java/dev/buildpali/io/logic/schematic
 
-Package dev.buildpali.io.logic.schematic .
+MCEdit's numeric-id .schematic mapped to today's blocks, read by the Fabric module's LegacySchematicIO.
 
 - `LegacySchematicFormat.java` — MCEdit Legacy Schematic Format (.schematic) — read and write support.
 
@@ -54,13 +54,13 @@ Package dev.buildpali.io.logic.schematic .
 
 ## 3dio/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
 
-Package dev.buildpali.core.platform.fabric .
+Starts the development game client with the module classpath.
 
 - `LauncherWrapper.java` — Dev-run main class that unpacks Gradle's pathing-jar classpath so Fabric's Knot loader sees every entry, then starts Knot.
 
 ## 3dio/mod-fabric-1_21_1/src/main/java/dev/buildpali/io/platform/fabric/v1_21_1
 
-Package dev.buildpali.io.platform.fabric.v1_21_1 .
+Initializes the module and connects it to the game.
 
 - `BuildPali3dioFabricMod.java` — BuildPali 3D I/O 모드 - Fabric 1.21.1 구현.
 - `SchematicCommands.java` — Schematic 관련 명령어 구현.

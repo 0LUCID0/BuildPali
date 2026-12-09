@@ -112,28 +112,6 @@ public final class GenMazeAndShapeCommandHandler {
                             : GenExecutionHelper.executeOre(ctx, IntegerArgumentType.getInteger(ctx, "size"), 1, pos);
                     }))));
 
-        // /bp gen noise <type> [scale] [at=x,y,z]
-        gen.then(CommandManager.literal("noise")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "noise"))
-            .then(OptionsArgument.attach(
-                CommandManager.argument("type", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
-                        for (String t : new String[]{"perlin","simplex","worley","value","cellular","ridged","billow","voronoi"}) {
-                            builder.suggest(t);
-                        }
-                        return builder.buildFuture();
-                    })
-                    .then(OptionsArgument.attach(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0)),
-                        OptionsArgument.AT, (ctx, o) -> {
-                            int[] pos = OptionsArgument.at(ctx, o);
-                            return pos == OptionsArgument.INVALID_POS ? 0
-                                : GenExecutionHelper.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), pos);
-                        })),
-                OptionsArgument.AT, (ctx, o) -> {
-                    int[] pos = OptionsArgument.at(ctx, o);
-                    return pos == OptionsArgument.INVALID_POS ? 0 : GenExecutionHelper.executeNoise(ctx, 1.0, pos);
-                })));
-
         // /bp gen caves [density] [at=x,y,z]
         gen.then(OptionsArgument.attach(
             CommandManager.literal("caves")

@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow half sphere of a block opening in a chosen direction, at your position or given x y z.
- * Usage: /bp dome <block> <radius> [direction] [x y z] [h|hollow]
+ * Usage: /bp dome <pattern> <radius> [direction] [x y z] [h|hollow]
  * Direction: up (default), down, north, south, east, west
  */
 public class DomeShapeCommand implements ShapeCommand {
@@ -39,7 +39,7 @@ public class DomeShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp dome <block> <radius> [direction] [x y z] [h|hollow]\n" +
+        return "Usage: /bp dome <pattern> <radius> [direction] [x y z] [h|hollow]\n" +
                 "Direction: up (default), down, north, south, east, west\n" +
                 "Example: /bp dome stone 10\n" +
                 "Example: /bp dome stone 10 up h (hollow dome pointing up)\n" +

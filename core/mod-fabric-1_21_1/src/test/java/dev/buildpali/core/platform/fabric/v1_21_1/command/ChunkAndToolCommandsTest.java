@@ -48,19 +48,36 @@ class ChunkAndToolCommandsTest {
     }
 
     @Test
+    void selectionToolsHaveDistinctGiveBindAndSettingsPaths() {
+        assertNull(bp.getChild("sel"));
+        assertNull(node("tool").getChild("selwand"));
+        assertNull(node("selection").getChild("mode"));
+        assertNotNull(node("tool", "give", "selection").getCommand());
+        assertNotNull(node("tool", "bind", "selection").getCommand());
+        assertNotNull(node("tool", "bind", "command", "command").getCommand());
+        assertNotNull(node("selection", "wand", "mode").getCommand());
+        assertNotNull(node("selection", "wand", "on").getCommand());
+    }
+
+    @Test
     void selectionSizeAndChunkCommandsAreRegistered() {
-        assertNotNull(node("sel", "size").getCommand(), "/bp sel size must execute");
-        assertNotNull(node("sel", "chunk").getCommand(), "/bp sel chunk must execute");
-        assertNotNull(node("sel", "chunk", "opts").getCommand(), "/bp sel chunk tochunks=true must execute");
-        assertNotNull(node("sel", "chunkinfo").getCommand(), "/bp sel chunkinfo must execute");
-        assertNotNull(node("sel", "listchunks").getCommand(), "/bp sel listchunks must execute");
+        assertNotNull(node("selection", "size").getCommand(), "/bp selection size must execute");
+        assertNotNull(node("selection", "chunk").getCommand(), "/bp selection chunk must execute");
+        assertNotNull(node("selection", "chunk", "opts").getCommand(), "/bp selection chunk tochunks=true must execute");
+        assertNull(node("selection").getChild("chunkinfo"));
+        assertNull(node("edit").getChild("air"));
+        assertNull(node("edit").getChild("light"));
+        assertNull(node("world").getChild("fixlighting"));
+        assertNotNull(node("world", "relight").getCommand());
+        assertNotNull(node("world", "chunkinfo").getCommand(), "/bp world chunkinfo must execute");
+        assertNotNull(node("selection", "listchunks").getCommand(), "/bp selection listchunks must execute");
     }
 
     @Test
     void countDistrCalcAndSearchAreRegistered() {
-        assertNotNull(node("sel", "count", "pattern").getCommand(), "/bp sel count <pattern> must execute");
-        assertNotNull(node("sel", "distr").getCommand(), "/bp sel distr must execute");
-        assertNotNull(node("sel", "distr", "opts").getCommand(), "/bp sel distr states=true must execute");
+        assertNotNull(node("selection", "count", "pattern").getCommand(), "/bp selection count <pattern> must execute");
+        assertNotNull(node("selection", "distr").getCommand(), "/bp selection distr must execute");
+        assertNotNull(node("selection", "distr", "opts").getCommand(), "/bp selection distr states=true must execute");
         assertNotNull(node("sys", "calc", "expression").getCommand(), "/bp sys calc <expression> must execute");
         assertNotNull(node("sys", "searchitem", "query").getCommand(), "/bp sys searchitem <query> must execute");
         assertNotNull(node("sys", "searchitem", "query", "page").getCommand(), "/bp sys searchitem <query> <page> must execute");

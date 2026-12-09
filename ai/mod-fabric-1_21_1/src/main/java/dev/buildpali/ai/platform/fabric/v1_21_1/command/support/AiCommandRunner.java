@@ -255,7 +255,7 @@ public final class AiCommandRunner {
                 if (tempCmd.startsWith("bp")) {
                     tempCmd = "bp " + tempCmd.substring(2).trim();
                 } else {
-                    if (lower.startsWith("gen ") || lower.startsWith("edit ") || lower.startsWith("sel ") ||
+                    if (lower.startsWith("gen ") || lower.startsWith("edit ") || lower.startsWith("selection ") ||
                         lower.startsWith("shape ") || lower.startsWith("clip ") || lower.startsWith("terrain ") ||
                         lower.startsWith("brush ") || lower.startsWith("util ")) {
                         tempCmd = "bp " + tempCmd;

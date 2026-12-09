@@ -618,11 +618,11 @@ public final class BrushCases {
                     if (!(serverHas(r.add(8, 1, 8), "minecraft:diamond_block") && serverHas(r.add(10, 6, 2), "minecraft:emerald_block"))) return false;
                     GuiEditorPackets.configureBrush("gravity", "stone", 3, 1, "");
                     GuiEditorPackets.applyBrush(r.add(3, 4, 3), "");
-                    runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("clip copy");
-                    runCommand("sel pos1 " + xyz(r.add(10, 1, 2)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(10, 8, 2)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(10, 1, 2)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(10, 8, 2)).replace(',', ' '));
                     runCommand("edit fall");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush clipboard");
@@ -717,8 +717,8 @@ public final class BrushCases {
             },
             () -> {
                 BlockPos r = regionMin(160);
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(1, 2, 3)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(1, 2, 3)).replace(',', ' '));
                 runCommand("clip copy");
                 GuiEditorPackets.configureBrush("sweep", "stone", 1, 1, "");
                 dabStep = 0;
@@ -1031,11 +1031,11 @@ public final class BrushCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(182);
-                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
-                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
+                runCommand("selection pos1 " + (r.getX() + 2) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
+                runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
                 runCommand("edit set white_wool");
-                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
-                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
+                runCommand("selection pos1 " + (r.getX() + 2) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
+                runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
                 runCommand("edit set white_wool");
                 extraStep = 0;
             },

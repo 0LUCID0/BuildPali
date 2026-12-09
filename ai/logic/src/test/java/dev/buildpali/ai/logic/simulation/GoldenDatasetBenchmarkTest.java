@@ -18,6 +18,39 @@ import static org.junit.jupiter.api.Assertions.*;
 class GoldenDatasetBenchmarkTest {
 
     @Test
+    void replaysGeneratedBoxEditsAndReportsUnsupportedGeometry() {
+        VirtualVoxelWorld world = new VirtualVoxelWorld();
+        world.executeSingleCommand(dev.buildpali.api.command.syntax.BlockBoxArgument.singleBlockSet("stone", -1, 64, 2));
+        assertEquals("stone", world.getBlockId(-1, 64, 2));
+        world.executeSingleCommand("bp edit set dirt box=0,65,2..-1,64,2");
+        assertEquals(4, world.countNonAir());
+        world.executeSingleCommand("/bp edit set air box=-1,64,2..-1,64,2");
+        assertEquals(3, world.countNonAir());
+        assertEquals(0, world.skippedCommandCount());
+        world.executeSingleCommand("bp edit set #wool box=0,0,0..0,0,0");
+        world.executeSingleCommand("bp edit unknown");
+        assertEquals(2, world.skippedCommandCount());
+        assertEquals(3, world.countNonAir());
+        world.clear();
+        assertEquals(0, world.skippedCommandCount());
+    }
+
+    @Test
+    void keywordCenterAndHollowMatchLegacyShapeVolumes() {
+        for (String shape : Arrays.asList("cylinder stone 2 3", "cone stone 2 3", "sphere stone 2",
+                "dome stone 2", "pyramid stone 5", "cuboid stone 5 3 5")) {
+            for (boolean hollow : Arrays.asList(false, true)) {
+                VirtualVoxelWorld legacy = new VirtualVoxelWorld();
+                VirtualVoxelWorld current = new VirtualVoxelWorld();
+                legacy.executeSingleCommand("bp shape " + shape + " -10 64 20" + (hollow ? " hollow" : ""));
+                current.executeSingleCommand("bp shape " + shape + (hollow ? " hollow=true" : "") + " at=-10,64,20");
+                assertTrue(legacy.countNonAir() > 0);
+                assertEquals(legacy.getRawVoxels(), current.getRawVoxels(), shape);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("Golden Benchmark 1: Medieval Watchtower satisfies structural, spatial, and grounding criteria")
     void testMedievalWatchtowerGoldenBenchmark() {
         ToolRegistry registry = ToolRegistry.createDefault();

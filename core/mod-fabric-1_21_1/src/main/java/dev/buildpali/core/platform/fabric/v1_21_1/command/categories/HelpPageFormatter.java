@@ -24,6 +24,8 @@ import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.Help
  */
 final class HelpPageFormatter {
 
+    private static final int HELP_LINK_COLOR = 0xFFFF55;
+
     private HelpPageFormatter() {}
 
     record Crumb(String label, String address) {}
@@ -48,7 +50,7 @@ final class HelpPageFormatter {
 
     static MutableText crumbLink(String label, String address) {
         return Text.literal(label).setStyle(Style.EMPTY
-            .withColor(0xFFFF55)
+            .withColor(HELP_LINK_COLOR)
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(address)))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 BuildPaliCoreFabricMod.msg("help.click.help", "name", HelpTreeResolver.helpCommand(address)))));
@@ -56,7 +58,7 @@ final class HelpPageFormatter {
 
     static void footer(ServerCommandSource source, String parent) {
         blank(source);
-        say(source, BuildPaliCoreFabricMod.msg("help.back", "category", parent)
+        say(source, BuildPaliCoreFabricMod.msg("help.back", "command", HelpTreeResolver.helpCommand(parent))
             .setStyle(Style.EMPTY
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(parent)))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
@@ -78,7 +80,7 @@ final class HelpPageFormatter {
             .append(Text.literal("\n")).append(BuildPaliCoreFabricMod.msg("help.click.insert"));
         MutableText line = Text.literal(" §8▸ ").append(Text.literal(String.join(" ", path.subList(from, path.size())))
             .setStyle(Style.EMPTY
-                .withColor(0x55FFFF)
+                .withColor(HELP_LINK_COLOR)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(opens)))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
                 .withInsertion(literal + " ")));
@@ -109,7 +111,7 @@ final class HelpPageFormatter {
     }
 
     static MutableText usageLine(String command) {
-        return Text.literal("  ").append(Text.literal(command)
+        return Text.literal("  ").append(BuildPaliCoreFabricMod.msg("help.input.label").append(" ").append(command)
             .setStyle(Style.EMPTY
                 .withColor(0x55FFFF)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command.replaceAll("[<\\[(].*$", "").trim() + " "))
@@ -124,10 +126,15 @@ final class HelpPageFormatter {
     }
 
     static void groupBody(ServerCommandSource source, String category, List<String> groups, CategoryHelp group) {
-        if (group.commands() != null) for (CommandHelp c : group.commands()) say(source, writtenItem(source, category, c));
+        List<MutableText> commands = new ArrayList<>();
+        if (group.commands() != null) for (CommandHelp c : group.commands()) commands.add(writtenItem(source, category, c));
         if (HelpTreeResolver.isFamily(source, category, groups)) {
             List<String> at = HelpTreeResolver.treePath(source, category, groups);
-            for (Map.Entry<String, String> e : HelpTreeResolver.unwritten(source, category, at).entrySet()) say(source, treeItem(at, e.getKey(), e.getValue()));
+            for (Map.Entry<String, String> e : HelpTreeResolver.unwritten(source, category, at).entrySet()) commands.add(treeItem(at, e.getKey(), e.getValue()));
+        }
+        if (!commands.isEmpty()) {
+            say(source, BuildPaliCoreFabricMod.msg("help.commands"));
+            for (MutableText command : commands) say(source, command);
         }
         if (group.subCategories() != null) {
             for (Map.Entry<String, CategoryHelp> n : group.subCategories().entrySet()) {
@@ -145,7 +152,7 @@ final class HelpPageFormatter {
         blank(source);
         MutableText heading = Text.literal("").append(Text.literal(String.join(" › ", groups))
                 .setStyle(Style.EMPTY
-                    .withColor(0xFFAA00)
+                    .withColor(HELP_LINK_COLOR)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(address)))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         Text.literal("§7" + desc + "\n\n").append(BuildPaliCoreFabricMod.msg("help.click.details"))))))
@@ -185,7 +192,7 @@ final class HelpPageFormatter {
             : Text.literal("§f/bp " + address + (desc.isEmpty() ? "" : "\n§7" + desc));
         hover.append(Text.literal("\n\n")).append(BuildPaliCoreFabricMod.msg("help.click.details"));
         return Text.literal(address).setStyle(Style.EMPTY
-            .withColor(any ? 0xFFAA00 : 0x55FFFF)
+            .withColor(HELP_LINK_COLOR)
             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(HelpTreeResolver.address(t))))
             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
     }
@@ -202,8 +209,6 @@ final class HelpPageFormatter {
         blank(source);
         say(source, BuildPaliCoreFabricMod.msg("help.syntax.header"));
         for (String kind : new String[]{"mask syntax", "pattern"}) say(source, categoryLine(source, kind, "help.syntax." + kind.split(" ")[0] + ".desc"));
-        blank(source);
-        say(source, BuildPaliCoreFabricMod.msg("help.category.click_hint"));
         return 1;
     }
 
@@ -223,7 +228,7 @@ final class HelpPageFormatter {
         return Text.literal(" §8▸ ")
             .append(Text.literal(category)
                 .setStyle(Style.EMPTY
-                    .withColor(0xFFFF55)
+                    .withColor(HELP_LINK_COLOR)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, HelpTreeResolver.helpCommand(category)))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))))
             .append(Text.literal(" §7- " + description));
@@ -353,10 +358,18 @@ final class HelpPageFormatter {
         } else {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.not_found", "name", String.join(" ", address)), false);
         }
-        List<String> options = HelpTreeResolver.nextWords(source, address.subList(0, known));
+        List<String> parent = address.subList(0, known);
+        List<String> options = HelpTreeResolver.nextWords(source, parent);
         if (!options.isEmpty()) {
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.available", "list", String.join(", ", options)), false);
+            MutableText line = BuildPaliCoreFabricMod.msg("help.available");
+            String prefix = parent.isEmpty() ? "" : String.join(" ", parent) + " ";
+            for (int i = 0; i < options.size(); i++) {
+                String option = options.get(i);
+                line.append(Text.literal(i == 0 ? " " : ", ")).append(crumbLink(option, prefix + option));
+            }
+            say(source, line);
         }
+        footer(source, String.join(" ", parent));
         return 0;
     }
 

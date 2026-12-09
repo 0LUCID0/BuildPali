@@ -495,8 +495,8 @@ public final class ClientStateCases {
                 BlockPos r = regionMin(188);
                 orderMark = CHAT.size();
                 orderWait = 0;
-                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(REGION - 1, REGION - 1, REGION - 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(REGION - 1, REGION - 1, REGION - 1)).replace(',', ' '));
                 runCommand("edit set stone");
             },
             () -> { },
@@ -533,8 +533,8 @@ public final class ClientStateCases {
                 orderMark = CHAT.size();
                 orderStep = 0;
                 orderWait = 0;
-                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(3, 2, 3)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(3, 2, 3)).replace(',', ' '));
                 runCommand("edit set stone");
             },
             () -> { },
@@ -557,7 +557,7 @@ public final class ClientStateCases {
                         try {
                             for (int i = 0; i < 4; i++) wandClick(sv, r.add(5 + i, 1, 5), true);
                             ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                            sv.getCommandManager().executeWithPrefix(sp.getCommandSource(), "/bp sel pos2 " + xyz(r.add(9, 2, 6)).replace(',', ' '));
+                            sv.getCommandManager().executeWithPrefix(sp.getCommandSource(), "/bp selection pos2 " + xyz(r.add(9, 2, 6)).replace(',', ' '));
                         } catch (Exception e) {
                             LOGGER.warn("[EditorTest] wand clicks failed: {}", e.toString());
                         }

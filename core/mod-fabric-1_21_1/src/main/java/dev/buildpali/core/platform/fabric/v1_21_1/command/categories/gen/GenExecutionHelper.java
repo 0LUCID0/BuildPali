@@ -63,22 +63,6 @@ public final class GenExecutionHelper {
         return Heightmaps.generate(player, file, pattern, maxHeight, coords);
     }
 
-    public static int executeLayers(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        BlockPos3i[] box = OptionsArgument.box(ctx, options);
-        if (box == OptionsArgument.INVALID_BOX) return 0;
-        String layers = ExpressionArgumentType.getExpression(ctx, "layers");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers, options.value("mask", null), box);
-    }
-
-    public static int executeLayers(CommandContext<ServerCommandSource> ctx, int[] coords) {
-        String layers = ExpressionArgumentType.getExpression(ctx, "layers");
-        String cmd = "layers " + layers;
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
     public static int executeGenerate(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
@@ -149,15 +133,6 @@ public final class GenExecutionHelper {
     public static int executeOre(CommandContext<ServerCommandSource> ctx, int size, int count, int[] coords) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         String cmd = "ore " + block + " " + size + " " + count;
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
-    public static int executeNoise(CommandContext<ServerCommandSource> ctx, double scale, int[] coords) {
-        String type = StringArgumentType.getString(ctx, "type");
-        String cmd = String.format(Locale.ROOT, "noise %s %.2f", type, scale);
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }

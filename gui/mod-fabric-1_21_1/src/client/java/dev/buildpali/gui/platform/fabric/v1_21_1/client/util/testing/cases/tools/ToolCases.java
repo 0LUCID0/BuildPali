@@ -348,7 +348,7 @@ public final class ToolCases {
                 standFarLookingAt(78);
             },
             () -> {
-                runCommand("sel pos1 " + xyz(regionMin(78)).replace(',', ' '));   // somewhere else first
+                runCommand("selection pos1 " + xyz(regionMin(78)).replace(',', ' '));   // somewhere else first
                 MC.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                         MC.player, ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
                 MC.player.swingHand(Hand.MAIN_HAND);

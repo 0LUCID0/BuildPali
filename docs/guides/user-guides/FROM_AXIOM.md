@@ -9,7 +9,7 @@ Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS
 | | Axiom | BuildPali |
 |---|---|---|
 | 중심 | 클라이언트 에디터 화면 | 서버의 `/bp` 명령 트리(core)와 그 위의 GUI 에디터(gui). GUI 없이 명령만으로도 모든 편집이 됨 |
-| GUI 동작 | 화면 안의 동작 | **모든 GUI 동작은 `/bp` 명령 하나**로 서버에 가고(`bp_command` 패킷), 그 명령을 보고 복사할 수 있음. 명령으로 할 수 있는 일은 GUI에서도 닿음(적어도 명령 팔레트로) |
+| GUI 동작 | 화면 안의 동작 | 편집 동작은 GUI와 명령에서 함께 사용하며 창 배치와 같은 화면 설정은 클라이언트에 저장함. 명령으로 할 수 있는 일은 GUI에서도 닿음(적어도 명령 팔레트로) |
 | 편집 실행 | — | 서버 작업 대기열의 **작업**. 틱마다 정해진 시간만 쓰고, 작업 모니터에서 멈추기·재개·취소 |
 | 되돌리기 | 타임라인 | 블록 편집과 선택 변경을 함께 기록. 기록 창에서 찾고 시점 이동, 반경 되돌리기, 스냅샷 |
 | 권한 | — | 분류마다 서버 권한 노드(`buildpali.<분류>`). GUI는 권한이 없는 기능을 잠가 보여 줌 |
@@ -35,11 +35,11 @@ Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS
 | Axiom | BuildPali | 비고 |
 |---|---|---|
 | Box Select | 상자 선택 끌기, 면 끌어 크기 바꾸기 | `GUI-04` |
-| Magic Select | 마술봉 선택 | 같은 블록·같은 상태·단단한 블록·아무 블록, 표면만·위로만·아래로만, 틈 건너뛰기(1~4). 명령은 `/bp sel fuzzy`(`SEL-08`) |
-| Lasso / Freehand | 올가미·자유 선택 | `/bp sel lasso`(`SEL-09`) |
-| 선택 더하기·빼기·교집합 | 모든 선택 도구에 새로·합·교·차 | `/bp sel union`·`intersect`·`subtract`(`SEL-07`) |
-| 선택 키우기·줄이기·부드럽게·일그러뜨리기·감싸는 상자·볼록 껍질 | 선택 패널 "모양 다듬기" | `/bp sel refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀜 |
-| Select › Filter | 선택 필터(마스크 전체를 씀) | 상자를 마스크에 맞춰 줄이기는 `/bp sel trim` |
+| Magic Select | 마술봉 선택 | 같은 블록·같은 상태·단단한 블록·아무 블록, 표면만·위로만·아래로만, 틈 건너뛰기(1~4). 명령은 `/bp selection fuzzy`(`SEL-08`) |
+| Lasso / Freehand | 올가미·자유 선택 | `/bp selection lasso`(`SEL-09`) |
+| 선택 더하기·빼기·교집합 | 모든 선택 도구에 새로·합·교·차 | `/bp selection union`·`intersect`·`subtract`(`SEL-07`) |
+| 선택 키우기·줄이기·부드럽게·일그러뜨리기·감싸는 상자·볼록 껍질 | 선택 패널 "모양 다듬기" | `/bp selection refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀜 |
+| Select › Filter | 선택 필터(마스크 전체를 씀) | 상자를 마스크에 맞춰 줄이기는 `/bp selection trim` |
 
 BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택 변경 되돌리기(`history undo sel`).
 

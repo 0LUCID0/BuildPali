@@ -38,13 +38,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool none                   # 브러시 제거
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-USE-01 | `/bp tool brush …`는 손에 든 아이템에 브러시를 걸고, 그 아이템으로 블록을 우클릭하면 그 자리에 브러시가 적용된다 | `brush.save_load` | `BrushEventHandler`, `BrushCommandExecutor`, `BrushApplyExecutor` |
-| BRG-USE-02 | 브러시를 건 아이템으로 허공을 우클릭하면 바라보는 먼 블록에 적용된다 | 수동 | `LongRangeClickHandler`, `ToolTrace`, `BrushApplyExecutor` |
-| BRG-USE-03 | 빈손으로 브러시 명령을 쓰면 브러시를 걸지 않고 아이템을 들라고 알린다 | 수동 | `BrushCommandExecutor` |
-| BRG-USE-04 | `/bp tool none`은 손에 든 아이템의 브러시를 풀고, 그 아이템은 다시 평소대로 동작한다 | `BrushSystemTest` | `BrushManager`, `BrushLifecycleHandler` |
-
 ---
 
 ## 브러시 종류
@@ -128,15 +121,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 ```
 
 강도를 정하려면 지형 모듈의 `/bp terrain brush <종류> <반지름> <강도>`를 씁니다(아래 지형 브러시 절).
-
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-SPH-01 | 구 브러시는 클릭한 블록을 중심으로 반지름 안을 재료로 채우고, `h`를 붙이면 껍질만 놓는다 | `BrushSystemTest` | `SphereBrush`, `BrushCommandExecutor`, `BrushCommands` |
-| BRG-CYL-01 | 원기둥 브러시는 반지름과 높이의 원기둥을 놓고, `h`를 붙이면 옆면 껍질만 놓는다 | `BrushSystemTest` | `CylinderBrush`, `BrushCommandExecutor`, `BrushCommands` |
-| BRG-CLIP-01 | 클립보드 브러시는 클립보드를 그 가운데가 클릭한 블록에 오도록 붙여 넣는다 | `brush.gravity_clipboard_fall` | `BrushApplyExecutor`, `ClipboardBrush`, `ClipboardPool` |
-| BRG-CLIP-02 | 클립보드가 없으면 `/bp tool brush clipboard`는 브러시를 걸지 않고 클립보드가 없다고 알린다 | 수동 | `BrushCommandExecutor` |
-| BRG-RAISE-01 | 높이기/낮추기 브러시는 반지름 안 지형 표면을 올리거나 내린다 | `brush.raise` | `core/logic/src/main/java/dev/buildpali/core/logic/brush/RaiseBrush.java`, `ProceduralBrushHandler`, `BrushCommands` |
-| BRG-SMOOTH-01 | 스무스 브러시는 반지름 안 지형 높이를 고르게 다듬는다 | 수동 | `core/logic/src/main/java/dev/buildpali/core/logic/brush/SmoothBrush.java`, `BrushCommandExecutor` |
 
 ---
 
@@ -257,18 +241,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 **효과:**
 - 지표면 위에 눈 레이어 배치
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-GRAD-01 | 그래디언트 브러시는 가운데에 블록1, 가장자리로 갈수록 블록2를 놓는다 | 수동 | `GradientBrush`, `ProceduralBrushHandler` |
-| BRG-SPLAT-01 | 스플래터 브러시는 가운데에서 멀수록 낮은 확률로, 강도(0.1~1.0)에 비례해 블록을 흩뿌린다 | 수동 | `SplatterBrush`, `ProceduralBrushHandler` |
-| BRG-ERO-01 | 침식 브러시(반지름 1~10, 기본 3)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
-| BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | `GravityBrush`, `ProceduralBrushHandler`, `BrushApplyExecutor` |
-| BRG-BUTCH-01 | 버처 브러시는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `ButcherBrush` |
-| BRG-EXT-01 | 소화 브러시는 반지름 안의 불과 영혼 불만 없앤다 | 수동 | `ExtinguishBrush`, `ProceduralBrushHandler` |
-| BRG-FILL-01 | 채우기 브러시는 반지름 안 각 열에서 표면 아래로 깊이만큼의 빈 칸을 재료로 채운다 | 수동 | `FillBrush`, `ProceduralBrushHandler` |
-| BRG-LINE-01 | 직선 브러시는 첫 클릭에서 아무것도 놓지 않고 시작점을 기억하며, 다음 클릭에서 두 점 사이에 직선을 놓는다 | 수동 | `LineBrush`, `ProceduralBrushHandler` |
-| BRG-SNOW-01 | 눈 브러시는 반지름 안 드러난 표면 위에 눈 레이어를 놓는다 | 수동 | `SnowBrush`, `ProceduralBrushHandler` |
-
 ---
 
 ## 브러시 설정 기록 (Brush History)
@@ -320,13 +292,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool brush sphere dirt 5          # 돌 → 흙으로 변경
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-HIST-01 | `/bp tool brush history undo`/`redo`는 브러시 설정 변경을 되돌리거나 다시 적용하고, 월드의 블록은 바꾸지 않는다 | 수동 | `BrushHistoryService`, `BrushLifecycleHandler`, `BrushCommandExecutor` |
-| BRG-HIST-02 | 브러시 설정 기록은 플레이어마다 최근 20개까지 남는다 | 수동 | `BrushHistoryService` |
-| BRG-INFO-01 | `/bp tool info`는 손에 든 아이템의 브러시 종류, 크기, 재료를 알리고, 브러시가 없으면 그렇다고 알린다 | 수동 | `BrushLifecycleHandler` |
-| BRG-SIZE-01 | `/bp tool brush size <1~100>`은 손에 든 브러시의 크기만 바꾸고, 브러시가 없으면 아무것도 바꾸지 않는다 | 수동 | `BrushLifecycleHandler`, `BrushCommands` |
-
 ---
 
 ## 실전 활용 예시
@@ -355,7 +320,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 # 1. 가로등 하나 건축
 
 # 2. 선택 후 복사
-/bp sel wand
+/bp tool give selection
 [가로등 선택]
 /bp clip copy
 
@@ -412,12 +377,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - 일반 브러시: 블록 배치
 - 지형 브러시: 지형 변형 (Y축 변경)
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-TER-01 | `/bp terrain brush <타입> [반지름] [강도]`(타입 `smooth`·`erode`·`raise`·`lower`)로 고른 지형 브러시를 `/bp terrain apply [at=x,y,z]`가 플레이어 발밑(또는 지정 좌표)을 중심으로 적용하고, 모르는 타입은 거절한다 | `TerrainCommandsTest` | `TerrainCommands`, `BuildPaliTerrainExtension` |
-| BRG-TER-02 | raise는 반지름 안 표면 위에 블록을 쌓고, lower는 위에서부터 깎으며, 땅이 없는 열은 건너뛴다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/RaiseBrush.java`, `LowerBrush`, `TerrainCommands` |
-| BRG-TER-03 | 강도 0의 smooth는 아무것도 바꾸지 않고, smooth는 평평한 땅은 두고 솟은 곳만 깎는다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/SmoothBrush.java`, `TerrainCommands` |
-
 ---
 
 ## 브러시 바인딩 (아이템별 설정)
@@ -443,11 +402,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - 빠른 전환
 
 플레이어 한 명이 브러시를 걸 수 있는 아이템은 10개까지입니다. 이미 브러시가 있는 아이템에 다시 거는 것은 언제나 됩니다.
-
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-BIND-01 | 브러시는 플레이어와 아이템 종류마다 따로 걸리고, 아이템을 바꿔 들면 그 아이템의 브러시가 쓰인다 | `BrushSystemTest` | `BrushManager`, `BrushCommandExecutor` |
-| BRG-BIND-02 | 한 플레이어가 브러시를 건 아이템이 10개면 새 아이템에는 걸지 않고 알리지만, 이미 건 아이템의 브러시는 바꿀 수 있다 | `BrushSystemTest` | `BrushManager`, `BrushCommandExecutor` |
 
 ---
 
@@ -534,10 +488,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp history redo
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| BRG-UNDO-01 | 브러시 한 번의 적용은 편집 기록 한 칸으로 남아 `/bp history undo`로 되돌리고 `redo`로 다시 적용할 수 있다 | 수동 | `BrushApplyExecutor`, `BrushEventHandler`, `UnifiedHistoryService` |
-
 ---
 
 ## 체크리스트
@@ -560,3 +510,5 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
 - [CLIPBOARD_GUIDE.md](CLIPBOARD_GUIDE.md) - 클립보드 가이드
 - 지형 편집 가이드 (준비 중)
+
+[상세 동작 명세](../../spec/USER_OPERATIONS.md#브러시-동작-명세)

@@ -1,12 +1,4 @@
 /**
- *
- * <h2> Package Structure</h2>
- * <p><strong>1 files</strong> | <strong>1 classes</strong>
- *
- * <h3> Core Types</h3>
- * <ul>
- * <li><strong>Implementations:</strong> <code>SmartEntryDetectorTest</code>
- * </ul>
- *
+ * Regression tests for core logic shape maze behavior.
  */
 package dev.buildpali.core.logic.shape.maze;

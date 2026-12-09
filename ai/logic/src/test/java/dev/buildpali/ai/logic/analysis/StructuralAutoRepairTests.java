@@ -45,7 +45,7 @@ class StructuralAutoRepairTests {
         // Must place pillars between y=64 and y=69
         boolean hasGroundPillar = false;
         for (String cmd : plan.getCommands()) {
-            if (cmd.contains("@10,64,10")) hasGroundPillar = true;
+            if (cmd.endsWith(" box=10,64,10..10,64,10")) hasGroundPillar = true;
         }
         assertTrue(hasGroundPillar, "Must reinforce down to groundLevel 64");
     }

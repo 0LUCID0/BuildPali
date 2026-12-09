@@ -60,7 +60,7 @@ class PresetPackManagerTest {
         wave.put("z", "z");
         pack.getDeform().put("wave", wave);
         pack.getAliases().put("fw", "/bp edit fill {pat:pattern=$myWall}");
-        pack.getMacros().put("stair_prep", Arrays.asList("/bp sel expand 1 y", "/bp edit walls stone"));
+        pack.getMacros().put("stair_prep", Arrays.asList("/bp selection expand 1 y", "/bp edit walls stone"));
 
         String json = PresetPackCodec.encode(pack);
         PresetPack decoded = PresetPackCodec.decode(json, "fallback");
@@ -78,10 +78,10 @@ class PresetPackManagerTest {
         assertEquals("/bp edit walls", legacyAlias.getAliases().get("w"));
 
         // Flat legacy map (e.g. we_compat.json)
-        PresetPack flat = PresetPackCodec.decode("{\"pos1\":\"/bp sel pos1\",\"pos2\":\"/bp sel pos2\"}", "we_compat");
+        PresetPack flat = PresetPackCodec.decode("{\"pos1\":\"/bp selection pos1\",\"pos2\":\"/bp selection pos2\"}", "we_compat");
         assertNotNull(flat);
         assertEquals("we_compat", flat.getName());
-        assertEquals("/bp sel pos1", flat.getAliases().get("pos1"));
+        assertEquals("/bp selection pos1", flat.getAliases().get("pos1"));
     }
 
     @Test

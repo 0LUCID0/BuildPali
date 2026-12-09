@@ -11,12 +11,11 @@ import java.util.Map;
 
 import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.edit.remap.MaterialRemapper;
-import java.util.LinkedHashMap;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import java.util.function.Function;
 
 /**
- * Remap command - replaces material-based block variants.
- * Usage: /bp remap <material1> <material2>
- * Example: /bp remap oak spruce (replaces oak_log, oak_planks, etc. with spruce variants)
+ * Changes material or form across a selection while retaining unmatched blocks.
  */
 public class RemapSelectionCommand implements SelectionCommand {
 
@@ -27,7 +26,7 @@ public class RemapSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?remap\\s+([a-zA-Z0-9_:]+)(?:\\s+|>|\\s*>\\s*)([a-zA-Z0-9_:]+)$";
+        return "^(?://|/?bp\\s+)?remap\\s+(?:(form)\\s+|(?:material\\s+)?)([a-zA-Z0-9_:]+)(?:\\s+|\\s*>\\s*)([a-zA-Z0-9_:]+)$";
     }
 
     @Override
@@ -38,11 +37,17 @@ public class RemapSelectionCommand implements SelectionCommand {
             );
         }
 
-        String rawFrom = context.getGroup(1);
-        String rawTo = context.getGroup(2);
+        String rawFrom = context.getGroup(2);
+        String rawTo = context.getGroup(3);
+        if (context.getGroup(1) != null) {
+            return applyRemap(context, rawFrom, rawTo, id -> {
+                String target = PlatformBlockInfo.get().formVariant(id, rawFrom, rawTo);
+                return safeGetBlock(context.getBlockProvider(), target);
+            }, false);
+        }
 
-        String fromMaterial = MaterialRemapper.normalizeToken(rawFrom);
-        String toMaterial = MaterialRemapper.normalizeToken(rawTo);
+        String fromMaterial = materialName(rawFrom);
+        String toMaterial = materialName(rawTo);
 
         if (fromMaterial.isEmpty()) fromMaterial = rawFrom;
         if (toMaterial.isEmpty()) toMaterial = rawTo;
@@ -52,15 +57,12 @@ public class RemapSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp remap <material1> <material2> or /bp remap <material1>><material2>\n" +
-                "Replaces material-based block variants (vanilla & modded).\n" +
-                "Example: /bp remap oaks>birches\n" +
-                "  Replaces: oak_log→birch_log, oak_planks→birch_planks, oak_stairs→birch_stairs, etc.\n" +
-                "Example: /bp remap biomesoplenty:fir biomesoplenty:redwood\n" +
-                "Example: /bp remap reds>blues\n" +
-                "  Replaces: red_wool→blue_wool, red_concrete→blue_concrete, red_terracotta→blue_terracotta, etc.\n" +
-                "Example: /bp remap stone deepslate\n" +
-                "Note: Requires a selection (use /bp pos1 and /bp pos2)";
+        return "/bp edit remap material <from> <to>\n/bp edit remap form <from> <to>";
+    }
+
+    private static String materialName(String input) {
+        return PlatformBlockInfo.get().blockExists(PlatformBlockInfo.namespaced(input))
+            ? input : MaterialRemapper.normalizeToken(input);
     }
 
     private static Block safeGetBlock(BlockProvider provider, String blockName) {
@@ -77,7 +79,7 @@ public class RemapSelectionCommand implements SelectionCommand {
             String fromMaterial,
             String toMaterial) {
 
-        SelectionCommandContext.SelectionBounds bounds = context.getBounds();
+
 
         // Parse namespaces and tokens
         String fNs = null;
@@ -101,89 +103,73 @@ public class RemapSelectionCommand implements SelectionCommand {
         final String finalTNs = tNs;
         final String finalTToken = tToken.toLowerCase(Locale.ROOT);
 
-        // Dynamic resolution cache: originalId -> target Block (or null if not remappable)
-        Map<String, Block> resolvedCache = new HashMap<>();
-        Map<String, String> mappedSummary = new LinkedHashMap<>();
+        return applyRemap(context, fromMaterial, toMaterial, lowerId -> {
+            int colon = lowerId.indexOf(':');
+            String blockNs = colon >= 0 ? lowerId.substring(0, colon) : "minecraft";
+            String blockPath = colon >= 0 ? lowerId.substring(colon + 1) : lowerId;
 
+            // If fromMaterial specified a namespace, verify it matches
+            if (finalFNs != null && !blockNs.equalsIgnoreCase(finalFNs)) {
+                return null;
+            }
+
+            String targetNs = finalTNs != null ? finalTNs : blockNs;
+            String counterpart = PlatformBlockInfo.get().materialVariant(lowerId,
+                blockNs + ":" + finalFToken, targetNs + ":" + finalTToken);
+            if (counterpart != null) return safeGetBlock(context.getBlockProvider(), counterpart);
+
+            // Unregistered roles such as logs, leaves and signs use a whole material prefix.
+            String prefix = blockPath.startsWith("stripped_") ? "stripped_" : blockPath.startsWith("potted_") ? "potted_" : "";
+            String role = blockPath.substring(prefix.length());
+            if (!role.equals(finalFToken) && !role.startsWith(finalFToken + "_")) return null;
+            String suffix = role.substring(finalFToken.length());
+            if (suffix.equals("_log") || suffix.equals("_stem")) {
+                suffix = finalTToken.equals("warped") || finalTToken.equals("crimson") ? "_stem" : "_log";
+            } else if (suffix.equals("_wood") || suffix.equals("_hyphae")) {
+                suffix = finalTToken.equals("warped") || finalTToken.equals("crimson") ? "_hyphae" : "_wood";
+            } else if (suffix.equals("_sapling") || suffix.equals("_propagule")) {
+                suffix = finalTToken.equals("mangrove") ? "_propagule" : "_sapling";
+            }
+            String newPath = prefix + finalTToken + suffix;
+            String candidate1 = targetNs + ":" + newPath;
+            if (PlatformBlockInfo.get().blockExists(candidate1)) return safeGetBlock(context.getBlockProvider(), candidate1);
+            String fallback = "minecraft:" + newPath;
+            if (finalTNs == null && !targetNs.equals("minecraft") && PlatformBlockInfo.get().blockExists(fallback)) {
+                return safeGetBlock(context.getBlockProvider(), fallback);
+            }
+            return null;
+        }, true);
+    }
+
+    private CompletableFuture<CommandResult> applyRemap(SelectionCommandContext context, String fromMaterial,
+            String toMaterial, Function<String, Block> resolve, boolean preserveProperties) {
+        SelectionCommandContext.SelectionBounds bounds = context.getBounds();
+        Map<String, Block> targets = new HashMap<>();
         int remappedCount = 0;
-
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    Block currentBlock = context.getWorldAccess().getBlock(pos);
-
-                    if (currentBlock == null) continue;
-                    String blockId = currentBlock.getId();
-                    if (blockId == null || Block.isAirId(blockId)) continue;
-
-                    String lowerId = blockId.toLowerCase(Locale.ROOT);
-
-                    // Check if already resolved
-                    if (resolvedCache.containsKey(lowerId)) {
-                        Block targetTemplate = resolvedCache.get(lowerId);
-                        if (targetTemplate != null) {
-                            Block placed = applyProperties(targetTemplate, currentBlock.getProperties());
-                            context.getSession().setBlock(pos, placed);
-                            remappedCount++;
-                        }
-                        continue;
-                    }
-
-                    // Dynamically resolve target block for this ID
-                    int colon = lowerId.indexOf(':');
-                    String blockNs = colon >= 0 ? lowerId.substring(0, colon) : "minecraft";
-                    String blockPath = colon >= 0 ? lowerId.substring(colon + 1) : lowerId;
-
-                    // If fromMaterial specified a namespace, verify it matches
-                    if (finalFNs != null && !blockNs.equalsIgnoreCase(finalFNs)) {
-                        resolvedCache.put(lowerId, null);
-                        continue;
-                    }
-
-                    // Check if blockPath contains fromToken
-                    int idx = blockPath.indexOf(finalFToken);
-                    if (idx < 0) {
-                        resolvedCache.put(lowerId, null);
-                        continue;
-                    }
-
-                    // Dynamically compute target candidate IDs
-                    String newPath = blockPath.substring(0, idx) + finalTToken + blockPath.substring(idx + finalFToken.length());
-
-                    String targetNs = finalTNs != null ? finalTNs : (finalFNs != null && !finalFNs.equals("minecraft") ? "minecraft" : blockNs);
-                    String candidate1 = targetNs + ":" + newPath;
-                    String candidate2 = newPath;
-
-                    Block targetBlock = safeGetBlock(context.getBlockProvider(), candidate1);
-                    if (targetBlock == null && !candidate1.equals(candidate2)) {
-                        targetBlock = safeGetBlock(context.getBlockProvider(), candidate2);
-                    }
-                    if (targetBlock == null && finalTNs == null && !targetNs.equals("minecraft")) {
-                        targetBlock = safeGetBlock(context.getBlockProvider(), "minecraft:" + newPath);
-                    }
-
-                    if (targetBlock != null) {
-                        resolvedCache.put(lowerId, targetBlock);
-                        mappedSummary.put(blockId, targetBlock.getId());
-                        Block placed = applyProperties(targetBlock, currentBlock.getProperties());
-                        context.getSession().setBlock(pos, placed);
-                        remappedCount++;
-                    } else {
-                        resolvedCache.put(lowerId, null);
-                    }
+                    Block current = context.getWorldAccess().getBlock(pos);
+                    if (current == null || current.getId() == null || Block.isAirId(current.getId())) continue;
+                    String id = current.getId().toLowerCase(Locale.ROOT);
+                    if (!targets.containsKey(id)) targets.put(id, resolve.apply(id));
+                    Block target = targets.get(id);
+                    if (target == null) continue;
+                    context.getSession().setBlock(pos, preserveProperties ? applyProperties(target, current.getProperties()) : target);
+                    remappedCount++;
                 }
             }
         }
 
-        if (mappedSummary.isEmpty()) {
+        if (remappedCount == 0) {
             return CompletableFuture.completedFuture(
                 CommandResult.refused("msg.engine.remap_none", "from", fromMaterial, "to", toMaterial)
             );
         }
 
         final int count = remappedCount;
-        final int uniqueTypes = mappedSummary.size();
+        final long uniqueTypes = targets.values().stream().filter(java.util.Objects::nonNull).count();
         return context.getSession().commit().thenApply(result ->
             new CommandResult(true, String.format(
                 "Dynamically remapped %s → %s (%d block types, %d blocks replaced)",

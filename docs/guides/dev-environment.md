@@ -400,7 +400,7 @@ configurations.named("runtimeClasspath") {
 | `-PeditorTestSuite=contract,ai-mcp` | `-Dbuildpali.editorTest.suite=...` | 논리적 도메인 스위트 필터링 (`EditorTestPlan.Suite`) |
 | `-PeditorTestShard=k/N` | `-Dbuildpali.editorTest.shard=k/N` | 1-based 연속 샤드 슬라이스 실행 (접두사 경계 스냅 적용) |
 | `-PeditorTestLane=0..7` | `-Dbuildpali.editorTest.lane=N` | 월드 테스트 격자 레인 고정 (샤드 간 영역 충돌 방지) |
-| `-PeditorTestReport=name.txt` | `-Dbuildpali.editorTest.report=...` | 리포트 파일명 지정 (샤드 기본값: `editor-test-report-shard-kofN.txt`) |
+| `-PeditorTestReport=name.txt` | `-Dbuildpali.editorTest.report=...` | 하네스와 명세 증거 수집기가 함께 사용하는 리포트 파일명 (샤드 기본값: `editor-test-report-shard-kofN.txt`) |
 | `-PeditorTestAudit=true\|false` | `-Dbuildpali.editorTest.audit=...` | 케이스 종료 후 커맨드 감사(`Phase.AUDIT`) 실행 여부 강제 |
 | `-PeditorTestFlag=bench\|layout\|layoutShots\|layoutTools` | `-Dbuildpali.editorTest.<flag>=true` | 벤치마크, 레이아웃 감사(`layoutShots`: 스크린샷, `layoutTools`: 왼쪽 독 도구마다 독 폭 최소·최대) 또는 케이스 음성 대조 플래그 |
 

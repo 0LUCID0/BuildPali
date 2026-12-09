@@ -87,6 +87,8 @@ public class SchematicCommands {
                                 .then(CommandManager.argument("opts", StringArgumentType.greedyString())
                                     .suggests((ctx, builder) -> {
                                         builder.suggest("at=");
+                                        builder.suggest("at=pos1");
+                                        builder.suggest("at=pos2");
                                         ServerPlayerEntity p = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
                                         if (p != null) {
                                             builder.suggest("at=" + p.getBlockX() + "," + p.getBlockY() + "," + p.getBlockZ());
@@ -119,7 +121,7 @@ public class SchematicCommands {
             String rawAt = options.value("at", null);
             BlockPos anchor = null;
             if (rawAt != null) {
-                int[] pos = PosOption.parse(rawAt);
+                int[] pos = PosOption.parse(rawAt, ctx.getSource().getPlayer() == null ? null : ctx.getSource().getPlayer().getUuidAsString());
                 anchor = new BlockPos(pos[0], pos[1], pos[2]);
             }
             return executeVerifyStart(ctx, fileName, anchor);

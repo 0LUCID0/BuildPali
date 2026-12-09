@@ -18,6 +18,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditorWorkspaceLayoutTest {
 
     @Test
+    void restoresDetachedActionsFromSavedBlockIds() {
+        var layout = EditorWorkspaceLayout.fromJson("""
+            {"blocks":[{"id":"COPY","slot":"FLOATING","order":0,"visible":true},
+                       {"id":"FILL","slot":"FLOATING","order":1,"visible":true}]}
+            """);
+        layout.setFloatingBounds(BlockId.COPY, 70, 90, 100, 68, 1000, 600);
+        var restored = EditorWorkspaceLayout.fromJson(layout.toJson());
+        assertEquals(2, restored.blocksIn(Slot.FLOATING).size());
+        assertEquals(layout.floatingPlacement(BlockId.COPY), restored.floatingPlacement(BlockId.COPY));
+        restored.restoreToParent(BlockId.COPY);
+        assertNull(restored.placementOf(BlockId.COPY));
+        assertEquals(Slot.FLOATING, restored.placementOf(BlockId.FILL).slot());
+    }
+
+    @Test
     void floatingBlocksCanOverlapAndKeepIndependentPositionsAfterReload() {
         var layout = EditorWorkspaceLayout.defaults();
         var first = BlockId.CATEGORIES;

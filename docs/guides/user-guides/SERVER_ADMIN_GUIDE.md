@@ -22,7 +22,7 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
-| `buildpali.sel` | 2 | 선택 영역 (`/bp sel`) |
+| `buildpali.sel` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`) |
 | `buildpali.shape` | 2 | 도형 (`/bp shape`) |
 | `buildpali.gen` | 2 | 생성 (`/bp gen`) |
@@ -51,12 +51,6 @@ LuckPerms 예:
 /lp user Steve permission set buildpali.edit false     # OP여도 편집 금지
 ```
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-PERM-01 | 권한 모드가 노드에 허용이나 거부를 답하면 OP 레벨과 상관없이 그 답을 따른다(거부한 노드는 OP에게도 거부) | `permissions.mod_answers_decide` | `PermissionService`, `BuildPaliCoreFabricMod`, `PermissionUtil` |
-| ADM-PERM-02 | 권한 모드가 없거나 노드에 값이 없으면 그 노드의 기본 OP 레벨 이상인 플레이어만 허용한다 | `permissions.mod_answers_decide` | `PermissionService` |
-| ADM-PERM-03 | 위 표의 각 명령 영역은 표의 노드를 표의 기본 OP 레벨로 검사한다 | 수동 | `PermissionService`, `SelCommands`, `EditCommands`, `BrushCommands` |
-
 ### 노드 이름 바꾸기 (`config/buildpali/permissions.csv`)
 
 서버가 이미 쓰는 노드 체계에 맞추려면 BuildPali 노드를 다른 이름으로 바꿀 수 있습니다. 한 줄에 `BuildPali 노드,서버 노드`입니다.
@@ -75,27 +69,13 @@ buildpali.history,server.region.undo
 
 - **싱글플레이:** 치트 허용을 꺼도 월드 주인은 에디터 열기와 모든 기능을 사용할 수 있습니다(권한 모드가 명시적으로 거부한 노드는 예외). LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-PERM-04 | `permissions.csv`에서 바꾼 노드는 권한 모드에게 새 이름으로 묻고, 그 답이 허용/거부를 정한다 | `permissions.mod_answers_decide` | `PermissionService`, `PermissionMapper` |
-| ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, `permission_nodes.csv`가 있으면 그 파일을 먼저 쓰고, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | `PermissionMapper`, `CoreLifecycleBootstrap` |
-| ADM-PERM-06 | 권한 판정은 `bp.perm.cache.ttl_ms`(기본 2000, 최소 100) 동안 캐시되어, 권한 모드에서 바꾼 값이 그 시간 안에 적용된다 | 수동 | `PermissionService`, `PermissionUtil` |
-| ADM-PERM-07 | 클라이언트 에디터는 서버가 보낸 권한 요약에 따라 허용되지 않은 기능을 잠그고, 서버는 접속 중 2초마다 요약을 다시 계산해 바뀌었을 때 보낸다 | `ui.permission_lock_gate` | `PermissionSyncService`, `ClientPermissionStore` |
-| ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다 | 수동 | `PermissionService` |
-
 ### 땅 보호 연동 (`landProtection`)
 
 개인 땅·클레임 모드(Common Protection API 지원 모드: Flan, FTB Chunks, ItsOurs 등)가 설치된 멀티플레이 서버에서 남의 땅을 수정하지 않도록 편집 범위를 자동으로 잘라 낼 수 있습니다.
 
 - `config/buildpali-core.json` 또는 `/bp sys config landProtection true`로 켭니다(기본값 `false`).
-- 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp undo`) 기록에 남지 않습니다.
+- 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
 - `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 건너뛰지 않고 모두 수정합니다.
-
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-LAND-01 | `landProtection`은 기본 꺼져 있고, `buildpali-core.json`이나 `/bp sys config landProtection true`로 켠다 | 수동 | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
-| ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
-| ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionService` |
 
 ---
 
@@ -124,12 +104,6 @@ buildpali.history,server.region.undo
 
 부딪히는 지점과 처리 방법의 자세한 내용은 [모드 호환성](../MOD_COMPATIBILITY.md)에 있습니다.
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-MOD-01 | WorldEdit과 함께 설치하면 WorldEdit이 이미 가진 명령 이름의 BuildPali 별칭은 루트 명령으로 등록하지 않고 `/bp <이름>`으로만 실행된다 | 수동 | `DynamicRootCommandManager` |
-| ADM-MOD-02 | Litematica가 저장한 `.litematic`을 3D I/O 모듈이 블록 상태와 상자 내용까지 읽는다 | `schem.reads_real_litematic` | `LitematicIO` |
-| ADM-MOD-03 | BuildPali가 저장한 `.nbt`는 게임의 구조물 코드가 블록 방향과 상자 내용을 유지해 놓는다 | `schem.vanilla_places_our_nbt` | `SchematicManagerState` |
-
 ---
 
 ## 로그
@@ -151,10 +125,6 @@ buildpali.history,server.region.undo
 | DEBUG | 사용자 조작 하나당 한 줄 |
 | TRACE | 묶음, 청크, 틱 단위 |
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-LOG-01 | `-Dbuildpali.log=<영역>:<수준>,…`은 그 영역의 `buildpali-<영역>` 로거를 그 수준으로 올려 게임 로그와 콘솔에 남기고, `*`는 BuildPali 로거 전체에 적용된다 | 수동 | `LogLevels` |
-
 ---
 
 ## 저장 파일 (`config/`)
@@ -170,8 +140,4 @@ buildpali.history,server.region.undo
 | `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(드래그로 칠하는 브러시: 지형·구·지형지물·구조물, 기본 24, 1~128), `maxShapeRadius`(한 번 클릭하는 도형, 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시, 기본 64, 최대 256). 에디터의 슬라이더와 Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다. `/bp tool brush …` 명령은 이 한도가 아니라 명령마다 정한 범위를 씁니다 |
 | `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schem export`만 그 폴더에 씀) |
 
-| ID | 서술 | 증거 | 관련 코드 |
-|---|---|---|---|
-| ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | `SelectionPersistenceService` |
-| ADM-CFG-02 | 반경 한도는 `maxBrushRadius` 1~128(기본 24), `maxShapeRadius` 1~64(기본 64), `maxBiomeRadius` 1~256(기본 64)로 잘리고, 에디터가 보내는 편집은 이 한도에 맞춰진다 | 수동 | `BuildPaliConfig`, `EditLimits`, `EditorBrushActionDispatcher` |
-| ADM-CFG-03 | `config/worldedit/schematics`의 설계도도 BuildPali 설계도 목록에 나오고 불러올 수 있으며, BuildPali에서 그 폴더의 파일을 지우지는 않는다 | `schem.worldedit_interop` | `SchematicManagerState` |
+[상세 동작 명세](../../spec/USER_OPERATIONS.md#서버-관리-동작-명세)

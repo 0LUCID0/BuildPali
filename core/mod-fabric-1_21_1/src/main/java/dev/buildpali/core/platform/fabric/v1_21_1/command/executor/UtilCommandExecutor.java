@@ -194,10 +194,6 @@ public final class UtilCommandExecutor {
         return UtilPlayerConfigHandler.executeSpeedReset(ctx);
     }
 
-    public static int executeSetBiome(CommandContext<ServerCommandSource> ctx) {
-        return UtilBiomeHandler.executeSetBiome(ctx);
-    }
-
     public static int executeBiomeList(CommandContext<ServerCommandSource> ctx, int page) {
         return UtilBiomeHandler.executeBiomeList(ctx, page);
     }
@@ -257,10 +253,6 @@ public final class UtilCommandExecutor {
 
     public static int executeLimit(CommandContext<ServerCommandSource> ctx, int limit) {
         return UtilPlayerConfigHandler.executeLimit(ctx, limit);
-    }
-
-    public static int executeFixLighting(CommandContext<ServerCommandSource> ctx) {
-        return executeFixLighting(ctx, null);
     }
 
     public static int executeFixLighting(CommandContext<ServerCommandSource> ctx, BlockPos3i[] boxOverride) {

@@ -2,6 +2,8 @@
 
 제품이 할 일을 기능 단위로 적고, 각 기능이 코드에 있는지와 무엇으로 검증되는지를 증거로 남깁니다. 진행도는 이 표에서 계산합니다. 인상 서술은 쓰지 않습니다.
 
+이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작의 원본 문서와 마지막 검증 결과는 [전체 명세 원본과 검증 상태](spec/STATUS.md#명세-원본별-검증-상태)에서 확인할 수 있습니다.
+
 ## 읽는 법
 
 | 열 | 값 |
@@ -178,7 +180,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | UT-05 | 눈·녹이기·풀 | `//snow` `//thaw` `//green` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `SnowSelectionCommand`, `ThawSelectionCommand`, `GreenSelectionCommand`, `EditCommandExecutors` |
 | UT-06 | 몹·엔티티 지우기 | `/butcher` `/remove` | 완료 | 통합 | `entities.panel_ops` | `UtilEntityCleanupHandler`, `EditorEntityActionHandler`, `UtilCommandExecutor` |
 | UT-07 | 계산기 | `//calc` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `ExpressionEvaluator`, `UtilCommandExecutor` |
-| UT-08 | 바이옴 목록·정보·설정 | `/biomelist` `/biomeinfo` `//setbiome` | 완료 | 통합 | `tool.biome` | `UtilBiomeHandler`, `UtilCommandExecutor`, `BiomeEdits` |
+| UT-08 | 바이옴 목록·정보·설정 | `world biome list` `world biome info` `edit biome set` | 완료 | 통합 | `tool.biome` | `UtilBiomeHandler`, `EditCommands`, `GenExecutionHelper`, `BiomeEdits` |
 | UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
 | UT-10 | 아이템 찾기 | `/searchitem` (`/bp sys searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
 

@@ -56,8 +56,10 @@ public class EvaluateAestheticsTool implements AgentTool {
         }
 
         VirtualVoxelWorld world = BuildContextInspector.simulate(context);
+        String coverage = world.skippedCommandCount() == 0 ? "" :
+                "Partial preview: " + world.skippedCommandCount() + " commands were skipped. ";
         if (world.countNonAir() == 0) {
-            return ToolExecutionResult.failure("No placed blocks found in context. Build geometry before running evaluate_aesthetics.");
+            return ToolExecutionResult.failure(coverage + "No placed blocks found in context. Build geometry before running evaluate_aesthetics.");
         }
 
         AestheticCriteria criteria = AestheticCriteria.defaults();
@@ -77,6 +79,6 @@ public class EvaluateAestheticsTool implements AgentTool {
         }
 
         AestheticReport report = evaluator.evaluate(world.getRawVoxels(), criteria);
-        return ToolExecutionResult.success(report.toAgentFeedback());
+        return ToolExecutionResult.success(coverage + report.toAgentFeedback());
     }
 }

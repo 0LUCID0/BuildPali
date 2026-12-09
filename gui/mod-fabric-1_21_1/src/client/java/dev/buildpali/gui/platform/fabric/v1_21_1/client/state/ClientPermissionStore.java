@@ -151,7 +151,7 @@ public final class ClientPermissionStore {
             int sp = rest.indexOf(' ');
             String root = sp > 0 ? rest.substring(0, sp) : rest;
             return switch (root) {
-                case "sel", "s" -> "buildpali.sel";
+                case "selection", "s" -> "buildpali.sel";
                 case "edit", "e" -> "buildpali.edit";
                 case "shape" -> "buildpali.shape";
                 case "gen", "g" -> "buildpali.gen";

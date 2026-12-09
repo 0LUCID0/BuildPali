@@ -135,6 +135,7 @@ final class HarnessRegistry {
         "physics.toggle_on_falls",
         "physics.off_keeps_supports",
         "commands.documented_paths_parse",
+        "world.relight_loaded_scope",
         "tool.deltree_click",
         "tool.cycler_click",
         "tool.repl_pick_and_place",

@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Places a filled or hollow ellipsoid of a block with separate x, y and z radii, at your position or given x y z.
- * Usage: /bp ellipsoid <block> <radiusX> <radiusY> <radiusZ> [x y z] [h|hollow]
+ * Usage: /bp ellipsoid <pattern> <radiusX> <radiusY> <radiusZ> [x y z] [h|hollow]
  */
 public class EllipsoidShapeCommand implements ShapeCommand {
 
@@ -39,7 +39,7 @@ public class EllipsoidShapeCommand implements ShapeCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: /bp ellipsoid <block> <radiusX> <radiusY> <radiusZ> [x y z] [h|hollow]\n" +
+        return "Usage: /bp ellipsoid <pattern> <radiusX> <radiusY> <radiusZ> [x y z] [h|hollow]\n" +
                 "Example: /bp ellipsoid stone 10 5 8\n" +
                 "Example: /bp ellipsoid stone 10 5 8 h (hollow ellipsoid)\n" +
                 "Example: /bp ellipsoid stone 10 5 8 0 0 0 (at specific coordinates)";

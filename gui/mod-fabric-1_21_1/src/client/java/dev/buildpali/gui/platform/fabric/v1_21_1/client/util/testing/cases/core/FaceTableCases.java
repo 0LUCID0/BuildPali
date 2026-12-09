@@ -683,7 +683,7 @@ public final class FaceTableCases {
                     case 0 -> {
                         if (bpJobs() != 0 || !serverHas(r.add(9, 9, 9), "minecraft:stone")) return false;
                         // a ball of radius 4 round the box's centre
-                        runCommand("sel ellipsoid 4 4 4 at=" + xyz(c));
+                        runCommand("selection ellipsoid 4 4 4 at=" + xyz(c));
                         sphereWait = 0;
                         sphereStep = 1;
                         return false;
@@ -718,7 +718,7 @@ public final class FaceTableCases {
                     for (BlockPos q : BlockPos.iterate(r.add(1, 1, 1), r.add(9, 9, 9))) if (sv.getOverworld().getBlockState(q).isOf(Blocks.GOLD_BLOCK)) n++;
                     return n;
                 }, -1);
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 boolean ok = sphereCounted == gold && gold > 200 && gold < 729;
                 return (ok ? "PASS" : "FAIL") + " the server counted " + sphereCounted + " stone in the sphere; a set in it turned " + gold
                     + " gold (of the box's 729)";

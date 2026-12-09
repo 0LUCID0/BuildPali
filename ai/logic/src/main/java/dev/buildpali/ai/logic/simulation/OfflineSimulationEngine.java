@@ -64,7 +64,7 @@ public class OfflineSimulationEngine {
                 executeFillCommand(command);
             } else if (command.startsWith("/bp wand")) {
                 executeWandCommand(command);
-            } else if (command.startsWith("/bp sel ")) {
+            } else if (command.startsWith("/bp selection ")) {
                 executeSelectionCommand(command);
             } else if (command.startsWith("/bp mirror")) {
                 executeMirrorCommand(command);
@@ -193,7 +193,7 @@ public class OfflineSimulationEngine {
 
     /**
      * 선택 영역 명령어
-     * /bp sel expand <distance> | /bp sel contract <distance>
+     * /bp selection expand <distance> | /bp selection contract <distance>
      */
     private void executeSelectionCommand(String command) {
         String[] parts = WHITESPACE_PATTERN.split(command);

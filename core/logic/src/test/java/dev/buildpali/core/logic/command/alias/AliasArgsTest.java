@@ -22,8 +22,8 @@ class AliasArgsTest {
 
     @Test
     void noPlaceholdersAddsTheWords() {
-        assertEquals("bp sel pos1 10 64 -3", run("bp sel pos1", "10 64 -3").command);
-        assertEquals("bp sel pos1", run("bp sel pos1", "").command);
+        assertEquals("bp selection pos1 10 64 -3", run("bp selection pos1", "10 64 -3").command);
+        assertEquals("bp selection pos1", run("bp selection pos1", "").command);
         // a quoted word goes on as one word
         assertEquals("say \"hello there\"", run("say", "\"hello there\"").command);
     }
@@ -129,8 +129,8 @@ class AliasArgsTest {
         assertEquals("bp edit replace stone|dirt glass", run("bp edit replace {from:wemask} {to}", "stone,dirt glass").command,
             "followed by another place, the mask leaves it its word");
         assertEquals("bp edit replace stone&!air glass", run("bp edit replace {from:wemask} {to}", "stone !air glass").command);
-        assertEquals("bp near replacenear 5 above(stone) glass", run("bp near replacenear {r} {from:wemask} {to}", "5 >stone glass").command);
-        assertEquals("bp sel count #wool", run("bp sel count {m:wemask}", "##wool").command);
+        assertEquals("bp near replace 5 above(stone) glass", run("bp near replace {r} {from:wemask} {to}", "5 >stone glass").command);
+        assertEquals("bp selection count #wool", run("bp selection count {m:wemask}", "##wool").command);
     }
 
     @Test
@@ -163,8 +163,8 @@ class AliasArgsTest {
         assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "50%dirt").command);
         assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "!air 50%dirt").command);
 
-        String replacenear = "bp near replacenear {radius} {from:wemask} {to:wepattern}";
-        assertEquals("bp near replacenear 10 air noise(simplex,stone,dirt,size=10)",
+        String replacenear = "bp near replace {radius} {from:wemask} {to:wepattern}";
+        assertEquals("bp near replace 10 air noise(simplex,stone,dirt,size=10)",
             run(replacenear, "10 air #simplex[10][stone,dirt]").command);
     }
 }

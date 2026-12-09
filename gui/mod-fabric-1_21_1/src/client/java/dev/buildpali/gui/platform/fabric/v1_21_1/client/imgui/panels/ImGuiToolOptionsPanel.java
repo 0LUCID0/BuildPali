@@ -171,7 +171,7 @@ public final class ImGuiToolOptionsPanel {
                 ImGui.sameLine(0, 4f);
             }
             if (iconTile("##sel_clr_h", GuiIconResources.icon16("deselect"), 20f,
-                tr("gui.panel.actions.clear"), "/bp sel clear", false)) {
+                tr("gui.panel.actions.clear"), "/bp selection clear", false)) {
                 SelectionCommandHelper.sendClearSelectionCommand();
             }
             return;
@@ -213,7 +213,7 @@ public final class ImGuiToolOptionsPanel {
         }
 
         if (iconButtonSized("##sel_clr_v", GuiIconResources.icon16("deselect"), 14f,
-            tr("gui.panel.actions.clear"), "/bp sel clear", false)) {
+            tr("gui.panel.actions.clear"), "/bp selection clear", false)) {
             SelectionCommandHelper.sendClearSelectionCommand();
         }
 
@@ -221,15 +221,15 @@ public final class ImGuiToolOptionsPanel {
 
         ImGui.separator();
         ImGui.textDisabled(tr("gui.sel.bool_ops"));
-        if (iconTile("##sel_u", GuiIconResources.icon16("union"), 22f, tr("gui.sel.combine.add"), "/bp sel union", false)) {
+        if (iconTile("##sel_u", GuiIconResources.icon16("union"), 22f, tr("gui.sel.combine.add"), "/bp selection union", false)) {
             SelectionCommandHelper.sendSelUnionCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##sel_i", GuiIconResources.icon16("intersect"), 22f, tr("gui.sel.combine.intersect"), "/bp sel intersect", false)) {
+        if (iconTile("##sel_i", GuiIconResources.icon16("intersect"), 22f, tr("gui.sel.combine.intersect"), "/bp selection intersect", false)) {
             SelectionCommandHelper.sendSelIntersectCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##sel_s", GuiIconResources.icon16("subtract"), 22f, tr("gui.sel.combine.sub"), "/bp sel subtract", false)) {
+        if (iconTile("##sel_s", GuiIconResources.icon16("subtract"), 22f, tr("gui.sel.combine.sub"), "/bp selection subtract", false)) {
             SelectionCommandHelper.sendSelSubtractCommand();
         }
     }

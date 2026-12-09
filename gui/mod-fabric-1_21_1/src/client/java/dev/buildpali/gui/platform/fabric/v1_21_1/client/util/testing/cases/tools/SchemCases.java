@@ -278,7 +278,7 @@ public final class SchemCases {
             }, 2));
 
         // 9b') 상자 내용물이 다른 경로에서도 살아남는지 — 회전, .nbt, .schem, 진짜 WorldEdit.
-        //      선택 변경은 /bp sel 명령으로(FIFO) — selectPos 패킷은 같은 틱의 명령보다 늦게 도착할 수 있다.
+        //      선택 변경은 /bp selection 명령으로(FIFO) — selectPos 패킷은 같은 틱의 명령보다 늦게 도착할 수 있다.
         //      상자 배치(작업 큐, 비동기)가 서버에 반영될 때까지 act2 를 게이트로 기다린다.
         CASES.add(new Case("blockentity.rotate_keeps_chest", 50,
             () -> {
@@ -293,8 +293,8 @@ public final class SchemCases {
             },
             () -> {
                 fillChest(regionMin(50).add(1, 1, 1));
-                runCommand("sel pos1 " + xyz(regionMin(50).add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(50).add(2, 1, 1)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(50).add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(50).add(2, 1, 1)).replace(',', ' '));
                 runCommand("clip copy");
                 runCommand("clip rotate 180");                        // chest cell 0 -> cell 1
                 GuiEditorPackets.pasteAt(regionMin(50).add(5, 1, 1)); // packet: after the queued commands
@@ -475,12 +475,12 @@ public final class SchemCases {
                     // the copies read the world: wait for the prep's blocks
                     if (!(serverHas(r.add(1, 5, 10), "minecraft:gold_block") && serverHas(r.add(3, 5, 10), "minecraft:diamond_block")
                             && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
-                    runCommand("sel pos1 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
                     runCommand("clip copy");
                     runCommand("schem save bp_pool_probe/a");
-                    runCommand("sel pos1 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
                     runCommand("clip copy");
                     runCommand("schem save bp_pool_probe/b");
                     runCommand("schem loadall bp_pool_probe");
@@ -534,8 +534,8 @@ public final class SchemCases {
                 BlockPos a = regionMin(168).add(2, 2, 2);
                 if (installStep == 0) {
                     if (!serverHas(a, "minecraft:gold_block")) return false;
-                    runCommand("sel pos1 " + xyz(a).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(a).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(a).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(a).replace(',', ' '));
                     runCommand("clip copy");
                     runCommand("schem code bp_code_probe");
                     installStep = 1;

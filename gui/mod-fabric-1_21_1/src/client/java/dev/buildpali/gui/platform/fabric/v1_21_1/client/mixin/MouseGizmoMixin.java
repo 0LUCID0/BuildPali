@@ -19,7 +19,7 @@ import net.minecraft.client.MinecraftClient;
  * <p>When {@link SelectionGrabHandler#isGrabbing()} returns {@code true},
  * each cursor-position callback supplies a pixel delta to
  * {@link SelectionGrabHandler#onMouseMove(double, double)}, which translates
- * accumulated pixel movement into {@code /bp sel expand/contract} commands.</p>
+ * accumulated pixel movement into {@code /bp selection expand/contract} commands.</p>
  */
 @Environment(EnvType.CLIENT)
 @Mixin(Mouse.class)

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.design;
 
+import dev.buildpali.api.command.syntax.BlockBoxArgument;
 import dev.buildpali.ai.logic.analysis.BlockVariantDeriver;
 import dev.buildpali.ai.logic.analysis.StructuralIntegrityValidator;
 
@@ -53,7 +54,7 @@ public class StructuralAutoRepairEngine {
 
             if (startY >= groundLevel) {
                 for (int y = groundLevel; y <= startY; y++) {
-                    commands.add(String.format(Locale.ROOT, "/bp edit set %s @%d,%d,%d", pillarMaterial, pos.x, y, pos.z));
+                    commands.add(BlockBoxArgument.singleBlockSet(pillarMaterial, pos.x, y, pos.z));
                 }
                 pillars++;
             }

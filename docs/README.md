@@ -6,6 +6,10 @@
 
 원본 규칙(패키지 설명, 버전, 변경 이력, 새 문서)은 [`AGENT.md`](../AGENT.md)의 "Docs" 절에 있습니다. 에이전트가 매 세션 읽는 파일이라 그곳에 둡니다.
 
+## 명세 찾기
+
+[기능 명세](FEATURES.md)는 제품 범위와 구현 진행도, [사용자 동작 명세](spec/USER_OPERATIONS.md)는 명령·도구·서버 설정의 입력과 결과, [GUI 화면 명세](guides/gui-development/GUI_SCREEN_SPEC.md)는 화면 동작을 정의합니다. 사용자 가이드에는 사용법과 예시를 씁니다. [검증 상태표](spec/STATUS.md#명세-원본별-검증-상태)는 세 원본의 ID와 증거를 모아 자동 생성합니다.
+
 ## 1. 아키텍처 & 개발 표준
 
 | 문서 | 책임 범위 (Responsibility) |
@@ -13,7 +17,7 @@
 | [파일 지도 `docs/files/`](files/README.md) | (생성됨, 손대지 않음) 모든 추적 파일이 무엇인지. 원본은 각 파일의 머리 설명·package-info·`FILES.md`이고 `./gradlew fileMap`이 만듦. 규칙은 AGENT.md "Docs" |
 | [명세 상태 `docs/spec/`](spec/STATUS.md) | (생성됨, 손대지 않음) 문서의 명세 항목(`ID`·`증거`·`관련 코드` 표)마다 마지막 확인 시각, 확인 뒤 코드가 바뀐 항목, 의심 신호, 파일별 명세. `specVerify`(테스트·하네스 뒤 자동)·`specConfirm`·`specStatus`가 만듦 |
 | [`docs/external-names.txt`](external-names.txt) | 문서가 언급해도 되는 저장소 밖 클래스 이름(Minecraft·라이브러리). staticAudit 이름 검사가 읽음 |
-| [`docs/STRUCTURE.md`](STRUCTURE.md) | 멀티모듈 구조, `:api` 공유 계약 원칙, 모듈 간 의존성 다이어그램, 색상 책임 분리(`EditorStyle` vs `EditorFixedColors`) 및 패키지 경계 |
+| [`docs/STRUCTURE.md`](STRUCTURE.md) | 모듈·플랫폼 경계, 의존 방향, 패키지 배치와 책임 분리 기준의 원본 |
 | [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md) | 런타임 편집 파이프라인, 스레드 모델, 비동기 배치 처리 흐름 |
 | [멀티버전·멀티로더 도구 선택 가이드](guides/MULTIPLATFORM_TOOLING.md) | 대상별 빌드·검증·배포 도구의 필요성, 선택 기준과 권장 적용 순서 |
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
@@ -56,10 +60,11 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [`gui/mod-fabric-1_21_1/README.md`](../gui/mod-fabric-1_21_1/README.md) | GUI 클라이언트의 설계 원칙(owo-lib 위 에디터 UI) |
+| [`gui/mod-fabric-1_21_1/README.md`](../gui/mod-fabric-1_21_1/README.md) | Dear ImGui 클라이언트 에디터의 진입점과 설계 원칙 |
 | [`core/mod-fabric-1_21_1/README.md`](../core/mod-fabric-1_21_1/README.md) | Core Fabric 모듈 진입점과 아이콘 위치 |
 | [`ai/logic/README.md`](../ai/logic/README.md) | AI 빌드 평가기(점수 편향 완화) |
 | [`ai/logic/src/main/resources/ai/prompts/README.md`](../ai/logic/src/main/resources/ai/prompts/README.md) | AI 프롬프트 리소스 폴더 |
 | [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
+| [MCP 브리지 실행 안내](../tools/mcp-bridge/README.md) | stdio 클라이언트 연결과 로컬 HTTP 서버 설정 |
 | [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
 | [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents/) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |

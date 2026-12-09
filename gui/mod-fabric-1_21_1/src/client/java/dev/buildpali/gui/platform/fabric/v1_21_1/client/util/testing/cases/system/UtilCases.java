@@ -211,11 +211,11 @@ public final class UtilCases {
                                     : "FAIL water=" + water + " glass=" + glass + " (expected 0 / 98)";
             }, 3));
 
-        // 9n) near replacenear — stone 을 dirt 로 실제 치환하는지
+        // 9n) near replace — stone 을 dirt 로 실제 치환하는지
         CASES.add(new Case("util.replacenear", 24,
             () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(24).add(5, 5, 5)),
-            () -> runCommand("near replacenear 6 stone dirt"),
+            () -> runCommand("near replace 6 stone dirt"),
             () -> {
                 int stone = countOf(MC, 24, "minecraft:stone");
                 int dirt = countOf(MC, 24, "minecraft:dirt");
@@ -243,8 +243,8 @@ public final class UtilCases {
             () -> {
                 BlockPos r = regionMin(163);
                 runCommand("sys limit 10");
-                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
                 runCommand("edit set gold_block");
                 confirmStep = 0;
                 confirmHeld = false;
@@ -290,8 +290,8 @@ public final class UtilCases {
                         return false;
                     }
                     runCommand("mask source gold_block");
-                    runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(2, 1, 1)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(2, 1, 1)).replace(',', ' '));
                     GuiEditorPackets.op("copy");
                 }
                 if (step == 10) {
@@ -300,8 +300,8 @@ public final class UtilCases {
                 }
                 if (step == 20) {
                     runCommand("mask transform offset 0 5 0");
-                    runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("edit set diamond_block");
                 }
                 if (step == 35) runCommand("mask transform none");
@@ -325,8 +325,8 @@ public final class UtilCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(173);
-                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
                 runCommand("edit set color(ff0000)");
                 extraStep = 0;
             },
@@ -337,8 +337,8 @@ public final class UtilCases {
                 if (extraStep == 0) {
                     if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
                     runCommand("mask texture red_terracotta|orange_terracotta");
-                    runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
                     runCommand("edit set color(ff0000)");
                     extraStep = 1;
                     return false;
@@ -377,7 +377,7 @@ public final class UtilCases {
                     var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("scripts");
                     Files.createDirectories(dir);
                     Files.writeString(dir.resolve("bp_probe.bps"),
-                        "# one block: x y z block\n/bp sel pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
+                        "# one block: x y z block\n/bp selection pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] couldn't write the probe script: {}", e.toString());
                 }
@@ -566,8 +566,8 @@ public final class UtilCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(183);
-                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 1) + " " + (r.getZ() + 2));
-                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                runCommand("selection pos1 " + (r.getX() + 2) + " " + (r.getY() + 1) + " " + (r.getZ() + 2));
+                runCommand("selection pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
                 runCommand("edit set stone");
                 extraStep = 0;
                 perfWait = 0;
@@ -582,8 +582,8 @@ public final class UtilCases {
                     case 0 -> {
                         if (!serverHas(r.add(6, 1, 6), "minecraft:stone") || ++perfWait < 10) return false;
                         lightBefore = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
-                        runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
-                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                        runCommand("selection pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
+                        runCommand("selection pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
                         runCommand("world setblocklight 12");
                         perfWait = 0;
                         extraStep = 1;
@@ -641,8 +641,8 @@ public final class UtilCases {
         CASES.add(new Case("util.timeout_stops_generate", 145,
             () -> {
                 BlockPos r = regionMin(145);
-                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
                 runCommand("sys timeout 1");
                 runCommand("gen generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
@@ -691,7 +691,7 @@ public final class UtilCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(137);
-                runCommand("sel pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
                 runCommand("sys placement pos1 2 0 0");
                 runCommand("shape sphere gold_block 1");
                 runCommand("sys placement player");
@@ -714,8 +714,8 @@ public final class UtilCases {
                 pregenFileBefore = pregenRegionFile() != null && pregenRegionFile().isFile();
             },
             () -> {
-                runCommand("sel pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
-                runCommand("sel pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
+                runCommand("selection pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
+                runCommand("selection pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
                 runCommand("world pregen");
             },
             () -> onServer(sv -> {   // what pre-generating left is written when the chunks unload; make sure it is

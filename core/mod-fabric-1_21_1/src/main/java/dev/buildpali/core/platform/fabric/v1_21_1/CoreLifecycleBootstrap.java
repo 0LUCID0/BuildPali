@@ -6,6 +6,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.WorldRelight;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
@@ -62,6 +63,7 @@ final class CoreLifecycleBootstrap {
             }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
+        WorldRelight.register();
         UtilPregenHandler.register();
 
         try {

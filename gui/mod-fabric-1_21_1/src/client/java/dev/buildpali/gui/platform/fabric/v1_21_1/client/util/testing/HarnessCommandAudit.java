@@ -34,19 +34,19 @@ public final class HarnessCommandAudit {
         "clip rotate 90", "clip flip x",
         // util / fluid
         "near drain 4", "near fixwater 4", "near fixlava 4",
-        "near removeabove 4", "near removebelow 4", "near removenear stone 4",
-        "near fillr stone 4", "world setbiome plains",
+        "near removeabove 4", "near removebelow 4", "near remove block stone 4",
+        "near fillr stone 4", "edit biome set plains",
         // edit
-        "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
-        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
+        "edit regen", "edit relight", "edit naturalize", "edit smooth 1", "edit update",
+        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "world chunkinfo", "selection listchunks",
         "sys placement", "sys toggleplace", "sys toggleplace", "history snapshot list", "history tz",
-        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "near extinguish 3",
+        "sys trace", "sys trace", "sys report", "selection wand off", "selection wand on", "sys reload", "near extinguish 3",
         "sys timeout", "sys timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
         "tool target block 0", "sys threads", "history distr",
         // history / selection
-        "history undo all 1", "sel expand 1 up", "sel contract 1 up",
+        "history undo all 1", "selection expand 1 up", "selection contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
-        "near replacenear 4 stone dirt",
+        "near replace 4 stone dirt",
         "clip apply hollow 1",
         "sys job status", "sys job list", "sys info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
@@ -94,8 +94,8 @@ public final class HarnessCommandAudit {
             LOGGER.info("[EditorTest] === command audit: {} commands ===", AUDIT_COMMANDS.length);
             BlockPos spot = auditSpot();
             teleportTo(spot.add(2, 6, 2));
-            runCommand("sel pos1 " + xyz(spot.add(1, 1, 1)).replace(',', ' '));
-            runCommand("sel pos2 " + xyz(spot.add(3, 3, 3)).replace(',', ' '));
+            runCommand("selection pos1 " + xyz(spot.add(1, 1, 1)).replace(',', ' '));
+            runCommand("selection pos2 " + xyz(spot.add(3, 3, 3)).replace(',', ' '));
             auditWait = 1;
             waitTicks = 40;
             return;

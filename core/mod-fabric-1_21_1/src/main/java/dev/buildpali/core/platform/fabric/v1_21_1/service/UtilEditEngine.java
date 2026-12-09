@@ -12,6 +12,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
+import dev.buildpali.api.msg.InputException;
+import java.util.function.Predicate;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -116,38 +118,34 @@ public final class UtilEditEngine {
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius} of {@code center} (or player if null). */
     public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius, BlockPos3i center) {
-        return replaceSphere(player, radius, center, b -> matchesFrom(fromId, idOf(b)), normalise(toId));
+        Predicate<String> matches = fromFilter(fromId);
+        return replaceSphere(player, radius, center, b -> matches.test(idOf(b)), normalise(toId));
     }
 
-    /**
-     * Matches exact block IDs, {@code air()}/{@code !air()}, wildcards ({@code *}, {@code existing()}, blank), or lists
-     * joined by {@code |}; the old {@code #air}, {@code #existing} and comma spellings are still read.
-     */
-    static boolean matchesFrom(String fromId, String blockId) {
-        if (fromId == null || fromId.isBlank()) {
-            return !Block.isAirId(blockId);
-        }
-        String trimmed = fromId.trim();
-        if ("*".equals(trimmed) || "existing()".equalsIgnoreCase(trimmed) || "!air()".equalsIgnoreCase(trimmed)
-                || "#existing".equalsIgnoreCase(trimmed) || "!#air".equalsIgnoreCase(trimmed)) {
-            return !Block.isAirId(blockId);
-        }
-        if ("air()".equalsIgnoreCase(trimmed) || "#air".equalsIgnoreCase(trimmed)) {
-            return Block.isAirId(blockId);
-        }
+    /** Compiles the source filter before visiting any blocks, including every alternative in a list. */
+    static Predicate<String> fromFilter(String fromId) {
+        String trimmed = fromId == null ? "" : fromId.trim();
         if (trimmed.indexOf(',') >= 0 || trimmed.indexOf('|') >= 0) {
-            for (String token : trimmed.split("[,|]")) {
-                if (!token.isBlank() && matchesFrom(token, blockId)) {
-                    return true;
-                }
+            List<Predicate<String>> alternatives = new ArrayList<>();
+            for (String part : trimmed.split("[,|]")) {
+                if (!part.isBlank()) alternatives.add(fromFilter(part));
             }
-            return false;
+            return id -> {
+                for (Predicate<String> alternative : alternatives) {
+                    if (alternative.test(id)) return true;
+                }
+                return false;
+            };
         }
-        return idMatches(blockId, normalise(trimmed));
-    }
-
-    private static boolean idMatches(String blockId, String want) {
-        return blockId != null && blockId.equals(want);
+        if (trimmed.equals("*")) {
+            throw new InputException("msg.near.replace.star_filter", "Use existing() to match non-air blocks.");
+        }
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("existing()") || trimmed.equalsIgnoreCase("!air()")
+                || trimmed.equalsIgnoreCase("#existing") || trimmed.equalsIgnoreCase("!#air")) {
+            return id -> !Block.isAirId(id);
+        }
+        if (trimmed.equalsIgnoreCase("air()") || trimmed.equalsIgnoreCase("#air")) return Block::isAirId;
+        return normalise(trimmed)::equals;
     }
 
     // ------------------------------------------------------------------ fill

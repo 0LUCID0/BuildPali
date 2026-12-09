@@ -132,8 +132,8 @@ public final class AliasArgCases {
                     seen.setLength(0);
                     problems.clear();
                     for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp sys alias delete " + n);
-                    for (String add : new String[]{"bpt_n bp sel pos1", "bpt_s bp sel pos1 {x:int} {y:int} {z:int=5}",
-                            "bpt_h bp sel pos1 {@pos}", "bpt_p bp edit set {b:pattern}"}) {
+                    for (String add : new String[]{"bpt_n bp selection pos1", "bpt_s bp selection pos1 {x:int} {y:int} {z:int=5}",
+                            "bpt_h bp selection pos1 {@pos}", "bpt_p bp edit set {b:pattern}"}) {
                         seen.append(" add ").append(add, 0, 5).append('=').append(run("/bp sys alias add " + add));
                     }
                 });
@@ -237,7 +237,7 @@ public final class AliasArgCases {
                     String im = String.join(" | ", run("/bp sys alias import " + (file == null ? "nofile" : file.getFileName())));
                     seen.append(" import_file=[").append(im).append(']');
                     if (!String.join(" ", run("/bp sys alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
-                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp sel pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
+                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp selection pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
                     String il = String.join(" | ", run("/bp sys alias import " + line));
                     seen.append(" import_line=[").append(il).append(']');
                     expectPos("imported_runs", "/bp bpt_u 7 70 -7", "7 70 -7");
@@ -274,8 +274,8 @@ public final class AliasArgCases {
                     run("/bp sys alias add bpt_we_replace bp edit replace {from:wemask=!air} {to:wepattern}");
                     run("/bp sys alias add bpt_we_gmask bp mask set {mask:wemask=none}");
                     run("/bp bpt_we_gmask");
-                    run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
-                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
                     seen.append(" set50=").append(run("/bp bpt_we_set 50%stone,50%dirt"));
                 });
                 stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
@@ -286,20 +286,20 @@ public final class AliasArgCases {
                     if (stone <= 0 || dirt <= 0 || stone + dirt != 64) {
                         problems.add("we_set 50%stone,50%dirt expected mixed 64, got stone=" + stone + " dirt=" + dirt);
                     }
-                    run("/bp sel pos2 " + floorEnd.getX() + " " + floorEnd.getY() + " " + floorEnd.getZ());
+                    run("/bp selection pos2 " + floorEnd.getX() + " " + floorEnd.getY() + " " + floorEnd.getZ());
                     run("/bp bpt_we_set 100%stone");
                 });
                 stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
                 step(2, () -> {
-                    run("/bp sel pos1 " + upperStart.getX() + " " + upperStart.getY() + " " + upperStart.getZ());
-                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    run("/bp selection pos1 " + upperStart.getX() + " " + upperStart.getY() + " " + upperStart.getZ());
+                    run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
                     run("/bp bpt_we_set air");
                 });
                 stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);
                 step(2, () -> {
                     seen.append(" gmask=").append(run("/bp bpt_we_gmask >stone"));
-                    run("/bp sel pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
-                    run("/bp sel pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
+                    run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
+                    run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
                     run("/bp bpt_we_set 100%gold_block");
                 });
                 stepUntil(2, 60, () -> HarnessWorld.bpJobs() == 0);

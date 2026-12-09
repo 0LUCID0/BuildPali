@@ -194,7 +194,7 @@ public final class DynamicRootCommandManager {
     /**
      * "//" is WorldEdit's namespace. With WorldEdit installed, registering "//name" merges
      * our node into WorldEdit's and Brigadier keeps whichever registered last — it varies
-     * by launch — so the we_compat preset (pos1 -> bp sel pos1, ...) intermittently took
+     * by launch — so the we_compat preset (pos1 -> bp selection pos1, ...) intermittently took
      * over WorldEdit's own //pos1, //set, //copy. Also skip literals another mod owns.
      */
     private static boolean mayRegisterDoubleSlash(CommandDispatcher<ServerCommandSource> dispatcher, String cleanName) {

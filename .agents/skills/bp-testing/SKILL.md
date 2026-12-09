@@ -56,7 +56,7 @@ jqwik is **not** a dependency yet. Adding it means a `jqwik_version` entry with 
 
 ## 6. Keep the evidence honest
 
-When a test becomes the proof for a feature, put its name in the **증거** column of [FEATURES](../../../docs/FEATURES.md). `staticAudit` checks that every named `...Test` class and harness case exists. A harness case is "integration" evidence only: CI does not run it, so say when it was last run.
+When a test becomes the proof for a feature, put its name in the **증거** column of [FEATURES](../../../docs/FEATURES.md). `staticAudit` checks that every named `...Test` class and harness case exists. For harness coverage, consult [the CI workflow](../../../.github/workflows/harness.yml) for its smoke and shard selections. Cite the report from the run that exercised the case.
 
 ## Origin
 

@@ -4,6 +4,8 @@ import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.data.family.BlockFamilies;
+import net.minecraft.data.family.BlockFamily;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
@@ -65,6 +67,59 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     private static TagKey<Block> tag(String tagId) {
         Identifier id = id(tagId);
         return id == null ? null : TagKey.of(RegistryKeys.BLOCK, id);
+    }
+
+    private static BlockFamily family(String baseId) {
+        Block base = block(baseId);
+        if (base == null) base = block(baseId + "_planks");
+        Block key = base;
+        return BlockFamilies.getFamilies().filter(f -> f.getBaseBlock() == key).findFirst().orElse(null);
+    }
+
+    @Override
+    public String materialVariant(String blockId, String fromBase, String toBase) {
+        BlockFamily from = family(fromBase);
+        BlockFamily to = family(toBase);
+        if (from == null || to == null) return null;
+        Block source = block(blockId);
+        if (source == from.getBaseBlock()) return Registries.BLOCK.getId(to.getBaseBlock()).toString();
+        for (var entry : from.getVariants().entrySet()) {
+            if (entry.getValue() != source) continue;
+            Block target = to.getVariant(entry.getKey());
+            if (target != null) return Registries.BLOCK.getId(target).toString();
+        }
+        return null;
+    }
+
+    public static List<String> formNames() {
+        List<String> forms = new ArrayList<>();
+        forms.add("full");
+        for (BlockFamily.Variant variant : BlockFamily.Variant.values()) {
+            String name = formName(variant);
+            if (!forms.contains(name)) forms.add(name);
+        }
+        return forms;
+    }
+
+    private static String formName(BlockFamily.Variant variant) {
+        return variant.name().toLowerCase(java.util.Locale.ROOT).replace("custom_", "");
+    }
+
+    private static Block form(BlockFamily family, String name) {
+        if (name.equals("full")) return family.getBaseBlock();
+        for (var entry : family.getVariants().entrySet()) {
+            if (formName(entry.getKey()).equals(name)) return entry.getValue();
+        }
+        return null;
+    }
+
+    @Override
+    public String formVariant(String blockId, String fromForm, String toForm) {
+        Block source = block(blockId);
+        if (source == null) return null;
+        return BlockFamilies.getFamilies().filter(f -> form(f, fromForm) == source)
+            .map(f -> form(f, toForm)).filter(java.util.Objects::nonNull)
+            .map(target -> Registries.BLOCK.getId(target).toString()).findFirst().orElse(null);
     }
 
     @Override

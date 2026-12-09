@@ -89,14 +89,14 @@ Central BuildPali client GUI entry points (dev.buildpali.gui.GuiManager).
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/fabric
 
-Package dev.buildpali.gui.fabric .
+Starts the module in the Fabric environment.
 
 - `GuiClientInitializer.java` — Fabric client entry point for BuildPali GUI.
 - `GuiEventHandler.java` — Fabric 이벤트 핸들러 — 키 바인딩 및 틱 이벤트.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/integration
 
-Package dev.buildpali.gui.integration .
+Converts client editor actions into commands and server requests.
 
 - `BrushCommandHelper.java` — Handles brush and terrain sculpt commands.
 - `ClipboardCommandHelper.java` — Helper for clipboard, history snapshot, and rollback/rerun operations.
@@ -111,7 +111,7 @@ Package dev.buildpali.gui.integration .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client
 
-Package Structure 2 files | 2 classes Core Types Implementations: EventBatcher , FunctionalBlocksPanel
+Connects client-side editing services to the game.
 
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/accessor
@@ -125,7 +125,7 @@ Mixin accessors for private Minecraft client fields the editor reads: font provi
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/ai
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai .
+Maintains AI chat sessions and discovers available models.
 
 - `AiChatMessage.java` — AI 코파일럿 대화 메시지 모델 (AiChatMessage) 역할(User, Assistant, System), 텍스트 내용, 명령어 코드블록(Commands), 진행/오류/승인 상태를 포함합니다.
 - `AiChatTurnReducer.java` — Pure turn-state reducer for AI chat cards.
@@ -144,13 +144,13 @@ AI build projects: chat sessions grouped with their build context, saved under c
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/autocomplete
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete .
+Completes biome names during editor input.
 
 - `BiomeAutocomplete.java` — Biome 자동완성 및 제안 관리.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/camera
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera .
+Controls the editor camera and synchronizes its position.
 
 - `CameraChunkSync.java` — Tells the server which chunk the editor camera is in, when it changes, so the chunks it sends (and keeps loaded) follow the camera and the viewport is drawn in full wherever it flies; and when the camera is off, so th...
 - `CameraController.java` — 카메라 제어 - 줌, 회전, 이동 기능
@@ -176,7 +176,7 @@ The editor's unified chat: routes typed lines, sorts incoming chat into rooms, t
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/config
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.config .
+Provides client configuration persistence and disk serialization services for editor settings and keybindings.
 
 - `EditorBackendSyncManager.java` — Handles two-way synchronization of editor settings with AI and Core backend configuration files and schedules runtime reload packets in single-player sessions.
 - `EditorConfigPersistenceManager.java` — 에디터 환경 설정 및 단축키 디스크 영속성 매니저 (JSON 기반).
@@ -184,14 +184,14 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.config .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/contextmenu
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu .
+Displays context menus and dispatches selected actions.
 
 - `ContextMenuClickHandler.java` — GUI 컨텍스트 메뉴 클릭 핸들러 책임: 우클릭 컨텍스트 메뉴 클릭 처리
 - `ContextMenuRenderer.java` — 컨텍스트 메뉴 렌더러 Ctrl+우클릭으로 표시되는 메뉴
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/creative
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative .
+Filters and organizes block choices for creative editing.
 
 - `BlockCandidateFilter.java` — Pure block-filtering logic shared across gradient ladders, gradient tools, and palette replace suggestions.
 - `BlockHistoryManager.java` — 히스토리 및 핫바 타임머신 기능 5: History & Undo - 최근 사용한 블록을 최신순으로 모아 표시 - Ctrl+Z를 통해 핫바 상태를 이전으로 되돌림
@@ -223,7 +223,7 @@ Dock layout and panel icon metadata for the BuildPali editor UI.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/docking
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.docking .
+Provides floating canvas windows, dragging, and split mechanics for 3D viewports.
 
 - `DockedPanelLayoutCalculator.java` — Calculates screen bounds [x, y, width, height] for docked panels based on docking mode, screen dimensions and split ratio.
 - `DockingSystem.java` — 통합 도킹 시스템 책임: - 도킹된 패널(LEFT, RIGHT, TOP, BOTTOM)의 레이아웃 관리 - 플로팅 패널의 Z-order 관리 - 패널 간 드래그/리사이징/분할 처리 - 스크린 경계 내 패널 배치 도킹 모드: - FIXED_LEFT(0): 좌측 도킹 (고정 너비) - FIXED_RIGHT(1): 우측 도킹 (고정 너비) - FLOATING(2): 자유 배치 (플레이어가 이...
@@ -238,7 +238,7 @@ Which editor zone (menu bar, docks, 3D viewport) has keyboard focus, and the sho
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/gizmo
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo .
+Displays and manipulates selection and entity handles.
 
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
@@ -257,7 +257,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/hud
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud .
+Renders editor information over the game view.
 
 - `EditorHudRenderer.java` — 게임 HUD 오버레이 렌더러.
 - `FirstPersonBuilderHud.java` — Minimal 1st-person HUD strip above the hotbar showing the active builder tool mode and enabled CapabilityState / Symmetry flags.
@@ -267,7 +267,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/i18n
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.i18n .
+Resolves translated editor text.
 
 - `GuiText.java` — GUI 텍스트 국제화 시스템 하드코딩된 텍스트를 키로 관리하여 다국어 지원 및 유지보수 용이성 향상
 
@@ -299,7 +299,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input .
+Routes pointer and keyboard input to active tools.
 
 - `ActiveToolExecutionHandler.java` — AXIOM 스타일 활성 도구 실행 핸들러 (ActiveToolExecutionHandler) 책임: 패널 외부 중앙 뷰포트 좌클릭 시 활성 도구(Replace, Pattern, Brush, Shape 등) 실행 및 커맨드 발송
 - `BlockEyedropper.java` — 블록 스포이드 — 게임 세계에서 블록을 선택해 패턴/마스크에 추가.
@@ -333,7 +333,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input/inventory
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input.inventory .
+Handles slot clicks, collection and quick moves.
 
 - `InventoryCollectHandler.java` — 인벤토리 더블클릭 아이템 모으기 및 동일 아이템 병합 전담 처리기.
 - `InventoryQuickMoveHandler.java` — 인벤토리 Shift+클릭 빠른 이동(Quick Move) 전담 처리기.
@@ -341,20 +341,20 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.input.inventory .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/inventory
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory .
+Synchronizes editor inventory state with the game.
 
 - `CustomEnchantmentScreenHandler.java` — Enchanting table screen that offers enchantments for a chosen bookshelf power (0-15), used by the functional blocks panel.
 - `InventorySyncManager.java` — GUI 내부와 외부의 인벤토리 변경을 동기화하는 매니저 - GUI에서 변경된 인벤토리를 추적 - 외부에서 변경된 인벤토리를 감지 - 양쪽 변경사항을 동기화
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/io
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.io .
+Exports editor geometry for external viewers.
 
 - `Web3DViewerExporter.java` — 선택 영역 3D 웹 프리뷰어 HTML 내보내기 (Web3DViewerExporter) - Three.js 기반 단독 실행형 HTML 생성 - 브라우저에서 마우스 3D 회전(Orbit), 줌, 팬, 그리드 토글 지원 - 1클릭 브라우저 즉시 열기 지원
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/layout
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout .
+Calculates viewport, panel and slot geometry.
 
 - `GuiLayoutConstants.java` — GUI 레이아웃 상수 정의 책임: GUI 레이아웃 관련 상수 관리
 - `PanelLayoutManager.java` — 패널 레이아웃 관리자 책임: 패널 생성, 배치, 도킹 상태 관리
@@ -363,20 +363,20 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/lifecycle
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle .
+Coordinates editor startup and shutdown.
 
 - `GuiLifecycleManager.java` — GUI 생명주기 관리자 책임: init(), close() 관련 초기화 및 종료 로직만
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/menu
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.menu .
+Dispatches menu actions in the editor.
 
 - `MenuBarClickHandler.java` — 메뉴 바 클릭 핸들러 책임: 상단 메뉴 바 클릭 처리
 - `MenuServiceModule.java` — 메뉴 아이템 클릭 처리 모듈
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/mixin
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin .
+Connects editor controls to the game client and renderer.
 
 - `BulldozerMixin.java` — Bulldozer (Axiom's): in creative, breaking a block starts a 5-tick cooldown before the next one; with Bulldozer on it's cleared, so holding left-click breaks a block every tick.
 - `CameraMixin.java` — BuildPali CameraMixin: 에디터 카메라 모드 활성화 시 Minecraft Camera의 위치와 회전을 EditorCameraManager의 6DOF 좌표로 오버라이드합니다.
@@ -398,7 +398,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel .
+Maintains dockable panel content and state.
 
 - `AiPanelState.java` — AI Assistant chat and prompt editing state.
 - `BrushPanelState.java` — Brush tool configuration (type, radius, intensity, block) state.
@@ -424,7 +424,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/properties
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties .
+Edits item properties and synchronizes their values.
 
 - `ItemPropertyDataSync.java` — 아이템 속성 데이터 동기화 관리자 (ItemPropertyDataSync) 책임: Minecraft 1.21.1 DataComponentTypes 및 NBT 직렬화/역직렬화, 변경사항 유효성 반영, 해시 기반 외부 변경 감지 전담
 - `ItemPropertyInputEditor.java` — 아이템 속성 텍스트/입력 필드 편집기 (ItemPropertyInputEditor) 책임: 편집 중인 필드 상태 관리 및 키보드 타이핑, 백스페이스, 엔터 입력 버퍼 처리 전담
@@ -442,7 +442,7 @@ Client-side pattern editing data: the creative block catalog to pick from and th
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/performance
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.performance .
+Measures rendering and input responsiveness.
 
 - `EventBatcher.java` — 이벤트 배칭 시스템 짧은 시간 내 발생하는 이벤트를 그룹화하여 배치 처리함으로써 불필요한 처리를 줄이고 성능을 개선합니다.
 - `InputLatencyMonitor.java` — 입력 지연 측정 도구 사용자 입력부터 화면 반영까지의 시간을 측정하여 UI 반응성을 모니터링합니다.
@@ -451,14 +451,14 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.performance .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/pool
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.pool .
+Reuses temporary objects during editor interaction.
 
 - `ObjectPool.java` — 객체 풀링 시스템 자주 생성/삭제되는 객체를 재사용하여 GC 압력 감소
 - `ObjectPoolManager.java` — 전역 객체 풀 관리자
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.render .
+Draws editing overlays and structure previews.
 
 - `AiStructureGhostPreview.java` — Renders 3D holographic ghost block previews for proposed AI architectural structures prior to physical world block placement.
 - `AlphaOverrideVertexConsumer.java` — : 알파 오버라이드 VertexConsumer 래퍼.
@@ -507,7 +507,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.render .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/creative
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative .
+Displays creative inventory categories and block choices.
 
 - `CreativeCategoryManager.java` — 크리에이티브 카테고리 관리 클래스 책임: - 카테고리 정의 및 필터링 - 활성화된 카테고리 관리 - 카테고리별 아이템 필터링
 - `CreativeInventoryHandler.java` — 크리에이티브 인벤토리 인터랙션 처리 클래스 책임: - 카테고리 체크박스 클릭 처리 - 아이템 그리드 클릭 처리 (마우스 좌/우/휠 클릭을 Minecraft 인벤토리에 매핑) - 검색 박스 및 내장 보조 기능 단축 버튼 클릭 처리 - 마우스 휠 스크롤 처리 (행 단위 스크롤) - 향상된 기능 버튼 클릭 및 패널 인터랙션 위임
@@ -522,7 +522,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/inventory
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.inventory .
+Draws the player inventory in editor views.
 
 - `PlayerInventoryRenderer.java` — 플레이어 인벤토리 렌더링 전담 클래스 책임: - 플레이어 인벤토리 슬롯 렌더링 (핫바, 인벤토리 그리드) - 3D 플레이어 마네킹 렌더링 위임 - 포커싱 및 선택 하이라이트 렌더링 - 손 교체 버튼 렌더링 및 처리
 
@@ -569,7 +569,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/modal
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.modal .
+Presents modal decisions over the editor.
 
 - `DecisionModalScreen.java` — 재사용 가능한 2-버튼 결정 모달.
 
@@ -590,7 +590,7 @@ Helpers the ImGui settings window uses that are not drawing: finding the setting
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/state
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.state .
+Maintains editor selections, tools and synchronized client state.
 
 - `AliasListStore.java` — The aliases the server says this player can run (own, shared with them, published), with their usage line - for the command palette.
 - `AnimatedRebuild.java` — Animated Rebuild (Axiom's window): the selection seems to build itself block by block — bottom up, from the centre out, or at random — for recording a build.
@@ -625,7 +625,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.state .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tab
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.tab .
+Manages editor tab selection and panel visibility.
 
 - `TabManager.java` — 탭 매니저 - 브라우저 스타일 탭 UI 컨테이너 역할: - 탭 UI 렌더링 및 레이아웃 - 탭 추가/제거/전환 - 탭 드래그 & 도킹 - 탭 리사이징 - 포커싱 상태 관리 제외된 역할 (DockablePanel 또는 별도 핸들러로 분리): - 패널 내부 콘텐츠 렌더링 - 비즈니스 로직 (인벤토리, 크리에이티브 등) - 이벤트 처리 (클릭, 드래그 등 - 패널에 위임)
 - `TabPanelManager.java` — 탭/패널 통합 관리 모듈 메뉴, 컨트롤 클릭, 버튼 등 모든 경로에서 동일한 탭/패널을 생성/관리
@@ -684,7 +684,7 @@ Theme, scale, typography, and toast feedback helpers for the BuildPali editor UI
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.util .
+Resolves key combinations and editor input preferences.
 
 - `BuildPaliKeybindingManager.java` — Editor shortcuts, each with a primary and a secondary key (Ctrl/Shift/Alt chords) and a scope that limits conflict checks.
 - `GuiText.java` — GUI text whose translation formats numbers: %d, %,d (1,000,000 or configured notation), %.1f.
@@ -699,7 +699,7 @@ Package dev.buildpali.gui.platform.fabric.v1_21_1.client.util .
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing
 
-Package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing .
+Runs editor regression cases and diagnostics inside the Fabric development client.
 
 - `EditorInteractionTestHarness.java` — In-game editor regression harness: drives tools through real C2S packets, checks the world changed and that undo restores it.
 - `HarnessCommandAudit.java` — Runs every /bp command family once in an isolated spot west of the case grid and clears its blocks afterwards.
@@ -751,6 +751,7 @@ Command tree, alias, permission, chunk, utility/world panel, mod compatibility, 
 - `ResourcePackCases.java` — The face table and the player's colour table under a resource pack: a small pack written for the run (stone a flat red 16px, dirt a flat blue 32px, oak planks 64px stripes, red wool painted blue) is turned on, and the...
 - `UtilCases.java` — Editor harness cases: Util and sys commands, jobs, world rules and sync.
 - `UtilWorldPanelCases.java` — World properties panel, sky clock, bed/farm/mob detail, and block rule cases (migrated off owo-lib).
+- `WorldRelightCase.java` — Exercises a full lighting pass on a loaded End chunk from a command source with no player selection.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/tools
 

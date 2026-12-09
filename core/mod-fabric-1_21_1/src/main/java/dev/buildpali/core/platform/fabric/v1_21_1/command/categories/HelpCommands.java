@@ -79,7 +79,7 @@ public final class HelpCommands {
     /**
      * /bp {@code category} {@code sub} typed without its arguments: the page /bp help {@code category} {@code sub}
      * shows, under the "needs more arguments" warning (/bp tool brush size used to show the whole category, or "unknown
-     * category" when it had no written help). A group of commands (/bp history sel) is a page, not a mistake: no warning.
+     * category" when it had no written help). A group of commands (/bp history selection) is a page, not a mistake: no warning.
      */
     public static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
         return HelpPageFormatter.showIncompleteSubCommandHelp(source, category, subCategory);

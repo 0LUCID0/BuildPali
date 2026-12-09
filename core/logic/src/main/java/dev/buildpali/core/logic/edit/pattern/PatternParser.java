@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
@@ -120,9 +121,13 @@ public class PatternParser {
                 "Pattern string cannot be null or empty");
         }
 
+        if (UserFunctions.isParameter(item)) return UserFunctions.parameter(item, Pattern.class);
+
         // Function call: name(args...)
         String[] call = splitCall(item);
         if (call != null) {
+            Pattern custom = UserFunctions.pattern(call[0], call[1], blockResolver);
+            if (custom != null) return custom;
             return PatternFunctions.call(call[0], call[1], item, blockResolver);
         }
 
@@ -176,25 +181,12 @@ public class PatternParser {
         if (s == null) return false;
         String t = s.trim();
         if (t.isEmpty()) return false;
-        if (t.startsWith("%") || t.startsWith("*") || t.startsWith("^")
-                || t.startsWith("$") || t.startsWith("##")) {
-            return true;
-        }
-        if (t.startsWith("#")) {
-            if (t.indexOf('[') >= 0 || t.toLowerCase(Locale.ROOT).startsWith("#color:")
-                    || t.indexOf('@') >= 0 || t.indexOf('(') >= 0) {
-                return true;
-            }
-            if (WorldEditPatterns.isLegacyHash(t)) {
-                return true;
-            }
-        }
         List<String> parts = MaskParser.splitTop(t, ',', false);
         for (String raw : parts) {
             String p = raw.trim();
             if (p.isEmpty()) continue;
             if (p.startsWith("%") || p.startsWith("*") || p.startsWith("^")
-                    || p.startsWith("$") || p.startsWith("##")) {
+                    || (p.startsWith("$") && !UserFunctions.isParameter(p)) || p.startsWith("##")) {
                 return true;
             }
             if (p.startsWith("#") && (p.indexOf('[') >= 0 || p.toLowerCase(Locale.ROOT).startsWith("#color:")

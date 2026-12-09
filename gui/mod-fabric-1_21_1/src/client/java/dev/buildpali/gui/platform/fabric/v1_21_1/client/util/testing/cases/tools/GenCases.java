@@ -742,11 +742,11 @@ public final class GenCases {
             },
             () -> {
                 BlockPos r = regionMin(154);
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 4, 4)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 4, 4)).replace(',', ' '));
                 runCommand("edit flora 100");
-                runCommand("sel pos1 " + xyz(r.add(1, 1, 6)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(10, 11, 10)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 6)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(10, 11, 10)).replace(',', ' '));
                 runCommand("edit forest oak 40");
             },
             () -> {
@@ -819,11 +819,11 @@ public final class GenCases {
                 oresBase[0] = countIn(oresBox, "minecraft:stone");
                 oresBase[1] = countIn(oresBox, "minecraft:dirt");
                 oresBase[2] = countOres(oresBox);
-                runCommand("sel pos1 " + xyz(oresBox[0]).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(oresBox[1]).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(oresBox[0]).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(oresBox[1]).replace(',', ' '));
                 runCommand("edit set stone");
-                runCommand("sel pos1 " + oresBox[0].getX() + " 8 " + oresBox[0].getZ());
-                runCommand("sel pos2 " + oresBox[1].getX() + " 8 " + oresBox[1].getZ());
+                runCommand("selection pos1 " + oresBox[0].getX() + " 8 " + oresBox[0].getZ());
+                runCommand("selection pos2 " + oresBox[1].getX() + " 8 " + oresBox[1].getZ());
                 runCommand("edit set dirt");
             },
             () -> {},
@@ -832,8 +832,8 @@ public final class GenCases {
                 switch (oresStep) {
                     case 0 -> {
                         if (countIn(oresBox, "minecraft:dirt") != 256 || countIn(oresBox, "minecraft:stone") != 3840) return false;
-                        runCommand("sel pos1 " + xyz(oresBox[0]).replace(',', ' '));
-                        runCommand("sel pos2 " + xyz(oresBox[1]).replace(',', ' '));
+                        runCommand("selection pos1 " + xyz(oresBox[0]).replace(',', ' '));
+                        runCommand("selection pos2 " + xyz(oresBox[1]).replace(',', ' '));
                         runCommand("gen ores");
                         oresStep = 1;
                     }
@@ -878,8 +878,8 @@ public final class GenCases {
             },
             () -> {
                 BlockPos r = regionMin(144);
-                runCommand("sel pos1 " + xyz(r.add(0, 5, 0)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(r.add(3, 5, 3)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(r.add(0, 5, 0)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(3, 5, 3)).replace(',', ' '));
                 runCommand("gen heightmap bp_test_grad gold_block 4");
             },
             () -> {
@@ -975,18 +975,18 @@ public final class GenCases {
                 int cx = m.getX() + 4, cy = m.getY() + 1, cz = m.getZ() + 4;
 
                 // 1. 공간 정리 및 잔디 지반 조성
-                runCommand("sel pos1 " + (cx - 14) + " " + cy + " " + (cz - 14));
-                runCommand("sel pos2 " + (cx + 14) + " " + (cy + 35) + " " + (cz + 14));
+                runCommand("selection pos1 " + (cx - 14) + " " + cy + " " + (cz - 14));
+                runCommand("selection pos2 " + (cx + 14) + " " + (cy + 35) + " " + (cz + 14));
                 runCommand("set air");
-                runCommand("sel pos1 " + (cx - 12) + " " + (cy - 1) + " " + (cz - 12));
-                runCommand("sel pos2 " + (cx + 12) + " " + (cy - 1) + " " + (cz + 12));
+                runCommand("selection pos1 " + (cx - 12) + " " + (cy - 1) + " " + (cz - 12));
+                runCommand("selection pos2 " + (cx + 12) + " " + (cy - 1) + " " + (cz + 12));
                 runCommand("set grass_block");
-                runCommand("sel clear");
+                runCommand("selection clear");
 
                 // 2. AI 자동 실행 활성화 및 앵커 설정 (AI 모듈이 이 지점을 기준으로 시공)
                 runCommand("ai config autoexecute on");
-                runCommand("sel pos1 " + cx + " " + cy + " " + cz);
-                runCommand("sel pos2 " + cx + " " + cy + " " + cz);
+                runCommand("selection pos1 " + cx + " " + cy + " " + cz);
+                runCommand("selection pos2 " + cx + " " + cy + " " + cz);
 
                 // 3. 실제 AI 모듈 마스터 오케스트레이터 및 ReAct/CommandRunner 파이프라인 가동!
                 runCommand("ai orchestrate stone_bricks,oak_planks,spruce_stairs watchtower 8 16 8");
@@ -1008,8 +1008,8 @@ public final class GenCases {
                 EditorState.get().showSelectionHud = false;
                 EditorState.get().clearSelection();
                 SelectionCommandHelper.sendClearSelectionCommand();
-                runCommand("sel pos1 0 -100 0");
-                runCommand("sel pos2 0 -100 0");
+                runCommand("selection pos1 0 -100 0");
+                runCommand("selection pos2 0 -100 0");
 
                 // 다각도 촬영 시퀀스 진행
                 if (aiShots == null) {

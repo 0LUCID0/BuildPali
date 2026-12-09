@@ -53,11 +53,11 @@ public final class FormatCases {
         }, "no server");
     }
 
-    /** "sel pos1/pos2" as commands: a selection packet followed by a command could reach the server after it. */
+    /** "selection pos1/pos2" as commands: a selection packet followed by a command could reach the server after it. */
     public static void selBox(BlockPos a, BlockPos b) {
-        runCommand("sel mode cuboid");
-        runCommand("sel pos1 " + a.getX() + " " + a.getY() + " " + a.getZ());
-        runCommand("sel pos2 " + b.getX() + " " + b.getY() + " " + b.getZ());
+        runCommand("selection wand mode cuboid");
+        runCommand("selection pos1 " + a.getX() + " " + a.getY() + " " + a.getZ());
+        runCommand("selection pos2 " + b.getX() + " " + b.getY() + " " + b.getZ());
     }
 
     public static int ellipsoidCells = -1;
@@ -70,7 +70,7 @@ public final class FormatCases {
             () -> { selRegion(249, 1, 4); GuiEditorPackets.op("set", "gold_block"); },
             () -> {
                 BlockPos c = regionMin(249).add(3, 3, 3);
-                runCommand("sel ellipsoid 2 2 2 at=" + xyz(c));
+                runCommand("selection ellipsoid 2 2 2 at=" + xyz(c));
                 runCommand("clip copy");
                 runCommand("schem save fmt_shape_probe");
             },

@@ -352,7 +352,7 @@ public class GuiEventHandler {
         }
 
         // 선택 영역 키보드 확장/축소: Ctrl+숫자패드 = 한 칸 확장, Shift+숫자패드 = 한 칸 축소. 누른 순간 한 번,
-        // 계속 누르면 반 초 뒤부터 0.15초마다. (축소는 "sel expand -1" 이라 명령이 거부됐고, 누르는 동안
+        // 계속 누르면 반 초 뒤부터 0.15초마다. (축소는 "selection expand -1" 이라 명령이 거부됐고, 누르는 동안
         // 매 틱 = 초당 20번 보냈다.)
         long window = client.getWindow().getHandle();
         for (int i = 0; i < SEL_RESIZE_KEYS.length; i++) {

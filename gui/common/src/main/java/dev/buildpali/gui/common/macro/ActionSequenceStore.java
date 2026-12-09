@@ -199,14 +199,14 @@ public final class ActionSequenceStore {
 
         String lower = bare.toLowerCase(Locale.ROOT);
         if (lower.startsWith("job ") || lower.startsWith("sys ") || lower.startsWith("history find")
-                || lower.equals("sel info") || lower.equals("world biomelist")) {
+                || lower.equals("selection info") || lower.equals("world biome list")) {
             return;
         }
 
         ActionCategory cat;
         if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
             cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
-        } else if (lower.startsWith("sel ")) {
+        } else if (lower.startsWith("selection ")) {
             cat = ActionCategory.SELECTION;
         } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
             cat = ActionCategory.BRUSH;
@@ -241,7 +241,7 @@ public final class ActionSequenceStore {
             ActionCategory cat;
             if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
                 cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
-            } else if (lower.startsWith("sel ")) {
+            } else if (lower.startsWith("selection ")) {
                 cat = ActionCategory.SELECTION;
             } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
                 cat = ActionCategory.BRUSH;
@@ -290,13 +290,13 @@ public final class ActionSequenceStore {
             case "paste" -> recordAction(ActionCategory.CLIPBOARD, "clip paste", "", "/bp clip paste");
             case "rotate" -> recordAction(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", amount + "°", "/bp clip rotate " + amount);
             case "flip" -> recordAction(ActionCategory.TRANSFORM, "clip flip", d, "/bp clip flip" + (d.isEmpty() ? "" : " " + d));
-            case "expand" -> recordAction(ActionCategory.SELECTION, "sel expand", amount + (d.isEmpty() ? "" : " " + d),
-                    "/bp sel expand " + amount + (d.isEmpty() ? "" : " " + d));
-            case "contract" -> recordAction(ActionCategory.SELECTION, "sel contract", amount + (d.isEmpty() ? "" : " " + d),
-                    "/bp sel contract " + amount + (d.isEmpty() ? "" : " " + d));
-            case "sel_clear" -> recordAction(ActionCategory.SELECTION, "sel clear", "", "/bp sel clear");
-            case "sel_shift" -> recordAction(ActionCategory.SELECTION, "sel shift", amount + (d.isEmpty() ? "" : " " + d),
-                    "/bp sel shift " + amount + (d.isEmpty() ? "" : " " + d));
+            case "expand" -> recordAction(ActionCategory.SELECTION, "selection expand", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp selection expand " + amount + (d.isEmpty() ? "" : " " + d));
+            case "contract" -> recordAction(ActionCategory.SELECTION, "selection contract", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp selection contract " + amount + (d.isEmpty() ? "" : " " + d));
+            case "sel_clear" -> recordAction(ActionCategory.SELECTION, "selection clear", "", "/bp selection clear");
+            case "sel_shift" -> recordAction(ActionCategory.SELECTION, "selection shift", amount + (d.isEmpty() ? "" : " " + d),
+                    "/bp selection shift " + amount + (d.isEmpty() ? "" : " " + d));
             default -> {}
         }
     }

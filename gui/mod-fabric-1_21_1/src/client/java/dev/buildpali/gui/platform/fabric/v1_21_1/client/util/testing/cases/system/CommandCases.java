@@ -148,6 +148,8 @@ public final class CommandCases {
     }
 
     public static void add(List<Case> CASES) {
+        CASES.add(new WorldRelightCase().test());
+
         // 명령 경로 — 도움말/WorldEdit 프리셋이 안내하는 경로가 실제로 파싱되는지.
         //     /bp tool 은 한 단계 더 중첩돼 /bp tool tool info 만 동작했고, /bp tool brush 는 아예
         //     등록되지 않아 //brush (we_compat → bp brush) 가 "잘못된 인수" 로 끝났다.
@@ -156,7 +158,7 @@ public final class CommandCases {
             () -> {},
             () -> {
                 String[] paths = {
-                    "bp tool info", "bp tool list", "bp tool selwand", "bp tool none",
+                    "bp tool info", "bp tool list", "bp tool give selection", "bp tool bind selection", "bp tool bind command bp selection face", "bp tool none",
                     "bp tool brush sphere stone 3",
                     "bp schem load castles/tower", "bp schem save castles/tower",
                 };
@@ -242,7 +244,7 @@ public final class CommandCases {
                     extras.put('e', "s,top:n"); extras.put('b', "20");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, extras);
                     GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
-                    GenCommandHelper.sendGenLayersCommand("grass_block,dirt,stone");
+                    GenCommandHelper.sendGenLayersCommand("-64..-1 stone 0..63 dirt 64..64 grass_block");
                     SystemCommandHelper.sendSchematicSaveCommand("audit");
                     SystemCommandHelper.sendSchematicLoadCommand("audit");
                     SystemCommandHelper.sendSchematicListCommand();
@@ -270,8 +272,8 @@ public final class CommandCases {
                     SystemCommandHelper.sendObjectRecipeRepeatCommand(2);
                     // the strings panels, keys and tools build inline
                     for (String c : new String[]{
-                            "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "clip cut",
-                            "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel region save",
+                            "tool give selection", "selection pos1", "selection pos2", "selection expand 1 west", "selection expand 1 up", "clip cut",
+                            "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
                             "gen deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
@@ -347,9 +349,9 @@ public final class CommandCases {
                     SystemCommandHelper.sendVerifyStopCommand();
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
-                            "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel region save",
-                            "history clip clear", "history clip slot 1", "schem code", "clip cut", "sys perf", "sel trim existing()",
-                            "sel trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
+                            "ai reject", "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
+                            "history clip clear", "history clip slot 1", "schem code", "clip cut", "sys perf", "selection trim existing()",
+                            "selection trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
                     // the command centre (header bar box, Ctrl+P dropdown) and the command palette: every
@@ -378,8 +380,8 @@ public final class CommandCases {
                             entries.add(item.command());
                         }
                     }
-                    entries.addAll(List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
-                        "sel info", "@sel", "tool:sculpt", "tool:extrude"));
+                    entries.addAll(List.of("jump:io|load:audit", ":tp 0 64 0", ">selection info", "/bp selection info", "bp selection info",
+                        "selection info", "@sel", "tool:sculpt", "tool:extrude"));
                     for (String e : entries) {
                         var a = CommandCenterRouter.route(e);
                         switch (a.kind()) {
@@ -688,6 +690,8 @@ public final class CommandCases {
                     pageCmds.add("help " + s);
                 }
                 pageCmds.add("help near filling");
+                pageCmds.add("help edit set unknown_word");
+                pageCmds.add("help unknown_word");
             },
             () -> { },
             CommandCases::capturePages,
@@ -732,10 +736,20 @@ public final class CommandCases {
                     if (!ok) unlisted.add(c);
                 }
                 // (a group hiding a command, and every link down and up: help.covers_every_command)
-                boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && cats.size() >= 10;
+                boolean recovery = pageLinks.getOrDefault("help edit set unknown_word", List.of()).stream()
+                    .anyMatch(l -> l.click().equals("run_command:/bp help edit set"))
+                    && pageLinks.getOrDefault("help unknown_word", List.of()).stream()
+                    .anyMatch(l -> l.click().equals("run_command:/bp help"));
+                boolean heading = pageOut.getOrDefault("help near filling", List.of()).contains(Text.translatable("help.commands").getString());
+                String insertLabel = Text.translatable("help.input.label").getString();
+                boolean insert = pageLinks.getOrDefault("help edit move", List.of()).stream()
+                    .anyMatch(l -> l.text().equals(insertLabel) && l.click().startsWith("suggest_command:/bp edit move "));
+                boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && cats.size() >= 10
+                    && recovery && heading && insert;
                 return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories"
                     + "; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
-                    + "; near filling group " + groupOk + "; root list missing or without a hover " + unlisted;
+                    + "; near filling group " + groupOk + "; root list missing or without a hover " + unlisted
+                    + "; error return links " + recovery + "; group heading " + heading + "; insert label " + insert;
             }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
@@ -744,7 +758,7 @@ public final class CommandCases {
         CASES.add(new Case("cmd.refusals_and_sys_answers", 156,
             () -> chatMark = CHAT.size(),
             () -> {
-                runCommand("sel clear");
+                runCommand("selection clear");
                 runCommand("edit green");
                 runCommand("sys job status");
                 // a number no job has: "1" paused whatever job was running then (a 1.4M-block one once), and every edit

@@ -74,17 +74,17 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_quarters_round_pond", 264,
             () -> {
                 BlockPos c = mazeCentre();
-                runCommand("sel pos1 " + xyz(c.add(-24, 0, -24)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(c.add(24, 0, 24)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(c.add(-24, 0, -24)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(c.add(24, 0, 24)).replace(',', ' '));
                 runCommand("edit set grass_block");
-                runCommand("sel pos1 " + xyz(c.add(-3, -1, -3)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(c.add(3, -1, 3)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(c.add(-3, -1, -3)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(c.add(3, -1, 3)).replace(',', ' '));
                 runCommand("edit set sand");
                 // a round pond: 5 x 5 with a 3-wide strip on each side
                 int[][] water = {{-2, -2, 2, 2}, {-1, -3, 1, -3}, {-1, 3, 1, 3}, {-3, -1, -3, 1}, {3, -1, 3, 1}};
                 for (int[] w : water) {
-                    runCommand("sel pos1 " + xyz(c.add(w[0], 0, w[1])).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(c.add(w[2], 0, w[3])).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(c.add(w[0], 0, w[1])).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(c.add(w[2], 0, w[3])).replace(',', ' '));
                     runCommand("edit set water");
                 }
                 // a lantern on each box's far corner: outside the quarter, so the maze must leave it
@@ -103,15 +103,15 @@ public final class GenMazeCases {
                 int[][] boxes = mazeBoxes();
                 for (int i = 0; i < boxes.length; i++) {
                     int[] b = boxes[i];
-                    runCommand("sel pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
                     // fixed seeds: unseeded quarters this small sometimes all run nearly straight (160 for 152 once)
                     runCommand("gen maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " facing=" + aim.trim().replace(' ', ','));
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down
-                runCommand("sel pos1 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(c.add(0, -40, 0)).replace(',', ' '));
                 MC.setScreen(null);
                 MC.options.hudHidden = true;
                 mazeShotWait = 0;
@@ -175,15 +175,15 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_in_cylinder_selection", 282,
             () -> {
                 BlockPos c = cylMazeCentre();
-                runCommand("sel mode cuboid");
-                runCommand("sel pos1 " + xyz(c.add(-18, 0, -18)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(c.add(18, 0, 18)).replace(',', ' '));
+                runCommand("selection wand mode cuboid");
+                runCommand("selection pos1 " + xyz(c.add(-18, 0, -18)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(c.add(18, 0, 18)).replace(',', ' '));
                 runCommand("edit set grass_block");
                 setOne(c.add(-17, 1, -17), "lantern");   // a box corner outside the cylinder
             },
             () -> {
                 BlockPos c = cylMazeCentre();
-                runCommand("sel cylinder " + CYL_R + " 3 at=" + xyz(c.up()));
+                runCommand("selection cylinder " + CYL_R + " 3 at=" + xyz(c.up()));
                 runCommand("gen maze stone 2 1 entrances=n");
             },
             () -> {
@@ -209,15 +209,15 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_three_levels", 294,
             () -> {
                 BlockPos m = levelMazeMin();
-                runCommand("sel mode cuboid");
-                runCommand("sel pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
+                runCommand("selection wand mode cuboid");
+                runCommand("selection pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
                 BlockPos m = levelMazeMin();
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
                 runCommand("gen maze stone_bricks 2 1 levels=3 entrances=s");
             },
             () -> {
@@ -240,9 +240,9 @@ public final class GenMazeCases {
         //     -w 3 이면 북쪽 입구가 정확히 3칸 열린다(나머지 북쪽 벽은 막힘).
         CASES.add(new Case("gen.maze_seed_and_doors", 306,
             () -> {
-                runCommand("sel mode cuboid");
-                runCommand("sel pos1 " + xyz(regionMin(306)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(308).add(16, 0, 16)).replace(',', ' '));
+                runCommand("selection wand mode cuboid");
+                runCommand("selection pos1 " + xyz(regionMin(306)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(308).add(16, 0, 16)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
@@ -250,8 +250,8 @@ public final class GenMazeCases {
                 String[] seeds = {"42", "42", "43"};
                 for (int i = 0; i < 3; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(12, 2, 12)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(12, 2, 12)).replace(',', ' '));
                     runCommand("gen maze stone 3 1 width=3 entrances=n seed=" + seeds[i]);
                 }
             },
@@ -279,15 +279,15 @@ public final class GenMazeCases {
         //     (마스크가 벽을 빼서 생긴 틈이 없음). 대조: 남쪽 입구(-e s)를 낸 쪽은 들어간다.
         CASES.add(new Case("gen.maze_under_mask", 309,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(309)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(310).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(309)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(310).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
                 for (int r : new int[]{309, 310}) {
                     BlockPos m = regionMin(r).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
                     runCommand("edit set stone");
                 }
             },
@@ -297,8 +297,8 @@ public final class GenMazeCases {
                 int[] regions = {309, 310};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
                     runCommand("gen maze stone_bricks 3 1 entrances=" + ways[i] + " seed=5");
                 }
                 runCommand("mask set none");
@@ -323,10 +323,10 @@ public final class GenMazeCases {
         //     대조: 다른 시드의 미리보기는 세계와 다르다.
         CASES.add(new Case("gen.maze_preview_is_the_maze", 312,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(312)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(313).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(312)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(313).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
@@ -338,8 +338,8 @@ public final class GenMazeCases {
                     mazePreviewsOther.put(region, MazePreview.cells(min, max, null));
                     previewSettings((String) r[1], (Integer) r[2], "777");
                     mazePreviews.put(region, MazePreview.cells(min, max, null));
-                    runCommand("sel pos1 " + xyz(min).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(max).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(min).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(max).replace(',', ' '));
                     // the Generate button's own command line, run in order after the selection (its packet path can
                     // overtake the selection commands)
                     runCommand(GenCommandHelper.mazeCommand(MazePreview.settings.material,
@@ -375,16 +375,16 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_hard_ladders_goal", 318,
             () -> {
                 BlockPos m = regionMin(318).add(1, 1, 1);
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m.add(-2, -1, -2)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(22, -1, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
                 BlockPos m = regionMin(318).add(1, 1, 1);
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
                 runCommand("gen maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n seed=9");
             },
             () -> {
@@ -411,9 +411,9 @@ public final class GenMazeCases {
         CASES.add(new Case("bench.maze_panel_shot", 330,
             () -> {
                 BlockPos m = regionMin(330).add(1, 1, 1);
-                runCommand("sel mode cuboid");
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(16, 2, 16)).replace(',', ' '));
+                runCommand("selection wand mode cuboid");
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(16, 2, 16)).replace(',', ' '));
                 teleportLooking(m.add(8, 14, 26), 180f, 40f);
             },
             () -> {
@@ -453,16 +453,16 @@ public final class GenMazeCases {
         //     각각 30~70%, 남쪽 입구로 미로 안 모든 칸에 닿는다(벽이 패턴이어도 막힌 곳은 막힘). 미리보기도 같은 섞임을 보인다.
         CASES.add(new Case("gen.maze_pattern_walls", 336,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(336)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(336).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(336)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(336).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
                 BlockPos m = regionMin(336).add(1, 1, 1);
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
                 runCommand("gen maze weight(50,stone),weight(50,andesite) 2 1 entrances=s seed=3");
             },
             () -> {
@@ -491,15 +491,15 @@ public final class GenMazeCases {
         //     대조로 남쪽 입구(-e s)를 낸 쪽은 들어간다.
         CASES.add(new Case("gen.maze_round_cut_by_mask", 340,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(340)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(341).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(340)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(341).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
                 for (int r : new int[]{340, 341}) {
                     BlockPos m = regionMin(r).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m.add(9, 0, 9)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(11, 2, 11)).replace(',', ' '));
                     runCommand("edit set stone");
                 }
             },
@@ -509,8 +509,8 @@ public final class GenMazeCases {
                 int[] regions = {340, 341};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
                     runCommand("gen maze stone_bricks 2 1 shape=circle entrances=" + ways[i] + " seed=5");
                 }
                 runCommand("mask set none");
@@ -536,12 +536,12 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_preview_cut_shape", 342,
             () -> {
                 BlockPos c = regionMin(342).add(11, 1, 11);
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(c.add(-11, -1, -11)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(c.add(11, -1, 11)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(c.add(-11, -1, -11)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(c.add(11, -1, 11)).replace(',', ' '));
                 runCommand("edit set grass_block");
-                runCommand("sel cylinder 10 3 at=" + xyz(c));
+                runCommand("selection cylinder 10 3 at=" + xyz(c));
             },
             () -> {
                 BlockPos c = regionMin(342).add(11, 1, 11);
@@ -581,10 +581,10 @@ public final class GenMazeCases {
         //     남쪽 입구 줄까지 이어진다. 대조: 입구 없이(-e 0) 만들면 카펫이 하나도 없다(금 블록은 있다).
         CASES.add(new Case("gen.maze_solution_path", 344,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(344)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(345).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(344)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(345).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
@@ -592,8 +592,8 @@ public final class GenMazeCases {
                 int[] regions = {344, 345};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
                     runCommand("gen maze stone_bricks 3 1 goal=gold_block path=red_carpet entrances=" + ways[i] + " seed=9");
                 }
             },
@@ -627,10 +627,10 @@ public final class GenMazeCases {
         //     카펫이 없다.
         CASES.add(new Case("gen.maze_solution_path_levels", 347,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(347)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(348).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(347)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(348).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
@@ -638,8 +638,8 @@ public final class GenMazeCases {
                 int[] regions = {347, 348};
                 for (int i = 0; i < 2; i++) {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
-                    runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                    runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                    runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
                     runCommand("gen maze stone_bricks 3 1 levels=3 up=5 goal=gold_block entrances=s seed=21" + path[i]);
                 }
             },
@@ -664,9 +664,9 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_preview_off_thread", 349,
             () -> {
                 BlockPos m = regionMin(349).add(1, 1, 1);
-                runCommand("sel mode cuboid");
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(149, 2, 149)).replace(',', ' '));
+                runCommand("selection wand mode cuboid");
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(149, 2, 149)).replace(',', ' '));
                 teleportLooking(m.add(75, 40, 160), 180f, 40f);
             },
             () -> {
@@ -719,10 +719,10 @@ public final class GenMazeCases {
         CASES.add(new Case("gen.maze_big_server_ticks", 600,
             () -> {
                 BlockPos m = regionMin(600).add(0, 1, 0);
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(199, 8, 199)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(199, 8, 199)).replace(',', ' '));
                 teleportLooking(m.add(100, 40, 100), 180f, 60f);
             },
             () -> {
@@ -785,14 +785,14 @@ public final class GenMazeCases {
         //     대조: 입구 없음(-e 0) 미리보기에는 그 자리에 벽이 있다. 고르기를 안 켠 상태의 pickWayAt은 아무것도 안 한다.
         CASES.add(new Case("gen.maze_pick_way", 362,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(362)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(362).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(362)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(362).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
                 BlockPos m = regionMin(362).add(1, 1, 1);
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
                 teleportLooking(m.add(10, 12, 10), 0f, 60f);
             },
             () -> {
@@ -865,10 +865,10 @@ public final class GenMazeCases {
         //     층마다 걷는 층의 벽이 그 층 재질뿐이고 기본 재질(stone)은 하나도 없다. 같은 설정의 미리보기는 세계와 칸마다 같다.
         CASES.add(new Case("gen.maze_level_materials", 364,
             () -> {
-                runCommand("sel mode cuboid");
+                runCommand("selection wand mode cuboid");
                 runCommand("mask set none");
-                runCommand("sel pos1 " + xyz(regionMin(364)).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(regionMin(364).add(22, 0, 22)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(regionMin(364)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(regionMin(364).add(22, 0, 22)).replace(',', ' '));
                 runCommand("edit set grass_block");
             },
             () -> {
@@ -877,8 +877,8 @@ public final class GenMazeCases {
                 MazePreview.settings.material = "stone";
                 MazePreview.settings.levelMaterials = "stone_bricks/mossy_stone_bricks/cracked_stone_bricks";
                 mazePreviews.put(364, MazePreview.cells(m, m.add(20, 8, 20), null));
-                runCommand("sel pos1 " + xyz(m).replace(',', ' '));
-                runCommand("sel pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
+                runCommand("selection pos1 " + xyz(m).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
                 runCommand(GenCommandHelper.mazeCommand(MazePreview.settings.material, MazePreview.settings.room, MazePreview.settings.wall, MazePreview.settings.options()));
                 MazePreview.settings.levelMaterials = "";
                 previewSettings("rect", 1, "");

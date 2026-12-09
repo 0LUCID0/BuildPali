@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import dev.buildpali.core.logic.edit.UserFunctions;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.history.ChangeSet;
@@ -301,7 +302,18 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Mod Initializer Lifecycle ==========
 
+    private static void loadUserFunctions() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("buildpali/functions.json");
+        try (java.io.Reader reader = java.nio.file.Files.exists(file)
+                ? java.nio.file.Files.newBufferedReader(file) : new java.io.StringReader("[]")) {
+            UserFunctions.load(reader);
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException("Could not read " + file, ex);
+        }
+    }
+
     public static BuildPaliConfig reloadConfig() {
+        loadUserFunctions();
         BuildPaliConfig fresh = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir()).load();
         staticConfig = fresh;
         return fresh;
@@ -342,7 +354,16 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
         ArgumentTypeRegistration.register();
         BuildRules.register();
+        dev.buildpali.core.logic.command.syntax.PosOption.setSelectionReader((player, point) -> {
+            SelectionService selection = getPlayerSelection(player);
+            return selection == null ? null : point == 1 ? selection.getPos1() : selection.getPos2();
+        });
         PlatformBlockInfo.install(new FabricBlockInfo());
+        try {
+            loadUserFunctions();
+        } catch (RuntimeException ex) {
+            LOGGER.error("Could not load buildpali/functions.json", ex);
+        }
         Capabilities.register();
 
         try {

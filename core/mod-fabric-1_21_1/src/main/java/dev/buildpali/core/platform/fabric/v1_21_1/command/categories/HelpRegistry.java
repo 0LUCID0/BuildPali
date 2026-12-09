@@ -54,7 +54,7 @@ public final class HelpRegistry {
             }
             /**
              * A group's name is its address (/bp help near filling): never a command's name, or that command's help
-             * can't be asked for — unless the group is the command's own family (history sel: sel undo, sel redo).
+             * can't be asked for — unless the group is the command's own family (history selection: selection undo, selection redo).
              */
             public Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
             public CategoryHelp build() {
@@ -64,8 +64,8 @@ public final class HelpRegistry {
     }
 
     /**
-     * What comes before a command, after it, and beside it: help addresses of commands ("sel pos1"), or of a group or a
-     * category when any command in it will do ("sel": a selection, however it's made; "brush manage": size, mask...).
+     * What comes before a command, after it, and beside it: help addresses of commands ("selection pos1"), or of a group or a
+     * category when any command in it will do ("selection": a selection, however it's made; "brush manage": size, mask...).
      */
     public record Flow(List<String> prev, List<String> next, List<String> related) {}
 
@@ -85,7 +85,7 @@ public final class HelpRegistry {
     static {
         // Register default main categories (core only)
         MAIN_CATEGORIES.addAll(List.of(
-            "sel", "edit", "clip", "shape", "gen", "tool", "near", "world", "mask", "nav", "history", "sys"
+            "selection", "edit", "clip", "shape", "gen", "tool", "near", "world", "mask", "nav", "history", "sys"
         ));
 
         // Populate registry with core categories

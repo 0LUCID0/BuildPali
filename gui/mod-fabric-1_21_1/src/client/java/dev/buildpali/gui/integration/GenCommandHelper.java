@@ -30,7 +30,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenNoiseCommand(String type, double scale) {
-        String cmd = String.format(Locale.ROOT, "gen noise %s %.2f", type, scale)   // "0,05" in a German locale
+        String cmd = String.format(Locale.ROOT, "edit noise %s %.2f", type, scale)   // "0,05" in a German locale
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
@@ -40,7 +40,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenVoronoiCommand(double scale) {
-        CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen noise voronoi %.2f", scale));
+        CommandContextHelper.sendCommand(String.format(Locale.ROOT, "edit noise voronoi %.2f", scale));
     }
 
     public static void sendGenCavesCommand(double density) {
@@ -56,7 +56,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendBiomeListCommand() {
-        CommandContextHelper.sendCommand("world biomelist");   // "gen generatebiome list" painted a biome called "list"
+        CommandContextHelper.sendCommand("world biome list");   // "gen generatebiome list" painted a biome called "list"
     }
 
     /**
@@ -132,7 +132,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenLayersCommand(String layers) {
-        CommandContextHelper.sendCommand("gen layers " + layers);
+        CommandContextHelper.sendCommand("edit layers " + layers);
     }
 
     public static void sendRecipeCommand(String kind, int a, int b, String material, BlockPos at) {

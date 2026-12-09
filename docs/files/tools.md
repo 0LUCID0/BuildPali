@@ -22,7 +22,7 @@
 - `build_balanced_dataset.py` — Build a balanced dataset manifest from external Minecraft structure samples.
 - `clean_double_casts.py` — BuildPali (Screen)(Object) 및 (Component)(Object) 불필요 이중 형변환 전수 정제 스크립트
 - `clean_redundant_casts.py` — BuildPali 불필요한 형변환 제거 스크립트 (Clean Redundant Casts Script) 자바 코드 내 (int)(int) 및 (double)(double) 등의 중복/불필요한 형변환 패턴을 정제한다.
-- `cleanup_codebase.py` — One-off cleanup: optimizes Java imports and refreshes package-info files across the workspace.
+- `cleanup_codebase.py` — One-off cleanup: updates legacy source comments and cleans up Java imports.
 - `cleanup_docs_archive.ps1` — Deletes archived docs older than a retention period, keeping README files.
 - `cleanup_java_imports.py` — Enhanced Java Import Cleanup & Package Wildcard Consolidation Tool =================================================================== 1.
 - `commit_docs_changes.ps1` — Commit and push docs/code sync changes for BuildPali Usage (PowerShell): cd .\tools\scripts\commit_docs_changes.ps1

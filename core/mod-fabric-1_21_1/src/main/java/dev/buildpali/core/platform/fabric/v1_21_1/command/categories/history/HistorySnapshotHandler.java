@@ -87,7 +87,7 @@ public final class HistorySnapshotHandler {
         }
         String playerId = player.getUuidAsString();
 
-        // no name: the one chosen with /bp history snap (use, sel, before, after), else the newest
+        // no name: the one chosen with /bp history snap (use, select, before, after), else the newest
         String resolvedName = name != null ? name : SnapshotManager.restoreName(playerId);
         if (resolvedName == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.empty"), false);

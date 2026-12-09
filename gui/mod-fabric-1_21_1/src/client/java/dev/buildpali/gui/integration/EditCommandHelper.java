@@ -148,7 +148,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRegionDistrDetailedCommand() {
-        CommandContextHelper.sendCommand("sel distr -d");   // one line per block state
+        CommandContextHelper.sendCommand("selection distr -d");   // one line per block state
     }
 
     // flip_state and sign were /bp edit subcommands that never existed: packets now, and
@@ -196,11 +196,11 @@ public final class EditCommandHelper {
 
     public static void sendRemapCommand(String from, String to) {
         if (from != null && from.contains(">")) {
-            GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.patternToken(from));
+            GuiEditorPackets.bpCommand("edit remap material " + CommandContextHelper.patternToken(from));
             EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from.trim(), "").getString(), false);
             return;
         }
-        GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to));
+        GuiEditorPackets.bpCommand("edit remap material " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from, to).getString(), false);
     }
 
@@ -252,7 +252,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRelightCommand() {
-        GuiEditorPackets.bpCommand("edit light");
+        GuiEditorPackets.bpCommand("edit relight");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.light").getString(), false);
     }
 
@@ -272,7 +272,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRemoveNearCommand(String block, int radius) {
-        GuiEditorPackets.bpCommand("near removenear " + CommandContextHelper.patternToken(block) + " " + radius);
+        GuiEditorPackets.bpCommand("near remove block " + CommandContextHelper.patternToken(block) + " " + radius);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.removenear", block, radius).getString(), false);
     }
 
@@ -283,7 +283,7 @@ public final class EditCommandHelper {
     /** WorldEdit's //replacenear: within {@code radius} of {@code center} (null: of the player). */
     public static void sendReplaceNearCommand(int radius, String from, String to, BlockPos center) {
         String at = center == null ? "" : " at=" + center.getX() + "," + center.getY() + "," + center.getZ();
-        GuiEditorPackets.bpCommand("near replacenear " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
+        GuiEditorPackets.bpCommand("near replace " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }
 }

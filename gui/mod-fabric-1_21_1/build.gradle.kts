@@ -27,7 +27,7 @@ loom {
     }
 
     // Minecraft 게임 실행 디렉토리 (공유 설정)
-    val relativeGameDir = "../../../.gradle/mc-run"
+    val relativeGameDir = project.relativePath(rootProject.extra["editorHarnessRunDir"] as File)
     runConfigs.configureEach {
         ideConfigGenerated(true)
         runDir = relativeGameDir

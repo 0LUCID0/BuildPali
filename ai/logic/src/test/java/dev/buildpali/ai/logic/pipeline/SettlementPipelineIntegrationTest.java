@@ -101,7 +101,10 @@ public class SettlementPipelineIntegrationTest {
             if (cmd.contains("oak_planks")) {
                 hasBuildingCommand = true;
             }
-            if (cmd.contains("grass_block") || cmd.contains("stone")) {
+            if (cmd.startsWith("/bp edit set ") && (cmd.contains("grass_block") || cmd.contains("stone"))) {
+                String[] halves = cmd.substring(cmd.lastIndexOf(' ') + 1).split("\\.\\.", -1);
+                assertEquals(2, halves.length, cmd);
+                assertEquals("box=" + halves[1], halves[0], cmd);
                 hasTerrainCommand = true;
             }
             if (cmd.contains("lantern")) {

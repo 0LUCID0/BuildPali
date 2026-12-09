@@ -48,12 +48,12 @@ class CommandAliasRegistryTest {
 
     @Test
     void testPresetAliasLoaderDirectParsing() {
-        String json = "{\"fastbrush\": \"bp brush sphere 5\", \"clearsel\": \"bp sel clear\"}";
+        String json = "{\"fastbrush\": \"bp brush sphere 5\", \"clearsel\": \"bp selection clear\"}";
         Map<String, String> parsed = PresetAliasLoader.loadFromJson(new StringReader(json));
 
         assertEquals(2, parsed.size());
         assertEquals("bp brush sphere 5", parsed.get("fastbrush"));
-        assertEquals("bp sel clear", parsed.get("clearsel"));
+        assertEquals("bp selection clear", parsed.get("clearsel"));
     }
 
     @Test
