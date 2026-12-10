@@ -409,6 +409,17 @@ public final class EditorInteractionTestHarness {
         String only = System.getProperty("buildpali.editorTest.only", "").trim();
         if (!only.isEmpty()) {
             Set<String> names = new HashSet<>(Arrays.asList(only.split(",")));
+            // A name that matches no case would silently shrink a CI run (a renamed case): report it instead
+            List<String> unknown = new ArrayList<>();
+            for (String n : names) {
+                String p = n.endsWith("*") ? n.substring(0, n.length() - 1) : null;
+                boolean hit = CASES.stream().anyMatch(c -> p != null ? c.name().startsWith(p) : c.name().equals(n));
+                if (!hit) unknown.add(n);
+            }
+            if (!unknown.isEmpty()) {
+                unknown.sort(null);
+                harnessError = "unknown case in -PeditorTestOnly: " + String.join(", ", unknown);
+            }
             // "row.*": every case whose name starts with "row."
             CASES.removeIf(c -> !names.contains(c.name())
                 && names.stream().noneMatch(n -> n.endsWith("*") && c.name().startsWith(n.substring(0, n.length() - 1))));

@@ -1,14 +1,14 @@
 # 명세 상태
 
 > `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENT.md "Docs".
-> 만든 시각: 2026-12-09 18:58 (KST)
+> 만든 시각: 2026-12-10 03:22 (KST)
 
 | 상태 | 항목 수 | 뜻 |
 |---|---|---|
 | 실패 | 1 | 증거(테스트·하네스·정적 검사)가 마지막 실행에서 실패 |
-| 다시 확인 | 118 | 확인한 뒤 관련 코드의 내용이 바뀜 |
+| 다시 확인 | 107 | 확인한 뒤 관련 코드의 내용이 바뀜 |
 | 기록 없음 | 253 | 아직 확인 기록이 없음(증거가 확인 뒤 다시 통과하지 않았거나, 수동 항목은 specConfirm 전) |
-| 정상 | 237 | 확인한 내용 그대로 |
+| 정상 | 248 | 확인한 내용 그대로 |
 
 ## 명세 원본별 검증 상태
 
@@ -16,15 +16,15 @@
 
 | 원본 문서 | 항목 수 | 실패 | 다시 확인 | 기록 없음 | 정상 |
 |---|---:|---:|---:|---:|---:|
-| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 136 | 1 | 52 | 1 | 82 |
-| [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md) | 216 | 0 | 18 | 162 | 36 |
-| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 257 | 0 | 48 | 90 | 119 |
+| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 136 | 1 | 50 | 1 | 84 |
+| [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md) | 216 | 0 | 13 | 162 | 41 |
+| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 257 | 0 | 44 | 90 | 123 |
 
 ## 실패
 
 | ID | 서술 | 증거 | 확인 | 코드 변경 | 문서 |
 |---|---|---|---|---|---|
-| NF-08 | 번역 키 누락 없음(영어·한국어) | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | 2026-12-08 02:00 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L276) |
+| NF-08 | 번역 키 누락 없음(영어·한국어) | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | 2026-12-08 02:00 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L276) |
 
 ## 다시 확인
 
@@ -33,8 +33,6 @@
 | GUI-04 | 상자 선택 끌기 | `mouse.box_select_drag`, `mouse.box_face_resize` | 2026-12-05 13:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L214) |
 | SEL-01 | 점 지정과 선택 막대 | `selection.set`, `wand.far_pos1`, `SelectionStorageTest` | 2026-12-07 11:02 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L51) |
 | SELG-WAND-02 | 완드를 들고 웅크린 채 허공을 클릭하면 바라보는 먼 블록(기본 256블록, `/bp tool range`로 최대 1024... | `wand.far_pos1` | 2026-12-07 11:02 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L486) |
-| GS-WORLD-11 | 서버가 보낸 규칙은 모두 장면이나 '모든 규칙' 목록 어딘가에 있다(장면에 없는 규칙은 목록에 자동으로 들어감) | `world.all_rules_covered` | 2026-12-07 12:07 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L713) |
-| GUI-12 | 월드 속성(시간·게임 규칙) | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` | 2026-12-07 12:07 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L222) |
 | ADM-PERM-07 | 클라이언트 에디터는 서버가 보낸 권한 요약에 따라 허용되지 않은 기능을 잠그고, 서버는 접속 중 2초마다 요약을 다시 계... | `ui.permission_lock_gate` | 2026-12-07 12:31 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L690) |
 | GS-KEYMAP-04 | 자유 카메라 켜기·끄기, 카메라 위치로 순간이동 / 카메라를 플레이어에게 돌려보내기 | `row.keys.f4_camera_flight` | 2026-12-07 12:31 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L362) |
 | GS-KEYMAP-09 | 자유 카메라가 선택 영역을 화면에 담는다 | `row.keys.period_frames_selection` | 2026-12-07 12:31 | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L367) |
@@ -52,8 +50,8 @@
 | MP-02 | WorldEdit 패턴 문법 | `pattern.we_state_random_tag`, `SingleBlockPatternTest` | 2026-12-07 13:30 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L136) |
 | MP-04 | FAWE 패턴 확장 | `pattern.fawe_linear_offset_typeswap`, `FawePatternSyntaxTest` | 2026-12-07 13:30 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L138) |
 | MP-05 | 색·그라디언트 패턴 | `edit.gradient_and_scatter`, `GradientPatternTest`, `ColorPatternTest` | 2026-12-07 13:30 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L139) |
-| AI-02 | 로컬·원격 모델 설정과 키 저장 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | 2026-12-07 14:20 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L241) |
-| BR-11 | 브러시 크기·마스크·변환·저장 | `brush.scroll_size`, `brush.transform_and_smask`, `brush.save_load`, `BrushTransformTest` | 2026-12-07 14:32 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L157) |
+| AI-02 | 로컬·원격 모델 설정과 키 저장 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | 2026-12-07 14:20 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L241) |
+| BR-11 | 브러시 크기·마스크·변환·저장 | `brush.scroll_size`, `brush.transform_and_smask`, `brush.save_load`, `BrushTransformTest` | 2026-12-07 14:32 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L157) |
 | CLG-SCHEM-01 | `/bp schem save <이름>`으로 저장한 클립보드는 클립보드를 비운 뒤에도 `/bp schem load <이름>... | `schem.cli_roundtrip` | 2026-12-07 14:32 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L594) |
 | CMD-HISTORY-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 ... | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | 2026-12-07 14:32 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L277) |
 | CMD-SCHEM-02 | 3D I/O 모듈이 있으면 `schem load`가 `.schem` `.schematic` `.litematic`도 읽는다 | `schem.reads_litematic`, `schem.worldedit_interop` | 2026-12-07 14:32 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L361) |
@@ -64,15 +62,15 @@
 | GUI-09 | 경로 도구 | `tool.path_curve` | 2026-12-07 14:39 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L219) |
 | SEL-03 | 선택 늘리기·줄이기·밀기 | `selection.expand`, `sel.trim_to_blocks` | 2026-12-07 14:39 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L53) |
 | SEL-08 | 마술 선택(같은 블록 이어 고르기) | `selection.magic_select_exact` | 2026-12-07 14:39 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L58) |
-| TL-01 | 나무·나무 지우기 도구 | `tool.tree`, `tool.deltree_click` | 2026-12-07 14:39 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L164) |
+| TL-01 | 나무·나무 지우기 도구 | `tool.tree`, `tool.deltree_click` | 2026-12-07 14:39 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L164) |
 | TL-02 | 원거리 막대·원거리 놓기 | `tool.lrbuild_far_right`, `tool.lrbuild_far_left` | 2026-12-07 14:39 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L165) |
-| TL-03 | 상태 순환·정보·대체 | `tool.cycler_click`, `tool.repl_pick_and_place` | 2026-12-07 14:39 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L166) |
-| TL-06 | 슈퍼곡괭이 | `tool.superpickaxe_area` | 2026-12-07 14:39 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L169) |
+| TL-03 | 상태 순환·정보·대체 | `tool.cycler_click`, `tool.repl_pick_and_place` | 2026-12-07 14:39 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L166) |
+| TL-06 | 슈퍼곡괭이 | `tool.superpickaxe_area` | 2026-12-07 14:39 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L169) |
 | GS-ENT-02 | 월드에서 엔티티를 고르면 '엔티티 편집' 창 하나가 열려 그 엔티티와 맞춰지고, Esc로 차례로 풀린다 | `gizmo.entity_editor_sync` | 2026-12-07 14:44 | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L658) |
 | SELG-POS-02 | `/bp selection pos1 <x> <y> <z>`/`pos2 …`는 입력한 정수 좌표를 그 점으로 정하고, 입력... | `chat.pos_feedback_order` | 2026-12-07 14:44 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L489) |
 | CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `bi... | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | 2026-12-07 15:27 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L317) |
 | GUI-21 | 도킹 창·패널·화면 크기 대응 | `ui.every_panel_and_modal_opens`, `ui.window_stack_and_escape`, `ui.permission_lock_gate`, `ui.tutorial_parts_and_callout`, `ui.responsive_and_viewport_bar`, `DockLayoutStoreTest`, `DockZoneManagerTest`, `ResponsiveLayoutMathTest`, `ImGuiLayoutStateTest`, `ImGuiWindowManagerTest`, `EditorScreenIdTest`, `ClientPermissionStoreTest`, `EditorTutorialManagerTest`, `BasicMaskChipCodecTest`, `ActivitySidebarLayoutCalculatorTest`, `RightActivityTest`, `EditorGuiScaleTest`, `FocusManagerTest` | 2026-12-07 16:39 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L231) |
-| GUI-22 | 작업 모니터·설정 | `jobs.monitor_live`, `settings.pages_apply`, `ToastQueueTest`, `ToastNotificationManagerTest`, `EditorStyleTest`, `AiProjectManagerTest` | 2026-12-07 16:39 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L232) |
+| GUI-22 | 작업 모니터·설정 | `jobs.monitor_live`, `settings.pages_apply`, `ToastQueueTest`, `ToastNotificationManagerTest`, `EditorStyleTest`, `AiProjectManagerTest` | 2026-12-07 16:39 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L232) |
 | GS-KEYMAP-01 | 명령 팔레트를 열고 Esc로 닫는다 | `row.keys.palette_open_close` | 2026-12-07 16:51 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L359) |
 | GS-KEYMAP-05 | 단축키 표를 열고 닫는다 | `row.keys.f1_key_sheet` | 2026-12-07 16:51 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L363) |
 | CLIP-03 | 블록 상태 보존(방향·반 블록) | `state.rotate_all_properties`, `state.flip_y_slab` | 2026-12-07 17:07 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L100) |
@@ -81,26 +79,19 @@
 | GS-VIEW-02 | 시점 탭을 누르면 그 시점으로 간다(편집 카메라가 켜져 있으면 카메라, 아니면 플레이어가 같은 자리·방향으로 이동) | `views.saved_view_round_trip` | 2026-12-07 17:07 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L678) |
 | GUI-02 | 기즈모 회전·뒤집기 | `gizmo.ring_rotate`, `gizmo.rotate_inplace`, `gizmo.flip_inplace` | 2026-12-07 17:07 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L212) |
 | GUI-03 | 면 밀어내기·깎기 | `gizmo.extrude_out`, `gizmo.extrude_carve`, `mouse.face_extrudes` | 2026-12-07 17:07 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L213) |
-| GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | `row.keys.text_input_and_focus_zones` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L464) |
-| GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 (비입력 시 Ctrl+0~3 직접 이동 포함) | `row.keys.text_input_and_focus_zones` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L372) |
-| GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L168) |
 | GS-LAYOUT-11 | 우측 활동 패널(살펴보기·라이브러리·월드와 작업·AI 탭)에는 분할·반대쪽 도크 이동·떼어 내 띄우기가 없고, 사용자가 ... | `ui.side_buttons_follow_docks`, `ui.activities_cover_panels` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L170) |
-| GS-WIN-07 | Esc는 팝업, 모달, 포커스가 있는 창 순서로 한 번에 하나만 닫는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L444) |
 | SEL-09 | 올가미·자유 선택 | `selection.freehand_paint`, `selection.lasso_triangle` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L59) |
-| TL-04 | 쌓기 도구 | `tool.stacker` | 2026-12-07 17:43 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L167) |
+| TL-04 | 쌓기 도구 | `tool.stacker` | 2026-12-07 17:43 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L167) |
 | TL-07 | 도구 범위·추적 마스크 | `tool.range_tracemask` | 2026-12-07 17:43 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L170) |
 | ADM-PERM-01 | 권한 모드가 노드에 허용이나 거부를 답하면 OP 레벨과 상관없이 그 답을 따른다(거부한 노드는 OP에게도 거부) | `permissions.mod_answers_decide` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L679) |
-| ADM-PERM-04 | `permissions.csv`에서 바꾼 노드는 권한 모드에게 새 이름으로 묻고, 그 답이 허용/거부를 정한다 | `permissions.mod_answers_decide` | 2026-12-07 20:12 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L687) |
+| ADM-PERM-04 | `permissions.csv`에서 바꾼 노드는 권한 모드에게 새 이름으로 묻고, 그 답이 허용/거부를 정한다 | `permissions.mod_answers_decide` | 2026-12-07 20:12 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L687) |
 | CLG-APPLY-01 | `/bp clip apply hollow [두께]`는 클립보드에서 바깥 껍질(두께만큼)만 남기고 안쪽을 비운다 | `clipboard.apply_hollow` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L587) |
 | CLG-APPLY-02 | `/bp clip apply center <패턴>`은 클립보드의 가운데 칸(짝수 축은 두 칸, 최대 8칸)만 패턴으로 바꾼다 | `clipboard.apply_center` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L588) |
-| CLG-COPY-01 | `/bp clip copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L549) |
 | CLG-ROT-01 | `/bp clip rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기... | `clipboard.rotate`, `ClipboardTransformTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L563) |
 | CLG-SCALE-01 | `/bp clip scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상... | `clipboard.scale_up` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L566) |
-| CLIP-01 | 복사·잘라내기·붙여넣기 | `clipboard.copy_paste`, `ClipboardImplTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L98) |
 | CLIP-02 | 회전·뒤집기 | `clipboard.rotate`, `ClipboardTransformTest`, `ClipboardAxisRotationTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L99) |
 | CLIP-04 | 자유 각도 회전·확대 | `clipboard.scale_up`, `ClipboardFreeRotationTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L101) |
 | CLIP-05 | 지연 복사 | `clip.lazycopy_reads_at_paste` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L102) |
-| CMD-CLIP-01 | `clip copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L196) |
 | CMD-CLIP-02 | `clip lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L197) |
 | CMD-CLIP-06 | `clip rotate <-360~360> [x/y/z]`는 클립보드를 지정 축(기본 Y축)으로 돌리고 블록 방향도 돌린다 | `clipboard.rotate`, `clipboard.slots_rotate_axis_flip_paste_opts`, `ClipboardTransformTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L210) |
 | CMD-CLIP-08 | `clip info`는 블록 수를 알리고, `clip clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L211) |
@@ -144,10 +135,8 @@
 | CMD-EDIT-02 | `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `... | `edit.rotate_flip_and_box_override` | 2026-12-08 01:33 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L57) |
 | SEL-06 | 선택 해제·편집 막대 끄기 | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L56) |
 | SELG-WAND-03 | `/bp selection wand off`로 끈 동안에는 완드 클릭이 선택을 바꾸지 않고, `/bp selection ... | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L487) |
-| CMD-EDIT-24 | `edit relight`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | 2026-12-09 01:33 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L104) |
-| CMD-AI-03 | `ai module list/info/run/rununtil`과 `ai pipeline list/run/rununtil/... | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L448) |
-| CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L449) |
-| CMD-SYS-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`... | `commands.alias_info_transfer_palette`, `AliasStoreTest` | 2026-12-09 17:10 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L266) |
+| CMD-AI-03 | `ai module list/info/run/rununtil`과 `ai pipeline list/run/rununtil/... | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L448) |
+| CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L449) |
 
 ## 기록 없음
 
@@ -267,8 +256,8 @@
 | GS-FIND-08 | 팔레트 결과는 최근에 쓴 것, 자주 쓴 것이 먼저 나온다 | 수동 | - | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L599) |
 | GS-FIRST-01 | 에디터를 처음 열면 초기 설정부터 보인다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L540) |
 | GS-FIRST-02 | 초기 설정의 모든 단계에 '건너뛰기'와 '기본값으로 시작'이 있다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L541) |
-| GS-FIRST-03 | 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남고, 그 설정 파일을 복사해 온 곳에서는 초기 설정이 다시 뜨지... | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L542) |
-| GS-FIRST-04 | 완료 표시가 없어도 설정 파일이 이미 있으면 기존 사용자로 보고 초기 설정을 띄우지 않으며 완료 표시만 남긴다 | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L543) |
+| GS-FIRST-03 | 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남고, 그 설정 파일을 복사해 온 곳에서는 초기 설정이 다시 뜨지... | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L542) |
+| GS-FIRST-04 | 완료 표시가 없어도 설정 파일이 이미 있으면 기존 사용자로 보고 초기 설정을 띄우지 않으며 완료 표시만 남긴다 | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L543) |
 | GS-FIRST-05 | 초기 설정 항목은 넷(단축키 프리셋, 카메라 조작 방식, 에디터 크기(배율), '항상 전부 보기')이고 AI 연결은 없다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L544) |
 | GS-FIRST-06 | 초기 설정에서 고른 항목은 고르는 즉시 뒤의 에디터에 반영된다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L545) |
 | GS-FIRST-07 | AI 연결은 AI 패널을 처음 열 때 묻는다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L546) |
@@ -313,7 +302,7 @@
 | GS-MASK-02 | 마스크 문법 입력(`!air`, `#leaves` 등)과 조건 조립 창은 고급이다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L157) |
 | GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L158) |
 | GS-MASK-04 | 칩으로 나타낼 수 없는 마스크 문법이 들어 있으면 기본 칸은 그 문법을 읽기 전용으로 보여 주고 "고급에서 편집"으로 안내한다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L159) |
-| GS-NAME-01 | 용어집의 '쓰지 않는 낱말'이 언어 파일(`ko_kr.json`)에 나오면 `staticAudit`이 실패한다 | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L609) |
+| GS-NAME-01 | 용어집의 '쓰지 않는 낱말'이 언어 파일(`ko_kr.json`)에 나오면 `staticAudit`이 실패한다 | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L609) |
 | GS-NAME-02 | UI 라벨에 `&`, `+` 같은 기호를 쓰지 않는다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L610) |
 | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로)의 명령은 모두 `/bp sys` 아래에 있다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L611) |
 | GS-NAME-04 | `/bp sys args`는 `/bp sys args`로 옮기고, 옛 `/bp sys args`는 같은 동작으로 남되 도... | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L612) |
@@ -345,12 +334,12 @@
 | GS-PRESET-01 | BP는 블록 팔레트·변형 스튜디오·갑옷 거치대 자세 프리셋을 기본으로 싣지 않는다(기본으로 싣는 것은 기능 프리셋뿐) | 수동 | - | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L51) |
 | GS-PRESET-02 | 각 프리셋 자리에는 빈 슬롯과 "지금 것 저장하기"가 있고, 비어 있으면 저장하는 법을 빈 상태 안내로 알려 준다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L52) |
 | GS-PRESET-06 | `alias_exports/`와 클라이언트의 `palette_presets/*.txt`는 프리셋 묶음 형식으로 옮긴다 | 수동 | - | 2026-12-08 02:27 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L56) |
-| GS-PRESET-07 | `/bp sys preset`의 list, info, import, export, enable, disable, remo... | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L57) |
-| GS-PRESET-08 | `/bp sys alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L58) |
+| GS-PRESET-07 | `/bp sys preset`의 list, info, import, export, enable, disable, remo... | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L57) |
+| GS-PRESET-08 | `/bp sys alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L58) |
 | GS-PRESET-09 | GUI의 각 프리셋 자리에서 내보내기와 가져오기를 할 수 있다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L59) |
-| GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L60) |
+| GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L60) |
 | GS-PRESET-13 | WorldEdit 호환 별칭(`we_compat.json`)은 모드에 싣지 않고, 받아서 넣을 때만 쓴다 | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L63) |
-| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp sys args` 변수는 한 이름 공간이다 | 수동 | - | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L64) |
+| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp sys args` 변수는 한 이름 공간이다 | 수동 | - | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L64) |
 | GS-PRIN-02 | 명령어로 할 수 있는 일은 GUI에서 최소한 명령 팔레트로 닿는다(`/`로 시작하는 입력은 그 명령으로 실행) | 수동 | - | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L46) |
 | GS-PRIN-03 | GUI에서 만든 프리셋은 명령어에서 이름으로 부를 수 있다 | 수동 | - | 2026-12-07 13:43 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L47) |
 | GS-PRIN-04 | 재료 칸은 패턴 프리셋 이름을 그대로 받는다 | 수동 | - | 2026-12-07 13:43 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L48) |
@@ -413,7 +402,6 @@
 |---|---|---|---|---|---|
 | SC-01 | 스크립트 실행 | `sys.cs_scripts`, `CommandScriptsTest` | 2026-12-06 04:10 | 2026-12-06 03:38 | [docs/FEATURES.md](../../docs/FEATURES.md#L201) |
 | GS-GHOST-01 | 놓일 것(도형, 브러시, 붙여넣기, 끌어 옮기기·복제, 글자, 나무·지물, 구조물, 그라데이션, 멀티플레이 튜토리얼)은 ... | `ghost.matches_placed` | 2026-12-07 12:07 | 2026-12-04 22:17 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L339) |
-| GUI-14 | 단면 보기 | `world.slice_rules`, `SliceLayoutTest` | 2026-12-07 12:07 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L224) |
 | GUI-05 | 편집 카메라 | `camera.editor_cam_moves_view`, `camera.chunks_follow_camera`, `FirstPersonBuilderModeTest` | 2026-12-07 12:31 | 2026-11-27 21:57 | [docs/FEATURES.md](../../docs/FEATURES.md#L215) |
 | GUI-17 | 메모(주석) | `annotations.pin_and_draw` | 2026-12-07 12:31 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L227) |
 | NF-03 | 모든 편집을 되돌릴 수 있음 | `history.undo_big_chunk_edit`, `edit.section_fill_undo` | 2026-12-07 13:30 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L271) |
@@ -450,7 +438,6 @@
 | GUI-06 | 저장한 시점 | `views.saved_view_round_trip`, `SavedViewStoreTest` | 2026-12-07 17:07 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L216) |
 | NF-06 | 편집 속도(WorldEdit·FAWE 비교 측정) | `BenchmarkHarnessTest` | 2026-12-07 17:30 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L274) |
 | SCH-04 | 블록 엔티티 보존(상자 내용) | `blockentity.schem_roundtrip_chest`, `BlockEntityTransformerTest` | 2026-12-07 17:35 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L115) |
-| GS-WIN-04 | 창은 여러 개를 함께 열 수 있고, 모달이 열려도 밑의 창은 닫히지 않는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | 2026-12-07 17:43 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L441) |
 | ADM-PERM-02 | 권한 모드가 없거나 노드에 값이 없으면 그 노드의 기본 OP 레벨 이상인 플레이어만 허용한다 | `permissions.mod_answers_decide` | 2026-12-07 20:12 | 2026-12-04 20:55 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L680) |
 | BR-09 | 높이맵·이미지 | `gen.heightmap_image_and_brush`, `brush.image_paints_ground`, `HeightmapBrushTest`, `ImageBrushTest` | 2026-12-07 20:12 | 2026-12-06 03:38 | [docs/FEATURES.md](../../docs/FEATURES.md#L155) |
 | CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은... | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | 2026-12-07 20:21 | 2026-11-13 16:36 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L291) |
@@ -471,8 +458,6 @@
 | UT-01 | 위·아래 층·천장·통과·점프 | `tool.compass_far_jump` | 2026-12-08 02:09 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L176) |
 | CMD-SYS-03 | `sys report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다 | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L299) |
 | SELG-WAND-01 | 설정된 선택 완드로 블록을 왼쪽 클릭하면 pos1, 오른쪽 클릭하면 pos2가 그 블록으로 정해진다 | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L485) |
-| CMD-CLIP-05 | `clip paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵... | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | 2026-12-09 01:33 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L204) |
-| CMD-CLIP-10 | `clip save/load/list/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | 2026-12-09 01:33 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L223) |
 | SC-03 | 명령 인자 검사·자동 완성 | `CommandSpecValidationTest`, `CommandModelContractTest`, `CommandRegistryImplTest` | 2026-12-09 16:58 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L203) |
 | AI-01 | 계획·승인·거절·되돌리기 | `ModuleCommandsTreeTest`, `AgentToolLoopTest` | 2026-12-09 17:00 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L240) |
 | AI-03 | 건축 평가기(편향 완화) | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | 2026-12-09 17:00 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L242) |
@@ -516,14 +501,12 @@
 | CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoi... | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest`, `shape.sphere`, `shape.cylinder`, `shape.torus` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L177) |
 | CMD-SHAPE-02 | 끝에 `-h`나 `hollow=true`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L178) |
 | CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement... | `util.placement_pos1` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L179) |
-| CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | 2026-12-09 17:10 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L267) |
 | CMD-SYS-PERF-02 | `sys perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | 2026-12-09 17:10 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L412) |
 | GEN-01 | 구·속 빈 구 | `shape.sphere`, `shape.hollow_sphere`, `ShapeBlockResolverTest` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L83) |
 | GEN-02 | 원기둥·속 빈 원기둥 | `shape.cylinder` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L84) |
 | GEN-06 | 도넛 등 BP 추가 모양 | `shape.torus` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L88) |
 | GEN-08 | 미로 | `gen.maze_three_levels`, `MazeLevelsTest`, `RegionMazeTest` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L90) |
 | GEN-09 | 바닐라 지형지물·구조물 | `gen.vanilla_feature`, `gen.vanilla_structure` | 2026-12-09 17:10 | 2026-12-07 20:31 | [docs/FEATURES.md](../../docs/FEATURES.md#L91) |
-| GS-PRIN-01 | GUI가 보내는 명령 문자열은 서버의 `/bp` 명령 트리에서 파싱된다 | `commands.gui_buttons_parse` | 2026-12-09 17:10 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L45) |
 | NF-02 | 작업량 한도와 확인 | `util.confirm_over_limit`, `util.timeout_stops_generate` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L270) |
 | NF-05 | 무거운 계산은 서버 스레드 밖에서 | `gen.maze_preview_off_thread`, `gen.maze_big_server_ticks` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L273) |
 | REG-10 | 숲·식물 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | 2026-12-09 17:10 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L75) |
@@ -534,15 +517,11 @@
 | UT-03 | 위·아래·근처 지우기 | `util.removeabove` | 2026-12-09 17:10 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L178) |
 | UT-04 | 근처 바꾸기 | `util.replacenear` | 2026-12-09 17:10 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L179) |
 | CMD-EDIT-ORES-01 | `edit ores [ground=<마스크>] [mask=] [box=]`는 오버월드 광석을 높이대별 분포대로 `grou... | `gen.ores_in_stone`, `OptionsSiblingOrderingTest` | 2026-12-09 17:14 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L148) |
-| CMD-HELP-01 | `/bp help`는 카테고리 목록, `/bp help <경로>`는 그 카테고리나 명령의 도움말을 보여 준다 | `help.bare_equals_help` | 2026-12-09 17:14 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L25) |
-| CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | 2026-12-09 17:14 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L26) |
-| CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | 2026-12-09 17:14 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L27) |
-| CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | 2026-12-09 17:14 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L28) |
 | CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, ... | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:53 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L132) |
 | CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라... | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | 2026-12-09 18:53 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L182) |
 | CMD-SHAPE-06 | 모든 도형은 `scale=<배율>` 또는 `scale=x,y,z`(각 0.1~8)로 도형 자신의 축을 따라 늘이거나 줄인... | `ShapeTransformTest`, `shape.dir_and_scale` | 2026-12-09 18:53 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L183) |
 | ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L698) |
-| ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L688) |
+| ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L688) |
 | BRG-BIND-01 | 브러시는 플레이어와 아이템 종류마다 따로 걸리고, 아이템을 바꿔 들면 그 아이템의 브러시가 쓰인다 | `BrushSystemTest` | 2026-12-09 18:57 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L662) |
 | BRG-BIND-02 | 한 플레이어가 브러시를 건 아이템이 10개면 새 아이템에는 걸지 않고 알리지만, 이미 건 아이템의 브러시는 바꿀 수 있다 | `BrushSystemTest` | 2026-12-09 18:57 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L663) |
 | BRG-CYL-01 | 원기둥 브러시는 반지름과 높이의 원기둥을 놓고, `h`를 붙이면 옆면 껍질만 놓는다 | `BrushSystemTest` | 2026-12-09 18:57 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L621) |
@@ -569,7 +548,7 @@
 | CMD-GEN-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | 2026-12-09 18:57 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L241) |
 | CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 논리 연산(또는, 그리고 `&`, 배타적 또는 `^`... | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-09 18:57 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L162) |
 | CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-09 18:57 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L163) |
-| CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `w... | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L165) |
+| CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `w... | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L165) |
 | CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip... | `VoxelObjectModifierTest` | 2026-12-09 18:57 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L426) |
 | CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블... | `VoxelObjectModifierTest` | 2026-12-09 18:57 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L428) |
 | CMD-OBJECT-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | 2026-12-09 18:57 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L429) |
@@ -596,11 +575,11 @@
 | GS-NARROW-04 | 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼쳐진다(한쪽을 열면 반대쪽이 접힘) | `ImGuiLayoutStateTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L577) |
 | GS-NARROW-05 | 창은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열린다 | `ImGuiWindowManagerTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L578) |
 | GS-PERM-06 | 서버는 접속할 때와 권한·땅 보호 설정이 바뀔 때 권한 요약을 보내고, 클라이언트는 받은 요약대로 노드마다 허용을 판정한다 | `ClientPermissionStoreTest` | 2026-12-09 18:57 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L499) |
-| GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·ma... | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L53) |
-| GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L54) |
-| GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L55) |
-| GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L61) |
-| GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L62) |
+| GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·ma... | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L53) |
+| GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L54) |
+| GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L55) |
+| GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L61) |
+| GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L62) |
 | GS-PRIN-06 | 별칭은 타입 있는 인자 자리(`{radius:int=8}`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | 2026-12-09 18:57 | 2026-12-07 20:31 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L50) |
 | GS-PROT-02 | 땅 보호가 켜지면 편집은 그 플레이어가 지을 수 없는 블록만 건너뛰고, 작업 전체를 거절하지 않는다 | `LandProtectionGuardTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L507) |
 | GS-PROT-03 | 실행 취소 기록에는 실제로 바뀐 블록만 남는다 | `LandProtectionGuardTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L508) |
@@ -613,41 +592,62 @@
 | GS-WIN-10 | 설정 "닫을 때 열려 있던 창 다시 열기"(테마 페이지)를 켜면 에디터를 다시 열 때 그 창들이 다시 열린다 | `ImGuiWindowManagerTest` | 2026-12-09 18:57 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L447) |
 | GS-WIN-11 | 다시 연 창은 설정과 상관없이 마지막 위치에 열린다 | `ImGuiWindowManagerTest` | 2026-12-09 18:57 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L448) |
 | HIS-06 | 변경 묶음 저장 | `ChangeSetImplTest`, `BlockChangeTableTest` | 2026-12-09 18:57 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L129) |
-| NF-01 | 권한 노드(서버 권한 체계와 같은 규칙) | `PermissionMapperTest` | 2026-12-09 18:57 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L269) |
+| NF-01 | 권한 노드(서버 권한 체계와 같은 규칙) | `PermissionMapperTest` | 2026-12-09 18:57 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L269) |
 | REG-12 | 편집 작업 순서와 대기 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | 2026-12-09 18:57 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L77) |
 | SELG-PAT-01 | 쉼표로 나열한 블록은 같은 확률로, `weight(수,블록)`을 붙인 블록은 그 비율로 섞여 놓인다 | `FawePatternSyntaxTest` | 2026-12-09 18:57 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L524) |
-| ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | 2026-12-09 18:58 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L719) |
 | CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `m... | `ClipboardTransformTest`, `ClipboardFlipDirectionTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L565) |
-| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me... | `ClipboardFlipDirectionTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L217) |
 | CMD-EDIT-CAVES-01 | `edit caves [0.1~1.0, 기본 0.5] [seed=<정수>] [mask=] [box=]`는 선택 영역의 고... | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L154) |
 | CMD-EDIT-LAYERS-01 | `edit layers`는 `시작Y..끝Y 패턴` 항목마다 그 Y 범위를 채우고, 양 끝을 포함한 음수 Y도 허용한다. ... | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L120) |
 | CMD-EDIT-NOISE-01 | `edit noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. seed와... | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L126) |
 | CMD-EDIT-ORE-01 | `edit ore <패턴> <1~64> [1~256, 기본 1] [mask=] [box=]`은 선택 영역의 고체 블록 속... | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L147) |
-| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대... | `UtilEditEngineTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L341) |
-| CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | 2026-12-09 18:58 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L181) |
 | CMD-SHAPE-07 | `shape pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L184) |
-| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는... | `ArgsServiceTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L404) |
-| CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | 2026-12-09 18:58 | 2026-12-07 13:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L405) |
-| CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는... | `MacroStorageTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L380) |
-| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `sys preset list`에 나온... | `CommandAliasRegistryTest`, `PresetCommandsTest` | 2026-12-09 18:58 | 2026-12-09 18:58 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L271) |
-| CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
-| GEN-03 | 피라미드 | `ShapeBlockResolverTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L85) |
+| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `sys preset list`에 나온... | `CommandAliasRegistryTest`, `PresetCommandsTest` | 2026-12-09 18:58 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L271) |
 | HIS-02 | 기록 지우기 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L125) |
 | REG-03 | 덮기·가운데 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L68) |
 | SC-02 | 별칭·매크로 | `AliasArgsTest`, `CommandAliasRegistryTest`, `MacroStorageTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L202) |
 | SEL-04 | 선택 정보 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L54) |
-| SEL-05 | 청크 선택 | `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L55) |
-| SEL-10 | 선택 저장·유지 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | 2026-12-09 18:58 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L60) |
-| SELG-CON-01 | `/bp selection contract`는 그 방향의 면을 안쪽으로 당기되 반대편 면을 넘지 않아 선택이 뒤집히지 않는다 | `SelectionExpandContractTest` | 2026-12-09 18:58 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L500) |
-| SELG-EXP-01 | `/bp selection expand <거리> <방향>`은 그 방향의 면만 바깥으로 옮기며, pos1과 pos2 중 어... | `SelectionExpandContractTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L497) |
-| SELG-KEEP-01 | 구·원통·다각형 선택을 확장·축소·이동해도 모양이 유지된 채 새 상자에 맞춰진다 | `FittedRegionTest` | 2026-12-09 18:58 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L503) |
-| SELG-ORDER-01 | pos1과 pos2 중 어느 쪽이 작은 좌표여도 선택 상자와 그 조작 결과는 같다 | `SelectionExpandContractTest` | 2026-12-09 18:58 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
-| SELG-STORE-01 | 선택은 플레이어마다 따로 저장되고, 다시 접속하거나 서버를 재시작해도 복원된다 | `SelectionStorageTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L530) |
-| TL-05 | 채우기 도구 | `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 18:58 | [docs/FEATURES.md](../../docs/FEATURES.md#L168) |
 | UT-05 | 눈·녹이기·풀 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L180) |
 | UT-07 | 계산기 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L182) |
-| UT-09 | 청크 정보 | `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L184) |
-| UT-10 | 아이템 찾기 | `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L185) |
+| ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | 2026-12-10 03:15 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L719) |
+| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me... | `ClipboardFlipDirectionTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L217) |
+| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대... | `UtilEditEngineTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L341) |
+| CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | 2026-12-10 03:15 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L181) |
+| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는... | `ArgsServiceTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L404) |
+| CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | 2026-12-10 03:15 | 2026-12-07 13:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L405) |
+| CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는... | `MacroStorageTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L380) |
+| CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
+| GEN-03 | 피라미드 | `ShapeBlockResolverTest` | 2026-12-10 03:15 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L85) |
+| GUI-14 | 단면 보기 | `world.slice_rules`, `SliceLayoutTest` | 2026-12-10 03:15 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L224) |
+| SEL-05 | 청크 선택 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L55) |
+| SEL-10 | 선택 저장·유지 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | 2026-12-10 03:15 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L60) |
+| SELG-CON-01 | `/bp selection contract`는 그 방향의 면을 안쪽으로 당기되 반대편 면을 넘지 않아 선택이 뒤집히지 않는다 | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L500) |
+| SELG-EXP-01 | `/bp selection expand <거리> <방향>`은 그 방향의 면만 바깥으로 옮기며, pos1과 pos2 중 어... | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L497) |
+| SELG-KEEP-01 | 구·원통·다각형 선택을 확장·축소·이동해도 모양이 유지된 채 새 상자에 맞춰진다 | `FittedRegionTest` | 2026-12-10 03:15 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L503) |
+| SELG-ORDER-01 | pos1과 pos2 중 어느 쪽이 작은 좌표여도 선택 상자와 그 조작 결과는 같다 | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
+| SELG-STORE-01 | 선택은 플레이어마다 따로 저장되고, 다시 접속하거나 서버를 재시작해도 복원된다 | `SelectionStorageTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L530) |
+| TL-05 | 채우기 도구 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L168) |
+| UT-09 | 청크 정보 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L184) |
+| UT-10 | 아이템 찾기 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L185) |
+| CLG-COPY-01 | `/bp clip copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L549) |
+| CLIP-01 | 복사·잘라내기·붙여넣기 | `clipboard.copy_paste`, `ClipboardImplTest` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L98) |
+| CMD-CLIP-01 | `clip copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L196) |
+| CMD-CLIP-05 | `clip paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵... | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L204) |
+| CMD-CLIP-10 | `clip save/load/list/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L223) |
+| CMD-EDIT-24 | `edit relight`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L104) |
+| CMD-HELP-01 | `/bp help`는 카테고리 목록, `/bp help <경로>`는 그 카테고리나 명령의 도움말을 보여 준다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L25) |
+| CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L26) |
+| CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L27) |
+| CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L28) |
+| CMD-SYS-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`... | `commands.alias_info_transfer_palette`, `AliasStoreTest` | 2026-12-10 03:21 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L266) |
+| CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L267) |
+| GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | `row.keys.text_input_and_focus_zones` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L464) |
+| GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 (비입력 시 Ctrl+0~3 직접 이동 포함) | `row.keys.text_input_and_focus_zones` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L372) |
+| GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L168) |
+| GS-PRIN-01 | GUI가 보내는 명령 문자열은 서버의 `/bp` 명령 트리에서 파싱된다 | `commands.gui_buttons_parse` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L45) |
+| GS-WIN-04 | 창은 여러 개를 함께 열 수 있고, 모달이 열려도 밑의 창은 닫히지 않는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | 2026-12-10 03:21 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L441) |
+| GS-WIN-07 | Esc는 팝업, 모달, 포커스가 있는 창 순서로 한 번에 하나만 닫는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L444) |
+| GS-WORLD-11 | 서버가 보낸 규칙은 모두 장면이나 '모든 규칙' 목록 어딘가에 있다(장면에 없는 규칙은 목록에 자동으로 들어감) | `world.all_rules_covered` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L713) |
+| GUI-12 | 월드 속성(시간·게임 규칙) | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L222) |
 
 ## 의심 신호
 

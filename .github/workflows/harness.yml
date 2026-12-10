@@ -103,7 +103,7 @@ jobs:
               ARGS+=("-PeditorTestOnly=${{ inputs.only }}")
             fi
           else
-            SMOKE_CASES="commands.documented_paths_parse,ui.icons_load,ui.activities_cover_panels,commands.gui_buttons_parse,help.covers_every_command,help.bare_equals_help,selection.set,clipboard.copy_paste,clipboard.slots_rotate_axis_flip_paste_opts,commands.we_compat_aliases,commands.alias_args_one_way,commands.alias_info_transfer_palette,row.keys.text_input_and_focus_zones,ui.window_stack_and_escape"
+            SMOKE_CASES="commands.documented_paths_parse,ui.icons_load,ui.activities_cover_panels,commands.gui_buttons_parse,help.covers_every_command,help.bare_equals_help,selection.set,clipboard.copy_paste,clipboard.slots_rotate_axis_flip_paste_opts,commands.we_compat_aliases,commands.alias_args_one_way,commands.alias_info_transfer_palette,row.keys.text_input_and_focus_zones,ui.window_stack_and_escape,ui.every_panel_and_modal_opens,world.*"
             ARGS+=("-PeditorTestOnly=${SMOKE_CASES}")
           fi
           xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew "${ARGS[@]}"
@@ -162,7 +162,7 @@ jobs:
           :gui:mod-fabric-1_21_1:runClient
           -PeditorTest
           -PnoScalableLux
-          -PeditorTestSuite=contract,core-edit,gen-brush,schem-clip,ui-interaction
+          -PeditorTestSuite=contract,core-edit,gen-brush,schem-clip,world-util,ui-interaction
           -PeditorTestShard=${{ matrix.shard }}/4
           --console=plain
 

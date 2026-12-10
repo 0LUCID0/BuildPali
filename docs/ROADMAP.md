@@ -11,7 +11,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
 순서는 영향 범위 순입니다. 나중 항목을 다시 고치게 만드는 변경을 먼저 합니다. 품질 기반이 먼저 깔려야 이후 브레이킹 변경을 자동으로 확인할 수 있고, 표준 이름 → 키워드·타입 레지스트리 → 그것을 읽는 별칭·GUI 순으로 쌓습니다. 명령 문법과 도구 스키마가 굳은 뒤에 학습 데이터를 모으고, 다버전 이식은 옮길 코드가 안정된 맨 끝에 합니다.
 
 ### 1. 품질 기반 (남은 항목)
-- [헤드리스 하네스 CI 워크플로](../.github/workflows/harness.yml)와 [리포트 검증 스크립트](../scripts/verify-editor-test-report.py) 첫 GitHub Actions 러너 실기동 검증 및 `ui.every_panel_and_modal_opens`·`world.*` 계열 확장.
+- [헤드리스 하네스 CI 워크플로](../.github/workflows/harness.yml)와 [리포트 검증 스크립트](../scripts/verify-editor-test-report.py)의 첫 GitHub Actions 러너 실기동 검증(푸시 후 `workflow_dispatch`로 `contract-smoke`·`sharded-full` 각 1회). PR 스모크 목록에 `ui.every_panel_and_modal_opens`·`world.*`를, 야간 `sharded-full`에 `world-util` 묶음을 넣었고, `-PeditorTestOnly`에 없는 케이스 이름이 있으면 `HARNESS ERROR`로 실패합니다(로컬에서 27/27 통과 확인).
 
 ### 2. 키워드 일관성 · 아이콘 1:1 매핑 · Textless UI 정리
 - **확정 원칙**:
