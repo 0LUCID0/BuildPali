@@ -46,7 +46,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: harness-${{ github.ref }}
+  # One run per ref *and* mode: a contract-smoke dispatch must not cancel a sharded-full run on the same branch
+  group: harness-${{ github.ref }}-${{ github.event_name }}-${{ inputs.mode || 'auto' }}
   cancel-in-progress: true
 
 env:
