@@ -6,6 +6,25 @@
 
 ---
 
+## 2026-12-11 헤드리스 하네스의 첫 GitHub Actions 러너 실기동
+
+**범위**: `.github/workflows/harness.yml`의 `contract-smoke`(PR 게이트, 27개)와 `sharded-full`(야간, 4샤드 314개)을 `workflow_dispatch`로 GitHub 러너(ubuntu, Xvfb + Mesa 소프트웨어 OpenGL, 4코어)에서 돌리고, `scripts/verify-editor-test-report.py`가 결과를 맞게 판정하는지 확인했다. 로드맵에 남아 있던 품질 기반 항목이다.
+
+**방법**: 실행 다섯 번(앞의 야간 예약 실행 포함)의 로그를 읽고 고친 뒤 다시 돌렸다. CI에서만 실패한 케이스는 로컬에서 같은 플래그(`-PnoScalableLux`)로 따로, CI의 2번 샤드 통째로, 새로 만든 월드에서 각각 다시 돌려 원인을 갈랐다.
+
+**발견 (고침)**
+- 인프라: GUI 모듈이 Common Protection API를 런타임에 갖지 못해(그리고 Nucleoid 저장소가 없어) 서버 시작에서 `NoClassDefFoundError`로 월드가 열리지 않았다. 4샤드 중 3개가 케이스 0개였다. `upload-artifact`는 `..` 경로를 받지 않아 리포트가 올라가지 않았다.
+- 판정: 검사 스크립트가 `undo=false`인 케이스(되돌림이 없는 UI 검사)까지 실패로 셌다. 하네스 자신은 `apply`만으로 통과를 정한다.
+- 실제 회귀 3개: `tool.deltree_click`·`tool.repl_pick_and_place`가 이름이 바뀐 `tool deltree`·`tool repl`을, `sys.cs_scripts`의 스크립트가 없어진 `sel`을 썼다. 로컬에서도 실패했고 아무도 몰랐다(로컬 전체 실행 리포트는 11-19가 마지막). 하네스가 보내는 명령 글은 트리와 대조하는 검사가 없다.
+- WorldEdit 상호 운용 3개는 WorldEdit(로컬 jar)가 없는 실행에서 SOFT로 끝난다.
+- `GuiLangKeysTest`는 GUI가 늘 함께 도는 core의 언어 파일도 읽는다.
+
+**결과**: `contract-smoke` 통과. `sharded-full`은 마지막 실행에서 1번 샤드 79/79, 나머지 샤드에서 14개 실패.
+
+**남은 것 (CI에서만, 로컬에서는 모두 통과)**: `util.perf_side_effects`, `util.setlight_undo`, `edit.section_fill`, `edit.section_fill_undo`, `fawe.blob_surface_command`, `display.rotate_selection`, `mouse.box_select_drag`, `clipboard.paste_at_preview`, `gen.ores_in_stone`, `gen.maze_preview_off_thread`(렌더 20 ms 상한), `commands.alias_roots_once_and_after_reload`, `palette.replace_section`, 그리고 앞 실행의 `shape.dir_and_scale`, `ui.every_panel_and_modal_opens`(모달 하나의 스냅숏). 실행마다 실패하는 케이스가 조금씩 달라 느린 러너의 대기 상한(약 3초)과 성능 상한이 원인으로 보인다. 앞 실행 한 번은 3번 샤드가 접속 직후 `IllegalReferenceCountException` 디코드 오류로 끊겼다(로컬 로그 235개에는 없음).
+
+**확인하지 않은 것**: 남은 14개 각각의 원인(대기 상한인지 실제 경쟁 상태인지), 디코드 오류의 패킷, 야간 예약 실행이 같은 결과를 내는지.
+
 ## 2026-12-11 `/bp` 명령의 쓰기 쉬움: AI 에이전트와 사람
 
 **범위**: 지금 명령 트리(`docs/spec/command-tree.txt`, 경로 958개 · 끝 경로 464개, ai·terrain 제외)와, ROADMAP 2번(명령 트리 정리 2026-12-09)·3번(키워드 집합, 인자 통일, 동작 낱말 하나씩)·4번(타입으로 해석하는 별칭 인자)을 다 반영했을 때의 트리. 독자는 둘로 나눴다: `/bp`를 만들어 실행하는 LLM(ai 모듈 `AiService`·`AiCommandRunner`·MCP `McpToolServer`)과, 채팅창에 치는 사람.

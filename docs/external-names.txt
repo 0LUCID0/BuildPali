@@ -55,6 +55,7 @@ ServerMetadataS2CPacket
 UnloadChunkS2CPacket
 
 # Fabric loader, other mods, libraries, the JVM
+ThreadLocalRandom
 KnotClassLoader
 LibClassifier
 ChunkHolderMixin

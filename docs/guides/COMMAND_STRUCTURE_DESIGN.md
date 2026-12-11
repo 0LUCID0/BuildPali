@@ -139,7 +139,7 @@
 | 지금 | 갈 곳 | 정할 점 |
 |---|---|---|
 | butcher, remove entity, remove block, removeabove, removebelow, replacenear, fill, fillr, drain, fixwater, fixlava, extinguish | 새 분류 `near`(플레이어 주변, 선택 영역 없이) | 분류 이름 |
-| biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 3번 명령 트리 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
+| biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 2번 명령 트리 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
 | gmask, gsmask, mask, gtexture, gtransform | 새 분류 `mask`(`set`, `clear`, `global` 등) | 패턴 문법 정리(`PATTERN_GRAMMAR_DESIGN.md`)와 함께 정함 |
 | limit, timeout, perf, placement, toggleplace, speed, fast, physics | `sys` | `sys config`의 키로 합칠지, 동작으로 둘지 |
 | cancel, confirm | `sys job` | |
