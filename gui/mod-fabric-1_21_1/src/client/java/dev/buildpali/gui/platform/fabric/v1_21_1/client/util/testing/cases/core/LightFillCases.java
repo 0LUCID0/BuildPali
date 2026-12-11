@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessChunks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
@@ -385,6 +386,10 @@ public final class LightFillCases {
         //     섹션에 맞춘 32³ 상자(섹션 8개)를 빠른 편집으로 A에, 바닐라 배치로 B에 채워 조명(하늘빛·블록빛)을 칸마다
         //     비교하고, 하이트맵 4종과 하늘빛 표면이 블록과 맞는지, A의 섹션이 통째 교체됐는지(팔레트에 돌뿐), 클라이언트가
         //     서버와 같은 블록을 받았는지 본다. 상자 안엔 미리 발광석·돌을 하나씩(바닐라로) 둬 빛이 사라지는 쪽도 본다.
+        // both fill boxes are east of the case grid: held with the regions so they are generated before the case
+        for (String name : new String[]{"edit.section_fill", "edit.section_fill_undo"}) {
+            HarnessChunks.alsoHold(name, () -> new BlockPos[]{fillBox(0), fillBox(1).add(FILL - 1, FILL - 1, FILL - 1)});
+        }
         CASES.add(new Case("edit.section_fill", 190,
             () -> { },
             () -> {

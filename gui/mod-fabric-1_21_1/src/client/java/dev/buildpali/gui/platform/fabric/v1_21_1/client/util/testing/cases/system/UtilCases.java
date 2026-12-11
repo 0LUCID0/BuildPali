@@ -123,6 +123,10 @@ public final class UtilCases {
     public static int perfStep = 0;
     public static int perfLightOff = -1;
     public static int perfLightDelayed = -1;
+    /** When the last step began (the wait for the client's copy is by the clock). */
+    public static long perfSince;
+    /** Polls (one a tick) a light check waits for its condition: ~20 s, for a runner whose light engine lags. */
+    public static final int LIGHT_POLLS = 400;
 
     /** util.confirm_over_limit: the stepper, and whether the set was held before the confirm. */
     public static int confirmStep = 0;
@@ -409,7 +413,7 @@ public final class UtilCases {
                         // lit once the edit has stopped writing and the engine has run: poll for it
                         if (++perfWait < 10) return false;
                         perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
-                        if (perfLightDelayed <= 0 && perfWait < 60) return false;
+                        if (perfLightDelayed <= 0 && perfWait < 400) return false;   // ~20 s: a loaded runner lights late
                         runCommand("sys perf lighting on");
                         // with the defaults: both lamps, the control's redstone block, both fences, the control's
                         // stone, both scaffolding pads and the control's scaffolding
@@ -458,10 +462,13 @@ public final class UtilCases {
                         runCommand("sys perf");
                         runCommand("sys perf neighbors delayed");
                         perfWait = 0;
+                        perfSince = System.currentTimeMillis();
                         perfStep = 9;
                     }
                     default -> {
-                        return ++perfWait > 5;
+                        // the client sees the emerald a packet later: on a loaded runner well past 5 frames
+                        boolean seen = MC.world != null && MC.world.getBlockState(r.add(9, 2, 8)).isOf(Blocks.EMERALD_BLOCK);
+                        return ++perfWait > 5 && (seen || System.currentTimeMillis() - perfSince > 15_000);
                     }
                 }
                 return false;
@@ -540,10 +547,10 @@ public final class UtilCases {
                         extraStep = 1;
                     }
                     case 1 -> {
-                        if (light.apply(LightType.BLOCK) != 12 && ++perfWait < 60) return false;
+                        if (light.apply(LightType.BLOCK) != 12 && ++perfWait < LIGHT_POLLS) return false;
                         // and the client got it (what the player sees)
                         int client = MC.world != null ? MC.world.getLightLevel(LightType.BLOCK, probe) : -1;
-                        if (client != 12 && perfWait < 60) {
+                        if (client != 12 && perfWait < LIGHT_POLLS) {
                             perfWait++;
                             return false;
                         }
@@ -554,21 +561,21 @@ public final class UtilCases {
                         extraStep = 2;
                     }
                     case 2 -> {
-                        if (light.apply(LightType.BLOCK) == 12 && ++perfWait < 60) return false;
+                        if (light.apply(LightType.BLOCK) == 12 && ++perfWait < LIGHT_POLLS) return false;
                         lightUndone = String.valueOf(light.apply(LightType.BLOCK));
                         runCommand("world removelighting");
                         perfWait = 0;
                         extraStep = 3;
                     }
                     case 3 -> {
-                        if (light.apply(LightType.SKY) != 0 && ++perfWait < 60) return false;
+                        if (light.apply(LightType.SKY) != 0 && ++perfWait < LIGHT_POLLS) return false;
                         lightRemoved = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
                         runCommand("history undo block 1");
                         perfWait = 0;
                         extraStep = 4;
                     }
                     default -> {
-                        if (light.apply(LightType.SKY) == 0 && ++perfWait < 60) return false;
+                        if (light.apply(LightType.SKY) == 0 && ++perfWait < LIGHT_POLLS) return false;
                         lightRestored = String.valueOf(light.apply(LightType.SKY));
                         return true;
                     }

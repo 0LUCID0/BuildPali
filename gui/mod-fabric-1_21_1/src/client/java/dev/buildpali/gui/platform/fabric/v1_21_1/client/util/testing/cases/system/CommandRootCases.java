@@ -29,6 +29,8 @@ public final class CommandRootCases {
     public static List<String> oursBefore = new ArrayList<>();
     public static int[] countsBefore = new int[0], countsAfter = new int[0];
     public static long t0;
+    /** The alias the case adds (and deletes) so there is at least one name to mount. */
+    public static final String OWN_ALIAS = "bpt_rootcheck";
 
     // core is not on this module's compile path: its classes by reflection
     public static Class<?> roots() throws ReflectiveOperationException {
@@ -71,6 +73,17 @@ public final class CommandRootCases {
             () -> { },
             () -> {
                 begin();
+                // an alias of the case's own: a fresh run directory (CI) has none, and with no names the case
+                // measured nothing ("0 alias roots ours"); a first /reload mounts it the way a loaded world does
+                step(2, () -> {
+                    AliasArgCases.run("/bp sys alias delete " + OWN_ALIAS);
+                    AliasArgCases.run("/bp sys alias add " + OWN_ALIAS + " bp edit set {b:pattern}");
+                    before = dispatcher();
+                    var server = MC.getServer();
+                    server.execute(() -> server.reloadResources(server.getDataPackManager().getEnabledIds()));
+                    t0 = System.currentTimeMillis();
+                });
+                stepUntil(2, 100_000, () -> dispatcher() != before || System.currentTimeMillis() - t0 > 30_000);
                 step(2, () -> {
                     before = dispatcher();
                     countsBefore = lastMount();
@@ -99,6 +112,7 @@ public final class CommandRootCases {
                 boolean onceEachAfter = countsAfter.length == 5 && countsAfter[1] + countsAfter[2] + countsAfter[3] == countsAfter[0];
                 boolean same = countsAfter.length == 5 && countsBefore.length == 5 && countsAfter[1] == countsBefore[1];
                 boolean ok = after != before && !oursBefore.isEmpty() && missing.isEmpty() && onceEach && onceEachAfter && same;
+                AliasArgCases.run("/bp sys alias delete " + OWN_ALIAS);   // read above; now gone again
                 return (ok ? "PASS " : "FAIL ") + String.format(Locale.ROOT,
                     "%d alias roots ours before /reload, %d missing after %s; mount counts (names, mounted, taken, reserved, again) before %s after %s; new dispatcher %s",
                     oursBefore.size(), missing.size(), missing.size() > 8 ? missing.subList(0, 8) + "..." : missing,

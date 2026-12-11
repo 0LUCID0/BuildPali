@@ -135,6 +135,9 @@ public final class UiPanelCases {
                     }
                     case 1 -> {
                         if (++openSubTicks < 2) return false;
+                        // the snapshot is made when a frame draws it: a slow (software-rendered) machine runs several
+                        // ticks per frame, and 2 ticks could pass with no frame drawn
+                        if (screenId != null && openSubTicks < 200 && findVisibleSnapshot(scr, snapId) == null) return false;
                         var vb = scr.getViewportBounds();
                         if (vb.width < 120 || vb.height < 60) {
                             openProblems.add(t.name() + " left tiny viewport " + vb.width + "x" + vb.height);

@@ -213,7 +213,7 @@ public final class PaletteReplaceLogic {
             String target = Registries.BLOCK.getId(to).toString();
             if (target.equals(r.id)) continue;
             if (n++ > 0) sb.append("; ");
-            sb.append(shortId(r.id)).append(">^").append(shortId(target));
+            sb.append(shortId(r.id)).append(">keep(").append(shortId(target)).append(')');   // keeps the states
         }
         return n == 0 ? null : sb.toString();
     }

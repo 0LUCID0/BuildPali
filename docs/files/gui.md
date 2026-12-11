@@ -702,6 +702,7 @@ Resolves key combinations and editor input preferences.
 Runs editor regression cases and diagnostics inside the Fabric development client.
 
 - `EditorInteractionTestHarness.java` — In-game editor regression harness: drives tools through real C2S packets, checks the world changed and that undo restores it.
+- `HarnessChunks.java` — Generates and holds the chunks of every queued case region before the first case, so a slow machine's world generation does not happen inside a case (on a CI runner a region still generating read as void_air and its e...
 - `HarnessCommandAudit.java` — Runs every /bp command family once in an isolated spot west of the case grid and clears its blocks afterwards.
 - `HarnessFiles.java` — Editor harness helpers.
 - `HarnessLight.java` — Editor harness helpers.

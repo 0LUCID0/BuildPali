@@ -128,6 +128,10 @@ public final class EditCases {
                 runCommand("shape cylinder gold_block 1 6 at=" + xyz(r.add(6, 5, 12)) + " dir=east");
                 runCommand("shape sphere emerald_block 1 at=" + xyz(r.add(4, 7, 4)) + " scale=1,3,1");
             },
+            () -> { },
+            // both shapes are jobs: checked once the queue is empty and both have blocks down
+            () -> bpJobs() == 0 && serverHas(regionMin(295).add(6, 5, 12), "minecraft:gold_block")
+                && serverHas(regionMin(295).add(4, 7, 4), "minecraft:emerald_block"),
             () -> {
                 BlockPos c = regionMin(295).add(6, 5, 12);
                 boolean lying = true;
@@ -395,7 +399,7 @@ public final class EditCases {
             }, 2));
 
         // 여러 개 바꾸기 — Axiom 의 Palette Replace. 돌·흙·참나무 계단(동쪽) 줄에 "stone>andesite;
-        //     dirt>coarse_dirt; oak_stairs>^spruce_stairs" 를 한 번에: 셋 다 바뀌고 계단은 동쪽 그대로.
+        //     dirt>coarse_dirt; oak_stairs>keep(spruce_stairs)" 를 한 번에: 셋 다 바뀌고 계단은 동쪽 그대로.
         CASES.add(new Case("edit.palette_replace", 103,
             () -> {
                 BlockPos r = regionMin(103);

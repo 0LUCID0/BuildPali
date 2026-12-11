@@ -40,7 +40,7 @@ public final class SelectionWarps {
 
     /**
      * Palette Replace: {@code mapping} is "from>to; from>to; ..." — each block takes the first
-     * mapping whose mask ("stone", "solid()", "oak_log|birch_log") matches it; "^type" keeps
+     * mapping whose mask ("stone", "solid()", "oak_log|birch_log") matches it; "keep(type)" keeps
      * its states.
      */
     public static void paletteReplace(ServerPlayerEntity player, String mapping) {
@@ -51,7 +51,7 @@ public final class SelectionWarps {
             String from = pair.substring(0, gt).trim(), to = pair.substring(gt + 1).trim();
             try {
                 Mask mask = MaskParser.parse(from);
-                // ^spruce_stairs keeps the state: the session hands the pattern the current block
+                // keep(spruce_stairs) keeps the state: the session hands the pattern the current block
                 maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock)));
             } catch (RuntimeException e) {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", pair, "error", e), false);

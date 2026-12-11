@@ -94,6 +94,7 @@ jobs:
             :gui:mod-fabric-1_21_1:runClient
             -PeditorTest
             -PnoScalableLux
+            -PeditorTestPerfScale=3
             --console=plain
           )
           if [ "${{ inputs.mode }}" = "custom" ]; then
@@ -120,6 +121,7 @@ jobs:
           mkdir -p harness-out
           cp ../.gradle/mc-run/editor-test-report*.txt ../.gradle/mc-run/editor-test-screenshot*.png harness-out/ 2>/dev/null || true
           cp ../.gradle/mc-run/logs/latest.log harness-out/ 2>/dev/null || true
+          gzip -c ../.gradle/mc-run/logs/debug.log > harness-out/debug.log.gz 2>/dev/null || true
 
       - name: Upload harness reports, screenshots, and logs
         if: always()
@@ -168,6 +170,7 @@ jobs:
           :gui:mod-fabric-1_21_1:runClient
           -PeditorTest
           -PnoScalableLux
+          -PeditorTestPerfScale=3
           -PeditorTestSuite=contract,core-edit,gen-brush,schem-clip,world-util,ui-interaction
           -PeditorTestShard=${{ matrix.shard }}/4
           --console=plain
@@ -182,6 +185,7 @@ jobs:
           mkdir -p harness-out
           cp ../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt ../.gradle/mc-run/editor-test-screenshot-shard-${{ matrix.shard }}of4.png harness-out/ 2>/dev/null || true
           cp ../.gradle/mc-run/logs/latest.log harness-out/ 2>/dev/null || true
+          gzip -c ../.gradle/mc-run/logs/debug.log > harness-out/debug.log.gz 2>/dev/null || true
 
       - name: Upload shard artifacts
         if: always()

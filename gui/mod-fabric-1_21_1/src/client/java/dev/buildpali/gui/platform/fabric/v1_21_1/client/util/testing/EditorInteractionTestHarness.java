@@ -266,6 +266,15 @@ public final class EditorInteractionTestHarness {
 
             switch (phase) {
                 case WAIT_WORLD -> {
+                    // a join dropped on the way in (CI: "DecoderException: IllegalReferenceCountException: refCnt: 0"
+                    // while a new world was being made, about one shard in eight): open it once more, not give up
+                    if (client.world == null && worldStarted && joinRetries < 1
+                            && client.currentScreen instanceof DisconnectedScreen && client.getServer() == null) {
+                        joinRetries++;
+                        LOGGER.warn("[EditorTest] the join was dropped: opening the world again");
+                        worldStarted = false;
+                        timer = 101;
+                    }
                     if (client.world == null && timer > 100) openOrCreateWorld(client);
                     // a world the harness is making gets 3 minutes (spawn chunks of a new world generate first)
                     if ((client.world != null && client.player != null) || timer > (worldStarted ? 3600 : 1200)) {
@@ -275,6 +284,10 @@ public final class EditorInteractionTestHarness {
                 }
                 case SETTLE -> setup(client);
                 case READY -> {
+                    if (!HarnessChunks.ready()) {
+                        waitTicks = 20;
+                        return;
+                    }
                     // the world the quick-play run just loaded is still lighting its chunks: light read by the first
                     // case (edit.section_fill compares two sites') was of a world still settling
                     if (!lightSettled() && ++readyTicks < READY_TIMEOUT_TICKS) {
@@ -312,6 +325,8 @@ public final class EditorInteractionTestHarness {
     /** Seed of a world the harness makes itself: the same terrain every time it has to. */
     public static final long WORLD_SEED = 20260927L;
     public static boolean worldStarted = false;
+    /** Times a dropped join has been retried (once at most). */
+    public static int joinRetries = 0;
 
     /**
      * Quick play only opens a world that exists (a missing one ends on the "disconnected" screen), and on a fresh run
@@ -472,6 +487,9 @@ public final class EditorInteractionTestHarness {
             LOGGER.info("[EditorTest] anchor={} , {} cases queued{} (audit={})",
                 anchor, CASES.size(), filtered ? " (filtered)" : "", runAudit);
         }
+        // every region's chunks generated before the first case: on a slow machine (a CI runner) a teleport to a
+        // region of new chunks stalled the server for 8-10 s and the case ran on chunks the client didn't have
+        HarnessChunks.request(client.getServer(), CASES);
         phase = Phase.READY;
         waitTicks = 20;
     }
@@ -533,9 +551,25 @@ public final class EditorInteractionTestHarness {
 
     public static MinecraftClient MC;
 
-    /** Polls spent waiting for a case region's chunks to load on the client (5 ticks apart). */
+    /**
+     * How much slower than a developer machine this one is allowed to be in time limits that measure the machine
+     * (render call budgets), from {@code -PeditorTestPerfScale}. 1 everywhere but a software-rendered CI runner: it is
+     * never a way to loosen a limit for everyone.
+     */
+    public static double perfScale() {
+        try {
+            return Math.max(1.0, Double.parseDouble(System.getProperty("buildpali.editorTest.perfScale", "1")));
+        } catch (NumberFormatException e) {
+            return 1.0;
+        }
+    }
+
+    /** Polls spent waiting for a case region's chunks to load on the client (5 ticks apart); the first teleports. */
     public static int chunkWaitTicks = 0;
-    public static final int CHUNK_WAIT_TIMEOUT_TICKS = 40;   // ~10 s
+    /** When that wait began (0: not waiting). It is by the clock: a loaded machine's ticks are not 50 ms. */
+    public static long chunkWaitSince = 0;
+    /** A region whose chunks are held ({@link HarnessChunks}) arrives in seconds; one that generates late can take 30. */
+    public static final long CHUNK_WAIT_TIMEOUT_MS = 60_000;
 
     /** Whether every chunk the region spans is loaded in the client world. */
     public static boolean regionLoaded(MinecraftClient client, int idx) {
@@ -604,24 +638,27 @@ public final class EditorInteractionTestHarness {
                 // The baseline must see the real blocks: a chunk the client hasn't loaded yet reads
                 // as void_air and "changes" to air once it arrives (a filtered run's first case, far
                 // from the player, reported all 1728 cells as not restored).
-                if (!regionLoaded(client, c.region()) && ++chunkWaitTicks < CHUNK_WAIT_TIMEOUT_TICKS) {
+                if (chunkWaitSince == 0) chunkWaitSince = System.currentTimeMillis();
+                boolean chunkWaitOver = System.currentTimeMillis() - chunkWaitSince > CHUNK_WAIT_TIMEOUT_MS;
+                if (!regionLoaded(client, c.region()) && !chunkWaitOver) {
                     // a far region never loads by waiting: in a full run earlier cases happen to walk
                     // the player near it, a filtered run starting there doesn't. Go and stand by it,
                     // above and in front, clear of the box.
-                    if (chunkWaitTicks == 1) teleportLooking(regionMin(c.region()).add(REGION / 2, REGION + 2, -4), 0f, 30f);
+                    if (++chunkWaitTicks == 1) teleportLooking(regionMin(c.region()).add(REGION / 2, REGION + 2, -4), 0f, 30f);
                     waitTicks = 5;
                     return;
                 }
                 // "loaded" can come before the blocks do: a cell still reading void_air means the
                 // region isn't really there yet (roughen's first-case run still saw 1728 of them)
-                if (hasVoidAir(snapshot(client, c.region())) && ++chunkWaitTicks < CHUNK_WAIT_TIMEOUT_TICKS) {
+                if (hasVoidAir(snapshot(client, c.region())) && !chunkWaitOver) {
                     waitTicks = 5;
                     return;
                 }
-                if (chunkWaitTicks >= CHUNK_WAIT_TIMEOUT_TICKS) {
+                if (chunkWaitOver) {
                     LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway", c.name());
                 }
                 chunkWaitTicks = 0;
+                chunkWaitSince = 0;
                 // Terrain never reaches the grid (every first run on a lane found all regions empty), so blocks in a
                 // region no case has used yet this run were left by an earlier run - an aborted case, or one whose
                 // undo missed cells - and they skew this case's baseline (light.fast_matches_vanilla built on its own
@@ -648,6 +685,7 @@ public final class EditorInteractionTestHarness {
             }
             case 1 -> {
                 safe(c.act(), c.name() + ".act");
+                if (c.act2() == null) startBarrier(client);
                 step = 2;
                 waitTicks = c.act2() != null ? 20 : 35;
             }
@@ -664,6 +702,7 @@ public final class EditorInteractionTestHarness {
                     }
                     gateTicks = 0;
                     safe(c.act2(), c.name() + ".act2");
+                    startBarrier(client);
                     step = 3;
                     waitTicks = 35;
                     return;
@@ -671,6 +710,14 @@ public final class EditorInteractionTestHarness {
                 step = 3;
             }
             case 3 -> {
+                // the commands the case sent have run on the server (a stalled server ran them after the fixed delay:
+                // shape.dir_and_scale was checked before either shape was made)
+                if (serverBarrier != null && !serverBarrier.isDone()
+                        && System.currentTimeMillis() - barrierSince < BARRIER_TIMEOUT_MS) {
+                    waitTicks = 1;
+                    return;
+                }
+                serverBarrier = null;
                 String detail;
                 boolean applied;
                 try {
@@ -715,6 +762,17 @@ public final class EditorInteractionTestHarness {
                 waitTicks = 10;
             }
         }
+    }
+
+    /** A no-op queued on the server after the case's act: done once everything queued before it has run. */
+    public static java.util.concurrent.Future<?> serverBarrier;
+    public static long barrierSince;
+    public static final long BARRIER_TIMEOUT_MS = 60_000;
+
+    public static void startBarrier(MinecraftClient client) {
+        MinecraftServer server = client.getServer();
+        serverBarrier = server == null ? null : server.submit(() -> { });
+        barrierSince = System.currentTimeMillis();
     }
 
     /** Regions a case has run in during this run. */

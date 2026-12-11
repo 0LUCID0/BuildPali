@@ -61,6 +61,10 @@ loom {
             if (project.hasProperty("editorTestLane")) {
                 vmArg("-Dbuildpali.editorTest.lane=" + project.property("editorTestLane"))
             }
+            // -PeditorTestPerfScale=3 lets machine-measuring time limits be that many times longer (CI's software GL only)
+            if (project.hasProperty("editorTestPerfScale")) {
+                vmArg("-Dbuildpali.editorTest.perfScale=" + project.property("editorTestPerfScale"))
+            }
             // -PeditorTestReport=name.txt overrides the output report file name
             if (project.hasProperty("editorTestReport")) {
                 vmArg("-Dbuildpali.editorTest.report=" + project.property("editorTestReport"))

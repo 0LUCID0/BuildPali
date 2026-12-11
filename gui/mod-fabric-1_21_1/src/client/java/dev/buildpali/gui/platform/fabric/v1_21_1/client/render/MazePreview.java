@@ -366,8 +366,10 @@ public final class MazePreview {
     public static volatile long slowestRenderNanos, lastBuildNanos;
     /** The longest part upload, and the longest render call with no upload in it (ns). */
     public static volatile long slowestUploadNanos, slowestOtherNanos;
-    /** Render calls over 20 ms (a frame dropped at 50 fps). */
+    /** Render calls over {@link #slowFrameNanos} (20 ms: a frame dropped at 50 fps). */
     public static volatile int slowFrames;
+    /** What counts as a slow render call; the harness raises it on a software-rendered runner. */
+    public static volatile long slowFrameNanos = 20_000_000L;
     private static long uploadThisFrame;
 
     /** Draws the preview when it is on and there is a selection. */
@@ -377,7 +379,7 @@ public final class MazePreview {
         renderNow(matrices, cam, f);
         long took = System.nanoTime() - t0;
         slowestRenderNanos = Math.max(slowestRenderNanos, took);
-        if (took > 20_000_000L) slowFrames++;
+        if (took > slowFrameNanos) slowFrames++;
         if (uploadThisFrame > 0) slowestUploadNanos = Math.max(slowestUploadNanos, uploadThisFrame);
         else slowestOtherNanos = Math.max(slowestOtherNanos, took);
     }

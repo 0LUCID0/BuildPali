@@ -87,12 +87,12 @@ public final class HarnessWorld {
         runCommand("edit set " + block);
     }
 
-    /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
+    /** Evaluates {@code query} on the integrated server's thread and waits (up to 20 s: a loaded runner stalls 8-10 s) for it. */
     public static <T> T onServer(Function<MinecraftServer, T> query, T fallback) {
         MinecraftServer server = MC.getServer();
         if (server == null) return fallback;
         try {
-            return server.submit(() -> query.apply(server)).get(2, TimeUnit.SECONDS);
+            return server.submit(() -> query.apply(server)).get(20, TimeUnit.SECONDS);
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] server query failed: {}", e.toString());
             return fallback;

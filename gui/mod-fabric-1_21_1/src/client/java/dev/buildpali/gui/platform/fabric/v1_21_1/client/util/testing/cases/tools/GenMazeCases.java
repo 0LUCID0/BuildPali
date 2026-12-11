@@ -680,6 +680,7 @@ public final class GenMazeCases {
                 MazePreview.slowestUploadNanos = 0;
                 MazePreview.slowestOtherNanos = 0;
                 MazePreview.slowFrames = 0;
+                MazePreview.slowFrameNanos = (long) (20_000_000L * EditorInteractionTestHarness.perfScale());
                 MazePreview.lastBuildNanos = 0;
                 EditorState.get().activateMazeTool();
                 mazeShotWait = 0;
@@ -688,6 +689,8 @@ public final class GenMazeCases {
             () -> MazePreview.drawn() > 0 && MazePreview.lastBuildNanos > 0 && ++mazeShotWait > 20,
             () -> {
                 long build = MazePreview.lastBuildNanos / 1_000_000, render = MazePreview.slowestRenderNanos / 1_000_000;
+                long slowMs = MazePreview.slowFrameNanos / 1_000_000;
+                MazePreview.slowFrameNanos = 20_000_000L;
                 int drawn = MazePreview.drawn();
                 // a selection too wide for a preview: the panel says so (control: the note before was not that)
                 String before = MazePreview.notice();
@@ -704,14 +707,14 @@ public final class GenMazeCases {
                 MazePreview.settings.seed = (String) o[4];
                 String info = "build " + build + " ms, slowest render call " + render + " ms (slowest upload "
                     + MazePreview.slowestUploadNanos / 1_000_000 + " ms, slowest without one "
-                    + MazePreview.slowestOtherNanos / 1_000_000 + " ms, over 20 ms " + MazePreview.slowFrames + "), cells " + drawn
+                    + MazePreview.slowestOtherNanos / 1_000_000 + " ms, over " + slowMs + " ms " + MazePreview.slowFrames + "), cells " + drawn
                     + "; too wide: \"" + after + "\"";
                 if (build < 15) return "FAIL the build was too quick to tell (" + info + ")";
                 if (none != null || !after.equals(tooBig) || before.equals(tooBig)) return "FAIL the too-wide note (" + info + ")";
                 // the build takes tens of ms; on the render thread every rebuild would drop frames. One slow frame is allowed
                 // (a garbage collection can land on any frame)
                 return MazePreview.slowFrames <= 1 ? "PASS the maze is worked out off the render thread; " + info
-                    : "FAIL render calls over 20 ms; " + info;
+                    : "FAIL render calls over " + slowMs + " ms; " + info;
             }, 0));
 
         // 큰 미로 중 서버 틱 - 200x9x200 상자에 3층·어려움·목표·정답 길 미로. 같은 계산을 클라이언트에서 재 보면 수백 ms인데,
