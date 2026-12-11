@@ -113,16 +113,21 @@ jobs:
         if: always()
         run: python3 scripts/verify-editor-test-report.py "../.gradle/mc-run/editor-test-report*.txt"
 
+      # upload-artifact refuses paths with '..', and the run dir sits beside the checkout: copy what to keep in
+      - name: Collect harness reports, screenshots, and logs
+        if: always()
+        run: |
+          mkdir -p harness-out
+          cp ../.gradle/mc-run/editor-test-report*.txt ../.gradle/mc-run/editor-test-screenshot*.png harness-out/ 2>/dev/null || true
+          cp ../.gradle/mc-run/logs/latest.log harness-out/ 2>/dev/null || true
+
       - name: Upload harness reports, screenshots, and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: harness-contract-smoke
           if-no-files-found: warn
-          path: |
-            ../.gradle/mc-run/editor-test-report*.txt
-            ../.gradle/mc-run/editor-test-screenshot*.png
-            ../.gradle/mc-run/logs/latest.log
+          path: harness-out/
 
   sharded-full:
     if: >-
@@ -171,13 +176,17 @@ jobs:
         if: always()
         run: python3 scripts/verify-editor-test-report.py "../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt"
 
+      - name: Collect shard artifacts
+        if: always()
+        run: |
+          mkdir -p harness-out
+          cp ../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt ../.gradle/mc-run/editor-test-screenshot-shard-${{ matrix.shard }}of4.png harness-out/ 2>/dev/null || true
+          cp ../.gradle/mc-run/logs/latest.log harness-out/ 2>/dev/null || true
+
       - name: Upload shard artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: harness-shard-${{ matrix.shard }}of4
           if-no-files-found: warn
-          path: |
-            ../.gradle/mc-run/editor-test-report-shard-${{ matrix.shard }}of4.txt
-            ../.gradle/mc-run/editor-test-screenshot-shard-${{ matrix.shard }}of4.png
-            ../.gradle/mc-run/logs/latest.log
+          path: harness-out/

@@ -44,6 +44,10 @@ class GuiLangKeysTest {
         assertTrue(Files.isDirectory(src), "run from the GUI module: " + Paths.get("").toAbsolutePath());
         JsonObject en = read(lang.resolve("en_us.json"));
         JsonObject ko = read(lang.resolve("ko_kr.json"));
+        // the GUI runs with core installed, so core's strings (help pages, chat answers) are there too
+        Path coreLang = Paths.get("../../core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang");
+        JsonObject coreEn = read(coreLang.resolve("en_us.json"));
+        JsonObject coreKo = read(coreLang.resolve("ko_kr.json"));
 
         Map<String, String> missing = new TreeMap<>();
         int seen = 0;
@@ -55,7 +59,7 @@ class GuiLangKeysTest {
                     String key = m.group(1);
                     if (!key.contains(".") || vanilla(key)) continue;
                     seen++;
-                    String where = (en.has(key) ? "" : "en ") + (ko.has(key) ? "" : "ko ");
+                    String where = (en.has(key) || coreEn.has(key) ? "" : "en ") + (ko.has(key) || coreKo.has(key) ? "" : "ko ");
                     if (!where.isEmpty()) missing.merge(key, where.trim() + " (" + f.getFileName() + ")", (a, b) -> a);
                 }
             }

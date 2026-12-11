@@ -153,6 +153,8 @@ dependencies {
     modCompileOnly("me.lucko:fabric-permissions-api:0.3.1")
     // and in dev runs: the core jar copied there is the dev one, without the jars a release nests
     modLocalRuntime("me.lucko:fabric-permissions-api:0.3.1")
+    // core's land protection check needs this at server start; without it a clean run (CI) never loads the world
+    modLocalRuntime("eu.pb4:common-protection-api:${rootProject.property("common_protection_api_version")}")
     // External GUI framework (non-vanilla): Dear ImGui (imgui-java)
     val imguiVersion = rootProject.property("imgui_java_version").toString()
     implementation("io.github.spair:imgui-java-binding:$imguiVersion")
