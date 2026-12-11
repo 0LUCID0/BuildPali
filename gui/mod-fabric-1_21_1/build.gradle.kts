@@ -100,6 +100,8 @@ loom {
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
+    // Common Protection API (core's land protection check, needed in dev runs)
+    maven("https://maven.nucleoid.xyz/") { content { includeGroup("eu.pb4") } }
 }
 
 dependencies {
