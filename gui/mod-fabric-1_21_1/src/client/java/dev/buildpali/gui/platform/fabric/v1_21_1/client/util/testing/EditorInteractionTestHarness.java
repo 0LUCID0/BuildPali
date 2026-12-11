@@ -275,7 +275,17 @@ public final class EditorInteractionTestHarness {
                         worldStarted = false;
                         timer = 101;
                     }
-                    if (client.world == null && timer > 100) openOrCreateWorld(client);
+                    if (client.world == null && timer > 100) {
+                        try {
+                            openOrCreateWorld(client);
+                        } catch (java.nio.channels.OverlappingFileLockException e) {
+                            // the dropped server still holds the world's lock while it finishes saving: try again later
+                            LOGGER.warn("[EditorTest] the world is still locked by the server that dropped the join: waiting");
+                            worldStarted = false;
+                            waitTicks = 40;
+                            return;
+                        }
+                    }
                     // a world the harness is making gets 3 minutes (spawn chunks of a new world generate first)
                     if ((client.world != null && client.player != null) || timer > (worldStarted ? 3600 : 1200)) {
                         phase = Phase.SETTLE;
@@ -587,7 +597,7 @@ public final class EditorInteractionTestHarness {
             int n = 0;
             for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
                 for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++)
-                    if (sv.getOverworld().getChunkManager().isChunkLoaded(cx, cz)) n++;
+                    if (sv.getOverworld().getChunkManager().getWorldChunk(cx, cz) != null) n++;
             return (sp == null ? "no server player" : "server player " + sp.getBlockPos().toShortString() + " in "
                 + sp.getWorld().getRegistryKey().getValue() + (sp.isDisconnected() ? " (disconnected)" : "")) + ", server has " + n;
         }, "server query failed");

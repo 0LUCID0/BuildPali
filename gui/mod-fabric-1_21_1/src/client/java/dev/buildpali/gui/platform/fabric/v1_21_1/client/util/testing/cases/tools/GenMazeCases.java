@@ -779,7 +779,11 @@ public final class GenMazeCases {
                 info += "; outline preview " + off[0] + "/" + off[1] + " off (carpets " + carpets + ")";
                 String outlineNote = Text.translatable("gui.panel.gen.maze_note_outline").getString();
                 if (off[0] != 0 || off[1] < 500 || carpets == 0 || !note.startsWith(outlineNote)) return "FAIL the outline preview; " + info;
-                return slowest * 2 < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
+                // worked out on the server thread, one tick would last the whole maze; half of it is the margin on a
+                // developer machine. A software-rendered runner stalls ticks by itself (chunk generation, 0.8 s), so
+                // with -PeditorTestPerfScale only "shorter than the maze" is asked
+                double margin = EditorInteractionTestHarness.perfScale() > 1 ? 1.0 : 2.0;
+                return slowest * margin < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
                     : "FAIL a server tick took as long as the maze; " + info;
             }, 1));
 

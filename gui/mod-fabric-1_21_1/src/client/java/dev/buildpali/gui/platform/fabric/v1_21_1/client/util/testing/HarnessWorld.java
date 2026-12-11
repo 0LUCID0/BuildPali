@@ -89,7 +89,7 @@ public final class HarnessWorld {
 
     /** Evaluates {@code query} on the integrated server's thread and waits (up to 20 s: a loaded runner stalls 8-10 s) for it. */
     public static <T> T onServer(Function<MinecraftServer, T> query, T fallback) {
-        MinecraftServer server = MC.getServer();
+        MinecraftServer server = MC == null ? null : MC.getServer();
         if (server == null) return fallback;
         try {
             return server.submit(() -> query.apply(server)).get(20, TimeUnit.SECONDS);

@@ -86,14 +86,16 @@ public final class HarnessChunks {
                 set.add(new ChunkPos(cx, cz));
     }
 
-    /** True once every held chunk is loaded on the server, or the budget is spent. Polled; cheap. */
+    /** True once every held chunk is fully generated on the server, or the budget is spent. Polled; cheap. */
     public static boolean ready() {
         if (wanted.isEmpty()) return true;
         List<ChunkPos> check = wanted;
         int loaded = HarnessWorld.onServer(sv -> {
             var chunks = sv.getOverworld().getChunkManager();
             int n = 0;
-            for (ChunkPos p : check) if (chunks.isChunkLoaded(p.x, p.z)) n++;
+            // generated to the end: isChunkLoaded is true as soon as the ticket raises the level, before generation
+            // (a CI run was told 386 chunks were ready after 0.7 s, then the server fell 72 s behind making them)
+            for (ChunkPos p : check) if (chunks.getWorldChunk(p.x, p.z) != null) n++;
             return n;
         }, -1);
         long now = System.currentTimeMillis();
