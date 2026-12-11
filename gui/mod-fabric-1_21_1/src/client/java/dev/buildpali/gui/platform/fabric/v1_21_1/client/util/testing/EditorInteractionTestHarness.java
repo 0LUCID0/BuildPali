@@ -581,6 +581,20 @@ public final class EditorInteractionTestHarness {
     /** A region whose chunks are held ({@link HarnessChunks}) arrives in seconds; one that generates late can take 30. */
     public static final long CHUNK_WAIT_TIMEOUT_MS = 60_000;
 
+    /**
+     * The editor camera put back on the player before a case. The server sends the chunks round the camera while it is
+     * on (EditorCameraChunks), and it follows the player only on long jumps: one left behind by an earlier case kept
+     * every later region from arriving (a CI shard's camera was 200-400 blocks away for its last 22 cases).
+     */
+    public static void cameraBackToPlayer(MinecraftClient client, String caseName) {
+        if (!EditorCameraManager.isActive() || client.player == null) return;
+        double d = EditorCameraManager.getPos().distanceTo(client.player.getEyePos());
+        if (d <= 24) return;
+        LOGGER.info("[EditorTest]   {}: the editor camera was {} blocks from the player (left by an earlier case): back to the player",
+            caseName, (int) d);
+        EditorCameraManager.returnCameraToPlayer(client);
+    }
+
     /** Where both sides think the player is and which of the region's chunks each has: why a region never arrived. */
     public static String chunkDiagnosis(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx), max = min.add(REGION - 1, 0, REGION - 1);
@@ -677,6 +691,7 @@ public final class EditorInteractionTestHarness {
                 // as void_air and "changes" to air once it arrives (a filtered run's first case, far
                 // from the player, reported all 1728 cells as not restored).
                 if (chunkWaitSince == 0) chunkWaitSince = System.currentTimeMillis();
+                cameraBackToPlayer(client, c.name());
                 boolean chunkWaitOver = System.currentTimeMillis() - chunkWaitSince > CHUNK_WAIT_TIMEOUT_MS;
                 if (!regionLoaded(client, c.region()) && !chunkWaitOver) {
                     // a far region never loads by waiting: in a full run earlier cases happen to walk
