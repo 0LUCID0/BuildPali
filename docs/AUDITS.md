@@ -6,6 +6,36 @@
 
 ---
 
+## 2026-12-12 sharded-full을 CI에서 두 번 연속 통과시키기
+
+**범위**: 앞 항목(2026-12-11 헤드리스 하네스의 첫 GitHub Actions 러너 실기동)에 남은, CI에서만 실패하던 케이스 14개와 접속 직후 디코드 오류. `.github/workflows/harness.yml`의 `sharded-full`(4샤드, `-PnoScalableLux`, Xvfb + Mesa 소프트웨어 렌더, 4코어)을 develop에서 연속 두 번 통과시키는 것이 목표였다. 각 실패마다 느린 러너의 대기 상한인지 BuildPali의 실제 경쟁 상태인지를 가렸다.
+
+**방법**: `gh workflow run harness.yml -f mode=sharded-full`로 열한 번 돌리고(48813195317부터 48889526488까지), `gh run view --log`에서 FAIL 줄과 진단 줄만 뽑아 읽었다. 원인을 모를 때는 하네스에 진단을 먼저 넣었다: 영역이 클라이언트에 오지 않으면 클라이언트·서버의 플레이어 위치, 카메라 위치, 클라이언트가 가진 청크 수, 서버가 가진 청크 수를 한 줄로 남긴다. 아티팩트에 `debug.log`도 올린다. 고친 케이스는 로컬에서 그 케이스만(`-PeditorTestOnly`) 다시 돌린 뒤 CI에 올렸다. CI에서만 나는 실패는 같은 줄(`-PeditorTestLane`), 바닐라 빛(`-PnoScalableLux`), 새로 만든 월드(이번에 넣은 `-PeditorTestWorld`)로 재현을 시도했다.
+
+**발견 (고침)**
+- 제품 버그 1개: 팔레트 바꾸기(`PaletteReplaceLogic`)가 바꿀 쌍을 `from>^to`로 보냈는데, 지금 패턴 문법은 WorldEdit 표기(`^x`)를 거절한다. 그래서 "bad pair"로 늘 거절됐다(`palette.replace_section`). `from>keep(to)`로 고쳤다. 로컬에서는 앞선 케이스가 남긴 상태 때문에 통과처럼 보였다.
+- 실제 경쟁 상태는 BuildPali 쪽에서 나오지 않았다. 나머지는 모두 하네스의 격리·대기 문제였다.
+- 청크: 케이스 영역의 청크를 그 케이스 차례에 만들었다. CI에서는 생성 한 번에 서버가 8-38초씩 밀렸다. 이제 첫 케이스 전에 모든 케이스 영역(과 영역 밖까지 쓰는 케이스가 `HarnessChunks.alsoHold`로 알린 범위)을 서버 티켓으로 잡아 생성해 둔다. 처음에는 준비를 `isChunkLoaded`로 셌는데, 이 값은 티켓이 청크 레벨을 올리는 순간 참이 된다. 그래서 "386개 준비, 0.7초"라고 한 뒤 서버가 72초 밀렸다. 지금은 생성이 끝난 청크만 센다(`getWorldChunk`). CI에서 샤드마다 40초-3분 걸린다.
+- 에디터 카메라: 카메라가 켜져 있으면 서버는 카메라 주변 청크를 보내고(`EditorCameraChunks`), 카메라는 48칸 넘는 순간이동만 따라간다(`CameraChunkSync`). 하네스는 케이스마다 18칸씩 옮기므로 카메라가 점점 뒤처졌다. 2번 샤드 끝에서는 200-400칸이 떨어져 마지막 22개 영역이 클라이언트에 끝내 오지 않았다(`util.perf_side_effects`, `util.setlight_undo`, `edit.section_fill`, `edit.section_fill_undo`, `fawe.blob_surface_command`가 이 때문에 실패했다). 이제 케이스가 영역을 기다릴 때 카메라가 플레이어에게서 24칸 넘게 떨어져 있으면 되돌린다. 로컬에서도 51-61칸까지 벌어졌지만 시야 안이라 드러나지 않았다.
+- 대기: 영역 청크 대기와 act 뒤 확인을 걸음 수가 아니라 시계로 기다린다. act 뒤에는 서버 작업 큐에 빈 작업을 넣어, 앞선 서버 작업이 끝난 뒤에 확인한다. 클라이언트에 결과가 올 때까지 기다리는 곳(`util.perf_side_effects`, `util.setlight_undo`, `ui.every_panel_and_modal_opens`, `shape.dir_and_scale`의 두 번째 단계)도 같은 식으로 고쳤다.
+- 케이스 격리: `commands.alias_roots_once_and_after_reload`는 다른 케이스가 남긴 별칭에 기대고 있었다. 이제 자기 별칭을 만들고, 확인이 끝난 뒤 지운다. `util.pregen`은 데디케이티드 서버에만 있는 `save-all`을 보내 통합 서버에서 파싱 오류가 났고, 실제로는 아무것도 저장하지 않았다. 이제 서버의 저장 호출을 쓰고 지역 파일을 1초마다 최대 1분 찾는다.
+- 성능 상한(CI에서만 완화): `-PeditorTestPerfScale=3`(`buildpali.editorTest.perfScale`)을 CI 두 작업에만 넣었다. `gen.maze_preview_off_thread`의 렌더 20 ms 상한과 `chat.pos_feedback_order`의 마지막 클릭 줄 상한(2.5초, CI에서 6.1초)에 곱한다.
+- 잰 것을 바꾼 검사 2개:
+  - `gen.maze_big_server_ticks`는 편집 전체에서 가장 느린 틱을 쟀다. CI는 블록을 놓고 빛을 계산하는 동안 틱을 1초씩 멈춰서, 스레드 밖에서 푼 미로도 실패했다. 이제 미로 벽 하나가 서버에 생길 때까지의 가장 느린 틱을 잰다. 서버 스레드에서 풀면 그 틱이 첫 블록보다 먼저 오므로, 그 경우는 여전히 실패한다. CI에서 첫 블록 전 66 ms, 놓는 동안 1096 ms였다. 미로 밑 청크 225개도 미리 만든다.
+  - `edit.section_fill`(`_undo`)은 채우기 전 장부(높이맵, 하늘빛 표면)가 깨끗하다고 가정했다. 새로 만든 CI 월드는 채우기 전에 이미 하늘빛 표면이 18-56칸 어긋나 있었고, 남은 3칸은 상자 바깥 고리라 어떤 채우기도 건드리지 않는다. 이제 "전보다 어긋난 칸이 늘지 않았다"를 본다(양쪽 자리 모두 전을 잰다). 로컬은 ScalableLux가 기본이라 이 검사가 건너뛰어진다.
+- 케이스 하나의 숨은 10분: `gen.maze_quarters_round_pond`는 플레이어를 옮긴 뒤 에디터를 닫는데, 카메라가 켜진 에디터를 닫으면 플레이어가 카메라 자리로 간다(`teleportPlayerToCamera`, 의도된 동작). 그래서 대기(6000틱)를 모든 실행에서 끝까지 채웠다. 그 10분 동안 비가 오면 y 250에서는 눈이 내려 미로의 빈 칸에 눈 층이 쌓였다. 이제 대기 중 순간이동을 다시 보내고(10초), 하네스는 실행 동안 날씨를 맑음으로 고정한다(낮 고정과 함께, 리포트에서 되돌림).
+- 접속 끊김: 새 월드에 들어가는 중 `DecoderException: IllegalReferenceCountException: refCnt: 0`로 끊기는 일이 마지막 실행들에서 실행(4샤드)마다 한두 번 났다. 하네스가 월드를 한 번 더 연다. 첫 재시도는 이전 서버가 아직 저장하며 쥔 세션 잠금(`OverlappingFileLockException`)에 걸렸고, 그 뒤 로딩 화면이 남아 다시 열지 못했다. 이제 타이틀 화면으로 돌아가 잠금이 풀릴 때까지 기다린다. 통과한 마지막 두 실행의 세 번 모두 스스로 복구했다.
+
+**결과**: 48885258875(e50c8416)과 48889526488(e50c8416)이 연속으로 네 샤드 모두 통과했다. 그 전에 48854415790(210cb240)도 한 번 통과했지만, 같은 커밋의 다음 실행에서 위의 마지막 세 가지가 드러났다.
+
+**남은 것**
+- 디코드 오류의 원인(어느 패킷의 버퍼가 두 번 풀리는지)은 모른다. 하네스가 다시 열 뿐이다.
+- 사람이 카메라를 켠 채 48칸보다 짧게 여러 번 순간이동하면 같은 방식으로 카메라가 뒤처질 수 있다. 지금은 설계된 동작이고 바꾸지 않았다.
+- 미리 생성하는 데 샤드마다 40초-3분이 더 든다(큰 미로의 청크 225개가 든 샤드가 가장 길다).
+- 새로 생성된 월드의 하늘빛 표면이 왜 어긋나 있는지(바닐라 생성 단계 탓으로 보이지만 재현하지 못했다). 하늘빛 검사는 개수만 비교하므로, 한 칸을 고치고 다른 칸을 깨는 채우기는 놓친다.
+
+**확인하지 않은 것**: 앞 항목의 14개 중 `display.rotate_selection`, `mouse.box_select_drag`, `clipboard.paste_at_preview`, `gen.ores_in_stone`이 각각 어느 원인(청크, 대기, 카메라)이었는지 따로 가르지 않았다(모두 고친 뒤 통과했다). 야간 예약 실행(`schedule`)이 같은 결과를 내는지, 두 번보다 많은 연속 실행에서의 안정성, `contract-smoke`(이번 실행들에서는 건너뜀), `-PeditorTestPerfScale` 없이 CI에서 남는 실패, 디코드 오류가 BuildPali 패킷 때문인지 바닐라 쪽인지.
+
 ## 2026-12-11 헤드리스 하네스의 첫 GitHub Actions 러너 실기동
 
 **범위**: `.github/workflows/harness.yml`의 `contract-smoke`(PR 게이트, 27개)와 `sharded-full`(야간, 4샤드 314개)을 `workflow_dispatch`로 GitHub 러너(ubuntu, Xvfb + Mesa 소프트웨어 OpenGL, 4코어)에서 돌리고, `scripts/verify-editor-test-report.py`가 결과를 맞게 판정하는지 확인했다. 로드맵에 남아 있던 품질 기반 항목이다.
