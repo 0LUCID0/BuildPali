@@ -181,7 +181,7 @@ public final class LightFillCases {
     public static String fillUndoWhere = "";
     /** Both fills were still standing when edit.section_fill_undo began. */
     public static boolean fillUndoStood = false;
-    public static int[] fillMapsBefore = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
+    public static int[] fillMapsBefore = {-1, -1}, fillMapsBeforeB = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
     public static int[] fillBeforeA = new int[0], fillBeforeB = new int[0];
     /** A side of the section-aligned fill box: 2 sections. */
     public static final int FILL = 32;
@@ -264,6 +264,11 @@ public final class LightFillCases {
             }
             return new int[]{maps, sky};
         }, new int[]{-1, -1});
+    }
+
+    /** Neither count of {@link #fillMaps} went up from {@code before} (and both were measured). */
+    public static boolean noneNewOff(int[] now, int[] before) {
+        return now[0] >= 0 && before[0] >= 0 && now[0] <= before[0] && now[1] <= before[1];
     }
 
     /** The fill box's sections holding nothing but {@code only} (a section replaced whole keeps no other block). */
@@ -411,6 +416,7 @@ public final class LightFillCases {
                     fillBeforeB = fillLight(b);
                     fillBeforeDiff = diffCount(fillBeforeA, fillBeforeB);
                     fillMapsBefore = fillMaps(a);
+                    fillMapsBeforeB = fillMaps(b);
                     runCommand("sys fast on");
                     selectFillBox(a);
                     runCommand("edit set stone");
@@ -448,14 +454,15 @@ public final class LightFillCases {
                 return fillClientDiff == 0 || ++fillWait >= 40;
             },
             () -> {
+                // no entry off that was right before: a freshly generated CI world once had 18 sky surfaces off round
+                // the box before anything was filled (3 of them in the ring outside the box, which no fill touches)
                 boolean ok = fillBeforeDiff == 0 && fillLightChanged > 1000 && fillLightDiff == 0 && fillWholeA == 8 && fillWholeB == 0
-                    && fillMapsBefore[0] == 0 && fillMapsBefore[1] == 0 && fillMapsA[0] == 0 && fillMapsA[1] == 0
-                    && fillMapsB[0] == 0 && fillMapsB[1] == 0 && fillClientDiff == 0;
+                    && noneNewOff(fillMapsA, fillMapsBefore) && noneNewOff(fillMapsB, fillMapsBeforeB) && fillClientDiff == 0;
                 return (ok ? "PASS " : "FAIL ") + "32x32x32 of stone (8 sections): replaced whole " + fillWholeA + " of 8 fast, "
                     + fillWholeB + " the vanilla way; cells whose light differs from the vanilla fill " + fillLightDiff
                     + " (" + fillLightChanged + " changed; the two sites differed by " + fillBeforeDiff + " before); heightmap/sky-surface"
                     + " entries off: before " + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ", fast " + fillMapsA[0] + "/" + fillMapsA[1]
-                    + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff + fillDiffWhere;
+                    + ", vanilla site before " + fillMapsBeforeB[0] + "/" + fillMapsBeforeB[1] + ", after " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff + fillDiffWhere;
             }, 0));
 
         // 이 케이스는 edit.section_fill 바로 뒤에 와야 한다: 케이스마다 되돌리기를 요청보다 2회 더 돌리므로
@@ -496,14 +503,15 @@ public final class LightFillCases {
             },
             () -> {
                 boolean ok = fillUndoStood && fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
-                    && fillMapsUndone[0] == 0 && fillMapsUndone[1] == 0 && fillUndoClientDiff == 0;
+                    && noneNewOff(fillMapsUndone, fillMapsBefore) && fillUndoClientDiff == 0;
                 if (!fillUndoStood) {
                     return "FAIL the fills were already undone before this case ran — a case between it and"
                         + " edit.section_fill undid them (every case undoes 2 more than it asks for, see runUndo)";
                 }
                 return (ok ? "PASS " : "FAIL ") + "undo of both fills: air sections replaced whole " + fillUndoWholeA
                     + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
-                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1]
+                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1] + " (before the fill "
+                    + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ")"
                     + "; client blocks differing " + fillUndoClientDiff + fillUndoWhere;
             }, 0));
     }

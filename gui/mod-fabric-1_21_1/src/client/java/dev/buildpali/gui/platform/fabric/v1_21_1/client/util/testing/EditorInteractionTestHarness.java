@@ -334,7 +334,7 @@ public final class EditorInteractionTestHarness {
     }
 
     /** The world runClient's --quickPlaySingleplayer names (gui/mod-fabric-1_21_1/build.gradle.kts). */
-    public static final String WORLD = "새로운 세계";
+    public static final String WORLD = System.getProperty("buildpali.editorTest.world", "새로운 세계");
     /** Seed of a world the harness makes itself: the same terrain every time it has to. */
     public static final long WORLD_SEED = 20260927L;
     public static boolean worldStarted = false;

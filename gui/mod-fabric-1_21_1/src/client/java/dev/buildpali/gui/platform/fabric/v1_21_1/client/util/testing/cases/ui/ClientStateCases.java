@@ -596,10 +596,14 @@ public final class ClientStateCases {
                     orderWait = 0;
                     return false;
                 }
-                if (chatIndex(orderMark, spaced(r.add(6, 1, 8))) < 0 && ++orderWait < 60) return false;
-                long after = System.currentTimeMillis() - orderT0;   // the run's window is 1 s
+                // the run's window is 1 s; up to 2.5 s with the trip, times -PeditorTestPerfScale on a slow runner (a CI
+                // one, its server stalling, sent the line after 6 s). Waited by the clock, not by ticks
+                long most = (long) (2500 * EditorInteractionTestHarness.perfScale());
+                if (chatIndex(orderMark, spaced(r.add(6, 1, 8))) < 0
+                        && System.currentTimeMillis() - orderT0 < most + 1000) return false;
+                long after = System.currentTimeMillis() - orderT0;
                 boolean firstShown = chatSince(orderMark, spaced(r.add(5, 1, 8)));
-                orderTrailOk = firstShown && chatSince(orderMark, spaced(r.add(6, 1, 8))) && after >= 700 && after < 2500;
+                orderTrailOk = firstShown && chatSince(orderMark, spaced(r.add(6, 1, 8))) && after >= 700 && after < most;
                 orderTrail = "first click shown " + firstShown + ", the last reached chat after " + after + " ms";
                 return true;
             },

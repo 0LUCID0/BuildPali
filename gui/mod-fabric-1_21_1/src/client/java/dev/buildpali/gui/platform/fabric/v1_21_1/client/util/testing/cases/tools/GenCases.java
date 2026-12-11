@@ -458,9 +458,11 @@ public final class GenCases {
     public static long bigMazeComputeMs, bigMazeDeadline;
     public static boolean bigMazeSent;
     public static long[] bigMazeIdle = {0, 0};
+    /** gen.maze_big_server_ticks: the slowest server tick before the maze's first block showed (ms), -1 before. */
+    public static volatile long bigMazeBeforeBlocksMs = -1;
     /** Ticks watched, and those over 50 ms. */
     public static volatile int watchedTicks, slowTicks;
-    public static BlockPos bigMazeGoal;
+    public static BlockPos bigMazeGoal, bigMazeWall;
     /** The longest server tick while watching (ns). */
     public static volatile long slowestServerTickNanos;
     private static volatile boolean tickWatching, tickHooked;

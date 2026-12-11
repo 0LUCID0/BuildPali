@@ -94,8 +94,12 @@ loom {
             // saved selection and player data behind)
             programArg("--username")
             programArg("BuildPaliTest")
+            // -PeditorTestWorld=name runs in that world (made from the harness seed when missing): a freshly generated
+            // world, as on CI, without touching the dev world
+            val world = (project.findProperty("editorTestWorld") as String?) ?: "새로운 세계"
+            vmArg("-Dbuildpali.editorTest.world=$world")
             programArg("--quickPlaySingleplayer")
-            programArg("새로운 세계")
+            programArg(world)
         }
      }
 }

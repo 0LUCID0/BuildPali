@@ -742,6 +742,8 @@ public final class GenMazeCases {
                     m.getY() + 8, m.getZ() + 199, 3, 1, o, null, Double.NaN, Double.NaN, 1);
                 bigMazeComputeMs = (System.nanoTime() - t0) / 1_000_000;
                 bigMazeGoal = new BlockPos(b.goal.getX(), b.goal.getY(), b.goal.getZ());
+                var w0 = b.walls.get(0);   // the same seed's maze as the command's: one of its walls
+                bigMazeWall = new BlockPos(w0.getX(), w0.getY(), w0.getZ());
                 // first 4 idle seconds (the chunks round the teleport loading): what the server does without the maze
                 watchServerTicks(true);
                 bigMazeSent = false;
@@ -755,8 +757,14 @@ public final class GenMazeCases {
                     watchServerTicks(true);
                     bigMazeSent = true;
                     bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
+                    bigMazeBeforeBlocksMs = -1;
                     runCommand("gen maze stone_bricks 3 1 levels=3 difficulty=hard goal=gold_block path=red_carpet entrances=s seed=77");
                     return false;
+                }
+                // the slowest tick until the maze's blocks are on the server (one of its walls): worked out on the server
+                // thread, that tick comes before any block; placing and lighting 360k blocks comes after
+                if (bigMazeBeforeBlocksMs < 0 && serverHas(bigMazeWall, "minecraft:stone_bricks")) {
+                    bigMazeBeforeBlocksMs = slowestServerTickNanos / 1_000_000;
                 }
                 return serverHas(bigMazeGoal, "minecraft:gold_block") || System.nanoTime() > bigMazeDeadline;
             },
@@ -764,8 +772,9 @@ public final class GenMazeCases {
                 watchServerTicks(false);
                 boolean done = serverHas(bigMazeGoal, "minecraft:gold_block");
                 long slowest = slowestServerTickNanos / 1_000_000;
-                String info = "maze worked out in " + bigMazeComputeMs + " ms; slowest server tick while it ran " + slowest
-                    + " ms (" + slowTicks + " ticks over 50 ms of " + watchedTicks + "); idle before it: slowest " + bigMazeIdle[0]
+                long beforeBlocks = bigMazeBeforeBlocksMs;
+                String info = "maze worked out in " + bigMazeComputeMs + " ms; slowest server tick before its first block "
+                    + beforeBlocks + " ms, while it was built " + slowest + " ms (" + slowTicks + " ticks over 50 ms of " + watchedTicks + "); idle before it: slowest " + bigMazeIdle[0]
                     + " ms, " + bigMazeIdle[1] + " over 50 ms";
                 if (!done) return "FAIL the maze did not finish in 2 minutes; " + info;
                 if (bigMazeComputeMs < 200) return "FAIL the maze was too quick to tell; " + info;
@@ -784,11 +793,11 @@ public final class GenMazeCases {
                 info += "; outline preview " + off[0] + "/" + off[1] + " off (carpets " + carpets + ")";
                 String outlineNote = Text.translatable("gui.panel.gen.maze_note_outline").getString();
                 if (off[0] != 0 || off[1] < 500 || carpets == 0 || !note.startsWith(outlineNote)) return "FAIL the outline preview; " + info;
-                // worked out on the server thread, one tick would last the whole maze; half of it is the margin on a
-                // developer machine. A software-rendered runner stalls ticks by itself (chunk generation, 0.8 s), so
-                // with -PeditorTestPerfScale only "shorter than the maze" is asked
-                double margin = EditorInteractionTestHarness.perfScale() > 1 ? 1.0 : 2.0;
-                return slowest * margin < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
+                // worked out on the server thread, one tick before the first block would last the whole maze; half of it
+                // is the margin. (The whole edit's slowest tick was the measure: a CI runner stalls ticks for a second
+                // while it places and lights the blocks, and failed a maze worked out off the thread.)
+                if (beforeBlocks < 0) return "FAIL the maze's wall at " + xyz(bigMazeWall) + " never showed on the server; " + info;
+                return beforeBlocks * 2 < bigMazeComputeMs ? "PASS the server kept ticking while the big maze was worked out; " + info
                     : "FAIL a server tick took as long as the maze; " + info;
             }, 1));
 
