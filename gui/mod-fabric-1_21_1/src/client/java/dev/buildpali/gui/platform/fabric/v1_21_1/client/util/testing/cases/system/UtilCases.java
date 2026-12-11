@@ -138,6 +138,8 @@ public final class UtilCases {
     public static BlockPos pregenAt = BlockPos.ORIGIN;
     public static boolean pregenFileBefore = false;
     public static int pregenWait = 0;
+    /** util.pregen: when the pre-generation was sent (its file is looked for up to a minute after). */
+    public static long pregenSince;
 
     /** The world's region file holding {@link #pregenAt}, or null if the save path can't be had. */
     public static File pregenRegionFile() {
@@ -675,12 +677,18 @@ public final class UtilCases {
                 runCommand("selection pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
                 runCommand("selection pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
                 runCommand("world pregen");
+                pregenSince = System.currentTimeMillis();
             },
-            () -> onServer(sv -> {   // what pre-generating left is written when the chunks unload; make sure it is
-                sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "save-all");
-                return 0;
-            }, 0),
-            () -> ++pregenWait > 60,   // 3 s: four chunks take well under one
+            () -> { },
+            // saved and looked for each second, up to a minute: what pre-generating left is written when it is saved,
+            // and a CI runner was still making the chunks after a fixed 3 s (its file not there yet). (Saved by the
+            // server itself: save-all is a dedicated server's command, and the integrated one answered a parse error.)
+            () -> {
+                if (++pregenWait % 20 != 0) return false;
+                onServer(sv -> sv.saveAll(true, true, true), false);
+                File f = pregenRegionFile();
+                return (f != null && f.isFile() && f.length() > 0) || System.currentTimeMillis() - pregenSince > 60_000;
+            },
             () -> {
                 File f = pregenRegionFile();
                 boolean there = f != null && f.isFile() && f.length() > 0;
