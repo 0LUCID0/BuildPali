@@ -281,7 +281,10 @@ public final class EditorInteractionTestHarness {
                         } catch (java.nio.channels.OverlappingFileLockException e) {
                             // the dropped server still holds the world's lock while it finishes saving: try again later
                             LOGGER.warn("[EditorTest] the world is still locked by the server that dropped the join: waiting");
+                            // (the loader's "reading world data" screen stays up, and openOrCreateWorld opens only
+                            // from the title screen: a run waited out its minute without a second try)
                             worldStarted = false;
+                            client.setScreen(new TitleScreen());
                             waitTicks = 40;
                             return;
                         }

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessChunks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
@@ -719,6 +720,10 @@ public final class GenMazeCases {
 
         // 큰 미로 중 서버 틱 - 200x9x200 상자에 3층·어려움·목표·정답 길 미로. 같은 계산을 클라이언트에서 재 보면 수백 ms인데,
         //     명령이 도는 동안 서버 틱 하나는 그보다 훨씬 짧다(계산이 서버 스레드 밖에서, 블록은 틱마다 나눠 씀).
+        // the 200 x 200 maze reaches far past its region: its chunks are made before the cases, or generating them
+        // stalls ticks for as long as the maze takes (a CI run: one 1011 ms tick against an 896 ms maze)
+        HarnessChunks.alsoHold("gen.maze_big_server_ticks",
+            () -> new BlockPos[]{regionMin(600).add(0, 1, 0), regionMin(600).add(199, 9, 199)});
         CASES.add(new Case("gen.maze_big_server_ticks", 600,
             () -> {
                 BlockPos m = regionMin(600).add(0, 1, 0);
