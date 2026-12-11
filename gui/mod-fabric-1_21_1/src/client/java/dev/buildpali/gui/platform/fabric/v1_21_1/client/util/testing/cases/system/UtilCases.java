@@ -371,55 +371,6 @@ public final class UtilCases {
 
         // WorldEdit 의 CraftScripts(/cs, /.s) — /bp 명령 스크립트. $1..$4 를 받아 한 칸을 채우는 스크립트를 run 하면
         //     금이, again 에 새 인수를 주면 두 칸 위에 다이아가 선다.
-        CASES.add(new Case("sys.cs_scripts", 174,
-            () -> {
-                try {
-                    var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("scripts");
-                    Files.createDirectories(dir);
-                    Files.writeString(dir.resolve("bp_probe.bps"),
-                        "# one block: x y z block\n/bp selection pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
-                } catch (Exception e) {
-                    LOGGER.warn("[EditorTest] couldn't write the probe script: {}", e.toString());
-                }
-            },
-            () -> {
-                BlockPos a = regionMin(174).add(3, 2, 3);
-                runCommand("sys cs run bp_probe " + a.getX() + " " + a.getY() + " " + a.getZ() + " gold_block");
-                extraStep = 0;
-            },
-            () -> { },
-            () -> {
-                BlockPos a = regionMin(174).add(3, 2, 3);
-                if (extraStep == 0) {
-                    if (!serverHas(a, "minecraft:gold_block")) return false;
-                    runCommand("sys cs again " + a.getX() + " " + (a.getY() + 2) + " " + a.getZ() + " diamond_block");
-                    extraStep = 1;
-                    return false;
-                }
-                return serverHas(a.up(2), "minecraft:diamond_block") || ++extraStep > 60;
-            },
-            () -> {
-                BlockPos a = regionMin(174).add(3, 2, 3);
-                boolean run = serverHas(a, "minecraft:gold_block");
-                boolean again = serverHas(a.up(2), "minecraft:diamond_block");
-                try {
-                    Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
-                        .resolve("buildpali").resolve("scripts").resolve("bp_probe.bps"));
-                } catch (Exception ignored) {
-                    // a probe left behind is harmless
-                }
-                extraStep = 0;
-                return (run && again)
-                    ? "PASS the script set gold at its arguments, and cs again with new ones set diamond two above"
-                    : "FAIL run " + run + ", again " + again;
-            }, 2));
-
-        // WorldEdit 의 //perf — 부수 효과 하나씩. 각 효과를 켠 쪽과 기본값(대조) 쪽을 나란히 놓고 월드 상태로 본다:
-        //     lighting off 면 발광석 옆 블록광 0, delayed 면 편집 뒤 14. neighbors 켜면 레드스톤 블록 옆 램프가 켜지고,
-        //     validation 켜면 돌 옆 울타리가 이어지고, update 켜면 발판 위 비계가 거리를 다시 잰다(3 -> 0).
-        //     entity_ai off 여도 클라이언트는 블록을 받는다. 대조 쪽은 모두 그대로. 효과마다 편집이 따로라
-        //     (설정은 작업이 돌 때 읽힌다) 블록이 선 걸 보고 다음 설정으로 넘어간다. 바뀐 칸은 모두 편집이 쓴 칸이라
-        //     기본값으로 undo 해도 복원된다.
         CASES.add(new Case("util.perf_side_effects", 175,
             () -> { },
             () -> {

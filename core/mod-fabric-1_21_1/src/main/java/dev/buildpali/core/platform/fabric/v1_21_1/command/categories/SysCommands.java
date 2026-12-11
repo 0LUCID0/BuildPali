@@ -10,7 +10,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.CommandScripts;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.SysReport;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
@@ -23,18 +22,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class SysCommands {
     private SysCommands() {}
-
-    /** /bp sys cs run (name given) or again (name null). */
-    private static int runScript(CommandContext<ServerCommandSource> ctx,
-                                 CommandDispatcher<ServerCommandSource> dispatcher, String name, String args) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String[] a = args == null || args.isBlank() ? new String[0] : args.trim().split("\\s+");
-        int ran = name == null
-            ? CommandScripts.again(player, dispatcher, a)
-            : CommandScripts.run(player, dispatcher, name, a);
-        return ran >= 0 ? 1 : 0;
-    }
 
     /** msg.sys.tip.1 .. msg.sys.tip.TIPS in the lang files. */
     private static final int TIPS = 10;
@@ -61,29 +48,6 @@ public final class SysCommands {
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
                     .executes(ctx -> SysConfig.run(ctx.getSource(),
                         StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
-
-        // /bp sys cs run <name> [args] | again [args] | list — WorldEdit's /cs and /.s, as scripts of /bp commands
-        //     (buildpali/scripts/<name>.bps; $1..$9, $*, $x $y $z) rather than JavaScript
-        sys.then(CommandManager.literal("cs")
-            .then(CommandManager.literal("list")
-                .executes(ctx -> {
-                    var names = CommandScripts.list();
-                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(names.isEmpty() ? "msg.script.list.empty" : "msg.script.list",
-                        "names", String.join(", ", names)), false);
-                    return 1;
-                }))
-            .then(CommandManager.literal("run")
-                .then(CommandManager.argument("name", StringArgumentType.word())
-                    .suggests((ctx, b) -> CommandSource.suggestMatching(
-                        CommandScripts.list(), b))
-                    .executes(ctx -> runScript(ctx, dispatcher, StringArgumentType.getString(ctx, "name"), ""))
-                    .then(CommandManager.argument("args", StringArgumentType.greedyString())
-                        .executes(ctx -> runScript(ctx, dispatcher, StringArgumentType.getString(ctx, "name"),
-                            StringArgumentType.getString(ctx, "args"))))))
-            .then(CommandManager.literal("again")
-                .executes(ctx -> runScript(ctx, dispatcher, null, ""))
-                .then(CommandManager.argument("args", StringArgumentType.greedyString())
-                    .executes(ctx -> runScript(ctx, dispatcher, null, StringArgumentType.getString(ctx, "args"))))));
 
         // /bp sys tips — FastAsyncWorldEdit's /tips: one of BuildPali's tips, at random
         sys.then(CommandManager.literal("tips")

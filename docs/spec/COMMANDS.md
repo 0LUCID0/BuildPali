@@ -339,9 +339,6 @@
 | `/bp sys bridge status` |  | 브리지 연결 여부와 주소 |
 | `/bp sys calc` | `<expression>` | 수식 계산 |
 | `/bp sys config` | `<key> <value>` | 설정 보기/변경 |
-| `/bp sys cs again` | `<args>` | 마지막 스크립트 다시 실행 |
-| `/bp sys cs list` |  | 스크립트 목록 (buildpali/scripts) |
-| `/bp sys cs run` | `<name> <args>` | 이름으로 /bp 명령 스크립트 실행 (인자 함께) |
 | `/bp sys fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
 | `/bp sys fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
 | `/bp sys flag delete` | `<letter>` | 내 플래그 하나 지우기 |

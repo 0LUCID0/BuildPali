@@ -181,7 +181,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | `//reorder`, `//watchdog` | 작업 대기열이 대신함(2.5) |
 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | `/drawsel`, WorldEdit CUI | GUI가 선택을 직접 그림 |
-| CraftScripts의 JavaScript | 의존성과 보안 판단을 미룸. `/bp sys cs`는 `/bp` 명령으로 된 스크립트만 실행(`SC-01` 일부) |
+| CraftScripts | 없음. 반복 작업은 매크로(`/bp sys macro record`·`play`)와 별칭(`/bp sys alias`)으로 |
 | FAWE 기록 가져오기, 웹 업로드·내려받기 | 웹 서비스 없음 |
 | FAWE `=expr` 패턴, `#fullcopy` | 블록 하나씩 정하는 패턴 구조 밖 |
 | Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 4단계 |

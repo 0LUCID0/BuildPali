@@ -339,7 +339,6 @@ final class HelpDefaultCategories {
             .example("/bp sys config", "/bp sys job status", "/bp sys flag list")
             .cmd("config", "help.cmd.sys.config")
             .cmd("info", "help.cmd.sys.info")
-            .cmd(CommandHelp.builder("cs run <name> [args]").desc("help.cmd.sys.cs").build())
             .cmd(CommandHelp.builder("tips").desc("help.cmd.sys.tips").build())
             .sub("session", CategoryHelp.builder()
                 .desc("help.category.sys.session.desc")

@@ -1313,7 +1313,6 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
 
 - `ArgsService.java` — 커스텀 인자/플래그 관리 서비스 플레이어가 자주 사용하는 값을 변수로 저장하고 명령어에서 사용할 수 있습니다.
-- `CommandScripts.java` — WorldEdit's CraftScripts (/cs, /.s), as scripts of /bp commands rather than JavaScript: buildpali/scripts/ .bps holds one /bp command a line ("/bp" optional, "#" starts a comment).
 - `MacroService.java` — 매크로 녹화/재생 서비스 플레이어가 입력한 명령어를 녹화하고 재생할 수 있습니다.
 - `MacroStorage.java` — File-based persistence for player and global macros.
 - `PresetPackService.java` — Server runtime service managing unified PresetPack bundles under config/buildpali/presets/*.json and bridging their patterns/masks into ArgsService, aliases into CommandAliasRegistry, and macros into MacroService.
@@ -1459,7 +1458,6 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 
 - `ArgsServiceTest.java` — $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart.
-- `CommandScriptsTest.java` — WorldEdit's CraftScripts as scripts of /bp commands: what a script's lines become.
 - `MacroStorageTest.java` — Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection

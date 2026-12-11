@@ -280,8 +280,6 @@ final class HelpFlowRegistry {
         flow("sys bridge connect").next("sys bridge status").related("sys bridge disconnect");
         flow("sys bridge disconnect").related("sys bridge connect");
         flow("sys bridge status").related("sys bridge connect", "sys bridge disconnect");
-        flow("sys cs list").next("sys cs run");
-        flow("sys cs run").next("sys cs again");
         flow("sys job status").related("sys job list");
         flow("sys job pause").next("sys job resume").related("sys job stop");
         flow("sys job stop").related("sys job cancel");

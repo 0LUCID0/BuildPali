@@ -678,11 +678,6 @@ bp sys calc <expression>
 bp sys config
 bp sys config <key>
 bp sys config <key> <value>
-bp sys cs again
-bp sys cs again <args>
-bp sys cs list
-bp sys cs run <name>
-bp sys cs run <name> <args>
 bp sys fast
 bp sys fast off
 bp sys fast on

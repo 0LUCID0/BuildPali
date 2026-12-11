@@ -259,7 +259,6 @@ final class HarnessRegistry {
         "util.gsmask_gtransform",
         "history.rollback_radius",
         "util.gtexture_color",
-        "sys.cs_scripts",
         "util.perf_side_effects",
         "history.list_find",
         "brush.save_load",
