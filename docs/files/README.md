@@ -9,7 +9,7 @@
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 34 |
-| [ai](ai.md) | 308 |
+| [ai](ai.md) | 312 |
 | [api](api.md) | 185 |
 | [core](core.md) | 984 |
 | [docs](docs.md) | 33 |

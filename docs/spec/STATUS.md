@@ -1,7 +1,7 @@
 # 명세 상태
 
 > `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENT.md "Docs".
-> 만든 시각: 2026-12-10 03:22 (KST)
+> 만든 시각: 2026-12-11 21:00 (KST)
 
 | 상태 | 항목 수 | 뜻 |
 |---|---|---|
@@ -16,15 +16,15 @@
 
 | 원본 문서 | 항목 수 | 실패 | 다시 확인 | 기록 없음 | 정상 |
 |---|---:|---:|---:|---:|---:|
-| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 136 | 1 | 50 | 1 | 84 |
+| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 136 | 1 | 51 | 1 | 83 |
 | [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md) | 216 | 0 | 13 | 162 | 41 |
-| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 257 | 0 | 44 | 90 | 123 |
+| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 257 | 0 | 43 | 90 | 124 |
 
 ## 실패
 
 | ID | 서술 | 증거 | 확인 | 코드 변경 | 문서 |
 |---|---|---|---|---|---|
-| NF-08 | 번역 키 누락 없음(영어·한국어) | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | 2026-12-08 02:00 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L276) |
+| NF-08 | 번역 키 누락 없음(영어·한국어) | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | 2026-12-08 02:00 | 2026-12-11 21:00 | [docs/FEATURES.md](../../docs/FEATURES.md#L276) |
 
 ## 다시 확인
 
@@ -51,6 +51,7 @@
 | MP-04 | FAWE 패턴 확장 | `pattern.fawe_linear_offset_typeswap`, `FawePatternSyntaxTest` | 2026-12-07 13:30 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L138) |
 | MP-05 | 색·그라디언트 패턴 | `edit.gradient_and_scatter`, `GradientPatternTest`, `ColorPatternTest` | 2026-12-07 13:30 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L139) |
 | AI-02 | 로컬·원격 모델 설정과 키 저장 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | 2026-12-07 14:20 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L241) |
+| NF-09 | AI 키 저장과 로컬 모델 우선 | `settings.ai_provider_key` | 2026-12-07 14:20 | 2026-12-11 21:00 | [docs/FEATURES.md](../../docs/FEATURES.md#L277) |
 | BR-11 | 브러시 크기·마스크·변환·저장 | `brush.scroll_size`, `brush.transform_and_smask`, `brush.save_load`, `BrushTransformTest` | 2026-12-07 14:32 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L157) |
 | CLG-SCHEM-01 | `/bp schem save <이름>`으로 저장한 클립보드는 클립보드를 비운 뒤에도 `/bp schem load <이름>... | `schem.cli_roundtrip` | 2026-12-07 14:32 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L594) |
 | CMD-HISTORY-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 ... | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | 2026-12-07 14:32 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L277) |
@@ -135,8 +136,7 @@
 | CMD-EDIT-02 | `/bp edit` 선택 편집 명령(`set`, `replace`, `walls`, `faces`, `center`, `... | `edit.rotate_flip_and_box_override` | 2026-12-08 01:33 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L57) |
 | SEL-06 | 선택 해제·편집 막대 끄기 | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L56) |
 | SELG-WAND-03 | `/bp selection wand off`로 끈 동안에는 완드 클릭이 선택을 바꾸지 않고, `/bp selection ... | `sel.toggleeditwand_report` | 2026-12-09 01:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L487) |
-| CMD-AI-03 | `ai module list/info/run/rununtil`과 `ai pipeline list/run/rununtil/... | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L448) |
-| CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | 2026-12-09 17:00 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L449) |
+| CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | 2026-12-10 03:21 | 2026-12-11 21:00 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L27) |
 
 ## 기록 없음
 
@@ -407,7 +407,6 @@
 | NF-03 | 모든 편집을 되돌릴 수 있음 | `history.undo_big_chunk_edit`, `edit.section_fill_undo` | 2026-12-07 13:30 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L271) |
 | NF-04 | 서버 전체 작업 대기열(한 사람이 서버를 막지 않음) | `edit.jobs_apply_in_order`, `edit.bad_biome_frees_slot` | 2026-12-07 13:30 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L272) |
 | REG-11 | 큰 편집의 섹션 단위 쓰기 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest` | 2026-12-07 13:30 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L76) |
-| NF-09 | AI 키 저장과 로컬 모델 우선 | `settings.ai_provider_key` | 2026-12-07 14:20 | 2026-11-25 11:11 | [docs/FEATURES.md](../../docs/FEATURES.md#L277) |
 | ADM-CFG-03 | `config/worldedit/schematics`의 설계도도 BuildPali 설계도 목록에 나오고 불러올 수 있으며... | `schem.worldedit_interop` | 2026-12-07 14:32 | 2026-11-13 16:36 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L721) |
 | ADM-MOD-03 | BuildPali가 저장한 `.nbt`는 게임의 구조물 코드가 블록 방향과 상자 내용을 유지해 놓는다 | `schem.vanilla_places_our_nbt` | 2026-12-07 14:32 | 2026-11-13 16:36 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L707) |
 | BR-01 | 구·원기둥 브러시 | `brush.sphere`, `BrushSystemTest` | 2026-12-07 14:32 | 2026-12-06 03:38 | [docs/FEATURES.md](../../docs/FEATURES.md#L147) |
@@ -466,7 +465,6 @@
 | BRG-TER-01 | `/bp terrain brush <타입> [반지름] [강도]`(타입 `smooth`·`erode`·`raise`·`lo... | `TerrainCommandsTest` | 2026-12-09 17:00 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L654) |
 | BRG-TER-02 | raise는 반지름 안 표면 위에 블록을 쌓고, lower는 위에서부터 깎으며, 땅이 없는 열은 건너뛴다 | `TerrainBrushesTest` | 2026-12-09 17:00 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L655) |
 | BRG-TER-03 | 강도 0의 smooth는 아무것도 바꾸지 않고, smooth는 평평한 땅은 두고 솟은 곳만 깎는다 | `TerrainBrushesTest` | 2026-12-09 17:00 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L656) |
-| CMD-AI-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | 2026-12-09 17:00 | 2026-11-19 17:53 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L475) |
 | CMD-TERRAIN-01 | `terrain brush <smooth/erode/raise/lower> [1~50, 기본 5] [0~1, 기본 0.5... | `TerrainCommandsTest`, `TerrainBrushesTest` | 2026-12-09 17:00 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L386) |
 | CMD-TERRAIN-02 | `terrain generate <perlin/simplex/flat> [1~128, 기본 32] [시드] [at=x,y... | `TerrainCommandsTest`, `TerrainGenerationNoiseTest` | 2026-12-09 17:00 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L392) |
 | MCP-01 | 선택 읽기·쓰기 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest` | 2026-12-09 17:00 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L254) |
@@ -608,26 +606,7 @@
 | SEL-04 | 선택 정보 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L54) |
 | UT-05 | 눈·녹이기·풀 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L180) |
 | UT-07 | 계산기 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-09 18:58 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L182) |
-| ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | 2026-12-10 03:15 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L719) |
-| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me... | `ClipboardFlipDirectionTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L217) |
-| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대... | `UtilEditEngineTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L341) |
-| CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | 2026-12-10 03:15 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L181) |
-| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는... | `ArgsServiceTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L404) |
-| CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | 2026-12-10 03:15 | 2026-12-07 13:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L405) |
-| CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는... | `MacroStorageTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L380) |
-| CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
-| GEN-03 | 피라미드 | `ShapeBlockResolverTest` | 2026-12-10 03:15 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L85) |
 | GUI-14 | 단면 보기 | `world.slice_rules`, `SliceLayoutTest` | 2026-12-10 03:15 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L224) |
-| SEL-05 | 청크 선택 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L55) |
-| SEL-10 | 선택 저장·유지 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | 2026-12-10 03:15 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L60) |
-| SELG-CON-01 | `/bp selection contract`는 그 방향의 면을 안쪽으로 당기되 반대편 면을 넘지 않아 선택이 뒤집히지 않는다 | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L500) |
-| SELG-EXP-01 | `/bp selection expand <거리> <방향>`은 그 방향의 면만 바깥으로 옮기며, pos1과 pos2 중 어... | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L497) |
-| SELG-KEEP-01 | 구·원통·다각형 선택을 확장·축소·이동해도 모양이 유지된 채 새 상자에 맞춰진다 | `FittedRegionTest` | 2026-12-10 03:15 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L503) |
-| SELG-ORDER-01 | pos1과 pos2 중 어느 쪽이 작은 좌표여도 선택 상자와 그 조작 결과는 같다 | `SelectionExpandContractTest` | 2026-12-10 03:15 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
-| SELG-STORE-01 | 선택은 플레이어마다 따로 저장되고, 다시 접속하거나 서버를 재시작해도 복원된다 | `SelectionStorageTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L530) |
-| TL-05 | 채우기 도구 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L168) |
-| UT-09 | 청크 정보 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L184) |
-| UT-10 | 아이템 찾기 | `ChunkAndToolCommandsTest` | 2026-12-10 03:15 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L185) |
 | CLG-COPY-01 | `/bp clip copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L549) |
 | CLIP-01 | 복사·잘라내기·붙여넣기 | `clipboard.copy_paste`, `ClipboardImplTest` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L98) |
 | CMD-CLIP-01 | `clip copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | 2026-12-10 03:21 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L196) |
@@ -636,7 +615,6 @@
 | CMD-EDIT-24 | `edit relight`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L104) |
 | CMD-HELP-01 | `/bp help`는 카테고리 목록, `/bp help <경로>`는 그 카테고리나 명령의 도움말을 보여 준다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L25) |
 | CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L26) |
-| CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L27) |
 | CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L28) |
 | CMD-SYS-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`... | `commands.alias_info_transfer_palette`, `AliasStoreTest` | 2026-12-10 03:21 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L266) |
 | CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L267) |
@@ -648,6 +626,28 @@
 | GS-WIN-07 | Esc는 팝업, 모달, 포커스가 있는 창 순서로 한 번에 하나만 닫는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L444) |
 | GS-WORLD-11 | 서버가 보낸 규칙은 모두 장면이나 '모든 규칙' 목록 어딘가에 있다(장면에 없는 규칙은 목록에 자동으로 들어감) | `world.all_rules_covered` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L713) |
 | GUI-12 | 월드 속성(시간·게임 규칙) | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L222) |
+| ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | 2026-12-11 20:59 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L719) |
+| CMD-AI-03 | `ai module list/info/run/rununtil`과 `ai pipeline list/run/rununtil/... | `ModuleCommandsTreeTest` | 2026-12-11 20:59 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L448) |
+| CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | 2026-12-11 20:59 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L449) |
+| CMD-AI-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | 2026-12-11 20:59 | 2026-11-19 17:53 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L475) |
+| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me... | `ClipboardFlipDirectionTest` | 2026-12-11 20:59 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L217) |
+| CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대... | `UtilEditEngineTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L341) |
+| CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | 2026-12-11 20:59 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L181) |
+| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는... | `ArgsServiceTest` | 2026-12-11 20:59 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L404) |
+| CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | 2026-12-11 20:59 | 2026-12-07 13:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L405) |
+| CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는... | `MacroStorageTest` | 2026-12-11 20:59 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L380) |
+| CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
+| GEN-03 | 피라미드 | `ShapeBlockResolverTest` | 2026-12-11 20:59 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L85) |
+| SEL-05 | 청크 선택 | `ChunkAndToolCommandsTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L55) |
+| SEL-10 | 선택 저장·유지 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | 2026-12-11 20:59 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L60) |
+| SELG-CON-01 | `/bp selection contract`는 그 방향의 면을 안쪽으로 당기되 반대편 면을 넘지 않아 선택이 뒤집히지 않는다 | `SelectionExpandContractTest` | 2026-12-11 20:59 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L500) |
+| SELG-EXP-01 | `/bp selection expand <거리> <방향>`은 그 방향의 면만 바깥으로 옮기며, pos1과 pos2 중 어... | `SelectionExpandContractTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L497) |
+| SELG-KEEP-01 | 구·원통·다각형 선택을 확장·축소·이동해도 모양이 유지된 채 새 상자에 맞춰진다 | `FittedRegionTest` | 2026-12-11 20:59 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L503) |
+| SELG-ORDER-01 | pos1과 pos2 중 어느 쪽이 작은 좌표여도 선택 상자와 그 조작 결과는 같다 | `SelectionExpandContractTest` | 2026-12-11 20:59 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
+| SELG-STORE-01 | 선택은 플레이어마다 따로 저장되고, 다시 접속하거나 서버를 재시작해도 복원된다 | `SelectionStorageTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L530) |
+| TL-05 | 채우기 도구 | `ChunkAndToolCommandsTest` | 2026-12-11 20:59 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L168) |
+| UT-09 | 청크 정보 | `ChunkAndToolCommandsTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L184) |
+| UT-10 | 아이템 찾기 | `ChunkAndToolCommandsTest` | 2026-12-11 20:59 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L185) |
 
 ## 의심 신호
 

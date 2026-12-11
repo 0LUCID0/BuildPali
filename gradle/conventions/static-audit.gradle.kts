@@ -871,6 +871,22 @@ tasks.register("staticAudit") {
             }
         }
 
+
+        // 17. every command COMMANDS.md lists (a path that ends a branch) has help text in English and Korean (help.cmd.<path>)
+        run {
+            val lines = commandTreeLines(root)?.filter { !it.endsWith("-> (redirect)") } ?: return@run
+            val dir = "core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang"
+            @Suppress("UNCHECKED_CAST")
+            val langs = listOf("en_us", "ko_kr").associateWith { groovy.json.JsonSlurper().parse(File(root, "$dir/$it.json")) as Map<String, Any?> }
+            val all = lines.toSet()
+            lines.filter { l -> all.none { it.startsWith("$l ") } }  // categories and groups have their own help keys
+                .map { l -> l.split(" ").takeWhile { !it.startsWith("<") } }.filter { it.size > 1 && !it[1].startsWith("<") }.distinct().forEach { words ->
+                val key = "help.cmd." + words.drop(1).joinToString(".")
+                val missing = langs.filter { (_, m) -> m[key]?.toString().isNullOrBlank() }.keys
+                if (missing.isNotEmpty()) problems += "command-tree: /${words.joinToString(" ")}: no help text $key in ${missing.joinToString(", ")}"
+            }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             run {

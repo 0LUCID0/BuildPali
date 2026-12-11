@@ -105,7 +105,7 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp help` | `<path>` |  |
+| `/bp help` | `<path>` | 도움말: 분류와 명령, 쓰는 법 보기 |
 
 ## history
 
@@ -289,8 +289,8 @@
 | `/bp selection undo` |  | 선택 영역 변경 실행 취소 |
 | `/bp selection union` |  | 선택 영역에 저장한 영역 더하기 |
 | `/bp selection wand mode` | `<type>` | 클릭으로 만들 선택 모양 (구·원기둥·타원체·상자) |
-| `/bp selection wand off` |  |  |
-| `/bp selection wand on` |  |  |
+| `/bp selection wand off` |  | 선택 완드 끄기 |
+| `/bp selection wand on` |  | 선택 완드 켜기 |
 
 ## shape
 
@@ -310,30 +310,30 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp sys alias add` | `<name> <command>` |  |
-| `/bp sys alias clear confirm` |  |  |
-| `/bp sys alias delete` | `<name>` |  |
+| `/bp sys alias add` | `<name> <command>` | 별칭 생성 |
+| `/bp sys alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
+| `/bp sys alias delete` | `<name>` | 별칭 삭제 |
 | `/bp sys alias export` | `<names>` | 내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all) |
-| `/bp sys alias global add` | `<name>` |  |
-| `/bp sys alias global delete` | `<name>` |  |
-| `/bp sys alias global list` |  |  |
+| `/bp sys alias global add` | `<name>` | 별칭을 전역으로 지정 |
+| `/bp sys alias global delete` | `<name>` | 전역 별칭 해제 |
+| `/bp sys alias global list` |  | 전역 별칭 목록 |
 | `/bp sys alias import` | `<data>` | 내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가 |
-| `/bp sys alias info` | `<name>` |  |
-| `/bp sys alias list all` |  |  |
-| `/bp sys alias rename` | `<oldname> <newname>` |  |
+| `/bp sys alias info` | `<name>` | 별칭 정보 |
+| `/bp sys alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
+| `/bp sys alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
 | `/bp sys alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
 | `/bp sys alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
 | `/bp sys alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
-| `/bp sys alias share` | `<name> <player>` |  |
-| `/bp sys alias unshare` | `<name> <player>` |  |
-| `/bp sys args add` | `<name> <value>` |  |
-| `/bp sys args clear` |  |  |
-| `/bp sys args delete` | `<name>` |  |
-| `/bp sys args global add` | `<name> <value>` |  |
-| `/bp sys args global delete` | `<name>` |  |
-| `/bp sys args global list` |  |  |
-| `/bp sys args info` | `<name>` |  |
-| `/bp sys args list` |  |  |
+| `/bp sys alias share` | `<name> <player>` | 별칭 공유 |
+| `/bp sys alias unshare` | `<name> <player>` | 공유 해제 |
+| `/bp sys args add` | `<name> <value>` | 단축어 추가 |
+| `/bp sys args clear` |  | 단축어 모두 삭제 |
+| `/bp sys args delete` | `<name>` | 단축어 삭제 |
+| `/bp sys args global add` | `<name> <value>` | 전역 단축어 추가 |
+| `/bp sys args global delete` | `<name>` | 전역 단축어 삭제 |
+| `/bp sys args global list` |  | 전역 단축어 목록 |
+| `/bp sys args info` | `<name>` | 단축어 정보 |
+| `/bp sys args list` |  | 단축어 목록 |
 | `/bp sys bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
 | `/bp sys bridge disconnect` |  | 외부 편집기 브리지 끊기 |
 | `/bp sys bridge status` |  | 브리지 연결 여부와 주소 |
@@ -341,41 +341,41 @@
 | `/bp sys config` | `<key> <value>` | 설정 보기/변경 |
 | `/bp sys cs again` | `<args>` | 마지막 스크립트 다시 실행 |
 | `/bp sys cs list` |  | 스크립트 목록 (buildpali/scripts) |
-| `/bp sys cs run` | `<name> <args>` |  |
-| `/bp sys fast off` |  |  |
-| `/bp sys fast on` |  |  |
-| `/bp sys flag delete` | `<letter>` |  |
-| `/bp sys flag list` |  |  |
-| `/bp sys flag set` | `<letter> <expansion>` |  |
+| `/bp sys cs run` | `<name> <args>` | 이름으로 /bp 명령 스크립트 실행 (인자 함께) |
+| `/bp sys fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
+| `/bp sys fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
+| `/bp sys flag delete` | `<letter>` | 내 플래그 하나 지우기 |
+| `/bp sys flag list` |  | 기본 플래그와 내 플래그 |
+| `/bp sys flag set` | `<letter> <expansion>` | 빈 글자에 내 뜻을 정함(이름=값 낱말) |
 | `/bp sys gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |
 | `/bp sys gui tutorial` | `<part>` | 에디터 튜토리얼을 열거나 지정 단계로 이동합니다 |
 | `/bp sys info` |  | 시스템 정보 |
-| `/bp sys job cancel` | `<id>` |  |
-| `/bp sys job cancel all` |  |  |
-| `/bp sys job confirm` |  |  |
-| `/bp sys job list` |  |  |
-| `/bp sys job pause` | `<id>` |  |
-| `/bp sys job pause all` |  |  |
-| `/bp sys job resume` | `<id>` |  |
-| `/bp sys job resume all` |  |  |
-| `/bp sys job status` |  |  |
-| `/bp sys job stop` | `<id>` |  |
-| `/bp sys job stop all` |  |  |
+| `/bp sys job cancel` | `<id>` | 작업 취소 |
+| `/bp sys job cancel all` |  | 내 작업 모두 취소 |
+| `/bp sys job confirm` |  | 한도를 넘어 대기 중인 편집을 실행 |
+| `/bp sys job list` |  | 작업 목록 |
+| `/bp sys job pause` | `<id>` | 작업 일시 정지 |
+| `/bp sys job pause all` |  | 내 작업 모두 일시 정지 |
+| `/bp sys job resume` | `<id>` | 작업 재개 |
+| `/bp sys job resume all` |  | 일시 정지한 작업 모두 재개 |
+| `/bp sys job status` |  | 작업 상태 |
+| `/bp sys job stop` | `<id>` | 작업 중지 |
+| `/bp sys job stop all` |  | 내 작업 모두 중지 |
 | `/bp sys limit` | `<blocks>` | 편집이 확인 없이 바꿀 수 있는 블록 수 |
-| `/bp sys limit unlimited` |  |  |
-| `/bp sys macro cancel` |  |  |
-| `/bp sys macro delete` | `<name>` |  |
-| `/bp sys macro info` | `<name>` |  |
-| `/bp sys macro list` |  |  |
-| `/bp sys macro play` | `<name>` |  |
-| `/bp sys macro record` | `<name>` |  |
+| `/bp sys limit unlimited` |  | 편집이 바꿀 수 있는 블록 수 제한 없애기 |
+| `/bp sys macro cancel` |  | 녹화 취소 |
+| `/bp sys macro delete` | `<name>` | 매크로 삭제 |
+| `/bp sys macro info` | `<name>` | 매크로 정보 |
+| `/bp sys macro list` |  | 매크로 목록 |
+| `/bp sys macro play` | `<name>` | 매크로 재생 |
+| `/bp sys macro record` | `<name>` | 녹화 시작 |
 | `/bp sys macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
 | `/bp sys macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
-| `/bp sys macro stop` |  |  |
+| `/bp sys macro stop` |  | 녹화 중지 |
 | `/bp sys menu` |  | BuildPali 화면 안내 (gui와 같음) |
 | `/bp sys perf` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
-| `/bp sys physics off` |  |  |
-| `/bp sys physics on` |  |  |
+| `/bp sys physics off` |  | 이웃 갱신·블록 반응·검증 끄기 (놓은 그대로 둠) |
+| `/bp sys physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
 | `/bp sys placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
 | `/bp sys preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
 | `/bp sys preset disable` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
@@ -389,13 +389,13 @@
 | `/bp sys report` |  | 버전·모드·편집 상태를 파일로 저장 |
 | `/bp sys searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |
 | `/bp sys speed` | `<multiplier>` | 이동 속도 배율 (reset: 원래대로) |
-| `/bp sys speed reset` |  |  |
+| `/bp sys speed reset` |  | 이동 속도를 원래대로 |
 | `/bp sys threads` |  | JVM 스레드와 BuildPali 작업 대기열 |
 | `/bp sys timeout` | `<ms>` | generate·deform·스크립트 브러시의 최대 실행 시간 |
 | `/bp sys tips` |  | BuildPali 팁 |
 | `/bp sys toggleplace` |  | 붙여넣는 기준을 pos1과 내 위치 사이에서 바꾸기 |
-| `/bp sys trace off` |  |  |
-| `/bp sys trace on` |  |  |
+| `/bp sys trace off` |  | 클릭 핸들러 보기 끄기 |
+| `/bp sys trace on` |  | 클릭마다 처리한 핸들러 보기 켜기 |
 
 ## tool
 
@@ -404,65 +404,65 @@
 | `/bp tool bind command` | `<command>` | 우클릭으로 명령 실행 |
 | `/bp tool bind selection` |  | 손에 든 아이템에 선택 완드 기능 연결 |
 | `/bp tool blockinfo` |  | 블록 정보 도구: 클릭한 블록의 상태 |
-| `/bp tool brush apply` |  |  |
-| `/bp tool brush butcher` | `<radius>` |  |
-| `/bp tool brush catenary` | `<pattern> <slack> <size> <opts>` |  |
-| `/bp tool brush circle` | `<pattern> <radius> <opts>` |  |
-| `/bp tool brush cliff` | `<radius> <depth>` |  |
-| `/bp tool brush clipboard` |  |  |
-| `/bp tool brush command` | `<radius> <commands>` |  |
-| `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` |  |
-| `/bp tool brush deform` | `<radius> <expression>` |  |
-| `/bp tool brush dilate` | `<radius>` |  |
-| `/bp tool brush erosion` | `<radius>` |  |
-| `/bp tool brush extinguish` | `<radius>` |  |
-| `/bp tool brush feature` | `<id> <radius> <density>` |  |
-| `/bp tool brush fill` | `<pattern> <radius> <depth>` |  |
-| `/bp tool brush flatten` | `<radius> <depth>` |  |
-| `/bp tool brush gradient` | `<innerBlock> <outerBlock> <radius>` |  |
-| `/bp tool brush gravity` | `<radius>` |  |
-| `/bp tool brush heightmap` | `<image> <radius> <intensity> <opts>` |  |
-| `/bp tool brush history clear` |  |  |
-| `/bp tool brush history redo` |  |  |
-| `/bp tool brush history undo` |  |  |
-| `/bp tool brush image` | `<file> <radius>` |  |
-| `/bp tool brush item` | `<item> <radius> <density> <face>` |  |
-| `/bp tool brush layer` | `<topBlock> <radius> <midBlock> <baseBlock>` |  |
-| `/bp tool brush line` | `<pattern>` |  |
-| `/bp tool brush list` |  |  |
-| `/bp tool brush load` | `<name>` |  |
-| `/bp tool brush lower` | `<radius>` |  |
-| `/bp tool brush mask` | `<mask>` |  |
-| `/bp tool brush morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>` |  |
-| `/bp tool brush noise` | `<type> <radius> <scale>` |  |
-| `/bp tool brush paint` | `<pattern> <radius>` |  |
-| `/bp tool brush populateschematic` | `<radius> <points> <spacing>` |  |
-| `/bp tool brush primary` | `<brush>` |  |
-| `/bp tool brush pull` | `<radius>` |  |
-| `/bp tool brush raise` | `<radius>` |  |
-| `/bp tool brush recursive` | `<pattern> <radius>` |  |
-| `/bp tool brush save` | `<name>` |  |
-| `/bp tool brush scatter` | `<pattern> <radius> <density>` |  |
-| `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` |  |
-| `/bp tool brush scroll` | `<action>` |  |
-| `/bp tool brush secondary` | `<brush>` |  |
-| `/bp tool brush set` | `<pattern> <radius>` |  |
-| `/bp tool brush shatter` | `<pattern> <radius> <pieces>` |  |
-| `/bp tool brush size` | `<size>` |  |
-| `/bp tool brush smooth` | `<radius>` |  |
-| `/bp tool brush snow` | `<radius>` |  |
-| `/bp tool brush snowsmooth` | `<radius> <iterations>` |  |
-| `/bp tool brush source` | `<mask>` |  |
-| `/bp tool brush sphere` | `<pattern> <radius> <opts>` |  |
-| `/bp tool brush splatter` | `<pattern> <radius> <intensity>` |  |
-| `/bp tool brush spline` | `<pattern> <size>` |  |
-| `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` |  |
-| `/bp tool brush structure` | `<id>` |  |
-| `/bp tool brush surface` | `<pattern> <radius>` |  |
-| `/bp tool brush surfacespline` | `<pattern> <radius> <tension>` |  |
-| `/bp tool brush sweep` | `<copies>` |  |
-| `/bp tool brush texture` | `<flatBlock> <steepBlock> <radius> <slope>` |  |
-| `/bp tool brush transform` | `<transform>` |  |
+| `/bp tool brush apply` |  | 바라보는 블록에 현재 브러시를 한 번 적용 |
+| `/bp tool brush butcher` | `<radius>` | 몹 제거 브러시 |
+| `/bp tool brush catenary` | `<pattern> <slack> <size> <opts>` | 두 클릭 사이에 늘어진 줄 |
+| `/bp tool brush circle` | `<pattern> <radius> <opts>` | 바라보는 방향을 향한 고리 (-f: 원판) |
+| `/bp tool brush cliff` | `<radius> <depth>` | 클릭 높이로 평탄화, 가장자리는 절벽 |
+| `/bp tool brush clipboard` |  | 클립보드 브러시 |
+| `/bp tool brush command` | `<radius> <commands>` | 클릭한 곳에서 명령을 실행하는 브러시 |
+| `/bp tool brush cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 브러시 (cyl과 같음) |
+| `/bp tool brush deform` | `<radius> <expression>` | 식으로 땅을 변형하는 브러시 |
+| `/bp tool brush dilate` | `<radius>` | 빈틈을 메우며 부풀리는 브러시 |
+| `/bp tool brush erosion` | `<radius>` | 침식 브러시 |
+| `/bp tool brush extinguish` | `<radius>` | 불 끄기 브러시 |
+| `/bp tool brush feature` | `<id> <radius> <density>` | 바닐라 지형지물을 흩뿌리는 브러시 (나무라면 숲) |
+| `/bp tool brush fill` | `<pattern> <radius> <depth>` | 표면 아래 빈 곳을 메우는 브러시 |
+| `/bp tool brush flatten` | `<radius> <depth>` | 평탄화 브러시 (클릭한 Y로 지형 평탄화) |
+| `/bp tool brush gradient` | `<innerBlock> <outerBlock> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
+| `/bp tool brush gravity` | `<radius>` | 중력 브러시 |
+| `/bp tool brush heightmap` | `<image> <radius> <intensity> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
+| `/bp tool brush history clear` |  | 브러시 기록 비우기 |
+| `/bp tool brush history redo` |  | 되돌린 브러시 설정 변경 다시 하기 |
+| `/bp tool brush history undo` |  | 마지막 브러시 설정 변경 되돌리기 |
+| `/bp tool brush image` | `<file> <radius>` | 땅에 그림 그리기 |
+| `/bp tool brush item` | `<item> <radius> <density> <face>` | 브러시 아래 블록에 아이템을 사용합니다 (뼛가루, 괭이 등) |
+| `/bp tool brush layer` | `<topBlock> <radius> <midBlock> <baseBlock>` | 위·가운데·아래 층을 까는 브러시 |
+| `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |
+| `/bp tool brush list` |  | 저장된 브러시 목록 (클릭하면 불러옵니다) |
+| `/bp tool brush load` | `<name>` | 저장한 브러시를 손에 든 아이템에 지정합니다 |
+| `/bp tool brush lower` | `<radius>` | 지형 낮추기 브러시 |
+| `/bp tool brush mask` | `<mask>` | 브러시 마스크 설정 |
+| `/bp tool brush morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>` | 침식 후 부풀리기를 정한 횟수만큼 하는 브러시 |
+| `/bp tool brush noise` | `<type> <radius> <scale>` | 노이즈로 울퉁불퉁하게 하는 브러시 |
+| `/bp tool brush paint` | `<pattern> <radius>` | 페인트 브러시 (드러난 표면만 재질 변경) |
+| `/bp tool brush populateschematic` | `<radius> <points> <spacing>` | 클립보드를 땅 위 여러 곳에 붙여넣는 브러시 |
+| `/bp tool brush primary` | `<brush>` | 브러시 명령을 우클릭에 지정합니다 (일반 브러시 명령과 같음) |
+| `/bp tool brush pull` | `<radius>` | 브러시 아래를 한 칸씩 끌어오는 브러시 |
+| `/bp tool brush raise` | `<radius>` | 지형 높이기 브러시 |
+| `/bp tool brush recursive` | `<pattern> <radius>` | 이어진 같은 블록을 모두 칠하는 브러시 |
+| `/bp tool brush save` | `<name>` | 든 브러시를 저장합니다 (명령, 크기, 마스크, 변형, 휠 설정) |
+| `/bp tool brush scatter` | `<pattern> <radius> <density>` | 블록을 흩뿌리는 브러시 |
+| `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` | 땅 위 여러 곳에서 명령을 실행하는 브러시 |
+| `/bp tool brush scroll` | `<action>` | 이 브러시를 들었을 때의 마우스 휠 동작 |
+| `/bp tool brush secondary` | `<brush>` | 브러시 명령을 좌클릭에 지정합니다 (우클릭 브러시는 유지) |
+| `/bp tool brush set` | `<pattern> <radius>` | 채우기 브러시 |
+| `/bp tool brush shatter` | `<pattern> <radius> <pieces>` | 땅을 조각으로 쪼개기 |
+| `/bp tool brush size` | `<size>` | 브러시 크기 설정 |
+| `/bp tool brush smooth` | `<radius>` | 다듬기 브러시 |
+| `/bp tool brush snow` | `<radius>` | 눈 브러시 |
+| `/bp tool brush snowsmooth` | `<radius> <iterations>` | 눈 층을 매끄럽게 하는 브러시 |
+| `/bp tool brush source` | `<mask>` | 든 브러시의 소스 마스크: 마스크에 맞지 않는 블록은 공기로 봅니다 |
+| `/bp tool brush sphere` | `<pattern> <radius> <opts>` | 구 브러시 |
+| `/bp tool brush splatter` | `<pattern> <radius> <intensity>` | 블록을 튀기듯 칠하는 브러시 |
+| `/bp tool brush spline` | `<pattern> <size>` | 모양을 클릭해 두고 마지막 지점을 한 번 더 클릭하면 곡선으로 이어 줍니다 |
+| `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` | 회색조 이미지대로 땅을 칠하는 브러시 |
+| `/bp tool brush structure` | `<id>` | 바닐라 구조물을 놓는 브러시 |
+| `/bp tool brush surface` | `<pattern> <radius>` | 드러난 표면 블록만 칠하는 브러시 |
+| `/bp tool brush surfacespline` | `<pattern> <radius> <tension>` | 클릭한 점들을 잇는 지면 위의 길 |
+| `/bp tool brush sweep` | `<copies>` | 곡선을 따라 놓이는 클립보드 |
+| `/bp tool brush texture` | `<flatBlock> <steepBlock> <radius> <slope>` | 평지와 비탈을 다른 블록으로 칠하는 브러시 |
+| `/bp tool brush transform` | `<transform>` | 든 브러시가 블록을 놓는 위치 변형: offset, spread, scale, rotate |
 | `/bp tool cycler` |  | 블록 상태 순환 도구 |
 | `/bp tool deletetree` |  | 나무 제거 도구 |
 | `/bp tool farwand` |  | 원거리 선택 도구 |

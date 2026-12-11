@@ -429,6 +429,7 @@ Manages AI requests, replies and configuration.
 - `AiSessionMessage.java` — One turn in an AI session: its role, its text, and an optional base64 image for vision models.
 - `AiStrategySnapshotReader.java` — Reads strategy snapshot JSONL data and computes recent trend metrics.
 - `AiStrategySnapshotWriter.java` — Appends strategy runtime snapshots to a JSONL file.
+- `BpCommandReference.java` — A compact one-line-per-command reference of the build commands, read from the live command tree so the model is told the commands and argument forms that actually exist instead of a hand-written list that drifts.
 - `BpCommandSet.java` — The live set of top-level bp subcommand names, learned from the command dispatcher at runtime (server start and after /reload) rather than hard-coded, so it never drifts from the real command set.
 - `PlanState.java` — Per-world saved AI build plan (goal, text, status, revisions, edit log) so plans survive restarts and can run in steps.
 
@@ -536,6 +537,8 @@ Starts the development game client with the module classpath.
 
 - `AiArchitectureHarnessTest.java` — Pins that a local LLM can design a watchtower of over 100 voxels and that a snapshot image of it is written.
 - `AiReplySanitizerTest.java` — Pins that AI replies keep prose but drop commands and fenced tool JSON, and become empty when only commands remain.
+- `AiSessionNoteTest.java` — Checks that the command-result note rides on the next user message once, keeping the user/assistant turn order.
+- `BpCommandReferenceTest.java` — Checks that the AI's command reference is read from the command tree: forms, optional arguments, filtered categories.
 - `LocalLlmInGameIntegrationTest.java` — Pins live local-LLM chat returning commands, and @offset commands resolving to absolute positions around a player anchor.
 - `MultimodalSessionTest.java` — Pins that an AI session stores user messages with their base64 images and reports which messages carry one.
 
@@ -549,6 +552,7 @@ Starts the development game client with the module classpath.
 
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support
 
+- `AiCommandResultNoteTest.java` — Checks the note that tells the model which of its commands failed, with each command's own message.
 - `AiSpatialAnchorHelperTest.java` — Pins @offset translation: plain commands pass through, setblock and /bp commands get absolute coordinates from the anchor.
 
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp

@@ -6,6 +6,7 @@ import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommandExecutor;
 import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
+import net.minecraft.server.command.CommandOutput;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -47,6 +48,11 @@ public final class AiCommandRunner {
     private static final long FINAL_UPDATE_DELAY_MS = 2_000L;
     private static final long ASYNC_COMPLETION_MIN_WAIT_MS = 3_000L;
     private static final long SIMPLE_RUN_TIMEOUT_MS = 5_000L;
+    private static final int MAX_REPORTED_FAILURES = 10;
+    private static final int MAX_FAILURE_TEXT = 200;
+
+    /** Per player: the failures of the command batch now running, reported to the model when it ends. */
+    private static final Map<String, List<String>> batchFailures = new ConcurrentHashMap<>();
 
     /** 플레이어별 명령 실행 트래커. */
     private static final Map<String, AiCommandExecutor> commandExecutors = new ConcurrentHashMap<>();
@@ -89,6 +95,7 @@ public final class AiCommandRunner {
         if (cmds == null || cmds.isEmpty()) return;
 
         commandExecutors.put(playerId, new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS));
+        batchFailures.remove(playerId);
 
         final AtomicInteger completedCommands = new AtomicInteger(0);
         final int totalCommands = cmds.size();
@@ -126,6 +133,8 @@ public final class AiCommandRunner {
             final ServerPlayerEntity player = source.getPlayer();
             final boolean structured = AiChatEventBridge.supportsStructured(player);
             rt.getHistory().recordBuildSession(playerId, "AI Build", cmds);
+            List<String> failures = batchFailures.remove(playerId);
+            rt.getSession(playerId).noteForNextTurn(resultNote(successCount, totalCommands, failures == null ? List.of() : failures));
             String updatingMsg = Text.translatable("ai.run.updating").getString();
             AiChatEventBridge.sendStatus(player, turnId, updatingMsg);
             if (!structured) {
@@ -214,6 +223,9 @@ public final class AiCommandRunner {
                     completedCommands.incrementAndGet();
                 } else {
                     LOG.warn("Command failed (skipping increment): {} error: {}", cmd, executor.getLastError().getMessage());
+                    String why = String.valueOf(executor.getLastError().getMessage());
+                    if (why.length() > MAX_FAILURE_TEXT) why = why.substring(0, MAX_FAILURE_TEXT) + "...";
+                    batchFailures.computeIfAbsent(playerId, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("/" + cmd + " -> " + why);
                 }
                 // per-command chunk/light refresh was redundant with applyFinalUpdates(); it now runs once at batch end
                 source.getServer().execute(() ->
@@ -284,23 +296,21 @@ public final class AiCommandRunner {
             LOG.debug("Executing command: /{} (source={})", cleanCmd, source.getName());
 
             final String finalCmd = cleanCmd;
-            boolean isAsyncCommand = finalCmd.startsWith("bp shape ") ||
-                                    cleanCmd.startsWith("bp gen ") ||
-                                    cleanCmd.startsWith("bp terrain ") ||
-                                    cleanCmd.startsWith("bp edit ") ||
-                                    cleanCmd.startsWith("bp history ");
-
             var mgr = source.getServer().getCommandManager();
+            CapturedOutput captured = new CapturedOutput(source);
 
             try {
                 LOG.debug("Dispatching command: /{}", cleanCmd);
-                int result = mgr.getDispatcher().execute(cleanCmd, source);
-                LOG.debug("Command dispatched: /{}", cleanCmd);
+                int result = mgr.getDispatcher().execute(cleanCmd, source.withOutput(captured));
+                LOG.debug("Command dispatched: /{} -> {}", cleanCmd, result);
 
-                if (isAsyncCommand) {
-                    // the dispatch kicks off async block placement; give it a fixed settle delay, then mark complete.
-                    // (the old busy-wait thread effectively did the same fixed ~min-wait before completing)
-                    LOG.debug("Async command dispatched; completing after settle delay: {}", cleanCmd);
+                if (result <= 0) {
+                    // the command answered with an error (no selection, unknown block, ...) or did nothing
+                    String why = captured.lastLine();
+                    executor.markFailed(new IllegalStateException(why.isEmpty() ? "the command reported no success" : why));
+                } else {
+                    // a command that queued edit jobs finishes when the player's job queue is empty again;
+                    // one that did its work in the dispatch sees an empty queue at the first check.
                     final String pid = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : "console";
                     final long startTime = System.currentTimeMillis();
                     final long timeoutMs = COMMAND_EXECUTOR_TIMEOUT_MS;
@@ -317,9 +327,6 @@ public final class AiCommandRunner {
                             }
                         }
                     }, 100, TimeUnit.MILLISECONDS);
-                } else {
-                    LOG.debug("Command completed synchronously: {}", cleanCmd);
-                    executor.markCompleted();
                 }
             } catch (Exception executeEx) {
                 LOG.error("Exception during command execution: {} - {}",
@@ -336,6 +343,51 @@ public final class AiCommandRunner {
 
     public static void runSingleCommand(ServerCommandSource source, String cmd) {
         runSingleCommand(source, cmd, new AiCommandExecutor(SIMPLE_RUN_TIMEOUT_MS));
+    }
+
+    /**
+     * Passes a command's answers on to whoever ran it (the player, or the server console) and keeps them, so a
+     * failed command's own message can be reported to the model.
+     */
+    static final class CapturedOutput implements CommandOutput {
+        private final CommandOutput target;
+        private final List<String> lines = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        CapturedOutput(ServerCommandSource source) {
+            ServerPlayerEntity player = source.getPlayer();
+            this.target = player != null ? player : source.getServer();
+        }
+
+        @Override public void sendMessage(Text message) {
+            lines.add(message.getString());
+            target.sendMessage(message);
+        }
+        @Override public boolean shouldReceiveFeedback() { return true; }
+        @Override public boolean shouldTrackOutput() { return true; }
+        @Override public boolean shouldBroadcastConsoleToOps() { return target.shouldBroadcastConsoleToOps(); }
+
+        /** @return the last non-blank line the command sent, or empty. */
+        String lastLine() {
+            for (int i = lines.size() - 1; i >= 0; i--) {
+                String l = lines.get(i).trim();
+                if (!l.isEmpty()) return l;
+            }
+            return "";
+        }
+    }
+
+    /**
+     * The note the model gets in front of the next user message: how many of its commands ran, and each failure with
+     * the command's own message, so it can correct them instead of assuming they worked.
+     */
+    static String resultNote(int succeeded, int total, List<String> failures) {
+        if (failures.isEmpty()) return "[Results of your last commands: all " + total + " succeeded.]";
+        StringBuilder sb = new StringBuilder("[Results of your last commands: ")
+                .append(succeeded).append('/').append(total).append(" succeeded. Failed:");
+        int shown = Math.min(failures.size(), MAX_REPORTED_FAILURES);
+        for (int i = 0; i < shown; i++) sb.append("\n- ").append(failures.get(i));
+        if (failures.size() > shown) sb.append("\n- ... and ").append(failures.size() - shown).append(" more");
+        return sb.append(']').toString();
     }
 
     // ------------------------------------------------------------------

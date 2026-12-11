@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.BpCommandReference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.BpCommandSet;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -75,14 +76,15 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             });
 
             // Learn the real `bp` subcommand set once the full tree is built (start + after /reload),
-            // so AI output is validated against actual commands instead of a hard-coded list.
+            // so AI output is validated against actual commands instead of a hard-coded list, and the model
+            // (system prompt and MCP command.list) is told the commands that exist.
             ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-                BpCommandSet.learnFrom(server.getCommandManager().getDispatcher());
+                learnCommands(server.getCommandManager().getDispatcher());
                 aiRuntime.setActiveWorld(server.getOverworld());
             });
             ServerLifecycleEvents.SERVER_STOPPING.register(server -> aiRuntime.shutdown());
             ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
-                    BpCommandSet.learnFrom(server.getCommandManager().getDispatcher()));
+                    learnCommands(server.getCommandManager().getDispatcher()));
 
             // 4. Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
             registerHelpCategory();
@@ -147,6 +149,14 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         AiAuditBridgeHandler.register();
 
         LOG.info("BuildPali AI ready (runtime {})", aiRuntime != null ? "on" : "off");
+    }
+
+    /** Reads the live command tree into the subcommand filter, the prompt reference and MCP {@code command.list}. */
+    private static void learnCommands(com.mojang.brigadier.CommandDispatcher<net.minecraft.server.command.ServerCommandSource> dispatcher) {
+        BpCommandSet.learnFrom(dispatcher);
+        BpCommandReference.learnFrom(dispatcher);
+        if (aiRuntime != null) aiRuntime.getMcpService().exposeCommands(BpCommandReference.specs());
+        LOG.debug("Learned {} build commands for the AI", BpCommandReference.lines().size());
     }
 
     private void registerHelpCategory() {

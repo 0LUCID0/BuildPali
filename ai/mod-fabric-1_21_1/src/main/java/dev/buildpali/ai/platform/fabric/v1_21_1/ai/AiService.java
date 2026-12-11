@@ -131,9 +131,11 @@ public final class AiService {
                 ### 1. BuildPali Commands & Tools:
                 - Tool calls (when tools schema is active): prefer `build_shape`, `fill_cuboid`, `synthesize_parametric_form`, `place_opening`, `place_blocks`, `search_blocks`, `generate_gradient`, `solve_lighting_distribution`, `repair_structural_integrity`, `evaluate_aesthetics`.
                 - Run `evaluate_aesthetics` after placing your main structure to measure facade depth, silhouette, material balance, openings, and detail density, then refine weak areas before finalizing.
-                - `/bp shape <cylinder|cone|dome|sphere|pyramid|cuboid> <blockId> ... [hollow]` -> geometric masses and roofs.
-                - `/bp edit replace <fromBlock> <toPattern>` -> weighted surface variation (e.g. `stone_bricks 60%%stone_bricks,25%%cobblestone,15%%mossy_stone_bricks`).
-                - `/bp edit walls <blockId>` -> perimeter walls/trim.
+                - `/bp shape <kind> <pattern> <sizes...> [-h] [at=x,y,z]` -> geometric masses and roofs (`-h` = hollow).
+                - `/bp edit replace <from> <to>` -> weighted surface variation (e.g. `stone_bricks weight(60,stone_bricks),weight(25,cobblestone),weight(15,mossy_stone_bricks)`).
+                - `/bp edit walls <pattern>` -> perimeter walls/trim.
+                - Use only commands from the reference below; `<opts>` takes `key=value` options and `-x` flags.
+                %s
                 - `/setblock <x> <y> <z> <blockId>[prop=val,...]` & `/fill <x1> <y1> <z1> <x2> <y2> <z2> <blockId> [hollow|replace]` -> precise structural members, oriented stairs/slabs/trapdoors/doors, framing, lighting, and interiors.
 
                 ### 2. Spatial & Architectural Principles (@offset):
@@ -149,7 +151,7 @@ public final class AiService {
 
                 Context:
                 %s
-                """.formatted(languageName, languageName, context == null ? "" : context);
+                """.formatted(languageName, commandReferenceBlock(), languageName, context == null ? "" : context);
         }
 
         systemPrompt = augmentWithStrategyHints(systemPrompt, conversational, strategyId);
@@ -282,6 +284,12 @@ public final class AiService {
         String content = extractContent(res.body());
         List<String> commands = conversational ? List.of() : extractCommands(content);
         return new AiResponse(content, commands);
+    }
+
+    /** The live build-command reference for the system prompt, or a note while the tree is not learned yet. */
+    static String commandReferenceBlock() {
+        String ref = BpCommandReference.text();
+        return ref.isEmpty() ? "(command reference not loaded yet)" : "Command reference:\n" + ref;
     }
 
     private static String augmentWithStrategyHints(String basePrompt, boolean conversational, String strategyId) {
