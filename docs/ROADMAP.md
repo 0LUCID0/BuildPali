@@ -28,7 +28,11 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   - **`near`의 마스크**: `near` 명령이 `edit`과 같은 `mask=`(고칠 대상 거르기)를 받고, 광역 마스크도 `edit`과 같은 규칙을 따릅니다.
   - **시간대**: 시각 글자의 오프셋(`14:00+09:00`, `14:00Z`) → 플레이어가 정한 값(저장해 재접속 뒤에도 남김) → 접속 때 클라이언트가 보낸 OS 시간대 → 서버 기본값 순으로 정합니다. 언어 설정은 시간대를 정하지 못하므로 쓰지 않고, 시각은 늘 오프셋을 붙여 보여 줍니다. 지금은 `SnapshotManager`가 서버 시간대를 기본으로 씁니다.
   - **history**: 종류는 block·selection·clip(brush 설정 기록은 지우는 후보). 실행 취소는 `history undo|redo [kind] [times]` 한 길로 두고(`kind`는 auto·block·selection·clip·all, 줄임말 `sel` 없음) 종류별 하위 명령은 `clear`·`list`만 남깁니다. GUI는 모든 종류를 시간순 타임라인 하나로 보여 주고 Ctrl+Z는 가장 최근 동작을 되돌리며, 한 동작이 여러 종류를 바꾸면(`edit move -s`) 기록 하나로 남겨 한 번에 되돌립니다.
-  - 비어 있는 도움말 설명(`tool brush butcher`·`fill`·`surface`)을 채웁니다.
+  - **`gen deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
+  - **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `sys menu`(= `sys gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `sys toggleplace`(= `sys placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
+  - **범주 이름**: `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임은 redirect로. 권한 노드(`buildpali.sel` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열을 같이 바꿉니다. 2026-12-09 점검의 줄임·합성어 표(`edit regen`, `sys cs`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
+  - **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
+  - **도움말**: 트리의 모든 끝 경로가 en/ko 도움말을 가집니다. 키를 경로대로 옮겼고 빈 설명은 staticAudit 17번이 잡습니다(2026-12-11). 남은 것: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`nav jumpto`, `nav ascend`)으로 맞춥니다.
 - **실행 순서**:
   1. **1단계 — 표준 ID·토큰·키워드·힌트 브레이킹 통일**: `box_select` → `region_select`, 선택 결합 `add`/`sub` → `union`/`subtract`(`new`/`union`/`subtract`/`intersect`), 침식 `erosion` → `erode`를 전 모듈에서 호환 분기 없이 일괄 통일하고, [`PaletteCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/palette/PaletteCatalog.java) 대소문자 불일치 수정·`EditorScreenId` 별칭/UX 동의어·`QuickToolRegistry` 12종·개별 선택 도구 5종 등록·고아 키/구 폴백 삭제, [`LeftToolCatalog`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool/LeftToolCatalog.java) 잘못된 `commandHint` 수정 + `commandHint` 실명령 트리 계약 테스트를 추가합니다.
   2. **2단계 — 아이콘 1:1 매핑 및 중복 해소**: [`GuiIconResources`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/GuiIconResources.java) 기존 전용 아이콘을 활용해 개념당 고유 아이콘 1:1 배정(`marquee` 3중 중복 해소, `plus`/`minus` 대신 `union`/`subtract`, 반경 슬라이더 `ruler` → `action_radius`), `region_select` 형태 연동 동적 아이콘 적용
@@ -46,10 +50,13 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   - **`me`는 한 곳에서** 6방향으로 풀고, 수평만 받는 명령은 그 수평 성분을 씁니다.
   - **수치 인자도 타입으로**: 같은 개념의 범위가 명령마다 다릅니다(`radius`만 25가지 이상, 정수와 실수 혼재; `height` 6가지; `density`는 정수 백분율·실수 백분율·비율 세 가지). `radius`·`height`·`size`·`thickness`·`depth`·`density`(백분율 하나로)를 4번의 타입 레지스트리 타입으로 두고, 명령마다 상한이 다르면 목록이 아니라 실행할 때 검사로 거절합니다.
   - **월드 높이는 실행할 때 그 월드에서**: 높이 상한·좌표 범위는 숫자로 적지 않고 명령을 실행한 플레이어의 월드(차원 타입의 바닥·높이)에서 읽습니다. 데이터팩이나 모드가 차원 타입으로 높이를 늘리면 그대로 따라가고, 차원마다 다른 높이도 맞습니다. Brigadier 인자 범위는 서버 시작 때 정해져 월드를 모르므로 넓게 두고 실행할 때 검사합니다. 차원 타입을 거치지 않는 무한 높이 방식의 모드는 대상이 아닙니다.
-  - **같은 뜻은 한 이름**: 횟수(`amount`·`count`·`times`·`copies`), 세기(`intensity`·`strength`·`multiplier`), 블록 자리(`pattern`과 `block`·`material`, 패턴인데 이름이 `name`인 곳), 난수 시드 옵션(`seed`·`rng`·`salt`)을 한 이름씩으로 맞춥니다(2번의 미출시 브레이킹 원칙).
+  - **같은 뜻은 한 이름**: 횟수(`amount`·`count`·`times`·`copies`), 세기(`intensity`·`strength`·`multiplier`), 반경(`radius`·`size`·`range`, 예: `near remove entity <type> <radius>`와 `near remove block <block> <size>`), 블록 자리(`pattern`과 `block`·`material`, 패턴인데 이름이 `name`인 곳), 난수 시드 옵션(`seed`·`rng`·`salt`)을 한 이름씩으로 맞춥니다(2번의 미출시 브레이킹 원칙).
   - **타입 없는 자리를 없애기**: `mask`는 줄 끝을 다 가져가는 문자열이라 자동완성·오류 위치가 없고 뒤에 옵션을 못 붙입니다. 패턴 인자와 짝인 마스크 인자 타입을 둡니다. 숫자 셋으로 따로 받는 좌표(`x y z`, `dx dy dz`)는 위치 인자나 묶음 타입(`x,y,z`)으로, 닫힌 목록인 `type` 낱말은 키워드 집합으로 바꿉니다.
+  - **옵션도 선언으로**: 끝 경로 464개 중 143개가 줄 끝까지의 글 `<opts>`로 끝나 옵션 이름·값을 트리에서 알 수 없습니다. 명령마다 받는 `이름=값`을 타입 레지스트리에 선언해 탭 완성·거절 메시지(받는 이름 목록)·AI 도구 스키마가 같은 선언을 읽게 합니다. 줄 끝까지 받는 글은 허용 목록(`sys alias add`의 명령, `sys cs run`의 인자 등)만 남기고 staticAudit로 확인합니다.
+  - **자리 순서**: 인자는 "무엇 → 얼마나" 순서입니다(`near replace <from> <to> <radius>`). 시간과 반경을 함께 받는 명령은 같은 순서로 둡니다(지금 `history find <radius> <minutes>`와 `history rollback <player> <minutes> <radius>`가 반대).
+  - **범주가 달라도 같은 동사는 같은 인자 모양**: `replace`·`move`·`clone`·`rotate`·`smooth`가 범주마다 다른 모양을 받습니다. 같은 끝 낱말이면 같은 모양이고, 다른 모양이 꼭 필요하면 예외 목록에 이유와 함께 적습니다(staticAudit). 손 아이템에 묶는 명령(`tool replace`, `tool tree`, `tool flood` 등)은 `tool bind …` 아래로 모아 놓는 명령(`gen tree`)과 낱말로 가릅니다.
   - **플래그 글자 기준**: 불리언 옵션 중 어느 것이 한 글자 플래그를 갖는지 기준을 정하고(자주 쓰는 것만), 엔진에 보내는 줄 안의 글자(`-r` `-e` `-f`)가 `FlagDictionary`와 다른 뜻을 갖지 않게 합니다.
-  - **동작 낱말 하나씩**: 저장소(별칭·매크로·프리셋·스냅샷·설계도·클립보드 슬롯 등)는 만들기 `add`(이름과 내용)·`save`(지금 상태를 저장), 읽기 `list`(목록)·`info`(하나), 고치기 `set`·`rename`, 지우기 `delete`, 비우기 `clear`, 불러오기 `load`·`restore`·`use`를 씁니다. `remove`는 월드의 블록·엔티티를 치울 때만(`near remove`) 씁니다. `del`·`rm`·`ls`·`show`·`get`·`create`·`new`는 쓰지 않습니다(staticAudit 16번). 저장소마다 갖춘 낱말 조합(예: `rename`·`info`의 유무)도 이 지도에 맞춥니다.
+  - **동작 낱말 하나씩**: 저장소(별칭·매크로·프리셋·스냅샷·설계도·클립보드 슬롯 등)는 만들기 `add`(이름과 내용)·`save`(지금 상태를 저장), 읽기 `list`(목록)·`info`(하나), 고치기 `set`·`rename`, 지우기 `delete`, 비우기 `clear`, 불러오기 `load`·`restore`·`use`를 씁니다. `remove`는 월드의 블록·엔티티를 치울 때만(`near remove`) 씁니다. `del`·`rm`·`ls`·`show`·`get`·`create`·`new`는 쓰지 않습니다(staticAudit 16번). 저장소마다 갖춘 낱말 조합(예: `rename`·`info`의 유무)도 이 지도에 맞춥니다. 상태 낱말도 하나씩입니다: 켜고 끄기는 `on`·`off`(`preset enable|disable`도), 멈추기는 `stop`·`cancel` 중 하나(지금 `sys job`과 `sys macro`에 둘 다 있고 차이가 도움말에 없음). 고르기는 이름이나 번호를 한 자리에서 받는 `use` 하나로(`snapshot select <index>`·`use <name>`, `history clip slot`, `history switch`). `history clearall`, `alias list all`, `alias clear confirm` 같은 붙은 낱말도 지도에 맞춥니다. 따로 선 설정 명령(`fast`, `physics`, `perf`, `limit`, `timeout`, `speed`, `placement`)은 `sys config <key> <value>`의 키로 합칩니다.
 - **실행 순서**:
   1. 키워드 집합의 공통 모습과 방향·축 enum, 공용 Brigadier 인자 둘(방향, 축). 위 인자 타입들과 도형·레시피·브러시의 손으로 쓴 목록을 이것으로 바꿉니다(받는 낱말이 늘어나는 것 말고는 동작 변화 없음).
   2. 노이즈 종류·미로 알고리즘·나무 종류·도형 종류를 enum으로 옮기고 명령·GUI 쪽 목록을 없앱니다.
@@ -86,19 +93,35 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   5. 사용자 정의 타입(프리셋 `"types"`, 저장할 때 검사, 내보내기에 포함).
   6. 명세 항목(CMD-SYS-ALIAS-02 옆)과 사용 안내.
 
-### 5. 에디터 화면 구조·명세 마무리
+### 5. AI 실행 계약과 쓰기 쉬움 측정
+2026-12-11 점검([AUDITS](AUDITS.md))에서 쓰기 쉬움은 AI 3.1점, 사람 5.0점이고 2~4번을 다 해도 4.4점, 6.2점입니다. 2~4번은 이름과 인자 모양을 고치지만, AI가 명령을 찾고 실행 전에 검사하고 결과를 읽는 길은 고치지 않습니다. 이 절이 그 길을 만들고, 점수를 눈으로 매기지 않고 재서 정합니다. 9번(학습 데이터)보다 먼저 합니다. 지금 기록은 실패한 명령도 성공으로 남기 때문입니다.
+- **원칙**:
+  - **결과는 구조로 돌려줍니다**: `AiCommandRunner`는 이제 반환값이 0이면 실패로 세고, 명령이 보낸 마지막 글을 실패 이유로 다음 사용자 메시지 앞에 붙여 모델에게 줍니다. 남은 것: 직접 `player.sendMessage`로 보낸 글은 못 잡고, 결과가 글 한 줄이라 구조가 없습니다. 반환값과 오류·안내 글을 잡아 `{ok, 오류 키, 오류 위치, 바뀐 블록 수, 작업 ID, 되돌리기 ID}`를 다음 턴에 모델에게 줍니다. 비동기 완료는 이제 명령 앞글자 목록이 아니라 플레이어 작업 큐가 비었는지로 압니다(남은 것: 작업 ID로, 작업 자체의 실패도). 사람용 색 채팅과 따로 기계용 결과 채널을 두어 영어 글을 해석하지 않게 합니다.
+  - **명세는 하나에서 생성합니다**: 명령 트리 + 4번 타입 레지스트리 + 도움말 키로, 한 줄에 한 명령(경로, 인자 이름·타입·범위·기본값, 옵션 목록, 한 줄 설명, 예시 하나)인 명세를 만듭니다. MCP `command.list`(지금 채우는 곳이 없어 비어 있음)와 시스템 프롬프트가 같은 명세를 읽습니다. 토큰을 아끼려고 처음에는 범주 목록만 주고 범주별로 받아 오게 합니다. 명세가 트리와 어긋나면 staticAudit가 실패합니다.
+  - **실행 전 검사**: 월드를 바꾸지 않고 줄을 해석만 해 보는 MCP 도구(`command.validate`)가 틀린 위치와 그 자리에서 받는 값을 돌려줍니다. AI 실행기도 실행 전에 같은 검사를 거칩니다.
+  - **오류는 고칠 길까지**: 모든 오류가 틀린 자리, 받는 값, 고친 예시 하나를 보여 줍니다. 사람과 AI가 같은 메시지를 받고, AI는 구조로(위 결과) 받습니다.
+  - **탭 완성은 선언에서**: 옵션 이름(`hollow=`), 키워드 집합, `me`, 블록 ID까지 완성하고 인자 힌트에 타입과 범위를 보여 줍니다.
+  - **재서 정합니다**: AI는 9번 평가 세트에 "의도 → 명령" 골든 세트를 더해 로컬 모델의 첫 시도 성공률을 잽니다(목표 예: 95% 이상). 사람은 처음 쓰는 사람에게 정해 둔 과제(벽 쌓기, 되돌리기, 복사·붙여넣기)를 주고 도움 없이 끝내는지 봅니다(`specConfirm` 수동 항목). 처음 배울 것을 줄이려고 "처음 다섯 명령" 안내를 튜토리얼에 잇고, 선택 없이 실행한 명령은 할 일을 알려 줍니다.
+- **실행 순서**:
+  1. 구조 결과와 작업 ID 완료 판정(`AiCommandRunner`), 실패를 실패로 보고하는 하네스 케이스.
+  2. 명세 생성과 트리 대조 staticAudit. (건축 범주의 명령 목록을 살아 있는 트리에서 읽어 프롬프트와 MCP `command.list`에 주는 것은 됨: `BpCommandReference`. `command.run`은 아직 그 이름들을 실행하지 못함.)
+  3. `command.validate`와 실행 전 검사, 오류 메시지의 고친 예시.
+  4. 옵션·키워드 탭 완성(3번 5단계, 4번 4단계와 함께).
+  5. 골든 세트와 첫 시도 성공률, 사람 과제 확인. 점수를 AUDITS에 다시 적습니다.
+
+### 6. 에디터 화면 구조·명세 마무리
 [GUI 화면 명세](guides/gui-development/GUI_SCREEN_SPEC.md) 기준의 고정 도크·빠른 줄·시점 탭 구조와 구 owo 시절 명세 서술을 마무리하고, [명세 상태](spec/STATUS.md)의 수동 확인 항목(`specConfirm`)을 정리합니다.
 
-### 6. 인게임 서버 툴용 수정키(Ctrl/Alt) 패킷 확장 (선택)
+### 7. 인게임 서버 툴용 수정키(Ctrl/Alt) 패킷 확장 (선택)
 선택·도구 바인딩 및 클라이언트 GUI/스컬프트 수정키 일관성(1~5단계)은 반영되었으며, 인게임 손 아이템 툴까지 `Ctrl`/`Alt` 조합을 확장하려면 클라이언트→서버 입력 보조 패킷 설계가 추가로 필요합니다.
 
-### 7. 오브젝트 분류기
+### 8. 오브젝트 분류기
 스캔한 블록 덩어리를 나무 한 그루, 집 한 채, 길 하나 같은 오브젝트로 나누고 종류를 붙입니다. 정답이 정해진 일(땅 분리, 나무 나누기, 규칙 분류)은 `core`에서 AI 없이 하고, 해석이 필요한 일(이름·설명, 부분 나누기, 다시 분류)은 `ai` 모듈이 덧붙입니다. 평가 세트를 먼저 만들고 규칙을 그 수치로 다듬습니다. 계획: [오브젝트 분류기 계획](guides/OBJECT_CLASSIFIER_DESIGN.md).
 
-### 8. 평가 세트 확장과 BP 전용 파인튜닝 (`ml/`)
+### 9. 평가 세트 확장과 BP 전용 파인튜닝 (`ml/`)
 [MCP 서버](guides/ai/MCP_SERVER_DESIGN.md)의 `McpTraceRecorder`로 쌓인 로컬 기록과 골든 평가 세트를 확장하고, 작은 오픈 가중치 모델을 학습시켜 로컬 환경에서도 고성능 모델에 가까운 품질을 내는 것을 목표로 합니다. 승인된 작업은 좋은 예시로, undo된 작업은 나쁜 예시로 씁니다.
 - 원격 모델의 출력을 학습에 쓰기 전에 그 모델의 이용 약관을 확인합니다.
 - 기반 모델은 시작하는 시점에 고릅니다.
 
-### 9. 다버전·다로더
+### 10. 다버전·다로더
 MC 버전과 로더(Forge 포함)는 BP가 확장할 때 함께 진행합니다. SulfurFrame의 다로더 지원도 이때 같이 합니다.

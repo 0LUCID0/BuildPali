@@ -6,6 +6,67 @@
 
 ---
 
+## 2026-12-11 `/bp` 명령의 쓰기 쉬움: AI 에이전트와 사람
+
+**범위**: 지금 명령 트리(`docs/spec/command-tree.txt`, 경로 958개 · 끝 경로 464개, ai·terrain 제외)와, ROADMAP 2번(명령 트리 정리 2026-12-09)·3번(키워드 집합, 인자 통일, 동작 낱말 하나씩)·4번(타입으로 해석하는 별칭 인자)을 다 반영했을 때의 트리. 독자는 둘로 나눴다: `/bp`를 만들어 실행하는 LLM(ai 모듈 `AiService`·`AiCommandRunner`·MCP `McpToolServer`)과, 채팅창에 치는 사람.
+
+**방법**: 트리를 첫 낱말(범주)별 끝 경로로 묶어 읽고, `docs/spec/COMMANDS.md`(426줄)의 형태·도움말을 셌다. `COMMAND_STRUCTURE_DESIGN`의 원칙·결정과 ROADMAP을 대조했다. ai 모듈은 시스템 프롬프트(`AiService`), 실행기(`AiCommandRunner`), 줄 걸러내기(`BpCommandSet`), MCP 도구(`McpSchemaGenerator`·`McpToolServer`)를 읽었고, 오타 경로는 `AliasCommands`의 루트 별칭 노드를 읽었다. 게임은 띄우지 않았다(아래 "확인하지 않은 것").
+
+### 점수 (1-10, 지금 → 로드맵 뒤)
+
+| 기준 | AI 지금 | AI 뒤 | 사람 지금 | 사람 뒤 |
+| --- | --- | --- | --- | --- |
+| 발견성 (의도에서 명령 찾기) | 3 | 4 | 6 | 7 |
+| 예측성 (이웃 명령에서 이름·인자 짐작) | 4 | 6 | 5 | 7 |
+| 일관성 (낱말, 인자 순서, 단위·범위, `box=`/`at=`/`mask=`) | 4 | 6 | 4 | 6 |
+| 오류 복구 (메시지, 무엇이 틀렸나) | 2 | 3 | 4 | 5 |
+| 수고 (AI: 토큰·모호함 / 사람: 타이핑·외울 것) | 4 | 5 | 6 | 6 |
+| AI: 시행착오 없이 맞는 줄 만들기 | 3 | 5 | – | – |
+| AI: 기계가 읽는 간결한 명세로 넘기기 | 3 | 4 | – | – |
+| AI: 결과 읽어 오기 | 2 | 2 | – | – |
+| 사람: 처음 배울 것 · 탭 완성 · 한국어 도움말 | – | – | 5 | 6 |
+| **평균** | **3.1** | **4.4** | **5.0** | **6.2** |
+
+로드맵은 이름과 인자 모양(예측성·일관성)을 크게 올리지만, AI가 명령을 **찾고, 검사하고, 결과를 읽는** 길은 거의 건드리지 않는다. 그래서 AI 점수가 사람보다 낮게 남는다.
+
+### 발견
+
+| 발견 | 근거 |
+| --- | --- |
+| AI 실행기가 명령의 성공·실패를 보지 않는다 | `AiCommandRunner`는 `dispatcher.execute`의 반환값(`result`)을 버리고 예외가 없으면 `markCompleted`한다. `sendError` 후 0을 돌려주는 실패(블록 없음, 선택 없음, 권한)도 성공으로 센다. 채팅에 쓰인 결과 글은 모델에게 돌아가지 않는다. 비동기 판정도 `"bp shape "`·`"bp gen "`·`"bp edit "` 등 앞글자 목록이라 `near`·`clip paste`는 빠지고, 원칙 7의 범주 이름 바꾸기(`gen` → `generate`) 때 조용히 깨진다 |
+| 모델에게 트리가 넘어가지 않는다 | 시스템 프롬프트(`AiService`)가 알려 주는 `/bp`는 `shape`·`edit replace`·`edit walls` 셋뿐이고 `shape … [hollow]`는 맨 낱말 옵션이라 지금 문법(`hollow=true`/`-h`)과 다르다. MCP `command.list`는 `exposeCommands`로 채우는데 실행 코드에서 부르는 곳이 없다(검색으로 `FabricMcpService`의 정의만 나옴). `BpCommandSet`은 첫 낱말만 거른다 |
+| 기계가 읽을 원본은 있으나 타입이 없다 | `command-tree.txt`는 줄마다 전체 경로라 그대로 명세가 되지만 인자는 이름뿐이다. 끝 경로 464개 중 143개가 `<opts>`(줄 끝까지의 글)로 끝나 옵션 이름·값을 트리에서 알 수 없다. `<mask>`, `<expression>`, `<command>`, `<commands>`, `<data>`, `<args>`도 타입 없는 글이다 |
+| 참조 문서의 도움말 111/426줄이 비어 있다 | `COMMANDS.md`에서 `tool` 59줄(브러시 거의 전부), `sys` 49줄(`alias`·`args`·`job`·`macro`·`flag`·`on/off`), `selection wand on/off`, `help`. 글은 lang에 있지만 옛 경로 키(`help.cmd.brush.*`, `help.cmd.alias.*`)로 남아 새 경로(`tool brush`, `sys alias`)와 맞지 않는다. ROADMAP 2번은 빈 설명을 셋(`tool brush butcher`·`fill`·`surface`)으로 적는다 |
+| 범주 오타가 "별칭이 없다"로 끝난다 | 루트의 `<alias_name>` 자리가 모든 낱말을 받으므로 `/bp edti set stone`은 `AliasCommands`에서 `alias.not_found`("edti 별칭이 없습니다")가 된다. 가까운 범주를 권하지 않는다. `/bp help edit sett`의 오타 안내와 다르다 |
+| 같은 낱말이 범주마다 다른 인자 모양 | `replace`: `edit replace <from> <to>`, `near replace <size> <from> <to>`, `object replace <from> <to>`, `tool replace <block>`(도구를 묶음). `move`·`clone`: `edit <count> <direction>`, `object <dx> <dy> <dz>`, `schem move <name> <folder>`. `deform`: `edit deform <expression>`, `gen deform raise…`(지형 조각 10종), `tool brush deform <radius> <expression>`. `smooth` 넷(`edit`, `gen deform`, `tool brush`, `selection refine`). `tree`: `gen tree`는 놓고 `tool tree`는 묶는다. D8은 범주가 뜻을 가르므로 허용했지만 AI에게는 가장 흔한 틀린 짐작 자리다 |
+| `gen deform`이 로드맵의 경계와 어긋난다 | 경계는 `near` = 한 점 둘레의 기존 지형 고치기, `gen` = 새로 짓기. `gen deform raise|lower|flatten|smooth|carve…`는 기존 지형을 고치므로 `near` 쪽인데 자리 옮기기 목록에 없다 |
+| 반경 개념의 이름·자리가 갈린다 | `<radius>` 82곳, 같은 뜻의 `<size>`(`near remove block <block> <size>`, `near replace <size> …`, `near removeabove <size>`), `<range>`(`tool flood`, `tool superpickaxe`). `near remove entity <type> <radius>`와 `near remove block <block> <size>`는 쌍인데 이름이 다르다. 시간·반경 순서도 `history find <radius> <minutes>`와 `history rollback <player> <minutes> <radius>`가 반대다. ROADMAP 3번은 횟수·세기 이름을 묶지만 `radius`/`size`/`range`와 자리 순서는 다루지 않는다 |
+| 남는 두 경로 | `selection undo|redo`와 `history selection undo|redo`, `tool brush history undo|redo|clear`와 `history brush …`, `tool inspect`와 `tool blockinfo`(도움말이 "같음"이라 씀), `sys menu`와 `sys gui`, 선택 완드 셋(`tool give selection`, `tool bind selection`, `selection wand on`), `sys placement`와 `sys toggleplace`. ROADMAP의 history 정리는 `history undo|redo [kind]`만 정하고 `selection undo`·`tool brush history`를 지운다고 적지 않는다 |
+| 동작 낱말 지도 밖의 낱말 | 상태 낱말이 섞임: `job cancel`과 `job stop`, `macro cancel`과 `macro stop`(차이가 도움말에 없음), `on/off`(`fast`, `physics`, `trace`, `wand`)와 `enable/disable`(`preset`). 고르기: `snapshot select <index>`, `snapshot use <name>`, `history clip slot <index>`, `history switch <index>`, `region delete <nameOrIndex>`(이름과 번호를 한 자리에 받는 곳은 이것뿐). 그 밖에 `history clearall`, `alias list all`, `alias clear confirm`, `schem loadall`/`unload`. 설정이 `sys config <key> <value>`와 따로 선 명령(`fast`, `physics`, `perf`, `limit`, `timeout`, `speed`, `placement`)에 나뉜다 |
+| 저장소가 여섯이다 | `clip save`, `schem save`, `object archive save`, `selection region save`, `history snapshot save`, `tool brush save`. 동작 낱말 지도는 낱말을 맞추지만 "어디에 저장하나"는 의도에서 고르기 어렵다(특히 `clip save` · `schem save` · `object archive save`) |
+| 원칙 7(줄이지 않은 이름)이 로드맵 실행 목록에 없다 | `COMMAND_STRUCTURE_DESIGN` 원칙 7은 `gen`·`clip`·`schem`·`sys`·`nav`를 `generate`·`clipboard`·`schematic`·`system`·`navigate`로 옮긴다고 [정함]이지만 ROADMAP 2번 4단계에 없다. 권한 노드도 `buildpali.sel`(안내서)로 범주 `selection`과 다르다. 줄임·합성어는 2026-12-09 항목의 표가 그대로 남는다(`edit regen`, `sys cs`, `sys perf`, `tool lrbuild`, `tool navwand`, `nav thru`, `nav ceil`, `object prev`, `clip lazycopy`, `selection listchunks`, `sys searchitem`, `tool brush populateschematic`·`scattercommand`·`surfacespline`) |
+| 로드맵이 잘 고치는 것 | 범주 경계(`edit`=`box=`, `near`·`gen`=`at=`)와 빛 명령 모음(`edit light`), 웨이포인트(`gen path`), `near fix water|lava|liquid`, `near remove above|below|mobs`, `selection expand max`, history 한 길, 방향·축 두 집합과 `me` 한 곳, 수치·마스크 타입, 같은 뜻 한 이름, 동작 낱말 하나씩(staticAudit 16번). 타입 레지스트리를 AI 도구 스키마·GUI·별칭이 함께 읽는다는 원칙은 기계 판독 명세의 바탕이 된다 |
+| 사람이 처음 배울 것이 많다 | 선택(`pos1`/`pos2`/완드), 패턴 문법, `/bp` 고유 마스크 문법(`|` `&` `!`, WorldEdit과 다름), 옵션 표기(`이름=값`과 플래그), `box=`/`at=`. 그 위에 범주 16개. 안내서는 `/bp help`부터 시작해 길은 있다 |
+| 한국어 도움말 | 대부분 짧은 명사구로 읽기 쉽다. 문체가 섞인다(`sys preset`·`mask set`은 "~합니다", 나머지는 명사구). 같은 것을 두 말로 쓴다(`schem`에서 "스키매틱"과 "블루프린트"). 인자와 어긋난다: `nav jumpto <x> <y> <z>`가 "바라보는 블록으로 이동", `nav ascend <levels>`가 "한 층". 낯선 말: "복셀"(`object analyze`), "매직 선택"(`selection fuzzy`), "면 생성"(`edit faces`, 무엇의 면인지 없음) |
+
+### 로드맵이 아직 고치지 않는 문제 (영향 순)
+
+| 순서 | 문제 | 권하는 고침 |
+| --- | --- | --- |
+| 1 | AI 실행기가 실패를 성공으로 세고 결과를 모델에게 주지 않음 | 반환값과 `sendError`·`sendFeedback` 글을 잡는 명령 출처로 실행하고, `{ok, 오류 키, 메시지, 바뀐 블록 수, 작업 ID}`를 다음 턴에 돌려준다. 비동기 판정은 앞글자 목록 대신 작업 ID로 |
+| 2 | 모델에게 넘길 기계 판독 명세가 없음 | `command-tree.txt` + 4번 타입 레지스트리 + 도움말 키로 한 줄에 한 명령인 명세(경로, 인자 이름:타입:범위, 옵션 목록, 한 줄 설명)를 생성해 MCP `command.list`와 프롬프트가 같이 읽게 하고, 실행 전에 `dispatcher.parse`로 미리 검사해 틀린 위치를 돌려준다 |
+| 3 | 도움말 111줄 공백(옛 경로 키) | lang 키를 경로대로(`help.cmd.tool.brush.*`, `help.cmd.sys.alias.*`) 옮기고, 트리의 모든 끝 경로가 en/ko 도움말 키를 가지는지 staticAudit로 검사 |
+| 4 | `<opts>` 143곳이 타입 없는 글 | 명령마다 이름 붙은 옵션을 타입 레지스트리에 선언해 `이름=` 탭 완성, 모르는 이름은 받는 목록과 함께 거절, AI 스키마에 포함 |
+| 5 | 범주 오타가 "별칭이 없습니다" | 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭(편집 거리)을 권함 |
+| 6 | 같은 낱말의 다른 인자 모양, `gen deform`의 자리 | 범주를 넘는 같은 동사는 인자 순서를 맞춤(무엇 → 얼마나: `near replace <from> <to> <radius>`), `gen deform`은 `near`로(이름은 `deform`과 겹치지 않게 `sculpt` 등), `tool replace`·`tool tree`처럼 묶는 명령은 `tool bind …` 아래로 모아 "놓기"와 "묶기"를 낱말로 가름 |
+| 7 | 반경 개념 `radius`/`size`/`range`와 자리 순서 | 3번의 "같은 뜻은 한 이름"에 반경을 더하고, `near`는 반경을 늘 같은 자리(끝 위치 인자 또는 `radius=`)에 둠. `history find`·`rollback`의 시간·반경 순서를 맞춤 |
+| 8 | 남는 두 경로 | ROADMAP 2번에 `selection undo|redo`, `tool brush history`, `tool inspect`, `sys menu`, 완드 셋, `sys toggleplace`를 적고 `CommandTreeLint`의 같은 실행기 검사로 막음 |
+| 9 | 상태·고르기 낱말과 설정이 지도 밖 | 동작 낱말 지도에 상태(`on`/`off` 하나, `stop`과 `cancel` 중 하나)와 고르기(이름이나 번호를 한 자리에서 받는 `use`)를 더하고, 따로 선 설정 명령은 `sys config` 키로 합침 |
+| 10 | 원칙 7의 범주 이름 바꾸기가 실행 목록에 없음 | ROADMAP 2번 4단계에 넣고, 권한 노드·`AiCommandRunner`의 앞글자·GUI 명령 문자열을 같이 바꿈. 2026-12-09 항목의 줄임·합성어 표를 staticAudit 검사 목록으로 |
+| 11 | 한국어 도움말의 어긋남 | 문체 한 가지(명사구), 한 개념 한 말(스키매틱), 인자와 맞는 설명(`nav jumpto`, `nav ascend`), 낯선 말 풀기 |
+
+**확인하지 않은 것**: 게임을 띄우지 않아 탭 완성(특히 `<opts>` 자리에서 `SmartCompletionService`가 옵션 이름을 권하는지), Brigadier 오류 메시지의 실제 모양, `/bp help tool brush sphere`가 옛 키의 글을 보여 주는지, `edit` 계열의 실패 메시지 글은 보지 않았다. ai·terrain 명령(`/bp ai …`, `/bp terrain …`)은 트리에 없어 점수에 넣지 않았다. ai 도구 22개(`BuildShapeTool` 외)의 인자 스키마 품질과, `AiCommandRunner` 외에 `/bp` 문자열을 만드는 GUI·3dio 경로는 읽지 않았다. 실제 모델로 명령을 만들게 해 첫 시도 성공률을 재지 않았으므로 AI 점수는 구조를 읽고 매긴 추정이다. `command.list`의 실행 코드 호출이 없다는 것은 검색으로만 확인했다.
+
 ## 2026-12-09 마크다운 문서 수와 원본 하나 원칙
 
 추적되는 `.md` 80개를 폴더별로 세고, 명령 설명이 겹치는 곳은 `/bp <범주>` 줄 수를 문서별로 셌다. 80개 중 생성 파일 지도 18개, 에이전트 스킬 11개, 모듈 README(패키지 지도) 약 10개, 입구 파일 4개(`CLAUDE.md`, `AGENT.md`, `AGENTS.md`, `FILES.md`)를 빼면 손으로 쓰는 문서는 약 37개다. 개수보다 겹침이 문제다.
