@@ -197,7 +197,7 @@ public final class ToolCases {
                 GuiEditorPackets.selectPos(1, regionMin(67).add(2, 4, 2));
                 GuiEditorPackets.selectPos(2, regionMin(67).add(2, 4, 2));
                 GuiEditorPackets.op("set", "oak_leaves[persistent=true]");
-                holdStickWithTool("deltree");
+                holdStickWithTool("deletetree");
                 teleportLooking(regionMin(67).add(2, 2, 0), 0f, 0f);
             },
             () -> leftClickBlock(regionMin(67).add(2, 2, 2)),
@@ -244,7 +244,7 @@ public final class ToolCases {
                 GuiEditorPackets.selectPos(1, regionMin(69).add(3, 1, 2));
                 GuiEditorPackets.selectPos(2, regionMin(69).add(3, 1, 2));
                 GuiEditorPackets.op("set", "diamond_block");
-                holdStickWithTool("repl dirt");
+                holdStickWithTool("replace dirt");
                 teleportLooking(regionMin(69).add(2, 1, 0), 0f, 0f);
             },
             () -> {

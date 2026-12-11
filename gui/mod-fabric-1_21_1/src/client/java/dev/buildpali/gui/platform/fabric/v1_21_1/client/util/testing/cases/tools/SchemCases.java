@@ -145,6 +145,11 @@ public final class SchemCases {
         }
     }
 
+    /** WorldEdit is a local jar in mc-run extras, not a dependency: a run without it (CI) cannot check interop. */
+    static boolean worldEditInstalled() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
+    }
+
     public static Path worldEditSchematic(String name) {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                 .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
@@ -188,6 +193,7 @@ public final class SchemCases {
             },
             () -> nbtFileComplete(worldEditSchematic("bp_we_probe")),
             () -> {
+                if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 boolean listed = SchematicListStore
                         .getEntries().stream().anyMatch(e -> e.name().startsWith("bp_we_probe"));
                 BlockPos stairPos = regionMin(36).add(6, 1, 6);
@@ -225,6 +231,7 @@ public final class SchemCases {
             },
             () -> runRaw("//paste"),
             () -> {
+                if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String a = stairState(regionMin(47).add(6, 1, 6));
                 String b = stairState(regionMin(47).add(7, 1, 6));
                 runRaw("//undo");                    // WorldEdit's paste is not in BuildPali history
@@ -366,6 +373,7 @@ public final class SchemCases {
             },
             () -> runRaw("//paste"),
             () -> {
+                if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String pasted = serverSlot0(regionMin(53).add(4, 1, 1));
                 runRaw("//undo");                     // WorldEdit's paste is not in BuildPali history
                 return "minecraft:diamond x5".equals(pasted)
