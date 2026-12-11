@@ -410,6 +410,12 @@ public final class EditorInteractionTestHarness {
                 runTimeWas = world.getTimeOfDay();
                 cycle.set(false, server);
                 world.setTimeOfDay(runTimeWas - runTimeWas % 24000L + 6000L);
+                // clear weather too: the grid stands at y 250, cold enough to snow in most biomes, and the snow layers
+                // a fresh CI world's first rain left filled the open cells a maze case looked for
+                var weather = world.getGameRules().get(GameRules.DO_WEATHER_CYCLE);
+                runWeatherCycleWas = weather.get();
+                weather.set(false, server);
+                world.setWeather(12000, 0, false, false);
             });
         }
         if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
@@ -937,8 +943,8 @@ public final class EditorInteractionTestHarness {
     }
 
     // -------------------------------------------------------------- reporting
-    /** The day cycle and time before the run pinned them (setup), put back when it ends. */
-    public static boolean runCycleWas = true;
+    /** The day and weather cycles and time before the run pinned them (setup), put back when it ends. */
+    public static boolean runCycleWas = true, runWeatherCycleWas = true;
     public static long runTimeWas = -1;
 
     public static void report(MinecraftClient client) {

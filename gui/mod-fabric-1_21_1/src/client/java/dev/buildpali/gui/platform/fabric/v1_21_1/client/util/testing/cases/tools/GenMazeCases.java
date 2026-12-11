@@ -65,6 +65,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
  */
 public final class GenMazeCases {
     private GenMazeCases() {}
+    /** gen.maze_quarters_round_pond: gate polls, to send the teleport again every 40. */
+    private static int mazeShotTeleports;
 
     public static void add(List<Case> CASES) {
         // 원형·사분원 미로 - 가운데 연못을 두고 네 방향에 나뭇잎(persistent) 사분원 미로. 각 사분원의 모서리가 연못을
@@ -116,10 +118,20 @@ public final class GenMazeCases {
                 MC.setScreen(null);
                 MC.options.hudHidden = true;
                 mazeShotWait = 0;
+                mazeShotTeleports = 0;
                 teleportLooking(c.add(0, 30, 24), 180f, 52f);
             },
             () -> { },
-            () -> playerNear(mazeCentre().add(0, 30, 24), 2.5) && ++mazeShotWait > 60,
+            () -> {
+                // closing the editor puts the player where its camera was (teleportPlayerToCamera), after the teleport
+                // above: sent again until the player is there (the case waited out its whole 10-minute gate before)
+                BlockPos spot = mazeCentre().add(0, 30, 24);
+                if (!playerNear(spot, 2.5)) {
+                    if (++mazeShotTeleports % 40 == 1) teleportLooking(spot, 180f, 52f);
+                    return false;
+                }
+                return ++mazeShotWait > 60;
+            },
             () -> {
                 BlockPos c = mazeCentre();
                 screenshot("maze-quarters-pond.png");

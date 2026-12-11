@@ -21,6 +21,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.phase;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.runCycleWas;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.runTimeWas;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.runWeatherCycleWas;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.waitTicks;
 
 /**
@@ -36,6 +37,7 @@ final class HarnessReportWriter {
             timeServer.execute(() -> {
                 timeServer.getOverworld().getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(runCycleWas, timeServer);
                 timeServer.getOverworld().setTimeOfDay(runTimeWas);
+                timeServer.getOverworld().getGameRules().get(GameRules.DO_WEATHER_CYCLE).set(runWeatherCycleWas, timeServer);
             });
         }
         StringBuilder sb = new StringBuilder();
