@@ -571,6 +571,34 @@ public final class EditorInteractionTestHarness {
     /** A region whose chunks are held ({@link HarnessChunks}) arrives in seconds; one that generates late can take 30. */
     public static final long CHUNK_WAIT_TIMEOUT_MS = 60_000;
 
+    /** Where both sides think the player is and which of the region's chunks each has: why a region never arrived. */
+    public static String chunkDiagnosis(MinecraftClient client, int idx) {
+        BlockPos min = regionMin(idx), max = min.add(REGION - 1, 0, REGION - 1);
+        int total = 0, onClient = 0;
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
+            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                total++;
+                if (client.world != null && client.world.getChunkManager().isChunkLoaded(cx, cz)) onClient++;
+            }
+        int voids = 0;
+        for (BlockState st : snapshot(client, idx)) if (st != null && st.isOf(net.minecraft.block.Blocks.VOID_AIR)) voids++;
+        String server = HarnessWorld.onServer(sv -> {
+            var sp = MC.player == null ? null : sv.getPlayerManager().getPlayer(MC.player.getUuid());
+            int n = 0;
+            for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
+                for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++)
+                    if (sv.getOverworld().getChunkManager().isChunkLoaded(cx, cz)) n++;
+            return (sp == null ? "no server player" : "server player " + sp.getBlockPos().toShortString() + " in "
+                + sp.getWorld().getRegistryKey().getValue() + (sp.isDisconnected() ? " (disconnected)" : "")) + ", server has " + n;
+        }, "server query failed");
+        return "region " + idx + " at " + min.toShortString() + ": client has " + onClient + "/" + total + " chunks, "
+            + voids + " void cells; client player " + (client.player == null ? "none" : client.player.getBlockPos().toShortString())
+            + " in " + (client.world == null ? "no world" : client.world.getRegistryKey().getValue())
+            + ", camera " + client.gameRenderer.getCamera().getBlockPos().toShortString()
+            + ", loaded chunks " + (client.world == null ? 0 : client.world.getChunkManager().getLoadedChunkCount())
+            + "; " + server;
+    }
+
     /** Whether every chunk the region spans is loaded in the client world. */
     public static boolean regionLoaded(MinecraftClient client, int idx) {
         if (client.world == null) return false;
@@ -655,7 +683,7 @@ public final class EditorInteractionTestHarness {
                     return;
                 }
                 if (chunkWaitOver) {
-                    LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway", c.name());
+                    LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway; {}", c.name(), chunkDiagnosis(client, c.region()));
                 }
                 chunkWaitTicks = 0;
                 chunkWaitSince = 0;
