@@ -6,7 +6,9 @@ import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.RayTraceResult;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -93,6 +95,8 @@ public final class BrushApplyExecutor {
             ServerWorld world = (ServerWorld) player.getWorld();
             WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
 
+            // one seed for the dab's masks and patterns: the player's pinned /bp tool seed, else a fresh one
+            final long seed = SessionEditRunner.seedFor(playerId);
             String expr = (maskExpr != null && !maskExpr.isBlank()) ? maskExpr.trim() : brush.getMask();
             Mask mask = null;
             if (expr != null && !expr.isBlank()) {
@@ -106,7 +110,7 @@ public final class BrushApplyExecutor {
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();
                 MaskBinding.bind(mask, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId);   // #xaxis: through the click
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);   // #xaxis: through the click
             }
 
             // FastAsyncWorldEdit's source mask and transform: the brush's own, or the player's global ones
@@ -123,7 +127,7 @@ public final class BrushApplyExecutor {
                 var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();
                 MaskBinding.bind(source, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId);
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
             }
             final Mask sm = source;
             final var transform = BrushExtras.transform(brush, playerId);
@@ -132,7 +136,10 @@ public final class BrushApplyExecutor {
             AtomicInteger placed = new AtomicInteger(0);
             // in the player's queue with every other edit (a dab after a big set lands after it)
             SessionEditRunner.inOrder(player, () -> {
-                AsyncEditSession session = SessionEditRunner.newSession(player);
+                AsyncEditSession session = SessionEditRunner.newSession(player, seed);
+                // a mask that reads neighbours (#surface, >stone) sees the world as it was before the dab
+                session.declareReads(ReadDistance.of(m));
+                session.declareReads(ReadDistance.of(sm));
                 SessionBrushContext ctx = new SessionBrushContext(
                     playerId, session, worldAccess, world, brush, target,
                     RayTraceResult.Direction.UP, player, m).withExtras(sm, transform);
@@ -141,6 +148,10 @@ public final class BrushApplyExecutor {
                     Placement.timeout(playerId));
                 try {
                     brush.apply(ctx);
+                } catch (HeldWritesLimitException e) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                        BuildPaliCoreFabricMod.getLocalizedString(e.getKey(), e.getArgs())), true);
+                    return null;
                 } catch (ExpressionBudget.TimeoutException e) {
                     session.cancel();
                     player.sendMessage(BuildPaliCoreFabricMod.msg(

@@ -64,7 +64,7 @@ final class ToolActionExecutors {
 
     static void writePattern(ServerPlayerEntity player, ServerWorld world, Collection<BlockPos> positions, Pattern pattern) {
         if (positions.isEmpty()) return;
-        PatternContext ctx = patternContext();
+        PatternContext ctx = patternContext(player.getUuidAsString());
         SessionEditRunner.apply(player, session -> {
             for (BlockPos p : positions) {
                 BlockPos3i at = BlockPos3i.of(p.getX(), p.getY(), p.getZ());
@@ -86,8 +86,9 @@ final class ToolActionExecutors {
         }
     }
 
-    private static PatternContext patternContext() {
-        long seed = dev.buildpali.core.logic.edit.pattern.PositionRandom.freshSeed();
+    /** The context a tool click's pattern sees: the player's pinned /bp tool seed, else a fresh one. */
+    private static PatternContext patternContext(String playerId) {
+        long seed = SessionEditRunner.seedFor(playerId);
         return new PatternContext() {
             @Override public WorldAccess getWorld() { return null; }
             @Override public Region getRegion() { return null; }
@@ -339,7 +340,7 @@ final class ToolActionExecutors {
             if (state.isAir()) return;
             var bound = MaskBinding.bind(mask,
                 new FabricWorldAccess(world, false), null, null, null,
-                player.getUuidAsString());
+                player.getUuidAsString(), session.seed());
             BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
             dev.buildpali.api.world.Block block = new PlatformBlock(
                 Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state),

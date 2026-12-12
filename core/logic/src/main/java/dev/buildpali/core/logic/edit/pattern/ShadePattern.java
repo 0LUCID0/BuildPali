@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.io.WorldAccess;
@@ -59,6 +60,11 @@ public class ShadePattern implements Pattern {
     @Override
     public boolean readsCurrentBlock() {
         return true;
+    }
+
+    @Override
+    public int readDistance() {
+        return slope == null ? 0 : slope.readDistance();
     }
 
     @Override

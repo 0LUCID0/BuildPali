@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -130,6 +131,13 @@ public class GradientPattern implements Pattern {
     public boolean readsCurrentBlock() {
         for (Pattern p : stops) if (p.readsCurrentBlock()) return true;
         return false;
+    }
+
+    @Override
+    public int readDistance() {
+        int d = 0;
+        for (Pattern p : stops) d = ReadDistance.max(d, ReadDistance.of(p));
+        return d;
     }
 
     @Override

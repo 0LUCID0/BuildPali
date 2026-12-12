@@ -88,6 +88,11 @@ public class SlopeMask implements WorldAwareMask {
     }
 
     @Override
+    public int readDistance() {
+        return SEARCH + 1;   // the neighbouring columns, searched up or down
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true;
         if (currentBlockId == null || !PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(currentBlockId))) return false;

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.io.WorldAccess;
@@ -18,6 +19,7 @@ public class MaskedPattern implements Pattern {
     private final Pattern yes;
     private final Pattern no;
     private volatile WorldAccess boundTo;
+    private volatile long boundSeed;
 
     public MaskedPattern(Mask mask, Pattern yes, Pattern no) {
         this.mask = mask;
@@ -36,12 +38,19 @@ public class MaskedPattern implements Pattern {
     }
 
     @Override
+    public int readDistance() {
+        return ReadDistance.max(ReadDistance.of(mask), ReadDistance.max(ReadDistance.of(yes), ReadDistance.of(no)));
+    }
+
+    @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         WorldAccess world = ctx == null ? null : ctx.getWorld();
-        if (world != null && boundTo != world) {
+        long seed = PositionRandom.seedOf(ctx);
+        if (world != null && (boundTo != world || boundSeed != seed)) {
             synchronized (this) {
-                if (boundTo != world) {
-                    MaskBinding.bind(mask, world, null, null);
+                if (boundTo != world || boundSeed != seed) {
+                    MaskBinding.bind(mask, world, null, null, null, null, seed);   // a %50 inside picks with the edit's seed
+                    boundSeed = seed;
                     boundTo = world;
                 }
             }

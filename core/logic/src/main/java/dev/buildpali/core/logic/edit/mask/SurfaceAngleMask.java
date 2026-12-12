@@ -36,6 +36,11 @@ public class SurfaceAngleMask implements WorldAwareMask {
     }
 
     @Override
+    public int readDistance() {
+        return size;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true;
         if (Mask.isAir(currentBlockId)) return false;

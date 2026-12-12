@@ -12,7 +12,9 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
 import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
@@ -160,10 +162,23 @@ public class WorldEditCommands {
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
         BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
         MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
-            session != null ? session.getSourceId() : null);
+            session != null ? session.getSourceId() : null, seed);
         MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
-            session != null ? session.getSourceId() : null);
+            session != null ? session.getSourceId() : null, seed);
 
+        // a mask that reads neighbours must see the world as it was: the session then holds writes until commit
+        if (session != null) {
+            session.declareReads(ReadDistance.of(activeMask));
+            session.declareReads(ReadDistance.of(globalMask));
+        }
+        try {
+            return dispatch(normalizedCmd);
+        } catch (HeldWritesLimitException e) {
+            return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
+        }
+    }
+
+    private CompletableFuture<CommandResult> dispatch(String normalizedCmd) {
         // Try Command Pattern registries first (Shape + Selection commands)
         // dir= / scale= at the end of a shape line turn and stretch it; the shape's own pattern never sees them
         dev.buildpali.core.logic.shape.ShapeTransform.Split shapeSplit =

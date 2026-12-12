@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -49,6 +50,11 @@ public class ScatterPattern implements Pattern {
 
     @Override
     public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
+
+    @Override
+    public int readDistance() {
+        return ReadDistance.of(inner);
+    }
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.io.WorldAccess;
@@ -68,6 +69,17 @@ public class SpreadPattern implements Pattern {
             if (!solidAt(w, BlockPos3i.of(p.getX() + f[0], p.getY() + f[1], p.getZ() + f[2]))) return true;
         }
         return false;
+    }
+
+    @Override
+    public int readDistance() {
+        int innerReach = ReadDistance.of(inner);
+        if (mode == Mode.SURFACE) {
+            // walks dx steps over surface cells, testing each step's faces
+            return dx == 0 ? innerReach : ReadDistance.plus(dx + 1, innerReach);
+        }
+        boolean innerReadsWorld = inner.readsCurrentBlock() || innerReach > 0;
+        return innerReadsWorld ? ReadDistance.plus(ReadDistance.of(dx, dy, dz), innerReach) : 0;
     }
 
     @Override

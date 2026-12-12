@@ -30,6 +30,12 @@ public final class MaskBinding {
     /** The same, for {@code playerId}'s edit (FAWE's #hotbar mask reads their hotbar). */
     public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2,
                                                         final BlockPos3i origin, final String playerId) {
+        return accessor(world, pos1, pos2, origin, playerId, 0L);
+    }
+
+    /** The same, with {@code seed} as the edit's seed (what a %50 mask hashes cells with). */
+    public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2,
+                                                        final BlockPos3i origin, final String playerId, final long seed) {
         final BlockPos3i min = pos1 == null || pos2 == null ? null : BlockPos3i.of(
             Math.min(pos1.getX(), pos2.getX()), Math.min(pos1.getY(), pos2.getY()), Math.min(pos1.getZ(), pos2.getZ()));
         final BlockPos3i max = pos1 == null || pos2 == null ? null : BlockPos3i.of(
@@ -71,6 +77,11 @@ public final class MaskBinding {
             public String playerId() {
                 return playerId;
             }
+
+            @Override
+            public long seed() {
+                return seed;
+            }
         };
     }
 
@@ -90,5 +101,12 @@ public final class MaskBinding {
     public static Mask bind(Mask mask, WorldAccess world, BlockPos3i pos1, BlockPos3i pos2, BlockPos3i origin, String playerId) {
         if (mask == null) return null;
         return WorldAwareMask.bindIfAware(mask, accessor(world, pos1, pos2, origin, playerId));
+    }
+
+    /** The same, with the edit's {@code seed} (a %50 mask picks its cells with it, so seed= repeats them). */
+    public static Mask bind(Mask mask, WorldAccess world, BlockPos3i pos1, BlockPos3i pos2, BlockPos3i origin,
+                            String playerId, long seed) {
+        if (mask == null) return null;
+        return WorldAwareMask.bindIfAware(mask, accessor(world, pos1, pos2, origin, playerId, seed));
     }
 }

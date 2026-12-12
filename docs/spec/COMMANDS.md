@@ -474,6 +474,7 @@
 | `/bp tool none` |  | 손에 든 아이템의 도구와 브러시를 풂 |
 | `/bp tool range` | `<range>` | 원거리 클릭이 닿는 거리 |
 | `/bp tool replace` | `<block>` | 블록 교체 도구 |
+| `/bp tool seed` | `<seed>` | 브러시와 도구가 쓰는 시드 (정수, off면 쓸 때마다 새로 뽑음) |
 | `/bp tool stacker` | `<range> <mask>` | 쌓기 도구: 클릭한 블록을 면 방향으로 반복 |
 | `/bp tool structureplacer` | `<id>` | 우클릭한 청크에 바닐라 구조물을 놓는 도구 |
 | `/bp tool superpickaxe area` | `<range>` | 클릭한 곳 둘레 정육면체 안의 같은 블록(범위 0-16, 기본 2) |

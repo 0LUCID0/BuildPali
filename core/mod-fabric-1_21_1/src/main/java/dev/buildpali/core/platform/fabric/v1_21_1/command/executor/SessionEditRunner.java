@@ -20,11 +20,14 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -61,8 +64,36 @@ public final class SessionEditRunner {
             : new BatchQueueImpl(scheduler, worldAccess));
     }
 
+    // /bp tool seed: the seed a player pinned for brush dabs and tool clicks (absent: each session draws its own)
+    private static final Map<String, Long> PINNED_SEEDS = new ConcurrentHashMap<>();
+
+    /** Pins {@code seed} for {@code playerId}'s brush and tool sessions; null unpins (each draws a fresh seed). */
+    public static void pinSeed(String playerId, Long seed) {
+        if (seed == null) PINNED_SEEDS.remove(playerId);
+        else PINNED_SEEDS.put(playerId, seed);
+    }
+
+    /** The seed {@code playerId} pinned, or null. */
+    public static Long pinnedSeed(String playerId) {
+        return PINNED_SEEDS.get(playerId);
+    }
+
+    /** The seed the player's next session uses: the pinned one, else a fresh one. */
+    public static long seedFor(String playerId) {
+        Long pinned = PINNED_SEEDS.get(playerId);
+        return pinned != null ? pinned : PositionRandom.freshSeed();
+    }
+
     /** Creates a fresh history-aware session for the player. Callers buffer then {@code commit()}. */
     public static AsyncEditSession newSession(ServerPlayerEntity player) {
+        return newSession(player, seedFor(player.getUuidAsString()));
+    }
+
+    /**
+     * The same, with {@code seed} for its random patterns: a brush that binds its masks first draws the seed with
+     * {@link #seedFor} and gives the same one here, so a %50 mask and a 50%stone,50%dirt pattern share it.
+     */
+    public static AsyncEditSession newSession(ServerPlayerEntity player, long seed) {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
@@ -70,7 +101,7 @@ public final class SessionEditRunner {
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
         return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
-            SessionPatternContext.of(worldAccess, playerId));
+            SessionPatternContext.of(worldAccess, playerId, seed));
     }
 
     /**
@@ -115,7 +146,7 @@ public final class SessionEditRunner {
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player);
             AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId));
+                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId, seedFor(playerId)));
             for (Change c : changes) {
                 if (c == null || c.pos() == null) continue;
                 String id = c.blockId() == null || c.blockId().isBlank() ? "minecraft:air" : c.blockId();
@@ -136,7 +167,7 @@ public final class SessionEditRunner {
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player);
             AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId));
+                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId, seedFor(playerId)));
             filler.accept(session);
             return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });

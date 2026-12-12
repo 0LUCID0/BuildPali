@@ -39,6 +39,11 @@ public final class ExpressionMask implements WorldAwareMask {
     }
 
     @Override
+    public int readDistance() {
+        return readsWorld ? ReadDistance.UNBOUNDED : 0;   // is(mask, dx, dy, dz) offsets need not be constants
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         ExpressionParser.World w = world;
         if (readsWorld && w == null) return true;   // unbound: pass everything, as the other world masks do

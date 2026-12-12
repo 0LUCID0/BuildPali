@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -79,6 +80,13 @@ public class NoisePattern implements Pattern {
     public boolean readsCurrentBlock() {
         for (Pattern p : patternArray) if (p.readsCurrentBlock()) return true;
         return false;
+    }
+
+    @Override
+    public int readDistance() {
+        int d = 0;
+        for (Pattern p : patternArray) d = ReadDistance.max(d, ReadDistance.of(p));
+        return d;
     }
 
     @Override

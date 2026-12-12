@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -55,6 +56,13 @@ public class NoisePickPattern implements Pattern {
             case VORONOI: return NoiseFunctions.voronoi01(x, y, z);
             default: return NoiseFunctions.simplex01(x, y, z);
         }
+    }
+
+    @Override
+    public int readDistance() {
+        int d = 0;
+        for (Pattern p : entries) d = ReadDistance.max(d, ReadDistance.of(p));
+        return d;
     }
 
     @Override
