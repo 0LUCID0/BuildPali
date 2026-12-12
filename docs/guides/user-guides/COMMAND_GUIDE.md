@@ -51,7 +51,10 @@
 /bp edit set stone                                  # 돌
 /bp edit set oak_log,stone                          # 50% 혼합 (균등)
 /bp edit set weight(3,stone),weight(3,dirt),weight(4,grass_block) # 가중치 패턴
+/bp edit set stone,dirt,gold_block seed=42           # 같은 seed면 같은 무늬를 다시 만듦
 ```
+
+섞기 목록·`weight`·`scatter`·`spread`처럼 무작위로 고르는 패턴은 칸의 위치와 명령의 시드로 고릅니다. `seed=<정수>`를 주면 같은 영역에 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 써서 이어서 실행한 두 명령도 무늬가 다릅니다. `seed=`는 편집 명령(`mask=`를 받는 명령)과 도형 명령에서 받습니다.
 
 ---
 

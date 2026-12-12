@@ -6,14 +6,11 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.math.MathUtil;
 
-
-import java.util.concurrent.ThreadLocalRandom;
-
 /**
- * A pattern that applies an inner pattern with a given probability per block.
+ * A pattern that applies an inner pattern with a given probability per block, rolled from the position and the seed.
  *
  * <p>Equivalent to FAWE's {@code #scatter[density](pattern)} pattern.
- * Each block position independently rolls a random number; only positions
+ * Each block position independently rolls a number from its position and the command's seed; only positions
  * that "win" the roll receive the inner pattern.  Positions that lose the
  * roll retain their existing block (keep-existing behaviour).</p>
  *
@@ -35,6 +32,7 @@ public class ScatterPattern implements Pattern {
 
     private final double density;  // probability to apply (0.0 – 1.0)
     private final Pattern inner;
+    private final long salt;
 
     /**
      * @param density probability per block (0.0–1.0)
@@ -43,6 +41,7 @@ public class ScatterPattern implements Pattern {
     public ScatterPattern(double density, Pattern inner) {
         this.density = MathUtil.clamp(density, 0.0, 1.0);
         this.inner   = inner;
+        this.salt    = PositionRandom.salt("scatter", toString());
     }
 
     @Override
@@ -53,7 +52,7 @@ public class ScatterPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        if (ThreadLocalRandom.current().nextDouble() < density) {
+        if (PositionRandom.nextDouble(PositionRandom.hash(ctx, salt, pos)) < density) {
             return inner.apply(ctx, pos, currentBlock);
         }
         // Roll failed — keep existing block

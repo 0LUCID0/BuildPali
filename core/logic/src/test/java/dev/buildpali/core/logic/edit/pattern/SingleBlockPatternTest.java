@@ -13,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
-import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -55,7 +54,7 @@ class SingleBlockPatternTest {
             public Player getPlayer() { return null; }
 
             @Override
-            public Random getRandom() { return new Random(0); }
+            public long getSeed() { return 0L; }
 
             @Override
             public Map<String, Object> getParameters() { return Collections.emptyMap(); }

@@ -6,10 +6,9 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Pattern that randomly selects from multiple blocks or patterns with weighted probabilities.
+ * Pattern that picks one of several blocks or patterns by weight, from the cell's position and the seed.
  * Native syntax: {@code weight(3,stone),dirt}
  */
 public class WeightedPattern implements Pattern {
@@ -20,13 +19,9 @@ public class WeightedPattern implements Pattern {
     private final double[] cumulativeWeights;
     private final int count;
     private final double totalWeight;
-    private final Random random;
+    private final long salt;
 
     public WeightedPattern(List<WeightedBlock> weightedBlocks) {
-        this(weightedBlocks, ThreadLocalRandom.current());
-    }
-
-    public WeightedPattern(List<WeightedBlock> weightedBlocks, Random random) {
         if (weightedBlocks == null || weightedBlocks.isEmpty()) {
             throw new IllegalArgumentException("weightedBlocks cannot be null or empty");
         }
@@ -35,7 +30,6 @@ public class WeightedPattern implements Pattern {
         for (WeightedBlock wb : weightedBlocks) {
             this.entries.add(new WeightedEntry(new SingleBlockPattern(wb.block), wb.weight));
         }
-        this.random = Objects.requireNonNull(random, "random");
 
         this.count = weightedBlocks.size();
         this.patterns = new Pattern[count];
@@ -48,14 +42,14 @@ public class WeightedPattern implements Pattern {
             this.cumulativeWeights[i] = sum;
         }
         this.totalWeight = sum;
+        this.salt = PositionRandom.salt("weighted", toString());
     }
 
-    private WeightedPattern(List<WeightedEntry> entries, Random random, boolean patternEntries) {
+    private WeightedPattern(List<WeightedEntry> entries, boolean patternEntries) {
         if (entries == null || entries.isEmpty()) {
             throw new IllegalArgumentException("entries cannot be null or empty");
         }
         this.entries = new ArrayList<>(entries);
-        this.random = Objects.requireNonNull(random, "random");
         this.count = entries.size();
         this.patterns = new Pattern[count];
         this.cumulativeWeights = new double[count];
@@ -75,14 +69,11 @@ public class WeightedPattern implements Pattern {
         }
         this.weightedBlocks = allBlocks ? blockList : Collections.<WeightedBlock>emptyList();
         this.totalWeight = sum;
+        this.salt = PositionRandom.salt("weighted", toString());
     }
 
     public static WeightedPattern ofPatterns(List<WeightedEntry> entries) {
-        return ofPatterns(entries, ThreadLocalRandom.current());
-    }
-
-    public static WeightedPattern ofPatterns(List<WeightedEntry> entries, Random random) {
-        return new WeightedPattern(entries, random, true);
+        return new WeightedPattern(entries, true);
     }
 
     @Override
@@ -100,7 +91,7 @@ public class WeightedPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        double value = random.nextDouble() * totalWeight;
+        double value = PositionRandom.nextDouble(PositionRandom.hash(ctx, salt, pos)) * totalWeight;
 
         for (int i = 0; i < count; i++) {
             if (value <= cumulativeWeights[i]) {

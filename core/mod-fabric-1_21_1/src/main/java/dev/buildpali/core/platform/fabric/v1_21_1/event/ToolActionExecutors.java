@@ -47,7 +47,6 @@ final class ToolActionExecutors {
     private static final int MAX_TREE_BLOCKS = 1000;
     private static final int MAX_PICKAXE_BLOCKS = 256;
     private static final int MAX_FLOOD_BLOCKS = 100_000;
-    private static final Random RANDOM = new Random();
 
     private ToolActionExecutors() {}
 
@@ -88,11 +87,12 @@ final class ToolActionExecutors {
     }
 
     private static PatternContext patternContext() {
+        long seed = dev.buildpali.core.logic.edit.pattern.PositionRandom.freshSeed();
         return new PatternContext() {
             @Override public WorldAccess getWorld() { return null; }
             @Override public Region getRegion() { return null; }
             @Override public Player getPlayer() { return null; }
-            @Override public Random getRandom() { return RANDOM; }
+            @Override public long getSeed() { return seed; }
             @Override public Map<String, Object> getParameters() { return Collections.emptyMap(); }
         };
     }

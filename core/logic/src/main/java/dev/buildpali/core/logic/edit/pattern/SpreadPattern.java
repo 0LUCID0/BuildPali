@@ -9,12 +9,10 @@ import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.Locale;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * FastAsyncWorldEdit's spread patterns: another pattern taken from a random place nearby.
+ * FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
  * <ul>
  *   <li>{@code #spread[pattern][d]} / {@code #spread[pattern][dx][dy][dz]} (also #randomoffset): up
  *       to that far each way ({@code #spread[#existing][1]} jumbles what is there);</li>
@@ -33,6 +31,7 @@ public class SpreadPattern implements Pattern {
     private final int dx;
     private final int dy;
     private final int dz;
+    private final long salt;
 
     /** For SURFACE, {@code dx} is the number of steps. */
     public SpreadPattern(Pattern inner, Mode mode, int dx, int dy, int dz) {
@@ -41,6 +40,7 @@ public class SpreadPattern implements Pattern {
         this.dx = Math.max(0, dx);
         this.dy = Math.max(0, dy);
         this.dz = Math.max(0, dz);
+        this.salt = PositionRandom.salt("spread", toString());
     }
 
     @Override
@@ -72,7 +72,7 @@ public class SpreadPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        Random r = ctx != null && ctx.getRandom() != null ? ctx.getRandom() : ThreadLocalRandom.current();
+        long h = PositionRandom.hash(ctx, salt, pos);
         if (mode == Mode.SURFACE) {
             WorldAccess w = ctx == null ? null : ctx.getWorld();
             BlockPos3i cur = pos;
@@ -84,12 +84,13 @@ public class SpreadPattern implements Pattern {
                     if (surface(w, n)) next.add(n);
                 }
                 if (next.isEmpty()) break;
-                cur = next.get(r.nextInt(next.size()));
+                cur = next.get(PositionRandom.nextInt(PositionRandom.next(h, i), next.size()));
             }
             return innerAt(ctx, cur);
         }
-        BlockPos3i at = BlockPos3i.of(pos.getX() + r.nextInt(2 * dx + 1) - dx,
-            pos.getY() + r.nextInt(2 * dy + 1) - dy, pos.getZ() + r.nextInt(2 * dz + 1) - dz);
+        BlockPos3i at = BlockPos3i.of(pos.getX() + PositionRandom.nextInt(PositionRandom.next(h, 0), 2 * dx + 1) - dx,
+            pos.getY() + PositionRandom.nextInt(PositionRandom.next(h, 1), 2 * dy + 1) - dy,
+            pos.getZ() + PositionRandom.nextInt(PositionRandom.next(h, 2), 2 * dz + 1) - dz);
         Block b = innerAt(ctx, at);
         if (mode == Mode.SOLID && (b == null || !solid(b.getId()))) return innerAt(ctx, pos);
         return b;

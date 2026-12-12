@@ -967,6 +967,7 @@
   "msg.engine.nothing_to_undo": "Nothing to undo",
   "msg.engine.ore_too_small": "Selection too small for ore generation",
   "msg.engine.bad_shape_option": "Shape option not allowed: {word}",
+  "msg.engine.bad_seed": "seed= takes a whole number: {word}",
   "msg.engine.shape_too_big": "The stretched shape is too large: {cells} cells, the most is {limit}",
   "msg.engine.redo_failed": "Redo failed: {detail}",
   "msg.engine.remap_none": "Nothing in the selection to replace for {from} → {to}",

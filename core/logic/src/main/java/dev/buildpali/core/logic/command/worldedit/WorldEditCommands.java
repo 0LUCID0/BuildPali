@@ -12,9 +12,11 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
 import java.util.function.Predicate;
 import java.util.Locale;
 
@@ -34,6 +36,13 @@ public class WorldEditCommands {
     private BlockPos3i selectionPos1;
     private BlockPos3i selectionPos2;
     private Predicate<BlockPos3i> selectionRegion;
+
+    /** A {@code seed=<number>} word anywhere after the command name. */
+    private static final java.util.regex.Pattern SEED_WORD =
+        java.util.regex.Pattern.compile("\\s+seed=(\\S*)(?=\\s|$)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** The seed the last {@link #execute} ran with; a result or record keeps it so {@code seed=} can repeat it. */
+    private long seed;
 
     // Per-command mask state (set by platform layer before execute())
     private Mask activeMask = null;
@@ -66,6 +75,14 @@ public class WorldEditCommands {
         // Initialize command registries via initializer
         this.shapeCommandRegistry = WorldEditRegistryInitializer.initializeShapeCommandRegistry();
         this.selectionCommandRegistry = WorldEditRegistryInitializer.initializeSelectionCommandRegistry();
+    }
+
+    /**
+     * The seed random patterns used in the last {@link #execute}: the command's {@code seed=}, or the one drawn
+     * for it. Passing it back as {@code seed=} gives the same blocks for the same cells.
+     */
+    public long seed() {
+        return seed;
     }
 
     /** Set per-operation mask (applied after each setBlockIfWithin call). */
@@ -118,6 +135,26 @@ public class WorldEditCommands {
     public CompletableFuture<CommandResult> execute(String command) {
         String normalizedCmd = normalizeCommand(command);
 
+        // seed= gives random patterns a seed (the same one repeats a result); without it each command draws its own.
+        // A command whose own grammar takes seed= (noise, maze) keeps the word and uses the same number.
+        Matcher seedWord = SEED_WORD.matcher(normalizedCmd);
+        Long given = null;
+        if (seedWord.find()) {
+            try {
+                given = Long.parseLong(seedWord.group(1));
+            } catch (NumberFormatException e) {
+                return CompletableFuture.completedFuture(
+                    CommandResult.refused("msg.engine.bad_seed", "word", seedWord.group(1)));
+            }
+            if (!takesOwnSeed(normalizedCmd)) {
+                normalizedCmd = (normalizedCmd.substring(0, seedWord.start()) + normalizedCmd.substring(seedWord.end())).trim();
+            }
+        }
+        seed = given != null ? given : PositionRandom.freshSeed();
+        if (session != null && worldAccess != null) {
+            session.setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, sourceId, seed));
+        }
+
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
         BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
         MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
@@ -166,6 +203,26 @@ public class WorldEditCommands {
 
         // Handle remaining legacy commands (undo, redo, clearhistory, mask, gmask)
         return executeLegacyCommands(normalizedCmd);
+    }
+
+    /**
+     * Whether a shape or selection command's grammar takes {@code seed=} itself: it matches with the word still in the
+     * line and no catch-all argument swallowed it (generate's expression, layers' bands).
+     */
+    private boolean takesOwnSeed(String cmd) {
+        ShapeCommandRegistry.CommandMatch shape = shapeCommandRegistry.findCommandWithMatcher(
+            dev.buildpali.core.logic.shape.ShapeTransform.split(cmd).line);
+        if (shape != null) return !groupHasSeedWord(shape.matcher);
+        SelectionCommandRegistry.CommandMatch selection = selectionCommandRegistry.findCommandWithMatcher(cmd);
+        return selection != null && !groupHasSeedWord(selection.matcher);
+    }
+
+    private static boolean groupHasSeedWord(Matcher m) {
+        for (int g = 1; g <= m.groupCount(); g++) {
+            String s = m.group(g);
+            if (s != null && s.contains("seed=")) return true;
+        }
+        return false;
     }
 
     /**

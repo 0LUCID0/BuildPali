@@ -96,7 +96,7 @@ public final class CommandExecutionHelper {
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
                                           String commandMask, BlockPos3i[] boxOverride) {
-        final String command = prepareCommand(ctx.getSource(), commandArgs);
+        final String command = prepareCommand(ctx.getSource(), withSeed(ctx, commandArgs));
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
         if (hasMask && mask == null) return 0;
@@ -108,8 +108,27 @@ public final class CommandExecutionHelper {
         return ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null);
     }
 
+    /**
+     * The command's {@code seed=} option, carried into the line the job runs (WorldEditCommands gives it to the
+     * patterns); a line that already names a seed (noise) keeps its own.
+     */
+    static String withSeed(CommandContext<ServerCommandSource> ctx, String commandArgs) {
+        String opts;
+        try {
+            opts = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx,
+                dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument.NAME);
+        } catch (IllegalArgumentException noOptions) {
+            return commandArgs;
+        }
+        java.util.regex.Matcher m = SEED_OPTION.matcher(opts);
+        if (!m.find() || SEED_OPTION.matcher(commandArgs).find()) return commandArgs;
+        return commandArgs + " seed=" + m.group(1);
+    }
+
+    private static final java.util.regex.Pattern SEED_OPTION = java.util.regex.Pattern.compile("(?:^|\\s)seed=(\\S+)");
+
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
-        commandArgs = prepareCommand(ctx.getSource(), commandArgs);
+        commandArgs = prepareCommand(ctx.getSource(), withSeed(ctx, commandArgs));
         return ShapeCommandExecutor.execute(ctx, commandArgs, null, onComplete);
     }
 }

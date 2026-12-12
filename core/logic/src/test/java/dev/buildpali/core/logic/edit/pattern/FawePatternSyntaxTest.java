@@ -64,8 +64,9 @@ class FawePatternSyntaxTest {
     void linearTakesTheListInTurnOrByPosition() {
         PatternContext c = ctx(new MapWorld());
         Pattern seq = parse("linear(stone,dirt)");
-        assertEquals(Arrays.asList("stone", "dirt", "stone", "dirt"),
-            Arrays.asList(at(seq, c, 9, 9, 9), at(seq, c, 9, 9, 9), at(seq, c, 0, 0, 0), at(seq, c, 5, 5, 5)));
+        assertEquals(Arrays.asList("stone", "dirt", "stone", "stone", "dirt"),
+            Arrays.asList(at(seq, c, 0, 0, 0), at(seq, c, 1, 0, 0), at(seq, c, 1, 1, 0), at(seq, c, 1, 1, 0),
+                at(seq, c, 9, 9, 9)), "in turn by x + y + z: the same cell twice gives the same block");
         Pattern plane = parse("linear2d(stone,dirt,gold_block,x=2,z=1)");
         assertEquals("stone", at(plane, c, 0, 0, 0));
         assertEquals("stone", at(plane, c, 1, 7, 0), "x/2 still 0; y doesn't count");
@@ -107,11 +108,12 @@ class FawePatternSyntaxTest {
     @Test
     void spreadTakesFromNearbyAndSolidSpreadOnlySolidBlocks() {
         MapWorld w = new MapWorld().put(0, 0, 0, "stone");
-        PatternContext c = ctx(w);
         Pattern spread = parse("spread(1,1,1,existing())");
         Pattern solid = parse("solidspread(1,1,1,existing())");
         int stone = 0, air = 0;
         for (int i = 0; i < 400; i++) {
+            // one cell gives one answer per seed: the spread is sampled across seeds
+            PatternContext c = SessionPatternContext.of(w, "11111111-2222-3333-4444-555555555555", i);
             String s = at(spread, c, 0, 0, 0);
             if (s == null || s.equals("stone")) stone++;   // took itself: kept
             else if (s.equals("air")) air++;

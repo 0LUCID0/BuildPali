@@ -61,7 +61,7 @@ public final class ShapeCommandExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     /** Trailing shape words ({@code height=}, {@code dir=}, {@code scale=}) that come after the x y z of a shape line. */
-    private static final Pattern SHAPE_WORDS_TAIL = Pattern.compile("(\\s+(?:height|dir|scale)=\\S+)+$");
+    private static final Pattern SHAPE_WORDS_TAIL = Pattern.compile("(\\s+(?:height|dir|scale|seed)=\\S+)+$");
     private static final Pattern ME_WORD_PATTERN = Pattern.compile("\\bme\\b");
 
     private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();

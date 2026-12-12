@@ -11,10 +11,8 @@ import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import java.util.Objects;
-import java.util.Random;
 import java.util.Map;
 import java.util.Collections;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Simple sphere brush implementation.
@@ -47,6 +45,7 @@ public class SphereBrush implements Brush {
         Region region = context.getRegion();
 
         // Create PatternContext from BrushContext
+        long seed = dev.buildpali.core.logic.edit.pattern.PositionRandom.freshSeed();
         PatternContext patternCtx = new PatternContext() {
             @Override
             public WorldAccess getWorld() {
@@ -64,8 +63,8 @@ public class SphereBrush implements Brush {
             }
 
             @Override
-            public Random getRandom() {
-                return ThreadLocalRandom.current();
+            public long getSeed() {
+                return seed;
             }
 
             @Override

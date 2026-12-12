@@ -6,12 +6,11 @@ import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
 /**
- * FastAsyncWorldEdit's linear patterns: a list's patterns in turn instead of at random.
- * {@code #linear[a,b]} gives the next one for each block set; {@code #linear2d[a,b][xs][zs]}
- * stripes by x/xs + z/zs, {@code #linear3d[a,b][xs][ys][zs]} by x/xs + y/ys + z/zs.
+ * FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
+ * {@code #linear[a,b]} cycles by x + y + z (the next one at each step along any axis, whatever order cells
+ * are set in); {@code #linear2d[a,b][xs][zs]} stripes by x/xs + z/zs, {@code #linear3d[a,b][xs][ys][zs]} by
+ * x/xs + y/ys + z/zs.
  */
 public class LinearPattern implements Pattern {
 
@@ -22,7 +21,6 @@ public class LinearPattern implements Pattern {
     private final int xs;
     private final int ys;
     private final int zs;
-    private final AtomicInteger next = new AtomicInteger();
 
     public LinearPattern(Pattern[] entries, Mode mode, int xs, int ys, int zs) {
         if (entries == null || entries.length == 0) throw new InputException("msg.parse.pattern.linear_pattern_needs_list", "A linear pattern needs a list");
@@ -55,7 +53,7 @@ public class LinearPattern implements Pattern {
                 i = Math.floorDiv(pos.getX(), xs) + Math.floorDiv(pos.getY(), ys) + Math.floorDiv(pos.getZ(), zs);
                 break;
             default:
-                i = next.getAndIncrement();
+                i = pos.getX() + pos.getY() + pos.getZ();
         }
         return entries[Math.floorMod(i, entries.length)].apply(ctx, pos, currentBlock);
     }
