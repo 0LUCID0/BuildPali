@@ -19,6 +19,10 @@ public final class BuiltinTypes {
 
     private static final Pattern PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
     private static final Pattern SELECTOR = Pattern.compile("@[aeprs](\\[.*])?");
+    private static final Pattern POINT_WORD = Pattern.compile("me|aim|pos1|pos2");
+    private static final Pattern COORDS = Pattern.compile("([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)");
+    private static final Pattern LAYER_PAIRS = Pattern.compile("\\S+\\s+\\S+(\\s+\\S+\\s+\\S+)*");
+    private static final Pattern ID_TEXT = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
 
     /** What to place: a block, a mix or a pattern function ({@code stone}, {@code stone,dirt}, {@code noise(...)}). */
     public static final ValueType PATTERN = new Shaped("pattern");
@@ -34,6 +38,38 @@ public final class BuiltinTypes {
         @Override protected Object read(String text) { return text; }
     };
 
+    /** A block position: {@code me}, {@code aim}, {@code pos1}, {@code pos2} or coordinates ({@code 10 64 -3}, {@code ~ ~1 ~}). */
+    public static final ValueType POINT = new BasicTypes.Simple("point", BasicTypes.STRING) {
+        @Override public boolean accepts(String text) {
+            return text != null && (POINT_WORD.matcher(text).matches() || COORDS.matcher(text.trim()).matches());
+        }
+        @Override protected Object read(String text) { return text.trim(); }
+    };
+
+    /** A namespaced id ({@code minecraft:stone}, {@code oak_log}). */
+    public static final ValueType ID = new BasicTypes.Simple("id", BasicTypes.WORD) {
+        @Override public boolean accepts(String text) { return text != null && ID_TEXT.matcher(text).matches(); }
+        @Override protected Object read(String text) { return text; }
+    };
+
+    /** A number expression ({@code 2*pi}, {@code sqrt(16)}); checked by the expression parser when it runs. */
+    public static final ValueType EXPRESSION = new BasicTypes.Simple("expression", BasicTypes.STRING) {
+        @Override public boolean accepts(String text) { return text != null && !text.trim().isEmpty(); }
+        @Override protected Object read(String text) { return text; }
+    };
+
+    /** A command's {@code name=value} options and flags ({@code seed=4 -h}); read against what the command declares. */
+    public static final ValueType OPTIONS = new BasicTypes.Simple("options", BasicTypes.STRING) {
+        @Override public boolean accepts(String text) { return text != null; }
+        @Override protected Object read(String text) { return text; }
+    };
+
+    /** Height bands and their patterns, in pairs ({@code 0..1 stone 2..5 dirt}). */
+    public static final ValueType LAYERS = new BasicTypes.Simple("layers", BasicTypes.STRING) {
+        @Override public boolean accepts(String text) { return text != null && LAYER_PAIRS.matcher(text.trim()).matches(); }
+        @Override protected Object read(String text) { return text.trim(); }
+    };
+
     private static volatile TypeRegistry shared;
 
     /** The registry with the basic and built-in types; built on first use and shared. */
@@ -47,6 +83,11 @@ public final class BuiltinTypes {
                     r.register(PATTERN);
                     r.register(MASK);
                     r.register(PLAYER);
+                    r.register(POINT);
+                    r.register(ID);
+                    r.register(EXPRESSION);
+                    r.register(OPTIONS);
+                    r.register(LAYERS);
                     r.register(Direction.SET);
                     r.register(Axis.SET);
                     r.register(dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.SET);

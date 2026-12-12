@@ -183,6 +183,38 @@ public final class OptionsArgument {
         }
     }
 
+    /**
+     * The completion of an {@code <opts>} slot; it also keeps what the slot declares, so a parsed command's options
+     * can be read again outside its run ({@code FormReader}).
+     */
+    public static final class Completion implements SuggestionProvider<ServerCommandSource> {
+        private final Map<String, CommandOptions.Kind> declared;
+        private final SuggestionProvider<ServerCommandSource> inner;
+
+        Completion(Map<String, CommandOptions.Kind> declared, SuggestionProvider<ServerCommandSource> inner) {
+            this.declared = declared;
+            this.inner = inner;
+        }
+
+        /** The options the slot takes, by name. */
+        public Map<String, CommandOptions.Kind> declared() {
+            return declared;
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> getSuggestions(
+                CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder)
+                throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+            return inner.getSuggestions(ctx, builder);
+        }
+    }
+
+    /** Reads {@code text} as the options {@code declared}, with the default flags and the player's own. */
+    public static CommandOptions read(String text, Map<String, CommandOptions.Kind> declared, ServerCommandSource source)
+            throws OptionException {
+        return CommandOptions.parse(text, declared, flags(), source == null ? null : owner(source));
+    }
+
     private static FlagDictionary flags() {
         return CommandRegistryState.getAliasRegistry().flags();
     }
@@ -195,7 +227,7 @@ public final class OptionsArgument {
     /** Completes the last word: {@code name=} for each declared option, {@code -x} for each flag the command takes. */
     static SuggestionProvider<ServerCommandSource> suggestions(Map<String, CommandOptions.Kind> declared,
                                                                Map<String, String[]> values) {
-        return (ctx, builder) -> {
+        return new Completion(declared, (ctx, builder) -> {
             String typed = builder.getRemaining();
             int cut = typed.lastIndexOf(' ') + 1;
             String partial = typed.substring(cut).toLowerCase(Locale.ROOT);
@@ -237,7 +269,7 @@ public final class OptionsArgument {
                 if (s.startsWith(partial)) next.suggest(s);
             }
             return next.buildFuture();
-        };
+        });
     }
 
     /** Whether every name the flag expands to is one the command declares. */

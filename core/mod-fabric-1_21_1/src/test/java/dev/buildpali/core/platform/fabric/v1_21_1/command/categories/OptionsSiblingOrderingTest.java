@@ -2,16 +2,12 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
-import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.FlagDictionary;
 import dev.buildpali.core.logic.command.syntax.OptionException;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
-import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -36,45 +32,7 @@ class OptionsSiblingOrderingTest {
 
     @BeforeAll
     static void registerTree() {
-        CommandDispatcher<ServerCommandSource> raw = new CommandDispatcher<>();
-        LiteralArgumentBuilder<ServerCommandSource> bpRoot = CommandManager.literal("bp");
-        EditCommands.register(bpRoot, raw);
-        ShapeCommands.register(bpRoot, raw);
-        UtilCommands.register(bpRoot, raw);
-        GenCommands.register(bpRoot, raw);
-        SelCommands.register(bpRoot, raw);
-        HistoryCommands.register(bpRoot, raw);
-        ClipCommands.register(bpRoot, raw);
-        ObjectCommands.register(bpRoot, raw);
-        SchemCommands.register(bpRoot, raw);
-        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys");
-        MacroCommands.register(sys, raw);
-        ArgsCommands.register(sys, raw);
-        FlagCommands.register(sys, raw);
-        PresetCommands.register(sys, raw);
-        AliasCommands.register(sys, raw);
-        bpRoot.then(sys);
-
-        LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool");
-        ToolCommands.register(tool, raw);
-        BrushCommands.register(tool, raw);
-        bpRoot.then(tool);
-        LiteralCommandNode<ServerCommandSource> builtBp = bpRoot.build();
-
-        dispatcher = new CommandDispatcher<>();
-        CommandNode<ServerCommandSource> openBp = cloneOpen(builtBp);
-        dispatcher.getRoot().addChild(openBp);
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static CommandNode<ServerCommandSource> cloneOpen(CommandNode<ServerCommandSource> node) {
-        ArgumentBuilder builder = node.createBuilder();
-        builder.requires(s -> true);
-        CommandNode<ServerCommandSource> copy = builder.build();
-        for (CommandNode<ServerCommandSource> child : node.getChildren()) {
-            copy.addChild(cloneOpen(child));
-        }
-        return copy;
+        dispatcher = TestCommandTree.open();
     }
 
     @Test

@@ -135,6 +135,12 @@ Resolves command aliases and their arguments.
 - `CommandAliasServiceImpl.java` — Default implementation of CommandAliasService.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/command/form
+
+The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its path, its slots each with a registry type, and its options, printed back as one canonical line.
+
+- `CommandForm.java` — One command in the standard form: the path of words, the slots each with a registry type, and the options, with one canonical line, so the same edit typed, clicked or sent by an AI compares and prints the same.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
 Defines typed arguments and options for editor commands.
@@ -966,6 +972,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
+- `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) comes from the same naming.
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
 - `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and density as one percentage.
@@ -1436,9 +1443,11 @@ Checks the availability of localized core messages.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
+- `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `OptionsSiblingOrderingTest.java` — Verifies that registering typed optional arguments (e.g.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
+- `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the category registrations with every permission check opened, so tests see the shape of the tree, not who may run it.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 

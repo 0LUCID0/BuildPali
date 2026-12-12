@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public final class TypeRegistry {
 
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
-    private static final Pattern RANGE = Pattern.compile("([^.]*)\\.\\.([^.]*)");
+    private static final Pattern RANGE = Pattern.compile("((?:[^.]|\\.(?!\\.))*)\\.\\.(.*)"); // ends may hold a decimal point: 0.01..1
 
     private final Map<String, ValueType> types = new LinkedHashMap<>();
 

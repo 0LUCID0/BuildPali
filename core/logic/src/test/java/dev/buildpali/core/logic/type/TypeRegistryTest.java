@@ -40,7 +40,7 @@ class TypeRegistryTest {
         assertFalse(number.isA(integer));
         assertTrue(integer.depth() > number.depth() && number.depth() > word.depth());
         assertTrue(type("pattern").isA(word) && type("player").isA(word));
-        assertEquals(Arrays.asList("string", "word", "number", "integer", "boolean", "pattern", "mask", "player", "direction", "axis", "maze_algorithm", "noise"), registry.names());
+        assertEquals(Arrays.asList("string", "word", "number", "integer", "boolean", "pattern", "mask", "player", "point", "id", "expression", "options", "layers", "direction", "axis", "maze_algorithm", "noise"), registry.names());
     }
 
     @Test
@@ -65,6 +65,9 @@ class TypeRegistryTest {
         assertEquals(type("integer").depth() + 1, height.depth());
         assertTrue(type("number(0..)").accepts("1e6"));
         assertFalse(type("number(..0)").accepts("0.1"));
+        ValueType ratio = type("number(0.01..1.5)");
+        assertTrue(ratio.accepts("0.01") && ratio.accepts("1.5"));
+        assertFalse(ratio.accepts("0.001") || ratio.accepts("1.6"));
 
         ValueType withDefault = type("integer(default=5)");
         assertEquals("5", withDefault.defaultText());
