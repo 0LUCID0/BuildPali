@@ -3,13 +3,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.text.Text;
 import java.util.Arrays;
 import java.util.Locale;
 import dev.buildpali.core.logic.edit.mask.MaskFunctions;
-import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +24,6 @@ public class BlockPatternModel {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-gui");
 
-    private static final Pattern PATTERN_TOKEN = Pattern.compile("(?:([0-9]+(?:\\.[0-9]+)?)%)?([a-zA-Z0-9_:#\\[\\]=,]+)");
     private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
     public enum PatternType {
@@ -291,7 +288,7 @@ public class BlockPatternModel {
     public void setSpecialPattern(String token) {
         ensureDefaults();
         if (token == null || token.isBlank()) return;
-        this.rawSpecialPattern = WorldEditPatterns.migrate(token.trim());
+        this.rawSpecialPattern = token.trim();
         this.patternType = PatternType.RANDOM;
         this.entries.clear();
         this.entries.add(new PatternEntry(this.rawSpecialPattern, integerMode ? 1 : 100.0));
@@ -740,13 +737,13 @@ public class BlockPatternModel {
     }
 
     /**
-     * Parses either BuildPali native pattern syntax or legacy WorldEdit/FAWE pattern strings
-     * (migrated automatically via {@link WorldEditPatterns#migrate}) into this model.
+     * Parses BuildPali native pattern syntax into this model. Old WorldEdit/FAWE text is not rewritten: it stays as
+     * written, and running it shows the converted form when the command refuses it.
      */
     public boolean loadFromPatternString(String str) {
         ensureDefaults();
         if (str == null || str.isBlank()) return false;
-        String canonical = WorldEditPatterns.migrate(str.trim());
+        String canonical = str.trim();
         String lower = canonical.toLowerCase(Locale.ROOT);
 
         rawSpecialPattern = null;
@@ -933,37 +930,8 @@ public class BlockPatternModel {
                         blockId = stripOuterParens(wArgs.get(1).trim());
                     } catch (RuntimeException ignored) {}
                 }
-            } else {
-                int pct = token.indexOf('%');
-                if (pct > 0) {
-                    try {
-                        weight = Double.parseDouble(token.substring(0, pct).trim());
-                        blockId = token.substring(pct + 1).trim();
-                    } catch (NumberFormatException ignored) {}
-                } else {
-                    int colon = findTrailingRatioColon(token);
-                    if (colon > 0) {
-                        try {
-                            double r = Double.parseDouble(token.substring(colon + 1).trim());
-                            if (r > 0 && !Double.isNaN(r) && !Double.isInfinite(r)) {
-                                weight = r;
-                                blockId = token.substring(0, colon).trim();
-                            }
-                        } catch (NumberFormatException ignored) {}
-                    } else {
-                        Matcher m = PATTERN_TOKEN.matcher(token);
-                        if (m.find() && token.indexOf('[') < 0) {
-                            String weightStr = m.group(1);
-                            blockId = m.group(2);
-                            if (weightStr != null && !weightStr.isBlank()) {
-                                try {
-                                    weight = Double.parseDouble(weightStr);
-                                } catch (NumberFormatException ignored) {}
-                            }
-                        }
-                    }
-                }
             }
+            // anything else is one block or pattern as written; old spellings (60%stone, stone:3) are refused when run
             parsed.add(new PatternEntry(blockId, weight));
         }
 
@@ -995,27 +963,6 @@ public class BlockPatternModel {
         }
         out.add(s.substring(start));
         return out;
-    }
-
-    private static int findTrailingRatioColon(String part) {
-        int bDepth = 0;
-        int cDepth = 0;
-        int lastColon = -1;
-        for (int i = 0; i < part.length(); i++) {
-            char c = part.charAt(i);
-            if (c == '[') bDepth++;
-            else if (c == ']' && bDepth > 0) bDepth--;
-            else if (c == '{') cDepth++;
-            else if (c == '}' && cDepth > 0) cDepth--;
-            else if (c == ':' && bDepth == 0 && cDepth == 0) lastColon = i;
-        }
-        if (lastColon <= 0 || lastColon >= part.length() - 1) return -1;
-        String suffix = part.substring(lastColon + 1).trim();
-        for (int i = 0; i < suffix.length(); i++) {
-            char ch = suffix.charAt(i);
-            if (!(Character.isDigit(ch) || ch == '.')) return -1;
-        }
-        return lastColon;
     }
 
     private static List<String> extractBracketArgs(String s, int startIdx) {

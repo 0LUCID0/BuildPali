@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,7 +28,7 @@ class BlockPatternModelShareTest {
 
     @Test
     void sixtyTwentyTwentyIsThreeOneOne() {
-        BlockPatternModel m = of("60%stone,20%dirt,20%gravel");
+        BlockPatternModel m = of("weight(60,stone),weight(20,dirt),weight(20,gravel)");
         m.toIntegerMode();
         assertEquals(3, w(m, 0));
         assertEquals(1, w(m, 1));
@@ -38,7 +39,7 @@ class BlockPatternModelShareTest {
 
     @Test
     void thirdsAreOneOneOne() {
-        BlockPatternModel m = of("33.3%stone,33.3%dirt,33.4%gravel");
+        BlockPatternModel m = of("weight(33.3,stone),weight(33.3,dirt),weight(33.4,gravel)");
         m.toIntegerMode();
         assertEquals(1, w(m, 0));
         assertEquals(1, w(m, 1));
@@ -48,7 +49,7 @@ class BlockPatternModelShareTest {
     @Test
     void aShareNoSmallRatioMeetsIsMarkedApproximate() {
         // 0.7% of one block: within half a percent only past 100 units
-        BlockPatternModel m = of("99.3%stone,0.7%gold_block");
+        BlockPatternModel m = of("weight(99.3,stone),weight(0.7,gold_block)");
         m.toIntegerMode();
         assertTrue(m.approx);
         assertTrue(w(m, 1) >= 1);
@@ -89,7 +90,7 @@ class BlockPatternModelShareTest {
 
     @Test
     void aTypedShareTakesFromTheUnlockedOnly() {
-        BlockPatternModel m = of("50%stone,25%dirt,25%gravel");
+        BlockPatternModel m = of("weight(50,stone),weight(25,dirt),weight(25,gravel)");
         m.getEntries().get(1).setLocked(true);
         m.setShare(0, 70);
         assertEquals(70, w(m, 0), 0.05);
@@ -165,21 +166,13 @@ class BlockPatternModelShareTest {
     }
 
     @Test
-    void legacyPatternsMigrateCleanlyOnLoad() {
-        BlockPatternModel pct = of("60%stone,20%dirt,20%gravel");
-        assertEquals("weight(60,stone),weight(20,dirt),weight(20,gravel)", pct.toPatternString());
-
-        BlockPatternModel grad = of("#gradient[-y][stone,dirt][dither]");
-        assertEquals(BlockPatternModel.PatternType.GRADIENT, grad.getPatternType());
-        assertEquals("gradient(-y,stone,dirt,dither=true)", grad.toPatternString());
-
-        BlockPatternModel perlin = of("#perlin[0.08][60%stone,40%dirt]");
-        assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());
-        assertEquals(12.5, perlin.getNoiseScale(), 1e-4);
-        assertEquals("noise(perlin,weight(60,stone),weight(40,dirt),size=12.5)", perlin.toPatternString());
-
-        BlockPatternModel hand = of("#hand");
-        assertEquals("hand()", hand.toPatternString());
+    void oldWorldEditTextIsNotRewrittenOnLoad() {
+        // one version before release: stored text is kept as written and the command refuses it with the converted form
+        BlockPatternModel special = of("stone");
+        special.setSpecialPattern("#hand");
+        assertEquals("#hand", special.getRawSpecialPattern());
+        assertNotEquals("hand()", of("#hand").toPatternString());
+        assertNotEquals("weight(60,stone),weight(40,dirt)", of("60%stone,40%dirt").toPatternString());
     }
 
     @Test
@@ -195,7 +188,7 @@ class BlockPatternModelShareTest {
         m.replaceEntry(0, "andesite");
         assertEquals("weight(50,andesite),weight(50,oak_stairs[facing=east,half=top])", m.toPatternString());
 
-        m.setSpecialPattern("#hand");
+        m.setSpecialPattern("hand()");
         assertEquals("hand()", m.toPatternString());
         m.addShare("granite");
         assertEquals("granite", m.toPatternString());

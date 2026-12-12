@@ -31,8 +31,8 @@ public class PatternArgumentType implements ArgumentType<String> {
     private static final Collection<String> EXAMPLES = Arrays.asList(
         "stone",
         "minecraft:oak_log",
-        "50%stone,50%dirt",
-        "80%minecraft:acacia_leaves,20%minecraft:oak_log"
+        "stone,dirt",
+        "weight(80,minecraft:acacia_leaves),weight(20,minecraft:oak_log)"
     );
 
     private PatternArgumentType() {

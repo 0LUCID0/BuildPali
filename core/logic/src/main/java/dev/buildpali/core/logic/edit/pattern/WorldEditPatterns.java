@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
  * BuildPali's canonical native pattern syntax ({@code weight(50,stone)}, {@code noise(...)}, ...).
  *
  * <p>Used both to produce the rewrite hint when {@link PatternParser} refuses legacy syntax and
- * for {@code we_compat} ({@code wepattern}) and structured preset migration ({@link #migrate}).</p>
+ * for {@code we_compat} ({@code wepattern}). Stored data is never rewritten on load (one version before release).</p>
  */
 public final class WorldEditPatterns {
     private WorldEditPatterns() {}
@@ -53,21 +53,6 @@ public final class WorldEditPatterns {
     /** Returns {@code true} if {@code token} is a legacy `#name` without arguments. */
     static boolean isLegacyHash(String token) {
         return token != null && NAMED_HASH.containsKey(token.trim().toLowerCase(Locale.ROOT));
-    }
-
-    /**
-     * Migrates a saved pattern from a structured store (such as preset packs) when it uses legacy
-     * WorldEdit/FAWE syntax or missing function brackets, leaving valid native patterns unchanged.
-     */
-    public static String migrate(String pattern) {
-        if (pattern == null) return null;
-        String trimmed = pattern.trim();
-        if (trimmed.isEmpty()) return pattern;
-        if (!PatternParser.isWorldEditForm(trimmed) && !isBareFunction(trimmed)) {
-            return pattern;
-        }
-        String converted = convert(trimmed);
-        return converted.equals(trimmed) ? pattern : converted;
     }
 
     /** Rewrites a WorldEdit/FAWE pattern string into BuildPali's native pattern syntax. */
