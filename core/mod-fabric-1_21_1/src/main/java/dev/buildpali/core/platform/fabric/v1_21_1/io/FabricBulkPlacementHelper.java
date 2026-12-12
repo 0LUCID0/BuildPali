@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
@@ -10,6 +11,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import net.minecraft.registry.Registries;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -69,7 +71,8 @@ class FabricBulkPlacementHelper {
         this.protectionGuard = protectionGuard != null ? protectionGuard : LandProtectionGuard.ALLOW_ALL;
     }
 
-    int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
+    int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes,
+                     BlockEntityActor actor) {
         int bottom = world.getBottomY(), top = world.getTopY();
         SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
         var light = world.getChunkManager().getLightingProvider();
@@ -121,7 +124,7 @@ class FabricBulkPlacementHelper {
                 counts[id] = c;
             }
             if (carriesData[id]) {
-                writeOneVanilla(p, x, y, z, block, changes);
+                writeOneVanilla(p, x, y, z, block, changes, actor);
                 continue;
             }
             long ck = ChunkPos.toLong(x >> 4, z >> 4);
@@ -174,7 +177,7 @@ class FabricBulkPlacementHelper {
                 continue;
             }
             if (old.hasBlockEntity() || st.hasBlockEntity()) {
-                writeOneVanilla(p, x, y, z, block, changes);
+                writeOneVanilla(p, x, y, z, block, changes, actor);
                 continue;
             }
             boolean wasEmpty = section.isEmpty();
@@ -442,10 +445,11 @@ class FabricBulkPlacementHelper {
         return changed;
     }
 
-    private void writeOneVanilla(long p, int x, int y, int z, Block block, BulkBlockWriter.ChangeSink changes) {
+    private void writeOneVanilla(long p, int x, int y, int z, Block block, BulkBlockWriter.ChangeSink changes,
+                                 BlockEntityActor actor) {
         BlockPos3i pos = new BlockPos3i(x, y, z);
         Block before = changes != null ? worldAccess.getBlock(pos) : null;
-        worldAccess.setBlock(pos, block);
+        worldAccess.setBlock(pos, block, actor);
         if (changes != null) changes.changed(p, before, block);
     }
 
@@ -514,7 +518,7 @@ class FabricBulkPlacementHelper {
         return true;
     }
 
-    void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {
+    void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags, BlockEntityActor actor) {
         try {
             PlacementPhysics.clearBlockEntityForReplace(world, bp, state);
             if (!world.setBlockState(bp, state, flags)) {
@@ -524,7 +528,12 @@ class FabricBulkPlacementHelper {
                 BlockEntity be = world.getBlockEntity(bp);
                 if (be != null) {
                     NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
-                    be.read(upgradedNbt, world.getRegistryManager());
+                    // the block-entity policy, on the modern keys and the type the world actually made
+                    BlockEntityWriteGate.Admitted admitted = BlockEntityWriteGate.admit(
+                        String.valueOf(Registries.BLOCK_ENTITY_TYPE.getId(be.getType())), upgradedNbt,
+                        actor != null ? actor : worldAccess.writeActor());
+                    if (!admitted.blocked().isEmpty()) worldAccess.noteBlockEntityBlocked(admitted.blocked().size());
+                    be.read(admitted.nbt(), world.getRegistryManager());
                     be.markDirty();
                     world.updateListeners(bp, state, state, net.minecraft.block.Block.NOTIFY_LISTENERS);
                 }

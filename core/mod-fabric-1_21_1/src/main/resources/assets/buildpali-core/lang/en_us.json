@@ -1108,6 +1108,7 @@
   "msg.nav.unstuck": "{prefix} §aMoved to nearby safe spot",
   "msg.nav.up": "{prefix} §aMoved up {distance} blocks",
   "msg.nbt.applied": "{prefix} §aNBT merged into the target (not in the edit history, as /data isn't)",
+  "msg.nbt.blocked": "{prefix} §eBlock-entity data blocked by the policy ({count} parts, first: {first}); the rest was merged",
   "msg.nbt.no_block_entity": "{prefix} §cThat block keeps no NBT (it isn't a block entity)",
   "msg.nbt.no_entity": "{prefix} §cThat entity is gone",
   "msg.nbt.player": "{prefix} §cA player's NBT can't be edited here",

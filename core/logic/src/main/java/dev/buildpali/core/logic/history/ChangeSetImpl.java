@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.history;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -102,7 +103,11 @@ public class ChangeSetImpl implements ChangeSet {
 
     @Override
     public void revert(WorldAccess world) {
-        write(world, true);
+        // an undo puts back what the world held: its block-entity data passes the policy as it was
+        BlockEntityWriteScope.restoring(() -> {
+            write(world, true);
+            return null;
+        });
         for (int i = entityChanges.size() - 1; i >= 0; i--) {
             entityChanges.get(i).revert(world);
         }

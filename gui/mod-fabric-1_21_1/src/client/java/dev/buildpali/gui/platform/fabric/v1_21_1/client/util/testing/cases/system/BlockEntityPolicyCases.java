@@ -1,0 +1,221 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
+import net.fabricmc.fabric.api.util.TriState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
+
+/**
+ * The block-entity policy on each write path (paste, the NBT panel, undo) for each actor (operator,
+ * player without the node, AI): a sign's click command and a command block's command are blocked or kept as it says.
+ */
+public final class BlockEntityPolicyCases {
+
+    private BlockEntityPolicyCases() {}
+
+    private static final int REGION = 367;
+    private static final String NODE = "buildpali.blockentity.privileged";
+    private static final String CLICK_SIGN = "{front_text:{messages:['{\"text\":\"policy\",\"clickEvent\":"
+        + "{\"action\":\"run_command\",\"value\":\"/say pwned\"}}','\"\"','\"\"','\"\"']}}";
+    private static final List<String> problems = new ArrayList<>();
+    private static final StringBuilder seen = new StringBuilder();
+
+    private static BlockPos at(int x, int y, int z) {
+        return regionMin(REGION).add(x, y, z);
+    }
+
+    /** The actor the next writes are by: the stand-in permission mod denies the node for a player without it. */
+    private static void actor(boolean privileged) {
+        PermissionCases.hook();
+        if (privileged) PermissionCases.ANSWERS.remove(NODE);
+        else PermissionCases.ANSWERS.put(NODE, TriState.FALSE);
+        MC.getServer().submitAndJoin(() -> {
+            try {
+                PermissionCases.service().getMethod("clearCache").invoke(null);
+            } catch (ReflectiveOperationException e) {
+                problems.add("! " + e);
+            }
+        });
+    }
+
+    /** Starts or ends an AI run for the harness player, as the AI command runner does (core by reflection). */
+    private static void aiRun(boolean start) {
+        try {
+            Class.forName("dev.buildpali.core.logic.blockentity.BlockEntityWriteScope")
+                .getMethod(start ? "enterAi" : "exitAi", String.class).invoke(null, MC.player.getUuidAsString());
+        } catch (ReflectiveOperationException e) {
+            problems.add("! " + e);
+        }
+    }
+
+    /** Places a block with block-entity data straight into the world (the "already there" source, not a BP write). */
+    private static void placeRaw(BlockPos p, net.minecraft.block.Block block, String snbt) {
+        MC.getServer().submitAndJoin(() -> {
+            try {
+                ServerWorld w = MC.getServer().getOverworld();
+                w.setBlockState(p, block.getDefaultState());
+                BlockEntity be = w.getBlockEntity(p);
+                if (be != null && snbt != null) {
+                    be.read(StringNbtReader.parse(snbt), w.getRegistryManager());
+                    be.markDirty();
+                }
+            } catch (Exception e) {
+                problems.add("! place " + p + ": " + e);
+            }
+        });
+    }
+
+    /** The block entity's NBT at {@code p} as text ("(none)" when there is none). */
+    private static String nbt(BlockPos p) {
+        return onServer(server -> {
+            ServerWorld w = server.getOverworld();
+            BlockEntity be = w.getBlockEntity(p);
+            if (be == null) return "(none)";
+            NbtCompound c = be.createNbt(w.getRegistryManager());
+            return c.toString();
+        }, "(query failed)");
+    }
+
+    private static void select(BlockPos a, BlockPos b) {
+        GuiEditorPackets.selectPos(1, a);
+        GuiEditorPackets.selectPos(2, b);
+    }
+
+    /** Pastes the copied column (clipboard relative to its min corner) with its sign on {@code signAt}. */
+    private static void paste(BlockPos signAt) {
+        GuiEditorPackets.pasteAt(signAt);
+    }
+
+    private static String panelTarget(BlockPos p) {
+        return "block:" + p.getX() + "," + p.getY() + "," + p.getZ();
+    }
+
+    /** The sign and command block a paste at {@code band} left, wherever the clipboard's offset put them. */
+    private static String pasted(int band) {
+        return onServer(server -> {
+            ServerWorld w = server.getOverworld();
+            StringBuilder sb = new StringBuilder();
+            for (BlockPos p : BlockPos.iterate(at(3, 0, band - 1), at(9, 4, band + 3))) {
+                BlockEntity be = w.getBlockEntity(p);
+                if (be != null) sb.append(be.createNbt(w.getRegistryManager())).append(';');
+            }
+            return sb.toString();
+        }, "(query failed)");
+    }
+
+    /** Back to air: the source blocks were put straight into the world, so no undo takes them away. */
+    private static void clearRegion() {
+        MC.getServer().submitAndJoin(() -> {
+            ServerWorld w = MC.getServer().getOverworld();
+            for (BlockPos p : BlockPos.iterate(at(0, 0, 0), at(14, 4, 20))) {
+                if (!w.getBlockState(p).isAir()) w.setBlockState(p, Blocks.AIR.getDefaultState());
+            }
+        });
+    }
+
+    private static void expect(String label, String text, String needle, boolean want) {
+        boolean has = text.contains(needle);
+        seen.append(' ').append(label).append('=').append(has);
+        if (has != want) problems.add(label + ": " + (want ? "lost " : "kept ") + needle + " in " + text);
+    }
+
+    public static void add(List<Case> CASES) {
+        CASES.add(new Case("blockentity.policy_paths_actors", REGION,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos src = at(1, 1, 1);
+                BlockPos signP = at(12, 1, 1), cmdP = at(12, 1, 3), signO = at(12, 1, 5), cmdO = at(12, 1, 7);
+                step(2, () -> {
+                    actor(true);
+                    // the source: a sign whose text runs a command when clicked, and a command block with a command
+                    placeRaw(src, Blocks.OAK_SIGN, CLICK_SIGN);
+                    placeRaw(src.add(0, 0, 2), Blocks.COMMAND_BLOCK, "{Command:\"say pwned\"}");
+                    placeRaw(signP, Blocks.OAK_SIGN, null);
+                    placeRaw(cmdP, Blocks.COMMAND_BLOCK, null);
+                    placeRaw(signO, Blocks.OAK_SIGN, null);
+                    placeRaw(cmdO, Blocks.COMMAND_BLOCK, null);
+                    select(src, src.add(0, 0, 2));
+                    GuiEditorPackets.op("copy");
+                });
+                // each actor's writes land before the next actor is set: the server reads the permission when it writes
+                // a player without the node: paste and the NBT panel
+                step(20, () -> {
+                    actor(false);
+                    paste(at(5, 1, 4));
+                    GuiEditorPackets.nbtEdit(panelTarget(signP), CLICK_SIGN);
+                    GuiEditorPackets.nbtEdit(panelTarget(cmdP), "{Command:\"say pwned\",auto:1b}");
+                });
+                stepUntil(10, 400, () -> pasted(4).contains("policy") && nbt(signP).contains("policy")
+                    && nbt(cmdP).contains("auto:1b"));
+                // the operator: the same writes keep everything
+                step(2, () -> {
+                    actor(true);
+                    paste(at(5, 1, 10));
+                    GuiEditorPackets.nbtEdit(panelTarget(signO), CLICK_SIGN);
+                    GuiEditorPackets.nbtEdit(panelTarget(cmdO), "{Command:\"say pwned\",auto:1b}");
+                });
+                stepUntil(10, 400, () -> pasted(10).contains("policy") && nbt(signO).contains("policy")
+                    && nbt(cmdO).contains("auto:1b"));
+                // the AI, for that same operator: blocked as a player without the node
+                step(2, () -> {
+                    aiRun(true);
+                    paste(at(5, 1, 16));
+                });
+                stepUntil(10, 400, () -> pasted(16).contains("policy"));
+                step(2, () -> aiRun(false));
+                // undo puts back what the world held, for a player without the node too
+                step(2, () -> {
+                    actor(false);
+                    select(src, src);
+                    GuiEditorPackets.op("set", "stone");
+                });
+                stepUntil(10, 400, () -> serverHas(src, "minecraft:stone"));
+                step(2, () -> runCommand("history undo block"));
+                stepUntil(10, 400, () -> serverHas(src, "minecraft:oak_sign"));
+                step(10, () -> {
+                    actor(true);
+                    String player = pasted(4), op = pasted(10), ai = pasted(16);
+                    expect("player_paste_text", player, "policy", true);
+                    expect("player_paste_click", player, "run_command", false);
+                    expect("player_paste_command", player, "say pwned", false);
+                    expect("player_panel_click", nbt(signP), "run_command", false);
+                    expect("player_panel_command", nbt(cmdP), "say pwned", false);
+                    expect("op_paste_click", op, "run_command", true);
+                    expect("op_paste_command", op, "say pwned", true);
+                    expect("op_panel_click", nbt(signO), "run_command", true);
+                    expect("op_panel_command", nbt(cmdO), "say pwned", true);
+                    expect("ai_paste_text", ai, "policy", true);
+                    expect("ai_paste_click", ai, "run_command", false);
+                    expect("ai_paste_command", ai, "say pwned", false);
+                    expect("undo_restores_click", nbt(src), "run_command", true);
+                    seen.append(" done");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                actor(true);
+                clearRegion();
+                String steps = MouseCases.seen.toString();
+                if (steps.contains("threw")) problems.add("a step threw:" + steps);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
+            }, 0));
+    }
+}

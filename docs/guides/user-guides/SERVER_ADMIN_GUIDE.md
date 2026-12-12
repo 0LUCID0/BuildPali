@@ -35,6 +35,7 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 | `buildpali.alias.global` / `unglobal` | 2 | 별칭 공개/해제 |
 | `buildpali.alias.listall` | 2 | 모든 별칭 목록 |
 | `buildpali.alias.admin` | 2 | 다른 플레이어 별칭 실행/관리 |
+| `buildpali.blockentity.privileged` | 2 | 블록 엔티티 데이터를 그대로 쓰기(명령 블록의 명령, 표지판의 명령 클릭 등). 없으면 허용 목록과 값 검사를 거치며, AI가 실행한 명령은 이 노드와 상관없이 늘 거침 |
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
