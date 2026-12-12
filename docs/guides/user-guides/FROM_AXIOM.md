@@ -1,6 +1,6 @@
 # Axiom 사용자를 위한 BuildPali 안내
 
-Axiom을 써 본 사람에게 BuildPali의 GUI 에디터와 명령이 Axiom의 어느 기능에 해당하는지, 무엇이 다르게 동작하는지, 무엇이 없는지, 옮겨 오는 법을 설명합니다. 기능별 구현·검증 상태는 [FEATURES](../../FEATURES.md) 13절이 원본이고, 화면 하나하나는 [GUI 화면 명세](../gui-development/GUI_SCREEN_SPEC.md)가 원본입니다. 이 문서는 그 둘을 Axiom 쪽 눈으로 다시 묶은 것입니다.
+Axiom을 써 본 사람에게 BuildPali의 GUI 에디터와 명령이 Axiom의 어느 기능에 해당하는지, 무엇이 다르게 동작하는지, 무엇이 없는지, 옮겨 오는 법을 설명합니다. 기능별 구현·검증 상태는 [FEATURES](../../spec/FEATURES.md) 13절이 원본이고, 화면 하나하나는 [GUI 화면 명세](../../spec/GUI_SCREEN_SPEC.md)가 원본입니다. 이 문서는 그 둘을 Axiom 쪽 눈으로 다시 묶은 것입니다.
 
 Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS](../../AUDITS.md) 2026-11-29 항목들). 게임 안에서 Axiom과 같은 장면을 나란히 돌려 본 비교는 아닙니다.
 

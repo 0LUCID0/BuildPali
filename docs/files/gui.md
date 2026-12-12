@@ -536,7 +536,7 @@ BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, Editor
 - `BuilderContextMenuWidgets.java` — Interactive widgets and live theme-token color helpers for BuilderContextMenuScreen.
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)
 - `EditorGameMenu.java` — Vanilla owns the menu and its child screens.
-- `EditorScreenId.java` — Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs defined in docs/guides/gui-development/GUI_SCREEN_SPEC.md.
+- `EditorScreenId.java` — Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs defined in docs/spec/GUI_SCREEN_SPEC.md.
 - `EditorUiSurface.java` — UI-library-independent surface contract implemented by BuildPaliEditorScreen.
 - `GuiIconResources.java` — The editor's icons: 16x16 white line drawings (1px lines, 2px for the plain glyphs like close and check, a pixel of margin), tinted when drawn and drawn whole at 16px (#draw).
 - `MainScreenCommandRouter.java` — Handles chat opening, palette command execution, and command dropdown routing for BuildPali screen.

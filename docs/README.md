@@ -8,7 +8,7 @@
 
 ## 명세 찾기
 
-[기능 명세](FEATURES.md)는 제품 범위와 구현 진행도, [사용자 동작 명세](spec/USER_OPERATIONS.md)는 명령·도구·서버 설정의 입력과 결과, [GUI 화면 명세](guides/gui-development/GUI_SCREEN_SPEC.md)는 화면 동작을 정의합니다. 사용자 가이드에는 사용법과 예시를 씁니다. [검증 상태표](spec/STATUS.md#명세-원본별-검증-상태)는 세 원본의 ID와 증거를 모아 자동 생성합니다.
+[기능 명세](spec/FEATURES.md)는 제품 범위와 구현 진행도, [사용자 동작 명세](spec/USER_OPERATIONS.md)는 명령·도구·서버 설정의 입력과 결과, [GUI 화면 명세](spec/GUI_SCREEN_SPEC.md)는 화면 동작을 정의합니다. 사용자 가이드에는 사용법과 예시를 씁니다. [검증 상태표](spec/STATUS.md#명세-원본별-검증-상태)는 세 원본의 ID와 증거를 모아 자동 생성합니다.
 
 ## 1. 아키텍처 & 개발 표준
 
@@ -25,7 +25,7 @@
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
 | [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 버전별 사용자에게 보이는 변화 요약(Unreleased → 배포 시 버전), 0.1.0 이전 개발 기록 |
-| [`docs/FEATURES.md`](FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
+| [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(평가 세트 확장·파인튜닝, 에디터 마무리, 오브젝트 분류기, 다버전, 헤드리스 하네스 CI). 완료 현황은 FEATURES.md·CHANGELOG.md |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
 
@@ -33,7 +33,7 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](guides/gui-development/GUI_SCREEN_SPEC.md) | (1차 검토 끝) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
+| [`docs/spec/GUI_SCREEN_SPEC.md`](spec/GUI_SCREEN_SPEC.md) | (1차 검토 끝) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
@@ -69,4 +69,4 @@
 | [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
 | [MCP 브리지 실행 안내](../tools/mcp-bridge/README.md) | stdio 클라이언트 연결과 로컬 HTTP 서버 설정 |
 | [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
-| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents/) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |
+| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |

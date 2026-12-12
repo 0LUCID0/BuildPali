@@ -3,7 +3,7 @@ name: bp-testing
 description: >-
   Choose and write BuildPali tests that can fail: JUnit for logic, in-game harness cases for world and
   GUI behaviour, staticAudit for repeatable checks; run only the families a change touches; prove each
-  new test fails on the old code; keep docs/FEATURES.md evidence current. Use when adding or changing a
+  new test fails on the old code; keep docs/spec/FEATURES.md evidence current. Use when adding or changing a
   feature, fixing a bug, judging whether existing tests mean anything, or deciding what to run.
 ---
 
@@ -56,7 +56,7 @@ jqwik is **not** a dependency yet. Adding it means a `jqwik_version` entry with 
 
 ## 6. Keep the evidence honest
 
-When a test becomes the proof for a feature, put its name in the **증거** column of [FEATURES](../../../docs/FEATURES.md). `staticAudit` checks that every named `...Test` class and harness case exists. For harness coverage, consult [the CI workflow](../../../.github/workflows/harness.yml) for its smoke and shard selections. Cite the report from the run that exercised the case.
+When a test becomes the proof for a feature, put its name in the **증거** column of [FEATURES](../../../docs/spec/FEATURES.md). `staticAudit` checks that every named `...Test` class and harness case exists. For harness coverage, consult [the CI workflow](../../../.github/workflows/harness.yml) for its smoke and shard selections. Cite the report from the run that exercised the case.
 
 ## Origin
 

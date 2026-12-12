@@ -2,13 +2,13 @@
 
 제품이 할 일을 기능 단위로 적고, 각 기능이 코드에 있는지와 무엇으로 검증되는지를 증거로 남깁니다. 진행도는 이 표에서 계산합니다. 인상 서술은 쓰지 않습니다.
 
-이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작의 원본 문서와 마지막 검증 결과는 [전체 명세 원본과 검증 상태](spec/STATUS.md#명세-원본별-검증-상태)에서 확인할 수 있습니다.
+이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작의 원본 문서와 마지막 검증 결과는 [전체 명세 원본과 검증 상태](STATUS.md#명세-원본별-검증-상태)에서 확인할 수 있습니다.
 
 ## 읽는 법
 
 | 열 | 값 |
 |----|----|
-| 기준 제품 | WorldEdit 명령(`//` 또는 `/`), Axiom 기능, MCP 설계 도구([MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 도구 표) |
+| 기준 제품 | WorldEdit 명령(`//` 또는 `/`), Axiom 기능, MCP 설계 도구([MCP 서버 설계](../guides/ai/MCP_SERVER_DESIGN.md)의 도구 표) |
 | 구현 | **완료**: 명령이나 화면이 등록되어 있음 · **일부**: 기준 제품 동작의 일부만 · **없음** · **미확인**: 코드에서 찾지 못했지만 다른 이름으로 있을 수 있음 |
 | 검증 | **단위**: JUnit 테스트(`./gradlew unitTest`, CI에서 실행) · **통합**: 게임 안 하네스 케이스(`-PeditorTestOnly=<케이스>`, 사람이 실행) · **수동**: 사람이 써 보기만 함 · **없음** |
 | 증거 | 테스트 클래스 이름(`...Test`) 또는 하네스 케이스 이름(`영역.케이스`). `./gradlew staticAudit`이 둘 다 실제로 있는지 확인합니다 |
@@ -16,7 +16,7 @@
 - 진행도 = 검증된 기능 수 / 그 영역의 기능 수(범위 밖 제외). **검증된 기능**은 구현이 완료 또는 일부이고 검증이 단위 또는 통합인 것입니다. 일부 구현은 행 아래에 빠진 부분을 적습니다.
 - **통합**은 하네스 케이스가 *있다*는 뜻입니다. 하네스는 CI에서 돌지 않으므로 마지막 실행 결과는 이 표가 보장하지 않습니다.
 - 명령은 모두 `/bp` 아래에 있습니다(예: WorldEdit `//set` → `/bp set`). 구현 칸은 코어 Fabric 모듈에 그 명령 단어가 등록되어 있는지로 판단했습니다.
-- 작성: 2026-11-17. 방법과 한계는 [AUDITS](AUDITS.md)의 같은 날 항목에 있습니다.
+- 작성: 2026-11-17. 방법과 한계는 [AUDITS](../AUDITS.md)의 같은 날 항목에 있습니다.
 
 ## 요약
 
@@ -249,7 +249,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 
 ## 15. AI 도구 서버 (MCP)
 
-기준은 [MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 순수 Java 8 `ai:logic` 어댑터(`McpToolServer`, `McpHttpServer`, `McpSchemaGenerator`, `McpStructureIntegrityValidator`)와 `ai:mod-fabric-1_21_1` 런타임 배선(`FabricMcpService`, `FabricMcpGhostBridge`)이 구현되어 단위·스키마 계약·골든 벤치마크 및 인게임 하네스로 검증되었습니다.
+기준은 [MCP 서버 설계](../guides/ai/MCP_SERVER_DESIGN.md)의 "도구 (v1 초안)" 표입니다. 순수 Java 8 `ai:logic` 어댑터(`McpToolServer`, `McpHttpServer`, `McpSchemaGenerator`, `McpStructureIntegrityValidator`)와 `ai:mod-fabric-1_21_1` 런타임 배선(`FabricMcpService`, `FabricMcpGhostBridge`)이 구현되어 단위·스키마 계약·골든 벤치마크 및 인게임 하네스로 검증되었습니다.
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
@@ -295,4 +295,4 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
 | FAWE 식 패턴·전체 복사 패턴 | `=expr`, `#fullcopy` | 블록 단위 패턴 구조 밖 |
-| 다른 로더·버전 | Forge, 1.21.1 밖 | [ROADMAP](ROADMAP.md) 4단계에서 다룸 |
+| 다른 로더·버전 | Forge, 1.21.1 밖 | [ROADMAP](../ROADMAP.md) 4단계에서 다룸 |

@@ -13,8 +13,8 @@
 
 | 확인할 내용 | 원본 |
 |---|---|
-| 빌드에 포함되는 프로젝트와 플랫폼 대상 | [settings.gradle.kts](../settings.gradle.kts). Fabric과 Forge 프로젝트의 등록 여부는 여기서, 실제 지원 범위는 [기능 현황](FEATURES.md)에서 확인합니다. |
+| 빌드에 포함되는 프로젝트와 플랫폼 대상 | [settings.gradle.kts](../settings.gradle.kts). Fabric과 Forge 프로젝트의 등록 여부는 여기서, 실제 지원 범위는 [기능 현황](spec/FEATURES.md)에서 확인합니다. |
 | 모듈을 함께 빌드·배포할 때의 순서 | [루트 build.gradle.kts](../build.gradle.kts)의 `moduleOrder`. 실제 의존 관계는 각 하위 프로젝트의 `dependencies` 선언에서 확인합니다. |
 | 모듈의 역할과 패키지 묶음 | [API](../api/README.md), [코어](../core/README.md), [GUI](../gui/README.md), [지형](../terrain/README.md), [설계도 입출력](../3dio/README.md), [AI](../ai/README.md)의 모듈 안내 |
 | 클래스·파일의 위치와 책임 | 각 파일의 머리 설명, `package-info.java`, `FILES.md`. `gradlew fileMap`이 이 설명으로 [파일 지도](files/README.md)를 생성하며 `gradlew staticAudit`이 지도와 원본의 일치 여부를 검사합니다. |
-| 편집 실행 순서·스레드, 화면 동작, 개발 환경 | [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [GUI 화면 명세](guides/gui-development/GUI_SCREEN_SPEC.md), [개발 환경](guides/dev-environment.md) |
+| 편집 실행 순서·스레드, 화면 동작, 개발 환경 | [런타임 구조](guides/ARCHITECTURE_RUNTIME.md), [GUI 화면 명세](spec/GUI_SCREEN_SPEC.md), [개발 환경](guides/dev-environment.md) |

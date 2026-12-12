@@ -8,14 +8,14 @@ import org.gradle.api.GradleException
  *   2. *Test / *Tests classes JUnit never runs (no @Test: a main() that only prints)
  *   3. Tests that assert nothing (assertTrue(true))
  *   4. JUnit versions written in a build file instead of gradle.properties (junit_version)
- *   5. docs/FEATURES.md evidence that does not exist (a `...Test` class, or a harness case missing from RUN_ORDER)
+ *   5. docs/spec/FEATURES.md evidence that does not exist (a `...Test` class, or a harness case missing from RUN_ORDER)
  *   6. GUI dock sizing/clipping guard: wide horizontal Sizing.fixed(>120) or CENTER-aligned wide canvas in dock panels/ui
  *   7. Korean glossary terms the screen spec bans, in ko_kr.json
  *   8. Tracked files without a description, descriptions that only repeat the name, 600+ line Java files without
  *      a Parts: list, packages without package-info.java (AGENT.md "Docs")
  *   9. docs/files/ out of date with the descriptions (regenerate with ./gradlew fileMap)
  *  10. Class names in docs/ and package-info.java that are not in the repo nor in docs/external-names.txt
- *  11. Spec items: unique ids, evidence that exists, related code that resolves
+ *  11. Spec items: only in docs/spec/, unique ids, evidence that exists, related code that resolves
  *  12. docs/spec/COMMANDS.md out of date with the command tree and help text (./gradlew commandRef)
  *  13. /bp commands in docs that the tracked command tree (docs/spec/command-tree.txt) does not have
  *  14. Hand-written last-updated lines in docs
@@ -655,8 +655,8 @@ tasks.register("staticAudit") {
             }
         }
 
-        // 5. docs/FEATURES.md evidence (last column of each feature row) must exist
-        val features = File(root, "docs/FEATURES.md")
+        // 5. docs/spec/FEATURES.md evidence (last column of each feature row) must exist
+        val features = File(root, "docs/spec/FEATURES.md")
         if (features.exists()) {
             val testClasses = fileTree(root) { include("**/src/*est*/**/*.java"); exclude(auditExcludes) }
                 .map { it.nameWithoutExtension }.toSet()
@@ -671,9 +671,9 @@ tasks.register("staticAudit") {
                 Regex("`([^`]+)`").findAll(evidence).map { it.groupValues[1] }.forEach { e ->
                     when {
                         Regex("""\w+Tests?""").matches(e) && e !in testClasses ->
-                            problems += "docs/FEATURES.md $id: test class $e not found"
+                            problems += "docs/spec/FEATURES.md $id: test class $e not found"
                         Regex("""[a-z]+\.[a-z0-9_]+""").matches(e) && e !in cases ->
-                            problems += "docs/FEATURES.md $id: harness case $e not in RUN_ORDER"
+                            problems += "docs/spec/FEATURES.md $id: harness case $e not in RUN_ORDER"
                     }
                 }
             }
@@ -795,7 +795,8 @@ tasks.register("staticAudit") {
             }
             items.forEach { s ->
                 val at = "${s.doc}:${s.line} ${s.id}"
-                if (s.doc.startsWith("docs/guides/user-guides/")) problems += "$at: move the specification row to docs/spec/USER_OPERATIONS.md"
+                // every spec source lives in docs/spec/; design docs keep reasons and open choices, guides keep instructions
+                if (!s.doc.startsWith("docs/spec/")) problems += "$at: specification rows belong in docs/spec/ (commands, tools and settings: USER_OPERATIONS.md, GUI: GUI_SCREEN_SPEC.md, scope: FEATURES.md)"
                 if (s.evidence.isEmpty()) problems += "$at: no 증거 (a test class, a harness case, or 수동)"
                 s.evidence.filter { it != "수동" }.forEach { e ->
                     val known = e == "staticAudit" || if (Regex("""[a-z0-9_]+\.[a-z0-9_.]+""").matches(e)) e in caseNames else e in testNames

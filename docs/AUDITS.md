@@ -348,8 +348,8 @@ Git이 관리하거나 새로 추적할 수 있는 Markdown 79개를 열어 문�
 **범위:**
 - 권한/죽은 코드 정리:
   - [FabricPlayer.hasPermission](../core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/identity/FabricPlayer.java): OP 레벨 2 하드코딩을 제거하고 `BuildPaliCoreFabricMod.hasPermission(source, permission, 2)`로 위임.
-  - 미사용 패키지·코드 제거: `core/platform/faric/*`(3개), `command/categories/tool/*`(2개), `ScreenLasso.preview()`·[SelectionBoxRenderer](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/SelectionBoxRenderer.java) 빈 미리보기 분기, [FEATURES.md](FEATURES.md) `TL-04`/`TL-07`의 죽은 클래스 참조 제거.
-- [GUI_SCREEN_SPEC.md](guides/gui-development/GUI_SCREEN_SPEC.md) 현행화 및 단축키/포커스 자동화:
+  - 미사용 패키지·코드 제거: `core/platform/faric/*`(3개), `command/categories/tool/*`(2개), `ScreenLasso.preview()`·[SelectionBoxRenderer](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/SelectionBoxRenderer.java) 빈 미리보기 분기, [FEATURES.md](spec/FEATURES.md) `TL-04`/`TL-07`의 죽은 클래스 참조 제거.
+- [GUI_SCREEN_SPEC.md](spec/GUI_SCREEN_SPEC.md) 현행화 및 단축키/포커스 자동화:
   - `GS-LAYOUT-03`(좌측·상단 작업 블록 배치)과 `GS-LAYOUT-11`(우측 활동 패널 고정 도크)의 적용 대상을 명확히 분리해 충돌 해소, 구 owo-lib 클래스 언급을 `EditorScreenId`/`ImGuiToolsetLauncher`/`ImGuiOverlayPanels`/`BuildPaliEditorScreen`으로 정비.
   - [KeyCases](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/ui/KeyCases.java)에 `row.keys.text_input_and_focus_zones` 추가(`GS-KEY-04`, `GS-KEYMAP-14`: `F6`/`Shift+F6`·`Ctrl+0~3` 영역 전환, `COMMAND_PALETTE` 텍스트 입력 중 `G` 차단 및 `F6`/`F1`/`Ctrl+P` 동작 검증).
 - 헤드리스 하네스 CI화:
@@ -763,7 +763,7 @@ Fabric 클라이언트에서 전체 도구를 펼친 화면을 캡처하고 타�
 
 **범위:** 블록을 골라내는 기능 전부. 마스크 문법, 선택 영역 필터, 마술봉 선택, 선택 집합 연산, 선택 모양 연산, GUI의 마스크 만들기.
 
-**방법:** BP는 코드를 읽었습니다(`SelCommands`, `SelMaskFilterHandler`, 마술봉 옵션, 색·속성 필터 패널, [FEATURES](FEATURES.md) 7절). Axiom은 공식 문서(Select 메뉴, Magic Select, Selections, Tool Masks)를, FAWE는 IntellectualSites 마스크 문서를 읽었습니다. WorldEdit은 마스크 문서와 기존 대응표를 썼습니다.
+**방법:** BP는 코드를 읽었습니다(`SelCommands`, `SelMaskFilterHandler`, 마술봉 옵션, 색·속성 필터 패널, [FEATURES](spec/FEATURES.md) 7절). Axiom은 공식 문서(Select 메뉴, Magic Select, Selections, Tool Masks)를, FAWE는 IntellectualSites 마스크 문서를 읽었습니다. WorldEdit은 마스크 문서와 기존 대응표를 썼습니다.
 
 **발견**
 
@@ -941,7 +941,7 @@ Fabric 클라이언트에서 전체 도구를 펼친 화면을 캡처하고 타�
 
 **범위:**
 - MCP v1 서버의 `ai:mod-fabric-1_21_1` 런타임 배선 및 `/bp ai mcp` 명령군
-- [FEATURES](FEATURES.md) 미검증·미확인 10개 항목(`SEL-04`, `SEL-05`, `REG-03`, `HIS-02`, `UT-05`, `UT-07`, `UT-09`, `UT-10`, `TER-02`, `TL-05` + `//clearclipboard`)
+- [FEATURES](spec/FEATURES.md) 미검증·미확인 10개 항목(`SEL-04`, `SEL-05`, `REG-03`, `HIS-02`, `UT-05`, `UT-07`, `UT-09`, `UT-10`, `TER-02`, `TL-05` + `//clearclipboard`)
 - 메인 소스 잔여 스텁 정리, `RealtimeRetrainingEngine` 버그 수정, 사용자 가이드 대조
 
 **발견하고 고친 것**
@@ -967,7 +967,7 @@ Fabric 클라이언트에서 전체 도구를 펼친 화면을 캡처하고 타�
 
 **범위:**
 - `AUDITS` 미결 항목(`BlockEntityTransformer`, `libs.versions.toml`, Forge `.launch`, `:api` 계약 테스트, JaCoCo, 아키텍처 경계)
-- [FEATURES](FEATURES.md)의 미검증 항목(`AI-05`, `SC-03`) 및 MCP 1단계([MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md))
+- [FEATURES](spec/FEATURES.md)의 미검증 항목(`AI-05`, `SC-03`) 및 MCP 1단계([MCP 서버 설계](guides/ai/MCP_SERVER_DESIGN.md))
 - `checkUiSymbols` 실패 5개 파일 복원 및 기존 워킹 트리 변경 검증
 
 **발견하고 고친 것**
@@ -1020,7 +1020,7 @@ Fabric 클라이언트에서 전체 도구를 펼친 화면을 캡처하고 타�
   - `core/mod-forge-1_21_1`에 ForgeGradle 6 잔재(`runClient.launch`, `runServer.launch`)가 남아 있습니다.
   - Loom 1.19의 다른 프로젝트 sourceSet 버그를 `core/mod-fabric-1_21_1/build.gradle.kts`에서 `modFiles.from(sourceSet.output)`로 우회했습니다. Loom이 고치면 되돌립니다.
 
-**목표 대비 성숙도:** 처음엔 어림(WorldEdit 약 70%, GUI 약 30%)으로 적었고, 같은 날 [FEATURES](FEATURES.md)를 만들어 기능 단위로 다시 셌습니다. WorldEdit 대체 90개 중 79개 검증(JUnit 증거 41개), GUI 22개 중 22개 검증(JUnit 증거 2개, 나머지는 하네스), MCP 도구 8개 중 0개입니다. 전체 125개 중 105개(84%), CI가 지키는 것은 46개(37%)입니다. 방향은 [ROADMAP](ROADMAP.md)에 있습니다.
+**목표 대비 성숙도:** 처음엔 어림(WorldEdit 약 70%, GUI 약 30%)으로 적었고, 같은 날 [FEATURES](spec/FEATURES.md)를 만들어 기능 단위로 다시 셌습니다. WorldEdit 대체 90개 중 79개 검증(JUnit 증거 41개), GUI 22개 중 22개 검증(JUnit 증거 2개, 나머지는 하네스), MCP 도구 8개 중 0개입니다. 전체 125개 중 105개(84%), CI가 지키는 것은 46개(37%)입니다. 방향은 [ROADMAP](ROADMAP.md)에 있습니다.
 
 **보지 않은 것**
 - Loom 1.19로 게임 실행(`runAllModsClient`). Forge는 `compileJava`까지만 확인

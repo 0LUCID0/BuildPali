@@ -6,7 +6,6 @@
 
 - `AUDITS.md` — 빌드빨리 (BuildPali) 점검 기록
 - `CHANGELOG.md` — BuildPali 변경 기록
-- `FEATURES.md` — 기능 명세와 진행도
 - `README.md` — 빌드빨리 (BuildPali) 문서 색인 (Single Source of Truth)
 - `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
 - `STRUCTURE.md` — BuildPali 모듈 경계와 코드 배치 원칙
@@ -33,7 +32,6 @@
 
 ## docs/guides/gui-development
 
-- `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
 - `RENDERING_CLIPPING_GUIDE.md` — 탭/패널 렌더링 및 이벤트 처리 개선
 
 ## docs/guides/gui-development/images
@@ -57,5 +55,7 @@
 ## docs/spec
 
 - `COMMANDS.md` — 명령 참조
+- `FEATURES.md` — 기능 명세와 진행도
+- `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
 - `USER_OPERATIONS.md` — 사용자 동작 명세
 - `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump; doc checks and COMMANDS.md read it.

@@ -2,7 +2,7 @@
 
 The client editor of BuildPali: a Dear ImGui editor screen over the game viewport, its world overlays and input, and the in-game regression harness.
 
-The package map is in [gui/README.md](../README.md); what each package and file is for lives in the code itself and is listed in the generated [file map](../../docs/files/gui.md). The target screen structure is the [GUI screen spec](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md).
+The package map is in [gui/README.md](../README.md); what each package and file is for lives in the code itself and is listed in the generated [file map](../../docs/files/gui.md). The target screen structure is the [GUI screen spec](../../docs/spec/GUI_SCREEN_SPEC.md).
 
 ## Design principles
 

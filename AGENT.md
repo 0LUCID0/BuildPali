@@ -9,7 +9,7 @@
     3. Run Gradle builds with `--no-build-cache` to avoid cache extraction lock collisions.
 
 ## Docs
-One source per topic; the index is `docs/README.md` (read it before looking for or changing docs). Most used: `docs/FEATURES.md` (feature state and evidence), `docs/AUDITS.md`, `docs/guides/DEVELOPER_PITFALLS.md`, `docs/STRUCTURE.md`, `docs/guides/dev-environment.md`.
+One source per topic; the index is `docs/README.md` (read it before looking for or changing docs). Most used: `docs/spec/FEATURES.md` (feature state and evidence), `docs/AUDITS.md`, `docs/guides/DEVELOPER_PITFALLS.md`, `docs/STRUCTURE.md`, `docs/guides/dev-environment.md`.
 - Every tracked file says what it is for, in one place, and `./gradlew staticAudit` fails when one does not:
   - Code and scripts (`.java`, `.kts`, `.gradle`, `.py`, `.ps1`, `.sh`, `.properties`): the file's own header. Java: the first sentence of the top-level type's Javadoc. Others: the leading comment.
   - Markdown: its first heading.
@@ -18,7 +18,7 @@ One source per topic; the index is `docs/README.md` (read it before looking for 
   - Code comments and file descriptions are in English; `docs/` is in Korean.
 - A package's responsibility, boundary and entry classes (3-6 lines): its `package-info.java`. No hand-written class lists there or in module READMEs (package map only): the file map lists them.
 - The file map `docs/files/` is generated from those descriptions by `./gradlew fileMap`. Never edit it by hand; staticAudit fails when it is out of date.
-- Behaviour a doc promises ("Esc reverts the field", "a theme survives a restart") is a spec item: a row in a Markdown table whose header has the columns `ID`, `증거` and `관련 코드`. Product scope belongs in `docs/FEATURES.md`, GUI behaviour in the GUI screen spec, and specifications for commands, tools and server settings in `docs/spec/USER_OPERATIONS.md`. User guides contain instructions and examples. Keep specification tables out of them.
+- Behaviour a doc promises ("Esc reverts the field", "a theme survives a restart") is a spec item: a row in a Markdown table whose header has the columns `ID`, `증거` and `관련 코드`. Every spec source lives in `docs/spec/` (staticAudit fails on a spec row anywhere else): product scope in `FEATURES.md`, GUI behaviour in `GUI_SCREEN_SPEC.md`, commands, tools and server settings in `USER_OPERATIONS.md`. Design docs (`docs/guides/*_DESIGN.md`) keep the reasons and the open choices; a decided rule becomes a spec item there once it is built, and the design doc then points to it instead of repeating it. User guides contain instructions and examples.
   - `ID`: unique across all docs, like `GUI-EDIT-03`. Other docs and commits refer to it.
   - `증거`: backticked JUnit class (`FooTest`), harness case (`ui.text_tool`) or `staticAudit` (a static check), or `수동` when only a person can check it.
   - `관련 코드`: backticked class names or repo paths the behaviour depends on. The first one is the owner: the one place the rule or value is decided (change the behaviour there). The rest are the paths that reach it. A behaviour crossing layers (GUI → packet → server → logic) is fine; the same rule decided in two places is not.

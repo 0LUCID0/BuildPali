@@ -2,7 +2,7 @@
 name: bp-review
 description: >-
   Review a BuildPali change (working diff, branch, or PR) for what generic code review misses: who
-  else the change reaches, module and :api contract boundaries, whether docs/FEATURES.md and the user
+  else the change reaches, module and :api contract boundaries, whether docs/spec/FEATURES.md and the user
   guides still describe the code, and BuildPali's own rules (language keys, logging, GUI packets,
   MaskBinding, job footprint, versions). Use before committing or merging, or when asked whether a
   change is safe or matches the spec.
@@ -28,7 +28,7 @@ In Claude Code, `/code-review` hunts for general bugs; this skill adds the Build
 
 ## 3. Spec and docs still match
 
-- If the diff touches a feature listed in [FEATURES](../../../docs/FEATURES.md), is its implementation/verification state and evidence still true?
+- If the diff touches a feature listed in [FEATURES](../../../docs/spec/FEATURES.md), is its implementation/verification state and evidence still true?
 - User-visible behaviour changed → the guide that covers it (`docs/guides/user-guides/*`, `COMMAND_GUIDE` for `/bp` words) and an entry in `docs/CHANGELOG.md` Unreleased.
 - Versions are written only in `gradle.properties` (with the reason), never in docs or build files.
 

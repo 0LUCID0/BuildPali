@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Authoritative registry of editor screen, tool, section, panel, popup, modal, and window IDs
- * defined in {@code docs/guides/gui-development/GUI_SCREEN_SPEC.md}.
+ * defined in {@code docs/spec/GUI_SCREEN_SPEC.md}.
  */
 public enum EditorScreenId {
 
