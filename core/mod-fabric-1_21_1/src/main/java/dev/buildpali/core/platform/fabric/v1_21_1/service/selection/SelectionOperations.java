@@ -32,16 +32,10 @@ public final class SelectionOperations {
         return direction.toLowerCase(Locale.ROOT);
     }
 
+    /** {@code amount} blocks along a direction word ({@link dev.buildpali.core.logic.type.Direction#block}); null when it is not one of the six. */
     public static int[] getDirectionDelta(String direction, int amount) {
-        return switch (direction.toLowerCase(Locale.ROOT)) {
-            case "up", "u" -> new int[]{0, amount, 0};
-            case "down", "d" -> new int[]{0, -amount, 0};
-            case "north", "n" -> new int[]{0, 0, -amount};
-            case "south", "s" -> new int[]{0, 0, amount};
-            case "east", "e" -> new int[]{amount, 0, 0};
-            case "west", "w" -> new int[]{-amount, 0, 0};
-            default -> null;
-        };
+        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(direction);
+        return d == null ? null : d.times(amount);
     }
 
     // ========== Bounds Modifiers ==========

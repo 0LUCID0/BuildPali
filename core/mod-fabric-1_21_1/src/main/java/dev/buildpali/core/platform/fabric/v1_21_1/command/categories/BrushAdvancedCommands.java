@@ -111,7 +111,7 @@ final class BrushAdvancedCommands {
                             IntegerArgumentType.getInteger(ctx, "density"), "up"))
                         .then(CommandManager.argument("face", StringArgumentType.word())
                             .suggests((ctx, b) -> CommandSource.suggestMatching(
-                                List.of("up", "down", "north", "south", "east", "west"), b))
+                                dev.buildpali.core.logic.type.Direction.blockWords(), b))
                             .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
 

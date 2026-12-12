@@ -180,21 +180,12 @@ public final class ShapeCommands {
 
     /** A {@code dir=} word as one of the six directions; {@code me} is where the player looks. Null when unknown. */
     static String shapeDirection(ServerCommandSource source, String raw) {
-        String d = raw.toLowerCase(java.util.Locale.ROOT);
-        switch (d) {
-            case "u": return "up";
-            case "d": return "down";
-            case "n": return "north";
-            case "s": return "south";
-            case "e": return "east";
-            case "w": return "west";
-            case "me": {
-                var player = source.getPlayer();
-                if (player == null) return null;
-                return dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
-            }
-            default: return ShapeTransform.DIRECTIONS.contains(d) ? d : null;
+        if ("me".equalsIgnoreCase(raw)) {
+            var player = source.getPlayer();
+            return player == null ? null : dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
         }
+        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(raw);
+        return d == null ? null : d.word();
     }
 
     private static int executeGenericShape(CommandContext<ServerCommandSource> ctx, String pattern,

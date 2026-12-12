@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.type;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +38,34 @@ public enum Direction implements Keyword {
     public int dx() { return dx; }
     public int dy() { return dy; }
     public int dz() { return dz; }
+
+    /** One of the six block directions for {@code word} (a canonical word or synonym, any case); null for {@code me} or an unknown word. */
+    public static Direction block(String word) {
+        if (!SET.accepts(word)) return null;
+        Direction d = SET.parse(word);
+        return d == ME ? null : d;
+    }
+
+    /** The canonical words of the six block directions (no {@code me}), for suggestions and choice lists. */
+    public static List<String> blockWords() {
+        return words(false);
+    }
+
+    /** The canonical words of the four horizontal directions ({@code north south east west}). */
+    public static List<String> horizontalWords() {
+        return words(true);
+    }
+
+    private static List<String> words(boolean horizontalOnly) {
+        List<String> out = new ArrayList<>();
+        for (Direction d : values()) if (d != ME && !(horizontalOnly && d.dy != 0)) out.add(d.word);
+        return Collections.unmodifiableList(out);
+    }
+
+    /** The step of {@code amount} blocks this way, as {@code {dx, dy, dz}}. */
+    public int[] times(int amount) {
+        return new int[]{dx * amount, dy * amount, dz * amount};
+    }
 
     /** The axis this direction runs along; {@link Axis#ME} for {@code me}. */
     public Axis axis() {

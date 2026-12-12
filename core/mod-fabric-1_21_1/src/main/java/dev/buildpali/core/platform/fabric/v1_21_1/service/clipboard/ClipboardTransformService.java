@@ -365,17 +365,10 @@ public final class ClipboardTransformService {
         return finalState.size();
     }
 
+    /** The unit step of a direction word ({@link dev.buildpali.core.logic.type.Direction#block}); null when it is not one of the six. */
     public static int[] directionVector(String dir) {
-        if (dir == null) return null;
-        switch (dir.toLowerCase(Locale.ROOT)) {
-            case "east":  case "e": case "+x": return new int[]{1, 0, 0};
-            case "west":  case "w": case "-x": return new int[]{-1, 0, 0};
-            case "up":    case "u": case "+y": return new int[]{0, 1, 0};
-            case "down":  case "d": case "-y": return new int[]{0, -1, 0};
-            case "south": case "s": case "+z": return new int[]{0, 0, 1};
-            case "north": case "n": case "-z": return new int[]{0, 0, -1};
-            default: return null;
-        }
+        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(dir);
+        return d == null ? null : d.times(1);
     }
 
     public static int applyHollow(ServerPlayerEntity player, int thickness) {

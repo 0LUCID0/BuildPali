@@ -7,7 +7,6 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.Locale;
 
 /**
  * Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
@@ -92,16 +91,8 @@ public class StackSelectionCommand implements SelectionCommand {
     }
 
     private static int[] directionVector(String dir) {
-        if (dir == null) dir = "south";
-        switch (dir.toLowerCase(Locale.ROOT)) {
-            case "north": case "n": return new int[]{0, 0, -1};
-            case "south": case "s": return new int[]{0, 0, 1};
-            case "east":  case "e": return new int[]{1, 0, 0};
-            case "west":  case "w": return new int[]{-1, 0, 0};
-            case "up":    case "u": return new int[]{0, 1, 0};
-            case "down":  case "d": return new int[]{0, -1, 0};
-            default: return null;
-        }
+        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(dir == null ? "south" : dir);
+        return d == null ? null : d.times(1);
     }
 
     @Override

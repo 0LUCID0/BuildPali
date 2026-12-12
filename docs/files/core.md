@@ -497,11 +497,8 @@ Maps editor operations to permission requirements.
 
 Encodes block coordinates and combines selection regions.
 
-- `CuboidRegionOperations.java` — Geometric operations (expand, contract, shift, inset, outset) on cuboid regions.
 - `PackedPos.java` — Utilities to pack/unpack block positions into a single long (x,y,z).
 - `Region.java` — Represents an axis-aligned bounding box (AABB) region.
-- `RegionOperation.java` — The Direction region operations take.
-- `RegionSetOperations.java` — Set operations (union, intersection, boundary clamping) between regions.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/preset
 
@@ -814,7 +811,7 @@ Regression tests for core logic permission behavior.
 
 Regression tests for core logic pos behavior.
 
-- `RegionOperationTest.java` — Unit tests for Region and RegionOperation.
+- `RegionTest.java` — Checks that a cuboid Region normalizes its corners and answers size, contains and intersects correctly.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/preset
 

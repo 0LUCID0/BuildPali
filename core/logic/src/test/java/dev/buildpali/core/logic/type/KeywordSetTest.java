@@ -66,6 +66,18 @@ class KeywordSetTest {
     }
 
     @Test
+    void blockReadsTheSixDirectionsAndTheirSynonymsButNotMe() {
+        assertEquals(Direction.NORTH, Direction.block("N"));
+        assertEquals(Direction.UP, Direction.block("up"));
+        assertEquals(null, Direction.block("me"));
+        assertEquals(null, Direction.block("+x"));
+        assertEquals(null, Direction.block(null));
+        assertEquals(java.util.Arrays.asList(0, 0, -3), java.util.Arrays.asList(java.util.Arrays.stream(Direction.NORTH.times(3)).boxed().toArray()));
+        assertEquals(java.util.Arrays.asList("up", "down", "north", "south", "east", "west"), Direction.blockWords());
+        assertEquals(java.util.Arrays.asList("north", "south", "east", "west"), Direction.horizontalWords());
+    }
+
+    @Test
     void aWordAppearsOnceInASet() {
         assertThrows(IllegalArgumentException.class,
             () -> new KeywordSet<>("axis2", Axis.class, Collections.singletonMap("x", Axis.Y)));

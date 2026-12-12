@@ -65,7 +65,7 @@ public final class RecipeCommandHandler {
             ? OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "facing", CommandOptions.Kind.VALUE)
             : OptionsArgument.AT;
         Map<String, String[]> values = faces
-            ? Map.of("facing", new String[]{"north", "south", "east", "west"})
+            ? Map.of("facing", dev.buildpali.core.logic.type.Direction.horizontalWords().toArray(new String[0]))
             : Map.of();
         return CommandManager.argument("pattern", PatternArgumentType.pattern())
             .executes(ctx -> placeRecipe(ctx, kind, a, b, faces, CommandOptions.none()))
@@ -78,7 +78,7 @@ public final class RecipeCommandHandler {
         if (coords == OptionsArgument.INVALID_POS) return 0;
         String facing = null;
         if (faces && options.has("facing")) {
-            facing = OptionsArgument.choice(ctx, options, "facing", "", "north", "south", "east", "west");
+            facing = OptionsArgument.choice(ctx, options, "facing", "", dev.buildpali.core.logic.type.Direction.horizontalWords().toArray(new String[0]));
             if (facing == null) return 0;
         }
         return place(ctx, kind, IntegerArgumentType.getInteger(ctx, a),

@@ -41,7 +41,9 @@ class ShapeTransformTest {
 
     @Test
     void everyDirectionIsARotation() {
-        for (String d : ShapeTransform.DIRECTIONS) {
+        for (dev.buildpali.core.logic.type.Direction dir : dev.buildpali.core.logic.type.Direction.values()) {
+            if (dir == dev.buildpali.core.logic.type.Direction.ME) continue;
+            String d = dir.word();
             ShapeTransform t = new ShapeTransform(d, 1, 1, 1);
             int[] ex = t.turn(1, 0, 0), ey = t.turn(0, 1, 0), ez = t.turn(0, 0, 1);
             int det = ex[0] * (ey[1] * ez[2] - ey[2] * ez[1]) - ex[1] * (ey[0] * ez[2] - ey[2] * ez[0])

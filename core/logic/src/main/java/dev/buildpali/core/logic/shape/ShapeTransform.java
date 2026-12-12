@@ -16,9 +16,6 @@ import java.util.regex.Pattern;
  */
 public final class ShapeTransform {
 
-    /** The six directions a shape's "up" can point to. */
-    public static final List<String> DIRECTIONS = java.util.Arrays.asList("up", "down", "north", "south", "east", "west");
-
     /** Smallest and largest stretch per axis. */
     public static final double MIN_SCALE = 0.1, MAX_SCALE = 8.0;
 
@@ -72,7 +69,8 @@ public final class ShapeTransform {
         while ((m = OPTION.matcher(rest)).find()) {
             String value = m.group(2).toLowerCase(Locale.ROOT);
             if (m.group(1).equals("dir")) {
-                if (DIRECTIONS.contains(value)) dir = value;
+                dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(value);
+                if (d != null) dir = d.word();
                 else if (error == null) error = "dir=" + value;
             } else {
                 try {
