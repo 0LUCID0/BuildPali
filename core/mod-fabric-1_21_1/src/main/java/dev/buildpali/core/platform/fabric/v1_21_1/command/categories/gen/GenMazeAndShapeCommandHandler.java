@@ -62,10 +62,9 @@ public final class GenMazeAndShapeCommandHandler {
             .then(OptionsArgument.attach(
                 CommandManager.argument("type", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
-                        for (String t : new String[]{"oak","birch","spruce","jungle","acacia","dark_oak",
-                                "cherry","mangrove","bamboo","azalea","big_oak","mega_spruce","mega_jungle"}) {
-                            builder.suggest(t);
-                        }
+                        // a wood grows its own tree (an unknown wood gets oak blocks); bamboo is its own plant
+                        for (String t : dev.buildpali.core.logic.generator.tree.TreeWoods.from(net.minecraft.registry.Registries.BLOCK.getIds().stream().map(Object::toString).toList())) builder.suggest(t);
+                        builder.suggest("bamboo");
                         return builder.buildFuture();
                     }),
                 OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "salt", CommandOptions.Kind.VALUE),

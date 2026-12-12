@@ -203,12 +203,8 @@ public final class ToolCommands {
         tool.then(CommandManager.literal("tree")
             .executes(ctx -> executeTree(ctx, "oak"))
             .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    builder.suggest("oak").suggest("birch").suggest("spruce").suggest("jungle")
-                        .suggest("acacia").suggest("dark_oak").suggest("cherry").suggest("mangrove")
-                        .suggest("big_tree").suggest("random");
-                    return builder.buildFuture();
-                })
+                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                    dev.buildpali.core.logic.generator.tree.TreeWoods.from(net.minecraft.registry.Registries.BLOCK.getIds().stream().map(Object::toString).toList()), builder))
                 .executes(ctx -> executeTree(ctx, StringArgumentType.getString(ctx, "type")))));
 
         // /bp tool deletetree - tree remover

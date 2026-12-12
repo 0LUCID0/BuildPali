@@ -440,6 +440,7 @@ Generates trunks and foliage for procedural trees.
 
 - `TreeFoliagePlacer.java` — FoliagePlacer implementations matching vanilla Minecraft tree algorithms.
 - `TreeShapeGenerator.java` — 트리 생성기 — vanilla Minecraft TreeFeature 알고리즘의 결정적 이식 .
+- `TreeWoods.java` — The woods a tree can be grown from (tool tree, gen tree, the GUI's tree planting): every block name with both a _log and a _leaves block, worked out from the registry's ids so modded woods appear without a hand-writte...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/history
 
@@ -779,6 +780,7 @@ Regression tests for core logic edit remap behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/generator/tree
 
 - `TreeShapeGeneratorTest.java` — TreeShapeGenerator 의 결정성(determinism) 및 형태 검증.
+- `TreeWoodsTest.java` — Checks that a wood is a block name with both a log and leaves, from any namespace, and nothing else.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/history
 

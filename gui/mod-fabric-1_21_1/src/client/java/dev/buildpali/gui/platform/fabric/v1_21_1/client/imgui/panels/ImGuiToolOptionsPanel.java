@@ -791,7 +791,10 @@ public final class ImGuiToolOptionsPanel {
         }
         boolean isPaint = "left_brush".equals(active) && "feature".equals(st.brushType);
         boolean isTree = "tree_plant".equals(active);
-        String[] trees = {"oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "cherry", "mangrove"};
+        // minecraft woods only: paint mode names the vanilla tree feature after the wood
+        String[] trees = dev.buildpali.core.logic.generator.tree.TreeWoods.from(net.minecraft.registry.Registries.BLOCK.getIds().stream().map(Object::toString).toList()).stream()
+            .filter(w -> w.indexOf(':') < 0).toArray(String[]::new);
+        if (trees.length == 0) trees = new String[]{"oak"};
 
         if (horizontal) {
             String curTree = st.treePlantType == null ? "oak" : st.treePlantType;
@@ -1307,17 +1310,9 @@ public final class ImGuiToolOptionsPanel {
         };
     }
 
+    /** The label key of a wood: {@code gui.feature.tree.<wood>}. */
     private static String treeKindKey(String t) {
-        return switch (t) {
-            case "birch" -> "gui.feature.tree.birch";
-            case "spruce" -> "gui.feature.tree.spruce";
-            case "jungle" -> "gui.feature.tree.jungle";
-            case "acacia" -> "gui.feature.tree.acacia";
-            case "dark_oak" -> "gui.feature.tree.dark_oak";
-            case "cherry" -> "gui.feature.tree.cherry";
-            case "mangrove" -> "gui.feature.tree.mangrove";
-            default -> "gui.feature.tree.oak";
-        };
+        return "gui.feature.tree." + t;
     }
 
     private static String canonicalToolKey(String active, EditorState st) {

@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
-import net.minecraft.text.Text;
 
 /**
  * Procedural generation (trees, ores, noise, maze, heightmaps, layers) panel state.
@@ -15,24 +14,9 @@ public class GeneratePanelState {
         return INSTANCE;
     }
 
-    public static String[] getGenTreeLabels() {
-        return new String[]{
-            Text.translatable("gui.tree.oak").getString(),
-            Text.translatable("gui.tree.birch").getString(),
-            Text.translatable("gui.tree.spruce").getString(),
-            Text.translatable("gui.tree.jungle").getString(),
-            Text.translatable("gui.tree.acacia").getString(),
-            Text.translatable("gui.tree.dark_oak").getString(),
-            Text.translatable("gui.tree.bamboo").getString(),
-            Text.translatable("gui.tree.mushroom").getString()
-        };
-    }
-    public static final String[] GEN_TREE_LABELS = getGenTreeLabels();
-    public static final String[] GEN_TREE_IDS    = {"oak","birch","spruce","jungle","acacia","dark_oak","bamboo","mushroom"};
 
 
 
-    public int     genTreeIndex         = 0;
     public String  genOreBlock          = "iron_ore";
     public double  genOreSize           = 8.0;
     public double  genOreCount          = 4.0;

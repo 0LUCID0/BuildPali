@@ -265,7 +265,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-07 | `gen tree <타입> [at=x,y,z] [salt=<시드>]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
+| CMD-GEN-07 | `gen tree <나무> [at=x,y,z] [salt=<시드>]`는 그 나무의 통나무·잎으로 나무를 플레이어 위치나 좌표에 기른다. 나무는 통나무(`_log`)와 잎(`_leaves`) 블록이 둘 다 있는 이름(모드 나무 포함)이고, 제안도 레지스트리에서 그렇게 찾는다. 모양이 따로 없는 나무는 참나무 모양이고, `bamboo`는 대나무를 세운다 | `TreeWoodsTest`, `TreeShapeGeneratorTest` | `TreeShapeCommand`, `TreeWoods`, `GenMazeAndShapeCommandHandler` |
 
 ### 바이옴 설정 (GenerateBiome)
 
