@@ -121,7 +121,7 @@
 
 ## 2. 정할 것과 권하는 답
 
-2026-12-05: D1-D4와 D6-D8은 아래 권하는 답대로 **[정함]**. D3은 도움말을 예외로 두게 고쳤고(`sys help`도 없앰), D5도 1.3의 조사를 보고 아래처럼 고쳐 **[정함]**.
+명세: 트리 구조 규칙은 [CMD-TREE-01](../spec/USER_OPERATIONS.md)이 검사합니다. 2026-12-05: D1-D4와 D6-D8은 아래 권하는 답대로 **[정함]**. D3은 도움말을 예외로 두게 고쳤고(`sys help`도 없앰), D5도 1.3의 조사를 보고 아래처럼 고쳐 **[정함]**.
 
 | ID | 정할 것 | 권하는 답 | 이유 |
 |---|---|---|---|
@@ -147,53 +147,17 @@
 | calc, searchitem | `sys` | |
 | sp | `tool sp` (D2) | |
 
-### 2.3 D5: 플래그 사전 (초안, 1단계에서 확정)
+### 2.3 D5: 플래그 사전 [정함, 구현함]
 
-플래그 하나는 `이름=값` 하나(또는 여럿)로 펼쳐집니다. 사전은 한 곳에만 있습니다.
+명세: [CMD-OPT-01](../spec/USER_OPERATIONS.md). 사전은 코드 한 곳(`FlagDictionary`)에만 있고, 이 문서에 다시 적지 않습니다. 사전의 글자와 부딪치거나 값을 받는 옵션은 이름으로만 씁니다(`algo=`, `mode=erase` 등). 묶음 옵션(미로의 `difficulty=hard`처럼 여러 옵션을 한 이름으로)은 그 명령의 명세 항목에 둡니다.
 
-| 플래그 | 펼친 형태 | 지금 쓰는 곳 |
-|---|---|---|
-| `-s` | `moveselection=true` | edit move·stack·clone, history rollback·rerun의 `sel` |
-| `-a` | `skipair=true` | edit move, clip paste |
-| `-e` | `entities=true` | clip copy·cut |
-| `-b` | `biomes=true` | clip copy·cut |
-| `-h` | `hollow=true` | shape 전부의 `h`/`hollow`, brush sphere·cyl의 `h`, brush catenary |
-| `-f` | `filled=true` | brush circle |
-| `-c` | `copy=true` | object move의 `-copy` |
-| `-d` | `states=true` | util distr |
-| `-r` | `armorstands=true` | util butcher |
+### 2.4 사용자 플래그 [정함, 구현함] (2026-12-05)
 
-이름은 초안입니다. 정할 때는 패턴 함수의 인자 이름과 겹치는 낱말을 같은 뜻으로 맞춥니다.
-
-플래그가 여러 옵션을 한꺼번에 펼칠 수도 있습니다. 지금 미로의 `-d hard`가 알고리즘·순환 길·위층 길 비율을 함께 정하는 것이 그런 묶음입니다. 정규형에서는 `difficulty=hard`가 그 묶음의 이름입니다.
-
-플래그가 없고 `이름=값`으로만 쓰는 것(글자가 사전과 부딪치거나 값을 받는 것):
-
-- gen maze의 14개 옵션: `algo=`, `shape=`, `entrances=`, `levels=`, `up=`, `climb=`, `width=`, `seed=`, `loops=`, `goal=`, `path=`, `materials=`, `difficulty=`
-- util distr `-c` → `from=clipboard`
-- brush heightmap `-e` → `mode=erase`
-- brush catenary `-s` → `style=chain`
-
-1단계에서 뜻을 확인한 것(1.8). 사전의 글자와 부딪치는 것은 이름으로만 씁니다.
-
-- object paste `all` → `hidden=true` (사전의 `-e`와 다른 뜻)
-- sel chunk `-s` → `tochunks=true` (사전의 `-s`와 다른 뜻)
-- brush stencil `-w` → `onlywhite=true`
-- schem export `-f` → `overwrite=true`. 덮어쓰기는 다른 저장 명령에도 나올 수 있어 사전 후보로 남깁니다
-
-### 2.4 사용자 플래그 [정함] (2026-12-05)
-
-패턴 프리셋(`$이름`)과 명령 별칭처럼, 사용자도 플래그를 만들 수 있습니다. 사용자 플래그도 기본 사전과 같은 방식으로 `이름=값` 하나 이상으로 펼쳐집니다. 예: `-m`을 `algo=prim shape=circle loops=20`으로 정함.
-
-세부는 아래처럼 권합니다. 3단계 전에 확정합니다.
-
-- **글자**: 기본 사전이 쓰는 글자는 다시 정할 수 없습니다. 그래야 같은 글자가 사람마다 다른 뜻이 되지 않습니다. 남은 글자만 씁니다.
-- **검사**: 펼친 이름이 그 명령에 선언돼 있지 않으면, 다른 플래그와 똑같이 거절하고 어느 이름이 없는지 알려 줍니다.
-- **저장과 공유**: 명령 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 두고, 프리셋 묶음(`PresetPackCodec`)으로 내보내고 가져옵니다.
-- **관리 명령**: `sys alias`, `sys preset` 옆에 `sys flag`(`set`, `delete`, `list`)를 둡니다.
-- **보이는 형태**: GUI와 명령 기록에는 펼친 원래 형태를 씁니다. 다른 사람이 그대로 복사해 실행해도 같은 결과가 나와야 하기 때문입니다.
+명세: [CMD-OPT-02](../spec/USER_OPERATIONS.md). 이유: 패턴 프리셋(`$이름`)과 별칭처럼 사용자가 자주 쓰는 옵션 묶음에 글자를 붙이되, 기본 사전의 글자는 다시 정할 수 없게 해 같은 글자가 사람마다 다른 뜻이 되지 않게 합니다. GUI와 명령 기록에 펼친 원래 형태를 쓰는지(다른 사람이 복사해 실행해도 같은 결과)는 확인하지 않았습니다.
 
 ### 2.2 도움말은 여러 자리에서 닿음 [정함]
+
+명세: [CMD-HELP-01·02](../spec/USER_OPERATIONS.md).
 
 도움말은 명령 팔레트·단축키와 같은 "어디서나 닿는 길"이라, 같은 페이지가 여러 자리에서 열려도 원칙 1 위반으로 보지 않습니다. 지금 트리에서 닿는 자리:
 
@@ -205,6 +169,8 @@
 
 ### 2.5 마스크 [정함] (2026-12-05)
 
+명세: [CMD-MASK-01·02·05](../spec/USER_OPERATIONS.md). 아래는 정한 이유입니다.
+
 - **마스크는 둘:** 전역 마스크 `/bp mask set <마스크|none>`(WorldEdit `//gmask`, `none`은 해제)와 브러시 마스크 `/bp tool brush mask`(WorldEdit `/mask`). `/bp mask source <마스크|none>`는 FAWE `//gsmask`. 같은 분류의 `source`·`gtexture`가 이미 `none`으로 해제하므로 `mask clear`를 따로 두지 않습니다
 - **세션에 두던 "active mask"(`mask mask`)는 없앰.** WorldEdit에 없는 세 번째 마스크였고, 읽는 명령(smooth, naturalize, maze 등 블록마다 놓을 것을 계산하는 명령)은 모두 전역 마스크도 읽습니다. 그 명령 하나에만 걸고 싶으면 옵션 `mask=<마스크>`를 씁니다(그 명령에만, 해제할 것 없음). 모든 명령에서 `mask=`의 뜻은 "이 명령이 바꿔도 되는 곳" 하나입니다. WorldEdit `//smooth`의 "땅으로 볼 블록"(입력 거르기)이 필요해지면 다른 이름(`ground=` 등)으로 따로 더합니다
 - **`/bp` 마스크 문법은 프로그래밍의 논리식을 따릅니다:** `|` = 또는, `&` = 그리고, `!` = 아님, `( )` = 묶기, `^` = 배타적 또는(xor, 둘 중 하나만), 우선순위는 `!` > `&` > `^` > `|`(`a|b&c`는 a 또는 (b 그리고 c)). `,`는 구분자만 맡습니다(블록 상태 `[facing=north,half=top]`, FAWE 인자 `#offset[0,-1,0]`, 식 함수 `is('stone',0,-1,0)`, 패턴의 섞기 목록 `50%stone,50%andesite`). 마스크 최상위의 `,`와 마스크 사이의 띄어쓰기는 고칠 형태(`stone|dirt`, `stone&!air`)를 알려 주며 거절합니다. `=` 뒤의 식 마스크는 식 언어라 `&&`·`||`와 띄어쓰기를 그대로 씁니다
@@ -213,6 +179,8 @@
 - **도움말:** `/bp help mask`는 `mask` 분류 쪽, 마스크 문법은 `/bp help mask syntax`
 
 ### 2.6 `gen`과 `edit`의 경계, 도형 방향 [정함] (2026-12-09)
+
+명세: [CMD-SHAPE-03·05·06](../spec/USER_OPERATIONS.md).
 
 - **선택 영역 안의 블록을 바꾸는 명령은 `edit`, 한 점에 새로 짓는 명령은 `gen`·`shape`입니다.** 앞쪽은 범위를 `box=`로, 뒤쪽은 자리를 `at=`로 받습니다(원칙 6). 이 기준으로 `generate`·`ore`·`ores`·`caves`를 `edit`로 옮겼습니다(`layers`·`noise`는 먼저 옮김). `gen`에는 `maze`·`tree`·`blob`·`heightmap`·`image`·`curve`·지형지물이 남습니다.
 - `maze`는 선택 영역 모양을 따르지만 미로라는 새 구조물을 짓는 생성기라 `gen`에 둡니다. `generatebiome`도 점 둘레(`at=`·`radius=`)를 칠하는 쪽으로 `gen`에 두고, 선택 영역 전체는 `edit biome set`입니다.

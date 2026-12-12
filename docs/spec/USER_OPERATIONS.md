@@ -11,6 +11,8 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
+| CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
+| CMD-OPT-02 | 플레이어는 `sys flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
 
 ### 권한
 
@@ -328,6 +330,8 @@
 | CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=)` 등 함수 문법을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser`, `PatternFunctions` |
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
+| CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다 | `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
+| CMD-PAT-07 | 아직 없는 패턴 함수(`offhand()`, `slot()`, `pos1()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절된다. 괄호 없이 쓴 함수 이름(`hand`)은 괄호를 붙인 형태(`hand()`)를 알려 주며 거절된다 | `FawePatternSyntaxTest` | `PatternParser`, `PatternFunctions` |
 
 ### 선택
 
