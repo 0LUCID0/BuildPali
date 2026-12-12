@@ -219,6 +219,52 @@
 - 입력을 거르는 마스크는 `mask=`(바꿔도 되는 곳)와 따로 이름을 붙입니다. `edit ores`의 `ground=`(광맥이 자라는 블록)가 처음입니다.
 - **도형의 방향과 배율은 도형마다 인자를 두지 않고 `dir=`·`scale=` 두 옵션으로 모든 도형에 똑같이 줍니다.** 도형은 자기 축(윗면이 +y)으로 만든 뒤 늘이고(`scale=`, 도형 자신의 축), 기준점(`at=`)을 중심으로 돌립니다(`dir=`, 회전만). 임의 각도 회전은 아직 없습니다. 생기면 같은 자리에 더합니다.
 
+### 2.7 범주 구조 [정함] (2026-12-12)
+
+범주는 [ROADMAP](../ROADMAP.md) 1번의 도메인 축(대상·조건·내용·연산·시간·저장, [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 1장)을 따르고, 모듈이 아니라 축으로 나눕니다. 모듈은 자기 명령을 이 범주 안에 등록합니다.
+
+| 범주 | 맡는 것 | 지금에서 오는 것 |
+|---|---|---|
+| `edit` | 선택 영역(`box=`) 안의 블록 바꾸기 | 그대로 |
+| `near` | 한 점 둘레(`at=` + 반경)의 기존 지형 고치기 | 그대로, `gen deform`(새 이름) |
+| `generate` | 한 점에 새로 짓기: 도형과 생성기 | `gen`, `shape`, terrain 모듈의 `terrain generate` |
+| `selection` | 선택 영역과 저장된 선택 | 그대로 |
+| `clipboard` | 작업 중인 클립보드와 그 기록, 나누기(`share`) | `clip`(이름 붙은 슬롯 `save`·`load`·`list`·`delete`는 `schematic`으로) |
+| `schematic` | 이름 붙은 블록 덩어리를 저장하는 유일한 곳. 오브젝트 보관본(`.bpobj`)도 같은 목록과 브라우저에 자기 형식으로 들어감 | `schem`, `clip save`·`load`·`list`·`delete`, `object archive` |
+| `object` | 오브젝트 고르기·분석·변형 | 그대로(`archive`는 `schematic`으로) |
+| `history` | 기록·되돌리기·스냅샷 | 그대로 |
+| `world` | 청크·빛 같은 월드 관리 | 그대로 |
+| `mask` | 광역 마스크 | 그대로 |
+| `tool` | 손에 든 아이템에 묶는 도구와 브러시. 브러시 설정(`size`·`mask`·`primary`·`secondary` …)은 `tool range`·`tool tracemask`처럼 `tool` 바로 아래에서 손에 든 것에 걸리고, `tool brush <종류>`는 종류만 받음 | 그대로, terrain 모듈의 `terrain brush`(종류로) |
+| `navigate` | 이동 | `nav` |
+| `system` | 설정·작업·성능·진단 | `sys`(사용자 확장은 `custom`으로) |
+| `custom` | 사용자가 만드는 것: 별칭·인자 변수·플래그·매크로·프리셋. 브러시 설정 저장(`tool brush save`·`load`·`list`)도 프리셋의 한 종류 | `sys alias`·`args`·`flag`·`macro`·`preset`, `tool brush save`·`load`·`list` |
+| `help` | 도움말 | 그대로 |
+| `ai` | AI(ai 모듈) | 그대로 |
+
+- 루트에서 없어지는 범주: `gen`, `shape`, `clip`, `schem`, `sys`, `nav`, `terrain`. 자주 치는 줄임은 redirect로 둡니다(원칙 7).
+- `generate` 안에서 도움말은 도형과 생성기를 따로 묶어 보여 줍니다. 이름이 겹치는 하위 낱말은 없습니다(2026-12-12 트리에서 확인).
+- 정확한 인자 모양(`schematic save`가 오브젝트를 저장하는 형태, 클립보드 슬롯이 없어진 뒤의 `clipboard` 기록)은 3단계(구현)에서 [ROADMAP](../ROADMAP.md) 3번의 인자 규칙과 함께 정합니다.
+- 권한 노드는 범주를 따르므로(`CMD-PERM-01`) 새 범주(`generate`, `schematic`, `custom` …)의 노드를 새로 줍니다. 출시 전이라 옛 노드를 이어 주지 않습니다.
+- 골든 세트 100개 중 22개가 `shape`·`gen`을, 2개가 `clip save`·`load`를 씁니다(2026-12-12). 이 둘은 실행 채점이 가장 낮은 범주(도형 2/12, 생성 2/8)라 새 이름이 생긴 뒤 [ROADMAP](../ROADMAP.md) 4번의 측정에서 비교합니다.
+
+### 2.8 자리·이름·경계 [정함]
+
+명령 경로는 지금 이름(`gen`, `sys`, `nav` 등)으로 적습니다. 2.7의 범주 이름은 같은 변경에서 바뀝니다. `maze`의 자리는 2.6보다 이 절이 나중 결정입니다.
+
+- **자리 옮기기**: 선택 영역 미로는 `edit maze`(모양은 선택을 따름), 점 기준 원·반원·사분원·사각형 미로는 `gen maze at= ...`로 나눕니다. `gen generatebiome`의 선택 영역 형태는 `edit biome set`과 겹쳐 지우고 점·반경 형태는 `near biome <biome> <radius>`로 옮깁니다. `gen recipe`(arch·pillar·spiral·wall)는 지우고(프리셋·설계도가 대신함) `object recipe repeat`은 `object repeat`으로 바꿉니다.
+- **웨이포인트 묶음**: `gen curve waypoint|list|clear|run`과 `gen surface`를 `gen path point|list|clear|line|surface`로 모읍니다.
+- **이름**: `edit lay` → `edit surface`(같은 일을 하는 브러시 `tool brush surface`와 맞춤), `history tz` → `history timezone`, `selection distr`·`history distr` → `distribution`, `selection expandvert` → `selection expand max [up|down|vertical]`(`contract`도 같은 모양), `near fixlava`·`fixwater` → `near fix water|lava|liquid`, `near fill`·`fillr` → `near fill holes <pattern> <radius> [depth=<n>|depth=bottom]`, `near butcher` → `near remove mobs`, `near removeabove`·`removebelow` → `near remove above|below`, `selection refine bbox|hull` → `selection refine box|convex`.  `world chunkinfo`·`world pregen [status|stop]` → `world chunk info`·`world chunk pregen [status|stop]`. 선택 영역에 쓰는 빛 명령은 `edit light`로 모읍니다: `edit relight` → `edit light relight`, `world removelighting` → `edit light clear`, `world setblocklight`·`setskylight <level>` → `edit light block|sky <level>`. 차원 전체를 다시 계산하는 `world relight`만 `world`에 남깁니다.
+- **연결 선택**: `selection fuzzy` → `selection connected [max] [connect=face|edge|corner] [match=...]`. 지금 `FuzzySelector`는 면(6)과 면·모서리·꼭짓점(26)만 고르므로 모서리(18)를 더합니다.
+- **`near`의 마스크**: `near` 명령이 `edit`과 같은 `mask=`(고칠 대상 거르기)를 받고, 광역 마스크도 `edit`과 같은 규칙을 따릅니다.
+- **시간대**: 시각 글자의 오프셋(`14:00+09:00`, `14:00Z`) → 플레이어가 정한 값(저장해 재접속 뒤에도 남김) → 접속 때 클라이언트가 보낸 OS 시간대 → 서버 기본값 순으로 정합니다. 언어 설정은 시간대를 정하지 못하므로 쓰지 않고, 시각은 늘 오프셋을 붙여 보여 줍니다. 지금은 `SnapshotManager`가 서버 시간대를 기본으로 씁니다.
+- **history**: 종류는 block·selection·clip(brush 설정 기록은 지우는 후보). 실행 취소는 `history undo|redo [kind] [times]` 한 길로 두고(`kind`는 auto·block·selection·clip·all, 줄임말 `sel` 없음) 종류별 하위 명령은 `clear`·`list`만 남깁니다. GUI는 모든 종류를 시간순 타임라인 하나로 보여 주고 Ctrl+Z는 가장 최근 동작을 되돌리며, 한 동작이 여러 종류를 바꾸면(`edit move -s`) 기록 하나로 남겨 한 번에 되돌립니다.
+- **`gen deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
+- **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `sys menu`(= `sys gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `sys toggleplace`(= `sys placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
+- **범주 이름**: `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임은 redirect로. 권한 노드(`buildpali.sel` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열을 같이 바꿉니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
+- **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
+- **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`nav jumpto`, `nav ascend`)으로 맞춥니다.
+
 ## 3. 단계
 
 | 단계 | 할 일 | 끝난 기준 |
