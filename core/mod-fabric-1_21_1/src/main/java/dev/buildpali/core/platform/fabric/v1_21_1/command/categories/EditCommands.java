@@ -13,7 +13,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FlipDirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -248,39 +247,39 @@ public final class EditCommands {
         edit.then(CommandManager.literal("move")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", CommandOptions.none()))
+                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 // [moveselection=true|-s] [skipair=true|-a]: -a leaves the selection's air behind
                 .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
                     moveOpts,
                     (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         DirectionArgumentType.getDirection(ctx, "direction"), o)))
                 .then(OptionsArgument.slot(moveOpts,
-                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", o)))));
+                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
         // /bp edit stack <count> [direction] [moveselection=true|-s] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("stack")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "stack"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", CommandOptions.none()))
+                .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
                     stackOrCloneOpts,
                     (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         DirectionArgumentType.getDirection(ctx, "direction"), o)))
                 .then(OptionsArgument.slot(stackOrCloneOpts,
-                    (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", o)))));
+                    (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
         // /bp edit clone <count> [direction] [moveselection=true|-s] [mask=<mask>] [box=<...>] — non-destructive
         // to the "count" (a single copy placed at count*direction, source untouched).
         edit.then(CommandManager.literal("clone")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", CommandOptions.none()))
+                .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
                     stackOrCloneOpts,
                     (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         DirectionArgumentType.getDirection(ctx, "direction"), o)))
                 .then(OptionsArgument.slot(stackOrCloneOpts,
-                    (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", o)))));
+                    (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
         // /bp edit rotate <angle> [axis] [box=<...>] — rotate the selection in place about its centre
         edit.then(CommandManager.literal("rotate")
@@ -298,24 +297,24 @@ public final class EditCommands {
                 .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeInPlaceRotate(ctx,
                     IntegerArgumentType.getInteger(ctx, "angle"), "y", o)))));
 
-        // /bp edit flip [direction] [box=<...>] — mirror the selection in place (defaults to player facing)
+        // /bp edit flip [axis] [box=<...>]: mirror the selection in place (default: the axis the player looks along)
         edit.then(CommandManager.literal("flip")
-            .executes(ctx -> executeInPlaceFlip(ctx, "me", CommandOptions.none()))
-            .then(OptionsArgument.attach(CommandManager.argument("direction", FlipDirectionArgumentType.flipDirection()),
-                OptionsArgument.BOX, (ctx, o) -> executeInPlaceFlip(ctx, FlipDirectionArgumentType.getDirection(ctx, "direction"), o)))
-            .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeInPlaceFlip(ctx, "me", o))));
+            .executes(ctx -> executeInPlaceFlip(ctx, AxisArgumentType.look(ctx), CommandOptions.none()))
+            .then(OptionsArgument.attach(CommandManager.argument("axis", AxisArgumentType.axis()),
+                OptionsArgument.BOX, (ctx, o) -> executeInPlaceFlip(ctx, AxisArgumentType.getAxis(ctx, "axis"), o)))
+            .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeInPlaceFlip(ctx, AxisArgumentType.look(ctx), o))));
 
         // /bp edit extrude <amount> [direction] [box=<...>] — push a face out (or carve it in when negative)
         edit.then(CommandManager.literal("extrude")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "extrude"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(-64, 64))
-                .executes(ctx -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), "me", CommandOptions.none()))
+                .executes(ctx -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
                     OptionsArgument.BOX, (ctx, o) -> executeExtrude(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
                         DirectionArgumentType.getDirection(ctx, "direction"), o)))
                 .then(OptionsArgument.slot(OptionsArgument.BOX,
-                    (ctx, o) -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), "me", o)))));
+                    (ctx, o) -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), o)))));
 
         // /bp edit regen [box=<...>]
         edit.then(OptionsArgument.attach(CommandManager.literal("regen"),

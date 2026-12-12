@@ -6,7 +6,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FlipDirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -95,9 +94,9 @@ public final class ClipCommands {
                     .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, AxisArgumentType.getAxis(ctx, "axis"))))));
 
         clip.then(CommandManager.literal("flip")
-            .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, "me"))
-            .then(CommandManager.argument("direction", FlipDirectionArgumentType.flipDirection())
-                .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, FlipDirectionArgumentType.getDirection(ctx, "direction")))));
+            .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.look(ctx)))
+            .then(CommandManager.argument("axis", AxisArgumentType.axis())
+                .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.getAxis(ctx, "axis")))));
 
         // /bp clip scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
         clip.then(CommandManager.literal("scale")

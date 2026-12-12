@@ -518,11 +518,14 @@ public final class ClipboardTransformService {
         return x + w * (y + h * z);
     }
 
+    /** An axis word of {@link dev.buildpali.core.logic.type.Axis#SET} ({@code north} = {@code z}); {@code x} for anything else. */
     private static ClipboardTransform.FlipAxis parseFlipAxis(String axis) {
-        switch (axis.toLowerCase(Locale.ROOT)) {
-            case "y": case "up": case "down":     return ClipboardTransform.FlipAxis.Y;
-            case "z": case "north": case "south": return ClipboardTransform.FlipAxis.Z;
-            default:                              return ClipboardTransform.FlipAxis.X;
+        String word = axis.toLowerCase(Locale.ROOT);
+        if (!dev.buildpali.core.logic.type.Axis.SET.accepts(word)) return ClipboardTransform.FlipAxis.X;
+        switch (dev.buildpali.core.logic.type.Axis.SET.parse(word)) {
+            case Y: return ClipboardTransform.FlipAxis.Y;
+            case Z: return ClipboardTransform.FlipAxis.Z;
+            default: return ClipboardTransform.FlipAxis.X;
         }
     }
 }

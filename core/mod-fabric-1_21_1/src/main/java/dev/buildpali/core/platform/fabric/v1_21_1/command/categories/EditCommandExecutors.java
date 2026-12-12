@@ -10,7 +10,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.ExpressionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
@@ -234,9 +233,7 @@ final class EditCommandExecutors {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            String resolved = BasicClipboardActionHandler.resolveFlipDirection(
-                direction, player.getHorizontalFacing().getName(), player.getPitch());
-            int n = ClipboardEngine.extrude(player, resolved, amount, box);
+            int n = ClipboardEngine.extrude(player, direction, amount, box);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -269,15 +266,13 @@ final class EditCommandExecutors {
         }
     }
 
-    static int executeInPlaceFlip(CommandContext<ServerCommandSource> ctx, String direction, CommandOptions options) {
+    static int executeInPlaceFlip(CommandContext<ServerCommandSource> ctx, String axis, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            String resolved = BasicClipboardActionHandler.resolveFlipDirection(
-                direction, player.getHorizontalFacing().getName(), player.getPitch());
-            return reportInPlace(source, ClipboardEngine.flipSelectionInPlace(player, resolved, box));
+            return reportInPlace(source, ClipboardEngine.flipSelectionInPlace(player, axis, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;

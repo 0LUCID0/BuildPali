@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.type;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,6 +50,19 @@ class KeywordSetTest {
         assertEquals(Direction.EAST, Direction.fromLook(-90, 0));
         assertEquals(Direction.EAST, Direction.fromLook(314, 0));
         assertEquals(Direction.SOUTH, Direction.fromLook(316, 0));
+    }
+
+    @Test
+    void axisMeAndDirectionMeAgreeForEveryLook() {
+        // the axis argument reads me as the axis of the direction me, and the axis set reads that word the same way
+        for (int yaw = -360; yaw <= 360; yaw += 15) {
+            for (int pitch = -90; pitch <= 90; pitch += 15) {
+                Direction look = Direction.fromLook(yaw, pitch);
+                assertNotEquals(Direction.ME, look);
+                assertEquals(look.axis(), Axis.SET.parse(look.word()), "yaw " + yaw + " pitch " + pitch);
+                assertNotEquals(Axis.ME, look.axis());
+            }
+        }
     }
 
     @Test

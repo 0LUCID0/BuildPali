@@ -42,7 +42,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   3. 구현(범주별): 그 범주에 공통 기반을 적용합니다. `edit`부터 범주 하나씩 이름·인자·타입·AST 연결(1번 2b)·도움말·lang·GUI ID(8번 1단계)·그 범주의 명세 생성(4번 2단계)을 호환 분기 없이 한 번에 바꿉니다. 명세 항목과 CHANGELOG를 같이 고치고, 문서의 옛 경로는 staticAudit 13번 검사가 잡습니다.
 
 ### 3. 키워드 집합 · 명령 인자 통일 (방향·축·수치·이름)
-방향·축·노이즈 종류·미로 알고리즘·나무 종류·도형 종류 같은 닫힌 낱말 목록이 명령·GUI·별칭에 따로 적혀 있습니다(`DirectionArgumentType`, `FlipDirectionArgumentType`, `AxisArgumentType`, `ShapeTransform`, `ShapeCommands`, `EditCommandExecutors`, `GeneratePanelState`, `RecipeCommandHandler` 등). 공통 원칙의 "개념 SSOT"를 낱말 목록까지 넓힙니다.
+방향·축·노이즈 종류·미로 알고리즘·나무 종류·도형 종류 같은 닫힌 낱말 목록이 명령·GUI·별칭에 따로 적혀 있습니다(`DirectionArgumentType`, `AxisArgumentType`, `ShapeTransform`, `ShapeCommands`, `EditCommandExecutors`, `GeneratePanelState`, `RecipeCommandHandler` 등). 공통 원칙의 "개념 SSOT"를 낱말 목록까지 넓힙니다.
 - **원칙**:
   - **원본은 core/logic의 enum 하나(1번의 타입 레지스트리에 키워드 타입으로 등록)**: 표준 낱말(영어 CLI 키워드), 입력용 같은 뜻 낱말(줄임말), lang 키, 아이콘 ID, 동작(회전, 알고리즘 생성)을 함께 둡니다. 명령 인자·별칭 타입·도움말 선택지·GUI 드롭다운·AI 도구 스키마는 모두 이름 붙인 키워드 집합으로 이를 읽습니다. 바이옴·블록처럼 게임 레지스트리에서 오는 열린 집합은 같은 모습을 레지스트리로 구현합니다.
   - **방향 집합과 축 집합 둘만**: 방향은 `up` `down` `north` `south` `east` `west`, 줄임말 `u d n s e w`, `me`. 축은 `x` `y` `z`와 방향 낱말 전부(그 축으로 바꿈). 부호가 의미 있는 자리(옮기기·쌓기·늘이기·도형 방향)는 방향, 상관없는 자리(회전축·뒤집기·원의 법선)는 축 집합을 씁니다.
@@ -62,7 +62,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   - **위치는 `<point>` 타입 하나**: 지금 점을 정하는 방식이 명령마다 다릅니다(`selection pos1`·`pos1 <x> <y> <z>`·`pos1 ray`, `at=x,y,z`, `at=pos2`, `me`). 공용 `<point>` 타입이 `me`(기본)·`x y z`·상대 좌표 `~ ~1 ~`·바라보는 블록(`aim`, 지금의 `ray`)·`pos1`/`pos2`를 받고, `selection pos1|pos2 [<point>]`와 모든 `at=`이 이 타입을 씁니다. `pos1`·`pos2`라는 이름은 줄임말 원칙의 예외로 남깁니다(사람과 모델 모두 이미 아는 말). 직육면체가 아닌 완드 모드(구·원통 등)에서는 두 점의 뜻(중심, 반지름 끝 등)을 모드마다 정하고 `selection info`와 액션바에 보여 줍니다.
 - **실행 순서**:
   아래 단계는 무엇을 바꾸는지의 목록입니다. 규칙은 2번 1단계의 설계 문서에서 함께 확정하고, 코드와 문자열은 2번 3단계처럼 범주별로 한 번에 바꿉니다(타입별로 전체를 여러 번 훑지 않음). 사용자에게 보이는 예산 이름도 여기의 설정 명령(`sys config`)에서 정합니다.
-  1. 키워드 집합의 공통 모습과 방향·축 enum, 공용 Brigadier 인자 둘(방향, 축). 위 인자 타입들과 도형·레시피·브러시의 손으로 쓴 목록을 이것으로 바꿉니다(받는 낱말이 늘어나는 것 말고는 동작 변화 없음). 진행(2026-12-13): 공통 모습 `KeywordSet`(낱말·같은 뜻 낱말·lang 키·아이콘 ID를 가진 enum을 레지스트리 타입으로)과 `Direction`·`Axis`, `me`를 푸는 한 곳 `Direction.fromLook`을 만들고, 명령의 방향·뒤집기·축 인자가 그 집합의 낱말을 읽게 했습니다(축 인자는 방향 낱말도 받음). 남은 것: `me`를 따로 푸는 곳(`resolveFlipDirection`, `SelectionOperations` 등)을 `fromLook`으로, 뒤집기 인자를 축 인자로 합치기(`ClipboardTransformer.flip`이 `x y z`를 받는지 먼저 확인), 도형·레시피·브러시의 손으로 쓴 목록.
+  1. 키워드 집합의 공통 모습과 방향·축 enum, 공용 Brigadier 인자 둘(방향, 축). 위 인자 타입들과 도형·레시피·브러시의 손으로 쓴 목록을 이것으로 바꿉니다(받는 낱말이 늘어나는 것 말고는 동작 변화 없음). 진행(2026-12-13): 공통 모습 `KeywordSet`(낱말·같은 뜻 낱말·lang 키·아이콘 ID를 가진 enum을 레지스트리 타입으로)과 `Direction`·`Axis`, `me`를 푸는 한 곳 `Direction.fromLook`을 만들고, 명령의 방향·축 인자가 그 집합의 낱말을 읽게 했습니다(축 인자는 방향 낱말도 받음). 뒤집기는 축 인자를 쓰고(뒤집기는 방향의 부호를 쓰지 않음), `me`는 다섯 곳에서 따로 풀던 것을 모두 `fromLook`으로 모았습니다([CMD-DIR-01](spec/USER_OPERATIONS.md)). 이 때문에 이동·쌓기·복제·선택 영역 늘이기의 `me`도 위아래를 봅니다(전에는 가로만). 남은 것: 도형·레시피·브러시의 손으로 쓴 목록, 인자가 문자열 대신 enum을 돌려주는 키워드 인자 하나(`KeywordSet`마다 따로 둔 인자 클래스 셋을 합침).
   2. 노이즈 종류·미로 알고리즘·나무 종류·도형 종류를 enum으로 옮기고 명령·GUI 쪽 목록을 없앱니다.
   3. 이름·표기·기본값 정리(`facing=` → `dir=` 등)와 CHANGELOG·명세 항목. 공통 원칙의 미출시 브레이킹 원칙대로 호환 분기 없이 바꿉니다.
   4. staticAudit: 방향·축 인자는 공용 타입만 쓰는지, 모든 키워드에 en/ko lang 키와 아이콘이 있는지(8번 2단계와 함께).

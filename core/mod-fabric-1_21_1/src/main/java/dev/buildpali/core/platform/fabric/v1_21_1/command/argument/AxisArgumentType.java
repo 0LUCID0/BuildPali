@@ -32,13 +32,15 @@ public final class AxisArgumentType implements ArgumentType<String> {
         return INSTANCE;
     }
 
-    /** {@code x}, {@code y} or {@code z}; {@code me} becomes the axis the player looks along ({@code y} without a player). */
+    /** {@code x}, {@code y} or {@code z}; {@code me} becomes {@link #look}. */
     public static String getAxis(CommandContext<?> context, String name) {
         String axis = context.getArgument(name, String.class);
-        if (!"me".equals(axis)) return axis;
-        if (context.getSource() instanceof net.minecraft.server.command.ServerCommandSource source && source.getEntity() != null)
-            return dev.buildpali.core.logic.type.Direction.fromLook(source.getEntity().getYaw(), source.getEntity().getPitch()).axis().word();
-        return "y";
+        return "me".equals(axis) ? look(context) : axis;
+    }
+
+    /** The axis of {@link DirectionArgumentType#look}: the one the player looks along. */
+    public static String look(CommandContext<?> context) {
+        return dev.buildpali.core.logic.type.Direction.SET.parse(DirectionArgumentType.look(context)).axis().word();
     }
 
     @Override

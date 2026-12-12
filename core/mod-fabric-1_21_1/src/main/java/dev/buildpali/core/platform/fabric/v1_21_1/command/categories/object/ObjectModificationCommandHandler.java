@@ -6,7 +6,6 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.object.VoxelObjectModifier;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
@@ -75,7 +74,7 @@ public final class ObjectModificationCommandHandler {
         return placed;
     }
 
-    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String direction) {
+    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String axis) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
 
@@ -85,20 +84,13 @@ public final class ObjectModificationCommandHandler {
             return 0;
         }
 
-        String resolved = BasicClipboardActionHandler.resolveFlipDirection(
-            direction, player.getHorizontalFacing().getName(), player.getPitch());
-        ClipboardTransform.FlipAxis axis;
-        switch (resolved.toLowerCase(Locale.ROOT)) {
-            case "y": case "up": case "down": axis = ClipboardTransform.FlipAxis.Y; break;
-            case "z": case "north": case "south": axis = ClipboardTransform.FlipAxis.Z; break;
-            default: axis = ClipboardTransform.FlipAxis.X; break;
-        }
+        ClipboardTransform.FlipAxis flipAxis = ClipboardTransform.FlipAxis.valueOf(axis.toUpperCase(Locale.ROOT));
 
-        VoxelObject transformed = VoxelObjectModifier.flip(obj, axis);
+        VoxelObject transformed = VoxelObjectModifier.flip(obj, flipAxis);
         ServerWorld world = ctx.getSource().getWorld();
         int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
 
-        say(ctx.getSource(), "msg.object.flipped", "axis", axis.name(), "count", formatCount(placed));
+        say(ctx.getSource(), "msg.object.flipped", "axis", flipAxis.name(), "count", formatCount(placed));
         return placed;
     }
 

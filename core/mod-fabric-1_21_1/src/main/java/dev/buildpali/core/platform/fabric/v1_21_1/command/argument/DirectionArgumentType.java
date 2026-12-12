@@ -34,8 +34,21 @@ public final class DirectionArgumentType implements ArgumentType<String> {
         return INSTANCE;
     }
 
+    /** One of the six directions; {@code me} becomes {@link #look}. */
     public static String getDirection(CommandContext<?> context, String name) {
-        return context.getArgument(name, String.class);
+        String direction = context.getArgument(name, String.class);
+        return "me".equals(direction) ? look(context) : direction;
+    }
+
+    /**
+     * Where the command source looks, by {@link dev.buildpali.core.logic.type.Direction#fromLook} (the one rule for
+     * {@code me}); {@code up} without an entity. Read when the command is parsed, so a queued edit keeps the look it was
+     * issued with.
+     */
+    public static String look(CommandContext<?> context) {
+        if (context.getSource() instanceof net.minecraft.server.command.ServerCommandSource source && source.getEntity() != null)
+            return dev.buildpali.core.logic.type.Direction.fromLook(source.getEntity().getYaw(), source.getEntity().getPitch()).word();
+        return "up";
     }
 
     static String normalize(String lower) {

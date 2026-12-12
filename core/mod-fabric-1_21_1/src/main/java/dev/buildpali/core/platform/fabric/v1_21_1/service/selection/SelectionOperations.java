@@ -25,16 +25,10 @@ public final class SelectionOperations {
 
     // ========== Direction Helpers ==========
 
+    /** A direction word as given; none or {@code me} is where the player looks ({@link dev.buildpali.core.logic.type.Direction#fromLook}). */
     public static String resolveDirection(String direction, ServerPlayerEntity player) {
-        if (direction == null || "me".equalsIgnoreCase(direction)) {
-            float yaw = player.getYaw();
-            yaw = ((yaw % 360) + 360) % 360;
-
-            if (yaw >= 315 || yaw < 45) return "south";
-            if (yaw >= 45 && yaw < 135) return "west";
-            if (yaw >= 135 && yaw < 225) return "north";
-            return "east";
-        }
+        if (direction == null || "me".equalsIgnoreCase(direction))
+            return dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
         return direction.toLowerCase(Locale.ROOT);
     }
 

@@ -13,6 +13,7 @@
 | CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
 | CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
 | CMD-OPT-02 | 플레이어는 `sys flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
+| CMD-DIR-01 | 방향 인자의 `me`와 방향을 생략한 명령(이동·쌓기·복제·돌출·선택 영역 늘이기, 도형 `dir=me`)은 명령을 낸 순간 플레이어가 보는 방향 하나로 정해진다: 위아래로 45도 이상 기울면 `up`/`down`, 아니면 가로 방향. 축 인자(뒤집기·회전 축)의 `me`는 그 방향의 축이다 | `KeywordSetTest` | `Direction`, `DirectionArgumentType`, `AxisArgumentType`, `SelectionOperations`, `ShapeCommands` |
 
 ### 권한
 
@@ -97,7 +98,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [방향/me]`은 `clip rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
+| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [축/me]`은 `clip rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
 
 ### 5. 자연 효과 및 생태계
 
@@ -227,7 +228,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me나 생략이면 시선 방향으로 뒤집는다 | `ClipboardFlipDirectionTest` | `ClipboardTransformService`, `BasicClipboardActionHandler` |
+| CMD-CLIP-09 | `clip flip`은 축 인자를 받는다: z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me나 생략이면 시선 방향의 축([CMD-DIR-01](#카테고리-구조))으로 뒤집는다 | `KeywordSetTest` | `Axis`, `AxisArgumentType`, `ClipboardTransformService` |
 
 ### 5. 이름 기반 슬롯 관리
 
@@ -438,7 +439,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-OBJECT-03 | `object move <dx dy dz>`(각 -256~256)는 선택한 객체를 블록 상태째 옮기고 되돌릴 수 있다. `-c`(`copy=true`)면 원본을 남긴다 | `object.move_keeps_state_and_undoes`, `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
-| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip [방향/me]`은 뒤집는다 | `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip [축/me]`은 뒤집는다 | `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-05 | `object clone [dx dy dz]`는 오프셋만큼 떨어진 곳에 복제한다(생략하면 0 0 0) | 수동 | `ObjectModificationCommandHandler` |
 | CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블록만 바꾼다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
 | CMD-OBJECT-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
@@ -577,7 +578,7 @@
 |---|---|---|---|
 | CLG-ROT-01 | `/bp clip rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | `ClipboardTransformService`, `ClipboardTransform` |
-| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `ClipboardFlipDirectionTest` | `ClipboardTransformService`, `ClipboardTransform`, `BasicClipboardActionHandler` |
+| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `KeywordSetTest` | `ClipboardTransformService`, `ClipboardTransform`, `AxisArgumentType` |
 | CLG-SCALE-01 | `/bp clip scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ### 클립보드 비우기

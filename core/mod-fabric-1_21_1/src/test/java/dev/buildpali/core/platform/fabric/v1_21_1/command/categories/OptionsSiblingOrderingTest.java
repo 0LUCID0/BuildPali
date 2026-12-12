@@ -356,11 +356,11 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "object", "scan", "radius", "opts"), parsedNodeNames("bp object scan 10 at=0,64,0"));
         assertEquals(List.of("bp", "object", "rotate", "angle", "axis"), parsedNodeNames("bp object rotate 90 x"));
         assertEquals(List.of("bp", "object", "flip"), parsedNodeNames("bp object flip"));
-        assertEquals(List.of("bp", "object", "flip", "direction"), parsedNodeNames("bp object flip north"));
+        assertEquals(List.of("bp", "object", "flip", "axis"), parsedNodeNames("bp object flip north"));
         assertEquals(List.of("bp", "object", "replace", "from", "to"), parsedNodeNames("bp object replace stone dirt"));
 
         assertEquals(List.of("bp", "edit", "rotate", "angle", "axis", "opts"), parsedNodeNames("bp edit rotate 90 x box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "flip", "direction", "opts"), parsedNodeNames("bp edit flip east box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "flip", "axis", "opts"), parsedNodeNames("bp edit flip east box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "flip", "opts"), parsedNodeNames("bp edit flip box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "move", "count", "direction", "opts"), parsedNodeNames("bp edit move 5 north box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "move", "count", "opts"), parsedNodeNames("bp edit move 5 -s"));
@@ -376,9 +376,9 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "selection", "shift", "amount", "direction"), parsedNodeNames("bp selection shift 5 me"));
         assertEquals(List.of("bp", "selection", "wand", "mode", "type"), parsedNodeNames("bp selection wand mode chunk"));
         assertEquals(List.of("bp", "clip", "flip"), parsedNodeNames("bp clip flip"));
-        assertEquals(List.of("bp", "clip", "flip", "direction"), parsedNodeNames("bp clip flip north"));
-        assertEquals(List.of("bp", "clip", "flip", "direction"), parsedNodeNames("bp clip flip x"));
-        assertEquals(List.of("bp", "object", "flip", "direction"), parsedNodeNames("bp object flip z"));
+        assertEquals(List.of("bp", "clip", "flip", "axis"), parsedNodeNames("bp clip flip north"));
+        assertEquals(List.of("bp", "clip", "flip", "axis"), parsedNodeNames("bp clip flip x"));
+        assertEquals(List.of("bp", "object", "flip", "axis"), parsedNodeNames("bp object flip z"));
         assertEquals(List.of("bp", "near", "replace", "size", "from", "to", "opts"),
             parsedNodeNames("bp near replace 5 existing() stone at=1,64,2"));
         assertNull(dispatcher.getRoot().getChild("bp").getChild("near").getChild("replacenear"));

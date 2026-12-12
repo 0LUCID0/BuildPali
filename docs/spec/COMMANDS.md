@@ -12,7 +12,7 @@
 | `/bp clip copy` | `<opts>` | 선택 영역 복사 |
 | `/bp clip cut` |  | 선택 영역 잘라내기 |
 | `/bp clip delete` | `<name>` | 이름 붙인 클립보드 슬롯 지우기 |
-| `/bp clip flip` | `<direction>` | 클립보드 뒤집기 |
+| `/bp clip flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clip info` |  | 클립보드 정보 |
 | `/bp clip lazycopy` |  | 참조로 복사: 붙여넣을 때마다 그 시점의 모습으로 |
 | `/bp clip list` |  | 이름 붙인 클립보드 슬롯 목록 |
@@ -35,7 +35,7 @@
 | `/bp edit extrude` | `<amount> <direction> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
 | `/bp edit faces` | `<pattern> <opts>` | 면 생성 |
 | `/bp edit fall` | `<opts>` | 선택 영역의 떠 있는 블록 떨어뜨리기 |
-| `/bp edit flip` | `<direction> <opts>`<br>`<opts>` | 선택 영역 제자리 뒤집기 |
+| `/bp edit flip` | `<axis> <opts>`<br>`<opts>` | 선택 영역 제자리 뒤집기 |
 | `/bp edit flora` | `<density> <opts>`<br>`<opts>` | 식물 생성 |
 | `/bp edit forest` | `<opts>`<br>`<type> <density> <opts>`<br>`<type> <opts>` | 땅 위에 나무 심기 |
 | `/bp edit generate` | `<pattern> <expression> <opts>` | 선택 영역에서 식이 참인 칸을 채움 |
@@ -205,7 +205,7 @@
 | `/bp object clone` | `<dx> <dy> <dz>` | 선택한 오브젝트 복제 |
 | `/bp object delete` |  | 선택한 오브젝트 지우기 |
 | `/bp object deselect` |  | 오브젝트 선택 풀기 |
-| `/bp object flip` | `<direction>` | 선택한 오브젝트 뒤집기 (방향 또는 me 생략 가능) |
+| `/bp object flip` | `<axis>` | 선택한 오브젝트 뒤집기 (축 또는 me, 생략 가능) |
 | `/bp object info` |  | 선택한 오브젝트 정보 |
 | `/bp object list` |  | 스캔한 오브젝트 목록 |
 | `/bp object move` | `<dx> <dy> <dz> <opts>` | 선택한 오브젝트 옮기기 (copy=true / -c: 복사해서) |

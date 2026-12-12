@@ -28,7 +28,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Direction;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
@@ -62,7 +61,6 @@ public final class ShapeCommandExecutor {
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     /** Trailing shape words ({@code height=}, {@code dir=}, {@code scale=}) that come after the x y z of a shape line. */
     private static final Pattern SHAPE_WORDS_TAIL = Pattern.compile("(\\s+(?:height|dir|scale|seed)=\\S+)+$");
-    private static final Pattern ME_WORD_PATTERN = Pattern.compile("\\bme\\b");
 
     private static final AtomicLong SESSION_SEQUENCE = new AtomicLong();
 
@@ -143,7 +141,6 @@ public final class ShapeCommandExecutor {
             final var selectionBefore = UnifiedHistoryService.snapshot(playerId);
             // where a command without coordinates places: the player, or //placement's choice
             final BlockPos3i issuedPos = Placement.resolve(player);
-            final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
             int sp = finalCmd.indexOf(' ');
             String word = sp >= 0 ? finalCmd.substring(0, sp) : finalCmd;
@@ -152,7 +149,7 @@ public final class ShapeCommandExecutor {
             workQueue.startJob(footprint, word, volume, slot -> {
                 UnifiedHistoryService.jobStarting(playerId, selectionBefore);
                 executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
-                    issued, issuedPos, issuedFacing, workQueue, onComplete);
+                    issued, issuedPos, workQueue, onComplete);
             });
 
             return Command.SINGLE_SUCCESS;
@@ -173,7 +170,6 @@ public final class ShapeCommandExecutor {
             PlayerWorkQueue.Slot slot,
             IssuedSelection issued,
             BlockPos3i issuedPos,
-            Direction issuedFacing,
             PlayerWorkQueue workQueue,
             Runnable onComplete) {
 
@@ -251,18 +247,6 @@ public final class ShapeCommandExecutor {
                 SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
 
                 String resolvedCommand = command;
-                if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack ") || resolvedCommand.startsWith("clone "))
-                        && resolvedCommand.contains("me")) {
-                    Direction facing = issuedFacing;
-                    String dirName;
-                    switch (facing) {
-                        case NORTH: dirName = "north"; break;
-                        case EAST:  dirName = "east";  break;
-                        case WEST:  dirName = "west";  break;
-                        default:    dirName = "south"; break;
-                    }
-                    resolvedCommand = ME_WORD_PATTERN.matcher(resolvedCommand).replaceAll(dirName);
-                }
 
                 // the box it was issued on (the live one may be the next command's by now); an undo or redo: the
                 // blocks of the edits it goes over, which were counted as the selection's volume

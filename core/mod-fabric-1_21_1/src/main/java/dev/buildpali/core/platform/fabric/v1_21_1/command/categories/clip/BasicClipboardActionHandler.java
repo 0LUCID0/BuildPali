@@ -169,19 +169,6 @@ public final class BasicClipboardActionHandler {
         }
     }
 
-    /**
-     * Resolves {@code "me"} / empty flip direction to the player's viewing direction ("up"/"down" when looking
-     * steeply up or down, otherwise their horizontal facing direction).
-     */
-    public static String resolveFlipDirection(String direction, String horizontalFacingName, float pitch) {
-        if (direction == null || direction.isBlank() || "me".equalsIgnoreCase(direction.trim())) {
-            if (pitch <= -45.0f) return "up";
-            if (pitch >= 45.0f) return "down";
-            return horizontalFacingName != null && !horizontalFacingName.isBlank() ? horizontalFacingName : "east";
-        }
-        return direction;
-    }
-
     public static int executeScale(CommandContext<ServerCommandSource> ctx) {
         double factor = DoubleArgumentType.getDouble(ctx, "factor");
         ServerCommandSource source = ctx.getSource();
@@ -202,18 +189,17 @@ public final class BasicClipboardActionHandler {
         }
     }
 
-    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String direction) {
+    /** Mirrors the clipboard along {@code axis} ({@code x}, {@code y} or {@code z}; {@code me} is resolved by the argument). */
+    public static int executeFlip(CommandContext<ServerCommandSource> ctx, String axis) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            String resolved = resolveFlipDirection(direction, player.getHorizontalFacing().getName(), player.getPitch());
-            int n = ClipboardEngine.flip(player, resolved);
+            int n = ClipboardEngine.flip(player, axis);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
             syncGhost(player);
-            final String axis = resolved;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.flip.success", "axis", axis), false);
             return 1;

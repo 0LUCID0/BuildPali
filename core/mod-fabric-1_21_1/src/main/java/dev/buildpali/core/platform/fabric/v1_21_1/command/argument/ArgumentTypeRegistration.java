@@ -70,14 +70,6 @@ public final class ArgumentTypeRegistration {
             );
             LOGGER.debug("Registered DirectionArgumentType");
 
-            // Register FlipDirectionArgumentType
-            ArgumentTypeRegistry.registerArgumentType(
-                Identifier.of("buildpali", "flip_direction"),
-                FlipDirectionArgumentType.class,
-                ConstantArgumentSerializer.of(FlipDirectionArgumentType::flipDirection)
-            );
-            LOGGER.debug("Registered FlipDirectionArgumentType");
-
         } catch (Exception e) {
             LOGGER.error("Failed to register custom argument types", e);
         }

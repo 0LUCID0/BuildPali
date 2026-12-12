@@ -13,7 +13,7 @@ bp clip cut
 bp clip delete
 bp clip delete <name>
 bp clip flip
-bp clip flip <direction>
+bp clip flip <axis>
 bp clip info
 bp clip lazycopy
 bp clip list
@@ -60,8 +60,8 @@ bp edit faces <pattern> <opts>
 bp edit fall
 bp edit fall <opts>
 bp edit flip
-bp edit flip <direction>
-bp edit flip <direction> <opts>
+bp edit flip <axis>
+bp edit flip <axis> <opts>
 bp edit flip <opts>
 bp edit flora
 bp edit flora <density>
@@ -456,7 +456,7 @@ bp object clone <dx> <dy> <dz>
 bp object delete
 bp object deselect
 bp object flip
-bp object flip <direction>
+bp object flip <axis>
 bp object info
 bp object list
 bp object move <dx> <dy> <dz>

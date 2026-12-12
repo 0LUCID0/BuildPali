@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Memory-optimized clipboard manager with palette compression, transformation, and disk swap.
+ * Memory-optimized clipboard manager with palette compression and disk swap.
  * Coordinates between in-memory records, disk swap storage, and named slot management.
  */
 public class ClipboardManager {
@@ -131,36 +131,6 @@ public class ClipboardManager {
 
     public boolean isEmpty(String playerId) {
         return getSize(playerId) == 0;
-    }
-
-    public void rotate(String playerId, int angle) {
-        PlayerClipboardRecord data = clipboards.get(playerId);
-        if (data == null) return;
-
-        if (data.swappedToDisk) {
-            diskSwap.loadFromDisk(playerId, data);
-        }
-
-        ClipboardTransformer.rotate(data, angle);
-
-        if (data.swappedToDisk) {
-            diskSwap.swapToDisk(playerId, data);
-        }
-    }
-
-    public void flip(String playerId, String direction) {
-        PlayerClipboardRecord data = clipboards.get(playerId);
-        if (data == null) return;
-
-        if (data.swappedToDisk) {
-            diskSwap.loadFromDisk(playerId, data);
-        }
-
-        ClipboardTransformer.flip(data, direction);
-
-        if (data.swappedToDisk) {
-            diskSwap.swapToDisk(playerId, data);
-        }
     }
 
     public void clear(String playerId) {

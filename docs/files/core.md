@@ -922,10 +922,8 @@ Connects client-side editing services to the game.
 
 Stores copied blocks and their placement bounds.
 
-- `BlockStateTransformer.java` — Utility for transforming block states during rotation/flip operations.
 - `ClipboardDiskSwap.java` — Handles saving and loading clipboard records to and from compressed disk files.
-- `ClipboardManager.java` — Memory-optimized clipboard manager with palette compression, transformation, and disk swap.
-- `ClipboardTransformer.java` — Handles spatial and block state transformations (rotation and flipping) on clipboard records.
+- `ClipboardManager.java` — Memory-optimized clipboard manager with palette compression and disk swap.
 - `NamedClipboardSlotManager.java` — Manages player-specific named clipboard slots (save, load, list, delete).
 - `PackedBlockPos.java` — Position packing utility for clipboard coordinates.
 - `PlayerClipboardRecord.java` — Storage record for in-memory or disk-swapped player clipboard data.
@@ -964,7 +962,6 @@ Adapts typed editing arguments to the game command dispatcher.
 - `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
-- `FlipDirectionArgumentType.java` — Brigadier argument type accepting flip/mirror directions (north, south, east, west, up, down, axes x/y/z, me, or n/s/e/w/u/d), rejecting option tokens such as box=...
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
@@ -1440,10 +1437,6 @@ Checks the availability of localized core messages.
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
 - `OptionsSiblingOrderingTest.java` — Verifies that registering typed optional arguments (e.g.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
-
-## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
-
-- `ClipboardFlipDirectionTest.java` — Verifies /bp clip flip me and omitted-direction resolution against player pitch and yaw facing.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 

@@ -191,7 +191,7 @@ public final class ShapeCommands {
             case "me": {
                 var player = source.getPlayer();
                 if (player == null) return null;
-                return net.minecraft.util.math.Direction.getEntityFacingOrder(player)[0].asString();
+                return dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
             }
             default: return ShapeTransform.DIRECTIONS.contains(d) ? d : null;
         }
