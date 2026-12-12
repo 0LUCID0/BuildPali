@@ -227,7 +227,7 @@
 |---|---|---|
 | `edit` | 선택 영역(`box=`) 안의 블록 바꾸기 | 그대로 |
 | `near` | 한 점 둘레(`at=` + 반경)의 기존 지형 고치기 | 그대로, `gen deform`(새 이름) |
-| `generate` | 한 점에 새로 짓기: 도형과 생성기 | `gen`, `shape`, terrain 모듈의 `terrain generate` |
+| `generate` | 한 점에 새로 짓기: 도형과 생성기. terrain 모듈이 있으면 지역 지형 생성 `generate terrain`도 여기 등록 | `gen`, `shape`, terrain 모듈의 `terrain generate` |
 | `selection` | 선택 영역과 저장된 선택 | 그대로 |
 | `clipboard` | 작업 중인 클립보드와 그 기록, 나누기(`share`) | `clip`(이름 붙은 슬롯 `save`·`load`·`list`·`delete`는 `schematic`으로) |
 | `schematic` | 이름 붙은 블록 덩어리를 저장하는 유일한 곳. 오브젝트 보관본(`.bpobj`)도 같은 목록과 브라우저에 자기 형식으로 들어감 | `schem`, `clip save`·`load`·`list`·`delete`, `object archive` |
@@ -235,13 +235,14 @@
 | `history` | 기록·되돌리기·스냅샷 | 그대로 |
 | `world` | 청크·빛 같은 월드 관리 | 그대로 |
 | `mask` | 광역 마스크 | 그대로 |
-| `tool` | 손에 든 아이템에 묶는 도구와 브러시. 브러시 설정(`size`·`mask`·`primary`·`secondary` …)은 `tool range`·`tool tracemask`처럼 `tool` 바로 아래에서 손에 든 것에 걸리고, `tool brush <종류>`는 종류만 받음 | 그대로, terrain 모듈의 `terrain brush`(종류로) |
+| `tool` | 손에 든 아이템에 묶는 도구와 브러시. 브러시 설정(`size`·`mask`·`primary`·`secondary` …)은 `tool range`·`tool tracemask`처럼 `tool` 바로 아래에서 손에 든 것에 걸리고, `tool brush <종류>`는 종류만 받음 | 그대로(terrain 모듈의 `terrain brush`는 core 브러시의 사본이라 지움) |
 | `navigate` | 이동 | `nav` |
 | `system` | 설정·작업·성능·진단 | `sys`(사용자 확장은 `custom`으로) |
 | `custom` | 사용자가 만드는 것: 별칭·인자 변수·플래그·매크로·프리셋. 브러시 설정 저장(`tool brush save`·`load`·`list`)도 프리셋의 한 종류 | `sys alias`·`args`·`flag`·`macro`·`preset`, `tool brush save`·`load`·`list` |
 | `help` | 도움말 | 그대로 |
 | `ai` | AI(ai 모듈) | 그대로 |
 
+- **모듈의 몫** [정함] (2026-12-12): 모듈은 쓰는 사람층이 따로이고 그 몫이 크거나 무거운 의존·데이터를 가져올 때만 나눕니다. 작은 지형 고치기(`smooth`·`raise`·`erosion`·`flatten` …)는 모든 층이 쓰므로 core에 두고, 브러시로만 있는 연산(`erosion` `raise` `lower` `flatten` `dilate` `cliff` `gravity` `splatter` `scatter` `morph` `pull` `sweep` `layer`)은 대상을 적는 명령(`edit`의 선택·`box=`, `near`의 `at=`+반경)으로도 부를 수 있게 하고 브러시는 같은 연산을 부릅니다(AI는 클릭할 수 없음). terrain 모듈은 풍경을 만드는 사람층의 몫: 지역 지형 생성(`generate terrain`, 스타일·높이·시드를 적는 한 번의 호출), 침식 시뮬레이션, 이미지·실제 고도 데이터의 높이, 기존 지형의 모양 따라 하기(`InverseNoiseEstimator`), 바이옴에 따른 지역 꾸미기. 지금 모듈에 있는 core 사본(브러시 넷과 `terrain generate`의 노이즈)은 지웁니다. AI 지형 도구(`SculptTerrainTool`)는 한 칸씩 `set` 명령을 늘어놓는 대신 모듈이 있을 때 `generate terrain`을 부릅니다.
 - 루트에서 없어지는 범주: `gen`, `shape`, `clip`, `schem`, `sys`, `nav`, `terrain`. 자주 치는 줄임은 redirect로 둡니다(원칙 7).
 - `generate` 안에서 도움말은 도형과 생성기를 따로 묶어 보여 줍니다. 이름이 겹치는 하위 낱말은 없습니다(2026-12-12 트리에서 확인).
 - 정확한 인자 모양(`schematic save`가 오브젝트를 저장하는 형태, 클립보드 슬롯이 없어진 뒤의 `clipboard` 기록)은 3단계(구현)에서 [ROADMAP](../ROADMAP.md) 3번의 인자 규칙과 함께 정합니다.

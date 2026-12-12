@@ -98,21 +98,21 @@ ROADMAP 6의 값 식은 두 층이고 경계는 이렇습니다.
 틀 본문에는 `$이름`만 쓰고, 타입은 틀 옆에 `이름=타입`으로 선언합니다. 사용자 함수가 JSON에서 매개변수를 따로 선언하는 것과 같은 모양이고, 어느 기호에도 새 뜻을 더하지 않습니다. 대신 틀은 따옴표로 감쌉니다(안의 따옴표는 두 번).
 
 ```
-sys alias add pillar "edit stack $n $d" n=int(1..64) d=direction
-sys alias add tree "gen tree $kind $seed?" kind=tree_type seed=int
+sys alias add pillar "edit stack $n $d" n=integer(1..64) d=direction
+sys alias add tree "gen tree $kind $seed?" kind=tree_type seed=integer
 sys alias add wall "edit set $b $..." b=pattern(default=stone)
 ```
 
-- **타입 식**: 타입 이름(`int`, `pattern`, `direction` …), 범위 `int(1..64)`, 기본값 `int(default=5)`, 같은 타입 여러 개 `list(pattern)`(쉼표로 이어 받음; 지금의 타입 없는 `rest` 대신). 타입 이름과 인자는 타입 레지스트리가 정합니다.
+- **타입 식**: 타입 이름(`integer`, `pattern`, `direction` …), 범위 `integer(1..64)`, 기본값 `integer(default=5)`, 같은 타입 여러 개 `list(pattern)`(맨 위의 쉼표로 나눠 받음; 지금의 타입 없는 `rest` 대신). 패턴은 그 자체가 쉼표 목록일 수 있으므로(`stone,dirt`는 섞은 패턴 하나) 목록 안의 섞은 패턴은 괄호로 묶습니다: `(stone,dirt),glass`. 기본값에 쉼표나 괄호가 있으면 따옴표로 감쌉니다: `pattern(default='stone,dirt')`. 타입 이름은 줄이지 않은 영어 단어입니다(`integer`, `boolean`; 명령 구조 원칙 7). 타입 이름과 인자는 타입 레지스트리가 정합니다.
 - **선언하지 않은 `$이름`**: 한 단어를 그대로 받는 자리(지금의 `{name}` = `string`).
 - **채우는 순서**: 이름 자리는 본문에 처음 나온 순서로, `이름=값`으로 쓰면 그 자리로(ROADMAP 7). 위치 자리 `{0}`, `{1}`은 없앱니다. 처음 나온 순서로 채우는 이름 자리가 같은 일을 합니다.
 - **저장할 때 거절**: 본문에 없는 이름의 선언, 상황 값 이름의 선언, 식 엔진 이름과 같은 이름, 모르는 타입, `$...`가 둘 이상인 틀.
 
 | 지금 | 정함 |
 |---|---|
-| `shape sphere {b:pattern} {r:int}` | `"shape sphere $b $r" b=pattern r=int` |
-| `{h:int=5}` | `h=int(default=5)` |
-| `{seed:int?}` | 본문 `$seed?`, 선언 `seed=int` |
+| `shape sphere {b:pattern} {r:int}` | `"shape sphere $b $r" b=pattern r=integer` |
+| `{h:int=5}` | `h=integer(default=5)` |
+| `{seed:int?}` | 본문 `$seed?`, 선언 `seed=integer` |
 | `{at:xyz?}` | 본문 `$at?`, 선언 `at=xyz` |
 | `{args:rest=}`, `{...}` | `$...` |
 | `{blocks:pattern...}` | `blocks=list(pattern)` |

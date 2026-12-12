@@ -10,8 +10,8 @@
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 34 |
 | [ai](ai.md) | 323 |
-| [api](api.md) | 187 |
-| [core](core.md) | 987 |
+| [api](api.md) | 191 |
+| [core](core.md) | 990 |
 | [docs](docs.md) | 34 |
 | [examples](examples.md) | 2 |
 | [gradle](gradle.md) | 8 |

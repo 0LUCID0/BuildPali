@@ -306,6 +306,14 @@ Samples noise fields for procedural terrain.
 - `SimplexNoise.java` — Simplex 노이즈 생성기.
 - `VoronoiNoise.java` — Voronoi (Worley) 노이즈 생성기.
 
+## api/src/main/java/dev/buildpali/api/type
+
+The one type registry that command arguments, alias declarations, user functions, the GUI and AI tool schemas read.
+
+- `BasicTypes.java` — The text and number types every other type builds on (string, word, number, integer, boolean), kept here so modules without core:logic read the same definitions.
+- `TypeRegistry.java` — Holds the named types and reads type expressions (integer(1..64), integer(default=5), list(pattern)), so an alias declaration, a command argument and a tool schema name a type the same way.
+- `ValueType.java` — One entry of the type registry: which words it takes, the value a word means, completions and its parent type.
+
 ## api/src/main/java/dev/buildpali/api/ui
 
 Reports progress to the player.

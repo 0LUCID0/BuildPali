@@ -605,6 +605,12 @@ Measures what a block face looks like from its picture, without the game: the cl
 - `TextureFeatures.java` — Measures one block face from its picture.
 - `TextureSimilarity.java` — How alike two block faces look, for suggesting blocks.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/type
+
+Registers the built-in types that need core's languages (pattern, mask) or game words (player) into the one type registry of dev.buildpali.api.type.
+
+- `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (keyword sets, numbers with units and points fo...
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/util
 
 Provides supporting operations shared across this module.
@@ -847,6 +853,10 @@ Regression tests for core logic shape maze behavior.
 - `TextureBenchmarkTest.java` — The surface measure (TextureSimilarity.Mode#TEXTURE) against generated pictures whose answers are known (SyntheticTextures), no resource pack involved: retrieval: of each picture's 5 nearest, how many are of its own k...
 - `TextureFeaturesTest.java` — Pins the texture measures (linear-light colour, stripes, seams, borders, edge bands) and that pack resolution does not move them.
 - `TextureSimilarityTest.java` — Pins that texture mode matches surfaces whatever their colour, while look mode needs both colour and surface to match.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/type
+
+- `TypeRegistryTest.java` — Checks the type registry contract: hierarchy, accepts agreeing with parse, type expressions and refused names.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/util
 
