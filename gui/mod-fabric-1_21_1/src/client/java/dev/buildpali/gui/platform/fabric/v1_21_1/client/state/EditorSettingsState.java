@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import dev.buildpali.core.logic.edit.operation.EditTickBudget;
+
 /**
  * 에디터 모달 설정 및 전역 환경설정 상태.
  * 단일 책임 원칙(SRP)에 따라 모달 설정 상태와 기본값 복원 책임을 전담합니다.
@@ -31,7 +33,7 @@ public class EditorSettingsState {
     public String navWandItemId = "minecraft:compass";
     public double rayTraceDistance = 256.0;
     public boolean includeFluids = false;
-    public int tickTimeBudgetMs = 40;
+    public int tickTimeBudgetMs = EditTickBudget.DEFAULT_MS;
     public int historyMaxSize = 20;
     public int historyMaxUndoCount = 20;
     public int historyPersistenceMode = 0; // 0: HYBRID, 1: MEMORY, 2: DISK
@@ -152,7 +154,7 @@ public class EditorSettingsState {
         navWandItemId = "minecraft:compass";
         rayTraceDistance = 256.0;
         includeFluids = false;
-        tickTimeBudgetMs = 40;
+        tickTimeBudgetMs = EditTickBudget.DEFAULT_MS;
         historyMaxSize = 20;
         historyMaxUndoCount = 20;
         historyPersistenceMode = 0;

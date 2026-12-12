@@ -13,8 +13,7 @@ public class ServerConfig {
         HYBRID
     }
 
-    // Performance settings - replace blocksPerTick with tickTimeBudgetMs
-    private int tickTimeBudgetMs = 25; // default 25ms per tick (5-45ms)
+    // Performance settings (the edit tick budget lives in BuildPaliConfig)
     private int maxConcurrentJobs = 3;
 
     // History settings
@@ -35,14 +34,6 @@ public class ServerConfig {
     private double targetTps = 19.0;
 
     // Getters and Setters
-
-    public int getTickTimeBudgetMs() {
-        return tickTimeBudgetMs;
-    }
-
-    public void setTickTimeBudgetMs(int tickTimeBudgetMs) {
-        this.tickTimeBudgetMs = Math.clamp(tickTimeBudgetMs, 5, 45);
-    }
 
     public int getMaxConcurrentJobs() {
         return maxConcurrentJobs;

@@ -161,21 +161,6 @@ public class ConfigManager {
     }
 
     /**
-     * Get effective tick budget (ms) for a player.
-     * Considers both server limits and player preferences.
-     */
-    public int getEffectiveTickBudgetMs(UUID playerId) {
-        ServerConfig server = getServerConfig();
-        PlayerConfig player = getPlayerConfig(playerId);
-
-        int serverDefaultMs = server.getTickTimeBudgetMs();
-        // Convert server autoSpeedMax (BPT) to ms for limit if consumers use BPT; assume 2000 BPT per ms inverse.
-        int serverMaxMs = Math.clamp(server.getAutoSpeedMax() / 2000, 5, 45);
-
-        return player.getEffectiveTickBudgetMs(serverDefaultMs, serverMaxMs);
-    }
-
-    /**
      * Save all configurations (server + all loaded players).
      */
     public void saveAll() {

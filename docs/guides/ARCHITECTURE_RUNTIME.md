@@ -81,7 +81,7 @@
 
 ### ④·⑤ 틱 예산과 틱 끝 처리
 
-- 쓰기는 서버 스레드에서만 일어나고, 한 틱에 `tickTimeBudgetMs`(기본 40ms, 5~45)까지만 씁니다. 큰 편집 중에도 서버가 20TPS를 유지하는 이유입니다.
+- 쓰기는 서버 스레드에서만 일어나고, 한 틱에 `tickTimeBudgetMs`(기본 40ms, 5~45, 값의 원본은 `EditTickBudget`)까지만 씁니다. 큰 편집 중에도 서버가 20TPS를 유지하는 이유입니다.
 - 쓰기는 틱 끝(`END_SERVER_TICK`)에 몰아서 합니다. 바쁜 틱에 만든 `server.execute` 작업은 최대 3틱을 기다리기 때문입니다(`MinecraftServer.canExecute`).
 - 아직 로드되지 않은 청크에 쓸 때는 묶음이 시작될 때 청크 로드를 요청하고, 로드될 때까지 그 묶음만 기다립니다(`BulkBlockWriter.chunksLoaded`). 편집용 청크 티켓(`EDIT_TICKET`, 600틱 후 만료)으로 한 번에 128개까지 로드합니다. 로드는 서버 스레드 밖에서 요청합니다.
 

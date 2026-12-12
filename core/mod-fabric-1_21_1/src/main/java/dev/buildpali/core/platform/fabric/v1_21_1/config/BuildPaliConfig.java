@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.config;
 import dev.buildpali.api.materials.UnknownMappingPolicy;
+import dev.buildpali.core.logic.edit.operation.EditTickBudget;
+import java.util.function.Supplier;
 
 
 /**
@@ -38,7 +40,7 @@ public class BuildPaliConfig {
     private int clipboardDiskThreshold = 100000;
 
     // Performance settings - Time budget based (no more blocksPerTick)
-    private int tickTimeBudgetMs = 40;  //  Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
+    private int tickTimeBudgetMs = EditTickBudget.DEFAULT_MS;  // server-thread time per tick for edits, in ms
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
     // Everyone's default; /bp sys fast on|off sets it per player.
     private boolean fastEdits = true;
@@ -171,18 +173,24 @@ public class BuildPaliConfig {
     /**
      * Get the time budget per tick in milliseconds.
      * This controls how much time BuildPali can use each server tick for block placement.
-     * Default: 25ms (safe: up to 45ms, leaving 5ms for server overhead)
+     * Default and bounds: {@link EditTickBudget}.
      */
     public int getTickTimeBudgetMs() {
         return tickTimeBudgetMs;
     }
 
+    /** The budget of the supplied config, or {@link EditTickBudget#DEFAULT_MS} when none is loaded yet. */
+    public static int tickTimeBudgetMs(Supplier<BuildPaliConfig> config) {
+        BuildPaliConfig c = config != null ? config.get() : null;
+        return c != null ? c.getTickTimeBudgetMs() : EditTickBudget.DEFAULT_MS;
+    }
+
     /**
      * Set the time budget per tick in milliseconds.
-     * @param ms value between 5 and 45 (clamped)
+     * @param ms clamped to {@link EditTickBudget#MIN_MS}..{@link EditTickBudget#MAX_MS}
      */
     public void setTickTimeBudgetMs(int ms) {
-        this.tickTimeBudgetMs = Math.clamp(ms, 5, 45);  // max 45ms (한 틱의 90%)
+        this.tickTimeBudgetMs = EditTickBudget.clamp(ms);
     }
 
     /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp sys fast). */
