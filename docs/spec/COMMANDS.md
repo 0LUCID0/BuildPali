@@ -78,16 +78,16 @@
 | `/bp gen curve list` |  | 웨이포인트 목록 |
 | `/bp gen curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
 | `/bp gen curve waypoint` | `<x> <y> <z>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
-| `/bp gen deform carve` | `<radius> <strength> <falloff> <material> <opts>` | 파내기 |
-| `/bp gen deform flatten` | `<radius> <strength> <falloff> <material> <opts>` | 평탄화 |
-| `/bp gen deform inflate` | `<radius> <strength> <falloff> <material> <opts>` | 부풀리기 |
-| `/bp gen deform lower` | `<radius> <strength> <falloff> <material> <opts>` | 내리기 |
-| `/bp gen deform pinch` | `<radius> <strength> <falloff> <material> <opts>` | 가운데로 모으기 |
-| `/bp gen deform raise` | `<radius> <strength> <falloff> <material> <opts>` | 올리기 |
-| `/bp gen deform rock` | `<radius> <strength> <falloff> <material> <opts>` | 바위처럼 거칠게 |
-| `/bp gen deform slopepaint` | `<radius> <strength> <falloff> <material> <opts>` | 경사에 따라 칠하기 |
-| `/bp gen deform smooth` | `<radius> <strength> <falloff> <material> <opts>` | 다듬기 |
-| `/bp gen deform spike` | `<radius> <strength> <falloff> <material> <opts>` | 뾰족하게 솟기 |
+| `/bp gen deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
+| `/bp gen deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
+| `/bp gen deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
+| `/bp gen deform lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
+| `/bp gen deform pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
+| `/bp gen deform raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
+| `/bp gen deform rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
+| `/bp gen deform slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
+| `/bp gen deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
+| `/bp gen deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
 | `/bp gen feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp gen generatebiome` | `<biome> <opts>` | 선택 영역에 바이옴 생성 |
 | `/bp gen heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
@@ -464,7 +464,7 @@
 | `/bp tool deletetree` |  | 나무 제거 도구 |
 | `/bp tool farwand` |  | 원거리 선택 도구 |
 | `/bp tool featureplacer` | `<id>` | 우클릭한 면 앞에 바닐라 지형지물을 놓는 도구 |
-| `/bp tool flood` | `<block> <radius>` | 채우기 도구 (플러드 필) |
+| `/bp tool flood` | `<pattern> <radius>` | 채우기 도구 (플러드 필) |
 | `/bp tool give selection` |  | 선택 완드 받기 |
 | `/bp tool info` |  | 손에 든 아이템의 왼쪽·오른쪽 클릭 동작(도구나 브러시) |
 | `/bp tool inspect` |  | 블록 정보 도구 (blockinfo와 같음) |
@@ -473,7 +473,7 @@
 | `/bp tool navwand` |  | 이동 도구 |
 | `/bp tool none` |  | 손에 든 아이템의 도구와 브러시를 풂 |
 | `/bp tool range` | `<range>` | 원거리 클릭이 닿는 거리 |
-| `/bp tool replace` | `<block>` | 블록 교체 도구 |
+| `/bp tool replace` | `<pattern>` | 블록 교체 도구 |
 | `/bp tool seed` | `<seed>` | 브러시와 도구가 쓰는 시드 (정수, off면 쓸 때마다 새로 뽑음) |
 | `/bp tool stacker` | `<count> <mask>` | 쌓기 도구: 클릭한 블록을 면 방향으로 반복 |
 | `/bp tool structureplacer` | `<id>` | 우클릭한 청크에 바닐라 구조물을 놓는 도구 |

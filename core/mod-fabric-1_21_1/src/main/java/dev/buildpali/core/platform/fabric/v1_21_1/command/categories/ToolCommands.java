@@ -94,20 +94,20 @@ public final class ToolCommands {
 
         // ========== BLOCK TOOLS ==========
 
-        // /bp tool replace <block> - block replacer
+        // /bp tool replace <pattern> - block replacer
         tool.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "replace"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ToolCommands::executeRepl)));
 
         // /bp tool cycler - block state cycler
         tool.then(CommandManager.literal("cycler")
             .executes(ToolCommands::executeCycler));
 
-        // /bp tool flood <block> [range] - flood fill tool
+        // /bp tool flood <pattern> [radius] - flood fill tool
         tool.then(CommandManager.literal("flood")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "flood"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> executeFlood(ctx, 5))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
@@ -487,7 +487,7 @@ public final class ToolCommands {
     // ========== Block Tools ==========
 
     private static int executeRepl(CommandContext<ServerCommandSource> ctx) {
-        return bind(ctx, ToolType.REPL, ClickType.BOTH, PatternArgumentType.getPattern(ctx, "block"));
+        return bind(ctx, ToolType.REPL, ClickType.BOTH, PatternArgumentType.getPattern(ctx, "pattern"));
     }
 
     private static int executeCycler(CommandContext<ServerCommandSource> ctx) {
@@ -495,7 +495,7 @@ public final class ToolCommands {
     }
 
     private static int executeFlood(CommandContext<ServerCommandSource> ctx, int range) {
-        return bind(ctx, ToolType.FLOOD, PatternArgumentType.getPattern(ctx, "block") + " " + range);
+        return bind(ctx, ToolType.FLOOD, PatternArgumentType.getPattern(ctx, "pattern") + " " + range);
     }
 
     private static int executeLrBuild(CommandContext<ServerCommandSource> ctx) {

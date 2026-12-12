@@ -299,7 +299,7 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp edit layers 0..10 stone 11..20 dirt box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "tool", "brush", "deform", "radius", "expression"),
             parsedNodeNames("bp tool brush deform 5 y-=1"));
-        assertEquals(List.of("bp", "tool", "replace", "block"), parsedNodeNames("bp tool replace stone"));
+        assertEquals(List.of("bp", "tool", "replace", "pattern"), parsedNodeNames("bp tool replace stone"));
         assertEquals(List.of("bp", "tool", "deletetree"), parsedNodeNames("bp tool deletetree"));
 
         assertEquals(List.of("bp", "object", "archive", "save", "name"), parsedNodeNames("bp object archive save demo"));

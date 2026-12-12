@@ -191,62 +191,62 @@ bp gen deform carve
 bp gen deform carve <radius>
 bp gen deform carve <radius> <strength>
 bp gen deform carve <radius> <strength> <falloff>
-bp gen deform carve <radius> <strength> <falloff> <material>
-bp gen deform carve <radius> <strength> <falloff> <material> <opts>
+bp gen deform carve <radius> <strength> <falloff> <pattern>
+bp gen deform carve <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform flatten
 bp gen deform flatten <radius>
 bp gen deform flatten <radius> <strength>
 bp gen deform flatten <radius> <strength> <falloff>
-bp gen deform flatten <radius> <strength> <falloff> <material>
-bp gen deform flatten <radius> <strength> <falloff> <material> <opts>
+bp gen deform flatten <radius> <strength> <falloff> <pattern>
+bp gen deform flatten <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform inflate
 bp gen deform inflate <radius>
 bp gen deform inflate <radius> <strength>
 bp gen deform inflate <radius> <strength> <falloff>
-bp gen deform inflate <radius> <strength> <falloff> <material>
-bp gen deform inflate <radius> <strength> <falloff> <material> <opts>
+bp gen deform inflate <radius> <strength> <falloff> <pattern>
+bp gen deform inflate <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform lower
 bp gen deform lower <radius>
 bp gen deform lower <radius> <strength>
 bp gen deform lower <radius> <strength> <falloff>
-bp gen deform lower <radius> <strength> <falloff> <material>
-bp gen deform lower <radius> <strength> <falloff> <material> <opts>
+bp gen deform lower <radius> <strength> <falloff> <pattern>
+bp gen deform lower <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform pinch
 bp gen deform pinch <radius>
 bp gen deform pinch <radius> <strength>
 bp gen deform pinch <radius> <strength> <falloff>
-bp gen deform pinch <radius> <strength> <falloff> <material>
-bp gen deform pinch <radius> <strength> <falloff> <material> <opts>
+bp gen deform pinch <radius> <strength> <falloff> <pattern>
+bp gen deform pinch <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform raise
 bp gen deform raise <radius>
 bp gen deform raise <radius> <strength>
 bp gen deform raise <radius> <strength> <falloff>
-bp gen deform raise <radius> <strength> <falloff> <material>
-bp gen deform raise <radius> <strength> <falloff> <material> <opts>
+bp gen deform raise <radius> <strength> <falloff> <pattern>
+bp gen deform raise <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform rock
 bp gen deform rock <radius>
 bp gen deform rock <radius> <strength>
 bp gen deform rock <radius> <strength> <falloff>
-bp gen deform rock <radius> <strength> <falloff> <material>
-bp gen deform rock <radius> <strength> <falloff> <material> <opts>
+bp gen deform rock <radius> <strength> <falloff> <pattern>
+bp gen deform rock <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform slopepaint
 bp gen deform slopepaint <radius>
 bp gen deform slopepaint <radius> <strength>
 bp gen deform slopepaint <radius> <strength> <falloff>
-bp gen deform slopepaint <radius> <strength> <falloff> <material>
-bp gen deform slopepaint <radius> <strength> <falloff> <material> <opts>
+bp gen deform slopepaint <radius> <strength> <falloff> <pattern>
+bp gen deform slopepaint <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform smooth
 bp gen deform smooth <radius>
 bp gen deform smooth <radius> <strength>
 bp gen deform smooth <radius> <strength> <falloff>
-bp gen deform smooth <radius> <strength> <falloff> <material>
-bp gen deform smooth <radius> <strength> <falloff> <material> <opts>
+bp gen deform smooth <radius> <strength> <falloff> <pattern>
+bp gen deform smooth <radius> <strength> <falloff> <pattern> <opts>
 bp gen deform spike
 bp gen deform spike <radius>
 bp gen deform spike <radius> <strength>
 bp gen deform spike <radius> <strength> <falloff>
-bp gen deform spike <radius> <strength> <falloff> <material>
-bp gen deform spike <radius> <strength> <falloff> <material> <opts>
+bp gen deform spike <radius> <strength> <falloff> <pattern>
+bp gen deform spike <radius> <strength> <falloff> <pattern> <opts>
 bp gen feature
 bp gen feature <id>
 bp gen feature <id> <opts>
@@ -905,8 +905,8 @@ bp tool deletetree
 bp tool farwand
 bp tool featureplacer <id>
 bp tool flood
-bp tool flood <block>
-bp tool flood <block> <radius>
+bp tool flood <pattern>
+bp tool flood <pattern> <radius>
 bp tool give selection
 bp tool info
 bp tool inspect
@@ -918,7 +918,7 @@ bp tool none
 bp tool range
 bp tool range <range>
 bp tool replace
-bp tool replace <block>
+bp tool replace <pattern>
 bp tool seed
 bp tool seed <seed>
 bp tool stacker

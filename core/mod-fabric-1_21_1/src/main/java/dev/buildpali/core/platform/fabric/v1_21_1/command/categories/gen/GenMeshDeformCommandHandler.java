@@ -44,7 +44,7 @@ public final class GenMeshDeformCommandHandler {
                                 IntegerArgumentType.getInteger(ctx, "radius"),
                                 DoubleArgumentType.getDouble(ctx, "strength"),
                                 StringArgumentType.getString(ctx, "falloff"), null, null))
-                            .then(OptionsArgument.attach(CommandManager.argument("material", PatternArgumentType.pattern()),
+                            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
                                 OptionsArgument.AT, (ctx, o) -> {
                                     int[] pos = OptionsArgument.at(ctx, o);
                                     if (pos == OptionsArgument.INVALID_POS) return 0;
@@ -53,7 +53,7 @@ public final class GenMeshDeformCommandHandler {
                                         DoubleArgumentType.getDouble(ctx, "strength"),
                                         StringArgumentType.getString(ctx, "falloff"),
                                         pos,
-                                        PatternArgumentType.getPattern(ctx, "material"));
+                                        PatternArgumentType.getPattern(ctx, "pattern"));
                                 }))))));
         }
 
