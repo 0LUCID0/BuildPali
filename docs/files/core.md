@@ -15,6 +15,14 @@
 Implements editing, transformations and history using the shared API.
 
 
+## core/logic/src/main/java/dev/buildpali/core/logic/blockentity
+
+The block-entity write policy: which block-entity data an actor (AI, player, operator) may write, decided in one place for every path that puts block-entity data into the world.
+
+- `BlockEntityActor.java` — Who writes block-entity data, which decides how much of it the policy lets through.
+- `BlockEntityPolicy.java` — The one place that decides which block-entity data an actor may write: a type and key allow list, then value checks for the dangers allowed keys can still carry (click commands in text, item components, spawner entiti...
+- `BlockEntityWriteScope.java` — Marks the stretches in which block-entity writes change actor: a player's AI run (its edits are the AI's) and a history restore (undo puts back world data as it was), so the world-access layer can ask once per write.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/brush
 
 Applies editing tools over a region around a target.
@@ -647,6 +655,12 @@ Regression tests for core logic edit operation behavior.
 
 - `BenchmarkHarnessTest.java` — Times legacy versus BuildPali hot paths (hashing, parsing, random, loops, engine) and prints the numbers; asserts nothing.
 
+## core/logic/src/test/java/dev/buildpali/core/logic/blockentity
+
+Regression tests for the block-entity write policy.
+
+- `BlockEntityPolicyTest.java` — Pins the block-entity policy: the type and key allow list, the value checks inside allowed keys, and the actors.
+
 ## core/logic/src/test/java/dev/buildpali/core/logic/brush
 
 Regression tests for core logic brush behavior.
@@ -1162,6 +1176,7 @@ Represents players and delivers player-specific messages.
 
 Provides access to block data and lighting for edits.
 
+- `BlockEntityWriteGate.java` — Puts BlockEntityPolicy between NBT and a block entity on the platform: the actor of a player, and the NBT converted to the policy's plain tree and back, so every block-entity write asks the one policy the same way.
 - `BlueprintThumbnail.java` — An isometric picture of a blueprint for the browser, seen from above its south-east corner the way a block item sits in the inventory: tops lit, south faces mid, east faces dark, each block in its map colour.
 - `ChunkCopy.java` — Snapshot copy of a chunk's block states and block entities for off-thread reads.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
@@ -1435,6 +1450,10 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 
 - `ShapeBlockResolverTest.java` — Pins that shape block arguments accept legacy numeric ids with meta and block ids carrying properties plus SNBT data.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/io
+
+- `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 

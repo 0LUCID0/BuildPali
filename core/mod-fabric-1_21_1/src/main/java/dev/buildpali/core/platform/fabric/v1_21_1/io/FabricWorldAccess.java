@@ -5,6 +5,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.blockentity.BlockEntityActor;
+import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.logic.protection.ProtectedWorldAccess;
@@ -54,6 +56,10 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     private final AtomicLong placed = new AtomicLong();
     private final boolean fast;
     private final LandProtectionGuard protectionGuard;
+    // block-entity policy: whose writes these are (no player: the non-operator rules)
+    private volatile String actorPlayerId;
+    private volatile BlockEntityActor baseActor = BlockEntityActor.PLAYER;
+    private final AtomicLong blockEntityBlocked = new AtomicLong();
 
     static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new ConcurrentHashMap<>();
     static final Map<Block, BlockState> STATE_OF_BLOCK = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -93,6 +99,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     public static FabricWorldAccess forPlayer(ServerWorld world, String playerId) {
         LandProtectionGuard guard = LandProtectionGuard.ALLOW_ALL;
+        BlockEntityActor actor = BlockEntityActor.PLAYER;
         if (world != null && playerId != null) {
             try {
                 var srv = world.getServer();
@@ -100,13 +107,31 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                     var player = srv.getPlayerManager().getPlayer(java.util.UUID.fromString(playerId));
                     if (player != null) {
                         guard = new LandProtectionGuard(FabricLandProtectionService.checkerFor(world, player));
+                        actor = BlockEntityWriteGate.baseActorOf(player);
                     }
                 }
             } catch (IllegalArgumentException ignored) {
             }
         }
-        return new FabricWorldAccess(world, SideEffects.of(playerId),
+        FabricWorldAccess access = new FabricWorldAccess(world, SideEffects.of(playerId),
             UtilPlayerConfigHandler.isFastMode(playerId), guard);
+        access.actorPlayerId = playerId;
+        access.baseActor = actor;
+        return access;
+    }
+
+    /** Who a block-entity write made now is by: a restore, the AI during the player's AI run, else this access's player. */
+    BlockEntityActor writeActor() {
+        return BlockEntityWriteScope.actorFor(actorPlayerId, baseActor);
+    }
+
+    /** Parts of block-entity data the policy took out of this access's writes so far. */
+    public long blockEntityBlockedCount() {
+        return blockEntityBlocked.get();
+    }
+
+    void noteBlockEntityBlocked(int parts) {
+        blockEntityBlocked.addAndGet(parts);
     }
 
     public boolean isFast() {
@@ -260,6 +285,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
+        setBlock(pos, block, null);
+    }
+
+    /** {@link #setBlock(BlockPos3i, Block)} as {@code actor} (null: as decided now), for writes deferred from elsewhere. */
+    void setBlock(BlockPos3i pos, Block block, BlockEntityActor actor) {
         if (block == null) return;
         try {
             int bottomY = world.getBottomY();
@@ -270,6 +300,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             }
             String idStr = block.getId();
             final NbtCompound beData = FabricBlockStates.blockEntityNbt(block);
+            // decided here, on the caller's thread: an undo's restore scope does not reach a deferred write
+            final BlockEntityActor beActor = beData == null ? null : (actor != null ? actor : writeActor());
             BlockState cached = beData == null ? STATE_OF_BLOCK.get(block) : null;
             final BlockState state = cached != null ? cached : stateOf(block, pos);
             if (cached == null && beData == null) {
@@ -282,7 +314,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 boolean first = pending.getAndIncrement() == 0;
                 writes.add(() -> {
                     try {
-                        place(bp, state, beData, idStr);
+                        place(bp, state, beData, idStr, beActor);
                     } finally {
                         pending.decrementAndGet();
                     }
@@ -290,12 +322,12 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 WITH_WRITES.add(this);
                 if (first) srv.execute(() -> drain(budgetNanos()));
             } else {
-                place(bp, state, beData, idStr);
+                place(bp, state, beData, idStr, beActor);
             }
         } catch (Throwable ignored) {}
     }
 
-    private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
+    private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr, BlockEntityActor beActor) {
         chunkHelper.recordChunkWritten(bp.getX(), bp.getZ());
         if (fast && beData == null && bulkHelper.placeFast(bp, state)) {
             placed.incrementAndGet();
@@ -307,7 +339,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             | net.minecraft.block.Block.SKIP_DROPS
             | (effects.on(SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
         PlacementPhysics.placing(bp, effects,
-            () -> bulkHelper.placeNow(bp, state, beData, idStr, flags));
+            () -> bulkHelper.placeNow(bp, state, beData, idStr, flags, beActor));
         if (!ai) world.getChunkManager().markForUpdate(bp);
         if (effects.get(SideEffects.Effect.LIGHTING) == SideEffects.State.DELAYED) {
             DeferredLighting.add(world, bp);
@@ -332,13 +364,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
         int n = to - from;
         if (n <= 0) return 0;
+        final BlockEntityActor actor = writeActor();   // decided on the caller's thread, before any deferral
         var srv = world.getServer();
         if (srv != null && !srv.isOnThread()) {
             boolean first = pending.getAndAdd(n) == 0;
             chunksLoaded(positions, from, to);
             writes.add(new ChunkWait(positions, from, to, () -> {
                 try {
-                    bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes);
+                    bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
                 } finally {
                     pending.addAndGet(-n);
                 }
@@ -350,11 +383,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
             final int[] written = new int[1];
             PlacementPhysics.withoutPhysics(() -> {
-                written[0] = bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes);
+                written[0] = bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
             });
             return written[0];
         }
-        return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes);
+        return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
     }
 
     static BlockState stateOf(Block block, BlockPos3i pos) {

@@ -4,6 +4,7 @@ import net.minecraft.server.MinecraftServer;
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommandExecutor;
 import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
 import net.minecraft.server.command.CommandOutput;
@@ -198,6 +199,8 @@ public final class AiCommandRunner {
             final AiCommandExecutor executor = new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS);
             commandExecutors.put(playerId, executor);
             executor.markStarted();
+            // until the command's edits finish, block-entity writes for this player are the AI's (released below)
+            BlockEntityWriteScope.enterAi(playerId);
 
             try {
                 runSingleCommand(source, cmd, executor);
@@ -215,7 +218,12 @@ public final class AiCommandRunner {
             recordToHistoryService(source.getServer(), playerId, cmd);
 
             WAIT_POOL.execute(() -> {
-                boolean completed = executor.waitForCompletion();
+                boolean completed;
+                try {
+                    completed = executor.waitForCompletion();
+                } finally {
+                    BlockEntityWriteScope.exitAi(playerId);
+                }
                 if (!completed && executor.getLastError() == null) {
                     LOG.warn("Command timeout, continuing to next command");
                 }
@@ -301,7 +309,15 @@ public final class AiCommandRunner {
 
             try {
                 LOG.debug("Dispatching command: /{}", cleanCmd);
-                int result = mgr.getDispatcher().execute(cleanCmd, source.withOutput(captured));
+                // the command's own block-entity writes are the AI's (a run also holds this until its edits finish)
+                String aiPlayer = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : null;
+                int result;
+                BlockEntityWriteScope.enterAi(aiPlayer);
+                try {
+                    result = mgr.getDispatcher().execute(cleanCmd, source.withOutput(captured));
+                } finally {
+                    BlockEntityWriteScope.exitAi(aiPlayer);
+                }
                 LOG.debug("Command dispatched: /{} -> {}", cleanCmd, result);
 
                 if (result <= 0) {

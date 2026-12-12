@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
@@ -13,6 +14,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -62,7 +64,16 @@ public final class NbtEdit {
                     for (String k : new String[]{"id", "x", "y", "z"}) {
                         if (keep.contains(k)) now.put(k, keep.get(k));
                     }
-                    be.read(now, registries);
+                    // the block-entity policy sees the whole merged result, as placing it would
+                    BlockEntityWriteGate.Admitted admitted = BlockEntityWriteGate.admit(
+                        String.valueOf(Registries.BLOCK_ENTITY_TYPE.getId(be.getType())), now,
+                        BlockEntityWriteGate.actorOf(player));
+                    if (!admitted.blocked().isEmpty()) {
+                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.blocked",
+                            "count", String.valueOf(admitted.blocked().size()),
+                            "first", admitted.blocked().get(0)), false);
+                    }
+                    be.read(admitted.nbt(), registries);
                     be.markDirty();
                     BlockState st = world.getBlockState(pos);
                     world.updateListeners(pos, st, st, Block.NOTIFY_ALL);
