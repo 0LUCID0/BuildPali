@@ -97,10 +97,10 @@ public final class BrushCommandExecutor {
         }
     }
 
-    public static int executeBrushCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow) {
+    public static int executeBrushCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String blockName = PatternArgumentType.getPattern(ctx, "pattern");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        int height = IntegerArgumentType.getInteger(ctx, "height");
+        int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         ServerCommandSource source = ctx.getSource();
 
         try {

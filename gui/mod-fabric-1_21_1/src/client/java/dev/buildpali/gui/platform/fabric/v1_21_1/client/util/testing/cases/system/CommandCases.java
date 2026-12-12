@@ -229,7 +229,7 @@ public final class CommandCases {
                     GenCommandHelper.sendGenNoiseCommand("perlin", 0.05);
                     GenCommandHelper.sendGenHeightmapCommand("y<64");
                     GenCommandHelper.sendGenVoronoiCommand(0.5);
-                    GenCommandHelper.sendGenCavesCommand(0.5);
+                    GenCommandHelper.sendGenCavesCommand(50);
                     GenCommandHelper.sendBiomeSetCommand("minecraft:plains");
                     GenCommandHelper.sendBiomeListCommand();
                     GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "backtracker");

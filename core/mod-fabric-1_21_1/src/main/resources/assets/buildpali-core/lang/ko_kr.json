@@ -1550,6 +1550,7 @@
   "msg.option.missing_point": "{prefix} §c선택점 {word} 지정 후 사용하세요.",
   "arg.point.unknown": "점이 아닙니다: {word}. me, aim, pos1, pos2 또는 x y z를 씁니다",
   "arg.point.needs_player": "{prefix} §c{word}는 플레이어가 있어야 합니다",
+  "arg.number.height_over_world": "높이 {height}은(는) 이 월드의 높이({max})보다 큽니다",
   "msg.option.bad_pos": "{prefix} §c{word}: 좌표로 x,y,z 또는 pos1, pos2를 쓰세요",
   "msg.option.built_in": "{prefix} §c-{word}는 기본 플래그라 뜻을 바꿀 수 없습니다. 다른 글자를 고르세요",
   "msg.arg.invalid_axis": "축은 x, y, z 중 하나여야 합니다: %s",

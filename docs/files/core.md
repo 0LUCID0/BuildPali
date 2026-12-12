@@ -968,6 +968,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
+- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and density as one percentage.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...

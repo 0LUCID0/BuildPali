@@ -114,20 +114,20 @@ public final class UtilCommands {
         near.then(CommandManager.literal("removeabove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removeabove"))
             .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)),
+                .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
                     OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"),
-                        IntegerArgumentType.getInteger(ctx, "height"), o))),
+                        dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"), o))),
                 OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
                     IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
 
         near.then(CommandManager.literal("removebelow")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removebelow"))
             .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)), // matches "depth" argument in register
+                .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()), // matches "depth" argument in register
                     OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"),
-                        IntegerArgumentType.getInteger(ctx, "height"), o))),
+                        dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"), o))),
                 OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
                     IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
 
@@ -343,18 +343,18 @@ public final class UtilCommands {
                     FeatureScatter.treeTypes(), builder))
                 .then(OptionsArgument.attach(
                     CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                        .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100)),
-                            OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, DoubleArgumentType.getDouble(ctx, "density"), o))),
+                        .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
+                            OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"), o))),
                     OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, 5, o)))));
 
         near.then(CommandManager.literal("pumpkins")
             .executes(ctx -> executeNearPumpkins(ctx, 10, 2, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100)),
+                    .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
                         OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx,
                             IntegerArgumentType.getInteger(ctx, "radius"),
-                            DoubleArgumentType.getDouble(ctx, "density"), o))),
+                            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"), o))),
                 OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT,
                 (ctx, o) -> executeNearPumpkins(ctx, 10, 2, o))));
@@ -363,10 +363,10 @@ public final class UtilCommands {
             .executes(ctx -> executeNearFlora(ctx, 10, 20, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .then(OptionsArgument.attach(CommandManager.argument("density", IntegerArgumentType.integer(1, 100)),
+                    .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
                         OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx,
                             IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "density"), o))),
+                            (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density")), o))),
                 OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 20, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT,
                 (ctx, o) -> executeNearFlora(ctx, 10, 20, o))));

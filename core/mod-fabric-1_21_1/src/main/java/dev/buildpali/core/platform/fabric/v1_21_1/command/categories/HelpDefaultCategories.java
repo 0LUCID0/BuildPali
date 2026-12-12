@@ -62,7 +62,7 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("generate <pattern> <expression>").desc("help.cmd.edit.generate").build())
                 .cmd(CommandHelp.builder("ore <pattern> <size> [count]").desc("help.cmd.edit.ore").build())
                 .cmd(CommandHelp.builder("ores [ground=<mask>]").desc("help.cmd.edit.ores").build())
-                .cmd(CommandHelp.builder("caves [density] [seed=n]").desc("help.cmd.edit.caves").build())
+                .cmd(CommandHelp.builder("caves [density%] [seed=n]").desc("help.cmd.edit.caves").build())
                 .cmd(CommandHelp.builder("biome set <biome>").desc("help.cmd.edit.biome.set").build())
                 .cmd(CommandHelp.builder("set <pattern>").desc("help.cmd.edit.set").build())
                 .cmd(CommandHelp.builder("replace [from] <to>").desc("help.cmd.edit.replace").build())

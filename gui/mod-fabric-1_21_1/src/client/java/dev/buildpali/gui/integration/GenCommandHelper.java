@@ -43,8 +43,9 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand(String.format(Locale.ROOT, "edit noise voronoi %.2f", scale));
     }
 
+    /** {@code density} is a percentage (50 carves what the default does). */
     public static void sendGenCavesCommand(double density) {
-        String cmd = String.format(Locale.ROOT, "edit caves %.2f", density)
+        String cmd = String.format(Locale.ROOT, "edit caves %.1f", density)
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }

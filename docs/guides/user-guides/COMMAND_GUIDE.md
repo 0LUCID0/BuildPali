@@ -216,11 +216,11 @@
 ```bash
 /bp edit caves [밀도] [seed=<정수>] [mask=...] [box=...]
 
-# 밀도: 0.1(조금)~1.0(많이), 기본=0.5
+# 밀도: 백분율 0~100(높을수록 많이), 기본=50
 # seed=: 같은 시드와 밀도면 같은 동굴. 생략하면 무작위로 고르고 결과 메시지에 적음
-/bp edit caves                         # 기본 밀도 (0.5)
-/bp edit caves 0.3                     # 적은 동굴
-/bp edit caves 0.8 seed=42             # 많은 동굴, 다시 만들 수 있게
+/bp edit caves                         # 기본 밀도 (50)
+/bp edit caves 30                      # 적은 동굴
+/bp edit caves 80 seed=42              # 많은 동굴, 다시 만들 수 있게
 ```
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)

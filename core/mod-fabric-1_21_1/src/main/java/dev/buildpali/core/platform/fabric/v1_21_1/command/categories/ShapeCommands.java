@@ -55,7 +55,7 @@ public final class ShapeCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
-                    .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 256))
+                    .then(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height())
                         .then(OptionsArgument.attach(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)),
                             OptionsArgument.SHAPE, (ctx, o) -> executeCuboid(ctx, o)))))));
 
@@ -66,7 +66,7 @@ public final class ShapeCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
-                    .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 1000)),
+                    .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
                         OptionsArgument.SHAPE, (ctx, o) -> executeCylinder(ctx, o))))));
 
         // ========== PYRAMID ==========
@@ -85,7 +85,7 @@ public final class ShapeCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
-                    .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 1000)),
+                    .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
                         OptionsArgument.SHAPE, (ctx, o) -> executeCone(ctx, o))))));
 
         // ========== TORUS ==========
@@ -187,18 +187,18 @@ public final class ShapeCommands {
         return executeGenericShape(ctx, pattern, "sphere", options, String.valueOf(radius));
     }
 
-    private static int executeCuboid(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+    private static int executeCuboid(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         int width = IntegerArgumentType.getInteger(ctx, "width");
-        int height = IntegerArgumentType.getInteger(ctx, "height");
+        int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         int depth = IntegerArgumentType.getInteger(ctx, "depth");
         return executeShape(ctx, "cuboid " + pattern, options, width + " " + height + " " + depth);
     }
 
-    private static int executeCylinder(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+    private static int executeCylinder(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        int height = IntegerArgumentType.getInteger(ctx, "height");
+        int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         return executeGenericShape(ctx, pattern, "cylinder", options, radius + " " + height);
     }
 
@@ -208,10 +208,10 @@ public final class ShapeCommands {
         return executeGenericShape(ctx, pattern, "pyramid", options, String.valueOf(size));
     }
 
-    private static int executeCone(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+    private static int executeCone(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        int height = IntegerArgumentType.getInteger(ctx, "height");
+        int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         return executeGenericShape(ctx, pattern, "cone", options, radius + " " + height);
     }
 

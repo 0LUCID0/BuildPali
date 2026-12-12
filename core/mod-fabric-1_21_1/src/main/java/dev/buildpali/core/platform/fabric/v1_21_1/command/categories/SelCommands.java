@@ -216,13 +216,13 @@ public final class SelCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "cylinder"))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
                 .then(OptionsArgument.attach(
-                    CommandManager.argument("height", IntegerArgumentType.integer(1, 512)),
+                    CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
                     OptionsArgument.AT, (ctx, o) -> {
                         int[] pos = resolveSelCenter(ctx, o);
                         return pos == null ? 0 : SelCommandExecutor.executeSelCylinder(ctx,
                             pos[0], pos[1], pos[2],
                             IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "height"));
+                            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"));
                     }))));
 
         // ========== FUZZY SELECTION ==========

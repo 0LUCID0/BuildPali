@@ -198,7 +198,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "ores", "opts"),
             parsedNodeNames("bp edit ores ground=stone|dirt box=0,0,0..9,9,9"));
         assertEquals(List.of("bp", "edit", "caves", "density", "opts"),
-            parsedNodeNames("bp edit caves 0.7 seed=42 mask=stone"));
+            parsedNodeNames("bp edit caves 70 seed=42 mask=stone"));
         assertEquals(List.of("bp", "edit", "caves"), parsedNodeNames("bp edit caves"));
         for (String gone : new String[]{"bp gen generate stone y<0", "bp gen ore coal_ore 4", "bp gen ores", "bp gen caves"}) {
             ParseResults<ServerCommandSource> parsed = dispatcher.parse(gone, null);

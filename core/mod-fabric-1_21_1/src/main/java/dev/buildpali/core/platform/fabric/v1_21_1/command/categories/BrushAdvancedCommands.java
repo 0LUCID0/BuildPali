@@ -107,9 +107,9 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> BrushBindingHelpers.bindItem(ctx, 2, 100, "up"))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
                     .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 100, "up"))
-                    .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
+                    .then(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density())
                         .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "density"), "up"))
+                            (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density")), "up"))
                         .then(OptionsArgument.slot(
                             OptionsArgument.declare(
                                 "dir", CommandOptions.Kind.VALUE),
@@ -117,7 +117,7 @@ final class BrushAdvancedCommands {
                             (ctx, o) -> {
                                 String dir = OptionsArgument.dir(ctx, o, "up", false);
                                 return dir == null ? 0 : BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                                    IntegerArgumentType.getInteger(ctx, "density"), dir);
+                                    (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density")), dir);
                             }))))));
 
         // /bp tool brush shatter [pattern] [radius] [pieces]
@@ -347,8 +347,8 @@ final class BrushAdvancedCommands {
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                     .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"), 5))
-                    .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
+                    .then(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density())
                         .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
-                            IntegerArgumentType.getInteger(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "density")))))));
+                            IntegerArgumentType.getInteger(ctx, "radius"), (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"))))))));
     }
 }

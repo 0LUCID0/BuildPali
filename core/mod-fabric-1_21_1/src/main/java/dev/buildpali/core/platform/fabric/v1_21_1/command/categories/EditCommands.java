@@ -125,8 +125,8 @@ public final class EditCommands {
         var cavesOptions = OptionsArgument.declare("seed", CommandOptions.Kind.VALUE,
             "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
         edit.then(OptionsArgument.attach(CommandManager.literal("caves")
-                .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.1, 1.0)),
-                    cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, DoubleArgumentType.getDouble(ctx, "density"), o))),
+                .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
+                    cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density") / 100, o))),
             cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, 0.5, o)));
 
         // ========== BASIC BLOCK OPERATIONS ==========
@@ -202,8 +202,8 @@ public final class EditCommands {
         // /bp edit flora [density] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("flora")
             .executes(ctx -> executeFlora(ctx, 10, CommandOptions.none()))
-            .then(OptionsArgument.attach(CommandManager.argument("density", IntegerArgumentType.integer(1, 100)),
-                OptionsArgument.EDIT, (ctx, o) -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density"), o)))
+            .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
+                OptionsArgument.EDIT, (ctx, o) -> executeFlora(ctx, (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density")), o)))
             .then(OptionsArgument.slot(OptionsArgument.EDIT, (ctx, o) -> executeFlora(ctx, 10, o))));
 
         // /bp edit forest [type] [density] [box=<...>] — WorldEdit's //forest: trees on the selection's ground
@@ -213,10 +213,10 @@ public final class EditCommands {
                 CommandManager.argument("type", StringArgumentType.word())
                     .suggests((ctx, builder) -> CommandSource.suggestMatching(
                         FeatureScatter.treeTypes(), builder))
-                    .then(OptionsArgument.attach(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100)),
+                    .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
                         OptionsArgument.BOX, (ctx, o) -> executeForest(ctx,
                             StringArgumentType.getString(ctx, "type"),
-                            DoubleArgumentType.getDouble(ctx, "density"), o))),
+                            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"), o))),
                 OptionsArgument.BOX, (ctx, o) -> executeForest(ctx, StringArgumentType.getString(ctx, "type"), 5, o)))
             .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeForest(ctx, "tree", 5, o))));
 

@@ -1550,6 +1550,7 @@
   "msg.option.missing_point": "{prefix} §cSet {word} before using it as a coordinate.",
   "arg.point.unknown": "Not a point: {word}. Use me, aim, pos1, pos2 or x y z",
   "arg.point.needs_player": "{prefix} §c{word} needs a player",
+  "arg.number.height_over_world": "Height {height} is more than this world's height ({max})",
   "msg.option.bad_pos": "{prefix} §c{word}: use x,y,z, pos1, or pos2",
   "msg.option.built_in": "{prefix} §c-{word} is a built-in flag and keeps its meaning; pick another letter",
   "msg.arg.invalid_axis": "Axis must be x, y, or z: %s",

@@ -283,11 +283,11 @@ public final class BrushCommands {
                     .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
                             PatternArgumentType.getPattern(ctx, "pattern"),
                             IntegerArgumentType.getInteger(ctx, "radius"), 0.3))
-                    .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0.01, 1.0))
+                    .then(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density())
                         .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
                                 PatternArgumentType.getPattern(ctx, "pattern"),
                                 IntegerArgumentType.getInteger(ctx, "radius"),
-                                DoubleArgumentType.getDouble(ctx, "density")))))));
+                                dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density") / 100))))));
 
         // Delegate to advanced / procedural brush commands
         BrushAdvancedCommands.register(brush, dispatcher);
@@ -318,7 +318,7 @@ public final class BrushCommands {
 
         literal.then(CommandManager.argument("pattern", PatternArgumentType.pattern())
             .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 100))
-                .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 256))
+                .then(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height())
                     .executes(ctx -> BrushCommandExecutor.executeBrushCylinder(ctx, false))
                     .then(OptionsArgument.slot(OptionsArgument.HOLLOW, (ctx, o) -> BrushCommandExecutor.executeBrushCylinder(ctx, o.flag("hollow"))))
                 )
