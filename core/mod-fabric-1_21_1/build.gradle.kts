@@ -94,6 +94,10 @@ loom {
             if (project.hasProperty("editorTestFlag")) {
                 vmArg("-Dbuildpali.editorTest." + project.property("editorTestFlag") + "=true")
             }
+            // -PgoldenReplies=<goldenBaseline jsonl>: ai.golden_runs runs those replies in the world and scores them
+            if (project.hasProperty("goldenReplies")) {
+                vmArg("-Dbuildpali.golden.replies=" + project.property("goldenReplies"))
+            }
             programArg("--username")
             programArg("BuildPaliTest")
             programArg("--quickPlaySingleplayer")

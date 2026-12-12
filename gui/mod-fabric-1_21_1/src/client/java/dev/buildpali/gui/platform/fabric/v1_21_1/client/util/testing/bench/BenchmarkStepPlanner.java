@@ -101,6 +101,17 @@ public final class BenchmarkStepPlanner {
                     steps.add(new Step(name, "set 4M aligned", s4, true, engines[e][1], "minecraft:stone", false, null, r));
                     steps.add(new Step(name, "undo 4M aligned", s4, false, engines[e][3], null, false, null, r));
                 }
+                // a mask that reads the cell below and holds everywhere here (no bedrock under the box): past 2M changes the edit writes on and reads remembered old blocks
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 4M, neighbour mask", s4, true, engines[e][1] + " mask=!above(bedrock)", "minecraft:stone", false, null, r));
+                    steps.add(new Step(name, "undo 4M, neighbour mask", s4, false, engines[e][3], null, false, null, r));
+                }
+                // the player above the box's middle: the chunks it changes are sent (the first such step moves it there)
+                String above = "/tp @s " + (x0 + 240) + " 330 " + (bz + 80);
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 4M, watched", s4, true, engines[e][1], "minecraft:stone", false, r == 1 ? above : null, r));
+                    steps.add(new Step(name, "undo 4M, watched", s4, false, engines[e][3], null, false, null, r));
+                }
                 forceload.add(new int[]{x0, bz, x0 + 175, bz + 211});
                 forceload.add(new int[]{x0 + 176, bz, x0 + 359, bz + 211});
                 continue;

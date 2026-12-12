@@ -166,7 +166,7 @@ public final class AiCommandRunner {
 
         final String originalCmd = cmds.get(index);
         LOG.debug("Processing command {}/{}: {}", index + 1, cmds.size(), originalCmd);
-        final String cmd = AiContextSupport.applyOffsetCommand(originalCmd, playerId);
+        final String cmd = AiSpatialAnchorHelper.applyOffsetCommand(originalCmd, playerId, AiSpatialAnchorHelper.declaresAt(source));
         final int nextIndex = index + 1;
         final int totalCmds = cmds.size();
 

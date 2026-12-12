@@ -78,10 +78,12 @@ public final class EditSpeedBenchmarkReport {
         sb.append("  ms = until the samples show the result; settled = until light, history and block updates are done too\n");
         sb.append(String.format("  %-10s %-16s %3s %10s %10s %10s %12s %6s %8s %8s %5s %7s %10s %10s  %s%n", "engine", "step", "#", "blocks", "ms",
             "settled", "longest gap", "ticks", "live MB", "chunks", "GCs", "GC ms", "recorded", "wrong", "done"));
+        sb.append("  sent = bytes the server sent players from start to settle, encoded as for a real client (before compression)\n");
         for (EditSpeedBenchmark.Timing t : results) {
             sb.append(String.format("  %-10s %-16s %3d %,10d %,10.0f %10s %9.0f ms %6d %,8d %,8d %5d %,7d %,10d %,10d  %s%n", t.engine(), t.name(), t.run(),
                 t.blocks(), t.ms(), t.settledMs() < 0 ? "-" : String.format("%,.0f", t.settledMs()), t.longestGapMs(), t.ticks(),
                 t.liveMb(), t.chunks(), t.gcCount(), t.gcMs(), t.historyBlocks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
+            sb.append(String.format("      sent %,d bytes in %,d packets%n", t.sentBytes(), t.sentPackets()));
         }
         if (!etaRows.isEmpty()) {
             sb.append("  BuildPali's action bar (first run of each step): its ETA against what was really left, a quarter / half / three quarters in\n");

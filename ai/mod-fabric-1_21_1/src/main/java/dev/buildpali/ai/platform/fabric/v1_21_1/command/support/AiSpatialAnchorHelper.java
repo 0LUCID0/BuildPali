@@ -16,6 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
 
 /**
  * Handles spatial anchor resolution, offset command transformation, and terrain height detection.
@@ -60,7 +67,31 @@ public final class AiSpatialAnchorHelper {
 
     private AiSpatialAnchorHelper() {}
 
-    public static String applyOffsetCommand(String cmd, String playerId) {
+    /**
+     * Whether each command declares an {@code at} option, asked of the server's command tree: the options slot completes a
+     * partial {@code at=p} to {@code at=pos1} only for a command that declares {@code at}, so the answer comes from the
+     * command's own declaration (a command without one refuses {@code at=}, and the anchor would make it fail).
+     */
+    public static Predicate<String> declaresAt(ServerCommandSource source) {
+        CommandDispatcher<ServerCommandSource> dispatcher = source.getServer().getCommandManager().getDispatcher();
+        return command -> {
+            try {
+                ParseResults<ServerCommandSource> parse = dispatcher.parse(command + " at=p", source);
+                Suggestions s = dispatcher.getCompletionSuggestions(parse).get(2, TimeUnit.SECONDS);
+                for (Suggestion x : s.getList()) if ("at=pos1".equals(x.getText())) return true;
+                return false;
+            } catch (Exception e) {
+                return false;
+            }
+        };
+    }
+
+    /**
+     * Turns an {@code @offset dx dy dz <command>} line into the command to run, placed relative to the player's anchor:
+     * vanilla {@code setblock} gets the coordinates, a {@code /bp} command that declares {@code at} (see
+     * {@code declaresAt}) gets {@code at=x,y,z}, and any other command runs as written.
+     */
+    public static String applyOffsetCommand(String cmd, String playerId, Predicate<String> declaresAt) {
         if (cmd == null) return null;
         String trimmed = cmd.trim();
         if (trimmed.isEmpty()) return trimmed;
@@ -163,6 +194,7 @@ public final class AiSpatialAnchorHelper {
         }
 
         String outStr = out.toString();
+        if (!declaresAt.test("bp " + outStr)) return "bp " + outStr;   // no at option: the anchor would only make it fail
         String atOpt = " at=" + x + "," + y + "," + z;
         if ("shape".equals(verb)) {
             if (outStr.endsWith(" hollow")) {

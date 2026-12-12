@@ -5,6 +5,7 @@
   "plugin": "dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin.GuiMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ServerPacketBytesMixin",
     "InGameHudMixin",
     "GameRendererFovMixin",
     "MouseGizmoMixin",

@@ -65,8 +65,9 @@ public final class AiContextSupport {
 
     public static void runCommands(ServerCommandSource source, List<String> commands, String playerId) {
         var mgr = source.getServer().getCommandManager();
+        var declaresAt = AiSpatialAnchorHelper.declaresAt(source);
         for (String cmd : commands) {
-            String injected = applyOffsetCommand(cmd, playerId);
+            String injected = AiSpatialAnchorHelper.applyOffsetCommand(cmd, playerId, declaresAt);
             if (injected == null || injected.isBlank()) {
                 source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", cmd), false);
                 continue;
@@ -80,9 +81,6 @@ public final class AiContextSupport {
         }
     }
 
-    public static String applyOffsetCommand(String cmd, String playerId) {
-        return AiSpatialAnchorHelper.applyOffsetCommand(cmd, playerId);
-    }
 
     public static int detectGroundLevel(ServerWorld world, int x, int z) {
         return AiSpatialAnchorHelper.detectGroundLevel(world, x, z);

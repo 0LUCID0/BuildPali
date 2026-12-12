@@ -137,11 +137,17 @@ public final class BrushApplyExecutor {
             // in the player's queue with every other edit (a dab after a big set lands after it)
             SessionEditRunner.inOrder(player, () -> {
                 AsyncEditSession session = SessionEditRunner.newSession(player, seed);
+                // masks, patterns and the brush read the world as it was before the dab, also past the hold limit
+                WorldAccess reads = session.preEditView(worldAccess);
+                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                if (m != null) MaskBinding.bind(m, reads, hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
+                if (sm != null) MaskBinding.bind(sm, reads, hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);
                 // a mask that reads neighbours (#surface, >stone) sees the world as it was before the dab
                 session.declareReads(ReadDistance.of(m));
                 session.declareReads(ReadDistance.of(sm));
                 SessionBrushContext ctx = new SessionBrushContext(
-                    playerId, session, worldAccess, world, brush, target,
+                    playerId, session, reads, world, brush, target,
                     RayTraceResult.Direction.UP, player, m).withExtras(sm, transform);
                 // the script brush stops when it runs past the player's //timeout
                 ExpressionBudget.begin(

@@ -391,6 +391,7 @@ Connects editor controls to the game client and renderer.
 - `MouseGizmoMixin.java` — Intercepts mouse cursor position updates to drive the selection-gizmo drag.
 - `MouseInputGateMixin.java` — The real mouse left out while the harness runs (InputGate).
 - `NativeImageGlyphLightHintMixin.java` — The editor's glyph bitmaps render with the same light hinting as their metrics (TrueTypeFontLightHintMixin), so the bitmap matches the size and bearing it was measured at.
+- `ServerPacketBytesMixin.java` — Hands every packet the integrated server sends a player to the speed bench's byte count (applied in bench runs only).
 - `TextFieldEditorThemeMixin.java` — The editor's text fields in the editor's colours.
 - `TextRendererEditorFontMixin.java` — Redirects vanilla default font lookups to the bundled SUIT TTF or user custom font while the editor is open.
 - `TrueTypeFontLightHintMixin.java` — Glyph metrics of the editor's fonts load with light hinting (EditorFontHinting).
@@ -718,6 +719,8 @@ Runs editor regression cases and diagnostics inside the Fabric development clien
 
 In-game bulk edit speed benchmark harness and ETA/world sampling helpers.
 
+- `BenchLightProbe.java` — Splits the light part of a speed-bench step into its pieces (roadmap 1, step 2): when the light engine's task queue filled and emptied, when it stopped having updates, and how much CPU the worker threads (where light...
+- `BenchPacketBytes.java` — Counts the bytes the server sends to players while the speed bench measures, by encoding each play packet with the game's own codec: the integrated server's local connection never encodes, so this is the size a real c...
 - `BenchmarkEtaTracker.java` — Tracks action bar progress messages and calculates ETA accuracy metrics during benchmarks.
 - `BenchmarkStepPlanner.java` — Plans benchmark test boxes, engines, steps, and chunk forceload ranges.
 - `BenchmarkWorldSampler.java` — Handles sampling and block verification in the world during edit speed benchmarks.
@@ -748,6 +751,7 @@ Command tree, alias, permission, chunk, utility/world panel, mod compatibility, 
 - `CommandCases.java` — Editor harness cases: The command tree: every GUI button's command parses, refusals, and help covering every command.
 - `CommandRootCases.java` — The aliases mounted as root commands: each name tried once (each preset is listed under two owners, and was tried twice), and all of them again in the dispatcher a /reload makes (one record of what was ours, shared by...
 - `DocTreeCases.java` — Every /bp command path the server really has, written to command-tree.txt in the run dir ("bp edit set " a line): what the docs' commands and the tree's structure rules are checked against (a literal registered from a...
+- `GoldenRunCases.java` — Scores the golden set by running each saved model reply in the world its case describes and reading the AI runner's result (roadmap 1, step 5): a reply counts when every command it ran succeeded, not when its text mat...
 - `McpCases.java` — End-to-end in-game MCP v1 server harness case: starts /bp ai mcp start, stages an edit.propose via authenticated HTTP JSON-RPC, verifies the S2C ghost preview arrives in ClipboardGhostStore#getDragBlocks(), applies it...
 - `ModBlockCases.java` — Editor harness cases: block picking with another mod's blocks loaded, plus UI font and icon checks and text benchmarks.
 - `PermissionCases.java` — BuildPali's permission checks as a permission mod answers them (this case plays the mod, through the Fabric Permissions API's check event): a node denied is denied to an operator too and its command refused; a node gr...

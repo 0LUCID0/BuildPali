@@ -182,7 +182,7 @@ public final class OptionsArgument {
                         if (suggestion.startsWith(partial)) next.suggest(suggestion);
                     }
                 }
-                if ("at".equals(name) && player != null) {
+                if ("at".equals(name) && declared.containsKey("at") && player != null) {   // only where at= is accepted
                     String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
                     if (coord.startsWith(partial)) next.suggest(coord);
                 }

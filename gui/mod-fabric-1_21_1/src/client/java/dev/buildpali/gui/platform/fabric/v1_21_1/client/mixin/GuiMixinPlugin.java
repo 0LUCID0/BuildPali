@@ -17,6 +17,10 @@ public final class GuiMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        // the speed bench's byte count encodes every packet sent: only in a bench run
+        if (mixinClassName.endsWith(".ServerPacketBytesMixin")) {
+            return Boolean.getBoolean("buildpali.editorTest.bench") || Boolean.getBoolean("buildpali.editorTest.bench_fresh");
+        }
         if (mixinClassName.endsWith(".WorldRendererCameraCentreMixin")) return !FabricLoader.getInstance().isModLoaded("sodium");
         return true;
     }

@@ -539,7 +539,9 @@ public final class EditorInteractionTestHarness {
      * Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). It covers a whole
      * gate, and the fill cases' waits for the light engine (four of them, 10 quiet ticks each) run inside one.
      */
-    public static final int ACT2_GATE_TIMEOUT = 6000;   // the tool sweep waits up to 20 s for a job, more than once a case
+    public static final int ACT2_GATE_TIMEOUT = 6000;
+    /** The gate for the case running now: a case that waits on many things in turn may raise it in its act (reset after). */
+    public static int act2GateTimeout = ACT2_GATE_TIMEOUT;   // the tool sweep waits up to 20 s for a job, more than once a case
     public static int gateTicks = 0;
     /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
     public static final int RESTORE_TIMEOUT_TICKS = 50;
@@ -755,14 +757,15 @@ public final class EditorInteractionTestHarness {
                 // 비동기 워크큐를 기다려야 하는 2단계 동작 (예: copy 완료 후 save)
                 if (c.act2() != null) {
                     if (c.act2Ready() != null && !safeReady(c)) {
-                        if (++gateTicks < ACT2_GATE_TIMEOUT) {
+                        if (++gateTicks < act2GateTimeout) {
                             waitTicks = 1;
                             return;
                         }
                         LOGGER.warn("[EditorTest]   {}: act2 gate not ready after {} ticks — running anyway",
-                                c.name(), ACT2_GATE_TIMEOUT);
+                                c.name(), act2GateTimeout);
                     }
                     gateTicks = 0;
+                    act2GateTimeout = ACT2_GATE_TIMEOUT;
                     safe(c.act2(), c.name() + ".act2");
                     startBarrier(client);
                     step = 3;

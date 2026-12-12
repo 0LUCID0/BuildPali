@@ -93,6 +93,15 @@ public final class SessionEditRunner {
      * The same, with {@code seed} for its random patterns: a brush that binds its masks first draws the seed with
      * {@link #seedFor} and gives the same one here, so a %50 mask and a 50%stone,50%dirt pattern share it.
      */
+    /**
+     * Points the session's patterns at its pre-edit view of {@code world}: a neighbour-reading edit then reads the world
+     * as it was even past the session's hold limit, where it writes on instead of being refused.
+     */
+    private static AsyncEditSession withPreEditReads(AsyncEditSession session, WorldAccess world, String playerId, long seed) {
+        WorldAccess reads = session.preEditView(world);
+        return session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, playerId, seed));
+    }
+
     public static AsyncEditSession newSession(ServerPlayerEntity player, long seed) {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
@@ -100,8 +109,7 @@ public final class SessionEditRunner {
         BatchQueue batchQueue = newBatchQueue(player, worldAccess);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
-        return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
-            SessionPatternContext.of(worldAccess, playerId, seed));
+        return withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId, seed);
     }
 
     /**
@@ -145,8 +153,8 @@ public final class SessionEditRunner {
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player);
-            AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId, seedFor(playerId)));
+            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
+                seedFor(playerId));
             for (Change c : changes) {
                 if (c == null || c.pos() == null) continue;
                 String id = c.blockId() == null || c.blockId().isBlank() ? "minecraft:air" : c.blockId();
@@ -166,8 +174,8 @@ public final class SessionEditRunner {
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
             PatternBindings.bindFor(player);
-            AsyncEditSession session = new AsyncEditSession(playerId, batchQueue)
-                .setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, playerId, seedFor(playerId)));
+            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
+                seedFor(playerId));
             filler.accept(session);
             return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });

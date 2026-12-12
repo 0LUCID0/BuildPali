@@ -38,7 +38,8 @@ public final class EditSpeedBenchmark {
      * updates are done too (-1 if that did not happen in time), the GC between start and settle, and the blocks recorded.
      */
     public record Timing(String engine, String name, int run, long blocks, double ms, double longestGapMs, int ticks, boolean ok,
-                         long wrong, long liveMb, int chunks, double settledMs, long gcCount, long gcMs, long historyBlocks) {}
+                         long wrong, long liveMb, int chunks, double settledMs, long gcCount, long gcMs, long historyBlocks,
+                         long sentBytes, long sentPackets) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -150,7 +151,8 @@ public final class EditSpeedBenchmark {
                     }
                 }
                 stage = 2;
-                wait = 10;
+                // a step that moves the player waits for the chunks around it to arrive, so they are not counted as sent
+                wait = s.setup() != null && s.setup().startsWith("/tp ") ? 300 : 10;
             }
             case 2 -> {
                 Step s = STEPS.get(stepIdx);
@@ -167,7 +169,9 @@ public final class EditSpeedBenchmark {
                     gcCountAtStart = gc[0];
                     gcMsAtStart = gc[1];
                     peakChunks = 0;
+                    BenchPacketBytes.start(server.getRegistryManager());
                     opStart = System.nanoTime();
+                    BenchLightProbe.start(opStart);
                     lastTickEnd = opStart;
                     running = true;
                     try {
@@ -218,12 +222,15 @@ public final class EditSpeedBenchmark {
                 settleQuiet = 0;
                 running = false;
                 long[] gc = gcTotals();
+                long[] sent = BenchPacketBytes.stop();
+                NOTES.add(s.name() + " #" + s.run() + " " + BenchLightProbe.stop());
+                if (sent[2] > 0) NOTES.add(s.name() + " #" + s.run() + ": " + sent[2] + " packets could not be encoded (not counted)");
                 double ms = ((finished ? opEnd : System.nanoTime()) - opStart) / 1e6;
                 long[] wrong = {-1};
                 EditSpeedBenchmarkReport.onServer(server, () -> wrong[0] = BenchmarkWorldSampler.wrongBlocks(server.getOverworld(), s, BEFORE));
                 Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0],
                     EditSpeedBenchmarkReport.liveHeapMb(), peakChunks, settledMs, gc[0] - gcCountAtStart, gc[1] - gcMsAtStart,
-                    recordedBlocks);
+                    recordedBlocks, sent[0], sent[1]);
                 if (!s.warmup()) RESULTS.add(t);
                 if (!s.warmup() && s.run() == 1 && !s.engine().equals("WorldEdit")) ETA_ROWS.add(BenchmarkEtaTracker.etaRow(s, ms));
                 LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
@@ -276,6 +283,7 @@ public final class EditSpeedBenchmark {
     }
 
     private static void onTickEnd(MinecraftServer server) {
+        if (running) BenchLightProbe.sample(server);   // also while settling: light goes on after the result shows
         if (!running || finished) return;
         long now = System.nanoTime();
         longestGap = Math.max(longestGap, now - lastTickEnd);
