@@ -94,7 +94,7 @@ BuildPali의 주력 구현은 Fabric이고, Forge 모듈은 포팅을 위한 골
 | Gradle Source Sets | 유지 | 플랫폼 모듈 안에서 공통·클라이언트 코드와 별도 테스트를 나눈다. |
 | Gradle Conditional Include | 대상 증가 시 적용 | 대상별 프로젝트 선택은 settings의 구성 기법이다. 루트가 고정 Fabric 프로젝트를 직접 참조하므로 실행·배포 태스크 등록도 함께 조건화한다. |
 | Shadow Gradle Plugin | 선택 | 현행 Fabric 패키징은 Loom의 `include`를 쓴다. 패키지 충돌로 의존성 재배치가 필요해질 때 해당 라이브러리에 한해 검토한다. |
-| Gradle Build Cache | 유지 | 이미 빌드 결과 캐시가 켜져 있다. Windows 파일 잠금 복구 절차는 [저장소 규칙](../../AGENT.md)을 따른다. |
+| Gradle Build Cache | 유지 | 이미 빌드 결과 캐시가 켜져 있다. Windows 파일 잠금 복구 절차는 [저장소 규칙](../../AGENTS.md)을 따른다. |
 | Gradle Configuration Cache | 측정 후 결정 | 단위 테스트, 배포 JAR 생성, 개발 실행을 각각 반복해 구성 캐시 재사용 여부와 시간 절감을 확인한다. |
 
 ## 테스트와 CI

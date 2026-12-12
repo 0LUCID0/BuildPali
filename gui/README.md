@@ -1,6 +1,6 @@
 # 빌드빨리 (BuildPali) GUI 모듈 패키지 지도
 
-클라이언트 에디터(Dear ImGui) 모듈의 패키지 지도입니다. 패키지마다 맡는 일과 경계는 그 패키지의 `package-info.java`에, 파일마다 무엇인지는 [파일 지도](../docs/files/gui.md)에 있습니다(둘 다 원본은 코드, AGENT.md "Docs"). 이 문서에는 패키지 이름과 묶음만 둡니다.
+클라이언트 에디터(Dear ImGui) 모듈의 패키지 지도입니다. 패키지마다 맡는 일과 경계는 그 패키지의 `package-info.java`에, 파일마다 무엇인지는 [파일 지도](../docs/files/gui.md)에 있습니다(둘 다 원본은 코드, AGENTS.md "Docs"). 이 문서에는 패키지 이름과 묶음만 둡니다.
 
 화면 구조와 목표는 [GUI 화면 명세](../docs/spec/GUI_SCREEN_SPEC.md)를 따릅니다.
 

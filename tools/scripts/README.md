@@ -19,7 +19,7 @@
 > 이 프로젝트는 Windows 개발 환경 기준입니다. 스크립트는 PowerShell(`.ps1`) / 배치(`.bat`) /
 > 크로스플랫폼 Python(`.py`)으로 제공하며, 중복되는 Unix `.sh` 사본은 두지 않습니다.
 >
-> **스킬로 이관된 자동화 스크립트**: `clean-build.ps1`, `detect_gradle_cycles.py`, `scaffold-version.ps1`, `normalize-settings.ps1`는 단일 진실 공급원(Single Source of Truth) 유지를 위해 `.agents/skills/mc-build-and-test/scripts/`로 이관되었습니다.
+> **빌드 관리 스크립트**: `clean-build.ps1`, `detect_gradle_cycles.py`, `scaffold-version.ps1`, `normalize-settings.ps1`는 `.agents/skills/bp-build/scripts/`에 있습니다.
 
 ## 기본 실행
 

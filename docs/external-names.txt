@@ -1,5 +1,5 @@
 # Names that docs/ and package-info.java may mention although no class of this repo has them.
-# staticAudit check 10 reads this file (AGENT.md "Docs"). One name per line; "#" starts a comment.
+# staticAudit check 10 reads this file (AGENTS.md "Docs"). One name per line; "#" starts a comment.
 
 # Minecraft (Yarn names)
 BlockEntityTag

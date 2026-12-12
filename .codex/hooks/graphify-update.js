@@ -1,4 +1,4 @@
-// PostToolUse (Write|Edit), async: keeps graphify-out/ current after code edits (.agents/rules/graphify.md).
+// PostToolUse (Write|Edit), async: keeps graphify-out/ current after code edits (AGENTS.md).
 // One run at a time: a run in progress takes a "dirty" mark and runs once more when it ends.
 const fs = require("fs");
 const os = require("os");

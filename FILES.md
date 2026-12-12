@@ -1,6 +1,6 @@
 # Descriptions of files that cannot describe themselves (repo-wide patterns)
 
-Globs are relative to this folder. A `FILES.md` in a deeper folder is checked first. See AGENT.md "Docs".
+Globs are relative to this folder. A `FILES.md` in a deeper folder is checked first. See AGENTS.md "Docs".
 
 - `**/assets/*/lang/en_us.json` — English UI and chat strings of the module whose asset namespace holds it (the key source every other language follows).
 - `**/assets/*/lang/ko_kr.json` — Korean UI and chat strings of the module whose asset namespace holds it.

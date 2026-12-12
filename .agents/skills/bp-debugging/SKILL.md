@@ -25,7 +25,7 @@ If it does not reproduce, say so. Do not change code to fix a failure nobody has
 
 ## 2. Locate
 
-- Run `graphify query "<symptom or feature>"` first, then `graphify path "<A>" "<B>"` for how two parts connect ([graphify rule](../../rules/graphify.md)). Check what it returns against the source: the graph can be one edit behind.
+- Run `graphify query "<symptom or feature>"` first, then `graphify path "<A>" "<B>"` for how two parts connect ([graphify rule](../../../AGENTS.md)). Check what it returns against the source: the graph can be one edit behind.
 - Turn on the area logger instead of adding prints: `-PbpLog=<area>:debug` (loggers are `buildpali-<area>`, see [pitfalls: logging](../../../docs/guides/DEVELOPER_PITFALLS.md)).
 - Hangs: take a `jstack` of the client JVM and read the Server thread before guessing.
 

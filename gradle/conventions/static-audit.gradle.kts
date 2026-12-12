@@ -12,7 +12,7 @@ import org.gradle.api.GradleException
  *   6. GUI dock sizing/clipping guard: wide horizontal Sizing.fixed(>120) or CENTER-aligned wide canvas in dock panels/ui
  *   7. Korean glossary terms the screen spec bans, in ko_kr.json
  *   8. Tracked files without a description, descriptions that only repeat the name, 600+ line Java files without
- *      a Parts: list, packages without package-info.java (AGENT.md "Docs")
+ *      a Parts: list, packages without package-info.java (AGENTS.md "Docs")
  *   9. docs/files/ out of date with the descriptions (regenerate with ./gradlew fileMap)
  *  10. Class names in docs/ and package-info.java that are not in the repo nor in docs/external-names.txt
  *  11. Spec items: only in docs/spec/, unique ids, evidence that exists, related code that resolves
@@ -23,7 +23,7 @@ import org.gradle.api.GradleException
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
-// ── file descriptions (AGENT.md "Docs") ──────────────────────────────────────────────────────────────────────────
+// ── file descriptions (AGENTS.md "Docs") ──────────────────────────────────────────────────────────────────────────
 
 /** Paths (from the repo root) left out of descriptions and the file map. */
 val describeSkip = listOf("graphify-out/", "docs/files/", "docs/spec/STATUS.md", "docs/spec/evidence.tsv", "docs/spec/confirmed.tsv", "libs/", "datasets/", "scratch/", "mcp_servers/", "ml/.venv/")
@@ -133,7 +133,7 @@ fun buildFileMap(root: File): Map<String, String> {
     val filesMd = filesMdEntries(root, tracked)
     val byTop = tracked.groupBy { if (it.contains("/")) it.substringBefore("/") else "root" }.toSortedMap()
     val out = linkedMapOf<String, String>()
-    val header = "> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENT.md \"Docs\").\n"
+    val header = "> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENTS.md \"Docs\").\n"
     val index = StringBuilder("# 파일 지도\n\n").append(header).append("\n| 영역 | 파일 수 |\n|---|---|\n")
     byTop.forEach { (top, paths) ->
         val sb = StringBuilder("# 파일 지도: $top\n\n").append(header)
@@ -154,7 +154,7 @@ fun buildFileMap(root: File): Map<String, String> {
     return out
 }
 
-// ── spec items (AGENT.md "Docs"): behaviour docs promise, its evidence, and when it was last confirmed ──────────────
+// ── spec items (AGENTS.md "Docs"): behaviour docs promise, its evidence, and when it was last confirmed ──────────────
 
 class SpecItem(val id: String, val doc: String, val line: Int, val text: String, val evidence: List<String>, val code: List<String>)
 
@@ -391,7 +391,7 @@ fun specStatusText(root: File): String {
         Row(item, state, verified, changed, files)
     }
     val sb = StringBuilder("# 명세 상태\n\n")
-    sb.append("> `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENT.md \"Docs\".\n")
+    sb.append("> `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENTS.md \"Docs\".\n")
     sb.append("> 만든 시각: ${show(now)} (KST)\n\n")
     val order = listOf("실패", "다시 확인", "기록 없음", "정상")
     sb.append("| 상태 | 항목 수 | 뜻 |\n|---|---|---|\n")
@@ -733,9 +733,9 @@ tasks.register("staticAudit") {
         tracked.forEach { p ->
             val d = describe(root, p, filesMd)
             val name = p.substringAfterLast("/").substringBeforeLast(".")
-            if (d.text == null) { problems += "$p: no description (AGENT.md \"Docs\")"; return@forEach }
+            if (d.text == null) { problems += "$p: no description (AGENTS.md \"Docs\")"; return@forEach }
             if (p.endsWith("/package-info.java") && ("Components, Key State" in d.full || "Key Methods:" in d.full)) {
-                problems += "$p: keep class and method inventories in the generated file map (AGENT.md, Docs)"
+                problems += "$p: keep class and method inventories in the generated file map (AGENTS.md, Docs)"
             }
             if (!p.endsWith("package-info.java") && words(d.text).all { it in filler || it in words(name) })
                 problems += "$p: description only repeats the name: \"${d.text}\""

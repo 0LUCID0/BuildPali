@@ -1,11 +1,37 @@
 ---
-name: mc-i18n-lqa
-description: Evaluate and maintain Korean UI/chat localization naturalness, terminology consistency, and minimalist/modern tone across all BuildPali modules (`3dio`, `ai`, `core`, `gui`, `terrain`). Use when reviewing or adding Korean translations in `ko_kr.json`, auditing cross-module terminology drift, or checking for literal/robotic phrasing.
+name: bp-i18n
+description: >-
+  Keep BuildPali text right in en_us.json/ko_kr.json across all modules: key and placeholder parity,
+  the vanilla Text.translatable %d trap, Hangul scale safety, no emoji, plus Korean tone and the
+  shared glossary. Use when adding or changing GUI/command text, translation keys or lang files, or
+  reviewing Korean wording.
 ---
 
-# BuildPali Korean LQA (Localization Quality Assurance)
+# BuildPali text and Korean localization
 
-Companion to `mc-i18n-text-audit`: while `mc-i18n-text-audit` checks structural parity, format specifiers, and code-to-lang wiring, **`mc-i18n-lqa` enforces terminology, minimalist/modern tone, and natural Korean phrasing** across all 5 modules.
+Two halves: the code and files must be wired right (scripts check most of it), and the Korean must read naturally
+with the same words everywhere (a person reviews it with the glossary below).
+
+## Run the checks
+
+When `python` is not on PATH, use the graphify venv: `$env:PYTHONUTF8="1"; & "$env:USERPROFILE\.gemini\tools\graphify-venv\Scripts\python.exe" <script>`.
+
+```powershell
+python .agents/skills/bp-i18n/scripts/audit_mc_i18n.py    # parity, placeholders, %d trap, scale rules
+python .agents/skills/bp-i18n/scripts/detect_emojis.py    # emoji and pictographs in lang files and Java strings
+python .agents/skills/bp-i18n/scripts/audit_i18n_lqa.py   # glossary and tone across the 5 modules
+```
+
+- Common flags: `--module gui` (or core, ai, 3dio, terrain), `--json`.
+- `detect_emojis.py`: `--include-comments`, `--include-ui-symbols` (arrows, check marks), `--strict` (exit 1 on a runtime match; CI runs it this way).
+- After the LQA script, review the remaining `[4] Strict Same-EN -> Different-KO` and `[5] Advisory` items against `en_us.json` by meaning.
+
+## Code rules (checked by the audit script)
+
+1. **Translation Parity**: Every `en_us.json` and `ko_kr.json` pair must match on keys, avoid empty strings, and match format placeholders.
+2. **Vanilla `%d` Trap**: Minecraft's `Text.translatable` only expands `%s`. Strings whose lang pattern uses `%d`, `%,d`, `%.1f`, etc. **must** use `dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(...)` instead of `Text.translatable(...)`.
+3. **No Legacy `i18n.GuiText`**: Migrate callers away from `dev.buildpali.gui.platform.fabric.v1_21_1.client.i18n.GuiText` to `client.util.GuiText`.
+4. **Hangul / CJK Non-Integer Scale Safety**: Never render text matching `GuiText.needsUnicodeFont(...)` (`char >= 0x0250`) at fractional scales such as `0.75x` inside custom draw passes — Minecraft's 16px unicode bitmaps drop strokes unless drawn at `1.0x` (or integer multiples).
 
 ## Tone & Style Principles
 - **Minimalist & Modern**: Prefer concise noun/completion forms over wordy polite sentences in UI labels, tooltips, and toasts (e.g., `클립보드에 복사됨`, `프리셋 저장됨: '%s'`, `에디터 카메라 꺼짐`).
@@ -35,11 +61,3 @@ Keep these product, model, and technical terms untranslated in `ko_kr.json` (als
 - Products / Presets: `BuildPali IDE`, `Blender 3D`, `WorldEdit & Axiom`, `VS Code`, `GitHub`
 - AI / Providers / Modes: `AI`, `OpenAI`, `Claude`, `Gemini`, `LOCAL`, `CLOUD`, `CoT`, `VLM`, `LLM`
 - Technical / Domain Tokens: `NBT`, `Pos1`, `Pos2`, `LaTeX`, `WebSocket`, `ETA`
-
-## Automated LQA Check
-Run the LQA script across all 5 modules (`3dio`, `ai`, `core`, `gui`, `terrain`):
-```powershell
-& "$env:USERPROFILE\.gemini\tools\graphify-venv\Scripts\python.exe" ".agents/skills/mc-i18n-lqa/scripts/audit_i18n_lqa.py"
-```
-
-After running the script, review any remaining `[4] Strict Same-EN -> Different-KO` or `[5] Advisory` items semantically against `en_us.json`.

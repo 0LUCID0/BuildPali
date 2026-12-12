@@ -1,14 +1,13 @@
 # 파일 지도: root
 
-> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENT.md "Docs").
+> `./gradlew fileMap`이 만든 파일입니다. 손으로 고치지 마세요. 설명의 원본은 각 파일의 머리 설명, package-info.java, FILES.md입니다(AGENTS.md "Docs").
 
 ## (루트)
 
 - `.git-blame-ignore-revs` — Commits `git blame` skips (bulk reformatting), so blame points at real changes.
 - `.gitattributes` — Line-ending and diff rules git applies per file type.
 - `.gitignore` — Files and folders git does not track (build output, run dirs, logs, local tooling).
-- `AGENT.md` — AGENT GUIDELINES & CONSTRAINTS
-- `AGENTS.md` — AGENTS.md
+- `AGENTS.md` — BuildPali agent rules
 - `CLAUDE.md` — CLAUDE.md
 - `COPYING` — The GNU GPL v3.0 text the LGPL builds on, shipped beside LICENSE and packed into each mod jar.
 - `FILES.md` — Descriptions of files that cannot describe themselves (repo-wide patterns)

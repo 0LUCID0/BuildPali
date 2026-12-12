@@ -22,7 +22,7 @@ In Claude Code, `/code-review` hunts for general bugs; this skill adds the Build
 ## 2. Module boundaries
 
 - Order is `api → core → gui → terrain → 3dio → ai` (`moduleOrder` in the root `build.gradle.kts`). A module may depend only on modules to its left.
-- A new project dependency: run `.agents/skills/mc-build-and-test/scripts/detect_gradle_cycles.py`.
+- A new project dependency: run `.agents/skills/bp-build/scripts/detect_gradle_cycles.py`.
 - `api` and `*/logic` use no Minecraft, Fabric or Forge classes and target **Java 8** (no `var`, records, `List.of`, switch expressions); platform code goes in `mod-fabric-*`.
 - A package's responsibility is in its `package-info.java`. A class added against it is either misplaced or the file needs updating.
 
@@ -59,7 +59,7 @@ A finding that comes from a pattern (not a one-off) gets a search for its other 
 ## 7. Report
 
 List findings most severe first, each with `file:line`, what goes wrong, and when. Say what you did not check.
-A review that judges whether docs match code, whether tests mean anything, or progress against goals is recorded in [AUDITS](../../../docs/AUDITS.md) (scope, method, findings, **what was not checked**), per `AGENT.md`.
+A review that judges whether docs match code, whether tests mean anything, or progress against goals is recorded in [AUDITS](../../../docs/AUDITS.md) (scope, method, findings, **what was not checked**), per `AGENTS.md`.
 
 ## Origin
 

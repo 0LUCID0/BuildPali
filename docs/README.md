@@ -4,7 +4,7 @@
 
 빌드빨리(BuildPali) 문서는 **단일 책임 원칙(SRP)**에 따라 각 주제별 단 하나의 권위 있는(SSOT) 문서만 유지합니다.
 
-원본 규칙(패키지 설명, 버전, 변경 이력, 새 문서)은 [`AGENT.md`](../AGENT.md)의 "Docs" 절에 있습니다. 에이전트가 매 세션 읽는 파일이라 그곳에 둡니다.
+원본 규칙(패키지 설명, 버전, 변경 이력, 새 문서)은 [`AGENTS.md`](../AGENTS.md)의 "Docs" 절에 있습니다. 에이전트가 매 세션 읽는 파일이라 그곳에 둡니다.
 
 ## 명세 찾기
 
@@ -14,7 +14,7 @@
 
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
-| [파일 지도 `docs/files/`](files/README.md) | (생성됨, 손대지 않음) 모든 추적 파일이 무엇인지. 원본은 각 파일의 머리 설명·package-info·`FILES.md`이고 `./gradlew fileMap`이 만듦. 규칙은 AGENT.md "Docs" |
+| [파일 지도 `docs/files/`](files/README.md) | (생성됨, 손대지 않음) 모든 추적 파일이 무엇인지. 원본은 각 파일의 머리 설명·package-info·`FILES.md`이고 `./gradlew fileMap`이 만듦. 규칙은 AGENTS.md "Docs" |
 | [명세 상태 `docs/spec/`](spec/STATUS.md) | (생성됨, 손대지 않음) 문서의 명세 항목(`ID`·`증거`·`관련 코드` 표)마다 마지막 확인 시각, 확인 뒤 코드가 바뀐 항목, 의심 신호, 파일별 명세. `specVerify`(테스트·하네스 뒤 자동)·`specConfirm`·`specStatus`가 만듦 |
 | [명령 참조 `docs/spec/COMMANDS.md`](spec/COMMANDS.md) | (생성됨, 손대지 않음) 모든 `/bp` 명령 경로·인자 형태·한 줄 설명. 하네스 `docs.command_tree_dump`가 쓴 `spec/command-tree.txt`와 게임 안 도움말에서 `commandRef`(하네스 뒤 자동)가 만듦. staticAudit는 문서의 `/bp` 명령이 이 트리에 있는지 검사함 |
 | [`docs/external-names.txt`](external-names.txt) | 문서가 언급해도 되는 저장소 밖 클래스 이름(Minecraft·라이브러리). staticAudit 이름 검사가 읽음 |
@@ -69,4 +69,4 @@
 | [`ml/README.md`](../ml/README.md) | Minecraft 없이 모델을 만드는 오프라인 ML 작업 공간 |
 | [MCP 브리지 실행 안내](../tools/mcp-bridge/README.md) | stdio 클라이언트 연결과 로컬 HTTP 서버 설정 |
 | [`tools/scripts/README.md`](../tools/scripts/README.md) | 자동화 스크립트 목록과 사용법 |
-| [`AGENT.md`](../AGENT.md) · [`.agents/`](../.agents) | AI 에이전트 작업 규칙과 스킬(빌드·테스트, GUI 점검, 번역 점검, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |
+| [`AGENTS.md`](../AGENTS.md) · [`.agents/`](../.agents) | AI 에이전트 작업 규칙(모든 에이전트가 읽는 한 파일. `CLAUDE.md`는 이 파일을 불러오기만 함)과 필요할 때 읽는 스킬(빌드 관리 `bp-build`, GUI 점검, 문구·번역 `bp-i18n`, 디버깅 `bp-debugging`, 테스트 설계 `bp-testing`, 변경 리뷰 `bp-review`). Claude Code는 `.claude/skills/`만 읽으므로(gitignore 됨) 새 기기에서는 `New-Item -ItemType Junction -Path .claude\skills\<이름> -Target .agents\skills\<이름>`으로 연결합니다 |

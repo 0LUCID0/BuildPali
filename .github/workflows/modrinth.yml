@@ -62,8 +62,8 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
-          python3 .agents/skills/mc-i18n-text-audit/scripts/audit_mc_i18n.py
-          python3 .agents/skills/mc-i18n-text-audit/scripts/detect_emojis.py --include-comments --include-tests --include-package-info --strict
+          python3 .agents/skills/bp-i18n/scripts/audit_mc_i18n.py
+          python3 .agents/skills/bp-i18n/scripts/detect_emojis.py --include-comments --include-tests --include-package-info --strict
 
       # Gradle은 러너의 기본 JDK(25)로 돈다 (gradle/gradle-daemon-jvm.properties와 같은 버전)
       - name: Build the Fabric jars

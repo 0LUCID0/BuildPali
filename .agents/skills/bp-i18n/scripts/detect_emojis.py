@@ -4,9 +4,9 @@ Detect emojis and pictographic symbols across BuildPali localization files,
 Java source files (distinguishing string literals vs comments), and optional docs.
 
 Usage:
-  python .agents/skills/mc-i18n-text-audit/scripts/detect_emojis.py
-  python .agents/skills/mc-i18n-text-audit/scripts/detect_emojis.py --module gui --strict
-  python .agents/skills/mc-i18n-text-audit/scripts/detect_emojis.py --include-comments --json
+  python .agents/skills/bp-i18n/scripts/detect_emojis.py
+  python .agents/skills/bp-i18n/scripts/detect_emojis.py --module gui --strict
+  python .agents/skills/bp-i18n/scripts/detect_emojis.py --include-comments --json
 """
 
 from __future__ import annotations

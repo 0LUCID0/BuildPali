@@ -10,7 +10,7 @@ description: >-
 # BuildPali Testing
 
 A test that passes on broken code is worse than no test: it says "verified" when nothing was checked.
-How to run things lives in `mc-build-and-test` (Gradle) and `sulfurframe` (live client); this skill decides **what** to test and **how to know the test is real**.
+Build problems live in `bp-build` and the live client in `sulfurframe`; this skill decides **what** to test and **how to know the test is real**.
 
 ## 1. Pick the level
 

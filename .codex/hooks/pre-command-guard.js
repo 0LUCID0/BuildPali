@@ -1,5 +1,5 @@
 // PreToolUse (Bash|PowerShell): refuses two things before they run.
-//  1. Killing language_server.exe (AGENT.md: IDE language servers must keep running).
+//  1. Killing language_server.exe (AGENTS.md: IDE language servers must keep running).
 //  2. A git commit that would carry a .jar other than gradle-wrapper.jar, or a secrets file.
 //     The repo is public; a paid Axiom jar once got into the history (cut out 2026-09-12).
 const { execFileSync } = require("child_process");
@@ -22,7 +22,7 @@ process.stdin.on("end", () => {
   // 1. language server
   if (/language_server/i.test(cmd) &&
       /\b(taskkill|stop-process|spps|kill|pkill|killall)\b|\.kill\(\)|wmic\b.*\bdelete\b/i.test(cmd)) {
-    deny("Blocked by hook: AGENT.md forbids killing language_server.exe or IDE language servers. " +
+    deny("Blocked by hook: AGENTS.md forbids killing language_server.exe or IDE language servers. " +
          "For build/ file locks, stop Gradle daemons (gradlew --stop) and force-remove build dirs instead.");
   }
 
