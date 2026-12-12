@@ -38,6 +38,11 @@ public class AdjacentMask implements WorldAwareMask {
     }
 
     @Override
+    public int readDistance() {
+        return ReadDistance.plus(1, inner.readDistance());   // the six faces, then the inner mask there
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true;   // unbound: pass, like the other neighbour masks
         int count = 0;

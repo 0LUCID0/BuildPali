@@ -66,7 +66,11 @@
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
 | CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록을 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `linear(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `LinearPattern`, `SessionPatternContext` |
 | CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나온다. 주지 않으면 명령마다 새 시드를 뽑아 붙은 두 명령이 같은 무늬를 되풀이하지 않고, 쓴 시드는 `WorldEditCommands`의 `seed()`로 남는다. 정수가 아니면 거절한다 | `CommandSeedTest` | `WorldEditCommands`, `CommandExecutionHelper`, `OptionsArgument`, `ShapeCommandExecutor` |
-| CMD-SEED-03 | 패턴 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `new Random()`)를 쓰지 않는다 | `staticAudit` | `gradle/conventions/static-audit.gradle.kts` |
+| CMD-SEED-03 | 패턴·마스크 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `new Random()`)를 쓰지 않는다 | `staticAudit` | `gradle/conventions/static-audit.gradle.kts` |
+| CMD-SEED-04 | 확률 마스크 `chance(...)`(`PercentMask`)는 칸의 위치와 편집의 시드로 칸을 고른다. 같은 `seed=`면 같은 칸을 고르고, 같은 편집 안의 무작위 패턴과 같은 시드를 쓴다 | `NeighbourReadOrderTest`, `pattern.seed_repeats` | `PercentMask`, `MaskBinding`, `WorldEditCommands`, `ReplaceSelectionCommand`, `MaskedPattern` |
+| CMD-SEED-05 | `/bp tool seed <정수>`는 그 플레이어의 브러시 칠하기와 도구 클릭이 쓸 시드를 고정해, 같은 칸에 같은 무작위 블록이 나오게 한다. `off`는 고정을 풀어 칠할 때마다 새 시드를 뽑게 하고, 인자가 없으면 지금 상태를 알려 준다. 정수가 아니면 거절한다 | 수동 | `SessionEditRunner`, `ToolCommands`, `BrushApplyExecutor`, `ToolActionExecutors` |
+| CMD-READ-01 | 이웃 칸을 읽는 마스크·패턴(`#surface`, `>stone` 같은 인접·오프셋 마스크, 경사·각도 마스크, `is(마스크,dx,dy,dz)` 식, `#mask` 패턴, 오프셋·`spread` 패턴)이 든 편집은 처리 순서와 상관없이 편집 전 상태를 읽는다. 5만 칸이 넘어도 같은 편집이 이미 쓴 칸을 다시 읽지 않는다. 마스크·패턴은 읽는 거리를 선언하고, `and`·`or`·`not` 조합과 감싸는 패턴은 부분의 최댓값을 가진다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `ReadDistance`, `CompositeMask`, `MaskedPattern`, `WorldEditCommands`, `ReplaceSelectionCommand`, `BrushApplyExecutor` |
+| CMD-READ-02 | 이웃을 읽는 편집은 영역 전체를 정한 뒤에 쓰므로, 바꿀 칸이 상한(200만 칸)을 넘으면 아무것도 쓰지 않고 거절한다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `HeldWritesLimitException`, `WorldEditCommands`, `BrushApplyExecutor` |
 
 ### 2. 구조 윤곽 및 중공
 

@@ -919,6 +919,8 @@ bp tool range
 bp tool range <range>
 bp tool replace
 bp tool replace <block>
+bp tool seed
+bp tool seed <seed>
 bp tool stacker
 bp tool stacker <range>
 bp tool stacker <range> <mask>

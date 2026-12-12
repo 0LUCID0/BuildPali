@@ -60,6 +60,11 @@ public class SurfaceMask implements WorldAwareMask {
         ThreadLocal.withInitial(BlockPos3i.Mutable::new);
 
     @Override
+    public int readDistance() {
+        return 1;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         // If the current block is air, it is never a "surface" block
         if (Mask.isAir(currentBlockId)) return false;

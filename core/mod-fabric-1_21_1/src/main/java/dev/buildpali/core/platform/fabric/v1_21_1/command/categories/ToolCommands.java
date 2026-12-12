@@ -25,6 +25,7 @@ import java.util.Map;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import net.minecraft.item.Item;
@@ -164,6 +165,14 @@ public final class ToolCommands {
                     return 1;
                 })));
 
+        // /bp tool seed [number|off] — the seed brush dabs and tool clicks use; a pinned one repeats their random
+        // patterns and %-masks cell for cell (off: each dab or click draws its own)
+        tool.then(CommandManager.literal("seed")
+            .executes(ctx -> setSeed(ctx, null))
+            .then(CommandManager.argument("seed", StringArgumentType.word())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("off"), b))
+                .executes(ctx -> setSeed(ctx, StringArgumentType.getString(ctx, "seed")))));
+
         // /bp tool tracemask [mask] — WorldEdit's /tracemask: a long-range click stops at the first block
         // the mask matches (none: the first solid block)
         tool.then(CommandManager.literal("tracemask")
@@ -296,6 +305,31 @@ public final class ToolCommands {
         ToolTrace.setTarget(player, target, off);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.target.set", "mode", target.name().toLowerCase(Locale.ROOT),
             "offset", String.valueOf(off)), false);
+        return 1;
+    }
+
+    /** /bp tool seed: shows (null), pins (a whole number) or unpins ("off") the seed of brush and tool sessions. */
+    private static int setSeed(CommandContext<ServerCommandSource> ctx, String value) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        if (value != null) {
+            if (value.equalsIgnoreCase("off")) {
+                SessionEditRunner.pinSeed(id, null);
+            } else {
+                try {
+                    SessionEditRunner.pinSeed(id, Long.parseLong(value));
+                } catch (NumberFormatException e) {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                        BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_seed", "word", value)));
+                    return 0;
+                }
+            }
+        }
+        Long pinned = SessionEditRunner.pinnedSeed(id);
+        ctx.getSource().sendFeedback(() -> pinned == null
+            ? BuildPaliCoreFabricMod.msg("msg.tool.seed.off")
+            : BuildPaliCoreFabricMod.msg("msg.tool.seed.set", "seed", String.valueOf(pinned)), false);
         return 1;
     }
 

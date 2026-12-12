@@ -18,6 +18,11 @@ class EditSessionPatternApplier {
     private Function<BlockPos3i, Block> currentBlocks;
     private PatternContext patternContext;
 
+    long seed() {
+        PatternContext c = patternContext;
+        return c == null ? 0L : c.getSeed();
+    }
+
     void setEnvironment(Function<BlockPos3i, Block> currentBlocks, PatternContext context) {
         this.currentBlocks = currentBlocks;
         this.patternContext = context;

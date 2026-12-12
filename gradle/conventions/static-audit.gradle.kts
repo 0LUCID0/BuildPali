@@ -887,14 +887,14 @@ tasks.register("staticAudit") {
             }
         }
 
-        // 18. patterns pick from the cell's position and the command's seed (PositionRandom), never from shared or unseeded
+        // 18. patterns and masks pick from the cell's position and the command's seed (PositionRandom), never from shared or unseeded
         //     random state, so a result does not depend on threads or processing order (docs/ROADMAP.md item 1, 결정성)
         run {
             val unseeded = Regex("""\bThreadLocalRandom\b|\bMath\.random\s*\(|\bnew\s+(java\.util\.)?Random\s*\(\s*\)""")
-            fileTree(File(root, "core/logic/src/main/java/dev/buildpali/core/logic/edit/pattern")) { include("**/*.java") }.forEach { f ->
+            listOf("pattern", "mask").flatMap { pkg -> fileTree(File(root, "core/logic/src/main/java/dev/buildpali/core/logic/edit/$pkg")) { include("**/*.java") } }.forEach { f ->
                 f.readLines().forEachIndexed { i, line ->
                     if (unseeded.containsMatchIn(line))
-                        problems += "${rel(f)}:${i + 1}: unseeded random in a pattern (use PositionRandom with the context's seed)"
+                        problems += "${rel(f)}:${i + 1}: unseeded random in a pattern or mask (use PositionRandom with the context's seed)"
                 }
             }
         }

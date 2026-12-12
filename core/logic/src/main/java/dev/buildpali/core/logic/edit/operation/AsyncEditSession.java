@@ -43,6 +43,15 @@ public class AsyncEditSession {
     private final List<CompletableFuture<BatchQueue.BatchResult>> pendingBatches = new ArrayList<>();
     private final EditSessionPatternApplier patternApplier = new EditSessionPatternApplier();
 
+    /** Most changes an edit that reads neighbours may hold before it is refused (see {@link #declareReads}). */
+    public static final int DEFAULT_HELD_WRITES_LIMIT = 2_000_000;
+
+    // > 0 while a mask or pattern of this edit reads neighbouring cells: writes are held until commit
+    private volatile int readDistance;
+    private int heldWritesLimit = DEFAULT_HELD_WRITES_LIMIT;
+    // whether this edit already handed changes to the queue (a later neighbour read could no longer be pre-edit)
+    private boolean flushedAny;
+
     public AsyncEditSession(String sourceId,
                            BatchQueue batchQueue) {
         this.sourceId = Objects.requireNonNull(sourceId, "sourceId");
@@ -138,11 +147,57 @@ public class AsyncEditSession {
 
         synchronized (buffer) {
             buffer.add(new EditSessionPendingChanges.PendingChange(pos, block));
-
-            if (buffer.size() >= bufferSize) {
-                flushFull();
-            }
+            afterAdd(false);
         }
+    }
+
+    /** After changes were buffered: refuse past the hold limit, or hand a full buffer to the queue. Holds the buffer lock. */
+    private void afterAdd(boolean whole) {
+        if (readDistance > 0) {
+            if (buffer.size() > heldWritesLimit) {
+                buffer.clear();   // nothing of this edit was written yet: refusing leaves the world as it was
+                int limit = heldWritesLimit;
+                readDistance = 0;
+                flushedAny = false;
+                throw new HeldWritesLimitException(limit);
+            }
+            return;
+        }
+        if (buffer.size() >= bufferSize) {
+            if (whole) flushInternal();
+            else flushFull();
+        }
+    }
+
+    /**
+     * Declares that this edit's mask or pattern reads cells up to {@code distance} away from the one it decides
+     * ({@link dev.buildpali.core.logic.edit.mask.ReadDistance}). Such reads must see the world as it was before
+     * the edit, whatever order cells are processed in, so from then on the session holds every change until
+     * {@link #commit} instead of handing full buffers to the queue, and refuses the edit
+     * ({@link HeldWritesLimitException}) once it holds more than the limit. Distance 0 changes nothing.
+     */
+    public void declareReads(int distance) {
+        if (distance <= readDistance) return;   // the common case, per cell: no lock
+        synchronized (buffer) {
+            if (flushedAny && readDistance == 0) {
+                LOGGER.warn("Edit {} declared neighbour reads after it already wrote; earlier writes may be read back", sourceId);
+            }
+            readDistance = Math.max(readDistance, distance);
+        }
+    }
+
+    /** Whether this edit holds its changes until commit because something in it reads neighbouring cells. */
+    public boolean holdsWrites() {
+        synchronized (buffer) {
+            return readDistance > 0;
+        }
+    }
+
+    /** The most changes a neighbour-reading edit may hold before it is refused. */
+    public AsyncEditSession setHeldWritesLimit(int limit) {
+        if (limit <= 0) throw new IllegalArgumentException("limit must be positive");
+        this.heldWritesLimit = limit;
+        return this;
     }
 
     /**
@@ -170,10 +225,7 @@ public class AsyncEditSession {
                 if (writeFilter != null && !writeFilter.test(entry.getKey())) continue;
                 buffer.add(new EditSessionPendingChanges.PendingChange(entry.getKey(), entry.getValue()));
             }
-
-            if (buffer.size() >= bufferSize) {
-                flushInternal();
-            }
+            afterAdd(true);
         }
     }
 
@@ -185,6 +237,7 @@ public class AsyncEditSession {
      * @param pattern pattern to apply
      */
     public void setBlockWithPattern(BlockPos3i pos, Pattern pattern) {
+        declareReads(pattern == null ? 0 : pattern.readDistance());
         patternApplier.apply(pos, pattern, writeFilter, this::setBlock);
     }
 
@@ -193,6 +246,7 @@ public class AsyncEditSession {
      * caller (a replace tests its mask on it) — no second read of the world.
      */
     public void setBlockWithPattern(BlockPos3i pos, Pattern pattern, Block currentBlock) {
+        declareReads(pattern == null ? 0 : pattern.readDistance());
         patternApplier.applyWithCurrent(pos, pattern, currentBlock, writeFilter, this::setBlock);
     }
 
@@ -204,6 +258,11 @@ public class AsyncEditSession {
                                                   PatternContext context) {
         patternApplier.setEnvironment(currentBlocks, context);
         return this;
+    }
+
+    /** The seed of the pattern context this session's patterns see (0 without one): masks of the same edit bind it. */
+    public long seed() {
+        return patternApplier.seed();
     }
 
     /**
@@ -227,7 +286,14 @@ public class AsyncEditSession {
         LOGGER.trace("AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
         // Don't clear pendingBatches - they may already contain batches from auto-flush
 
-        return flush().thenCompose(v -> {
+        CompletableFuture<Void> flushed;
+        synchronized (buffer) {
+            flushed = flushInternal();
+            // the next edit through this session starts over: it declares its own reads
+            readDistance = 0;
+            flushedAny = false;
+        }
+        return flushed.thenCompose(v -> {
             LOGGER.trace("AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
             // its progress counts to what was handed over, not the command's guess (a replace writes what matched)
             if (batchQueue instanceof BatchQueueImpl) {
@@ -326,6 +392,7 @@ public class AsyncEditSession {
 
         List<EditSessionPendingChanges.PendingChange> toFlush = new ArrayList<>(buffer);
         buffer.clear();
+        flushedAny = true;
 
         EditSessionBatchSubmitter.submitBatches(
             toFlush,

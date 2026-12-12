@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import java.util.function.Predicate;
 
 /**
@@ -75,7 +76,10 @@ public class ReplaceSelectionCommand implements SelectionCommand {
         // >stone, #surface, $plains... read the world; #region reads the selection
         MaskBinding.bind(from, context.getWorldAccess(),
             context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
-            context.getSession() != null ? context.getSession().getSourceId() : null);
+            context.getSession() != null ? context.getSession().getSourceId() : null,
+            context.getSession() != null ? context.getSession().seed() : 0L);
+        // a from-mask that reads neighbours (#surface, >stone) must see the world as it was before this replace
+        if (context.getSession() != null) context.getSession().declareReads(ReadDistance.of(from));
 
         // ^spruce_stairs (keep the state) and every other pattern go through the parser
         Pattern toPatternParsed;

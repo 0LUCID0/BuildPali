@@ -47,4 +47,16 @@ public interface Pattern {
     default boolean readsCurrentBlock() {
         return false;
     }
+
+    /** {@link #readDistance()} of a pattern whose reads have no fixed bound (a non-constant offset, light). */
+    int UNBOUNDED_READS = Integer.MAX_VALUE;
+
+    /**
+     * How far from its own cell {@link #apply} reads the world (Chebyshev distance): 0 for its own cell only,
+     * n for a bounded neighbourhood, {@link #UNBOUNDED_READS} when not bounded. An edit whose pattern reads
+     * neighbours must read the pre-edit state, so its session holds every write until the area is decided.
+     */
+    default int readDistance() {
+        return 0;
+    }
 }

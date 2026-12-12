@@ -36,6 +36,14 @@ public interface Mask {
     boolean test(BlockPos3i pos, String currentBlockId);
 
     /**
+     * How far from the tested cell this mask reads the world (Chebyshev distance): 0 for the cell itself, n for a
+     * bounded neighbourhood, {@link ReadDistance#UNBOUNDED} when not bounded. Composites carry the largest part.
+     */
+    default int readDistance() {
+        return 0;
+    }
+
+    /**
      * Creates a mask that passes if BOTH this mask AND the other mask pass.
      *
      * @param other the other mask

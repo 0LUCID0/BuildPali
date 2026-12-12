@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -64,6 +65,18 @@ public class ShiftedPattern implements Pattern {
                 return BlockPos3i.of(pos.getX() - o.getX(), pos.getY() - o.getY(), pos.getZ() - o.getZ());
             }
         }
+    }
+
+    @Override
+    public int readDistance() {
+        int innerReach = ReadDistance.of(inner);
+        if (mode == Mode.OFFSET) {
+            boolean innerReadsWorld = inner.readsCurrentBlock() || innerReach > 0;
+            return innerReadsWorld ? ReadDistance.plus(ReadDistance.of(dx, dy, dz), innerReach) : 0;
+        }
+        // the inner pattern runs at a cell with no fixed distance from this one
+        if (innerReach > 0) return ReadDistance.UNBOUNDED;
+        return mode != Mode.RELATIVE && inner.readsCurrentBlock() ? ReadDistance.UNBOUNDED : 0;
     }
 
     @Override

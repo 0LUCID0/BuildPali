@@ -89,6 +89,11 @@ public interface WorldAwareMask extends Mask {
         default String playerId() {
             return null;
         }
+
+        /** The edit's seed (its seed= or the one drawn for it), for masks that pick cells by chance (%50). */
+        default long seed() {
+            return 0L;
+        }
     }
 
     // -------------------------------------------------------------------------

@@ -188,6 +188,7 @@ final class HarnessRegistry {
         "tool.biome_paint_undo",
         "biome.panel_picks_biome",
         "edit.replace_exact_and_type",
+        "pattern.seed_repeats",
         "selection.lasso_triangle",
         "selection.filter_mask",
         "history.timeline_jump",

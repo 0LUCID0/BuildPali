@@ -307,8 +307,9 @@ Decides which positions an edit may affect.
 - `Masks.java` — Collection of common mask implementations.
 - `NoiseMask.java` — A mask that passes blocks based on a Perlin-noise value at their position.
 - `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
-- `PercentMask.java` — A mask that randomly passes blocks with a given probability.
+- `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
 - `RadiusMask.java` — FastAsyncWorldEdit's radius mask {[min][max]}: blocks between min and max blocks from where the edit starts — a brush's clicked block, so a sphere brush with {[3][5]} paints a shell.
+- `ReadDistance.java` — Arithmetic on declared read distances of masks and patterns, so a composite or an offset never overflows past #UNBOUNDED and an edit can tell whether it must decide its whole area before writing.
 - `RegionMask.java` — A mask that passes only for blocks inside the player's current selection region (pos1/pos2 bounding box).
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
 - `SimplexMask.java` — FastAsyncWorldEdit's #simplex[scale][min][max]: blocks where simplex noise, stretched over scale blocks, is between min and max percent (0 the lowest, 100 the highest) — a band of the noise, so the same place always a...
@@ -348,6 +349,7 @@ Batches block changes and coordinates edit execution.
 - `EditSessionPendingChanges.java` — Internal pending change representations for AsyncEditSession.
 - `EditSessionSectionFlusher.java` — Handles section boundary calculation and splitting for AsyncEditSession.
 - `EditTickBudget.java` — Owns the default and the bounds of the server-thread time per tick that edits may use, so config, queue and GUI agree.
+- `HeldWritesLimitException.java` — Refuses an edit whose mask or pattern reads neighbouring cells when it would hold more changes than the cap: such an edit writes nothing until its whole area is decided, so its size is bounded by memory, not by time.
 - `HistoryAwareBatchQueue.java` — 히스토리 추적 기능을 제공하는 BatchQueue 확장 클래스.
 - `NetworkProgressTracker.java` — Tracks and broadcasts batch queue progress to network clients.
 - `ObjectPool.java` — Object pool for frequently created objects to reduce GC pressure.
@@ -760,6 +762,7 @@ Regression tests for core logic edit operation behavior.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
+- `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush (roadmap item 1, step 4), and composite masks keep the read distance of t...
 - `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 

@@ -40,4 +40,9 @@ public interface Mask {
      * @return true if the mask allows this position to be modified
      */
     boolean test(MaskContext ctx, BlockPos3i pos, Block currentBlock);
+
+    /** How far from the tested cell this mask reads the world: 0 its own cell, n bounded, {@code Integer.MAX_VALUE} unbounded. */
+    default int readDistance() {
+        return 0;
+    }
 }

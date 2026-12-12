@@ -52,6 +52,11 @@ public class BrightnessMask implements WorldAwareMask {
     @Override public boolean isWorldBound() { return world != null; }
 
     @Override
+    public int readDistance() {
+        return ReadDistance.UNBOUNDED;   // light at a cell changes as writes elsewhere land
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true; // safe fallback: pass-all
 

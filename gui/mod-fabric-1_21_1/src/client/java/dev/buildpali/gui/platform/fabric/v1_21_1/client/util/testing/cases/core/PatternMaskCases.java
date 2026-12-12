@@ -65,7 +65,56 @@ public final class PatternMaskCases {
     public static String patBiomeAfter = "?";
     public static String patBiomeUndone = "?";
 
+    /** pattern.seed_repeats: the 8x8 floor's block ids after the first seed=7 run, x then z. */
+    public static String[] seedFirstRun = new String[0];
+
+    private static String[] seedFloor(BlockPos r) {
+        return onServer(server -> {
+            String[] ids = new String[64];
+            for (int x = 0; x < 8; x++) {
+                for (int z = 0; z < 8; z++) {
+                    ids[x * 8 + z] = Registries.BLOCK.getId(
+                        server.getOverworld().getBlockState(r.add(1 + x, 1, 1 + z)).getBlock()).getPath();
+                }
+            }
+            return ids;
+        }, new String[0]);
+    }
+
+    private static void seedRun(BlockPos r) {
+        runCommand("edit set weight(50,stone),weight(50,dirt) seed=7");
+        runCommand("edit replace chance(percent(50)) glass seed=7");
+    }
+
     public static void add(List<Case> CASES) {
+        // seed= — 같은 시드로 다시 하면 무작위 패턴(weight)과 chance 마스크가 같은 칸에 같은 블록을 낸다(로드맵 1번 결정성).
+        //     8x8 바닥을 seed=7 로 칠하고 chance(percent(50)) 로 반을 유리로 바꾼 뒤, 비우고 똑같이 다시 해 칸마다 비교한다.
+        CASES.add(new Case("pattern.seed_repeats", 377,
+            () -> runCommand("mask set none"),
+            () -> {
+                BlockPos r = regionMin(377);
+                runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("selection pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                seedRun(r);
+            },
+            () -> {
+                BlockPos r = regionMin(377);
+                seedFirstRun = seedFloor(r);
+                runCommand("edit set air");
+                seedRun(r);
+            },
+            () -> {
+                String[] second = seedFloor(regionMin(377));
+                java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+                for (String id : second) kinds.merge(id, 1, Integer::sum);
+                boolean same = seedFirstRun.length == 64 && java.util.Arrays.equals(seedFirstRun, second);
+                boolean mixed = kinds.getOrDefault("stone", 0) > 0 && kinds.getOrDefault("dirt", 0) > 0
+                    && kinds.getOrDefault("glass", 0) > 0;
+                return same && mixed
+                    ? "PASS seed=7 twice: the same block in every one of 64 cells " + kinds
+                    : "FAIL same=" + same + " mixed=" + mixed + " second run " + kinds;
+            }, 5));
+
         // WorldEdit 마스크 문법 — above(stone) 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
         //     아무것도 안 맞았다(gmask 로 걸면 set 이 아무 일도 안 함). 돌 위 세 칸만 금이 돼야 한다.
         CASES.add(new Case("mask.we_offset_gmask", 120,

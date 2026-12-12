@@ -187,6 +187,7 @@ final class HelpFlowRegistry {
         flow("tool featureplacer").related("gen feature");
         flow("tool structureplacer").related("gen structure");
         flow("tool target").related("tool targetoffset", "tool range", "tool tracemask");
+        flow("tool seed").related("tool brush set", "tool replace", "pattern");
         flow("tool stacker").related("edit stack");
         flow("tool tree").related("tool deletetree", "gen tree");
         flow("tool blockinfo").related("tool inspect");

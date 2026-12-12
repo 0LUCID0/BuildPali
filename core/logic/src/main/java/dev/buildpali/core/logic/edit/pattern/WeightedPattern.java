@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
@@ -87,6 +88,13 @@ public class WeightedPattern implements Pattern {
             if (p.readsCurrentBlock()) return true;
         }
         return false;
+    }
+
+    @Override
+    public int readDistance() {
+        int d = 0;
+        for (Pattern p : patterns) d = ReadDistance.max(d, ReadDistance.of(p));
+        return d;
     }
 
     @Override
