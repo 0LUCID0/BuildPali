@@ -67,8 +67,6 @@ public class WorldEditorPanelState {
     public static final String[] MESH_FALLOFF_IDS       = MeshDeformPanelState.MESH_FALLOFF_IDS;
     public static final String[] MESH_SHAPE_IDS         = MeshDeformPanelState.MESH_SHAPE_IDS;
 
-    public static final String[] OPS_DIRECTION_LABELS   = OperationsPanelState.OPS_DIRECTION_LABELS;
-    public static final String[] OPS_DIRECTION_IDS      = OperationsPanelState.OPS_DIRECTION_IDS;
 
     public static final String[] BRUSH_TYPE_LABELS      = BrushPanelState.BRUSH_TYPE_LABELS;
     public static final String[] BRUSH_TYPE_IDS         = BrushPanelState.BRUSH_TYPE_IDS;

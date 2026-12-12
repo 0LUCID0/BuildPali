@@ -206,7 +206,7 @@ public final class CompassService {
                     double dx = center.getX() - p.getX();
                     double dz = center.getZ() - p.getZ();
                     double dist = Math.sqrt(dx*dx + dz*dz);
-                    String dir = dx == 0 && dz == 0 ? "here" : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north"));
+                    String dir = dx == 0 && dz == 0 ? "here" : dev.buildpali.core.logic.type.Direction.toward(dx, 0, dz).word();
                     sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", LocalizationService.getLocalizedString("msg.compass.dir." + dir), "dist", String.format(Locale.ROOT, "%.1f", dist));
                 }
             }

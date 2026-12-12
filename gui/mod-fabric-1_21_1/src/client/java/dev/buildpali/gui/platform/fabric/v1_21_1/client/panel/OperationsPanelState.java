@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
-import net.minecraft.text.Text;
 
 /**
  * World editing operations (fill, replace, stack, move, smooth, deform) panel state.
@@ -15,19 +14,6 @@ public class OperationsPanelState {
         return INSTANCE;
     }
 
-    public static String[] getOpsDirectionLabels() {
-        return new String[]{
-            Text.translatable("gui.ops.dir.north").getString(),
-            Text.translatable("gui.ops.dir.south").getString(),
-            Text.translatable("gui.ops.dir.east").getString(),
-            Text.translatable("gui.ops.dir.west").getString(),
-            Text.translatable("gui.ops.dir.up").getString(),
-            Text.translatable("gui.ops.dir.down").getString()
-        };
-    }
-
-    public static final String[] OPS_DIRECTION_LABELS = getOpsDirectionLabels();
-    public static final String[] OPS_DIRECTION_IDS    = {"north", "south", "east", "west", "up", "down"};
 
     public String  opsFillBlock        = "stone";
     public boolean opsFillFocused      = false;

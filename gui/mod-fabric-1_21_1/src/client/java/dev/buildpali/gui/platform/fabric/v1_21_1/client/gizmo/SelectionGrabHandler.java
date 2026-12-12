@@ -197,8 +197,9 @@ public final class SelectionGrabHandler {
             var p = MinecraftClient.getInstance().player;
             dir = p == null ? "north" : p.getHorizontalFacing().asString();
         } else {
-            String[][] ways = {{"west", "east"}, {"down", "up"}, {"north", "south"}};
-            dir = ways[Math.max(0, Math.min(2, hoveredIndex))][hoveredSign > 0 ? 1 : 0];
+            int i = Math.max(0, Math.min(2, hoveredIndex));
+            dir = dev.buildpali.core.logic.type.Direction.toward(i == 0 ? hoveredSign : 0, i == 1 ? hoveredSign : 0,
+                i == 2 ? hoveredSign : 0).word();
         }
         return new String[]{axis, dir};
     }

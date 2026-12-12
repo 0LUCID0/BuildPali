@@ -901,6 +901,24 @@ tasks.register("staticAudit") {
             }
         }
 
+        // 19. direction and axis words come from Direction and Axis (docs/ROADMAP.md item 3): command arguments named
+        //     dir/axis use the shared argument types, and no command, GUI, AI or terrain code lists direction words by hand
+        run {
+            val argName = Regex("""argument\("(dir|axis|direction|facing|face)",\s*([A-Za-z]+)""")
+            val listed = Regex("""("(north|south|east|west|up|down)"[^"\n]*){3,}""")
+            listOf("core/mod-fabric-1_21_1/src/main/java", "gui/mod-fabric-1_21_1/src", "ai", "terrain")
+                .flatMap { d -> fileTree(File(root, d)) { include("**/*.java"); exclude("**/build/**", "**/test/**", "**/testing/**") } }
+                .forEach { f ->
+                    f.readLines().forEachIndexed { i, line ->
+                        argName.find(line)?.let { m ->
+                            val want = if (m.groupValues[1] == "axis") "AxisArgumentType" else "DirectionArgumentType"
+                            if (m.groupValues[2] != want) problems += "${rel(f)}:${i + 1}: argument '${m.groupValues[1]}' must use $want"
+                        }
+                        if (listed.containsMatchIn(line)) problems += "${rel(f)}:${i + 1}: direction words listed by hand (read them from Direction)"
+                    }
+                }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             run {

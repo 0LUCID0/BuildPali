@@ -74,6 +74,18 @@ public enum Direction implements Keyword {
     }
 
     /**
+     * The block direction a vector points along most: up/down when its y part is the largest, then east/west over
+     * north/south (a tie between x and z goes to z). Null for the zero vector.
+     */
+    public static Direction toward(double dx, double dy, double dz) {
+        double ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
+        if (ax == 0 && ay == 0 && az == 0) return null;
+        if (ay > ax && ay > az) return dy > 0 ? UP : DOWN;
+        if (ax > az) return dx > 0 ? EAST : WEST;
+        return dz > 0 ? SOUTH : NORTH;
+    }
+
+    /**
      * The block direction of a look: up or down when the pitch is 45 degrees or steeper, otherwise the horizontal
      * facing of the yaw (Minecraft's: 0 = south, 90 = west, 180 = north, 270 = east).
      */

@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.type;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,5 +83,15 @@ class KeywordSetTest {
         assertThrows(IllegalArgumentException.class,
             () -> new KeywordSet<>("axis2", Axis.class, Collections.singletonMap("x", Axis.Y)));
         assertTrue(BuiltinTypes.registry().get("direction") == Direction.SET);
+    }
+
+    @Test
+    void towardIsTheLargestPartOfAVector() {
+        assertEquals(Direction.EAST, Direction.toward(3, 1, -2));
+        assertEquals(Direction.DOWN, Direction.toward(1, -5, 2));
+        assertEquals(Direction.NORTH, Direction.toward(0, 0, -1));
+        assertEquals(Direction.SOUTH, Direction.toward(2, 0, 2));   // a tie between x and z goes to z
+        assertEquals(Direction.WEST, Direction.toward(-1, 0, 0));
+        assertNull(Direction.toward(0, 0, 0));
     }
 }

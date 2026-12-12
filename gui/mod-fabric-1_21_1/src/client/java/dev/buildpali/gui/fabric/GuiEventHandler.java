@@ -156,7 +156,10 @@ public class GuiEventHandler {
     /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */
     private static final int[] SEL_RESIZE_KEYS = {GLFW.GLFW_KEY_KP_4, GLFW.GLFW_KEY_KP_6, GLFW.GLFW_KEY_KP_8,
         GLFW.GLFW_KEY_KP_2, GLFW.GLFW_KEY_KP_ADD, GLFW.GLFW_KEY_KP_SUBTRACT};
-    private static final String[] SEL_RESIZE_DIRS = {"west", "east", "north", "south", "up", "down"};
+    private static final String[] SEL_RESIZE_DIRS = {
+        dev.buildpali.core.logic.type.Direction.WEST.word(), dev.buildpali.core.logic.type.Direction.EAST.word(),
+        dev.buildpali.core.logic.type.Direction.NORTH.word(), dev.buildpali.core.logic.type.Direction.SOUTH.word(),
+        dev.buildpali.core.logic.type.Direction.UP.word(), dev.buildpali.core.logic.type.Direction.DOWN.word()};
     /** Ticks each resize key has been held (0 = up). */
     private static final int[] selResizeHeld = new int[SEL_RESIZE_KEYS.length];
 
