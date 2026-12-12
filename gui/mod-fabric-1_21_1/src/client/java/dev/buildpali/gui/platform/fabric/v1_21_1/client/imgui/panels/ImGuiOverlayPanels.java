@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.core.logic.edit.operation.EditTickBudget;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
@@ -2320,7 +2321,8 @@ public final class ImGuiOverlayPanels {
             }
         } else if ("perf".equals(activeCat) && st != null) {
             ImInt budget = new ImInt(st.tickTimeBudgetMs);
-            if (stepperSliderInt("set_budget", tr("gui.settings.perf.tick_budget"), budget, 10, 100)) {
+            if (stepperSliderInt("set_budget", tr("gui.settings.perf.tick_budget"), budget,
+                    EditTickBudget.MIN_MS, EditTickBudget.MAX_MS)) {
                 st.tickTimeBudgetMs = budget.get();
                 EditorConfigPersistenceManager.autoSaveSettings();
             }

@@ -1204,6 +1204,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ClientPermissionStoreTest.java` — Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and restore.
 - `ClipboardGhostStoreTest.java` — Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and clearing.
 - `ClipboardHistoryStoreTest.java` — Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
+- `EditorSettingsTickBudgetTest.java` — Checks that the editor's settings show and restore the same edit tick budget default the server starts from.
 - `MaskRecipeTest.java` — The mask builder's recipe: conditions to mask text and back.
 - `SavedViewStoreTest.java` — Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
 

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.performance;
 
+import dev.buildpali.core.logic.edit.operation.EditTickBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
@@ -35,9 +36,10 @@ public final class PerformanceMonitor {
     private static final double MEMORY_WARNING = 70.0; // percent
 
     // Speed adjustment bounds (expressed as tick budget ms)
-    private static final int MIN_SPEED_MS = 5;
-    private static final int MAX_SPEED_MS = 45;
-    private static final int DEFAULT_SPEED_MS = 25;
+    private static final int MIN_SPEED_MS = EditTickBudget.MIN_MS;
+    private static final int MAX_SPEED_MS = EditTickBudget.MAX_MS;
+    /** Budget for a server under moderate stress (TPS or memory warning); not the config default. */
+    private static final int STRESSED_SPEED_MS = 25;
     private static final int GRADUAL_STEP_MS = 1; // change per adjustment cycle in ms
 
     // Gradual adjustment state
@@ -261,7 +263,7 @@ public final class PerformanceMonitor {
         }
 
         if (tps < TPS_WARNING || memoryPercent > MEMORY_WARNING) {
-            return DEFAULT_SPEED_MS;
+            return STRESSED_SPEED_MS;
         }
 
         return MAX_SPEED_MS;
@@ -276,17 +278,17 @@ public final class PerformanceMonitor {
         }
 
         if (tps < TPS_WARNING || memoryPercent > MEMORY_WARNING) {
-            return (DEFAULT_SPEED_MS + MIN_SPEED_MS) / 2; // mid of min and default
+            return (STRESSED_SPEED_MS + MIN_SPEED_MS) / 2; // mid of min and default
         }
 
         if (tps >= TPS_GOOD && memoryPercent > 50.0) {
-            return DEFAULT_SPEED_MS;
+            return STRESSED_SPEED_MS;
         }
 
         if (tps >= TPS_GOOD && memoryPercent < 50.0) {
             return MAX_SPEED_MS;
         }
 
-        return DEFAULT_SPEED_MS;
+        return STRESSED_SPEED_MS;
     }
 }

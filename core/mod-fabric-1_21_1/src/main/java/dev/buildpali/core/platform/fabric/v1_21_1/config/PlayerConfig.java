@@ -22,10 +22,6 @@ public class PlayerConfig {
     private boolean showActionBarProgress = true;
     private boolean playSoundOnComplete = true;
 
-    // Personal limits (capped by server config)
-    // Switch from personalBlocksPerTick to personalTickBudgetMs (-1 = use server default)
-    private int personalTickBudgetMs = -1;
-
     // Getters and Setters
 
     public String getWandItemId() {
@@ -102,26 +98,6 @@ public class PlayerConfig {
 
     public void setPlaySoundOnComplete(boolean playSoundOnComplete) {
         this.playSoundOnComplete = playSoundOnComplete;
-    }
-
-    public int getPersonalTickBudgetMs() {
-        return personalTickBudgetMs;
-    }
-
-    public void setPersonalTickBudgetMs(int personalTickBudgetMs) {
-        this.personalTickBudgetMs = personalTickBudgetMs;
-    }
-
-    /**
-     * Get effective tick time budget in ms, considering server limits.
-     * If personalTickBudgetMs <= 0, use server default.
-     */
-    public int getEffectiveTickBudgetMs(int serverDefaultMs, int serverMaxMs) {
-        if (personalTickBudgetMs <= 0) {
-            return serverDefaultMs;
-        }
-        // callers pass milliseconds
-        return Math.min(personalTickBudgetMs, serverMaxMs);
     }
 }
 

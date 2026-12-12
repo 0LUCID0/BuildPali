@@ -339,6 +339,7 @@ Batches block changes and coordinates edit execution.
 - `EditSessionPatternApplier.java` — Handles pattern resolution and application against world blocks for AsyncEditSession.
 - `EditSessionPendingChanges.java` — Internal pending change representations for AsyncEditSession.
 - `EditSessionSectionFlusher.java` — Handles section boundary calculation and splitting for AsyncEditSession.
+- `EditTickBudget.java` — Owns the default and the bounds of the server-thread time per tick that edits may use, so config, queue and GUI agree.
 - `HistoryAwareBatchQueue.java` — 히스토리 추적 기능을 제공하는 BatchQueue 확장 클래스.
 - `NetworkProgressTracker.java` — Tracks and broadcasts batch queue progress to network clients.
 - `ObjectPool.java` — Object pool for frequently created objects to reduce GC pressure.
@@ -1435,6 +1436,10 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 
 - `ShapeBlockResolverTest.java` — Pins that shape block arguments accept legacy numeric ids with meta and block ids carrying properties plus SNBT data.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/config
+
+- `EditTickBudgetConsumersTest.java` — Checks that every server-side reader of the edit tick budget starts from the one default and bounds in EditTickBudget.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 

@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
@@ -144,9 +145,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     private static long budgetNanos() {
-        var config = CommandServices.getConfigSupplier();
-        int ms = config != null && config.get() != null ? config.get().getTickTimeBudgetMs() : 40;
-        return ms * 1_000_000L;
+        return BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier()) * 1_000_000L;
     }
 
     /** Which access the next drain serves first; server thread only. */

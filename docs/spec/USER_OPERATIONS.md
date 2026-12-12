@@ -719,3 +719,4 @@
 | ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | `SelectionPersistenceService` |
 | ADM-CFG-02 | 반경 한도는 `maxBrushRadius` 1~128(기본 24), `maxShapeRadius` 1~64(기본 64), `maxBiomeRadius` 1~256(기본 64)로 잘리고, 에디터가 보내는 편집은 이 한도에 맞춰진다 | 수동 | `BuildPaliConfig`, `EditLimits`, `EditorBrushActionDispatcher` |
 | ADM-CFG-03 | `config/worldedit/schematics`의 설계도도 BuildPali 설계도 목록에 나오고 불러올 수 있으며, BuildPali에서 그 폴더의 파일을 지우지는 않는다 | `schem.worldedit_interop` | `SchematicManagerState` |
+| ADM-CFG-04 | 편집 틱 예산 `tickTimeBudgetMs`는 기본 40ms이고 5~45ms로 잘린다. 설정을 아직 읽지 못했을 때의 편집과 에디터 설정의 기본값·슬라이더 범위도 같은 값을 쓴다 | `EditTickBudgetConsumersTest`, `EditorSettingsTickBudgetTest` | `EditTickBudget`, `BuildPaliConfig`, `BatchQueueImpl`, `FabricWorldAccess`, `ShapeCommandExecutor`, `PerformanceMonitor`, `EditorSettingsState`, `ImGuiOverlayPanels` |

@@ -192,9 +192,7 @@ public final class ShapeCommandExecutor {
                 HistoryService historyService = CommandServices.getHistoryService();
                 BatchQueue batchQueue = createBatchQueue(scheduler, worldAccess, historyService);
 
-                Supplier<BuildPaliConfig> configSupplier = CommandServices.getConfigSupplier();
-                BuildPaliConfig initialConfig = configSupplier != null ? configSupplier.get() : null;
-                int tickBudgetInitial = initialConfig != null ? initialConfig.getTickTimeBudgetMs() : 5;
+                int tickBudgetInitial = BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier());
                 int fallbackBpsInit = Math.max(1, tickBudgetInitial * 40000);
 
                 final SpeedEstimator jobEstimator = new SpeedEstimator();
@@ -522,9 +520,7 @@ public final class ShapeCommandExecutor {
 
     /** The server-thread time per tick edits may use: the config's tickTimeBudgetMs (it never reached the queue). */
     public static BatchQueueImpl withTickBudget(BatchQueueImpl queue) {
-        Supplier<BuildPaliConfig> config = CommandServices.getConfigSupplier();
-        BuildPaliConfig c = config != null ? config.get() : null;
-        if (c != null) queue.setMsBudgetPerTick(c.getTickTimeBudgetMs());
+        queue.setMsBudgetPerTick(BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier()));
         return queue;
     }
 }

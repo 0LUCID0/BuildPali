@@ -43,7 +43,7 @@ public class BatchQueueImpl implements BatchQueue {
     /** Batches handed to the pump at once. It was 4, each its own server task: the pipeline moved 4 per few ticks. */
     private final AtomicInteger maxConcurrent = new AtomicInteger(256);
     /** Server-thread time per tick for the pump, shared by every queue (see {@link #pump}). */
-    private final AtomicInteger msBudgetPerTick = new AtomicInteger(40);
+    private final AtomicInteger msBudgetPerTick = new AtomicInteger(EditTickBudget.DEFAULT_MS);
 
     private volatile int rateLimitBps = Integer.MAX_VALUE;
 
@@ -158,6 +158,11 @@ public class BatchQueueImpl implements BatchQueue {
     @Override
     public void setRateLimit(int blocksPerSecond) {
         this.rateLimitBps = blocksPerSecond;
+    }
+
+    /** Server-thread time per tick this queue's pump may use, in milliseconds. */
+    public int getMsBudgetPerTick() {
+        return msBudgetPerTick.get();
     }
 
     public void setMsBudgetPerTick(int budget) {
