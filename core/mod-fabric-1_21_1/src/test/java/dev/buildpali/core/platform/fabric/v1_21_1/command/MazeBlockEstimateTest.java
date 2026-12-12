@@ -28,24 +28,24 @@ class MazeBlockEstimateTest {
     @Test
     void estimatesFollowTheShapeAndLevels() {
         int box = new UltimateMazeGenerator().generate(0, 64, 0, 80, 66, 80, "3", 1, "dfs", 7L, 0).getWallPositions().size();
-        near("maze stone 3 1 -a dfs", box);
+        near("maze stone 3 1 algo=dfs", box);
 
         int circle = PolarMaze.generate(0, 64, 0, 80, 66, 80, PolarMaze.Shape.CIRCLE, 3, 1, "dfs", Double.NaN, Double.NaN,
             new Random(7)).blocks().getWallPositions().size();
-        near("maze stone 3 1 -a dfs -s circle", circle);
+        near("maze stone 3 1 algo=dfs shape=circle", circle);
         // control: counted as a box, a round maze is overestimated by more than a third
-        assertTrue(BlockCountEstimator.estimate("maze stone 3 1 -a dfs", P1, P2) > circle * 4 / 3,
+        assertTrue(BlockCountEstimator.estimate("maze stone 3 1 algo=dfs", P1, P2) > circle * 4 / 3,
             "the box estimate is wrong for a round maze, so the shape matters");
 
         int quarter = PolarMaze.generate(0, 64, 0, 80, 66, 80, PolarMaze.Shape.QUARTER, 3, 1, "dfs", Double.NaN, Double.NaN,
             new Random(7)).blocks().getWallPositions().size();
-        near("maze stone 3 1 -s quarter", quarter);
+        near("maze stone 3 1 shape=quarter", quarter);
 
         BlockPos3i tall = BlockPos3i.of(80, 72, 80);
         RegionMaze.Result levels = RegionMaze.generate(0, 64, 0, 80, 72, 80, p -> true, 3, 1, "dfs", MazeEntrances.count(1),
             MazeLevels.of(3, 64, 72), MazeStyle.DEFAULT, new Random(7));
         int placed = levels.blocks().getWallPositions().size() + levels.climbs().size();
-        int est = BlockCountEstimator.estimate("maze stone 3 1 -l 3 -e s", P1, tall);
+        int est = BlockCountEstimator.estimate("maze stone 3 1 levels=3 entrances=s", P1, tall);
         assertEquals(placed, est, placed / 3.0, "3 levels: estimate " + est + " for " + placed);
     }
 
@@ -59,8 +59,8 @@ class MazeBlockEstimateTest {
             o.put('p', "red_carpet");
             int path = MazeBuilder.build(0, 64, 0, 80, 66, 80, 3, 1, o, null,
                 Double.NaN, Double.NaN, 1).path.size();
-            String base = "maze stone 3 1 -s " + shape + " -e 1 -r 7";
-            int added = BlockCountEstimator.estimate(base + " -p red_carpet", P1, P2) - BlockCountEstimator.estimate(base, P1, P2);
+            String base = "maze stone 3 1 shape=" + shape + " entrances=1 seed=7";
+            int added = BlockCountEstimator.estimate(base + " path=red_carpet", P1, P2) - BlockCountEstimator.estimate(base, P1, P2);
             assertTrue(path > 50, shape + ": a path");
             // within half of the real path (it is a small share of the walls; the control is no -p, which adds nothing)
             assertEquals(path, added, path / 2.0, shape + ": path estimate " + added + " for " + path);

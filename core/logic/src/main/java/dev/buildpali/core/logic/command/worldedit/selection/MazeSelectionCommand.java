@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit.selection;
 
+import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
@@ -28,10 +29,10 @@ import java.util.function.Predicate;
 
 /**
  * Builds a maze of walls in the selection, with options for algorithm, shape, levels, doors, goal and difficulty.
- * Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways] [-l levels] [-v up%]
- * [-w doorway] [-r seed] [-b loops%] [-g goalBlock] [-c scaffolding|ladder] [-d easy|normal|hard] [-p pathBlock]
- * [-m level1/level2/...] [-h wallHeight] [x y z]
- * (the options in any order; {@code -e}: see {@link MazeEntrances})
+ * Usage: maze <block> <roomSize> [wallThick] [algo=] [shape=rect|circle|half|quarter] [entrances=] [levels=] [up=%]
+ * [width=] [seed=] [loops=%] [goal=block] [climb=scaffolding|ladder] [difficulty=easy|normal|hard] [path=block]
+ * [materials=level1/level2/...] [height=wallHeight] [x y z]
+ * (the options in any order, named as {@link MazeOptionNames} lists them; {@code entrances}: see {@link MazeEntrances})
  *
  * <p>The box maze fills the selection; a round one is centred in it, a half one stands its flat side on the selection
  * side nearest {@code x y z} (the crosshair the GUI sends, else the player) and a quarter one its corner on the nearest
@@ -51,7 +52,7 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+-[aselwvrbgcdpmh]\\s+[\\w,./:%-]+)*)"
+        return "^maze\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?((?:\\s+(?:" + MazeOptionNames.engineNames() + ")=[\\w,./:%-]+)*)"
             + "(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$";
     }
 
@@ -239,19 +240,23 @@ public class MazeSelectionCommand implements SelectionCommand {
         return MazeBuilder.cutColumns(result, levels, allows);
     }
 
-    /** {@code -a dfs -s circle -e n,s} as option letter to value (a later repeat wins). */
+    /**
+     * {@code algo=dfs shape=circle entrances=n,s} as the engine's option key to value (a later repeat wins). The line
+     * carries names, never letters, so no letter here can mean something else than a player's flag.
+     */
     static Map<Character, String> options(String group) {
         Map<Character, String> out = new HashMap<>();
-        if (group == null) return out;
-        String[] t = group.trim().split("\\s+");
-        for (int i = 0; i + 1 < t.length; i += 2) {
-            if (t[i].length() == 2 && t[i].charAt(0) == '-') out.put(t[i].charAt(1), t[i + 1]);
+        if (group == null || group.trim().isEmpty()) return out;
+        for (String t : group.trim().split("\\s+")) {
+            int eq = t.indexOf('=');
+            Character key = eq > 0 ? MazeOptionNames.key(t.substring(0, eq)) : null;
+            if (key != null) out.put(key, t.substring(eq + 1));
         }
         return out;
     }
 
     @Override
     public String getUsageMessage() {
-        return "Usage: maze <block> <roomSize> [wallThick] [-a algo] [-s rect|circle|half|quarter] [-e ways]\nExample: maze stone 3 1 -s circle -e n,s";
+        return "Usage: maze <block> <roomSize> [wallThick] [algo=] [shape=rect|circle|half|quarter] [entrances=]\nExample: maze stone 3 1 shape=circle entrances=n,s";
     }
 }

@@ -35,8 +35,8 @@ public final class GenExecutionHelper {
     public static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm,
                                   String shape, int[] coords) {
         String wallBlock = PatternArgumentType.getPattern(ctx, "wallBlock");
-        String cmd = "maze " + wallBlock + " " + roomSize + " " + wallThickness + " -a " + algorithm;
-        if (shape != null) cmd += " -s " + shape;
+        String cmd = "maze " + wallBlock + " " + roomSize + " " + wallThickness + " algo=" + algorithm;
+        if (shape != null) cmd += " shape=" + shape;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }

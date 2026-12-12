@@ -20,7 +20,7 @@ class MazeSelectionCommandTest {
 
     @Test
     void optionsInAnyOrderWithBlockPlacesAndAnAimPoint() {
-        Matcher m = P.matcher("maze oak_leaves[persistent=true] 2 1 -e -12/-40,in -s quarter -a kruskal 10 64 -7");
+        Matcher m = P.matcher("maze oak_leaves[persistent=true] 2 1 entrances=-12/-40,in shape=quarter algo=kruskal 10 64 -7");
         assertTrue(m.matches());
         Map<Character, String> o = MazeSelectionCommand.options(m.group(4));
         assertEquals("-12/-40,in", o.get('e'));
@@ -29,7 +29,7 @@ class MazeSelectionCommandTest {
         assertEquals("10", m.group(5));
         assertEquals("-7", m.group(7));
 
-        Matcher plain = P.matcher("maze stone 3 1 -a dfs");
+        Matcher plain = P.matcher("maze stone 3 1 algo=dfs");
         assertTrue(plain.matches());
         assertNull(MazeSelectionCommand.options(plain.group(4)).get('e'));
         assertNull(plain.group(5), "no aim point");
@@ -55,8 +55,8 @@ class MazeSelectionCommandTest {
 
     @Test
     void refusesWhatIsNotAnOption() {
-        assertFalse(P.matcher("maze stone 3 1 -x foo").matches(), "an unknown flag");
-        assertFalse(P.matcher("maze stone 3 1 -e").matches(), "a flag without its value");
-        assertFalse(P.matcher("maze stone 3 1 -e n;s").matches(), "a character no place uses");
+        assertFalse(P.matcher("maze stone 3 1 foo=bar").matches(), "an unknown option");
+        assertFalse(P.matcher("maze stone 3 1 entrances=").matches(), "an option without its value");
+        assertFalse(P.matcher("maze stone 3 1 entrances=n;s").matches(), "a character no place uses");
     }
 }

@@ -233,21 +233,23 @@ public final class BlockCountEstimator {
         int levels = 1, door = 2, wallHeight = 0;
         double loops = 0;
         boolean path = false, goal = false;
-        for (int i = 0; i < parts.length - 1; i++) {
-            String flag = parts[i].toLowerCase(Locale.ROOT), value = parts[i + 1].toLowerCase(Locale.ROOT);
-            if (flag.equals("-a")) algorithm = value;
-            else if (flag.equals("-s")) shape = value;
-            else if (flag.equals("-l")) {
+        for (String part : parts) {
+            int eq = part.indexOf('=');
+            if (eq < 1) continue;
+            String name = part.substring(0, eq).toLowerCase(Locale.ROOT), value = part.substring(eq + 1).toLowerCase(Locale.ROOT);
+            if (name.equals("algo")) algorithm = value;
+            else if (name.equals("shape")) shape = value;
+            else if (name.equals("levels")) {
                 try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
-            } else if (flag.equals("-h")) {
+            } else if (name.equals("height")) {
                 try { wallHeight = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
-            } else if (flag.equals("-b")) {
+            } else if (name.equals("loops")) {
                 try { loops = Math.max(0, Math.min(100, Double.parseDouble(value))) / 100; } catch (NumberFormatException ignored) {}
-            } else if (flag.equals("-w")) {
+            } else if (name.equals("width")) {
                 try { door = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
-            } else if (flag.equals("-p")) {
+            } else if (name.equals("path")) {
                 path = true;
-            } else if (flag.equals("-g")) {
+            } else if (name.equals("goal")) {
                 goal = true;
             }
         }

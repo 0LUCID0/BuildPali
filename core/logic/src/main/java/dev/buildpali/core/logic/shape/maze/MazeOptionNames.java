@@ -17,6 +17,19 @@ public final class MazeOptionNames {
         {"materials", "m", "stone_bricks/mossy_stone_bricks/cracked_stone_bricks|oak_leaves/spruce_leaves"},
         {"height", "h", "3|4|5|8"}, {"at", "", ""}};
 
+    /** The names the engine line takes, as a regex alternation ({@code algo|shape|...}). */
+    public static String engineNames() {
+        StringBuilder b = new StringBuilder();
+        for (String[] o : OPTIONS) if (!o[1].isEmpty()) b.append(b.length() == 0 ? "" : "|").append(o[0]);
+        return b.toString();
+    }
+
+    /** The engine's key for option {@code name} ("algo" gives 'a'), or null for a name the engine does not take. */
+    public static Character key(String name) {
+        for (String[] o : OPTIONS) if (o[0].equals(name) && !o[1].isEmpty()) return o[1].charAt(0);
+        return null;
+    }
+
     /** The option name for the engine's letter ('a' gives "algo"). */
     public static String name(char letter) {
         for (String[] o : OPTIONS) if (o[1].equals(String.valueOf(letter))) return o[0];
