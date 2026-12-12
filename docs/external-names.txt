@@ -7,6 +7,7 @@ BlockUpdateS2CPacket
 ChangeUnlockedRecipes
 ChunkDataS2CPacket
 ChunkSkyLight
+ChunkHolder
 ClickSlotC2SPacket
 CloseHandledScreenC2SPacket
 CustomPayload
@@ -34,6 +35,7 @@ LookAndOnGround
 NbtIo
 OnGroundOnly
 OreFeature
+PalettedContainer
 PlayerAbilities
 PlayerAbilitiesS2CPacket
 PlayerActionC2SPacket
