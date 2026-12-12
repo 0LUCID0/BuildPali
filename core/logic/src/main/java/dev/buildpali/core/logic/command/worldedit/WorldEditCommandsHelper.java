@@ -18,7 +18,6 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntFunction;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -166,16 +165,9 @@ public class WorldEditCommandsHelper {
             case "splitmix64": fieldSeed = new java.util.SplittableRandom(seed).nextLong(); break;
             default: throw new IllegalArgumentException("Unknown rng: " + rng);
         }
-        switch (type.toLowerCase(Locale.ROOT)) {
-            case "perlin": return new dev.buildpali.api.terrain.noise.PerlinNoise(fieldSeed)::noise2D;
-            case "simplex": return new dev.buildpali.api.terrain.noise.SimplexNoise(fieldSeed)::noise2D;
-            case "value": return (x, z) -> valueNoise2D(x, z, fieldSeed);
-            case "ridged": return (x, z) -> 1.0 - 2.0 * Math.abs(valueNoise2D(x, z, fieldSeed));
-            case "billow": return (x, z) -> 2.0 * Math.abs(valueNoise2D(x, z, fieldSeed)) - 1.0;
-            case "voronoi": case "cellular": case "worley":
-                return (x, z) -> voronoiNoise2D(x, z, fieldSeed);
-            default: throw new IllegalArgumentException("Unknown noise: " + type);
-        }
+        dev.buildpali.core.logic.edit.NoiseKind kind = dev.buildpali.core.logic.edit.NoiseKind.of(type);
+        if (kind == null) throw new IllegalArgumentException("Unknown noise: " + type);
+        return kind.field(fieldSeed);
     }
 
     public static double sampleNoise(String type, double x, double z, long seed) {

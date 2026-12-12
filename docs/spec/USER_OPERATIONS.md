@@ -137,7 +137,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-NOISE-01 | `edit noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. seed와 rng가 같으면 같은 좌표의 표본이 재현되며 perlin, simplex, value를 구분한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | `NoiseSelectionCommand`, `WorldEditCommandsHelper`, `EditCommands` |
+| CMD-EDIT-NOISE-01 | `edit noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. 타입은 perlin·simplex·value·ridged·billow·voronoi(cellular·worley도 voronoi)이고 모르는 타입은 거절된다. 노이즈 브러시(`tool brush noise`)도 같은 타입과 같은 노이즈를 쓴다. seed와 rng가 같으면 같은 좌표의 표본이 재현된다 | `NoiseKindTest`, `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | `NoiseKind`, `NoiseSelectionCommand`, `WorldEditCommandsHelper`, `EditCommands` |
 
 ### 수식 기반 생성 (Generate) — 선택 영역 필요
 

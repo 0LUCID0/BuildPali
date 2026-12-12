@@ -51,7 +51,7 @@ Applies editing tools over a region around a target.
 - `LineBrush.java` — Line brush — draws a straight line between two application points.
 - `MeltBrush.java` — Melt brush (Axiom's; WorldEdit's "melt" erosion preset): the sphere's exposed blocks wear away — any solid block with #ERODE_FACES or more faces open to air goes — and then any air left almost enclosed (#FILL_FACES so...
 - `MorphBrush.java` — WorldEdit's morph brush, and its erode and dilate presets: erodeIterations passes in which every solid block of the sphere with at least erodeFaces faces open to air goes, then dilateIterations passes in which every a...
-- `NoiseBrush.java` — Procedural noise brush that deforms terrain using various noise algorithms.
+- `NoiseBrush.java` — Brush that raises and lowers the ground in a disc by a 2D noise field (NoiseKind: the same kinds and fields as edit noise).
 - `PaintBrush.java` — Paint brush — recolours only the exposed surface inside the radius.
 - `PatternSphereBrush.java` — Backwards-compatible alias for SphereBrush with a Pattern.
 - `RaiseBrush.java` — Raise/Lower brush - raises or lowers terrain height.
@@ -249,6 +249,7 @@ Resolves block and selection data used by edit operations.
 - `FuzzySelector.java` — Flood-fill–based selection that expands from a seed position to all 6-connected blocks sharing the same block type.
 - `ImagePalette.java` — The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16 concretes, 16 wools and 17 terracottas, the blocks that tile flat in one colour.
 - `NoiseFunctions.java` — The noises FastAsyncWorldEdit's noise patterns pick blocks by (#simplex, #perlin, #rmf, #voronoi), each 0..1 at a point, the same every time for the same point.
+- `NoiseKind.java` — The 2D noise set for height fields (edit noise , the noise brush): each kind's word and other names, and the seeded field it samples, so the command, the brush and their suggestions read one list and one implementation.
 - `Oklab.java` — The one colour model every "nearest block by colour" choice uses (image blocks, colour patterns, the client's gradients and colour filter).
 - `PlatformBlockInfo.java` — What only the game knows about blocks, for mask and pattern syntax: which block ids and tags exist, what a tag holds, which blocks are solid, and every state a block can take.
 - `PlayerEditState.java` — Per-player things patterns and masks read or leave behind during an edit, kept by player id (the platform fills and drains them): the blocks in the player's hotbar, for FAWE's #hotbar pattern and mask — bound before e...
@@ -725,6 +726,7 @@ Regression tests for core logic clipboard transform behavior.
 - `FuzzySelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
 - `ImagePaletteTest.java` — Pictures made of blocks: each pixel's nearest concrete, wool or terracotta.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
+- `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
 - `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
 - `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
 - `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.

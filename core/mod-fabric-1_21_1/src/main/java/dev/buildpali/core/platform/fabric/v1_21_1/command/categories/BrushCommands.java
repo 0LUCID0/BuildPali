@@ -225,7 +225,7 @@ public final class BrushCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "noise"))
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
-                    for (String t : new String[]{"perlin","ridged","billow","cellular","voronoi"}) builder.suggest(t);
+                    for (String t : dev.buildpali.core.logic.edit.NoiseKind.words()) builder.suggest(t);
                     return builder.buildFuture();
                 })
                 .executes(ctx -> BrushCommandExecutor.executeBrushNoise(ctx,

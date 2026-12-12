@@ -30,25 +30,12 @@ public class GeneratePanelState {
     public static final String[] GEN_TREE_LABELS = getGenTreeLabels();
     public static final String[] GEN_TREE_IDS    = {"oak","birch","spruce","jungle","acacia","dark_oak","bamboo","mushroom"};
 
-    public static String[] getGenNoiseLabels() {
-        return new String[]{
-            Text.translatable("gui.noise.perlin").getString(),
-            Text.translatable("gui.noise.simplex").getString(),
-            Text.translatable("gui.noise.ridged").getString(),
-            Text.translatable("gui.noise.billow").getString(),
-            Text.translatable("gui.noise.voronoi").getString()
-        };
-    }
-    public static final String[] GEN_NOISE_LABELS = getGenNoiseLabels();
-    public static final String[] GEN_NOISE_IDS    = {"perlin","simplex","ridged","billow","voronoi"};
 
 
     public int     genTreeIndex         = 0;
     public String  genOreBlock          = "iron_ore";
     public double  genOreSize           = 8.0;
     public double  genOreCount          = 4.0;
-    public int     genNoiseIndex        = 0;
-    public double  genNoiseScale        = 0.05;
     public String  genHeightmapExpr     = "y<64?stone:air";
     public double  genCaveDensity       = 0.5;
     public boolean genOreFocused        = false;

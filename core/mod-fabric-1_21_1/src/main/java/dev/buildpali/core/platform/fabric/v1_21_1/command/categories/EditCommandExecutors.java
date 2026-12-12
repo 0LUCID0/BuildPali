@@ -72,14 +72,11 @@ final class EditCommandExecutors {
         return executeInSelection(ctx, line, options);
     }
 
-    static final java.util.List<String> NOISE_TYPES = java.util.List.of(
-        "perlin", "simplex", "value", "ridged", "billow", "voronoi", "cellular", "worley");
-
     static int executeNoise(CommandContext<ServerCommandSource> ctx, double scale, CommandOptions options) {
         String type = StringArgumentType.getString(ctx, "type").toLowerCase(Locale.ROOT);
-        if (!NOISE_TYPES.contains(type)) {
+        if (dev.buildpali.core.logic.edit.NoiseKind.of(type) == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
-                "word", type, "allowed", String.join(", ", NOISE_TYPES)));
+                "word", type, "allowed", String.join(", ", dev.buildpali.core.logic.edit.NoiseKind.words())));
             return 0;
         }
         int[] coords = OptionsArgument.at(ctx, options);

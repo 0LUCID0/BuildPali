@@ -50,6 +50,7 @@ public final class BuiltinTypes {
                     r.register(Direction.SET);
                     r.register(Axis.SET);
                     r.register(dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.SET);
+                    r.register(dev.buildpali.core.logic.edit.NoiseKind.SET);
                     shared = r;
                 }
             }

@@ -86,7 +86,7 @@ public final class EditCommands {
             .then(OptionsArgument.attach(
                 CommandManager.argument("type", StringArgumentType.word())
                     .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                        EditCommandExecutors.NOISE_TYPES, builder))
+                        dev.buildpali.core.logic.edit.NoiseKind.words(), builder))
                     .then(OptionsArgument.attach(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0)),
                         noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), o))),
                 noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, 1.0, o))));

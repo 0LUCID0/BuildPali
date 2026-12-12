@@ -41,6 +41,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 노이즈 브러시가 `edit noise`와 같은 노이즈 종류와 같은 노이즈를 씁니다(simplex·value도 받음, 브러시의 perlin이 실제 펄린이 됨). 모르는 종류는 거절합니다.
 - `gen maze`의 `algo=`에 모르는 이름을 쓰면 dfs로 바꾸지 않고, 쓸 수 있는 이름을 보여 주며 거절합니다.
 - `me`(와 방향을 생략한 명령)는 어느 명령에서나 같은 규칙으로 정해집니다: 위아래로 45도 이상 보면 `up`/`down`, 아니면 가로 방향. `edit move/stack/clone`과 선택 영역 늘이기도 이제 위아래를 봅니다.
 - `clip flip`·`edit flip`·`object flip`의 인자는 축입니다(`x y z`, 방향 낱말은 그 축, `me`).

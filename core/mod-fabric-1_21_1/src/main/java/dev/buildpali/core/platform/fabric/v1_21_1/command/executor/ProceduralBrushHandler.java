@@ -284,6 +284,11 @@ public final class ProceduralBrushHandler {
 
     public static int executeBrushNoise(CommandContext<ServerCommandSource> ctx, String type, int radius, double scale) {
         ServerCommandSource source = ctx.getSource();
+        if (dev.buildpali.core.logic.edit.NoiseKind.of(type) == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
+                "word", type, "allowed", String.join(", ", dev.buildpali.core.logic.edit.NoiseKind.words())));
+            return 0;
+        }
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
             if (binding == null) return 0;
