@@ -43,7 +43,7 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
 
             // Add commands via .cmd(String name, String desc)
             String[][] cmds = {
-                {"brush <type> [radius] [intensity]", "help.cmd.terrain.brush"},
+                {"brush <type> [radius] [strength]", "help.cmd.terrain.brush"},
                 {"generate <type> [radius] [seed] [at=x,y,z]", "help.cmd.terrain.generate"},
                 {"apply [at=x,y,z]", "help.cmd.terrain.apply"},
             };

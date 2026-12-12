@@ -79,7 +79,7 @@ Initializes the module and connects it to the game.
 
 ## terrain/mod-fabric-1_21_1/src/test/java/dev/buildpali/terrain/platform/fabric/v1_21_1
 
-- `TerrainCommandsTest.java` — Pins that /bp terrain, its brush (radius, intensity) and generate subcommands, and the optional seed argument are registered.
+- `TerrainCommandsTest.java` — Pins that /bp terrain, its brush (radius, strength) and generate subcommands, and the optional seed argument are registered.
 
 ## terrain/mod-forge-1_21_1
 

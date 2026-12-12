@@ -246,15 +246,15 @@ public final class EditCommands {
         // /bp edit move <count> [direction] [-s] [-a] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("move")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
-            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 1000))
+                .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 // [moveselection=true|-s] [skipair=true|-a]: -a leaves the selection's air behind
                 .then(OptionsArgument.attach(CommandManager.argument("dir", DirectionArgumentType.direction()),
                     moveOpts,
-                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "amount"),
                         DirectionArgumentType.getDirection(ctx, "dir"), o)))
                 .then(OptionsArgument.slot(moveOpts,
-                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
+                    (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), o)))));
 
         // /bp edit stack <count> [direction] [moveselection=true|-s] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("stack")

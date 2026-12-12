@@ -138,7 +138,7 @@ class AliasArgsTest {
         assertEquals("bp edit replace stone|dirt glass", run("bp edit replace {from:wemask} {to}", "stone,dirt glass").command,
             "followed by another place, the mask leaves it its word");
         assertEquals("bp edit replace stone&!air glass", run("bp edit replace {from:wemask} {to}", "stone !air glass").command);
-        assertEquals("bp near replace 5 above(stone) glass", run("bp near replace {r} {from:wemask} {to}", "5 >stone glass").command);
+        assertEquals("bp near replace above(stone) glass 5", run("bp near replace {from:wemask} {to} {r}", ">stone glass 5").command);
         assertEquals("bp selection count #wool", run("bp selection count {m:wemask}", "##wool").command);
     }
 
@@ -172,8 +172,8 @@ class AliasArgsTest {
         assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "50%dirt").command);
         assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "!air 50%dirt").command);
 
-        String replacenear = "bp near replace {radius} {from:wemask} {to:wepattern}";
-        assertEquals("bp near replace 10 air noise(simplex,stone,dirt,size=10)",
-            run(replacenear, "10 air #simplex[10][stone,dirt]").command);
+        String replacenear = "bp near replace {from:wemask} {to:wepattern} {radius}";
+        assertEquals("bp near replace air noise(simplex,stone,dirt,size=10) 10",
+            run(replacenear, "air #simplex[10][stone,dirt] 10").command);
     }
 }

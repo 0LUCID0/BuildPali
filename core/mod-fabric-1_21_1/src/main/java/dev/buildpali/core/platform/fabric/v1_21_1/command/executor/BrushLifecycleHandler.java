@@ -51,7 +51,7 @@ public final class BrushLifecycleHandler {
     }
 
     public static int executeBrushSize(CommandContext<ServerCommandSource> ctx) {
-        int size = IntegerArgumentType.getInteger(ctx, "size");
+        int size = IntegerArgumentType.getInteger(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
         try {
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);

@@ -42,7 +42,7 @@ import net.minecraft.registry.Registries;
  *
  * <h2>명령어 목록</h2>
  * <ul>
- *   <li>/bp terrain brush [type] [radius] [intensity] - 지형 브러시 설정</li>
+ *   <li>/bp terrain brush [type] [radius] [strength] - 지형 브러시 설정</li>
  *   <li>/bp terrain generate [type] [radius] - 노이즈 기반 지형 생성</li>
  * </ul>
  *
@@ -103,7 +103,7 @@ public class TerrainCommands {
                             return 1;
                         }
                     })
-                     // /bp terrain brush <type> [radius] [intensity]
+                     // /bp terrain brush <type> [radius] [strength]
                     .then(CommandManager.literal("brush")
                         .then(CommandManager.argument("type", StringArgumentType.word())
                             .suggests((ctx, builder) -> {
@@ -117,10 +117,10 @@ public class TerrainCommands {
                             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 50))
                                 .executes(ctx -> executeBrush(ctx,
                                     IntegerArgumentType.getInteger(ctx, "radius"), 0.5))
-                                .then(CommandManager.argument("intensity", DoubleArgumentType.doubleArg(0.0, 1.0))
+                                .then(CommandManager.argument("strength", DoubleArgumentType.doubleArg(0.0, 1.0))
                                     .executes(ctx -> executeBrush(ctx,
                                         IntegerArgumentType.getInteger(ctx, "radius"),
-                                        DoubleArgumentType.getDouble(ctx, "intensity")))
+                                        DoubleArgumentType.getDouble(ctx, "strength")))
                                 )
                             )
                         )

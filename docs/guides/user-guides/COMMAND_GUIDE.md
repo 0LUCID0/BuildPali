@@ -406,7 +406,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 나무 생성 (Tree)
 ```bash
-/bp gen tree <타입> [at=x,y,z] [salt=<시드>]
+/bp gen tree <타입> [at=x,y,z] [seed=<시드>]
 
 # 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
 # big_oak, mega_spruce, mega_jungle
@@ -536,11 +536,11 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near drain <radius> [at=x,y,z]              # 물/용암 제거 (반경 1~256)
 /bp near fixwater <radius> [at=x,y,z]           # 물 근원 블록 복원
 /bp near fixlava <radius> [at=x,y,z]            # 용암 근원 블록 복원
-/bp near removeabove <size> [height] [at=x,y,z] # 위쪽 블록 제거 (size 1~256, height 1~384, 기본 256)
-/bp near removebelow <size> [height] [at=x,y,z] # 아래쪽 블록 제거
-/bp near remove block <block> <size> [at=x,y,z]   # 주변 특정 블록 제거
-/bp near replace <size> <from> <to> [at=x,y,z] # 주변 블록 치환
-/bp near replace 5 existing() stone          # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
+/bp near removeabove <radius> [height] [at=x,y,z] # 위쪽 블록 제거 (radius 1~256, height 1~384, 기본 256)
+/bp near removebelow <radius> [height] [at=x,y,z] # 아래쪽 블록 제거
+/bp near remove block <block> <radius> [at=x,y,z]   # 주변 특정 블록 제거
+/bp near replace <from> <to> <radius> [at=x,y,z] # 주변 블록 치환
+/bp near replace existing() stone 5          # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
 /bp near fill <pattern> <r> [depth] [at=x,y,z] # 구멍 채우기
 /bp near fillr <pattern> <r> [at=x,y,z]           # 반경 구멍 재귀 채우기
 /bp near extinguish [radius] [at=x,y,z]          # 불 끄기 (ex, 반경 1~200, 기본 40)
@@ -581,11 +581,11 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 브러시 설정
 ```bash
-/bp terrain brush <type> [radius] [intensity]
+/bp terrain brush <type> [radius] [strength]
 ```
 - **type**: `smooth`, `erode`, `raise`, `lower`
 - **radius**: 브러시 반경 (기본값: 5, 최대: 50)
-- **intensity**: 강도 (기본값: 0.5, 범위: 0.0~1.0)
+- **strength**: 강도 (기본값: 0.5, 범위: 0.0~1.0)
 - 설정만 저장합니다. `/bp terrain apply [at=x,y,z]`로 플레이어 위치(또는 `at=` 좌표)에 적용합니다.
 
 #### 지형 생성

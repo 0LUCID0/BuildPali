@@ -192,9 +192,9 @@ public final class HistoryCommands {
                     return builder.buildFuture();
                 })
                 .executes(ctx -> UnifiedHistoryHandler.executeUnified(ctx, StringArgumentType.getString(ctx, "type"), 1))
-                .then(CommandManager.argument("times", IntegerArgumentType.integer(1, 1000))
+                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                     .executes(ctx -> UnifiedHistoryHandler.executeUnified(ctx, StringArgumentType.getString(ctx, "type"),
-                        IntegerArgumentType.getInteger(ctx, "times"))))));
+                        IntegerArgumentType.getInteger(ctx, "count"))))));
 
         // /bp history redo [type] [times]
         history.then(CommandManager.literal("redo")
@@ -205,9 +205,9 @@ public final class HistoryCommands {
                     return builder.buildFuture();
                 })
                 .executes(ctx -> UnifiedHistoryHandler.executeRedoUnified(ctx, StringArgumentType.getString(ctx, "type"), 1))
-                .then(CommandManager.argument("times", IntegerArgumentType.integer(1, 1000))
+                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                     .executes(ctx -> UnifiedHistoryHandler.executeRedoUnified(ctx, StringArgumentType.getString(ctx, "type"),
-                        IntegerArgumentType.getInteger(ctx, "times"))))));
+                        IntegerArgumentType.getInteger(ctx, "count"))))));
 
         // ========== LEGACY BLOCK EDIT HISTORY (for compatibility) ==========
 
@@ -215,15 +215,15 @@ public final class HistoryCommands {
         history.then(CommandManager.literal("block")
             .then(CommandManager.literal("undo")
                 .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "undo 1"))
-                .then(CommandManager.argument("times", IntegerArgumentType.integer(1, 1000))
+                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                     .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-                        "undo " + IntegerArgumentType.getInteger(ctx, "times")))))
+                        "undo " + IntegerArgumentType.getInteger(ctx, "count")))))
             // /bp history block redo [times]
             .then(CommandManager.literal("redo")
                 .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "redo 1"))
-                .then(CommandManager.argument("times", IntegerArgumentType.integer(1, 1000))
+                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                     .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-                        "redo " + IntegerArgumentType.getInteger(ctx, "times")))))
+                        "redo " + IntegerArgumentType.getInteger(ctx, "count")))))
             // /bp history block clear
             .then(CommandManager.literal("clear")
                 .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory"))));

@@ -112,37 +112,37 @@ public final class UtilCommands {
         // ========== REMOVE COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("removeabove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removeabove"))
-            .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)),
                     OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
-                        IntegerArgumentType.getInteger(ctx, "size"),
+                        IntegerArgumentType.getInteger(ctx, "radius"),
                         IntegerArgumentType.getInteger(ctx, "height"), o))),
                 OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
-                    IntegerArgumentType.getInteger(ctx, "size"), 256, o))));
+                    IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
 
         near.then(CommandManager.literal("removebelow")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removebelow"))
-            .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 384)), // matches "depth" argument in register
                     OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
-                        IntegerArgumentType.getInteger(ctx, "size"),
+                        IntegerArgumentType.getInteger(ctx, "radius"),
                         IntegerArgumentType.getInteger(ctx, "height"), o))),
                 OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
-                    IntegerArgumentType.getInteger(ctx, "size"), 256, o))));
+                    IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
 
         var remove = CommandManager.literal("remove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"));
         remove.then(CommandManager.literal("block")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove block"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 256)),
+                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
                     OptionsArgument.AT, UtilCommandExecutor::executeRemoveNear))));
 
         near.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replace"))
-            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 256))
-                .then(CommandManager.argument("from", PatternArgumentType.pattern())
-                    .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
+            .then(CommandManager.argument("from", PatternArgumentType.pattern())
+                .then(CommandManager.argument("to", PatternArgumentType.pattern())
+                    .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
                         OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
 
         // ========== FILL COMMANDS (player position or at=x,y,z) ==========

@@ -66,7 +66,7 @@ public final class BrushCommands {
         // /bp tool brush size <size>
         brush.then(CommandManager.literal("size")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "size"))
-            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 100))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
                 .executes(BrushCommandExecutor::executeBrushSize)
             )
         );
@@ -189,14 +189,14 @@ public final class BrushCommands {
             )
         );
 
-        // /bp tool brush splatter <block> <radius> [intensity]
+        // /bp tool brush splatter <block> <radius> [strength]
         brush.then(CommandManager.literal("splatter")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "splatter"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
                     .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, 0.5))
-                    .then(CommandManager.argument("intensity", DoubleArgumentType.doubleArg(0.1, 1.0))
-                        .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, DoubleArgumentType.getDouble(ctx, "intensity")))
+                    .then(CommandManager.argument("strength", DoubleArgumentType.doubleArg(0.1, 1.0))
+                        .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, DoubleArgumentType.getDouble(ctx, "strength")))
                     )
                 )
             )

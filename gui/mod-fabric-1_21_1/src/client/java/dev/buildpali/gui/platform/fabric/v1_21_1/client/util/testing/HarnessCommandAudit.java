@@ -46,7 +46,7 @@ public final class HarnessCommandAudit {
         // history / selection
         "history undo all 1", "selection expand 1 up", "selection contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
-        "near replace 4 stone dirt",
+        "near replace stone dirt 4",
         "clip apply hollow 1",
         "sys job status", "sys job list", "sys info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)

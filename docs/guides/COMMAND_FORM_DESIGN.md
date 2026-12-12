@@ -22,7 +22,7 @@
 
 도메인이 아닌 것은 형태 밖의 **봉투**에 둡니다: 부른 곳(명령·도구·브러시·GUI·AI·계획), 플레이어, 권한 노드, 실행(작업 큐·제한). 같은 형태는 어디서 불러도 같은 결과를 냅니다.
 
-예: `near replace 5 stone dirt`와 `edit replace stone dirt`는 연산 `replace`, 조건 `stone`, 내용 `dirt`가 같고 대상만 다릅니다(점 + 크기 5 / 선택). 그래서 두 명령의 인자 모양과 실행 코드가 저절로 같아집니다.
+예: `near replace stone dirt 5`와 `edit replace stone dirt`는 연산 `replace`, 조건 `stone`, 내용 `dirt`가 같고 대상만 다릅니다(점 + 크기 5 / 선택). 그래서 두 명령의 인자 모양과 실행 코드가 저절로 같아집니다.
 
 ### 1.2 값 하나의 모양
 

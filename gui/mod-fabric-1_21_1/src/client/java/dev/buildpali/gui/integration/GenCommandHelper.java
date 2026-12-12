@@ -19,7 +19,7 @@ public final class GenCommandHelper {
 
     public static void sendGenTreeCommand(String type, long salt) {
         String cmd = "gen tree " + type + CommandContextHelper.crosshairAtOption();
-        if (salt != 0L) cmd += " salt=" + salt;
+        if (salt != 0L) cmd += " seed=" + salt;
         CommandContextHelper.sendCommand(cmd);
     }
 

@@ -44,7 +44,7 @@
 | `/bp edit lay` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
 | `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
-| `/bp edit move` | `<count> <dir> <opts>`<br>`<count> <opts>` | 블록 이동 |
+| `/bp edit move` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 블록 이동 |
 | `/bp edit naturalize` | `<opts>` | 지형 자연화 |
 | `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | 노이즈로 선택 영역의 지표 높이 변경 |
 | `/bp edit ore` | `<pattern> <size> <count> <opts>`<br>`<pattern> <size> <opts>` | 고체 블록 속에 패턴으로 광맥 흩기 (패턴·크기·개수) |
@@ -112,8 +112,8 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp history block clear` |  | 블록 편집 기록 비우기 |
-| `/bp history block redo` | `<times>` | 블록 편집 다시 실행 |
-| `/bp history block undo` | `<times>` | 블록 편집 실행 취소 |
+| `/bp history block redo` | `<count>` | 블록 편집 다시 실행 |
+| `/bp history block undo` | `<count>` | 블록 편집 실행 취소 |
 | `/bp history branches` |  | 실행 취소 분기 목록 |
 | `/bp history brush clear` |  | 브러시 기록 비우기 |
 | `/bp history brush redo` |  | 브러시 다시 실행 |
@@ -131,7 +131,7 @@
 | `/bp history find` | `<opts>`<br>`<radius> <minutes> <opts>`<br>`<radius> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
 | `/bp history info` |  | 기록 정보 |
 | `/bp history list` | `<page>`<br>`<player> <page>` | 내 기록 목록, 최신순 (다른 플레이어 것은 권한 레벨 3 필요) |
-| `/bp history redo` | `<type> <times>` | 다시 실행 |
+| `/bp history redo` | `<type> <count>` | 다시 실행 |
 | `/bp history rerun` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 편집한 대로 다시 적용합니다. 롤백이 되돌린 것을 다시 놓습니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true). 실행 취소할 수 있습니다 |
 | `/bp history rollback` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 원래대로 되돌립니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true면 선택 영역). 롤백도 실행 취소할 수 있습니다 |
 | `/bp history rollback job` | `<tag>` | 특정 작업 ID의 편집을 되돌리기 |
@@ -148,7 +148,7 @@
 | `/bp history snapshot use` | `<name>` | 이름으로 스냅샷 고르기 |
 | `/bp history switch` | `<index>` | 다른 실행 취소 분기로 옮기기 |
 | `/bp history tz` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
-| `/bp history undo` | `<type> <times>` | 실행 취소 |
+| `/bp history undo` | `<type> <count>` | 실행 취소 |
 
 ## mask
 
@@ -185,11 +185,11 @@
 | `/bp near flora` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 풀과 꽃 심기 |
 | `/bp near forest` | `<type> <radius> <density> <opts>`<br>`<type> <radius> <opts>` | 주변에 숲 생성 |
 | `/bp near pumpkins` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 호박 밭 생성 |
-| `/bp near remove block` | `<block> <size> <opts>` | 주변 블록 제거 |
+| `/bp near remove block` | `<block> <radius> <opts>` | 주변 블록 제거 |
 | `/bp near remove entity` | `<type> <radius> <opts>` | 종류별 엔티티 제거 |
-| `/bp near removeabove` | `<size> <height> <opts>`<br>`<size> <opts>` | 위쪽 블록 제거 |
-| `/bp near removebelow` | `<size> <height> <opts>`<br>`<size> <opts>` | 아래쪽 블록 제거 |
-| `/bp near replace` | `<size> <from> <to> <opts>` | 주변 블록 교체 |
+| `/bp near removeabove` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 위쪽 블록 제거 |
+| `/bp near removebelow` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 아래쪽 블록 제거 |
+| `/bp near replace` | `<from> <to> <radius> <opts>` | 주변 블록 교체 |
 
 ## object
 
@@ -403,7 +403,7 @@
 | `/bp tool blockinfo` |  | 블록 정보 도구: 클릭한 블록의 상태 |
 | `/bp tool brush apply` |  | 바라보는 블록에 현재 브러시를 한 번 적용 |
 | `/bp tool brush butcher` | `<radius>` | 몹 제거 브러시 |
-| `/bp tool brush catenary` | `<pattern> <slack> <size> <opts>` | 두 클릭 사이에 늘어진 줄 |
+| `/bp tool brush catenary` | `<pattern> <slack> <radius> <opts>` | 두 클릭 사이에 늘어진 줄 |
 | `/bp tool brush circle` | `<pattern> <radius> <opts>` | 바라보는 방향을 향한 고리 (-f: 원판) |
 | `/bp tool brush cliff` | `<radius> <depth>` | 클릭 높이로 평탄화, 가장자리는 절벽 |
 | `/bp tool brush clipboard` |  | 클립보드 브러시 |
@@ -418,7 +418,7 @@
 | `/bp tool brush flatten` | `<radius> <depth>` | 평탄화 브러시 (클릭한 Y로 지형 평탄화) |
 | `/bp tool brush gradient` | `<innerBlock> <outerBlock> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
 | `/bp tool brush gravity` | `<radius>` | 중력 브러시 |
-| `/bp tool brush heightmap` | `<image> <radius> <intensity> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
+| `/bp tool brush heightmap` | `<image> <radius> <strength> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
 | `/bp tool brush history clear` |  | 브러시 기록 비우기 |
 | `/bp tool brush history redo` |  | 되돌린 브러시 설정 변경 다시 하기 |
 | `/bp tool brush history undo` |  | 마지막 브러시 설정 변경 되돌리기 |
@@ -445,26 +445,26 @@
 | `/bp tool brush secondary` | `<brush>` | 브러시 명령을 좌클릭에 지정합니다 (우클릭 브러시는 유지) |
 | `/bp tool brush set` | `<pattern> <radius>` | 채우기 브러시 |
 | `/bp tool brush shatter` | `<pattern> <radius> <pieces>` | 땅을 조각으로 쪼개기 |
-| `/bp tool brush size` | `<size>` | 브러시 크기 설정 |
+| `/bp tool brush size` | `<radius>` | 브러시 크기 설정 |
 | `/bp tool brush smooth` | `<radius>` | 다듬기 브러시 |
 | `/bp tool brush snow` | `<radius>` | 눈 브러시 |
 | `/bp tool brush snowsmooth` | `<radius> <iterations>` | 눈 층을 매끄럽게 하는 브러시 |
 | `/bp tool brush source` | `<mask>` | 든 브러시의 소스 마스크: 마스크에 맞지 않는 블록은 공기로 봅니다 |
 | `/bp tool brush sphere` | `<pattern> <radius> <opts>` | 구 브러시 |
-| `/bp tool brush splatter` | `<pattern> <radius> <intensity>` | 블록을 튀기듯 칠하는 브러시 |
+| `/bp tool brush splatter` | `<pattern> <radius> <strength>` | 블록을 튀기듯 칠하는 브러시 |
 | `/bp tool brush spline` | `<pattern> <size>` | 모양을 클릭해 두고 마지막 지점을 한 번 더 클릭하면 곡선으로 이어 줍니다 |
 | `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` | 회색조 이미지대로 땅을 칠하는 브러시 |
 | `/bp tool brush structure` | `<id>` | 바닐라 구조물을 놓는 브러시 |
 | `/bp tool brush surface` | `<pattern> <radius>` | 드러난 표면 블록만 칠하는 브러시 |
 | `/bp tool brush surfacespline` | `<pattern> <radius> <tension>` | 클릭한 점들을 잇는 지면 위의 길 |
-| `/bp tool brush sweep` | `<copies>` | 곡선을 따라 놓이는 클립보드 |
+| `/bp tool brush sweep` | `<count>` | 곡선을 따라 놓이는 클립보드 |
 | `/bp tool brush texture` | `<flatBlock> <steepBlock> <radius> <slope>` | 평지와 비탈을 다른 블록으로 칠하는 브러시 |
 | `/bp tool brush transform` | `<transform>` | 든 브러시가 블록을 놓는 위치 변형: offset, spread, scale, rotate |
 | `/bp tool cycler` |  | 블록 상태 순환 도구 |
 | `/bp tool deletetree` |  | 나무 제거 도구 |
 | `/bp tool farwand` |  | 원거리 선택 도구 |
 | `/bp tool featureplacer` | `<id>` | 우클릭한 면 앞에 바닐라 지형지물을 놓는 도구 |
-| `/bp tool flood` | `<block> <range>` | 채우기 도구 (플러드 필) |
+| `/bp tool flood` | `<block> <radius>` | 채우기 도구 (플러드 필) |
 | `/bp tool give selection` |  | 선택 완드 받기 |
 | `/bp tool info` |  | 손에 든 아이템의 왼쪽·오른쪽 클릭 동작(도구나 브러시) |
 | `/bp tool inspect` |  | 블록 정보 도구 (blockinfo와 같음) |
@@ -475,10 +475,10 @@
 | `/bp tool range` | `<range>` | 원거리 클릭이 닿는 거리 |
 | `/bp tool replace` | `<block>` | 블록 교체 도구 |
 | `/bp tool seed` | `<seed>` | 브러시와 도구가 쓰는 시드 (정수, off면 쓸 때마다 새로 뽑음) |
-| `/bp tool stacker` | `<range> <mask>` | 쌓기 도구: 클릭한 블록을 면 방향으로 반복 |
+| `/bp tool stacker` | `<count> <mask>` | 쌓기 도구: 클릭한 블록을 면 방향으로 반복 |
 | `/bp tool structureplacer` | `<id>` | 우클릭한 청크에 바닐라 구조물을 놓는 도구 |
-| `/bp tool superpickaxe area` | `<range>` | 클릭한 곳 둘레 정육면체 안의 같은 블록(범위 0-16, 기본 2) |
-| `/bp tool superpickaxe recursive` | `<range>` | 범위 안에서 이어진 같은 블록(0-64, 기본 5) |
+| `/bp tool superpickaxe area` | `<radius>` | 클릭한 곳 둘레 정육면체 안의 같은 블록(범위 0-16, 기본 2) |
+| `/bp tool superpickaxe recursive` | `<radius>` | 범위 안에서 이어진 같은 블록(0-64, 기본 5) |
 | `/bp tool superpickaxe single` |  | 클릭한 블록 하나만 |
 | `/bp tool target` | `<mode> <offset>` | 브러시가 닿는 곳 (블록·면 앞·지점) |
 | `/bp tool targetoffset` | `<offset>` | 브러시 닿는 곳을 시선 방향으로 옮기기 |

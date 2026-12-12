@@ -283,7 +283,7 @@ public final class EditCommandHelper {
     /** WorldEdit's //replacenear: within {@code radius} of {@code center} (null: of the player). */
     public static void sendReplaceNearCommand(int radius, String from, String to, BlockPos center) {
         String at = center == null ? "" : " at=" + center.getX() + "," + center.getY() + "," + center.getZ();
-        GuiEditorPackets.bpCommand("near replace " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
+        GuiEditorPackets.bpCommand("near replace " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + " " + radius + at);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }
 }

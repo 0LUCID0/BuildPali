@@ -738,7 +738,7 @@ public final class EditCases {
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {
                     BlockPos sAt = r.add(8, 2, 8);
-                    runCommand("near replace 1 obsidian lapis_block at=" + xyz(sAt));
+                    runCommand("near replace obsidian lapis_block 1 at=" + xyz(sAt));
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {

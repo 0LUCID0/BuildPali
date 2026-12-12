@@ -56,7 +56,7 @@ public final class GenMazeAndShapeCommandHandler {
                         return pos == OptionsArgument.INVALID_POS ? 0 : blob(ctx, 1.0, 0.5, pos);
                     }))));
 
-        // /bp gen tree <type> [at=x,y,z] [salt=<seed>]
+        // /bp gen tree <type> [at=x,y,z] [seed=<n>]
         gen.then(CommandManager.literal("tree")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "tree"))
             .then(OptionsArgument.attach(
@@ -67,18 +67,18 @@ public final class GenMazeAndShapeCommandHandler {
                         builder.suggest("bamboo");
                         return builder.buildFuture();
                     }),
-                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "salt", CommandOptions.Kind.VALUE),
+                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE),
                 (ctx, o) -> {
                     int[] pos = OptionsArgument.at(ctx, o);
                     if (pos == OptionsArgument.INVALID_POS) return 0;
                     long salt = 0L;
-                    if (o.has("salt")) {
-                        String raw = o.value("salt", "");
+                    if (o.has("seed")) {
+                        String raw = o.value("seed", "");
                         try {
                             salt = Long.parseLong(raw);
                         } catch (NumberFormatException e) {
                             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
-                                "word", "salt=" + raw, "allowed", "integer"));
+                                "word", "seed=" + raw, "allowed", "integer"));
                             return 0;
                         }
                     }

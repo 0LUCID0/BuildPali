@@ -221,7 +221,7 @@ public final class UtilCases {
         CASES.add(new Case("util.replacenear", 24,
             () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(24).add(5, 5, 5)),
-            () -> runCommand("near replace 6 stone dirt"),
+            () -> runCommand("near replace stone dirt 6"),
             () -> {
                 int stone = countOf(MC, 24, "minecraft:stone");
                 int dirt = countOf(MC, 24, "minecraft:dirt");

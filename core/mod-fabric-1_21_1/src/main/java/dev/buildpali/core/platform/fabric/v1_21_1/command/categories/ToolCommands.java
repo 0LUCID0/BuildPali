@@ -109,8 +109,8 @@ public final class ToolCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "flood"))
             .then(CommandManager.argument("block", PatternArgumentType.pattern())
                 .executes(ctx -> executeFlood(ctx, 5))
-                .then(CommandManager.argument("range", IntegerArgumentType.integer(1, 256))
-                    .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "range"))))));
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                    .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
 
         // /bp tool featureplacer <id>, /bp tool structureplacer <id> — FastAsyncWorldEdit's placer tools:
         // a right click puts the vanilla feature in front of the clicked face / the structure in its chunk
@@ -184,10 +184,10 @@ public final class ToolCommands {
         // out of the clicked face, left click out of the opposite one, into the cells the mask allows
         tool.then(CommandManager.literal("stacker")
             .executes(ctx -> bindStacker(ctx, 10, null))
-            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, ToolEventHandler.MAX_STACK))
-                .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "range"), null))
+            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, ToolEventHandler.MAX_STACK))
+                .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"), null))
                 .then(CommandManager.argument("mask", StringArgumentType.greedyString())
-                    .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "range"),
+                    .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         StringArgumentType.getString(ctx, "mask"))))));
 
         // /bp tool lrbuild <left> <right> - left/right click build
@@ -245,12 +245,12 @@ public final class ToolCommands {
                 .then(CommandManager.literal("single").executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "single")))
                 .then(CommandManager.literal("area")
                     .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area 2"))
-                    .then(CommandManager.argument("range", IntegerArgumentType.integer(0, 16))
-                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area " + IntegerArgumentType.getInteger(ctx, "range")))))
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
+                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area " + IntegerArgumentType.getInteger(ctx, "radius")))))
                 .then(CommandManager.literal("recursive")
                     .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive 5"))
-                    .then(CommandManager.argument("range", IntegerArgumentType.integer(0, 64))
-                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive " + IntegerArgumentType.getInteger(ctx, "range"))))));
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64))
+                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive " + IntegerArgumentType.getInteger(ctx, "radius"))))));
         }
     }
 

@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Pins that /bp terrain, its brush (radius, intensity) and generate subcommands, and the optional seed argument are registered. */
+/** Pins that /bp terrain, its brush (radius, strength) and generate subcommands, and the optional seed argument are registered. */
 class TerrainCommandsTest {
 
     @Test
@@ -33,7 +33,7 @@ class TerrainCommandsTest {
         CommandNode<ServerCommandSource> brushType = brush.getChild("type");
         assertNotNull(brushType);
         assertNotNull(brushType.getChild("radius"));
-        assertNotNull(brushType.getChild("radius").getChild("intensity"));
+        assertNotNull(brushType.getChild("radius").getChild("strength"));
 
         CommandNode<ServerCommandSource> generate = terrain.getChild("generate");
         assertNotNull(generate, "/bp terrain generate must be registered");

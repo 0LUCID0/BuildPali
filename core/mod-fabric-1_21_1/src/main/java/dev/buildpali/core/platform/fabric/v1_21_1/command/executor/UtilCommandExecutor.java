@@ -148,13 +148,13 @@ public final class UtilCommandExecutor {
 
     public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String block = PatternArgumentType.getPattern(ctx, "block");
-        int size = IntegerArgumentType.getInteger(ctx, "size");
+        int size = IntegerArgumentType.getInteger(ctx, "radius");
         return runUtilAt(ctx, options, "msg.count.result",
             (p, center) -> UtilEditEngine.removeNear(p, block, size, center));
     }
 
     public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        int size = IntegerArgumentType.getInteger(ctx, "size");
+        int size = IntegerArgumentType.getInteger(ctx, "radius");
         String from = PatternArgumentType.getPattern(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
         return runUtilAt(ctx, options, "msg.count.result",

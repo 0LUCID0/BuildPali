@@ -92,10 +92,10 @@ bp edit line
 bp edit line <pattern>
 bp edit line <pattern> <opts>
 bp edit move
-bp edit move <count>
-bp edit move <count> <dir>
-bp edit move <count> <dir> <opts>
-bp edit move <count> <opts>
+bp edit move <amount>
+bp edit move <amount> <dir>
+bp edit move <amount> <dir> <opts>
+bp edit move <amount> <opts>
 bp edit naturalize
 bp edit naturalize <opts>
 bp edit noise
@@ -289,9 +289,9 @@ bp help <path>
 bp history
 bp history block clear
 bp history block redo
-bp history block redo <times>
+bp history block redo <count>
 bp history block undo
-bp history block undo <times>
+bp history block undo <count>
 bp history branches
 bp history brush
 bp history brush clear
@@ -321,7 +321,7 @@ bp history list <player>
 bp history list <player> <page>
 bp history redo
 bp history redo <type>
-bp history redo <type> <times>
+bp history redo <type> <count>
 bp history rerun <player>
 bp history rerun <player> <minutes>
 bp history rerun <player> <minutes> <opts>
@@ -356,7 +356,7 @@ bp history tz
 bp history tz <zone>
 bp history undo
 bp history undo <type>
-bp history undo <type> <times>
+bp history undo <type> <count>
 bp mask
 bp mask set
 bp mask set <mask>
@@ -423,24 +423,24 @@ bp near pumpkins <radius> <density> <opts>
 bp near pumpkins <radius> <opts>
 bp near remove
 bp near remove block
-bp near remove block <block> <size>
-bp near remove block <block> <size> <opts>
+bp near remove block <block> <radius>
+bp near remove block <block> <radius> <opts>
 bp near remove entity
 bp near remove entity <type> <radius>
 bp near remove entity <type> <radius> <opts>
 bp near removeabove
-bp near removeabove <size>
-bp near removeabove <size> <height>
-bp near removeabove <size> <height> <opts>
-bp near removeabove <size> <opts>
+bp near removeabove <radius>
+bp near removeabove <radius> <height>
+bp near removeabove <radius> <height> <opts>
+bp near removeabove <radius> <opts>
 bp near removebelow
-bp near removebelow <size>
-bp near removebelow <size> <height>
-bp near removebelow <size> <height> <opts>
-bp near removebelow <size> <opts>
+bp near removebelow <radius>
+bp near removebelow <radius> <height>
+bp near removebelow <radius> <height> <opts>
+bp near removebelow <radius> <opts>
 bp near replace
-bp near replace <size> <from> <to>
-bp near replace <size> <from> <to> <opts>
+bp near replace <from> <to> <radius>
+bp near replace <from> <to> <radius> <opts>
 bp object
 bp object analyze
 bp object archive
@@ -775,8 +775,8 @@ bp tool brush butcher
 bp tool brush butcher <radius>
 bp tool brush catenary <pattern>
 bp tool brush catenary <pattern> <slack>
-bp tool brush catenary <pattern> <slack> <size>
-bp tool brush catenary <pattern> <slack> <size> <opts>
+bp tool brush catenary <pattern> <slack> <radius>
+bp tool brush catenary <pattern> <slack> <radius> <opts>
 bp tool brush circle <pattern>
 bp tool brush circle <pattern> <radius>
 bp tool brush circle <pattern> <radius> <opts>
@@ -812,8 +812,8 @@ bp tool brush gravity
 bp tool brush gravity <radius>
 bp tool brush heightmap <image>
 bp tool brush heightmap <image> <radius>
-bp tool brush heightmap <image> <radius> <intensity>
-bp tool brush heightmap <image> <radius> <intensity> <opts>
+bp tool brush heightmap <image> <radius> <strength>
+bp tool brush heightmap <image> <radius> <strength> <opts>
 bp tool brush history
 bp tool brush history clear
 bp tool brush history redo
@@ -868,7 +868,7 @@ bp tool brush shatter <pattern>
 bp tool brush shatter <pattern> <radius>
 bp tool brush shatter <pattern> <radius> <pieces>
 bp tool brush size
-bp tool brush size <size>
+bp tool brush size <radius>
 bp tool brush smooth
 bp tool brush smooth <radius>
 bp tool brush snow
@@ -882,7 +882,7 @@ bp tool brush sphere <pattern> <radius>
 bp tool brush sphere <pattern> <radius> <opts>
 bp tool brush splatter
 bp tool brush splatter <pattern> <radius>
-bp tool brush splatter <pattern> <radius> <intensity>
+bp tool brush splatter <pattern> <radius> <strength>
 bp tool brush spline <pattern>
 bp tool brush spline <pattern> <size>
 bp tool brush stencil <pattern> <image>
@@ -895,7 +895,7 @@ bp tool brush surfacespline <pattern>
 bp tool brush surfacespline <pattern> <radius>
 bp tool brush surfacespline <pattern> <radius> <tension>
 bp tool brush sweep
-bp tool brush sweep <copies>
+bp tool brush sweep <count>
 bp tool brush texture
 bp tool brush texture <flatBlock> <steepBlock> <radius>
 bp tool brush texture <flatBlock> <steepBlock> <radius> <slope>
@@ -906,7 +906,7 @@ bp tool farwand
 bp tool featureplacer <id>
 bp tool flood
 bp tool flood <block>
-bp tool flood <block> <range>
+bp tool flood <block> <radius>
 bp tool give selection
 bp tool info
 bp tool inspect
@@ -922,14 +922,14 @@ bp tool replace <block>
 bp tool seed
 bp tool seed <seed>
 bp tool stacker
-bp tool stacker <range>
-bp tool stacker <range> <mask>
+bp tool stacker <count>
+bp tool stacker <count> <mask>
 bp tool structureplacer <id>
 bp tool superpickaxe
 bp tool superpickaxe area
-bp tool superpickaxe area <range>
+bp tool superpickaxe area <radius>
 bp tool superpickaxe recursive
-bp tool superpickaxe recursive <range>
+bp tool superpickaxe recursive <radius>
 bp tool superpickaxe single
 bp tool target <mode>
 bp tool target <mode> <offset>
