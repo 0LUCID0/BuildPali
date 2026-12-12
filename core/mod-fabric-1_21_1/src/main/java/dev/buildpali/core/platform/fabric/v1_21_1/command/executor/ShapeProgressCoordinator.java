@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
 import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
@@ -295,6 +296,8 @@ public final class ShapeProgressCoordinator {
             AtomicReference<ScheduledFuture<?>> speedFutureRef,
             Scheduler scheduler,
             String message) {
+        // before the job leaves the queue, so whoever waits for the queue to empty has heard why
+        if (player != null) EditEvents.refused(player.getUuidAsString(), message);
         isRunning.set(false);
         cancelSpeedFuture(speedFutureRef);
         workQueue.unregisterCancellationFlag(sessionId);

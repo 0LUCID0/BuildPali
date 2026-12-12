@@ -740,6 +740,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 
 Command tree, alias, permission, chunk, utility/world panel, mod compatibility, and MCP regression cases.
 
+- `AiRunnerCases.java` — The AI command runner, fed commands without a model, reports a failed command as failed and waits for its edits.
 - `AliasArgCases.java` — Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults, name=value, the errors naming the missing or wrong argument with the usage line, {@pos}, and the suggest...
 - `AxiomCompareCases.java` — How Axiom picks blocks by colour, measured from the outside when it is in the run (no region is edited): its public colour map (BlockColourMap.getLab, getNearestLab[N]) is called and only its answers are looked at.
 - `BlockEntityPolicyCases.java` — The block-entity policy on each write path (paste, the NBT panel, undo) for each actor (operator, player without the node, AI): a sign's click command and a command block's command are blocked or kept as it says.

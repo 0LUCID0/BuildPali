@@ -23,6 +23,9 @@ public final class EditEvents {
 
         /** The seed random patterns of the source's current command use; a result keeps it so {@code seed=} can repeat it. */
         default void seeded(String sourceId, long seed) {}
+
+        /** The source's command was refused or failed after its dispatch returned (inside its job), with why. */
+        default void refused(String sourceId, String message) {}
     }
 
     private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
@@ -52,6 +55,12 @@ public final class EditEvents {
     public static void seeded(String sourceId, long seed) {
         for (Listener l : LISTENERS) {
             l.seeded(sourceId, seed);
+        }
+    }
+
+    public static void refused(String sourceId, String message) {
+        for (Listener l : LISTENERS) {
+            l.refused(sourceId, message);
         }
     }
 }

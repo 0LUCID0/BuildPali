@@ -39,6 +39,17 @@ class EditWatchTest {
     }
 
     @Test
+    void aRefusalInsideTheJobIsKept() {
+        try (EditWatch watch = EditWatch.open("p1")) {
+            EditEvents.refused("p2", "not mine");
+            assertNull(watch.refusal());
+            EditEvents.refused("p1", "unknown block");
+            EditEvents.refused("p1", "later");
+            assertEquals("unknown block", watch.refusal());
+        }
+    }
+
+    @Test
     void anotherSourcesEditsAreIgnored() {
         try (EditWatch watch = EditWatch.open("p1")) {
             EditEvents.started("p2", "e-2");

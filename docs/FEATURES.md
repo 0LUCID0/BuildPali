@@ -241,7 +241,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | `AntiBiasBuildEvaluator`, `AestheticEvaluator`, `BuildEvaluationHandler` |
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
-| AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue` |
+| AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 작업 안의 거절·취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위·하네스 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest`, `ai.runner_reports_failures` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue`, `ShapeProgressCoordinator` |
 
 AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 3단계입니다.
 

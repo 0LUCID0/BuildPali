@@ -23,6 +23,7 @@ public final class EditWatch implements EditEvents.Listener, AutoCloseable {
     private int changed;
     private boolean reverted;
     private Long seed;
+    private String refusal;
 
     private EditWatch(String sourceId) {
         this.sourceId = sourceId;
@@ -61,6 +62,18 @@ public final class EditWatch implements EditEvents.Listener, AutoCloseable {
         if (sourceId.equals(source)) {
             seed = value;
         }
+    }
+
+    @Override
+    public synchronized void refused(String source, String message) {
+        if (sourceId.equals(source) && refusal == null) {
+            refusal = message == null || message.isEmpty() ? "the command was refused" : message;
+        }
+    }
+
+    /** Why the command was refused inside its job, or null if it was not (the first reason when several came). */
+    public synchronized String refusal() {
+        return refusal;
     }
 
     /** The seed the command's random patterns used, or null if it ran none (the last one when several were set). */

@@ -346,7 +346,9 @@ public final class AiCommandRunner {
                             if (activeJobs == 0 && !watch.hasPending()) {
                                 watch.close();
                                 LOG.debug("Command finished in {}ms: {} edits={}", elapsed, finalCmd, watch.editIds());
-                                if (watch.wasReverted()) {
+                                if (watch.refusal() != null) {
+                                    executor.markFailed(new IllegalStateException(watch.refusal()));
+                                } else if (watch.wasReverted()) {
                                     executor.markFailed(new IllegalStateException("the edit was cancelled and rolled back"));
                                 } else {
                                     executor.markCompleted(watch.editIds(), watch.changedBlocks(), watch.seed());
