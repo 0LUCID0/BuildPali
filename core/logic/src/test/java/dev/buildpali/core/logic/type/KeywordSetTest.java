@@ -1,0 +1,60 @@
+package dev.buildpali.core.logic.type;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.Collections;
+import org.junit.jupiter.api.Test;
+
+/** Checks the direction and axis keyword sets: words, synonyms, what each means, suggestions and where me points. */
+class KeywordSetTest {
+
+    @Test
+    void directionsReadCanonicalWordsAndSynonymsInAnyCase() {
+        assertEquals(Direction.NORTH, Direction.SET.parse("n"));
+        assertEquals(Direction.UP, Direction.SET.parse("UP"));
+        assertEquals(Direction.ME, Direction.SET.parse("me"));
+        assertFalse(Direction.SET.accepts("x") || Direction.SET.accepts("forward") || Direction.SET.accepts(""));
+        assertThrows(IllegalArgumentException.class, () -> Direction.SET.parse("x"));
+        assertEquals(Arrays.asList("up", "down", "north", "south", "east", "west", "me"), Direction.SET.canonicalWords());
+        assertEquals(Arrays.asList("north"), Direction.SET.suggestions("n"));
+        assertEquals("keyword.direction.north", Direction.NORTH.langKey());
+        assertEquals("direction_north", Direction.NORTH.iconId());
+        assertEquals(-1, Direction.NORTH.dz());
+    }
+
+    @Test
+    void theAxisSetReadsEveryDirectionWordAsItsAxis() {
+        assertEquals(Axis.Z, Axis.SET.parse("north"));
+        assertEquals(Axis.Z, Axis.SET.parse("s"));
+        assertEquals(Axis.Y, Axis.SET.parse("down"));
+        assertEquals(Axis.X, Axis.SET.parse("X"));
+        assertEquals(Axis.ME, Axis.SET.parse("me"));
+        assertEquals(Arrays.asList("x", "y", "z", "me"), Axis.SET.canonicalWords());
+        assertEquals(16, Axis.SET.acceptedWords().size());
+        for (Direction d : Direction.values()) assertEquals(d.axis(), Axis.SET.parse(d.word()));
+    }
+
+    @Test
+    void meIsTheLookUpOrDownWhenSteepElseTheYawQuarter() {
+        assertEquals(Direction.UP, Direction.fromLook(10, -45));
+        assertEquals(Direction.DOWN, Direction.fromLook(10, 60));
+        assertEquals(Direction.SOUTH, Direction.fromLook(0, 0));
+        assertEquals(Direction.WEST, Direction.fromLook(90, 0));
+        assertEquals(Direction.NORTH, Direction.fromLook(180, 44));
+        assertEquals(Direction.NORTH, Direction.fromLook(-180, 0));
+        assertEquals(Direction.EAST, Direction.fromLook(-90, 0));
+        assertEquals(Direction.EAST, Direction.fromLook(314, 0));
+        assertEquals(Direction.SOUTH, Direction.fromLook(316, 0));
+    }
+
+    @Test
+    void aWordAppearsOnceInASet() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new KeywordSet<>("axis2", Axis.class, Collections.singletonMap("x", Axis.Y)));
+        assertTrue(BuiltinTypes.registry().get("direction") == Direction.SET);
+    }
+}

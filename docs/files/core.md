@@ -609,7 +609,11 @@ Measures what a block face looks like from its picture, without the game: the cl
 
 Registers the built-in types that need core's languages (pattern, mask) or game words (player) into the one type registry of dev.buildpali.api.type.
 
-- `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (keyword sets, numbers with units and points fo...
+- `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every direction word, which means its axis (north = z).
+- `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction and axis keyword sets; other key...
+- `Direction.java` — The direction set: the six block directions plus me, used where the sign matters (move, stack, expand, shape facing); #fromLook is the one place me becomes a block direction.
+- `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word, the shorter words typed for it, and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
+- `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (canonical words and synonyms, any case) plus extra words that mean one of them, read as the enum constant; suggestions offer canonical words o...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/util
 
@@ -856,6 +860,7 @@ Regression tests for core logic shape maze behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/type
 
+- `KeywordSetTest.java` — Checks the direction and axis keyword sets: words, synonyms, what each means, suggestions and where me points.
 - `TypeRegistryTest.java` — Checks the type registry contract: hierarchy, accepts agreeing with parse, type expressions and refused names.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/util
@@ -952,7 +957,7 @@ Registers and dispatches editor commands.
 Adapts typed editing arguments to the game command dispatcher.
 
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
-- `AxisArgumentType.java` — Brigadier argument type accepting a single coordinate axis (x, y, or z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
+- `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...

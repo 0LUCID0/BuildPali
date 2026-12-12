@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the
- * same set; only types the command designs keep are here (keyword sets, numbers with units and points follow in
- * ROADMAP 3).
+ * same set; only types the command designs keep are here (the direction and axis keyword sets; other keyword sets,
+ * numbers with units and points follow in ROADMAP 3).
  *
  * <p>Pattern and mask accept by shape only (one word, brackets and quotes balanced): reading them needs block names,
  * which are bound at execution ({@code MaskBinding}), so a slot never asks the world while words are assigned.
@@ -47,6 +47,8 @@ public final class BuiltinTypes {
                     r.register(PATTERN);
                     r.register(MASK);
                     r.register(PLAYER);
+                    r.register(Direction.SET);
+                    r.register(Axis.SET);
                     shared = r;
                 }
             }

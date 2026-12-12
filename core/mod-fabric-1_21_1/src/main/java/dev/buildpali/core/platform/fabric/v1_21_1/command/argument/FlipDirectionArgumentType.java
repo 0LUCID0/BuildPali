@@ -13,7 +13,6 @@ import net.minecraft.text.Text;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -24,12 +23,14 @@ import java.util.concurrent.CompletableFuture;
 public final class FlipDirectionArgumentType implements ArgumentType<String> {
 
     private static final FlipDirectionArgumentType INSTANCE = new FlipDirectionArgumentType();
-    private static final List<String> SUGGESTIONS =
-        List.of("north", "south", "east", "west", "up", "down", "x", "y", "z", "me");
-    private static final Set<String> VALID = Set.of(
-        "north", "south", "east", "west", "up", "down", "x", "y", "z", "me",
-        "n", "s", "e", "w", "u", "d"
-    );
+    /** The axis keyword set: x y z, me and every direction word; suggestions are its canonical words plus the directions. */
+    private static final List<String> SUGGESTIONS = suggestions();
+
+    private static List<String> suggestions() {
+        List<String> words = new java.util.ArrayList<>(dev.buildpali.core.logic.type.Direction.SET.canonicalWords());
+        for (String w : dev.buildpali.core.logic.type.Axis.SET.canonicalWords()) if (!words.contains(w)) words.add(w);
+        return List.copyOf(words);
+    }
     private static final DynamicCommandExceptionType INVALID_FLIP_DIRECTION =
         new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_flip_direction", v));
 
@@ -48,11 +49,12 @@ public final class FlipDirectionArgumentType implements ArgumentType<String> {
         int start = reader.getCursor();
         String word = reader.readUnquotedString();
         String lower = word.toLowerCase(Locale.ROOT);
-        if (!VALID.contains(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
+        if (!dev.buildpali.core.logic.type.Axis.SET.accepts(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
             reader.setCursor(start);
             throw INVALID_FLIP_DIRECTION.createWithContext(reader, word);
         }
-        return DirectionArgumentType.normalize(lower);
+        // a direction word stays a direction (n -> north); x, y, z and me stay as typed
+        return dev.buildpali.core.logic.type.Direction.SET.accepts(lower) ? DirectionArgumentType.normalize(lower) : dev.buildpali.core.logic.type.Axis.SET.parse(lower).word();
     }
 
     @Override

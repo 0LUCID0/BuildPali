@@ -13,7 +13,6 @@ import net.minecraft.text.Text;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -24,19 +23,8 @@ import java.util.concurrent.CompletableFuture;
 public final class DirectionArgumentType implements ArgumentType<String> {
 
     private static final DirectionArgumentType INSTANCE = new DirectionArgumentType();
-    private static final List<String> SUGGESTIONS = List.of("north", "south", "east", "west", "up", "down", "me");
-    private static final Set<String> VALID = Set.of(
-        "north", "south", "east", "west", "up", "down", "me",
-        "n", "s", "e", "w", "u", "d"
-    );
-    private static final java.util.Map<String, String> SHORT_ALIASES = java.util.Map.of(
-        "n", "north",
-        "s", "south",
-        "e", "east",
-        "w", "west",
-        "u", "up",
-        "d", "down"
-    );
+    /** The words come from the direction keyword set; only canonical words are suggested. */
+    private static final List<String> SUGGESTIONS = dev.buildpali.core.logic.type.Direction.SET.canonicalWords();
     private static final DynamicCommandExceptionType INVALID_DIRECTION =
         new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_direction", v));
 
@@ -51,7 +39,7 @@ public final class DirectionArgumentType implements ArgumentType<String> {
     }
 
     static String normalize(String lower) {
-        return SHORT_ALIASES.getOrDefault(lower, lower);
+        return dev.buildpali.core.logic.type.Direction.SET.parse(lower).word();
     }
 
     @Override
@@ -59,7 +47,7 @@ public final class DirectionArgumentType implements ArgumentType<String> {
         int start = reader.getCursor();
         String word = reader.readUnquotedString();
         String lower = word.toLowerCase(Locale.ROOT);
-        if (!VALID.contains(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
+        if (!dev.buildpali.core.logic.type.Direction.SET.accepts(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
             reader.setCursor(start);
             throw INVALID_DIRECTION.createWithContext(reader, word);
         }

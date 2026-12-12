@@ -16,13 +16,13 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Brigadier argument type accepting a single coordinate axis ({@code x}, {@code y}, or {@code z}),
- * rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
+ * Brigadier argument type for the axis keyword set ({@code x}, {@code y}, {@code z}, {@code me}, or a direction word
+ * meaning its axis: {@code north} = {@code z}), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
  */
 public final class AxisArgumentType implements ArgumentType<String> {
 
     private static final AxisArgumentType INSTANCE = new AxisArgumentType();
-    private static final List<String> AXES = List.of("x", "y", "z");
+    private static final List<String> AXES = dev.buildpali.core.logic.type.Axis.SET.canonicalWords();
     private static final DynamicCommandExceptionType INVALID_AXIS =
         new DynamicCommandExceptionType(v -> Text.translatable("msg.arg.invalid_axis", v));
 
@@ -32,8 +32,13 @@ public final class AxisArgumentType implements ArgumentType<String> {
         return INSTANCE;
     }
 
+    /** {@code x}, {@code y} or {@code z}; {@code me} becomes the axis the player looks along ({@code y} without a player). */
     public static String getAxis(CommandContext<?> context, String name) {
-        return context.getArgument(name, String.class);
+        String axis = context.getArgument(name, String.class);
+        if (!"me".equals(axis)) return axis;
+        if (context.getSource() instanceof net.minecraft.server.command.ServerCommandSource source && source.getEntity() != null)
+            return dev.buildpali.core.logic.type.Direction.fromLook(source.getEntity().getYaw(), source.getEntity().getPitch()).axis().word();
+        return "y";
     }
 
     @Override
@@ -41,12 +46,11 @@ public final class AxisArgumentType implements ArgumentType<String> {
         int start = reader.getCursor();
         String word = reader.readUnquotedString();
         String lower = word.toLowerCase(Locale.ROOT);
-        if ((!"x".equals(lower) && !"y".equals(lower) && !"z".equals(lower))
-                || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
+        if (!dev.buildpali.core.logic.type.Axis.SET.accepts(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {
             reader.setCursor(start);
             throw INVALID_AXIS.createWithContext(reader, word);
         }
-        return lower;
+        return dev.buildpali.core.logic.type.Axis.SET.parse(lower).word();
     }
 
     @Override
