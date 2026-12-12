@@ -122,7 +122,6 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
-- `CoreCommandModule.java` — Main facade for the command system in core:logic.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
 
@@ -136,26 +135,10 @@ Resolves command aliases and their arguments.
 - `CommandAliasServiceImpl.java` — Default implementation of CommandAliasService.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
 
-## core/logic/src/main/java/dev/buildpali/core/logic/command/impl
-
-Dispatches registered commands with a resolved context.
-
-- `CommandContextImpl.java` — Basic immutable CommandContext implementation.
-- `CommandHandlerExecutor.java` — Executes CommandHandlers with optional async support.
-- `CommandRegistryImpl.java` — Thread-safe store of command specs and their handlers by name, used to register, remove and find commands.
-
-## core/logic/src/main/java/dev/buildpali/core/logic/command/parser
-
-Parses textual arguments into editing values.
-
-- `CommandArgumentParser.java` — Parses command arguments based on ArgumentSpec definitions.
-- `CommandArgumentParsers.java` — Shared parsing helpers for command arguments.
-
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
 Defines typed arguments and options for editor commands.
 
-- `ArgTypeRegistry.java` — Registry for argument type enums (ArgType is an enum, not a generic class).
 - `BoxOption.java` — Parses a bounding box option box=x1,y1,z1..x2,y2,z2 for selection commands so inline box overrides share one format everywhere.
 - `CommandOptions.java` — Reads the options at the end of any /bp command in one way: name=value words, and one-letter flags that the FlagDictionary expands to them, in any order or bundle (-eb = -b -e).
 - `CommandTreeLint.java` — Checks the /bp command paths against the structure rules (one command, one path), so a path that breaks them fails a test instead of reaching players.
@@ -701,21 +684,11 @@ Regression tests for core logic clipboard transform behavior.
 - `ClipboardFreeRotationTest.java` — Rotation by any angle: each turned cell takes its nearest source cell; states the nearest quarter turn.
 - `ClipboardTransformTest.java` — Unit tests for ClipboardTransform (rotate, flip).
 
-## core/logic/src/test/java/dev/buildpali/core/logic/command
-
-- `CommandSpecValidationTest.java` — Unit tests for SC-03 CommandSpec argument validation, parsing, and type registry.
-
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/alias
 
 - `AliasArgsTest.java` — The one place alias arguments are filled: what each way of calling an alias now gets.
 - `AliasStoreTest.java` — Publishing as a mark, the one lookup order, and the save file that brings aliases back after a restart.
 - `CommandAliasRegistryTest.java` — Pins that a player's own alias overrides a preset alias for that player only, and that preset JSON files load as aliases.
-
-## core/logic/src/test/java/dev/buildpali/core/logic/command/impl
-
-Regression tests for core logic command impl behavior.
-
-- `CommandRegistryImplTest.java` — Unit tests for CommandRegistryImpl.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 

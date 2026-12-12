@@ -199,9 +199,9 @@ TER-02: `TerrainCommands`가 `<type> [radius] [seed]` 인자를 받아 `PerlinNo
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
 | SC-02 | 별칭·매크로 | FAWE `/alias`(BP 확장) | 완료 | 단위 | `AliasArgsTest`, `CommandAliasRegistryTest`, `MacroStorageTest` | `CommandAliasRegistry`, `AliasArgs`, `MacroStorage`, `AliasCommands` |
-| SC-03 | 명령 인자 검사·자동 완성 | (BP) `CommandSpec` | 완료 | 단위 | `CommandSpecValidationTest`, `CommandModelContractTest`, `CommandRegistryImplTest` | `CommandArgumentParser`, `CommandSpec`, `CommandRegistryImpl`, `ArgTypeRegistry` |
+| SC-03 | 명령 인자 검사·자동 완성(옵션 칸은 명령이 선언한 이름과 종류만 받고, 탭 완성도 그 선언을 따름) | (BP) | 완료 | 단위 | `CommandOptionsTest`, `OptionsSiblingOrderingTest` | `CommandOptions`, `OptionsArgument` |
 
-SC-03의 인자 파서·필수/기본값 검증과 `CommandSpec` 계약은 `CommandSpecValidationTest`와 `CommandModelContractTest`로 검증됩니다.
+SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingOrderingTest`로 검증됩니다. MCP가 읽는 명령 설명(`CommandSpec`)의 계약은 `CommandModelContractTest`가 봅니다.
 
 ## 13. Axiom형 GUI
 

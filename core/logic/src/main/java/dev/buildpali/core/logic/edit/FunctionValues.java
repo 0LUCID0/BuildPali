@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit;
 
+import dev.buildpali.core.logic.expression.ExpressionParser;
+
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
@@ -74,8 +76,10 @@ public final class FunctionValues {
                 double value = Double.parseDouble(text);
                 if (Double.isFinite(value)) return value;
             } catch (NumberFormatException ignored) {
-                // Report the offending expression below.
+                // a constant such as pi, read below the way formulas read it
             }
+            Double leaf = numericLeaf(text);
+            if (leaf != null) return leaf;
             throw UserFunctions.invalid("Invalid value: " + text);
         }
         String name = text.substring(0, open).trim();
@@ -111,7 +115,34 @@ public final class FunctionValues {
         } catch (ArithmeticException ex) {
             throw UserFunctions.invalid("Block coordinate out of range: " + text);
         }
+        Double leaf = numericLeaf(text);
+        if (leaf != null) return leaf;
         throw UserFunctions.invalid("Invalid value expression: " + text);
+    }
+
+    // names a value slot must not read: the cell position, chance and the world have no meaning in an argument
+    private static final Set<String> POSITIONAL = new HashSet<>(Arrays.asList(
+        "x", "y", "z", "rand", "simplex", "perlin", "ridged", "voronoi", "is"));
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z_0-9]*");
+    private static final java.util.regex.Pattern LEAF = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z_0-9]*(\\(.*\\))?");
+    private static final java.util.regex.Pattern OTHER_OPERATORS = java.util.regex.Pattern.compile("[\\^<>=!&|%?:]");
+
+    /**
+     * A number leaf (a constant such as {@code pi}, a function such as {@code sqrt(16)}) read by the formula engine,
+     * {@link ExpressionParser}, so numbers mean the same in an argument as in a formula; null when it is not one or it
+     * reads a position, chance or the world.
+     */
+    static Double numericLeaf(String text) {
+        // a name or a call, without operators an argument does not have (^ is not a power here: one symbol, one meaning)
+        if (!LEAF.matcher(text).matches() || OTHER_OPERATORS.matcher(text).find()) return null;
+        java.util.regex.Matcher m = NAME.matcher(text);
+        while (m.find()) if (POSITIONAL.contains(m.group())) return null;
+        try {
+            double v = new ExpressionParser(text).evaluate(0, 0, 0);
+            return Double.isFinite(v) ? v : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     public static int component(String expression) {

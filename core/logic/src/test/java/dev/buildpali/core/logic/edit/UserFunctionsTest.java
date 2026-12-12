@@ -55,6 +55,14 @@ class UserFunctionsTest {
         assertEquals(1.0, FunctionValues.number("8-5-2"));
         assertEquals(BlockPos3i.of(-2,3,0), FunctionValues.offset("2 * mirror(offset(1,0,0)) + offset(0,4,0) - offset(0,1,0)"));
         assertEquals(9.0, FunctionValues.number("y(position(1,6,2)) + x(offset(1,0,0)*3)"));
+        // number leaves read as formulas read them; position, chance and world reads stay refused
+        assertEquals(6.0, FunctionValues.number("sqrt(16) + 2"));
+        assertEquals(2 * Math.PI, FunctionValues.number("2 * pi"), 1e-12);
+        assertEquals(BlockPos3i.of(0, 3, 0), FunctionValues.offset("offset(0, max(2, 3), 0)"));
+        assertThrows(IllegalArgumentException.class, () -> FunctionValues.number("x"));
+        assertThrows(IllegalArgumentException.class, () -> FunctionValues.number("rand()"));
+        assertThrows(IllegalArgumentException.class, () -> FunctionValues.number("perlin(1, 2, 3)"));
+        assertThrows(IllegalArgumentException.class, () -> FunctionValues.number("sqrt(2^4)"));
         assertTrue(MaskParser.parse("within(position(0,0,0),2*3)").test(BlockPos3i.of(6,0,0), "stone"));
         assertNotNull(PatternParser.parse("weight(percent(10)*2+percent(5),minecraft:stone),minecraft:sand", SimpleBlock::of));
         for (String invalid : new String[]{"2/0","1e308*2","1+","1^2","x(1)"})
