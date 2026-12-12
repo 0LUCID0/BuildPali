@@ -77,7 +77,7 @@
 | `/bp gen curve clear` |  | 웨이포인트 지우기 |
 | `/bp gen curve list` |  | 웨이포인트 목록 |
 | `/bp gen curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
-| `/bp gen curve waypoint` | `<x> <y> <z>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
+| `/bp gen curve waypoint` | `<point>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
 | `/bp gen deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
 | `/bp gen deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
 | `/bp gen deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
@@ -166,8 +166,8 @@
 | `/bp nav ascend` | `<levels>` | 한 층 올라가기 |
 | `/bp nav ceil` | `<clearance>` | 천장으로 이동 |
 | `/bp nav descend` | `<levels>` | 한 층 내려가기 |
-| `/bp nav jumpto` | `<x> <y> <z>` | 바라보는 블록으로 이동 |
-| `/bp nav thru` | `<x> <y> <z>` | 벽 통과 |
+| `/bp nav jumpto` | `<point>` | 바라보는 블록으로 이동 |
+| `/bp nav thru` | `<point>` | 벽 통과 |
 | `/bp nav unstuck` |  | 끼인 곳에서 빠져나오기 |
 | `/bp nav up` | `<distance>` | 발판을 놓고 위로 올라가기 |
 
@@ -258,18 +258,16 @@
 | `/bp selection info` |  | 선택 영역 정보 |
 | `/bp selection inset` | `<amount>` | 모든 면 안쪽으로 줄이기 |
 | `/bp selection intersect` |  | 선택 영역과 저장한 영역이 겹치는 곳만 남기기 |
-| `/bp selection lasso add` | `<x> <z>` | 올가미에 점 추가 (서 있는 곳 또는 x z) |
+| `/bp selection lasso add` | `<point>` | 올가미에 점 추가 (서 있는 곳 또는 x z) |
 | `/bp selection lasso clear` |  | 올가미 점 지우기 |
 | `/bp selection lasso finish` | `<minY> <maxY>` | 올가미를 높이 범위로 닫아 선택 |
-| `/bp selection lasso3d add` | `<x> <y> <z>` | 3D 올가미에 점 추가 |
+| `/bp selection lasso3d add` | `<point>` | 3D 올가미에 점 추가 |
 | `/bp selection lasso3d clear` |  | 3D 올가미 점 지우기 |
 | `/bp selection lasso3d finish` |  | 3D 올가미를 닫아 선택 |
 | `/bp selection listchunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection outset` | `<amount>` | 모든 면 바깥으로 넓히기 |
-| `/bp selection pos1` | `<x> <y> <z>` | 첫 번째 위치 설정 |
-| `/bp selection pos1 ray` |  | 바라보는 블록을 pos1로 |
-| `/bp selection pos2` | `<x> <y> <z>` | 두 번째 위치 설정 |
-| `/bp selection pos2 ray` |  | 바라보는 블록을 pos2로 |
+| `/bp selection pos1` | `<point>` | 첫 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos2, x y z |
+| `/bp selection pos2` | `<point>` | 두 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos1, x y z |
 | `/bp selection redo` |  | 선택 영역 변경 다시 실행 |
 | `/bp selection refine bbox` |  | 선택을 감싸는 상자로 바꾸기 |
 | `/bp selection refine distort` | `<size> <strength>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |

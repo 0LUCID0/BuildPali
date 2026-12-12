@@ -41,6 +41,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 점을 받는 자리가 한 가지가 됩니다: `me`, `aim`(바라보는 블록), `pos1`/`pos2`, 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). `selection pos1|pos2`, `nav jumpto|thru`, `selection lasso add`·`lasso3d add`, `gen curve waypoint`가 이것을 받습니다. `selection pos1 ray`는 `selection pos1 aim`이 됩니다. `at=`도 `me`·`aim`을 받습니다.
 - 마스크 인자가 줄 끝까지 가져가지 않고 패턴처럼 괄호 밖 공백까지만 읽습니다. 공백이 든 마스크는 공백을 빼거나 괄호로 묶어 씁니다(`#solid&!stone`). Tab이 마스크 함수와 블록을 제안하고, `replace`의 `<from>`도 같은 마스크 인자입니다.
 - `history find`는 `[minutes] [radius]` 순서입니다(`history rollback`과 같은 순서).
 - 블록을 놓는 자리는 이름이 `pattern`입니다. `tool replace`·`tool flood`의 `<block>`과 `gen deform`의 `<material>`이 `<pattern>`이 됩니다(쓰는 법은 같음).

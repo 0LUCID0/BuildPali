@@ -97,13 +97,14 @@ class OptionsSiblingOrderingTest {
     }
 
     @Test
-    void selectionPointsAcceptPlayerPositionCoordinatesOrRay() {
+    void selectionCornersTakeOnePoint() {
         for (int i = 1; i <= 2; i++) {
             String point = "pos" + i;
             String command = "bp selection " + point;
             assertEquals(List.of("bp", "selection", point), parsedNodeNames(command));
-            assertEquals(List.of("bp", "selection", point, "x", "y", "z"), parsedNodeNames(command + " -2 64 8"));
-            assertEquals(List.of("bp", "selection", point, "ray"), parsedNodeNames(command + " ray"));
+            for (String p : List.of("-2 64 8", "~ ~1 ~", "^ ^ ^2", "me", "aim", "pos1", "pos2"))
+                assertEquals(List.of("bp", "selection", point, "point"), parsedNodeNames(command + " " + p), p);
+            assertCannotExecute(command + " ray");
             assertCannotExecute("bp selection hpos" + i);
             assertCannotExecute(command + " -r");
         }

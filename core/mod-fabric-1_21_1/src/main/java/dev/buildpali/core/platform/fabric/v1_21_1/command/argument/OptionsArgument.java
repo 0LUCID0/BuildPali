@@ -165,12 +165,16 @@ public final class OptionsArgument {
     public static final int[] INVALID_POS = new int[0];
 
     /**
-     * Parses {@code at=x,y,z} when present: {@code null} if unset, {@code int[3]} if valid, or
+     * Parses {@code at=x,y,z} (or {@code me}, {@code aim}, {@code pos1}, {@code pos2}) when present: {@code null} if unset, {@code int[3]} if valid, or
      * {@link #INVALID_POS} after reporting the syntax error.
      */
     public static int[] at(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String raw = options.value("at", null);
         if (raw == null) return null;
+        if ("me".equals(raw) || "aim".equals(raw)) {   // the words PointArgumentType resolves; pos1/pos2 go through PosOption
+            var pos = PointArgumentType.resolve(ctx.getSource(), new PointArgumentType.Point(raw, null));
+            return pos == null ? INVALID_POS : new int[]{pos.getX(), pos.getY(), pos.getZ()};
+        }
         try {
             return PosOption.parse(raw, owner(ctx.getSource()));
         } catch (OptionException e) {
@@ -203,7 +207,7 @@ public final class OptionsArgument {
                 if (declared.containsKey(name) && ("at".equals(name) || "box".equals(name))) {
                     int dots = partial.indexOf("..", eq + 1);
                     String prefix = dots >= 0 ? partial.substring(0, dots + 2) : name + "=";
-                    for (String point : new String[]{"pos1", "pos2"}) {
+                    for (String point : "at".equals(name) ? new String[]{"me", "aim", "pos1", "pos2"} : new String[]{"pos1", "pos2"}) {
                         String suggestion = prefix + point;
                         if ("box".equals(name) && dots < 0) suggestion += "..";
                         if (suggestion.startsWith(partial)) next.suggest(suggestion);

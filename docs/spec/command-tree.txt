@@ -185,7 +185,7 @@ bp gen curve run <pattern>
 bp gen curve run <pattern> <tension>
 bp gen curve run <pattern> <tension> <thickness>
 bp gen curve waypoint
-bp gen curve waypoint <x> <y> <z>
+bp gen curve waypoint <point>
 bp gen deform
 bp gen deform carve
 bp gen deform carve <radius>
@@ -372,9 +372,9 @@ bp nav ceil <clearance>
 bp nav descend
 bp nav descend <levels>
 bp nav jumpto
-bp nav jumpto <x> <y> <z>
+bp nav jumpto <point>
 bp nav thru
-bp nav thru <x> <y> <z>
+bp nav thru <point>
 bp nav unstuck
 bp nav up
 bp nav up <distance>
@@ -534,23 +534,21 @@ bp selection inset <amount>
 bp selection intersect
 bp selection lasso
 bp selection lasso add
-bp selection lasso add <x> <z>
+bp selection lasso add <point>
 bp selection lasso clear
 bp selection lasso finish <minY> <maxY>
 bp selection lasso3d
 bp selection lasso3d add
-bp selection lasso3d add <x> <y> <z>
+bp selection lasso3d add <point>
 bp selection lasso3d clear
 bp selection lasso3d finish
 bp selection listchunks
 bp selection outset
 bp selection outset <amount>
 bp selection pos1
-bp selection pos1 <x> <y> <z>
-bp selection pos1 ray
+bp selection pos1 <point>
 bp selection pos2
-bp selection pos2 <x> <y> <z>
-bp selection pos2 ray
+bp selection pos2 <point>
 bp selection redo
 bp selection refine bbox
 bp selection refine distort

@@ -964,18 +964,13 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
-- `CoordinateParsedRegion.java` — Region parsed from explicit 6-coordinate values (x1, y1, z1, x2, y2, z2).
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
-- `PositionArgumentType.java` — Argument type for parsing position/center point selectors.
-- `RegionArgumentExceptions.java` — Command exceptions and constants for RegionArgumentType.
-- `RegionArgumentType.java` — Argument type for parsing region selectors.
-- `SelectorParsedPosition.java` — Position from selector syntax.
-- `SelectorParsedRegion.java` — Region parsed from selector syntax (@selection, @here[r=...], @chunk, @look[dist=...]).
+- `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 

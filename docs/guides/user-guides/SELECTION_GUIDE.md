@@ -57,13 +57,13 @@ pos1 (모서리 1) ────────────┐
 /bp selection pos1                     # 현재 위치 → pos1
 /bp selection pos2                     # 현재 위치 → pos2
 
-# 좌표로 직접 지정
+# 좌표로 직접 지정 (마인크래프트 좌표처럼 ~ 상대, ^ 시선 기준도 됨)
 /bp selection pos1 100 64 200
-/bp selection pos2 150 80 250
+/bp selection pos2 ~5 ~ ~5
 
 # 바라보는 블록을 선택 (장거리)
-/bp selection pos1 ray                    # 최대 256블록
-/bp selection pos2 ray
+/bp selection pos1 aim                    # 최대 256블록
+/bp selection pos2 aim
 ```
 
 ### 방법 3: 자동 선택

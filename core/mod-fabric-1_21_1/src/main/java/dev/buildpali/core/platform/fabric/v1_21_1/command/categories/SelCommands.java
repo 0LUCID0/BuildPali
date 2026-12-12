@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -47,21 +48,15 @@ public final class SelCommands {
 
         // ========== POS1 ==========
         sel.then(CommandManager.literal("pos1")
-            .executes(SelCommandExecutor::executePos1AtPlayer)
-            .then(CommandManager.literal("ray").executes(SelCommandExecutor::executeHPos1))
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(SelCommandExecutor::executePos1WithCoords)))));
+            .executes(ctx -> SelCommandExecutor.executePos(ctx, true, PointArgumentType.me()))
+            .then(CommandManager.argument("point", PointArgumentType.point())
+                .executes(ctx -> SelCommandExecutor.executePos(ctx, true, ctx.getArgument("point", PointArgumentType.Point.class)))));
 
         // ========== POS2 ==========
         sel.then(CommandManager.literal("pos2")
-            .executes(SelCommandExecutor::executePos2AtPlayer)
-            .then(CommandManager.literal("ray").executes(SelCommandExecutor::executeHPos2))
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(SelCommandExecutor::executePos2WithCoords)))));
+            .executes(ctx -> SelCommandExecutor.executePos(ctx, false, PointArgumentType.me()))
+            .then(CommandManager.argument("point", PointArgumentType.point())
+                .executes(ctx -> SelCommandExecutor.executePos(ctx, false, ctx.getArgument("point", PointArgumentType.Point.class)))));
 
         // ========== INFO (selection info) ==========
         sel.then(CommandManager.literal("info")
@@ -176,11 +171,11 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeLassoInfo)
             .then(CommandManager.literal("add")
                 .executes(ctx -> SelCommandExecutor.executeLassoAdd(ctx, null, null))
-                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(ctx -> SelCommandExecutor.executeLassoAdd(ctx,
-                                IntegerArgumentType.getInteger(ctx, "x"),
-                                IntegerArgumentType.getInteger(ctx, "z"))))))
+                .then(CommandManager.argument("point", PointArgumentType.point())
+                    .executes(ctx -> {
+                        net.minecraft.util.math.BlockPos p = PointArgumentType.get(ctx, "point");
+                        return p == null ? 0 : SelCommandExecutor.executeLassoAdd(ctx, p.getX(), p.getZ());
+                    })))
             .then(CommandManager.literal("finish")
                 .then(CommandManager.argument("minY", IntegerArgumentType.integer())
                     .then(CommandManager.argument("maxY", IntegerArgumentType.integer())
@@ -195,13 +190,11 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeLasso3dInfo)
             .then(CommandManager.literal("add")
                 .executes(ctx -> SelCommandExecutor.executeLasso3dAdd(ctx, null, null, null))
-                .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                            .executes(ctx -> SelCommandExecutor.executeLasso3dAdd(ctx,
-                                    IntegerArgumentType.getInteger(ctx, "x"),
-                                    IntegerArgumentType.getInteger(ctx, "y"),
-                                    IntegerArgumentType.getInteger(ctx, "z")))))))
+                .then(CommandManager.argument("point", PointArgumentType.point())
+                    .executes(ctx -> {
+                        net.minecraft.util.math.BlockPos p = PointArgumentType.get(ctx, "point");
+                        return p == null ? 0 : SelCommandExecutor.executeLasso3dAdd(ctx, p.getX(), p.getY(), p.getZ());
+                    })))
             .then(CommandManager.literal("finish")
                 .executes(SelCommandExecutor::executeLasso3dFinish))
             .then(CommandManager.literal("clear")

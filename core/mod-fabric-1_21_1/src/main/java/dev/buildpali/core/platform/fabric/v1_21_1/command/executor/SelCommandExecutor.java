@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
@@ -220,115 +221,21 @@ public final class SelCommandExecutor {
         return 1;
     }
 
-    public static int executePos1AtPlayer(CommandContext<ServerCommandSource> ctx) {
+    /**
+     * Sets selection corner 1 ({@code first}) or 2 at {@code point} (me, aim, pos1, pos2 or coordinates), recording the
+     * selection history first; nothing happens when the corner is already there.
+     */
+    public static int executePos(CommandContext<ServerCommandSource> ctx, boolean first, PointArgumentType.Point point) {
         ServerPlayerEntity player = requirePlayer(ctx);
         if (player == null) return 0;
+        BlockPos pos = PointArgumentType.resolve(ctx.getSource(), point);
+        if (pos == null) return 0;
         String playerId = player.getUuidAsString();
         recordSelectionHistory(playerId);
-
-        BlockPos pos = player.getBlockPos();
         BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
-        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
-        }
-        return 1;
-    }
-
-    public static int executePos1WithCoords(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = requirePlayer(ctx);
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-        recordSelectionHistory(playerId);
-
-        int x = IntegerArgumentType.getInteger(ctx, "x");
-        int y = IntegerArgumentType.getInteger(ctx, "y");
-        int z = IntegerArgumentType.getInteger(ctx, "z");
-        BlockPos3i bp = new BlockPos3i(x, y, z);
-        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, true, x, y, z, true);
-        }
-        return 1;
-    }
-
-    public static int executePos2AtPlayer(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = requirePlayer(ctx);
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-        recordSelectionHistory(playerId);
-
-        BlockPos pos = player.getBlockPos();
-        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
-        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
-        }
-        return 1;
-    }
-
-    public static int executePos2WithCoords(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = requirePlayer(ctx);
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-        recordSelectionHistory(playerId);
-
-        int x = IntegerArgumentType.getInteger(ctx, "x");
-        int y = IntegerArgumentType.getInteger(ctx, "y");
-        int z = IntegerArgumentType.getInteger(ctx, "z");
-        BlockPos3i bp = new BlockPos3i(x, y, z);
-        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, false, x, y, z, true);
-        }
-        return 1;
-    }
-
-    public static int executeHPos1(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = requirePlayer(ctx);
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-
-        BlockHitResult hitResult = raytraceBlock(player, 256.0);
-        if (hitResult == null || hitResult.getType() == HitResult.Type.MISS) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.no.block"), false);
-            return 0;
-        }
-        recordSelectionHistory(playerId);
-
-        BlockPos pos = hitResult.getBlockPos();
-        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
-        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
-        }
-        return 1;
-    }
-
-    public static int executeHPos2(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = requirePlayer(ctx);
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-
-        BlockHitResult hitResult = raytraceBlock(player, 256.0);
-        if (hitResult == null || hitResult.getType() == HitResult.Type.MISS) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.no.block"), false);
-            return 0;
-        }
-        recordSelectionHistory(playerId);
-
-        BlockPos pos = hitResult.getBlockPos();
-        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
-        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
-        if (changed) {
-            CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
-        }
+        if (!setPosIfChanged(player, playerId, first, bp)) return 0;
+        boolean changed = first ? BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp) : BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
+        if (changed) CompassService.sendPosSet(player, first, pos.getX(), pos.getY(), pos.getZ(), true);
         return 1;
     }
 

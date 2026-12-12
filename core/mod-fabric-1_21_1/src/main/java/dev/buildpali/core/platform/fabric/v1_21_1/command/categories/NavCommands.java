@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor;
 
 
@@ -29,22 +30,18 @@ public final class NavCommands {
         LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("nav")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "nav"));
 
-        // /bp nav jumpto [x y z]
+        // /bp nav jumpto [<point>] (default: the block you look at)
         nav.then(CommandManager.literal("jumpto")
             .executes(NavCommands::executeJumpto)
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(NavCommands::executeJumptoWithCoords)))));
+            .then(CommandManager.argument("point", PointArgumentType.point())
+                .executes(NavCommands::executeJumptoWithCoords)));
 
 
-        // /bp nav thru [x y z]
+        // /bp nav thru [<point>]
         nav.then(CommandManager.literal("thru")
             .executes(NavCommands::executeThru)
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(NavCommands::executeThruWithCoords)))));
+            .then(CommandManager.argument("point", PointArgumentType.point())
+                .executes(NavCommands::executeThruWithCoords)));
 
         // /bp nav ascend [levels] - go up floors
         nav.then(CommandManager.literal("ascend")
@@ -85,10 +82,8 @@ public final class NavCommands {
     }
 
     private static int executeJumptoWithCoords(CommandContext<ServerCommandSource> ctx) {
-        int x = IntegerArgumentType.getInteger(ctx, "x");
-        int y = IntegerArgumentType.getInteger(ctx, "y");
-        int z = IntegerArgumentType.getInteger(ctx, "z");
-        return NavCommandExecutor.executeJumpto(ctx, new int[]{x,y,z});
+        net.minecraft.util.math.BlockPos p = PointArgumentType.get(ctx, "point");
+        return p == null ? 0 : NavCommandExecutor.executeJumpto(ctx, new int[]{p.getX(), p.getY(), p.getZ()});
     }
 
     private static int executeThru(CommandContext<ServerCommandSource> ctx) {
@@ -96,10 +91,8 @@ public final class NavCommands {
     }
 
     private static int executeThruWithCoords(CommandContext<ServerCommandSource> ctx) {
-        int x = IntegerArgumentType.getInteger(ctx, "x");
-        int y = IntegerArgumentType.getInteger(ctx, "y");
-        int z = IntegerArgumentType.getInteger(ctx, "z");
-        return NavCommandExecutor.executeThru(ctx, new int[]{x,y,z});
+        net.minecraft.util.math.BlockPos p = PointArgumentType.get(ctx, "point");
+        return p == null ? 0 : NavCommandExecutor.executeThru(ctx, new int[]{p.getX(), p.getY(), p.getZ()});
     }
 
     private static int executeAscend(CommandContext<ServerCommandSource> ctx, int levels) {

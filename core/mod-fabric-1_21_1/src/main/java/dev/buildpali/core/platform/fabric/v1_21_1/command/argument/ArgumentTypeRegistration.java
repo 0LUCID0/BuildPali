@@ -39,6 +39,12 @@ public final class ArgumentTypeRegistration {
             LOGGER.debug("Registered PatternArgumentType");
 
             ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "point"),
+                PointArgumentType.class,
+                ConstantArgumentSerializer.of(PointArgumentType::point)
+            );
+
+            ArgumentTypeRegistry.registerArgumentType(
                 Identifier.of("buildpali", "mask"),
                 MaskArgumentType.class,
                 ConstantArgumentSerializer.of(MaskArgumentType::mask)

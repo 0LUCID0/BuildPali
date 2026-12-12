@@ -36,15 +36,11 @@ public final class GenCurveCommandHandler {
 
         curveNode.then(CommandManager.literal("waypoint")
             .executes(ctx -> CurveCommandHandler.executeCurveWaypoint(ctx, null))
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(ctx -> CurveCommandHandler.executeCurveWaypoint(ctx,
-                            new int[]{
-                                IntegerArgumentType.getInteger(ctx, "x"),
-                                IntegerArgumentType.getInteger(ctx, "y"),
-                                IntegerArgumentType.getInteger(ctx, "z")
-                            }))))));
+            .then(CommandManager.argument("point", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.point())
+                .executes(ctx -> {
+                    net.minecraft.util.math.BlockPos p = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.get(ctx, "point");
+                    return p == null ? 0 : CurveCommandHandler.executeCurveWaypoint(ctx, new int[]{p.getX(), p.getY(), p.getZ()});
+                })));
 
         curveNode.then(CommandManager.literal("run")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "curve run"))
