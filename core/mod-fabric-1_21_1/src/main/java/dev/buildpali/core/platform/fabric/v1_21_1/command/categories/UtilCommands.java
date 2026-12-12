@@ -94,6 +94,8 @@ public final class UtilCommands {
                     return from == null ? 0 : UtilAnalysisHandler.executeDistr(ctx, from.equals("clipboard"), o.flag("states"));
                 })));
 
+        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler.registerNearBiome(near);
+
         // ========== WATER/LAVA COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("drain")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "drain"))

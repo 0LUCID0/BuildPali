@@ -306,7 +306,7 @@ public final class PatternMaskCases {
                         + "; north->gold=" + northGold + " south kept=" + southKept;
             }, 5));
 
-        // FastAsyncWorldEdit 의 //lay 와 recursive 브러시 — 3층 돌 덩어리에 edit lay grass_block 은 맨 윗층만 풀로;
+        // FastAsyncWorldEdit 의 //lay 와 recursive 브러시 — 3층 돌 덩어리에 edit surface grass_block 은 맨 윗층만 풀로;
         //     recursive 브러시(금)는 이어진 돌 32개를 전부 금으로 바꾸고, 붙어 있는 흙 한 칸은 그대로 둔다.
         CASES.add(new Case("fawe.lay_and_recursive", 146,
             () -> {
@@ -322,7 +322,7 @@ public final class PatternMaskCases {
                 BlockPos r = regionMin(146);
                 runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
-                runCommand("edit lay grass_block");
+                runCommand("edit surface grass_block");
             },
             () -> {
                 BlockPos r = regionMin(146);

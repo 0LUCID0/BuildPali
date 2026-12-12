@@ -114,7 +114,7 @@ final class EditCommandExecutors {
                 String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
                 if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
                     if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
-                    ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
+                    ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp edit biome set " + id);
                     return 1;
                 }
             }

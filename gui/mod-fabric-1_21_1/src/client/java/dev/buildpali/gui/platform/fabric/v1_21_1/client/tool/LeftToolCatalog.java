@@ -101,7 +101,7 @@ public final class LeftToolCatalog {
         new ToolItem("quick.tool.text", ItemKind.QUICK_TOOL, "quick.tool.text", "gui.panel.tools.text", "Text", Category.GEN, "/bp gen text", "text"),
         new ToolItem("quick.tool.feature", ItemKind.QUICK_TOOL, "quick.tool.feature", "gui.panel.tools.tree", "Feature", Category.GEN, "/bp gen tree", "tree"),
         new ToolItem("quick.tool.structure", ItemKind.QUICK_TOOL, "quick.tool.structure", "gui.panel.tools.structure", "Structure", Category.GEN, "/bp gen structure", "house"),
-        new ToolItem("quick.tool.maze", ItemKind.QUICK_TOOL, "quick.tool.maze", "gui.panel.tools.maze", "Maze", Category.GEN, "/bp gen maze", "maze")
+        new ToolItem("quick.tool.maze", ItemKind.QUICK_TOOL, "quick.tool.maze", "gui.panel.tools.maze", "Maze", Category.GEN, "/bp edit maze", "maze")
     );
 
     private LeftToolCatalog() {}

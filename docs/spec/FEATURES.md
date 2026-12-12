@@ -87,7 +87,7 @@
 | GEN-05 | 식으로 바이옴 생성 | `//generatebiome` | 완료 | 통합 | `tool.biome_paint_undo` | `ShapeBiomeGhostHelper`, `BiomeEdits`, `GenTerrainCommandHandler`, `ShapeCommandExecutor` |
 | GEN-06 | 도넛 등 BP 추가 모양 | (BP) `torus` 외 | 완료 | 통합 | `shape.torus` | `TorusShape`, `TorusShapeCommand`, `ShapeCommandExecutor` |
 | GEN-07 | 나무 모양 생성 | (BP) 절차적 나무 | 완료 | 단위 | `TreeShapeGeneratorTest` | `TreeShapeGenerator`, `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
-| GEN-08 | 미로 | (BP) `/bp gen maze` | 완료 | 통합 | `gen.maze_three_levels`, `MazeLevelsTest`, `RegionMazeTest` | `RegionMaze`, `MazeLevels`, `MazeSelectionCommand`, `GenExecutionHelper` |
+| GEN-08 | 미로 | (BP) `/bp edit maze` | 완료 | 통합 | `gen.maze_three_levels`, `MazeLevelsTest`, `RegionMazeTest` | `RegionMaze`, `MazeLevels`, `MazeSelectionCommand`, `GenExecutionHelper` |
 | GEN-09 | 바닐라 지형지물·구조물 | (BP) `/bp gen feature` `/bp gen structure` | 완료 | 통합 | `gen.vanilla_feature`, `gen.vanilla_structure` | `VanillaGeneration`, `GenVanillaStructureCommandHandler`, `ServerEditorActionHandler` |
 | GEN-10 | 구조 레시피(기둥·아치·나선) | (BP) `/bp gen recipe` | 완료 | 단위 | `StructureRecipesTest` | `StructureRecipes`, `RecipeCommandHandler` |
 

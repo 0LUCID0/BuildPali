@@ -13,7 +13,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Advanced generation commands grouped under /bp gen (maze, heightmap, generate, generatebiome, etc.).
+ * Advanced generation commands grouped under /bp gen (heightmap, generate, tree, etc.).
  * Coordinates modular subcommand registration across dedicated generation command handlers.
  */
 public final class GenCommands {

@@ -2794,7 +2794,7 @@
   "gui.toast.edit.flora": "식물을 흩뿌렸습니다 (표면의 %d%%)",
   "gui.toast.edit.forest": "숲 생성: %s",
   "gui.toast.edit.green": "잔디로 바꾸기 완료",
-  "gui.toast.edit.lay": "표면 층 깔기: %s",
+  "gui.toast.edit.surface": "표면 층 깔기: %s",
   "gui.toast.edit.light": "조명 재계산 완료",
   "gui.toast.edit.no_target_block": "바라보는 블록이 없습니다.",
   "gui.toast.edit.no_target_sign": "바라보는 표지판 블록이 없습니다.",

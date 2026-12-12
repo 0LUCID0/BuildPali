@@ -109,7 +109,7 @@ public final class GenMazeCases {
                     runCommand("selection pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
                     // fixed seeds: unseeded quarters this small sometimes all run nearly straight (160 for 152 once)
-                    runCommand("gen maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " facing=" + aim.trim().replace(' ', ','));
+                    runCommand("edit maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " facing=" + aim.trim().replace(' ', ','));
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down
@@ -197,7 +197,7 @@ public final class GenMazeCases {
             () -> {
                 BlockPos c = cylMazeCentre();
                 runCommand("selection cylinder " + CYL_R + " 3 at=" + xyz(c.up()));
-                runCommand("gen maze stone 2 1 entrances=n");
+                runCommand("edit maze stone 2 1 entrances=n");
             },
             () -> {
                 BlockPos c = cylMazeCentre();
@@ -231,7 +231,7 @@ public final class GenMazeCases {
                 BlockPos m = levelMazeMin();
                 runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                runCommand("gen maze stone_bricks 2 1 levels=3 entrances=s");
+                runCommand("edit maze stone_bricks 2 1 levels=3 entrances=s");
             },
             () -> {
                 int[] w = walkLevels(levelMazeMin());
@@ -265,7 +265,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(12, 2, 12)).replace(',', ' '));
-                    runCommand("gen maze stone 3 1 width=3 entrances=n seed=" + seeds[i]);
+                    runCommand("edit maze stone 3 1 width=3 entrances=n seed=" + seeds[i]);
                 }
             },
             () -> {
@@ -312,7 +312,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 entrances=" + ways[i] + " seed=5");
+                    runCommand("edit maze stone_bricks 3 1 entrances=" + ways[i] + " seed=5");
                 }
                 runCommand("mask set none");
             },
@@ -398,7 +398,7 @@ public final class GenMazeCases {
                 BlockPos m = regionMin(318).add(1, 1, 1);
                 runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                runCommand("gen maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n seed=9");
+                runCommand("edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n seed=9");
             },
             () -> {
                 BlockPos m = regionMin(318).add(1, 1, 1);
@@ -476,7 +476,7 @@ public final class GenMazeCases {
                 BlockPos m = regionMin(336).add(1, 1, 1);
                 runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                runCommand("gen maze weight(50,stone),weight(50,andesite) 2 1 entrances=s seed=3");
+                runCommand("edit maze weight(50,stone),weight(50,andesite) 2 1 entrances=s seed=3");
             },
             () -> {
                 int[] c = patternMazeCounts(regionMin(336).add(1, 1, 1));
@@ -524,7 +524,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 2 1 shape=circle entrances=" + ways[i] + " seed=5");
+                    runCommand("edit maze stone_bricks 2 1 shape=circle entrances=" + ways[i] + " seed=5");
                 }
                 runCommand("mask set none");
             },
@@ -607,7 +607,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(20, 2, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 goal=gold_block path=red_carpet entrances=" + ways[i] + " seed=9");
+                    runCommand("edit maze stone_bricks 3 1 goal=gold_block path=red_carpet entrances=" + ways[i] + " seed=9");
                 }
             },
             () -> {
@@ -653,7 +653,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                    runCommand("gen maze stone_bricks 3 1 levels=3 up=5 goal=gold_block entrances=s seed=21" + path[i]);
+                    runCommand("edit maze stone_bricks 3 1 levels=3 up=5 goal=gold_block entrances=s seed=21" + path[i]);
                 }
             },
             () -> {
@@ -770,7 +770,7 @@ public final class GenMazeCases {
                     bigMazeSent = true;
                     bigMazeDeadline = System.nanoTime() + 120_000_000_000L;
                     bigMazeBeforeBlocksMs = -1;
-                    runCommand("gen maze stone_bricks 3 1 levels=3 difficulty=hard goal=gold_block path=red_carpet entrances=s seed=77");
+                    runCommand("edit maze stone_bricks 3 1 levels=3 difficulty=hard goal=gold_block path=red_carpet entrances=s seed=77");
                     return false;
                 }
                 // the slowest tick until the maze's blocks are on the server (one of its walls): worked out on the server

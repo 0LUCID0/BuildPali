@@ -572,7 +572,7 @@ Builds maze layouts and translates them into block placements.
 - `MazeAlgorithmFactory.java` — Factory for selecting maze generation algorithms based on RoomSizeSpec.
 - `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word and old names, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
 - `MazeBlockPlacer.java` — Converts a maze layout to block positions for world placement.
-- `MazeBuilder.java` — One maze from the /bp gen maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
+- `MazeBuilder.java` — One maze from the /bp edit maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
 - `MazeCarvers.java` — The carvers every maze graph is carved with (MazeGraph: rings, a grid cut to a selection, levels): each makes a spanning tree - every cell reachable from every other by exactly one way.
 - `MazeConfigImpl.java` — Immutable implementation of MazeConfig.
 - `MazeEntrances.java` — Where a maze opens: -e .
@@ -993,7 +993,7 @@ Registers editor command families with the game dispatcher.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
 - `FlagCommands.java` — Registers /bp sys flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
-- `GenCommands.java` — Advanced generation commands grouped under /bp gen (maze, heightmap, generate, generatebiome, etc.).
+- `GenCommands.java` — Advanced generation commands grouped under /bp gen (heightmap, generate, tree, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
 - `HelpDefaultCategories.java` — Builds default help categories and command descriptions for BuildPali.
 - `HelpDiagnostics.java` — Self-checks for the in-game help: broken flow links between pages, pages without flows, and commands with no description.
@@ -1034,9 +1034,9 @@ Runs procedural geometry generation commands.
 - `CurveCommandHandler.java` — Handles Catmull-Rom spline curve generation commands.
 - `GenCurveCommandHandler.java` — Command registrations for spline curve and surface generation commands.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
-- `GenMazeAndShapeCommandHandler.java` — Command registrations for gen maze, blob and tree: generators that build something new at a point or in the selection.
+- `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze, gen blob and gen tree: the maze fills the selection, the generators build at a point.
 - `GenMeshDeformCommandHandler.java` — Command registrations for mesh deformation commands.
-- `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and generatebiome: terrain made at a point rather than in the selection.
+- `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
 - `RecipeCommandHandler.java` — /bp gen recipe pillar|arch|spiral|wall: the ready-made structures of StructureRecipes in a material.

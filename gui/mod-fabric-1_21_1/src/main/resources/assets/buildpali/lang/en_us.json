@@ -2794,7 +2794,7 @@
   "gui.toast.edit.flora": "Scattered flora (%d%% of the surface)",
   "gui.toast.edit.forest": "Generated forest: %s",
   "gui.toast.edit.green": "Greenify complete",
-  "gui.toast.edit.lay": "Laid surface layer: %s",
+  "gui.toast.edit.surface": "Laid surface layer: %s",
   "gui.toast.edit.light": "Relit selection chunks",
   "gui.toast.edit.no_target_block": "No targeted block.",
   "gui.toast.edit.no_target_sign": "No targeted sign block.",

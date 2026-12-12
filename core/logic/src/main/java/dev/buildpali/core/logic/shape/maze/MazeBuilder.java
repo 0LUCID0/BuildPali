@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 import java.util.HashMap;
 
 /**
- * One maze from the {@code /bp gen maze} options, worked out without touching the world: the command builds with it
+ * One maze from the {@code /bp edit maze} options, worked out without touching the world: the command builds with it
  * and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
  *
  * <p>Options are the command's: {@code a} algorithm, {@code s} shape, {@code e} ways in, {@code l} levels,

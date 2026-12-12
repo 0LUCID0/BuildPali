@@ -1024,7 +1024,7 @@ public final class ImGuiToolOptionsPanel {
             ImInt lv = new ImInt(ms.levels);
             if (iconDragInt("mz_l_h", GuiIconResources.icon16("layers"), tr("gui.maze.levels_short"), lv, 1, 8, 36f)) ms.levels = lv.get();
             ImGui.sameLine(0, 4f);
-            if (iconTile("##mz_go_h", GuiIconResources.icon16("play"), 20f, tr("gui.maze.generate"), "/bp gen maze", false)) {
+            if (iconTile("##mz_go_h", GuiIconResources.icon16("play"), 20f, tr("gui.maze.generate"), "/bp edit maze", false)) {
                 GenCommandHelper.sendGenMazeCommand(MazePreview.material(), ms.room, ms.wall, ms.options());
             }
             return;
@@ -1046,7 +1046,7 @@ public final class ImGuiToolOptionsPanel {
         if (stepperSliderInt("mz_lvl", tr("gui.maze.levels_short"), lv, 1, 8)) ms.levels = lv.get();
 
         ImGui.separator();
-        if (iconButtonSized("##mz_go_v", GuiIconResources.icon16("play"), 14f, tr("gui.maze.generate"), "/bp gen maze", false)) {
+        if (iconButtonSized("##mz_go_v", GuiIconResources.icon16("play"), 14f, tr("gui.maze.generate"), "/bp edit maze", false)) {
             GenCommandHelper.sendGenMazeCommand(MazePreview.material(), ms.room, ms.wall, ms.options());
         }
 

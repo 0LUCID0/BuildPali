@@ -55,6 +55,7 @@ public final class EditCommands {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.edit", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "edit"));
+        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMazeAndShapeCommandHandler.registerMaze(edit);
 
         var biome = CommandManager.literal("biome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "biome"));
@@ -321,9 +322,9 @@ public final class EditCommands {
         edit.then(OptionsArgument.attach(CommandManager.literal("regen"),
             OptionsArgument.BOX, EditCommandExecutors::executeRegen));
 
-        // /bp edit lay <pattern> [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //lay: column top becomes pattern
-        edit.then(CommandManager.literal("lay")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "lay"))
+        // /bp edit surface <pattern> [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //lay: column top becomes pattern
+        edit.then(CommandManager.literal("surface")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "surface"))
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
                 OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern"), o))));
         // /bp edit fall [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //fall: floating blocks in selection fall

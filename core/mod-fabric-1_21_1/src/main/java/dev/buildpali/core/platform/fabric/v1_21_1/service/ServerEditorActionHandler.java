@@ -150,7 +150,7 @@ public final class ServerEditorActionHandler {
                 } else {
                     String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
                     int rad = Math.clamp(p.radius(), 0, EditLimits.biomeRadius());   // the server's biome limit (config)
-                    cmd = "gen generatebiome " + biome + " at=" + c.getX() + "," + c.getY() + "," + c.getZ() + " radius=" + rad;
+                    cmd = "near biome " + biome + " " + rad + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
                 }
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);

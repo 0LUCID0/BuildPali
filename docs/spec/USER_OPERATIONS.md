@@ -13,7 +13,7 @@
 | CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
 | CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
 | CMD-OPT-02 | 플레이어는 `sys flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
-| CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`gen maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
+| CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`edit maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
 | CMD-NUM-01 | 높이 인자(`near removeabove`·`removebelow`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
 | CMD-DIR-01 | 방향 인자의 `me`와 방향을 생략한 명령(이동·쌓기·복제·돌출·선택 영역 늘이기, 도형 `dir=me`)은 명령을 낸 순간 플레이어가 보는 방향 하나로 정해진다: 위아래로 45도 이상 기울면 `up`/`down`, 아니면 가로 방향. 축 인자(뒤집기·회전 축)의 `me`는 그 방향의 축이다. 명령이 하는 일이 방향이면 위치 인자 `<dir>`(이동·쌓기·복제·돌출·선택 영역 늘이기·줄이기·옮기기), 놓는 모양을 바꾸면 옵션 `dir=`(도형, 레시피 arch·wall, 아이템 브러시)이다. `dir=`는 방향 낱말 전부와 `me`를 받고, 땅에 세우는 레시피는 `up`/`down`을 이유와 함께 거절하며 `me`는 시선의 가로 방향이다 | `KeywordSetTest`, `OptionsSiblingOrderingTest` | `Direction`, `DirectionArgumentType`, `AxisArgumentType`, `SelectionOperations`, `ShapeCommands`, `OptionsArgument`, `RecipeCommandHandler`, `BrushAdvancedCommands` |
@@ -69,7 +69,7 @@
 | CMD-EDIT-03 | `edit replace <대상> <교체>`는 대상 마스크에 맞는 블록만 바꾸고, 인자가 하나면 공기가 아닌 블록 전부를 바꾼다 | `edit.replace_exact_and_type` | `ReplaceSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-04 | `edit overlay <패턴>`은 각 기둥의 맨 위 블록 바로 위에 패턴을 한 겹 놓는다 | `SelectionAndEnvCommandsTest` | `OverlaySelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
-| CMD-EDIT-06 | `edit lay <패턴>`은 각 기둥의 맨 위 블록을 패턴으로 바꾼다 | `fawe.lay_and_recursive` | `LaySelectionCommand`, `EditCommands` |
+| CMD-EDIT-06 | `edit surface <패턴>`은 각 기둥의 맨 위 블록을 패턴으로 바꾼다 | `fawe.lay_and_recursive` | `LaySelectionCommand`, `EditCommands` |
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
 | CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록을 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `linear(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `LinearPattern`, `SessionPatternContext` |
 | CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나온다. 주지 않으면 명령마다 새 시드를 뽑아 붙은 두 명령이 같은 무늬를 되풀이하지 않고, 쓴 시드는 `WorldEditCommands`의 `seed()`로 남는다. 정수가 아니면 거절한다 | `CommandSeedTest` | `WorldEditCommands`, `CommandExecutionHelper`, `OptionsArgument`, `ShapeCommandExecutor` |
@@ -244,7 +244,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-MAZE-01 | `gen maze <벽 패턴> [방크기 1~50, 기본 5] [벽두께 1~10, 기본 1]`는 선택 영역 높이의 벽으로 미로를 만든다. 벽 패턴은 섞임·상태를 받는다 | `gen.maze_pattern_walls`, `MazeSelectionCommandTest` | `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `GenExecutionHelper` |
+| CMD-GEN-MAZE-01 | `edit maze <벽 패턴> [방크기 1~50, 기본 5] [벽두께 1~10, 기본 1]`는 선택 영역 높이의 벽으로 미로를 만든다. 벽 패턴은 섞임·상태를 받는다 | `gen.maze_pattern_walls`, `MazeSelectionCommandTest` | `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `GenExecutionHelper` |
 | CMD-GEN-MAZE-02 | 옵션은 순서가 자유롭고, 블록 자리 입구는 음수 좌표도 받으며, 조준점 `x y z`는 맨 끝에 온다 | `MazeSelectionCommandTest` | `MazeSelectionCommand` |
 | CMD-GEN-MAZE-03 | `-a`(`algo=`)는 7가지 알고리즘 dfs·prim·kruskal·grow·div·eller·bsp(옛 이름 backtracker·growing·division·dungeon은 같은 것으로 읽음)이고, 모르는 이름은 쓸 수 있는 이름을 보여 주며 거절된다. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeAlgorithmKindTest`, `MazeStyleTest`, `MazeCutAndPathTest` | `MazeAlgorithmKind`, `MazeBuilder`, `MazeSelectionCommand` |
 | CMD-GEN-MAZE-04 | `-s`는 rect/circle/half/quarter. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따른다 | `gen.maze_in_cylinder_selection`, `gen.maze_quarters_round_pond`, `PolarMazeTest` | `MazeSelectionCommand`, `MazeGenerator` |
@@ -275,7 +275,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-08 | `gen generatebiome <바이옴>`은 선택 영역의 바이옴을 바꾸고, `x y z [반경 0~64]`를 주면 그 점 주변을 바꾼다 | 수동 | `ShapeCommandExecutor`, `GenTerrainCommandHandler`, `GenExecutionHelper` |
+| CMD-GEN-08 | `near biome <바이옴> <반경 0~64> [at=]`은 플레이어(또는 `at=`의 점) 둘레 원 안의 바이옴을 바꾼다. 선택 영역 전체는 `edit biome set`이다 | 수동 | `ShapeCommandExecutor`, `GenTerrainCommandHandler`, `GenExecutionHelper` |
 
 ### 별칭 (Alias)
 

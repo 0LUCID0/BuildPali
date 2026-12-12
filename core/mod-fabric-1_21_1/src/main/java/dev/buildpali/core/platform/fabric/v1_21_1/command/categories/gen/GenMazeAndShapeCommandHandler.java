@@ -16,15 +16,19 @@ import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
 
 /**
- * Command registrations for gen maze, blob and tree: generators that build something new at a point or in the selection.
+ * Command registrations for edit maze, gen blob and gen tree: the maze fills the selection, the generators build at a point.
  */
 public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
 
-    public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [name=value ...] in any order (MAZE_OPTIONS)
-        gen.then(CommandManager.literal("maze")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
+    /**
+     * Registers {@code edit maze}: a maze fills the selection (its shape follows the selection; {@code at=} only turns
+     * a half or quarter maze), so it is an edit, not a generator at a point.
+     */
+    public static void registerMaze(LiteralArgumentBuilder<ServerCommandSource> edit) {
+        // /bp edit maze <wallBlock> [roomSize] [wallThickness] [name=value ...] in any order (MAZE_OPTIONS)
+        edit.then(CommandManager.literal("maze")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
                 .executes(ctx -> GenExecutionHelper.executeMaze(ctx, 5, 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                 .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
@@ -37,7 +41,9 @@ public final class GenMazeAndShapeCommandHandler {
                                 (ctx, o) -> GenExecutionHelper.executeMazeOptions(ctx,
                                     IntegerArgumentType.getInteger(ctx, "roomSize"),
                                     IntegerArgumentType.getInteger(ctx, "wallThickness"), mazeLine(o))))))));
+    }
 
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         // /bp gen blob <pattern> <radius> [frequency amplitude] [at=x,y,z]
         gen.then(CommandManager.literal("blob")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())

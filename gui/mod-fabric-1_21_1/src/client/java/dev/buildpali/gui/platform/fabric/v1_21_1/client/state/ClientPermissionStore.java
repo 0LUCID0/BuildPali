@@ -103,7 +103,7 @@ public final class ClientPermissionStore {
         return switch (item.id()) {
             case "quick.tool.biome" -> "buildpali.gen";
             case "panel.world.mode.clent" -> "buildpali.brush";
-            case "section.operations", "section.mask" -> "buildpali.edit";
+            case "section.operations", "section.mask", "quick.tool.maze" -> "buildpali.edit"; // edit maze fills the selection
             default -> requiredNodeForCategory(item.category());
         };
     }
@@ -133,7 +133,8 @@ public final class ClientPermissionStore {
             if ("sculpt".equals(target) || target.contains("sculpt")) return "buildpali.sculpt";
             if (target.contains("sel")) return "buildpali.sel";
             if (target.contains("shape")) return "buildpali.shape";
-            if (target.contains("biome") || target.contains("tree") || target.contains("structure") || target.contains("maze") || target.contains("text")) {
+            if (target.contains("maze")) return "buildpali.edit"; // edit maze fills the selection
+            if (target.contains("biome") || target.contains("tree") || target.contains("structure") || target.contains("text")) {
                 return "buildpali.gen";
             }
             return "buildpali.brush";

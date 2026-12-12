@@ -41,9 +41,9 @@
 | `/bp edit generate` | `<pattern> <expression> <opts>` | 선택 영역에서 식이 참인 칸을 채움 |
 | `/bp edit green` | `<opts>` | 잔디로 바꾸기 |
 | `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
-| `/bp edit lay` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
 | `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
+| `/bp edit maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
 | `/bp edit move` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 블록 이동 |
 | `/bp edit naturalize` | `<opts>` | 지형 자연화 |
 | `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | 노이즈로 선택 영역의 지표 높이 변경 |
@@ -62,6 +62,7 @@
 | `/bp edit snow` | `<opts>` | 눈 덮기 |
 | `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
 | `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
+| `/bp edit surface` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
 | `/bp edit swap` | `<block1> <block2> <opts>` | 두 블록 종류 교환 |
 | `/bp edit thaw` | `<opts>` | 눈/얼음 제거 |
 | `/bp edit update` | `<opts>` | 선택 영역 블록 갱신 (모양 또는 물리) |
@@ -89,10 +90,8 @@
 | `/bp gen deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
 | `/bp gen deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
 | `/bp gen feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
-| `/bp gen generatebiome` | `<biome> <opts>` | 선택 영역에 바이옴 생성 |
 | `/bp gen heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp gen image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
-| `/bp gen maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
 | `/bp gen recipe arch` | `<span> <pattern> <opts>` | 두 다리 위의 둥근 아치, 보는 방향을 가로질러 (폭, 재료) |
 | `/bp gen recipe pillar` | `<height> <pattern> <opts>` | 기둥: 3x3 받침과 머리, 한 칸 기둥몸 (높이, 재료) |
 | `/bp gen recipe spiral` | `<radius> <height> <pattern> <opts>` | 가운데 기둥을 도는 나선 계단. 재료에 계단이 있으면 그 계단으로 |
@@ -175,6 +174,7 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
+| `/bp near biome` | `<biome> <radius> <opts>` | 내 둘레(또는 at=)의 원 안을 바이옴으로 칠하기 |
 | `/bp near butcher` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
 | `/bp near drain` | `<radius> <opts>` | 물·용암 제거 |
 | `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | 주변 불 끄기 |

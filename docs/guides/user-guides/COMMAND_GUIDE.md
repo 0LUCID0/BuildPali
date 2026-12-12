@@ -73,7 +73,7 @@
 /bp edit biome set <바이옴>                      # 선택 영역의 바이옴 설정
 /bp edit overlay <패턴> [mask=...] [box=...]      # 노출된 표면 바로 위에 패턴 한 겹 덮기
 /bp edit naturalize [mask=...] [box=...]          # 맨 위 1칸=잔디, 그 아래 2칸=흙 (나머지는 그대로)
-/bp edit lay <패턴> [mask=...] [box=...]          # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
+/bp edit surface <패턴> [mask=...] [box=...]        # 영역 내 각 수직 기둥의 최상단 블록을 패턴으로 치환
 /bp edit set air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
 
@@ -344,7 +344,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 미로 (Maze) — 선택 영역 필요
 ```bash
-/bp gen maze <벽 패턴> [방크기] [벽두께] [옵션...]
+/bp edit maze <벽 패턴> [방크기] [벽두께] [옵션...]
 # 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 방크기와 벽두께를 먼저 적어야 함
 # 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
 
@@ -372,18 +372,18 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
 
 # 예시
-/bp gen maze stone 3 1                          # 상자 미로, 입구 무작위 1개
-/bp gen maze stone 5 1 -a prim                  # Prim 알고리즘
-/bp gen maze stone_bricks 2 1 -s circle -e n,s  # 원형, 북·남 입구
-/bp gen maze oak_leaves[persistent=true] 2 1 -s quarter -e ne,in   # 사분원, 바깥 입구 + 모서리 출구
-/bp gen maze stone 3 1 -e 120/-45               # 그 블록 자리에 입구
-/bp gen maze stone_bricks 2 1 -l 3 -v 20 -e s   # 3층, 방의 20%에 위층 길
-/bp gen maze stone 3 1 -w 3 -r 42               # 문 너비 3, 시드 42
-/bp gen maze stone 3 1 -b 30                    # 막다른 곳 30%를 뚫은 순환 미로
-/bp gen maze stone_bricks 2 1 -l 3 -d hard -c ladder -g gold_block -e s,top:n   # 어려운 3층, 사다리, 목표, 맨 위 출구
-/bp gen maze stone 3 1 -g gold_block -p red_carpet   # 목표와, 거기서 출구까지 빨간 카펫
-/bp gen maze stone 3 1 -e n,s -g gold_block -p red_carpet,first   # 첫 입구(북쪽)에서 목표까지
-/bp gen maze stone_bricks 2 1 -l 3 -m stone_bricks/mossy_stone_bricks/cracked_stone_bricks   # 층마다 다른 벽
+/bp edit maze stone 3 1                           # 상자 미로, 입구 무작위 1개
+/bp edit maze stone 5 1 algo=prim                   # Prim 알고리즘
+/bp edit maze stone_bricks 2 1 shape=circle entrances=n,s   # 원형, 북·남 입구
+/bp edit maze oak_leaves[persistent=true] 2 1 shape=quarter entrances=ne,in    # 사분원, 바깥 입구 + 모서리 출구
+/bp edit maze stone 3 1 entrances=120/-45                # 그 블록 자리에 입구
+/bp edit maze stone_bricks 2 1 levels=3 up=20 entrances=s    # 3층, 방의 20%에 위층 길
+/bp edit maze stone 3 1 width=3 seed=42                # 문 너비 3, 시드 42
+/bp edit maze stone 3 1 loops=30                     # 막다른 곳 30%를 뚫은 순환 미로
+/bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n    # 어려운 3층, 사다리, 목표, 맨 위 출구
+/bp edit maze stone 3 1 goal=gold_block path=red_carpet    # 목표와, 거기서 출구까지 빨간 카펫
+/bp edit maze stone 3 1 entrances=n,s goal=gold_block path=red_carpet,first    # 첫 입구(북쪽)에서 목표까지
+/bp edit maze stone_bricks 2 1 levels=3 materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks    # 층마다 다른 벽
 ```
 
 > 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.
@@ -415,21 +415,22 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp gen tree mega_spruce at=100,64,200 # 좌표 지정
 ```
 
-#### 바이옴 설정 (GenerateBiome)
+#### 바이옴 칠하기 (near biome)
 ```bash
-/bp gen generatebiome <바이옴> [at=x,y,z] [radius=<0~64>] # 선택 영역의 바이옴을 바꿈. 좌표/반경을 주면 그 점 주변(반경 0~64)
+/bp near biome <바이옴> <반경 0~64> [at=x,y,z]   # 내 둘레(또는 at=의 점 둘레) 원 안의 바이옴을 바꿈
+# 선택 영역 전체는 /bp edit biome set <바이옴>
 
 # 예시
-/bp gen generatebiome forest
-/bp gen generatebiome desert
-/bp gen generatebiome swamp
+/bp near biome forest 16
+/bp near biome desert 8 at=aim
+/bp edit biome set swamp
 ```
 
 #### 곡선 (Curve)
 ```bash
 /bp gen curve waypoint [x y z]           # 웨이포인트 추가
 /bp gen curve run <pattern> [t] [thick]  # 곡선 생성
-/bp gen maze stone 3 1 -a prim -s circle   # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
+/bp edit maze stone 3 1 algo=prim shape=circle    # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```
 
 ---

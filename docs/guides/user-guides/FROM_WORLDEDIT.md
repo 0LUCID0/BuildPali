@@ -23,7 +23,7 @@ WorldEdit이나 FAWE를 써 본 사람에게 BuildPali가 무엇이 같고 무�
 | `selection` | 선택 영역 만들기·바꾸기·정보 | `//pos1` `//hpos1` `//expand` `//contract` `//shift` `//outset` `//inset` `//size` `//count` `//distr` `//chunk` `//sel` `//desel`(→ `selection clear`) |
 | `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//curve` `//forest` `//flora` `//snow` `//thaw` `//green`, `//generate`, FAWE `//ore` `//ores` `//caves`(→ `edit generate`·`ore`·`ores`·`caves`) |
 | `shape` | 플레이어 자리에 도형 짓기 | `//sphere` `//cyl` `//pyramid`(속 비우기는 `-h`, 2.3) |
-| `gen` | 이미지·미로·나무·바닐라 지형지물처럼 한 점에 새로 짓는 생성 | `//generatebiome` |
+| `gen` | 이미지·나무·바닐라 지형지물처럼 한 점에 새로 짓는 생성 | `//generatebiome`(점 둘레는 `near biome`, 선택 영역은 `edit biome set`) |
 | `clip` | 클립보드 | `//copy` `//cut` `//paste` `//rotate` `//flip` `/clearclipboard`(→ `clip clear`), FAWE `//lazycopy` |
 | `schem` | 설계도 파일 | `/schem save/load/list/delete/formats` |
 | `history` | 되돌리기·기록·스냅샷 | `//undo` `//redo` `//clearhistory`, `/snapshot …` `/restore`, FAWE `/history` `//rollback` |
@@ -73,7 +73,7 @@ WorldEdit과 다른 점:
 
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
-- **값을 받는 옵션은 이름으로만 씁니다.** 예: `gen maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
+- **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
 - **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp sys flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `sys flag list`, `sys flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 

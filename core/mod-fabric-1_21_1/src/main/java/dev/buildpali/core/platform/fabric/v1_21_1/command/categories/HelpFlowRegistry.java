@@ -54,7 +54,7 @@ final class HelpFlowRegistry {
         flow("edit line").related("tool brush line");
         flow("edit smooth").related("edit naturalize", "edit snowsmooth", "tool brush smooth");
         flow("edit naturalize").related("edit overlay", "edit green");
-        flow("edit overlay").related("edit lay");
+        flow("edit overlay").related("edit surface");
         flow("edit flora").related("edit forest", "near flora");
         flow("edit forest").related("near forest", "gen tree");
         flow("edit snow").related("edit thaw", "edit snowsmooth");
@@ -147,12 +147,13 @@ final class HelpFlowRegistry {
         flow("object archive delete").related("object archive list");
 
         // ---- gen
-        for (String g : new String[]{"maze", "generatebiome", "heightmap"}) flow("gen " + g).prev("selection");
-        for (String g : new String[]{"maze", "generatebiome", "heightmap", "image", "feature", "structure",
+        for (String g : new String[]{"heightmap"}) flow("gen " + g).prev("selection");
+        for (String g : new String[]{"heightmap", "image", "feature", "structure",
                 "surface", "blob", "tree", "recipe"}) {
             flow("gen " + g).next("history undo");
         }
-        flow("gen generatebiome").related("edit biome set");
+        flow("near biome").related("edit biome set");
+        flow("edit maze").prev("selection").next("history undo");
         flow("gen image").related("gen heightmap", "tool brush image");
         flow("gen heightmap").related("tool brush heightmap");
         flow("gen feature").related("gen structure", "tool featureplacer");
@@ -253,7 +254,7 @@ final class HelpFlowRegistry {
         flow("near replace").related("edit replace");
         flow("near fill").related("near fillr");
         flow("near butcher").related("near remove entity", "tool brush butcher");
-        flow("edit biome set").prev("selection").next("history undo").related("world biome list", "world biome info", "gen generatebiome");
+        flow("edit biome set").prev("selection").next("history undo").related("world biome list", "world biome info", "near biome");
         flow("world biome list").next("edit biome set");
         flow("world biome info").related("world biome list");
         flow("world setblocklight").prev("selection").next("history undo").related("world setskylight");

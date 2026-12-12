@@ -51,8 +51,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendBiomeSetCommand(String biome) {
-        String cmd = String.format("gen generatebiome %s", CommandContextHelper.sanitizeCommandToken(biome))
-            + CommandContextHelper.crosshairAtOption();
+        String cmd = String.format("edit biome set %s", CommandContextHelper.sanitizeCommandToken(biome));
         CommandContextHelper.sendCommand(cmd);
     }
 
@@ -72,7 +71,7 @@ public final class GenCommandHelper {
 
     /** The maze command line (no "/bp", no aim point) for the walls' pattern, sizes and options. */
     public static String mazeCommand(String wallPattern, int roomSize, int wallThickness, Map<Character, String> options) {
-        StringBuilder cmd = new StringBuilder(String.format("gen maze %s %d %d",
+        StringBuilder cmd = new StringBuilder(String.format("edit maze %s %d %d",
             CommandContextHelper.patternToken(wallPattern), roomSize, wallThickness));
         for (Map.Entry<Character, String> o : options.entrySet()) {
             // what the command's option values take (block names keep their _ and namespace :)
@@ -111,7 +110,7 @@ public final class GenCommandHelper {
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
                                           String ways, int levels, int upPercent, int door, String seed) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen maze %s %d %d algo=%s",
+        String cmd = String.format("edit maze %s %d %d algo=%s",
             CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
         if (shape != null && !shape.equals("rect")) cmd += " shape=" + shape;
         String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");

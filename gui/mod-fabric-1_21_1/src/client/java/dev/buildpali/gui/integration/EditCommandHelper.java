@@ -232,8 +232,8 @@ public final class EditCommandHelper {
     }
 
     public static void sendLayCommand(String pattern) {
-        GuiEditorPackets.bpCommand("edit lay " + CommandContextHelper.patternToken(pattern));
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.lay", pattern).getString(), false);
+        GuiEditorPackets.bpCommand("edit surface " + CommandContextHelper.patternToken(pattern));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.surface", pattern).getString(), false);
     }
 
     public static void sendFallCommand() {

@@ -82,9 +82,9 @@ bp edit hollow
 bp edit hollow <opts>
 bp edit hollow <thickness>
 bp edit hollow <thickness> <opts>
-bp edit lay
-bp edit lay <pattern>
-bp edit lay <pattern> <opts>
+bp edit surface
+bp edit surface <pattern>
+bp edit surface <pattern> <opts>
 bp edit layers
 bp edit layers <layers>
 bp edit layers <layers> <opts>
@@ -250,9 +250,6 @@ bp gen deform spike <radius> <strength> <falloff> <pattern> <opts>
 bp gen feature
 bp gen feature <id>
 bp gen feature <id> <opts>
-bp gen generatebiome
-bp gen generatebiome <biome>
-bp gen generatebiome <biome> <opts>
 bp gen heightmap
 bp gen heightmap <file> <pattern>
 bp gen heightmap <file> <pattern> <maxHeight>
@@ -262,11 +259,11 @@ bp gen image
 bp gen image <file>
 bp gen image <file> <width>
 bp gen image <file> <width> <opts>
-bp gen maze
-bp gen maze <wallBlock>
-bp gen maze <wallBlock> <roomSize>
-bp gen maze <wallBlock> <roomSize> <wallThickness>
-bp gen maze <wallBlock> <roomSize> <wallThickness> <opts>
+bp edit maze
+bp edit maze <wallBlock>
+bp edit maze <wallBlock> <roomSize>
+bp edit maze <wallBlock> <roomSize> <wallThickness>
+bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
 bp gen recipe
 bp gen recipe arch <span> <pattern>
 bp gen recipe arch <span> <pattern> <opts>
@@ -379,6 +376,9 @@ bp nav unstuck
 bp nav up
 bp nav up <distance>
 bp near
+bp near biome
+bp near biome <biome> <radius>
+bp near biome <biome> <radius> <opts>
 bp near butcher
 bp near butcher <opts>
 bp near butcher <radius>

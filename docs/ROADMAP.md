@@ -39,7 +39,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
 - **실행 순서**:
   1. 설계 문서(층별): 남은 일 없음(2026-12-12, [`COMMAND_STRUCTURE_DESIGN`](guides/COMMAND_STRUCTURE_DESIGN.md) 2.7·2.8). 골든 세트 비교는 새 이름이 생긴 뒤 4번 측정에서 합니다(바뀌는 범주를 쓰는 골든 사례 24개).
   2. 공통 기반: 범주별로 바꾸기 전에 모든 범주가 쓰는 것을 먼저 만듭니다. 레지스트리에 남긴 타입(1번 2a 3단계), 키워드 집합과 방향·축 enum(3번 1단계), 수치·마스크·`<point>` 타입과 옵션 선언(3번 5단계), 2b 연결과 명세 생성기의 틀. 첫 범주가 이것을 다 떠안지 않게 합니다. 진행(2026-12-13): 3번 1~5단계의 타입이 들어왔고, 2b 연결의 틀은 `CommandForm`(경로·타입 붙은 자리·옵션, 정규 글)과 `FormReader`(인자 하나의 레지스트리 타입을 정하는 한 곳, 해석된 명령 → 형태, 타입 붙은 명령 목록 = 명세 생성기의 틀)입니다([CMD-FORM-01](spec/USER_OPERATIONS.md#카테고리-구조)). 남은 것: GUI·AI 도구 호출이 글 없이 형태를 만들어 같은 검사를 거치는 길(범주별 3단계에서 첫 범주와 함께), 명세 생성과 트리 대조(4번 2단계).
-  3. 구현(범주별): 그 범주에 공통 기반을 적용합니다. `edit`부터 범주 하나씩 이름·인자·타입·AST 연결(1번 2b)·도움말·lang·GUI ID(8번 1단계)·그 범주의 명세 생성(4번 2단계)을 호환 분기 없이 한 번에 바꿉니다. 명세 항목과 CHANGELOG를 같이 고치고, 문서의 옛 경로는 staticAudit 13번 검사가 잡습니다.
+  3. 구현(범주별): 그 범주에 공통 기반을 적용합니다. `edit`부터 범주 하나씩 이름·인자·타입·AST 연결(1번 2b)·도움말·lang·GUI ID(8번 1단계)·그 범주의 명세 생성(4번 2단계)을 호환 분기 없이 한 번에 바꿉니다. 명세 항목과 CHANGELOG를 같이 고치고, 문서의 옛 경로는 staticAudit 13번 검사가 잡습니다. 진행(2026-12-13), `edit`: 자리·이름(`edit lay` → `edit surface`, 선택 영역 미로 `edit maze`, `gen generatebiome` → `edit biome set`·`near biome`). 점 기준 미로(`gen maze at=`)는 미로 엔진이 선택 영역만 채워(`at=`은 반원·사분원의 방향) 엔진에 점·크기 입력을 더할 때 만듭니다. 남은 것: 브러시로만 있는 연산의 `edit` 명령, 2b 연결, GUI ID, 명세 생성.
 
 ### 3. 키워드 집합 · 명령 인자 통일 (방향·축·수치·이름)
 방향·축·노이즈 종류·미로 알고리즘·나무 종류·도형 종류 같은 닫힌 낱말 목록이 명령·GUI·별칭에 따로 적혀 있습니다(`DirectionArgumentType`, `AxisArgumentType`, `ShapeTransform`, `ShapeCommands`, `EditCommandExecutors`, `GeneratePanelState`, `RecipeCommandHandler` 등). 공통 원칙의 "개념 SSOT"를 낱말 목록까지 넓힙니다.
