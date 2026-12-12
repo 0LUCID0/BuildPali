@@ -858,7 +858,7 @@ tasks.register("staticAudit") {
         }
 
 
-        // 16. one word per kind of action (docs/ROADMAP.md section 3): stores use add/save, list/info, set/rename, delete, clear
+        // 16. one word per kind of action (docs/ROADMAP.md item 4): stores use add/save, list/info, set/rename, delete, clear
         run {
             val lines = commandTreeLines(root) ?: return@run
             val other = mapOf("del" to "delete", "rm" to "delete", "ls" to "list", "show" to "info", "get" to "info", "create" to "add", "new" to "add")
