@@ -364,6 +364,7 @@ Selects which block an edit places at a position.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
 - `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
+- `PatternCompletion.java` — Finds where pattern Tab completion is typing and what canonical text to offer for a number, so completion only suggests forms the pattern parser accepts (weight(60,stone), never the refused 60%stone).
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
@@ -759,6 +760,7 @@ Regression tests for core logic edit pattern behavior.
 - `ColorPatternTest.java` — FastAsyncWorldEdit's #color pattern, and //gtexture narrowing what it picks from.
 - `FawePatternSyntaxTest.java` — FastAsyncWorldEdit's extra patterns, on a small made-up world.
 - `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
+- `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 
@@ -965,7 +967,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `FlipDirectionArgumentType.java` — Brigadier argument type accepting flip/mirror directions (north, south, east, west, up, down, axes x/y/z, me, or n/s/e/w/u/d), rejecting option tokens such as box=...
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
-- `PatternArgumentType.java` — Custom ArgumentType for block patterns - WorldEdit style Reads everything until the next SPACE, allowing: - Commas: stone,dirt - Percentages: 50%stone,50%dirt - Colons: minecraft:stone - Underscores: oak_log
+- `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PositionArgumentType.java` — Argument type for parsing position/center point selectors.
 - `RegionArgumentExceptions.java` — Command exceptions and constants for RegionArgumentType.
 - `RegionArgumentType.java` — Argument type for parsing region selectors.
@@ -1133,9 +1135,9 @@ Per-player job controls (pause, resume, cancel, stop) and job progress reporting
 Completes block, pattern and remap arguments for players.
 
 - `BlockSuggestionProvider.java` — 명령어 자동완성 제공자 - 모든 블록 (vanilla & modded) 지원
-- `PatternSuggestionProvider.java` — WorldEdit-style pattern suggestion provider.
+- `PatternSuggestionProvider.java` — Tab completion for pattern arguments: block ids and namespaces for the item being typed, and the canonical weighted form for a number (60 → weight(60,), so it never offers a spelling the parser refuses.
 - `RemapSuggestionProvider.java` — Dynamic suggestion provider for the /bp remap and /bp edit remap commands.
-- `SmartCompletionService.java` — Smart tab-completion helpers for BuildPali patterns.
+- `SmartCompletionService.java` — Fuzzy block id search for pattern completion: ranks matches and collapses large prefix groups so Tab stays short.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/concurrency
 

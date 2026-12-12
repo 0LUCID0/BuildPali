@@ -1,41 +1,33 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.util.Identifier;
-
-import java.util.HashSet;
+import dev.buildpali.core.logic.edit.pattern.PatternCompletion;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.List;
-import java.util.ArrayList;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import java.util.Locale;
-import java.util.regex.Pattern;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * WorldEdit-style pattern suggestion provider.
- * Supports patterns like:
- * - minecraft:stone (full namespace)
- * - custommod:block (modded blocks)
- * - minecraft:stone,minecraft:dirt (mixed patterns)
- * - 50%minecraft:stone,30%minecraft:dirt,20%minecraft:grass_block (weighted patterns)
+ * Tab completion for pattern arguments: block ids and namespaces for the item being typed, and the canonical
+ * weighted form for a number ({@code 60} → {@code weight(60,}), so it never offers a spelling the parser refuses.
  */
 public class PatternSuggestionProvider {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-command");
-    private static final Pattern PERCENT_DIGITS_PATTERN = Pattern.compile("^%?\\d+$");
+    private static final int MAX_NAMESPACES = 20;
+    private static final int MAX_BLOCKS = 15;
+    private static final String[] FALLBACK_BLOCKS = {
+        "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:oak_planks", "minecraft:glass",
+        "minecraft:sand", "minecraft:cobblestone"
+    };
 
-    // Cached list of block ids (string form). Populated once when registry is available.
+    // Block ids, filled once the registry is available.
     private static final List<String> CACHED_BLOCK_IDS = new CopyOnWriteArrayList<>();
 
     private static synchronized void ensureCachePopulated() {
@@ -43,257 +35,55 @@ public class PatternSuggestionProvider {
         try {
             Registries.BLOCK.forEach(block -> CACHED_BLOCK_IDS.add(Registries.BLOCK.getId(block).toString()));
         } catch (Throwable t) {
-            // ignore - cache remains empty
+            // registry not ready: the fallback list is used
         }
     }
 
-    // Quick heuristic: check whether the block registry appears populated by probing a common block id.
-    private static boolean isBlockRegistryPopulated() {
-        try {
-            Identifier id = Identifier.tryParse("minecraft:stone");
-            if (id == null) return false;
-            Block b = Registries.BLOCK.get(id);
-            return b != null && b != Blocks.AIR;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /**
-     * Returns a list of percentage suggestions based on the current pattern string.
-     * - First element: exact remaining (100 - sum of existing percentages)
-     * - Then standard percentages (descending) strictly less than remaining
-     * Returns empty list if remaining <= 0.
-     */
-    public static List<String> getPercentageSuggestions(String currentPattern) {
-        // Delegate to SmartCompletionService, which supports both '70%' and '%70' style parsing.
-        return SmartCompletionService.getPercentageSuggestions(currentPattern);
-    }
-
-    /**
-     * Provides suggestions for WorldEdit-style patterns
-     */
     public static CompletableFuture<Suggestions> suggestPattern(
-            CommandContext<ServerCommandSource> context,
-            SuggestionsBuilder builder) {
+            CommandContext<ServerCommandSource> context, SuggestionsBuilder builder) {
         return suggestPattern(context.getSource(), builder);
     }
 
-    public static CompletableFuture<Suggestions> suggestPattern(
-            ServerCommandSource source,
-            SuggestionsBuilder builder) {
+    public static CompletableFuture<Suggestions> suggestPattern(ServerCommandSource source, SuggestionsBuilder builder) {
+        PatternCompletion.Point point = PatternCompletion.at(builder.getRemaining().toLowerCase(Locale.ROOT));
+        String head = point.head;
+        String word = point.word;
 
-        String input = builder.getRemaining().toLowerCase(Locale.ROOT);
-        if (LOGGER.isDebugEnabled()) LOGGER.debug("PatternSuggestionProvider.suggestPattern input='" + input + "'");
+        for (String template : PatternCompletion.numberTemplates(point)) builder.suggest(head + template);
 
-        // Populate cache if possible; use cached ids for suggestions. If cache remains empty,
-        // fall back to a small curated list so the user still gets suggestions.
         ensureCachePopulated();
         if (CACHED_BLOCK_IDS.isEmpty()) {
-            LOGGER.debug("Block registry not populated yet (cache empty); returning curated fallback suggestions");
-            String prefix = "";
-            int lastComma = input.lastIndexOf(',');
-            if (lastComma >= 0) prefix = input.substring(0, lastComma + 1);
-            // Curated minimal suggestions (safe, common blocks)
-            String[] fallback = {"minecraft:stone", "minecraft:dirt", "minecraft:oak_planks", "minecraft:glass", "minecraft:sand"};
-            for (String s : fallback) builder.suggest(prefix + s);
+            for (String id : FALLBACK_BLOCKS) if (id.startsWith(word) || word.isEmpty()) builder.suggest(head + id);
             return builder.buildFuture();
         }
 
-        // Find the last comma to determine what we're completing
-        int lastComma = input.lastIndexOf(',');
-        String prefix = lastComma >= 0 ? input.substring(0, lastComma + 1) : "";
-        String currentPart = lastComma >= 0 ? input.substring(lastComma + 1) : input;
-
-        // Remove percentage prefix if present (e.g., "50%minecraft:sto" -> "minecraft:sto")
-        String blockNamePart = currentPart;
-        int percentIndex = currentPart.indexOf('%');
-        if (percentIndex >= 0) {
-            blockNamePart = currentPart.substring(percentIndex + 1);
-        }
-
-        // Make variables final for lambda
-        final String finalBlockNamePart = blockNamePart;
-        final String finalPrefix = prefix;
-        final int finalPercentIndex = percentIndex;
-        final String finalCurrentPart = currentPart;
-
-        // Check if user is typing a namespace (contains ":" but not at the end)
-        boolean hasColon = finalBlockNamePart.contains(":");
-        boolean endsWithColon = finalBlockNamePart.endsWith(":");
-
-        // Step 1: Empty input - show percentage templates and common full block IDs
-        if (currentPart.isEmpty()) {
-            LOGGER.debug("PatternSuggestionProvider: empty currentPart, registries size approx computing");
-            // Suggest percentage templates using SmartCompletionService (format '70%')
-            List<String> perc = getPercentageSuggestions(finalPrefix + finalCurrentPart);
-            for (String s : perc) builder.suggest(finalPrefix + s);
-
-            // Suggest namespace prefix (common namespace first)
-            builder.suggest(finalPrefix + "minecraft:");
-
-            // Also suggest other namespaces (distinct) - limit to avoid flooding
-            final Set<String> seenNamespaces = new HashSet<>();
-            final AtomicInteger regCount = new AtomicInteger(0);
-            try {
-                Registries.BLOCK.forEach(block -> {
-                    regCount.incrementAndGet();
-                    String ns = Registries.BLOCK.getId(block).getNamespace();
-                    if (ns != null && !seenNamespaces.contains(ns) && !"minecraft".equals(ns)) {
-                        seenNamespaces.add(ns);
-                    }
-                });
-            } catch (Throwable t) {
-                LOGGER.warn("Exception iterating Registries.BLOCK", t);
+        int colon = word.indexOf(':');
+        if (colon < 0) {
+            // namespaces first, then blocks matching the bare path
+            Set<String> namespaces = new LinkedHashSet<>();
+            if ("minecraft".startsWith(word)) namespaces.add("minecraft");
+            for (String id : CACHED_BLOCK_IDS) {
+                String ns = id.substring(0, id.indexOf(':'));
+                if (ns.startsWith(word)) namespaces.add(ns);
+                if (namespaces.size() >= MAX_NAMESPACES) break;
             }
-            if (LOGGER.isDebugEnabled()) LOGGER.debug("Registries.BLOCK approx count=" + regCount.get() + " discovered namespaces=" + seenNamespaces.size());
-            int nsCount = 0;
-            for (String ns : seenNamespaces) {
-                if (nsCount++ >= 20) break; // cap
-                builder.suggest(finalPrefix + ns + ":");
-            }
-
-            // Suggest blocks from registry if populated
-            ensureCachePopulated();
-            if (!CACHED_BLOCK_IDS.isEmpty()) {
-                int count = 0;
-                for (String blockId : CACHED_BLOCK_IDS) {
-                    builder.suggest(finalPrefix + blockId);
-                    if (++count >= 15) break;
-                }
-            } else {
-                // Fallback curated list of common blocks (ordered)
-                String[] commonBlocks = {
-                    "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
-                    "minecraft:oak_log", "minecraft:oak_planks", "minecraft:glass",
-                    "minecraft:sand", "minecraft:gravel", "minecraft:cobblestone",
-                    "minecraft:obsidian", "minecraft:bedrock"
-                };
-                for (String blockId : commonBlocks) {
-                    builder.suggest(finalPrefix + blockId);
-                }
+            for (String ns : namespaces) builder.suggest(head + ns + ":");
+            List<String> allIds = new ArrayList<>(CACHED_BLOCK_IDS);
+            List<String> blocks = word.isEmpty() ? allIds : SmartCompletionService.fuzzyBlockSuggestions(allIds, word, 5);
+            int count = 0;
+            for (String id : blocks) {
+                builder.suggest(head + id);
+                if (++count >= MAX_BLOCKS) break;
             }
             return builder.buildFuture();
         }
 
-        // Step 2: If only digits (for percentage), suggest percentage completion
-        // Accept digits or leading '%' then digits (e.g., '%70' or '70')
-        if (PERCENT_DIGITS_PATTERN.matcher(currentPart).matches()) {
-            // Offer typed-percentage completion plus smart suggestions
-            String normalized = currentPart.startsWith("%") ? currentPart.substring(1) : currentPart;
-            builder.suggest(finalPrefix + normalized + "%");
-            List<String> percDigits = getPercentageSuggestions(finalPrefix + finalCurrentPart);
-            for (String s : percDigits) {
-                // only suggest those that start with the typed digits (without leading '%')
-                if (s.startsWith(normalized) || s.startsWith(currentPart)) {
-                    builder.suggest(finalPrefix + s);
-                }
-            }
-            return builder.buildFuture();
-        }
-
-        // If the user started typing a percentage and hasn't reached a colon yet,
-        // prioritize suggesting percentage forms and namespace.
-        if (finalPercentIndex >= 0 && !hasColon) {
-            String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
-
-            // Suggest smart percentage list first (remainder then descending standard) but prefixed by the typed percentage (percentagePart)
-            List<String> smart = getPercentageSuggestions(finalPrefix + finalCurrentPart);
-            for (String s : smart) {
-                // if smart contains the leading '%' (e.g., "60%"), attach after prefix portion
-                builder.suggest(finalPrefix + s);
-            }
-
-            // Suggest namespace prefix after percentages
-            if (finalBlockNamePart.isEmpty() || "minecraft".startsWith(finalBlockNamePart)) {
-                builder.suggest(finalPrefix + percentagePart + "minecraft:");
-            }
-
-            // Use fuzzy suggestions for block ids within SmartCompletionService, then prefix with the percentage part
-            List<String> all = new ArrayList<>(CACHED_BLOCK_IDS);
-            List<String> fuzzy = SmartCompletionService.fuzzyBlockSuggestions(all, finalBlockNamePart, 5);
-            for (String s : fuzzy) {
-                builder.suggest(finalPrefix + percentagePart + s);
-            }
-            return builder.buildFuture();
-        }
-
-        // Step 4: No percentage - suggest namespace first then block IDs
-        if (!hasColon) {
-            // Suggest namespace prefix first (minecraft prioritized)
-            if (finalBlockNamePart.isEmpty() || "minecraft".startsWith(finalBlockNamePart)) {
-                builder.suggest(finalPrefix + "minecraft:");
-            }
-
-            // Also suggest other namespaces (distinct) that startWith prefix
-            final Set<String> seenNamespaces = new HashSet<>();
-            try {
-                Registries.BLOCK.forEach(block -> {
-                    String ns = Registries.BLOCK.getId(block).getNamespace();
-                    if (ns != null && ns.startsWith(finalBlockNamePart) && !seenNamespaces.contains(ns)) {
-                        seenNamespaces.add(ns);
-                    }
-                });
-            } catch (Throwable t) {
-                LOGGER.warn("Exception iterating Registries.BLOCK for namespaces", t);
-            }
-            int nsCount = 0;
-            for (String ns : seenNamespaces) {
-                if (nsCount++ >= 20) break;
-                builder.suggest(finalPrefix + ns + ":");
-            }
-
-            // Use SmartCompletionService fuzzy search for block ids
-            List<String> all = new ArrayList<>(CACHED_BLOCK_IDS);
-            List<String> fuzzy = SmartCompletionService.fuzzyBlockSuggestions(all, finalBlockNamePart, 5);
-            for (String s : fuzzy) builder.suggest(finalPrefix + s);
-            return builder.buildFuture();
-        }
-
-        // Step 5: User typed "namespace:" - suggest all blocks from that namespace, with pretty tooltip
-        if (endsWithColon && finalBlockNamePart.length() > 1) {
-            String inputNamespace = finalBlockNamePart.substring(0, finalBlockNamePart.length() - 1);
-
-            // Filter cached ids by namespace
-            List<String> allNamespace = new ArrayList<>();
-            for (String idStr : CACHED_BLOCK_IDS) {
-                if (idStr.startsWith(inputNamespace + ":")) allNamespace.add(idStr);
-            }
-             // After collecting namespace candidates, suggest fuzzily
-             List<String> fuzzyNs = SmartCompletionService.fuzzyBlockSuggestions(allNamespace, "", 5);
-             for (String s : fuzzyNs) {
-                 if (finalPercentIndex >= 0) {
-                     String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
-                     builder.suggest(finalPrefix + percentagePart + s);
-                 } else {
-                     builder.suggest(finalPrefix + s);
-                 }
-             }
-         }
-        // Step 6: User is typing after "namespace:" - filter by path
-        else if (hasColon && !endsWithColon) {
-            int colonIdx = finalBlockNamePart.indexOf(':');
-            if (colonIdx >= 0) {
-                String inputNamespace = finalBlockNamePart.substring(0, colonIdx);
-                String inputPath = finalBlockNamePart.substring(colonIdx + 1);
-
-                List<String> namespaceCandidates = new ArrayList<>();
-                for (String idStr : CACHED_BLOCK_IDS) {
-                    if (idStr.startsWith(inputNamespace + ":")) namespaceCandidates.add(idStr);
-                }
-                 // Use fuzzy matching within namespace
-                 List<String> fuzzyNs2 = SmartCompletionService.fuzzyBlockSuggestions(namespaceCandidates, inputPath, 5);
-                 for (String s : fuzzyNs2) {
-                     if (finalPercentIndex >= 0) {
-                         String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
-                         builder.suggest(finalPrefix + percentagePart + s);
-                     } else {
-                         builder.suggest(finalPrefix + s);
-                     }
-                 }
-             }
-         }
-
-         return builder.buildFuture();
-     }
+        // "namespace:path" - blocks of that namespace matching the path
+        String namespace = word.substring(0, colon);
+        String path = word.substring(colon + 1);
+        List<String> inNamespace = new ArrayList<>();
+        for (String id : CACHED_BLOCK_IDS) if (id.startsWith(namespace + ":")) inNamespace.add(id);
+        for (String id : SmartCompletionService.fuzzyBlockSuggestions(inNamespace, path, 5)) builder.suggest(head + id);
+        return builder.buildFuture();
+    }
 }

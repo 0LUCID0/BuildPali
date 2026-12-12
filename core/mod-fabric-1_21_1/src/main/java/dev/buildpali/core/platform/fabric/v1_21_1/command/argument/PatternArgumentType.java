@@ -17,12 +17,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Custom ArgumentType for block patterns - WorldEdit style
- * Reads everything until the next SPACE, allowing:
- * - Commas: stone,dirt
- * - Percentages: 50%stone,50%dirt
- * - Colons: minecraft:stone
- * - Underscores: oak_log
+ * Pattern argument: reads one pattern up to the next space ({@code stone,dirt}, {@code weight(80,minecraft:oak_log),glass})
+ * and completes it through {@link dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider}.
  */
 public class PatternArgumentType implements ArgumentType<String> {
 

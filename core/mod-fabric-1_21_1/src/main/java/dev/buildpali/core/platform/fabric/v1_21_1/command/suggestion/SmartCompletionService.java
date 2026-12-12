@@ -1,14 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 
 import java.util.*;
 
 /**
- * Smart tab-completion helpers for BuildPali patterns.
- * - Percentage "filler" suggestions (integer percentages)
- * - Fuzzy block search + ranking + hierarchical collapse
+ * Fuzzy block id search for pattern completion: ranks matches and collapses large prefix groups so Tab stays short.
  *
  * Java 8 compatible, zero-dependency.
  */
@@ -16,49 +12,7 @@ public final class SmartCompletionService {
 
     private SmartCompletionService() {}
 
-    // Standard step values used for secondary suggestions
-    private static final int[] STANDARD_STEPS = new int[] {1,2,5,10,15,20,25,30,33,40,50,60,70,75,80,90,95};
-    private static final Pattern PERCENTAGE_TOKEN_PATTERN = Pattern.compile("(?:%\\s*)?(\\d+)\\s*%?");
-
-    /**
-     * Feature 1 (percentage suggestions) — accepts a current total (sum of existing integer percents).
-     * Returns suggestions formatted as "%<int>" where the first element is the exact remainder
-     * (100 - currentTotal), followed by descending standard steps strictly less than remaining.
-     */
-    public static List<String> getPercentageSuggestions(int currentTotal) {
-        int remaining = 100 - currentTotal;
-        if (remaining <= 0) return Collections.emptyList();
-
-        List<Integer> steps = new ArrayList<>();
-        for (int v : STANDARD_STEPS) steps.add(v);
-        Collections.sort(steps, Collections.reverseOrder());
-
-        List<String> out = new ArrayList<>();
-        out.add(remaining + "%"); // priority #1: the filler (format '70%')
-        for (int s : steps) {
-            if (s < remaining) out.add(s + "%");
-        }
-        return out;
-    }
-
-    /**
-     * Convenience: parse a pattern fragment (e.g. "40%stone,20%dirt") to extract integer sum
-     * and return percentage suggestions. Only integer percentages are considered.
-     */
-    public static List<String> getPercentageSuggestions(String patternFragment) {
-        if (patternFragment == null) patternFragment = "";
-        int sum = 0;
-        // Accept both '70%' and '%70' token styles. Capture digits regardless of leading/trailing '%'.
-        Matcher m = PERCENTAGE_TOKEN_PATTERN.matcher(patternFragment);
-        while (m.find()) {
-            try {
-                sum += Integer.parseInt(m.group(1));
-            } catch (NumberFormatException ignored) {}
-        }
-        return getPercentageSuggestions(sum);
-    }
-
-    // --- Feature 2: Block fuzzy search ---
+    // --- Block fuzzy search ---
 
     /**
      * Comparator that ranks block ids by relevance to the raw input.
