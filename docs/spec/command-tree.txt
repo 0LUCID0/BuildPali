@@ -43,16 +43,16 @@ bp edit center <pattern>
 bp edit center <pattern> <opts>
 bp edit clone
 bp edit clone <count>
-bp edit clone <count> <direction>
-bp edit clone <count> <direction> <opts>
+bp edit clone <count> <dir>
+bp edit clone <count> <dir> <opts>
 bp edit clone <count> <opts>
 bp edit deform
 bp edit deform <expression>
 bp edit deform <expression> <opts>
 bp edit extrude
 bp edit extrude <amount>
-bp edit extrude <amount> <direction>
-bp edit extrude <amount> <direction> <opts>
+bp edit extrude <amount> <dir>
+bp edit extrude <amount> <dir> <opts>
 bp edit extrude <amount> <opts>
 bp edit faces
 bp edit faces <pattern>
@@ -93,8 +93,8 @@ bp edit line <pattern>
 bp edit line <pattern> <opts>
 bp edit move
 bp edit move <count>
-bp edit move <count> <direction>
-bp edit move <count> <direction> <opts>
+bp edit move <count> <dir>
+bp edit move <count> <dir> <opts>
 bp edit move <count> <opts>
 bp edit naturalize
 bp edit naturalize <opts>
@@ -154,8 +154,8 @@ bp edit snowsmooth <iterations> <opts>
 bp edit snowsmooth <opts>
 bp edit stack
 bp edit stack <count>
-bp edit stack <count> <direction>
-bp edit stack <count> <direction> <opts>
+bp edit stack <count> <dir>
+bp edit stack <count> <dir> <opts>
 bp edit stack <count> <opts>
 bp edit swap
 bp edit swap <block1>
@@ -507,7 +507,7 @@ bp selection chunk <opts>
 bp selection clear
 bp selection contract
 bp selection contract <amount>
-bp selection contract <amount> <direction>
+bp selection contract <amount> <dir>
 bp selection count
 bp selection count <pattern>
 bp selection cylinder
@@ -520,7 +520,7 @@ bp selection ellipsoid <rx> <ry> <rz>
 bp selection ellipsoid <rx> <ry> <rz> <opts>
 bp selection expand
 bp selection expand <amount>
-bp selection expand <amount> <direction>
+bp selection expand <amount> <dir>
 bp selection expandvert
 bp selection face
 bp selection face <maxBlocks>
@@ -573,7 +573,7 @@ bp selection region save
 bp selection region save <name>
 bp selection shift
 bp selection shift <amount>
-bp selection shift <amount> <direction>
+bp selection shift <amount> <dir>
 bp selection size
 bp selection sphere
 bp selection sphere <radius>
@@ -823,7 +823,7 @@ bp tool brush image <file> <radius>
 bp tool brush item <item>
 bp tool brush item <item> <radius>
 bp tool brush item <item> <radius> <density>
-bp tool brush item <item> <radius> <density> <face>
+bp tool brush item <item> <radius> <density> <opts>
 bp tool brush layer
 bp tool brush layer <topBlock>
 bp tool brush layer <topBlock> <radius>

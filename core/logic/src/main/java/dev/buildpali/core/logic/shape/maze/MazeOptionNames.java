@@ -15,7 +15,7 @@ public final class MazeOptionNames {
         {"goal", "g", "gold_block|diamond_block|beacon|lantern"}, {"climb", "c", "scaffolding|ladder"},
         {"difficulty", "d", "easy|normal|hard"}, {"path", "p", "red_carpet|red_carpet,first|white_carpet|redstone_wire"},
         {"materials", "m", "stone_bricks/mossy_stone_bricks/cracked_stone_bricks|oak_leaves/spruce_leaves"},
-        {"height", "h", "3|4|5|8"}, {"facing", "", ""}};
+        {"height", "h", "3|4|5|8"}, {"at", "", ""}};
 
     /** The option name for the engine's letter ('a' gives "algo"). */
     public static String name(char letter) {

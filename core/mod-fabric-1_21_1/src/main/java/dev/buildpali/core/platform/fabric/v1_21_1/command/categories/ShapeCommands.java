@@ -155,12 +155,8 @@ public final class ShapeCommands {
             }
         }
         if (options.has("dir")) {
-            String dir = shapeDirection(ctx.getSource(), options.value("dir", ""));
-            if (dir == null) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
-                    "word", "dir=" + options.value("dir", ""), "allowed", "up, down, north, south, east, west, me"));
-                return 0;
-            }
+            String dir = OptionsArgument.dir(ctx, options, "up", false);
+            if (dir == null) return 0;
             cmd += " dir=" + dir;
         }
         if (options.has("scale")) {
@@ -176,16 +172,6 @@ public final class ShapeCommands {
             cmd += " scale=" + raw;
         }
         return ShapeCommandExecutor.execute(ctx, cmd, coords, options.value("mask", null), null);
-    }
-
-    /** A {@code dir=} word as one of the six directions; {@code me} is where the player looks. Null when unknown. */
-    static String shapeDirection(ServerCommandSource source, String raw) {
-        if ("me".equalsIgnoreCase(raw)) {
-            var player = source.getPlayer();
-            return player == null ? null : dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
-        }
-        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.block(raw);
-        return d == null ? null : d.word();
     }
 
     private static int executeGenericShape(CommandContext<ServerCommandSource> ctx, String pattern,

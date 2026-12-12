@@ -41,6 +41,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 방향 이름을 맞췄습니다. 방향 위치 인자는 `<dir>`, 놓는 모양의 방향은 옵션 `dir=`입니다. `gen recipe`의 `facing=`과 아이템 브러시의 마지막 방향 인자는 `dir=`가 되고, `gen maze`의 `facing=x,y,z`(반쪽·4분의 1 미로가 향할 점)는 `at=x,y,z`가 됩니다. 레시피 `dir=`는 `me`를 받고 `up`/`down`은 이유와 함께 거절합니다.
 - `tool tree`와 `gen tree`가 통나무와 잎이 있는 나무만 제안합니다(모드 나무 포함). 참나무로 바뀌기만 하던 `big_tree`·`random`·`big_oak`·`mega_spruce` 같은 제안은 없어졌습니다.
 - 노이즈 브러시가 `edit noise`와 같은 노이즈 종류와 같은 노이즈를 씁니다(simplex·value도 받음, 브러시의 perlin이 실제 펄린이 됨). 모르는 종류는 거절합니다.
 - `gen maze`의 `algo=`에 모르는 이름을 쓰면 dfs로 바꾸지 않고, 쓸 수 있는 이름을 보여 주며 거절합니다.

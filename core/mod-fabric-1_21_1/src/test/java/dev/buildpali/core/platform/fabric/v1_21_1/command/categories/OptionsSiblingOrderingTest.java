@@ -265,7 +265,7 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp gen heightmap test stone at=0,64,0"));
         assertEquals(
             List.of("bp", "gen", "recipe", "arch", "span", "pattern", "opts"),
-            parsedNodeNames("bp gen recipe arch 5 stone facing=east at=0,64,0"));
+            parsedNodeNames("bp gen recipe arch 5 stone dir=east at=0,64,0"));
         assertLegacyCoordsRejected("bp gen tree oak 0 64 0",
             OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "salt", CommandOptions.Kind.VALUE));
     }
@@ -362,18 +362,18 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "rotate", "angle", "axis", "opts"), parsedNodeNames("bp edit rotate 90 x box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "flip", "axis", "opts"), parsedNodeNames("bp edit flip east box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "flip", "opts"), parsedNodeNames("bp edit flip box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "move", "count", "direction", "opts"), parsedNodeNames("bp edit move 5 north box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "move", "count", "dir", "opts"), parsedNodeNames("bp edit move 5 north box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "move", "count", "opts"), parsedNodeNames("bp edit move 5 -s"));
         assertEquals(List.of("bp", "edit", "move", "count", "opts"), parsedNodeNames("bp edit move 5 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "stack", "count", "direction", "opts"), parsedNodeNames("bp edit stack 3 east box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "stack", "count", "dir", "opts"), parsedNodeNames("bp edit stack 3 east box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "stack", "count", "opts"), parsedNodeNames("bp edit stack 3 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "clone", "count", "direction", "opts"), parsedNodeNames("bp edit clone 2 up box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "clone", "count", "dir", "opts"), parsedNodeNames("bp edit clone 2 up box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "clone", "count", "opts"), parsedNodeNames("bp edit clone 2 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "extrude", "amount", "direction", "opts"), parsedNodeNames("bp edit extrude 2 north box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "extrude", "amount", "dir", "opts"), parsedNodeNames("bp edit extrude 2 north box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "extrude", "amount", "opts"), parsedNodeNames("bp edit extrude 2 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "selection", "expand", "amount", "direction"), parsedNodeNames("bp selection expand 5 north"));
-        assertEquals(List.of("bp", "selection", "contract", "amount", "direction"), parsedNodeNames("bp selection contract 5 up"));
-        assertEquals(List.of("bp", "selection", "shift", "amount", "direction"), parsedNodeNames("bp selection shift 5 me"));
+        assertEquals(List.of("bp", "selection", "expand", "amount", "dir"), parsedNodeNames("bp selection expand 5 north"));
+        assertEquals(List.of("bp", "selection", "contract", "amount", "dir"), parsedNodeNames("bp selection contract 5 up"));
+        assertEquals(List.of("bp", "selection", "shift", "amount", "dir"), parsedNodeNames("bp selection shift 5 me"));
         assertEquals(List.of("bp", "selection", "wand", "mode", "type"), parsedNodeNames("bp selection wand mode chunk"));
         assertEquals(List.of("bp", "clip", "flip"), parsedNodeNames("bp clip flip"));
         assertEquals(List.of("bp", "clip", "flip", "axis"), parsedNodeNames("bp clip flip north"));

@@ -109,11 +109,15 @@ final class BrushAdvancedCommands {
                     .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
                         .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "density"), "up"))
-                        .then(CommandManager.argument("face", StringArgumentType.word())
-                            .suggests((ctx, b) -> CommandSource.suggestMatching(
-                                dev.buildpali.core.logic.type.Direction.blockWords(), b))
-                            .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                                IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
+                        .then(OptionsArgument.slot(
+                            OptionsArgument.declare(
+                                "dir", CommandOptions.Kind.VALUE),
+                            java.util.Map.of("dir", dev.buildpali.core.logic.type.Direction.SET.canonicalWords().toArray(new String[0])),
+                            (ctx, o) -> {
+                                String dir = OptionsArgument.dir(ctx, o, "up", false);
+                                return dir == null ? 0 : BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                                    IntegerArgumentType.getInteger(ctx, "density"), dir);
+                            }))))));
 
         // /bp tool brush shatter [pattern] [radius] [pieces]
         brush.then(CommandManager.literal("shatter")

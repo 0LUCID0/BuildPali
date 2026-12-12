@@ -38,7 +38,7 @@ public final class RecipeCommandHandler {
     private RecipeCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen recipe pillar <height> <pattern> [at=x,y,z], arch <span> <pattern> [at=x,y,z] [facing=<dir>],
+        // /bp gen recipe pillar <height> <pattern> [at=x,y,z], arch <span> <pattern> [at=x,y,z] [dir=<direction>],
         //     spiral <radius> <height> <pattern> [at=x,y,z], wall <length> <pattern> [at=x,y,z] [facing=<dir>]
         LiteralArgumentBuilder<ServerCommandSource> recipe = CommandManager.literal("recipe")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "recipe"));
@@ -62,10 +62,10 @@ public final class RecipeCommandHandler {
     public static RequiredArgumentBuilder<ServerCommandSource, String> recipeTail(
             String kind, String a, String b, boolean faces) {
         var declared = faces
-            ? OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "facing", CommandOptions.Kind.VALUE)
+            ? OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "dir", CommandOptions.Kind.VALUE)
             : OptionsArgument.AT;
         Map<String, String[]> values = faces
-            ? Map.of("facing", dev.buildpali.core.logic.type.Direction.horizontalWords().toArray(new String[0]))
+            ? Map.of("dir", dev.buildpali.core.logic.type.Direction.SET.canonicalWords().toArray(new String[0]))
             : Map.of();
         return CommandManager.argument("pattern", PatternArgumentType.pattern())
             .executes(ctx -> placeRecipe(ctx, kind, a, b, faces, CommandOptions.none()))
@@ -77,8 +77,8 @@ public final class RecipeCommandHandler {
         int[] coords = OptionsArgument.at(ctx, options);
         if (coords == OptionsArgument.INVALID_POS) return 0;
         String facing = null;
-        if (faces && options.has("facing")) {
-            facing = OptionsArgument.choice(ctx, options, "facing", "", dev.buildpali.core.logic.type.Direction.horizontalWords().toArray(new String[0]));
+        if (faces && options.has("dir")) {
+            facing = OptionsArgument.dir(ctx, options, "me", true);
             if (facing == null) return 0;
         }
         return place(ctx, kind, IntegerArgumentType.getInteger(ctx, a),

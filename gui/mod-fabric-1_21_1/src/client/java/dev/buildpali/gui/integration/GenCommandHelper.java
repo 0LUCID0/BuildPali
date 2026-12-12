@@ -66,7 +66,7 @@ public final class GenCommandHelper {
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, Map<Character, String> options) {
         String coords = CommandContextHelper.crosshairCoords();
         CommandContextHelper.sendCommand(mazeCommand(wallBlock, roomSize, wallThickness, options)
-            + (coords.isEmpty() ? "" : " facing=" + coords.trim().replace(' ', ',')));
+            + (coords.isEmpty() ? "" : " at=" + coords.trim().replace(' ', ',')));
     }
 
     /** The maze command line (no "/bp", no aim point) for the walls' pattern, sizes and options. */
@@ -120,7 +120,7 @@ public final class GenCommandHelper {
         if (door > 0) cmd += " width=" + door;
         String r = seed == null ? "" : seed.trim();
         if (r.matches("-?\\d{1,18}")) cmd += " seed=" + r;
-        if (!coords.isEmpty()) cmd += " facing=" + coords.trim().replace(' ', ',');
+        if (!coords.isEmpty()) cmd += " at=" + coords.trim().replace(' ', ',');
         CommandContextHelper.sendCommand(cmd);
     }
 
@@ -142,6 +142,6 @@ public final class GenCommandHelper {
         BlockPos base = at.up();
         CommandContextHelper.sendCommand("gen recipe " + kind + " " + a + ("spiral".equals(kind) ? " " + b : "") + " " + block
             + " at=" + base.getX() + "," + base.getY() + "," + base.getZ()
-            + ("arch".equals(kind) || "wall".equals(kind) ? " facing=" + facing : ""));
+            + ("arch".equals(kind) || "wall".equals(kind) ? " dir=" + facing : ""));
     }
 }

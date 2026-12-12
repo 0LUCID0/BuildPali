@@ -97,14 +97,14 @@ public final class GenMazeAndShapeCommandHandler {
         }
     }
 
-    /** The engine's option line:"-a prim -s circle", then the facing=x,y,z coordinates as "x y z". */
+    /** The engine's option line:"-a prim -s circle", then the at=x,y,z point as "x y z". */
     static String mazeLine(CommandOptions options) {
         StringBuilder line = new StringBuilder();
         for (String[] o : MAZE_OPTIONS) {
             if (o[1].isEmpty() || !options.has(o[0])) continue;
             line.append(" -").append(o[1]).append(' ').append(options.value(o[0], ""));
         }
-        if (options.has("facing")) line.append(' ').append(options.value("facing", "").replace(',', ' '));
+        if (options.has("at")) line.append(' ').append(options.value("at", "").replace(',', ' '));
         return line.toString().trim();
     }
 

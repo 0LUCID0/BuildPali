@@ -30,9 +30,9 @@
 | `/bp edit biome set` | `<biome>` | 선택 영역의 바이옴 설정 |
 | `/bp edit caves` | `<density> <opts>`<br>`<opts>` | 선택 영역에 노이즈 동굴 파기. 밀도가 높을수록 많이 파고, seed=로 같은 동굴을 다시 만듦 |
 | `/bp edit center` | `<pattern> <opts>` | 중앙에 블록 놓기 |
-| `/bp edit clone` | `<count> <direction> <opts>`<br>`<count> <opts>` | 블록 복제 (원본 유지) |
+| `/bp edit clone` | `<count> <dir> <opts>`<br>`<count> <opts>` | 블록 복제 (원본 유지) |
 | `/bp edit deform` | `<expression> <opts>` | 선택 영역 변형 (수식, raw=true, origin=true, mask=, box=) |
-| `/bp edit extrude` | `<amount> <direction> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
+| `/bp edit extrude` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
 | `/bp edit faces` | `<pattern> <opts>` | 면 생성 |
 | `/bp edit fall` | `<opts>` | 선택 영역의 떠 있는 블록 떨어뜨리기 |
 | `/bp edit flip` | `<axis> <opts>`<br>`<opts>` | 선택 영역 제자리 뒤집기 |
@@ -44,7 +44,7 @@
 | `/bp edit lay` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
 | `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
-| `/bp edit move` | `<count> <direction> <opts>`<br>`<count> <opts>` | 블록 이동 |
+| `/bp edit move` | `<count> <dir> <opts>`<br>`<count> <opts>` | 블록 이동 |
 | `/bp edit naturalize` | `<opts>` | 지형 자연화 |
 | `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | 노이즈로 선택 영역의 지표 높이 변경 |
 | `/bp edit ore` | `<pattern> <size> <count> <opts>`<br>`<pattern> <size> <opts>` | 고체 블록 속에 패턴으로 광맥 흩기 (패턴·크기·개수) |
@@ -61,7 +61,7 @@
 | `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | 지형 다듬기 |
 | `/bp edit snow` | `<opts>` | 눈 덮기 |
 | `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
-| `/bp edit stack` | `<count> <direction> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
+| `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
 | `/bp edit swap` | `<block1> <block2> <opts>` | 두 블록 종류 교환 |
 | `/bp edit thaw` | `<opts>` | 눈/얼음 제거 |
 | `/bp edit update` | `<opts>` | 선택 영역 블록 갱신 (모양 또는 물리) |
@@ -245,12 +245,12 @@
 | --- | --- | --- |
 | `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
 | `/bp selection clear` |  | 선택 영역 해제 |
-| `/bp selection contract` | `<amount> <direction>` | 선택 영역 축소 |
+| `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
 | `/bp selection distr` | `<opts>` | 블록 분포 |
 | `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | 내 위치(또는 at=x,y,z) 기준 타원체 선택 |
-| `/bp selection expand` | `<amount> <direction>` | 선택 영역 확장 |
+| `/bp selection expand` | `<amount> <dir>` | 선택 영역 확장 |
 | `/bp selection expandvert` |  | 위아래 끝까지 확장 (월드 높이 전체) |
 | `/bp selection face` | `<maxBlocks>` | 바라보는 면에서 이어진 같은 블록 선택 |
 | `/bp selection fuzzy` | `<maxBlocks>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
@@ -281,7 +281,7 @@
 | `/bp selection region delete` | `<nameOrIndex>` | 저장한 영역 하나 지우기 |
 | `/bp selection region list` |  | 저장한 영역 목록 |
 | `/bp selection region save` | `<name>` | 지금 선택 영역에 이름을 붙여 저장 |
-| `/bp selection shift` | `<amount> <direction>` | 선택 영역 이동 |
+| `/bp selection shift` | `<amount> <dir>` | 선택 영역 이동 |
 | `/bp selection size` |  | 선택 영역 크기 |
 | `/bp selection sphere` | `<radius> <opts>` | 내 위치(또는 at=x,y,z) 기준 구 선택 |
 | `/bp selection subtract` |  | 선택 영역에서 저장한 영역 빼기 |
@@ -423,7 +423,7 @@
 | `/bp tool brush history redo` |  | 되돌린 브러시 설정 변경 다시 하기 |
 | `/bp tool brush history undo` |  | 마지막 브러시 설정 변경 되돌리기 |
 | `/bp tool brush image` | `<file> <radius>` | 땅에 그림 그리기 |
-| `/bp tool brush item` | `<item> <radius> <density> <face>` | 브러시 아래 블록에 아이템을 사용합니다 (뼛가루, 괭이 등) |
+| `/bp tool brush item` | `<item> <radius> <density> <opts>` | 브러시 아래 블록에 아이템을 사용합니다 (뼛가루, 괭이 등) |
 | `/bp tool brush layer` | `<topBlock> <radius> <midBlock> <baseBlock>` | 위·가운데·아래 층을 까는 브러시 |
 | `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |
 | `/bp tool brush list` |  | 저장된 브러시 목록 (클릭하면 불러옵니다) |

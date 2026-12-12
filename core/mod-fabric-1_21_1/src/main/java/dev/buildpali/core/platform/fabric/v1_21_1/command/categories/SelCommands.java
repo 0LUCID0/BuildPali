@@ -94,10 +94,10 @@ public final class SelCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "expand"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeExpand(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
-                .then(CommandManager.argument("direction", DirectionArgumentType.direction())
+                .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeExpand(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "direction"))))));
+                        DirectionArgumentType.getDirection(ctx, "dir"))))));
 
         // ========== EXPAND VERT ==========
         sel.then(CommandManager.literal("expandvert")
@@ -118,20 +118,20 @@ public final class SelCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "contract"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeContract(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
-                .then(CommandManager.argument("direction", DirectionArgumentType.direction())
+                .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeContract(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "direction"))))));
+                        DirectionArgumentType.getDirection(ctx, "dir"))))));
 
         // ========== SHIFT ==========
         sel.then(CommandManager.literal("shift")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "shift"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeShift(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
-                .then(CommandManager.argument("direction", DirectionArgumentType.direction())
+                .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeShift(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "direction"))))));
+                        DirectionArgumentType.getDirection(ctx, "dir"))))));
 
         // ========== INSET ==========
         sel.then(CommandManager.literal("inset")

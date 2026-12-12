@@ -249,10 +249,10 @@ public final class EditCommands {
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                 .executes(ctx -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
                 // [moveselection=true|-s] [skipair=true|-a]: -a leaves the selection's air behind
-                .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
+                .then(OptionsArgument.attach(CommandManager.argument("dir", DirectionArgumentType.direction()),
                     moveOpts,
                     (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        DirectionArgumentType.getDirection(ctx, "direction"), o)))
+                        DirectionArgumentType.getDirection(ctx, "dir"), o)))
                 .then(OptionsArgument.slot(moveOpts,
                     (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
@@ -261,10 +261,10 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "stack"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
                 .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
-                .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
+                .then(OptionsArgument.attach(CommandManager.argument("dir", DirectionArgumentType.direction()),
                     stackOrCloneOpts,
                     (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        DirectionArgumentType.getDirection(ctx, "direction"), o)))
+                        DirectionArgumentType.getDirection(ctx, "dir"), o)))
                 .then(OptionsArgument.slot(stackOrCloneOpts,
                     (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
@@ -274,10 +274,10 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
                 .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), CommandOptions.none()))
-                .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
+                .then(OptionsArgument.attach(CommandManager.argument("dir", DirectionArgumentType.direction()),
                     stackOrCloneOpts,
                     (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        DirectionArgumentType.getDirection(ctx, "direction"), o)))
+                        DirectionArgumentType.getDirection(ctx, "dir"), o)))
                 .then(OptionsArgument.slot(stackOrCloneOpts,
                     (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
@@ -309,10 +309,10 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "extrude"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(-64, 64))
                 .executes(ctx -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), CommandOptions.none()))
-                .then(OptionsArgument.attach(CommandManager.argument("direction", DirectionArgumentType.direction()),
+                .then(OptionsArgument.attach(CommandManager.argument("dir", DirectionArgumentType.direction()),
                     OptionsArgument.BOX, (ctx, o) -> executeExtrude(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
-                        DirectionArgumentType.getDirection(ctx, "direction"), o)))
+                        DirectionArgumentType.getDirection(ctx, "dir"), o)))
                 .then(OptionsArgument.slot(OptionsArgument.BOX,
                     (ctx, o) -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), o)))));
 

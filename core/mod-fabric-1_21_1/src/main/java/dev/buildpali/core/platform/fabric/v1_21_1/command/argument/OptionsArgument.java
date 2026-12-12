@@ -91,6 +91,33 @@ public final class OptionsArgument {
         return null;
     }
 
+    /**
+     * The {@code dir=} option as a canonical direction word ({@code fallback} when not given): any direction word or
+     * synonym, {@code me} being where the player looks. With {@code horizontal} (doors, arches, walls) {@code me} takes the
+     * horizontal part of the look and up/down are refused with the reason. Null after telling the player what is wrong.
+     */
+    public static String dir(CommandContext<ServerCommandSource> ctx, CommandOptions options, String fallback,
+                             boolean horizontal) {
+        String v = options.value("dir", fallback);
+        if (!dev.buildpali.core.logic.type.Direction.SET.accepts(v)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "dir=" + v,
+                "allowed", String.join(", ", dev.buildpali.core.logic.type.Direction.SET.canonicalWords())));
+            return null;
+        }
+        dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.SET.parse(v);
+        if (d == dev.buildpali.core.logic.type.Direction.ME) {
+            if (!horizontal) return DirectionArgumentType.look(ctx);
+            var entity = ctx.getSource().getEntity();
+            return entity == null ? "north"
+                : dev.buildpali.core.logic.type.Direction.fromLook(entity.getYaw(), 0f).word();
+        }
+        if (horizontal && d.dy() != 0) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.horizontal_only", "word", "dir=" + v));
+            return null;
+        }
+        return d.word();
+    }
+
     /** Only {@code hollow} ({@code -h}): the shapes and shape brushes. */
     public static final Map<String, CommandOptions.Kind> HOLLOW = declare("hollow", CommandOptions.Kind.BOOLEAN);
 
