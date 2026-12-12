@@ -316,16 +316,29 @@ public final class MaskParser {
     }
 
     /**
-     * Splits on {@code sep} outside [] and (). With {@code skipDoubled}, "&&" / "||" are left
-     * alone — they belong to expression masks.
+     * Splits on {@code sep} outside [], () and block-entity SNBT {} (whose quoted strings may hold any bracket).
+     * With {@code skipDoubled}, "&&" / "||" are left alone — they belong to expression masks.
      */
     public static List<String> splitTop(String s, char sep, boolean skipDoubled) {
         List<String> out = new ArrayList<>();
         int depth = 0;
         int start = 0;
+        int braces = 0;
+        char quote = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            if (ch == '[' || ch == '(') {
+            if (quote != 0) {
+                if (ch == '\\') i++;
+                else if (ch == quote) quote = 0;
+            } else if (braces > 0 && (ch == '"' || ch == '\'')) {
+                quote = ch;
+            } else if (ch == '{') {
+                braces++;
+            } else if (ch == '}' && braces > 0) {
+                braces--;
+            } else if (braces > 0) {
+                continue;   // inside SNBT nothing splits
+            } else if (ch == '[' || ch == '(') {
                 depth++;
             } else if ((ch == ']' || ch == ')') && depth > 0) {
                 depth--;

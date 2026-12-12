@@ -34,7 +34,8 @@ public class ReplaceSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S+)$";
+        // the new pattern may carry block-entity SNBT with spaces inside its {...}
+        return "^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S*\\{.*\\}\\S*|\\S+)$";
     }
 
     @Override

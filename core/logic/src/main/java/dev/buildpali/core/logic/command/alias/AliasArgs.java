@@ -196,16 +196,37 @@ public final class AliasArgs {
         return true;
     }
 
-    /** The typed words: split at spaces, a quoted part one word (its quotes gone). */
+    /**
+     * The typed words: split at spaces, a quoted part one word (its quotes gone). Block-entity SNBT ({@code {...}},
+     * nested) stays as typed, quotes and spaces included, so {@code chest{CustomName:'"A B"'}} is one word.
+     */
     public static List<String> split(String raw) {
         List<String> out = new ArrayList<String>();
         if (raw == null) return out;
         StringBuilder cur = new StringBuilder();
         boolean inWord = false;
         char quote = 0;
+        int braces = 0;
+        char snbtQuote = 0;
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
-            if (quote != 0) {
+            if (braces > 0) {
+                cur.append(c);
+                if (snbtQuote != 0) {
+                    if (c == '\\' && i + 1 < raw.length()) cur.append(raw.charAt(++i));
+                    else if (c == snbtQuote) snbtQuote = 0;
+                } else if (c == '"' || c == '\'') {
+                    snbtQuote = c;
+                } else if (c == '{') {
+                    braces++;
+                } else if (c == '}') {
+                    braces--;
+                }
+            } else if (quote == 0 && c == '{') {
+                braces = 1;
+                cur.append(c);
+                inWord = true;
+            } else if (quote != 0) {
                 if (c == '\\' && i + 1 < raw.length() && (raw.charAt(i + 1) == quote || raw.charAt(i + 1) == '\\')) {
                     cur.append(raw.charAt(++i));
                 } else if (c == quote) {
@@ -367,10 +388,16 @@ public final class AliasArgs {
         }
     }
 
-    /** A word as typed again: quoted when it holds a space (it was one word). */
+    /** A word as typed again: quoted when it holds a space outside SNBT {@code {...}} (it was one word). */
     static String requote(String w) {
+        int braces = 0;
         for (int i = 0; i < w.length(); i++) {
-            if (Character.isWhitespace(w.charAt(i))) return '"' + w.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+            char c = w.charAt(i);
+            if (c == '{') braces++;
+            else if (c == '}' && braces > 0) braces--;
+            else if (braces == 0 && Character.isWhitespace(c)) {
+                return '"' + w.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+            }
         }
         return w;
     }

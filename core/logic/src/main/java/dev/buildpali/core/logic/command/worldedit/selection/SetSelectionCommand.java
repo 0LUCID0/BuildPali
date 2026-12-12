@@ -22,7 +22,8 @@ public class SetSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?set\\s+(\\S+)$";
+        // a pattern with block-entity SNBT may hold spaces inside its {...} (Command:"say hi")
+        return "^(?://|/?bp\\s+)?set\\s+(\\S*\\{.*\\}\\S*|\\S+)$";
     }
 
     @Override
