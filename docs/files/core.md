@@ -358,6 +358,8 @@ Batches block changes and coordinates edit execution.
 - `PackedBatchOperation.java` — A batch already in the form the queue runs: positions as PackedPos longs, blocks as GlobalBlockPalette ids, one chunk's worth, made straight from an edit's changes (ChunkBatcher#packByChunk).
 - `PerformanceMonitor.java` — Performance monitor for tracking block placement metrics.
 - `PersistentBatchQueue.java` — Provides persistence for batch queue state across server restarts.
+- `PreEditValues.java` — The blocks an edit's cells held before the edit wrote them, kept per 16x16x16 section so neighbour reads of a large edit still see the pre-edit world after its first changes were handed to the queue (roadmap 1, step 4).
+- `PreEditWorldView.java` — The world as an edit's masks and patterns must read it: cells the edit already handed to the queue answer with their pre-edit block (PreEditValues), every other read and every write goes to the real world unchanged.
 - `ProgressTracker.java` — Keeps a smoothed blocks-per-second rate for a running edit and logs its percent done at trace level.
 - `QueueManager.java` — Thread-safe first-in first-out queue whose take blocks until an item is available.
 - `QueuedBatch.java` — Encapsulates a batch operation queued for execution.

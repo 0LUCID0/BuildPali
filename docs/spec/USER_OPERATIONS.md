@@ -70,7 +70,7 @@
 | CMD-SEED-04 | 확률 마스크 `chance(...)`(`PercentMask`)는 칸의 위치와 편집의 시드로 칸을 고른다. 같은 `seed=`면 같은 칸을 고르고, 같은 편집 안의 무작위 패턴과 같은 시드를 쓴다 | `NeighbourReadOrderTest`, `pattern.seed_repeats` | `PercentMask`, `MaskBinding`, `WorldEditCommands`, `ReplaceSelectionCommand`, `MaskedPattern` |
 | CMD-SEED-05 | `/bp tool seed <정수>`는 그 플레이어의 브러시 칠하기와 도구 클릭이 쓸 시드를 고정해, 같은 칸에 같은 무작위 블록이 나오게 한다. `off`는 고정을 풀어 칠할 때마다 새 시드를 뽑게 하고, 인자가 없으면 지금 상태를 알려 준다. 정수가 아니면 거절한다 | 수동 | `SessionEditRunner`, `ToolCommands`, `BrushApplyExecutor`, `ToolActionExecutors` |
 | CMD-READ-01 | 이웃 칸을 읽는 마스크·패턴(`#surface`, `>stone` 같은 인접·오프셋 마스크, 경사·각도 마스크, `is(마스크,dx,dy,dz)` 식, `#mask` 패턴, 오프셋·`spread` 패턴)이 든 편집은 처리 순서와 상관없이 편집 전 상태를 읽는다. 5만 칸이 넘어도 같은 편집이 이미 쓴 칸을 다시 읽지 않는다. 마스크·패턴은 읽는 거리를 선언하고, `and`·`or`·`not` 조합과 감싸는 패턴은 부분의 최댓값을 가진다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `ReadDistance`, `CompositeMask`, `MaskedPattern`, `WorldEditCommands`, `ReplaceSelectionCommand`, `BrushApplyExecutor` |
-| CMD-READ-02 | 이웃을 읽는 편집은 영역 전체를 정한 뒤에 쓰므로, 바꿀 칸이 상한(200만 칸)을 넘으면 아무것도 쓰지 않고 거절한다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `HeldWritesLimitException`, `WorldEditCommands`, `BrushApplyExecutor` |
+| CMD-READ-02 | 이웃을 읽는 편집은 200만 칸까지 영역 전체를 정한 뒤에 쓴다. 그보다 크면 쓰면서 나아가되, 이미 넘긴 칸은 넘기기 전에 기억한 옛 블록으로 읽어 결과가 같다. 명령 대신 브러시처럼 편집 전 보기를 만들지 않는 경로는 상한을 넘으면 아무것도 쓰지 않고 거절한다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `PreEditValues`, `PreEditWorldView`, `WorldEditCommands`, `ReplaceSelectionCommand`, `HeldWritesLimitException`, `BrushApplyExecutor` |
 
 ### 2. 구조 윤곽 및 중공
 

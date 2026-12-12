@@ -123,6 +123,39 @@ class NeighbourReadOrderTest {
         assertEquals(backward, forward, "processing order changed the result");
     }
 
+    /** Past a small hold limit, through the session's pre-edit view: it writes as it goes and reads remembered blocks. */
+    private static Set<BlockPos3i> runPastTheLimit(boolean ascending, int[] batchesBeforeCommit) throws Exception {
+        MapWorld world = new MapWorld();
+        WriteNowQueue queue = new WriteNowQueue(world);
+        AsyncEditSession session = new AsyncEditSession("p", queue).setBufferSize(1000).setHeldWritesLimit(5000);
+        WorldAccess reads = session.preEditView(world);
+        session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, "p", 1L));
+        Pattern pattern = stoneWhereWestIsAir();
+        for (int i = 0; i < SX; i++) {
+            int x = ascending ? i : SX - 1 - i;
+            for (int y = 0; y < SY; y++) {
+                for (int z = 0; z < SZ; z++) session.setBlockWithPattern(BlockPos3i.of(x, y, z), pattern);
+            }
+        }
+        batchesBeforeCommit[0] = queue.batches;
+        session.commit().get(60, TimeUnit.SECONDS);
+        Set<BlockPos3i> stone = new HashSet<>();
+        for (Map.Entry<BlockPos3i, Block> e : world.blocks.entrySet()) {
+            if (e.getValue() != null && "minecraft:stone".equals(e.getValue().getId())) stone.add(e.getKey());
+        }
+        return stone;
+    }
+
+    @Test
+    void pastTheHoldLimitAnEditWithAPreEditViewGoesOnAndIsTheSameInAnyOrder() throws Exception {
+        int[] forwardBatches = {0}, backwardBatches = {0};
+        Set<BlockPos3i> forward = runPastTheLimit(true, forwardBatches);
+        Set<BlockPos3i> backward = runPastTheLimit(false, backwardBatches);
+        assertTrue(forwardBatches[0] > 0 && backwardBatches[0] > 0, "changes went to the queue before commit");
+        assertEquals(SX * SY * SZ, forward.size(), "every cell read the box as it was (all air)");
+        assertEquals(forward, backward, "processing order changed the result");
+    }
+
     @Test
     void anEditPastTheHoldLimitIsRefusedBeforeWritingAnything() {
         MapWorld world = new MapWorld();

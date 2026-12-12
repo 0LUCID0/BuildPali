@@ -5,6 +5,7 @@ import java.util.Map;
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.edit.operation.BatchQueue;
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -51,6 +52,11 @@ public class AsyncEditSession {
     private int heldWritesLimit = DEFAULT_HELD_WRITES_LIMIT;
     // whether this edit already handed changes to the queue (a later neighbour read could no longer be pre-edit)
     private boolean flushedAny;
+    // past the hold limit with a world to read: changes go to the queue, each cell's old block remembered first, and
+    // reads through the pre-edit view answer with it
+    private final PreEditValues preEdit = new PreEditValues();
+    private volatile WorldAccess preEditWorld;
+    private boolean spilling;
 
     public AsyncEditSession(String sourceId,
                            BatchQueue batchQueue) {
@@ -151,17 +157,24 @@ public class AsyncEditSession {
         }
     }
 
-    /** After changes were buffered: refuse past the hold limit, or hand a full buffer to the queue. Holds the buffer lock. */
+    /**
+     * After changes were buffered: hold them while something reads neighbours, past the hold limit go on remembering
+     * old blocks (or refuse when no pre-edit view was made), else hand a full buffer to the queue. Holds the buffer lock.
+     */
     private void afterAdd(boolean whole) {
-        if (readDistance > 0) {
-            if (buffer.size() > heldWritesLimit) {
+        if (readDistance > 0 && !spilling) {
+            if (buffer.size() > heldWritesLimit && preEditWorld != null) {
+                spilling = true;
+                LOGGER.debug("Edit {} holds more than {} changes; writing on, reads take remembered old blocks", sourceId, heldWritesLimit);
+            } else if (buffer.size() > heldWritesLimit) {
                 buffer.clear();   // nothing of this edit was written yet: refusing leaves the world as it was
                 int limit = heldWritesLimit;
                 readDistance = 0;
                 flushedAny = false;
                 throw new HeldWritesLimitException(limit);
+            } else {
+                return;
             }
-            return;
         }
         if (buffer.size() >= bufferSize) {
             if (whole) flushInternal();
@@ -173,8 +186,9 @@ public class AsyncEditSession {
      * Declares that this edit's mask or pattern reads cells up to {@code distance} away from the one it decides
      * ({@link dev.buildpali.core.logic.edit.mask.ReadDistance}). Such reads must see the world as it was before
      * the edit, whatever order cells are processed in, so from then on the session holds every change until
-     * {@link #commit} instead of handing full buffers to the queue, and refuses the edit
-     * ({@link HeldWritesLimitException}) once it holds more than the limit. Distance 0 changes nothing.
+     * {@link #commit} instead of handing full buffers to the queue. Past the limit it goes on writing when a
+     * {@link #preEditView} was made (reads through it take the cells' remembered old blocks), and otherwise refuses the
+     * edit ({@link HeldWritesLimitException}). Distance 0 changes nothing.
      */
     public void declareReads(int distance) {
         if (distance <= readDistance) return;   // the common case, per cell: no lock
@@ -184,6 +198,18 @@ public class AsyncEditSession {
             }
             readDistance = Math.max(readDistance, distance);
         }
+    }
+
+    /**
+     * The world as this edit's masks and patterns should read it: past the hold limit, cells already handed to the
+     * queue answer with their pre-edit block. Making it lets a neighbour-reading edit go past the limit instead of
+     * being refused. Reads of {@code world} itself are not changed.
+     */
+    public WorldAccess preEditView(WorldAccess world) {
+        if (world == null) return null;
+        if (world instanceof PreEditWorldView) world = ((PreEditWorldView) world).world();
+        preEditWorld = world;
+        return new PreEditWorldView(world, preEdit);
     }
 
     /** Whether this edit holds its changes until commit because something in it reads neighbouring cells. */
@@ -292,6 +318,9 @@ public class AsyncEditSession {
             // the next edit through this session starts over: it declares its own reads
             readDistance = 0;
             flushedAny = false;
+            spilling = false;
+            preEdit.clear();
+            preEditWorld = null;
         }
         return flushed.thenCompose(v -> {
             LOGGER.trace("AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
@@ -393,6 +422,11 @@ public class AsyncEditSession {
         List<EditSessionPendingChanges.PendingChange> toFlush = new ArrayList<>(buffer);
         buffer.clear();
         flushedAny = true;
+        WorldAccess world = preEditWorld;
+        if (spilling && world != null) {
+            // before the queue can write them: what these cells hold now is what they held before this edit
+            for (EditSessionPendingChanges.PendingChange c : toFlush) preEdit.remember(c.getPosition(), world.getBlock(c.getPosition()));
+        }
 
         EditSessionBatchSubmitter.submitBatches(
             toFlush,

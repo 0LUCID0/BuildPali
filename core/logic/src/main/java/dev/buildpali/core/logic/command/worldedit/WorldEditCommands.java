@@ -154,15 +154,17 @@ public class WorldEditCommands {
         }
         seed = given != null ? given : PositionRandom.freshSeed();
         EditEvents.seeded(sourceId, seed);
+        // masks and patterns read the world as it was before this edit, even past the session's hold limit
+        WorldAccess reads = session != null && worldAccess != null ? session.preEditView(worldAccess) : worldAccess;
         if (session != null && worldAccess != null) {
-            session.setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, sourceId, seed));
+            session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, sourceId, seed));
         }
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
         BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
-        MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
+        MaskBinding.bind(activeMask, reads, selectionPos1, selectionPos2, maskOrigin,
             session != null ? session.getSourceId() : null, seed);
-        MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, maskOrigin,
+        MaskBinding.bind(globalMask, reads, selectionPos1, selectionPos2, maskOrigin,
             session != null ? session.getSourceId() : null, seed);
 
         // a mask that reads neighbours must see the world as it was: the session then holds writes until commit

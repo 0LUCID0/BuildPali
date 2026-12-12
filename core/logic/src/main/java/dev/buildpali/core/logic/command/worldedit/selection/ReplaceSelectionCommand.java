@@ -75,7 +75,9 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             );
         }
         // >stone, #surface, $plains... read the world; #region reads the selection
-        MaskBinding.bind(from, context.getWorldAccess(),
+        // through the session's pre-edit view: past its hold limit, cells this replace already wrote read as they were
+        MaskBinding.bind(from, context.getSession() != null
+                ? context.getSession().preEditView(context.getWorldAccess()) : context.getWorldAccess(),
             context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
             context.getSession() != null ? context.getSession().getSourceId() : null,
             context.getSession() != null ? context.getSession().seed() : 0L);

@@ -1,0 +1,47 @@
+package dev.buildpali.core.logic.edit.operation;
+
+import dev.buildpali.api.world.EntityData;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+
+/**
+ * The world as an edit's masks and patterns must read it: cells the edit already handed to the queue answer with their
+ * pre-edit block ({@link PreEditValues}), every other read and every write goes to the real world unchanged.
+ * <p>
+ * A read takes the world's block first and then looks for a remembered one, so a write landing in between is still
+ * answered with the old block: the old block is remembered before the change is handed over.
+ */
+public final class PreEditWorldView implements WorldAccess {
+
+    private final WorldAccess world;
+    private final PreEditValues before;
+
+    public PreEditWorldView(WorldAccess world, PreEditValues before) {
+        this.world = world;
+        this.before = before;
+    }
+
+    /** The real world behind the view. */
+    public WorldAccess world() {
+        return world;
+    }
+
+    @Override
+    public Block getBlock(BlockPos3i pos) {
+        Block now = world.getBlock(pos);
+        return before.has(pos) ? before.before(pos) : now;
+    }
+
+    @Override public String getBiome(BlockPos3i pos) { return world.getBiome(pos); }
+    @Override public void setBlock(BlockPos3i pos, Block block) { world.setBlock(pos, block); }
+    @Override public void setBlockPacked(long packedPos, int blockId) { world.setBlockPacked(packedPos, blockId); }
+    @Override public String getWorldName() { return world.getWorldName(); }
+    @Override public void flush() { world.flush(); }
+    @Override public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        world.prefetch(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+    @Override public void spawnEntity(EntityData entity) { world.spawnEntity(entity); }
+    @Override public void removeEntity(EntityData entity) { world.removeEntity(entity); }
+    @Override public void modifyEntity(EntityData before, EntityData after) { world.modifyEntity(before, after); }
+}
