@@ -722,6 +722,7 @@ Regression tests for core logic command impl behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
+- `CommandCaseTest.java` — Which parts of a command WorldEditCommands reads case-insensitively: command words and block ids do, block-entity SNBT and quoted text keep their case (CMD-PERM-05: set with NBT reaches the block-entity policy).
 - `CommandSeedTest.java` — A command's seed= gives its random patterns their seed, so the same seed repeats a result; without one each command draws its own, which WorldEditCommands#seed() reports for a record to keep.
 - `SelectionAndEnvCommandsTest.java` — Selection info (SEL-04), region (REG-03), history (HIS-02), environment (UT-05) and calc (UT-07) commands run through WorldEditCommands against an in-memory world, plus BatchProcessor.
 

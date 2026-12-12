@@ -1,14 +1,14 @@
 # 명세 상태
 
 > `./gradlew specStatus`가 만든 파일입니다(테스트·하네스가 끝날 때마다 `specVerify`가 다시 만듭니다). 손으로 고치지 마세요. 규칙은 AGENT.md "Docs".
-> 만든 시각: 2026-12-12 15:18 (KST)
+> 만든 시각: 2026-12-12 18:11 (KST)
 
 | 상태 | 항목 수 | 뜻 |
 |---|---|---|
-| 실패 | 0 | 증거(테스트·하네스·정적 검사)가 마지막 실행에서 실패 |
-| 다시 확인 | 126 | 확인한 뒤 관련 코드의 내용이 바뀜 |
-| 기록 없음 | 257 | 아직 확인 기록이 없음(증거가 확인 뒤 다시 통과하지 않았거나, 수동 항목은 specConfirm 전) |
-| 정상 | 235 | 확인한 내용 그대로 |
+| 실패 | 4 | 증거(테스트·하네스·정적 검사)가 마지막 실행에서 실패 |
+| 다시 확인 | 129 | 확인한 뒤 관련 코드의 내용이 바뀜 |
+| 기록 없음 | 253 | 아직 확인 기록이 없음(증거가 확인 뒤 다시 통과하지 않았거나, 수동 항목은 specConfirm 전) |
+| 정상 | 232 | 확인한 내용 그대로 |
 
 ## 명세 원본별 검증 상태
 
@@ -16,9 +16,18 @@
 
 | 원본 문서 | 항목 수 | 실패 | 다시 확인 | 기록 없음 | 정상 |
 |---|---:|---:|---:|---:|---:|
-| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 137 | 0 | 61 | 1 | 75 |
+| [`docs/FEATURES.md`](../../docs/FEATURES.md) | 137 | 0 | 62 | 1 | 74 |
 | [`docs/guides/gui-development/GUI_SCREEN_SPEC.md`](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md) | 216 | 0 | 13 | 162 | 41 |
-| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 265 | 0 | 52 | 94 | 119 |
+| [`docs/spec/USER_OPERATIONS.md`](../../docs/spec/USER_OPERATIONS.md) | 265 | 4 | 54 | 90 | 117 |
+
+## 실패
+
+| ID | 서술 | 증거 | 확인 | 코드 변경 | 문서 |
+|---|---|---|---|---|---|
+| CMD-PERM-02 | 블록 엔티티 데이터는 블록 엔티티 종류별 키 허용 목록을 거쳐 쓰인다. 목록 밖의 키(모르는 종류는 `id`·이름·`co... | `BlockEntityPolicyTest`, `BlockEntityWriteGateTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L20) |
+| CMD-PERM-03 | 허용된 키의 값도 검사한다: 텍스트 컴포넌트(표지판 글자, 이름, 책 쪽; JSON 문자열과 컴파운드 둘 다)의 클릭 동... | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L21) |
+| CMD-PERM-04 | 정책은 행위자 단위다: 노드가 있는 플레이어는 그대로 쓰고, 노드가 없는 플레이어와 AI는 CMD-PERM-02·03을 ... | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L22) |
+| CMD-PERM-05 | 같은 정책이 블록 엔티티를 쓰는 모든 경로에 걸린다: NBT가 붙은 패턴으로 채우기·바꾸기(채팅과 GUI 둘 다, NBT... | `blockentity.policy_paths_actors`, `CommandCaseTest` | - | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L23) |
 
 ## 다시 확인
 
@@ -95,23 +104,23 @@
 | CMD-CLIP-02 | `clip lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L204) |
 | CMD-CLIP-06 | `clip rotate <-360~360> [x/y/z]`는 클립보드를 지정 축(기본 Y축)으로 돌리고 블록 방향도 돌린다 | `clipboard.rotate`, `clipboard.slots_rotate_axis_flip_paste_opts`, `ClipboardTransformTest` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L217) |
 | CMD-CLIP-08 | `clip info`는 블록 수를 알리고, `clip clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L218) |
-| CMD-EDIT-01 | `edit set <패턴>`은 선택 영역 전체를 패턴으로 채우고, 같은 플레이어의 편집은 보낸 순서대로 적용된다 | `selection.set`, `edit.jobs_apply_in_order` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L55) |
-| CMD-EDIT-03 | `edit replace <대상> <교체>`는 대상 마스크에 맞는 블록만 바꾸고, 인자가 하나면 공기가 아닌 블록 전부를... | `edit.replace_exact_and_type` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L62) |
+| CMD-EDIT-01 | `edit set <패턴>`은 선택 영역 전체를 패턴으로 채우고, 같은 플레이어의 편집은 보낸 순서대로 적용된다 | `selection.set`, `edit.jobs_apply_in_order` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L55) |
+| CMD-EDIT-03 | `edit replace <대상> <교체>`는 대상 마스크에 맞는 블록만 바꾸고, 인자가 하나면 공기가 아닌 블록 전부를... | `edit.replace_exact_and_type` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L62) |
 | CMD-EDIT-06 | `edit lay <패턴>`은 각 기둥의 맨 위 블록을 패턴으로 바꾼다 | `fawe.lay_and_recursive` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L65) |
 | CMD-EDIT-08 | `edit walls`는 안쪽을 유지하고 옆 4면, `edit faces`(`we_compat`의 `outline`)는 ... | `selection.walls` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L75) |
 | CMD-EDIT-12 | `edit move <1~1000> [방향]`은 블록을 옮기고 원래 자리는 비운다. 방향 생략 시 me | `selection.move` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L84) |
 | CMD-EDIT-13 | `edit stack <1~100> [방향]`은 선택 영역을 그 방향으로 이어 붙여 반복한다 | `selection.stack` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L85) |
 | CMD-EDIT-14 | `edit clone <1~1000> [방향]`은 원본을 남긴 채 그만큼 떨어진 곳에 복제본을 놓는다 | `selection.clone` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L86) |
 | CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [방향/me]`은 `clip rotate... | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L94) |
-| CMD-MASK-01 | `mask set <마스크>`는 내 모든 선택 영역 편집에 적용되고 `mask set none`은 해제한다. 틀린 식은 ... | `mask.gmask_limits_set`, `gen.maze_under_mask`, `MaskPatternSyntaxTest` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L168) |
-| CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size... | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
+| CMD-MASK-01 | `mask set <마스크>`는 내 모든 선택 영역 편집에 적용되고 `mask set none`은 해제한다. 틀린 식은 ... | `mask.gmask_limits_set`, `gen.maze_under_mask`, `MaskPatternSyntaxTest` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L168) |
+| CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size... | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L171) |
 | CMD-PERM-01 | 명령 카테고리는 등록 시 지정한 권한 노드를 검사한다(예: `edit`은 `buildpali.edit`, `selecti... | `permissions.mod_answers_decide` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L19) |
 | CMD-SYS-FAST-01 | `sys fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L418) |
 | GEN-05 | 식으로 바이옴 생성 | `tool.biome_paint_undo` | 2026-12-07 20:12 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L87) |
 | GUI-07 | 조각 모드·클릭 바꾸기 | `tools.sculpt_mode`, `tools.click_replace` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L216) |
-| MP-01 | WorldEdit 마스크 문법 | `mask.we_offset_gmask`, `mask.we_biome_expr_state`, `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L135) |
-| MP-03 | FAWE 마스크 확장 | `mask.fawe_adjacent_angle_yaxis`, `FaweMaskSyntaxTest` | 2026-12-07 20:12 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L137) |
-| REG-01 | 채우기·바꾸기 | `selection.set`, `edit.replace_exact_and_type`, `EditSessionImplTest` | 2026-12-07 20:12 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L66) |
+| MP-01 | WorldEdit 마스크 문법 | `mask.we_offset_gmask`, `mask.we_biome_expr_state`, `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/FEATURES.md](../../docs/FEATURES.md#L135) |
+| MP-03 | FAWE 마스크 확장 | `mask.fawe_adjacent_angle_yaxis`, `FaweMaskSyntaxTest` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/FEATURES.md](../../docs/FEATURES.md#L137) |
+| REG-01 | 채우기·바꾸기 | `selection.set`, `edit.replace_exact_and_type`, `EditSessionImplTest` | 2026-12-07 20:12 | 2026-12-12 18:11 | [docs/FEATURES.md](../../docs/FEATURES.md#L66) |
 | REG-02 | 벽·면·외곽선 | `selection.walls` | 2026-12-07 20:12 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L67) |
 | REG-04 | 쌓기·옮기기 | `selection.stack`, `selection.move` | 2026-12-07 20:12 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L69) |
 | REG-08 | 속 비우기 | `clipboard.apply_hollow` | 2026-12-07 20:12 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L73) |
@@ -147,9 +156,12 @@
 | NF-02 | 작업량 한도와 확인 | `util.confirm_over_limit`, `util.timeout_stops_generate` | 2026-12-09 17:10 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L271) |
 | NF-05 | 무거운 계산은 서버 스레드 밖에서 | `gen.maze_preview_off_thread`, `gen.maze_big_server_ticks` | 2026-12-09 17:10 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L274) |
 | SELG-SHAPE-03 | 도형 선택 뒤의 편집은 감싸는 상자가 아니라 도형 안의 블록에만 적용된다 | `gen.maze_in_cylinder_selection` | 2026-12-09 17:10 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L546) |
-| CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라... | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | 2026-12-09 18:53 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L189) |
+| CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라... | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | 2026-12-09 18:53 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L189) |
 | CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | 2026-12-10 03:21 | 2026-12-11 23:05 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L31) |
+| CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | 2026-12-10 03:21 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L274) |
 | ADM-CFG-04 | 편집 틱 예산 `tickTimeBudgetMs`는 기본 40ms이고 5~45ms로 잘린다. 설정을 아직 읽지 못했을 때의... | `EditTickBudgetConsumersTest`, `EditorSettingsTickBudgetTest` | 2026-12-12 14:18 | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L729) |
+| SC-02 | 별칭·매크로 | `AliasArgsTest`, `CommandAliasRegistryTest`, `MacroStorageTest` | 2026-12-12 15:17 | 2026-12-12 18:11 | [docs/FEATURES.md](../../docs/FEATURES.md#L201) |
+| CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `w... | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | 2026-12-12 17:56 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L172) |
 
 ## 기록 없음
 
@@ -219,10 +231,6 @@
 | CMD-OBJECT-05 | `object clone [dx dy dz]`는 오프셋만큼 떨어진 곳에 복제한다(생략하면 0 0 0) | 수동 | - | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L434) |
 | CMD-OBJECT-08 | `object analyze`는 객체의 구조와 연결성을 알려 준다 | 수동 | - | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L437) |
 | CMD-PAT-02 | 블록·패턴 자리에서 Tab을 누르면 입력한 글자로 거른 블록 목록이 나온다 | 수동 | - | 2026-11-13 16:36 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L318) |
-| CMD-PERM-02 | 블록 엔티티 데이터는 블록 엔티티 종류별 키 허용 목록을 거쳐 쓰인다. 목록 밖의 키(모르는 종류는 `id`·이름·`co... | `BlockEntityPolicyTest`, `BlockEntityWriteGateTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L20) |
-| CMD-PERM-03 | 허용된 키의 값도 검사한다: 텍스트 컴포넌트(표지판 글자, 이름, 책 쪽; JSON 문자열과 컴파운드 둘 다)의 클릭 동... | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L21) |
-| CMD-PERM-04 | 정책은 행위자 단위다: 노드가 있는 플레이어는 그대로 쓰고, 노드가 없는 플레이어와 AI는 CMD-PERM-02·03을 ... | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L22) |
-| CMD-PERM-05 | 같은 정책이 블록 엔티티를 쓰는 모든 경로에 걸린다: NBT가 붙은 패턴으로 채우기·바꾸기, 클립보드 붙여넣기·설계도 불... | `blockentity.policy_paths_actors` | - | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L23) |
 | CMD-SCHEM-03 | `schem list`는 WorldEdit 폴더의 파일도 읽기 전용으로 함께 보여 준다 | 수동 | - | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L369) |
 | CMD-SCHEM-06 | `schem formats`는 읽고 쓰는 형식, `schem materials`는 클립보드 재료 목록을 보여 준다 | 수동 | - | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L372) |
 | CMD-SCHEM-07 | `schem verify start <파일> [at=x,y,z]`는 설계도대로 지었는지 표시한다(3D I/O 모듈) | 수동 | - | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L373) |
@@ -512,7 +520,6 @@
 | CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L30) |
 | CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L32) |
 | CMD-SYS-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`... | `commands.alias_info_transfer_palette`, `AliasStoreTest` | 2026-12-10 03:21 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L273) |
-| CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L274) |
 | GS-KEY-04 | 텍스트 입력 중에는 Ctrl+P, Alt+1~5, F1, F6/Shift+F6만 단축키로 받는다 | `row.keys.text_input_and_focus_zones` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L464) |
 | GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 (비입력 시 Ctrl+0~3 직접 이동 포함) | `row.keys.text_input_and_focus_zones` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L372) |
 | GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | 2026-12-10 03:21 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L168) |
@@ -524,71 +531,28 @@
 | CMD-AI-03 | `ai module list/info/run/rununtil`과 `ai pipeline list/run/rununtil/... | `ModuleCommandsTreeTest` | 2026-12-11 20:59 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L455) |
 | CMD-AI-04 | `ai prompts list/reload/show/reset`으로 모듈 프롬프트를 보고 다시 읽는다 | `ModuleCommandsTreeTest` | 2026-12-11 20:59 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L456) |
 | CMD-AI-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | 2026-12-11 20:59 | 2026-11-19 17:53 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L482) |
-| CMD-SEED-03 | 패턴 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `n... | `staticAudit` | 2026-12-12 14:36 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L69) |
 | ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L726) |
-| ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L705) |
-| ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L695) |
 | AI-01 | 계획·승인·거절·되돌리기 | `ModuleCommandsTreeTest`, `AgentToolLoopTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L239) |
 | AI-03 | 건축 평가기(편향 완화) | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | 2026-12-12 15:17 | 2026-11-13 16:36 | [docs/FEATURES.md](../../docs/FEATURES.md#L241) |
 | AI-04 | 구조 무결성 검사 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | 2026-12-12 15:17 | 2026-11-24 18:07 | [docs/FEATURES.md](../../docs/FEATURES.md#L242) |
 | AI-05 | 피드백·학습 | `FeedbackLoopTest` | 2026-12-12 15:17 | 2026-11-19 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L243) |
 | AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 취소·시간 초과는 실패) | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/FEATURES.md](../../docs/FEATURES.md#L244) |
-| BRG-BIND-01 | 브러시는 플레이어와 아이템 종류마다 따로 걸리고, 아이템을 바꿔 들면 그 아이템의 브러시가 쓰인다 | `BrushSystemTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L669) |
-| BRG-BIND-02 | 한 플레이어가 브러시를 건 아이템이 10개면 새 아이템에는 걸지 않고 알리지만, 이미 건 아이템의 브러시는 바꿀 수 있다 | `BrushSystemTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L670) |
-| BRG-CYL-01 | 원기둥 브러시는 반지름과 높이의 원기둥을 놓고, `h`를 붙이면 옆면 껍질만 놓는다 | `BrushSystemTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L628) |
-| BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L641) |
-| BRG-SPH-01 | 구 브러시는 클릭한 블록을 중심으로 반지름 안을 재료로 채우고, `h`를 붙이면 껍질만 놓는다 | `BrushSystemTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L627) |
-| BRG-USE-04 | `/bp tool none`은 손에 든 아이템의 브러시를 풀고, 그 아이템은 다시 평소대로 동작한다 | `BrushSystemTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L621) |
 | CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `m... | `ClipboardTransformTest`, `ClipboardFlipDirectionTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L572) |
-| CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L571) |
-| CLG-XFORM-01 | 회전·뒤집기 같은 변환은 지금 클립보드에 이어서 적용되어 누적된다 | `ClipboardTransformTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L608) |
 | CLIP-07 | 붙여넣기 미리보기(유령 블록) | `ClipboardGhostStoreTest` | 2026-12-12 15:17 | 2026-12-07 13:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L104) |
 | CMD-CLIP-09 | `clip flip`은 z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me... | `ClipboardFlipDirectionTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L224) |
-| CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되... | `BoxOptionTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L187) |
-| CMD-EDIT-04 | `edit overlay <패턴>`은 각 기둥의 맨 위 블록 바로 위에 패턴을 한 겹 놓는다 | `SelectionAndEnvCommandsTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L63) |
-| CMD-EDIT-09 | `edit center`는 선택 영역 가운데 블록(짝수 길이 축에서는 2칸)을 채운다 | `SelectionAndEnvCommandsTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L76) |
-| CMD-EDIT-18 | `edit green`은 노출된 흙을 잔디로, `edit snow`는 노출된 표면에 눈 한 겹, `edit thaw`는 ... | `SelectionAndEnvCommandsTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L100) |
-| CMD-EDIT-27 | `edit remap material <원재질> <대상재질>`은 원본 재질 계열의 블록을 대상 계열의 같은 역할로 바꾼다... | `MaterialRemapperTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L119) |
 | CMD-EDIT-CAVES-01 | `edit caves [0.1~1.0, 기본 0.5] [seed=<정수>] [mask=] [box=]`는 선택 영역의 고... | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L161) |
-| CMD-EDIT-CAVES-02 | 같은 `seed=`와 밀도면 같은 자리에 같은 동굴이 생긴다. 시드를 주지 않으면 무작위로 고르고 결과 메시지에 적는다 | `CavesAndOreCommandTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L162) |
-| CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L148) |
 | CMD-EDIT-LAYERS-01 | `edit layers`는 `시작Y..끝Y 패턴` 항목마다 그 Y 범위를 채우고, 양 끝을 포함한 음수 Y도 허용한다. ... | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L127) |
 | CMD-EDIT-NOISE-01 | `edit noise <타입> [0.01~100, 기본 1.0]`는 선택 영역 지표를 노이즈로 올리고 내린다. seed와... | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L133) |
 | CMD-EDIT-ORE-01 | `edit ore <패턴> <1~64> [1~256, 기본 1] [mask=] [box=]`은 선택 영역의 고체 블록 속... | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L154) |
-| CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 ... | `ExpressionWorldFunctionsTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L145) |
-| CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식... | `ExpressionWorldFunctionsTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L146) |
-| CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L147) |
-| CMD-GEN-07 | `gen tree <타입> [at=x,y,z] [salt=<시드>]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L261) |
-| CMD-GEN-MAZE-02 | 옵션은 순서가 자유롭고, 블록 자리 입구는 음수 좌표도 받으며, 조준점 `x y z`는 맨 끝에 온다 | `MazeSelectionCommandTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L237) |
-| CMD-GEN-MAZE-03 | `-a`는 7가지 알고리즘. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeStyleTest`, `MazeCutAndPathTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L238) |
-| CMD-GEN-MAZE-08 | `-b`는 막다른 곳을 그 비율만큼 뚫어 순환 길을 만든다(기본 0) | `MazeExtrasTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L243) |
-| CMD-GEN-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L248) |
-| CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 논리 연산(또는, 그리고 `&`, 배타적 또는 `^`... | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L169) |
-| CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L170) |
-| CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `w... | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L172) |
 | CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대... | `UtilEditEngineTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L348) |
-| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip... | `VoxelObjectModifierTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L433) |
-| CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블... | `VoxelObjectModifierTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L435) |
-| CMD-OBJECT-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L436) |
-| CMD-PAT-01 | 패턴은 블록 ID(네임스페이스·모드 블록 포함), 쉼표 목록(균등), `weight(수,패턴)`(가중치)을 받는다 | `MaskPatternSyntaxTest`, `FawePatternSyntaxTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L312) |
-| CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타... | `UserFunctionsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L325) |
-| CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 ... | `UserFunctionsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L326) |
-| CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸... | `PatternDeterminismTest`, `FawePatternSyntaxTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L67) |
-| CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나... | `CommandSeedTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L68) |
-| CMD-SELECTION-09 | `selection fuzzy [max]`는 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000) | `FuzzySelectorOptionsTest` | 2026-12-12 15:17 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L332) |
-| CMD-SELECTION-COUNT-01 | `selection count <블록>`은 선택 영역의 그 블록 수, `selection distr`는 종류별 분포를 많... | `SelectionAndEnvCommandsTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L49) |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | 2026-12-12 15:17 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L188) |
 | CMD-SHAPE-07 | `shape pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L191) |
-| CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L277) |
 | CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는... | `ArgsServiceTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L411) |
 | CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | 2026-12-12 15:17 | 2026-12-07 13:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L412) |
 | CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는... | `MacroStorageTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L387) |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `sys preset list`에 나온... | `CommandAliasRegistryTest`, `PresetCommandsTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L278) |
 | CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L178) |
 | GEN-03 | 피라미드 | `ShapeBlockResolverTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L85) |
-| GEN-04 | 식으로 생성 | `ExpressionParserTest`, `DeformExpressionTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L86) |
-| GEN-07 | 나무 모양 생성 | `TreeShapeGeneratorTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L89) |
-| GEN-10 | 구조 레시피(기둥·아치·나선) | `StructureRecipesTest` | 2026-12-12 15:17 | 2026-12-07 20:31 | [docs/FEATURES.md](../../docs/FEATURES.md#L92) |
 | GS-FIRST-11 | 튜토리얼 파트는 선택, 도형, 브러시, 재료·패턴, 클립보드, 명령어·별칭·프리셋(그리고 Axiom 전환)이고 단계마다 ... | `EditorTutorialManagerTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L550) |
 | GS-FIRST-12 | 튜토리얼은 파트마다 진행 상태를 기억한다 | `EditorTutorialManagerTest` | 2026-12-12 15:17 | 2026-12-12 14:34 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L551) |
 | GS-FIRST-15 | 멀티플레이에서 튜토리얼 결과는 고스트 블록으로만 보이고 월드에 쓰지 않는다(`buildpali.tutorial.apply... | `EditorTutorialManagerTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L554) |
@@ -603,15 +567,6 @@
 | GS-NARROW-04 | 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼쳐진다(한쪽을 열면 반대쪽이 접힘) | `ImGuiLayoutStateTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L577) |
 | GS-NARROW-05 | 창은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열린다 | `ImGuiWindowManagerTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L578) |
 | GS-PERM-06 | 서버는 접속할 때와 권한·땅 보호 설정이 바뀔 때 권한 요약을 보내고, 클라이언트는 받은 요약대로 노드마다 허용을 판정한다 | `ClientPermissionStoreTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L499) |
-| GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·ma... | `PresetPackManagerTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L53) |
-| GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L54) |
-| GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L55) |
-| GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L61) |
-| GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L62) |
-| GS-PRIN-06 | 별칭은 타입 있는 인자 자리(`{radius:int=8}`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | 2026-12-12 15:17 | 2026-12-07 20:31 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L50) |
-| GS-PROT-02 | 땅 보호가 켜지면 편집은 그 플레이어가 지을 수 없는 블록만 건너뛰고, 작업 전체를 거절하지 않는다 | `LandProtectionGuardTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L507) |
-| GS-PROT-03 | 실행 취소 기록에는 실제로 바뀐 블록만 남는다 | `LandProtectionGuardTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L508) |
-| GS-PROT-05 | 어댑터가 없거나 보호 모드가 답하지 않으면 편집을 잘라 내지 않는다 | `LandProtectionGuardTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L510) |
 | GS-PROT-09 | 땅 보호가 켜진 서버에서는 `buildpali.tutorial.apply` 없이도 튜토리얼이 실제로 쓰고, 쓰기는 평소 ... | `EditorTutorialManagerTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L514) |
 | GS-VIEW-03 | 탭을 끌어서 순서를 바꾼다 | `SavedViewStoreTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L679) |
 | GS-VIEW-06 | 시점은 위치·방향·차원과 보이기 레이어(단면 보기 높이, 메모, 선택·고스트, 대칭면)를 함께 저장한다 | `SavedViewStoreTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L682) |
@@ -621,7 +576,6 @@
 | GS-WIN-11 | 다시 연 창은 설정과 상관없이 마지막 위치에 열린다 | `ImGuiWindowManagerTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L448) |
 | GUI-14 | 단면 보기 | `world.slice_rules`, `SliceLayoutTest` | 2026-12-12 15:17 | 2026-12-04 20:55 | [docs/FEATURES.md](../../docs/FEATURES.md#L223) |
 | HIS-02 | 기록 지우기 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L125) |
-| HIS-06 | 변경 묶음 저장 | `ChangeSetImplTest`, `BlockChangeTableTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/FEATURES.md](../../docs/FEATURES.md#L129) |
 | MCP-01 | 선택 읽기·쓰기 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L254) |
 | MCP-02 | 영역 요약 읽기 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L255) |
 | MCP-03 | 영역 분석 | `McpToolServerTest`, `McpSchemaContractTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L256) |
@@ -631,12 +585,9 @@
 | MCP-07 | 히스토리(`mcp:` 출처) | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L260) |
 | MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `McpToolServerTest`, `McpSchemaContractTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L261) |
 | MCP-09 | 구조 결과와 편집 ID(반환값 0 이하는 실패, 되돌리기는 되돌린 편집 ID를 가리킴, 기록에도 같은 결과) | `McpToolServerTest`, `HistoryAwareBatchQueueEditEventsTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L262) |
-| NF-01 | 권한 노드(서버 권한 체계와 같은 규칙) | `PermissionMapperTest` | 2026-12-12 15:17 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L270) |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | 2026-12-12 15:17 | 2026-12-12 15:10 | [docs/FEATURES.md](../../docs/FEATURES.md#L277) |
 | NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L279) |
 | REG-03 | 덮기·가운데 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L68) |
-| REG-12 | 편집 작업 순서와 대기 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | 2026-12-12 15:17 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L77) |
-| SC-02 | 별칭·매크로 | `AliasArgsTest`, `CommandAliasRegistryTest`, `MacroStorageTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/FEATURES.md](../../docs/FEATURES.md#L201) |
 | SC-03 | 명령 인자 검사·자동 완성 | `CommandSpecValidationTest`, `CommandModelContractTest`, `CommandRegistryImplTest` | 2026-12-12 15:17 | 2026-12-04 22:17 | [docs/FEATURES.md](../../docs/FEATURES.md#L202) |
 | SEL-04 | 선택 정보 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L54) |
 | SEL-05 | 청크 선택 | `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L55) |
@@ -645,13 +596,67 @@
 | SELG-EXP-01 | `/bp selection expand <거리> <방향>`은 그 방향의 면만 바깥으로 옮기며, pos1과 pos2 중 어... | `SelectionExpandContractTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L504) |
 | SELG-KEEP-01 | 구·원통·다각형 선택을 확장·축소·이동해도 모양이 유지된 채 새 상자에 맞춰진다 | `FittedRegionTest` | 2026-12-12 15:17 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L510) |
 | SELG-ORDER-01 | pos1과 pos2 중 어느 쪽이 작은 좌표여도 선택 상자와 그 조작 결과는 같다 | `SelectionExpandContractTest` | 2026-12-12 15:17 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L538) |
-| SELG-PAT-01 | 쉼표로 나열한 블록은 같은 확률로, `weight(수,블록)`을 붙인 블록은 그 비율로 섞여 놓인다 | `FawePatternSyntaxTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
 | SELG-STORE-01 | 선택은 플레이어마다 따로 저장되고, 다시 접속하거나 서버를 재시작해도 복원된다 | `SelectionStorageTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L537) |
 | TL-05 | 채우기 도구 | `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-12 14:43 | [docs/FEATURES.md](../../docs/FEATURES.md#L168) |
 | UT-05 | 눈·녹이기·풀 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L180) |
 | UT-07 | 계산기 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L182) |
 | UT-09 | 청크 정보 | `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L184) |
 | UT-10 | 아이템 찾기 | `ChunkAndToolCommandsTest` | 2026-12-12 15:17 | 2026-12-09 13:25 | [docs/FEATURES.md](../../docs/FEATURES.md#L185) |
+| CMD-SEED-03 | 패턴 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `n... | `staticAudit` | 2026-12-12 15:19 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L69) |
+| ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | 2026-12-12 17:56 | 2026-12-12 15:10 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L705) |
+| ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L695) |
+| BRG-BIND-01 | 브러시는 플레이어와 아이템 종류마다 따로 걸리고, 아이템을 바꿔 들면 그 아이템의 브러시가 쓰인다 | `BrushSystemTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L669) |
+| BRG-BIND-02 | 한 플레이어가 브러시를 건 아이템이 10개면 새 아이템에는 걸지 않고 알리지만, 이미 건 아이템의 브러시는 바꿀 수 있다 | `BrushSystemTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L670) |
+| BRG-CYL-01 | 원기둥 브러시는 반지름과 높이의 원기둥을 놓고, `h`를 붙이면 옆면 껍질만 놓는다 | `BrushSystemTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L628) |
+| BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L641) |
+| BRG-SPH-01 | 구 브러시는 클릭한 블록을 중심으로 반지름 안을 재료로 채우고, `h`를 붙이면 껍질만 놓는다 | `BrushSystemTest` | 2026-12-12 17:56 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L627) |
+| BRG-USE-04 | `/bp tool none`은 손에 든 아이템의 브러시를 풀고, 그 아이템은 다시 평소대로 동작한다 | `BrushSystemTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L621) |
+| CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L571) |
+| CLG-XFORM-01 | 회전·뒤집기 같은 변환은 지금 클립보드에 이어서 적용되어 누적된다 | `ClipboardTransformTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L608) |
+| CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되... | `BoxOptionTest` | 2026-12-12 17:56 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L187) |
+| CMD-EDIT-04 | `edit overlay <패턴>`은 각 기둥의 맨 위 블록 바로 위에 패턴을 한 겹 놓는다 | `SelectionAndEnvCommandsTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L63) |
+| CMD-EDIT-09 | `edit center`는 선택 영역 가운데 블록(짝수 길이 축에서는 2칸)을 채운다 | `SelectionAndEnvCommandsTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L76) |
+| CMD-EDIT-18 | `edit green`은 노출된 흙을 잔디로, `edit snow`는 노출된 표면에 눈 한 겹, `edit thaw`는 ... | `SelectionAndEnvCommandsTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L100) |
+| CMD-EDIT-27 | `edit remap material <원재질> <대상재질>`은 원본 재질 계열의 블록을 대상 계열의 같은 역할로 바꾼다... | `MaterialRemapperTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L119) |
+| CMD-EDIT-CAVES-02 | 같은 `seed=`와 밀도면 같은 자리에 같은 동굴이 생긴다. 시드를 주지 않으면 무작위로 고르고 결과 메시지에 적는다 | `CavesAndOreCommandTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L162) |
+| CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L148) |
+| CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 ... | `ExpressionWorldFunctionsTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L145) |
+| CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식... | `ExpressionWorldFunctionsTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L146) |
+| CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | 2026-12-12 17:56 | 2026-12-06 03:38 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L147) |
+| CMD-GEN-07 | `gen tree <타입> [at=x,y,z] [salt=<시드>]`는 13가지 나무를 플레이어 위치나 좌표에 기른다 | `TreeShapeGeneratorTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L261) |
+| CMD-GEN-MAZE-02 | 옵션은 순서가 자유롭고, 블록 자리 입구는 음수 좌표도 받으며, 조준점 `x y z`는 맨 끝에 온다 | `MazeSelectionCommandTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L237) |
+| CMD-GEN-MAZE-03 | `-a`는 7가지 알고리즘. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeStyleTest`, `MazeCutAndPathTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L238) |
+| CMD-GEN-MAZE-08 | `-b`는 막다른 곳을 그 비율만큼 뚫어 순환 길을 만든다(기본 0) | `MazeExtrasTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L243) |
+| CMD-GEN-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L248) |
+| CMD-MASK-02 | 마스크는 마인크래프트 표기(블록 ID, `#태그`, `[상태]`)에 논리 연산(또는, 그리고 `&`, 배타적 또는 `^`... | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-12 17:56 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L169) |
+| CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | 2026-12-12 17:56 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L170) |
+| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip... | `VoxelObjectModifierTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L433) |
+| CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블... | `VoxelObjectModifierTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L435) |
+| CMD-OBJECT-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L436) |
+| CMD-PAT-01 | 패턴은 블록 ID(네임스페이스·모드 블록 포함), 쉼표 목록(균등), `weight(수,패턴)`(가중치)을 받는다 | `MaskPatternSyntaxTest`, `FawePatternSyntaxTest` | 2026-12-12 17:56 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L312) |
+| CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타... | `UserFunctionsTest` | 2026-12-12 17:56 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L325) |
+| CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 ... | `UserFunctionsTest` | 2026-12-12 17:56 | 2026-12-09 13:25 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L326) |
+| CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸... | `PatternDeterminismTest`, `FawePatternSyntaxTest` | 2026-12-12 17:56 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L67) |
+| CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나... | `CommandSeedTest` | 2026-12-12 17:56 | 2026-12-12 18:11 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L68) |
+| CMD-SELECTION-09 | `selection fuzzy [max]`는 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000) | `FuzzySelectorOptionsTest` | 2026-12-12 17:56 | 2026-11-30 16:34 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L332) |
+| CMD-SELECTION-COUNT-01 | `selection count <블록>`은 선택 영역의 그 블록 수, `selection distr`는 종류별 분포를 많... | `SelectionAndEnvCommandsTest` | 2026-12-12 17:56 | 2026-12-04 22:17 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L49) |
+| CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | 2026-12-12 17:56 | 2026-12-08 02:27 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L277) |
+| GEN-04 | 식으로 생성 | `ExpressionParserTest`, `DeformExpressionTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L86) |
+| GEN-07 | 나무 모양 생성 | `TreeShapeGeneratorTest` | 2026-12-12 17:56 | 2026-12-09 17:18 | [docs/FEATURES.md](../../docs/FEATURES.md#L89) |
+| GEN-10 | 구조 레시피(기둥·아치·나선) | `StructureRecipesTest` | 2026-12-12 17:56 | 2026-12-07 20:31 | [docs/FEATURES.md](../../docs/FEATURES.md#L92) |
+| GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·ma... | `PresetPackManagerTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L53) |
+| GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L54) |
+| GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L55) |
+| GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L61) |
+| GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L62) |
+| GS-PROT-02 | 땅 보호가 켜지면 편집은 그 플레이어가 지을 수 없는 블록만 건너뛰고, 작업 전체를 거절하지 않는다 | `LandProtectionGuardTest` | 2026-12-12 17:56 | 2026-12-12 15:10 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L507) |
+| GS-PROT-03 | 실행 취소 기록에는 실제로 바뀐 블록만 남는다 | `LandProtectionGuardTest` | 2026-12-12 17:56 | 2026-12-12 15:10 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L508) |
+| GS-PROT-05 | 어댑터가 없거나 보호 모드가 답하지 않으면 편집을 잘라 내지 않는다 | `LandProtectionGuardTest` | 2026-12-12 17:56 | 2026-12-04 20:55 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L510) |
+| HIS-06 | 변경 묶음 저장 | `ChangeSetImplTest`, `BlockChangeTableTest` | 2026-12-12 17:56 | 2026-12-12 15:10 | [docs/FEATURES.md](../../docs/FEATURES.md#L129) |
+| NF-01 | 권한 노드(서버 권한 체계와 같은 규칙) | `PermissionMapperTest` | 2026-12-12 17:56 | 2026-12-09 23:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L270) |
+| REG-12 | 편집 작업 순서와 대기 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | 2026-12-12 17:56 | 2026-12-12 14:46 | [docs/FEATURES.md](../../docs/FEATURES.md#L77) |
+| SELG-PAT-01 | 쉼표로 나열한 블록은 같은 확률로, `weight(수,블록)`을 붙인 블록은 그 비율로 섞여 놓인다 | `FawePatternSyntaxTest` | 2026-12-12 17:56 | 2026-12-12 14:43 | [docs/spec/USER_OPERATIONS.md](../../docs/spec/USER_OPERATIONS.md#L531) |
+| GS-PRIN-06 | 별칭은 타입 있는 인자 자리(`{radius:int=8}`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | 2026-12-12 18:11 | 2026-12-12 18:11 | [docs/guides/gui-development/GUI_SCREEN_SPEC.md](../../docs/guides/gui-development/GUI_SCREEN_SPEC.md#L50) |
 
 ## 의심 신호
 
@@ -828,7 +833,7 @@
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/syntax/BoxOption.java` — CMD-COORD-REF-01, CMD-EDIT-02
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/syntax/CommandTreeLint.java` — CMD-TREE-01
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/syntax/PosOption.java` — CMD-COORD-REF-01
-- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommands.java` — CMD-SEED-02, CMD-SHAPE-05
+- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommands.java` — CMD-PERM-05, CMD-SEED-02, CMD-SHAPE-05
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommandsHelper.java` — CMD-EDIT-NOISE-01, CMD-SHAPE-05, CMD-SHAPE-06
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/handler/HistoryCommandHandler.java` — HIS-01, HIS-02
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/CavesSelectionCommand.java` — CMD-EDIT-CAVES-01, CMD-EDIT-CAVES-02
@@ -856,9 +861,9 @@
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/OutlineSelectionCommand.java` — REG-02
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/OverlaySelectionCommand.java` — CMD-EDIT-04, REG-03
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/RemapSelectionCommand.java` — CMD-EDIT-27, CMD-EDIT-29
-- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/ReplaceSelectionCommand.java` — CMD-EDIT-03, REG-01
+- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/ReplaceSelectionCommand.java` — CMD-EDIT-03, CMD-PERM-05, REG-01
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/SelectionCommandContext.java` — CMD-COORD-01
-- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/SetSelectionCommand.java` — CMD-EDIT-01, REG-01
+- `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/SetSelectionCommand.java` — CMD-EDIT-01, CMD-PERM-05, REG-01
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/SmoothSelectionCommand.java` — CMD-EDIT-20, REG-05
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/SnowSelectionCommand.java` — CMD-EDIT-18, UT-05
 - `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/selection/StackSelectionCommand.java` — CMD-EDIT-13, REG-04
@@ -886,7 +891,7 @@
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/MaskBinding.java` — MP-01
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/MaskExpressionWorld.java` — CMD-EXPR-02, CMD-EXPR-03
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/MaskFunctions.java` — CMD-MASK-04, CMD-PAT-05
-- `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/MaskParser.java` — CMD-MASK-01, CMD-MASK-02, CMD-MASK-03, CMD-MASK-04, CMD-MASK-05, CMD-PAT-04, MP-01, MP-03
+- `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/MaskParser.java` — CMD-MASK-01, CMD-MASK-02, CMD-MASK-03, CMD-MASK-04, CMD-MASK-05, CMD-PAT-04, CMD-PERM-05, MP-01, MP-03
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/Masks.java` — CMD-MASK-03
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/mask/WorldEditMasks.java` — CMD-MASK-05
 - `core/logic/src/main/java/dev/buildpali/core/logic/edit/operation/AsyncEditSession.java` — NF-05, REG-11

@@ -18,7 +18,6 @@ import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.function.Predicate;
-import java.util.Locale;
 
 /**
  * BuildPali command parser and executor.
@@ -240,7 +239,7 @@ public class WorldEditCommands {
      * Converts "/bp sphere stone 10" → "sphere stone 10"
      */
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase(Locale.ROOT);
+        String cmd = lowerOutsideLiterals(command.trim());
 
         if (cmd.startsWith("bp ")) {
             cmd = cmd.substring(3).trim();
@@ -255,5 +254,42 @@ public class WorldEditCommands {
         }
 
         return cmd;
+    }
+
+    /**
+     * Lower-cases the case-insensitive parts of a command (command words, block ids, keywords) and keeps block-entity
+     * SNBT ({@code {...}}, nested, with the strings in it) and double-quoted text exactly as typed: NBT keys such as
+     * {@code Command} and the text in them are case-sensitive.
+     */
+    static String lowerOutsideLiterals(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                out.append(c);
+                if (c == '\\' && i + 1 < text.length()) {
+                    out.append(text.charAt(++i));
+                } else if (c == quote) {
+                    quote = 0;
+                }
+                continue;
+            }
+            if (c == '"' || (c == '\'' && depth > 0)) {
+                // a single quote is a string only inside SNBT; outside it may be an apostrophe
+                quote = c;
+                out.append(c);
+            } else if (c == '{') {
+                depth++;
+                out.append(c);
+            } else if (c == '}' && depth > 0) {
+                depth--;
+                out.append(c);
+            } else {
+                out.append(depth > 0 ? c : Character.toLowerCase(c));
+            }
+        }
+        return out.toString();
     }
 }

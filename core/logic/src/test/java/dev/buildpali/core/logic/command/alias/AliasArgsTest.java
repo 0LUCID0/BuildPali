@@ -29,6 +29,15 @@ class AliasArgsTest {
     }
 
     @Test
+    void blockEntitySnbtStaysAsTyped() {
+        String nbt = "command_block{Command:\"say Hi There\",CustomName:'{\"text\":\"A B\"}'}";
+        assertEquals(Arrays.asList(nbt, "stone"), AliasArgs.split(nbt + " stone"));
+        // through a typed pattern place and through the rest of the words alike
+        assertEquals("bp edit set " + nbt, run("bp edit set {pattern:wepattern} {args:rest=}", nbt).command);
+        assertEquals("bp edit set " + nbt, run("bp edit set", nbt).command);
+    }
+
+    @Test
     void missingRequiredIsAnErrorWithTheUsage() {
         AliasArgs.Result r = run("bp gen sphere {block:pattern} {radius:int}", "stone");
         assertFalse(r.ok());

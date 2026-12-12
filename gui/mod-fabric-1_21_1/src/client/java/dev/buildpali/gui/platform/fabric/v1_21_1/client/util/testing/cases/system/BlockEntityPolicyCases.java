@@ -19,8 +19,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 
 /**
- * The block-entity policy on each write path (paste, the NBT panel, undo) for each actor (operator,
- * player without the node, AI): a sign's click command and a command block's command are blocked or kept as it says.
+ * The block-entity policy on each write path (paste, set with NBT from chat and the GUI, the NBT panel, undo) for each
+ * actor (operator, player without the node, AI): a sign's click command and a command block's command are blocked or
+ * kept as it says.
  */
 public final class BlockEntityPolicyCases {
 
@@ -30,6 +31,10 @@ public final class BlockEntityPolicyCases {
     private static final String NODE = "buildpali.blockentity.privileged";
     private static final String CLICK_SIGN = "{front_text:{messages:['{\"text\":\"policy\",\"clickEvent\":"
         + "{\"action\":\"run_command\",\"value\":\"/say pwned\"}}','\"\"','\"\"','\"\"']}}";
+    /** Mixed-case NBT with spaces: the command words around it are case-insensitive, the NBT is not. */
+    private static final String SET_COMMAND = "command_block{Command:\"say Hi There\",TrackOutput:0b}";
+    private static final String SET_SIGN = "oak_sign{front_text:{messages:['{\"text\":\"Set Sign\",\"clickEvent\":"
+        + "{\"action\":\"run_command\",\"value\":\"/say Hi\"}}','\"\"','\"\"','\"\"']}}";
     private static final List<String> problems = new ArrayList<>();
     private static final StringBuilder seen = new StringBuilder();
 
@@ -97,6 +102,16 @@ public final class BlockEntityPolicyCases {
     /** Pastes the copied column (clipboard relative to its min corner) with its sign on {@code signAt}. */
     private static void paste(BlockPos signAt) {
         GuiEditorPackets.pasteAt(signAt);
+    }
+
+    /** Fills the one block {@code p} with an NBT pattern from chat ({@code /bp set}) or the GUI's set op. */
+    private static void setWithNbt(BlockPos p, String pattern, boolean gui, String blockId) {
+        step(4, () -> select(p, p));
+        step(4, () -> {
+            if (gui) GuiEditorPackets.op("set", pattern);
+            else runCommand("set " + pattern);
+        });
+        stepUntil(10, 400, () -> serverHas(p, blockId));
     }
 
     private static String panelTarget(BlockPos p) {
@@ -179,6 +194,19 @@ public final class BlockEntityPolicyCases {
                 });
                 stepUntil(10, 400, () -> pasted(16).contains("policy"));
                 step(2, () -> aiRun(false));
+                // set with mixed-case NBT, from chat and from the GUI, for each actor
+                BlockPos setCmdP = at(14, 1, 1), setSignP = at(14, 1, 3), setCmdO = at(14, 1, 5);
+                BlockPos setSignO = at(14, 1, 7), setCmdA = at(14, 1, 9), setSignA = at(14, 1, 11);
+                step(2, () -> actor(false));
+                setWithNbt(setCmdP, SET_COMMAND, false, "minecraft:command_block");
+                setWithNbt(setSignP, SET_SIGN, true, "minecraft:oak_sign");
+                step(2, () -> actor(true));
+                setWithNbt(setCmdO, SET_COMMAND, true, "minecraft:command_block");
+                setWithNbt(setSignO, SET_SIGN, false, "minecraft:oak_sign");
+                step(2, () -> aiRun(true));
+                setWithNbt(setCmdA, SET_COMMAND, false, "minecraft:command_block");
+                setWithNbt(setSignA, SET_SIGN, false, "minecraft:oak_sign");
+                step(2, () -> aiRun(false));
                 // undo puts back what the world held, for a player without the node too
                 step(2, () -> {
                     actor(false);
@@ -204,6 +232,20 @@ public final class BlockEntityPolicyCases {
                     expect("ai_paste_click", ai, "run_command", false);
                     expect("ai_paste_command", ai, "say pwned", false);
                     expect("undo_restores_click", nbt(src), "run_command", true);
+                    // set with NBT: the operator keeps the command (case and spaces intact), the others lose it;
+                    // each set must have placed its block, or "lost" below would pass on a failed parse
+                    expect("player_set_placed", nbt(setCmdP) + nbt(setSignP), "(none)", false);
+                    expect("op_set_placed", nbt(setCmdO) + nbt(setSignO), "(none)", false);
+                    expect("ai_set_placed", nbt(setCmdA) + nbt(setSignA), "(none)", false);
+                    expect("op_set_command", nbt(setCmdO), "say Hi There", true);
+                    expect("op_set_click", nbt(setSignO), "run_command", true);
+                    expect("op_set_text", nbt(setSignO), "Set Sign", true);
+                    expect("player_set_command", nbt(setCmdP), "say Hi", false);
+                    expect("player_set_text", nbt(setSignP), "Set Sign", true);
+                    expect("player_set_click", nbt(setSignP), "run_command", false);
+                    expect("ai_set_command", nbt(setCmdA), "say Hi", false);
+                    expect("ai_set_text", nbt(setSignA), "Set Sign", true);
+                    expect("ai_set_click", nbt(setSignA), "run_command", false);
                     seen.append(" done");
                 });
             },
