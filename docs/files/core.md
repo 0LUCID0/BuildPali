@@ -1134,10 +1134,10 @@ Per-player job controls (pause, resume, cancel, stop) and job progress reporting
 
 Completes block, pattern and remap arguments for players.
 
+- `BlockIdSearch.java` — Fuzzy block id search for pattern completion: ranks matches and collapses large prefix groups so Tab stays short.
 - `BlockSuggestionProvider.java` — 명령어 자동완성 제공자 - 모든 블록 (vanilla & modded) 지원
 - `PatternSuggestionProvider.java` — Tab completion for pattern arguments: block ids and namespaces for the item being typed, and the canonical weighted form for a number (60 → weight(60,), so it never offers a spelling the parser refuses.
 - `RemapSuggestionProvider.java` — Dynamic suggestion provider for the /bp remap and /bp edit remap commands.
-- `SmartCompletionService.java` — Fuzzy block id search for pattern completion: ranks matches and collapses large prefix groups so Tab stays short.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/concurrency
 

@@ -69,7 +69,7 @@ public class PatternSuggestionProvider {
             }
             for (String ns : namespaces) builder.suggest(head + ns + ":");
             List<String> allIds = new ArrayList<>(CACHED_BLOCK_IDS);
-            List<String> blocks = word.isEmpty() ? allIds : SmartCompletionService.fuzzyBlockSuggestions(allIds, word, 5);
+            List<String> blocks = word.isEmpty() ? allIds : BlockIdSearch.fuzzyBlockSuggestions(allIds, word, 5);
             int count = 0;
             for (String id : blocks) {
                 builder.suggest(head + id);
@@ -83,7 +83,7 @@ public class PatternSuggestionProvider {
         String path = word.substring(colon + 1);
         List<String> inNamespace = new ArrayList<>();
         for (String id : CACHED_BLOCK_IDS) if (id.startsWith(namespace + ":")) inNamespace.add(id);
-        for (String id : SmartCompletionService.fuzzyBlockSuggestions(inNamespace, path, 5)) builder.suggest(head + id);
+        for (String id : BlockIdSearch.fuzzyBlockSuggestions(inNamespace, path, 5)) builder.suggest(head + id);
         return builder.buildFuture();
     }
 }

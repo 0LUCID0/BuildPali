@@ -5,12 +5,10 @@ import java.util.*;
 
 /**
  * Fuzzy block id search for pattern completion: ranks matches and collapses large prefix groups so Tab stays short.
- *
- * Java 8 compatible, zero-dependency.
  */
-public final class SmartCompletionService {
+public final class BlockIdSearch {
 
-    private SmartCompletionService() {}
+    private BlockIdSearch() {}
 
     // --- Block fuzzy search ---
 
