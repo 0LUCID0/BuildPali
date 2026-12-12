@@ -1,0 +1,171 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.logic.brush.ErosionBrush;
+import dev.buildpali.core.logic.brush.FlattenBrush;
+import dev.buildpali.core.logic.brush.GravityBrush;
+import dev.buildpali.core.logic.brush.LayerBrush;
+import dev.buildpali.core.logic.brush.MorphBrush;
+import dev.buildpali.core.logic.brush.RaiseBrush;
+import dev.buildpali.core.logic.brush.ScatterBrush;
+import dev.buildpali.core.logic.brush.SplatterBrush;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import java.util.Map;
+import java.util.function.Function;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * The {@code near} commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs
+ * the same brush once at a point ({@code at=}, or where the player stands) with a radius, so a player who cannot click
+ * - or an AI - reaches it, and the brush and the command cannot drift apart.
+ */
+public final class NearBrushCommands {
+
+    private NearBrushCommands() {}
+
+    private static final Map<String, CommandOptions.Kind> DECLARED =
+        OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
+
+    /** Registers {@code near erosion|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
+        near.then(radiusOnly("erosion", ErosionBrush::new));
+        near.then(radiusOnly("dilate", MorphBrush::dilate));
+        near.then(radiusOnly("gravity", GravityBrush::new));
+        near.then(radiusOnly("pull", PullBrush::new));
+
+        // /bp near raise|lower <radius> [amount] - amount: blocks up or down (default 1)
+        for (String op : new String[]{"raise", "lower"}) {
+            int sign = op.equals("raise") ? 1 : -1;
+            near.then(literal(op).then(radius()
+                .then(run(CommandManager.argument("amount", IntegerArgumentType.integer(1, 32)), op,
+                    ctx -> new RaiseBrush(r(ctx), sign * IntegerArgumentType.getInteger(ctx, "amount"))))
+                .then(OptionsArgument.slot(DECLARED, (ctx, o) -> apply(ctx, o, op, new RaiseBrush(r(ctx), sign))))
+                .executes(ctx -> apply(ctx, CommandOptions.none(), op, new RaiseBrush(r(ctx), sign)))));
+        }
+
+        // /bp near flatten <radius> [depth] - depth: how far below the surface it reaches (default 8)
+        near.then(literal("flatten").then(radius()
+            .then(run(CommandManager.argument("depth", IntegerArgumentType.integer(1, 32)), "flatten",
+                ctx -> new FlattenBrush(r(ctx), IntegerArgumentType.getInteger(ctx, "depth"))))
+            .then(OptionsArgument.slot(DECLARED, (ctx, o) -> apply(ctx, o, "flatten", new FlattenBrush(r(ctx), 8))))
+            .executes(ctx -> apply(ctx, CommandOptions.none(), "flatten", new FlattenBrush(r(ctx), 8)))));
+
+        // /bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+        near.then(literal("morph").then(radius()
+            .then(CommandManager.argument("erodeFaces", IntegerArgumentType.integer(1, 6))
+                .then(CommandManager.argument("erodePasses", IntegerArgumentType.integer(0, 10))
+                    .then(CommandManager.argument("dilateFaces", IntegerArgumentType.integer(1, 6))
+                        .then(run(CommandManager.argument("dilatePasses", IntegerArgumentType.integer(0, 10)), "morph",
+                            ctx -> new MorphBrush(r(ctx), i(ctx, "erodeFaces"), i(ctx, "erodePasses"),
+                                i(ctx, "dilateFaces"), i(ctx, "dilatePasses")))))))));
+
+        // /bp near scatter|splatter <block> <radius> <density%>
+        near.then(literal("scatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
+            .then(run(CommandManager.argument("density", NumberArguments.density()), "scatter",
+                ctx -> new ScatterBrush(r(ctx), block(ctx, "pattern"), NumberArguments.density(ctx, "density") / 100))))));
+        near.then(literal("splatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
+            .then(run(CommandManager.argument("density", NumberArguments.density()), "splatter",
+                ctx -> new SplatterBrush(r(ctx), block(ctx, "pattern"), NumberArguments.density(ctx, "density") / 100))))));
+
+        // /bp near layer <top> <radius> [<mid> <base>]
+        near.then(literal("layer").then(CommandManager.argument("top", PatternArgumentType.pattern()).then(
+            run(radius(), "layer", ctx -> new LayerBrush(r(ctx), block(ctx, "top"))))));
+    }
+
+    @FunctionalInterface
+    private interface Make {
+        BrushTool make(CommandContext<ServerCommandSource> ctx) throws Exception;
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> literal(String op) {
+        return CommandManager.literal(op)
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", op));
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> radius() {
+        return CommandManager.argument("radius", IntegerArgumentType.integer(1, 64));
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> radiusOnly(String op, Function<Integer, BrushTool> make) {
+        return literal(op).then(run(radius(), op, ctx -> make.apply(r(ctx))));
+    }
+
+    /** {@code node} runs the brush, plain or with {@code at=}/{@code mask=} options. */
+    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(T node, String op, Make make) {
+        return OptionsArgument.attach(node, DECLARED, (ctx, o) -> {
+            BrushTool brush;
+            try {
+                brush = make.make(ctx);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw e;
+            } catch (Exception e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+                return 0;
+            }
+            return apply(ctx, o, op, brush);
+        });
+    }
+
+    private static int apply(CommandContext<ServerCommandSource> ctx, CommandOptions o, String op, BrushTool brush)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        int radius = r(ctx), max = EditLimits.brushRadius();
+        if (radius > max) {
+            source.sendError(BuildPaliCoreFabricMod.msg("arg.number.radius_over_limit",
+                "radius", String.valueOf(radius), "max", String.valueOf(max)));
+            return 0;
+        }
+        int[] at = OptionsArgument.at(ctx, o);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i target;
+        if (at != null) {
+            target = BlockPos3i.of(at[0], at[1], at[2]);
+        } else {
+            BlockPos p = PointArgumentType.resolve(source, PointArgumentType.me());
+            if (p == null) return 0;
+            target = BlockPos3i.of(p.getX(), p.getY(), p.getZ());
+        }
+        int placed = BrushApplyExecutor.applyAt(player, brush, target, o.value("mask", null));
+        if (placed < 0) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.near.op_failed", "op", op));
+            return 0;
+        }
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.near.op_done", "op", op, "count", String.valueOf(placed)), false);
+        return 1;
+    }
+
+    private static int r(CommandContext<ServerCommandSource> ctx) {
+        return IntegerArgumentType.getInteger(ctx, "radius");
+    }
+
+    private static int i(CommandContext<ServerCommandSource> ctx, String name) {
+        return IntegerArgumentType.getInteger(ctx, name);
+    }
+
+    private static FabricBlockImpl block(CommandContext<ServerCommandSource> ctx, String name) {
+        return new FabricBlockImpl(PatternArgumentType.getPattern(ctx, name));
+    }
+}

@@ -95,6 +95,7 @@ public final class UtilCommands {
                 })));
 
         dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler.registerNearBiome(near);
+        NearBrushCommands.register(near);
 
         // ========== WATER/LAVA COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("drain")

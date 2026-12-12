@@ -55,6 +55,23 @@ class OptionsSiblingOrderingTest {
     }
 
     @Test
+    void brushOnlyTerrainOperationsHaveNearCommands() {
+        assertEquals(List.of("bp", "near", "raise", "radius", "amount", "opts"), parsedNodeNames("bp near raise 5 2 at=pos1"));
+        assertEquals(List.of("bp", "near", "raise", "radius", "opts"), parsedNodeNames("bp near raise 5 mask=grass_block"));
+        assertEquals(List.of("bp", "near", "lower", "radius"), parsedNodeNames("bp near lower 5"));
+        assertEquals(List.of("bp", "near", "flatten", "radius", "depth"), parsedNodeNames("bp near flatten 6 4"));
+        for (String op : List.of("erosion", "dilate", "gravity", "pull"))
+            assertEquals(List.of("bp", "near", op, "radius", "opts"), parsedNodeNames("bp near " + op + " 4 at=aim"), op);
+        assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 30"));
+        assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 12.5 mask=grass_block"));
+        assertEquals(List.of("bp", "near", "layer", "top", "radius"), parsedNodeNames("bp near layer grass_block 6"));
+        assertEquals(List.of("bp", "near", "morph", "radius", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
+            parsedNodeNames("bp near morph 5 3 1 3 1"));
+        assertCannotExecute("bp near scatter stone 4");
+        assertCannotExecute("bp near raise 0");
+    }
+
+    @Test
     void selectionCornersTakeOnePoint() {
         for (int i = 1; i <= 2; i++) {
             String point = "pos" + i;

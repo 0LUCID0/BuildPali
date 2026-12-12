@@ -537,13 +537,21 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near drain <radius> [at=x,y,z]              # 물/용암 제거 (반경 1~256)
 /bp near fixwater <radius> [at=x,y,z]           # 물 근원 블록 복원
 /bp near fixlava <radius> [at=x,y,z]            # 용암 근원 블록 복원
-/bp near removeabove <radius> [height] [at=x,y,z] # 위쪽 블록 제거 (radius 1~256, height 1~384, 기본 256)
+/bp near removeabove <radius> [height] [at=x,y,z] # 위쪽 블록 제거 (radius 1~256, height는 월드 높이까지, 기본 256)
 /bp near removebelow <radius> [height] [at=x,y,z] # 아래쪽 블록 제거
 /bp near remove block <block> <radius> [at=x,y,z]   # 주변 특정 블록 제거
 /bp near replace <from> <to> <radius> [at=x,y,z] # 주변 블록 치환
 /bp near replace existing() stone 5          # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
 /bp near fill <pattern> <r> [depth] [at=x,y,z] # 구멍 채우기
 /bp near fillr <pattern> <r> [at=x,y,z]           # 반경 구멍 재귀 채우기
+
+# 브러시와 같은 지형 연산을 한 번, 내 둘레(또는 at=)에서. 모두 [at=] [mask=]를 받음
+/bp near raise 6 2                            # 반경 6 땅을 2칸 올리기 (lower는 내리기)
+/bp near flatten 8                            # 평평하게 (깊이 기본 8)
+/bp near erosion 5                            # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
+/bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
+/bp near scatter stone 6 20                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
+/bp near layer grass_block 8 at=aim           # 바라보는 곳 둘레 표면에 풀 층
 /bp near extinguish [radius] [at=x,y,z]          # 불 끄기 (ex, 반경 1~200, 기본 40)
 /bp near flora [반경] [밀도] [at=x,y,z]          # 주변 식물 뿌리기
 /bp near forest <종류> <반경> [밀도] [at=x,y,z]  # 주변 나무 심기

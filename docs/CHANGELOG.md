@@ -11,6 +11,7 @@
 패턴 편집기의 재사용 슬롯은 처음에 비어 있으며 현재 패턴을 저장할 수 있습니다. 정수 비율 적용 시 선택한 블록을 유지합니다. WorldEdit 호환 별칭과 예제 돌 패턴은 선택 설치용 팩으로 제공합니다.
 
 ### Added
+- 브러시로만 있던 지형 연산을 명령으로도 부를 수 있습니다: `near erosion|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer <반경> … [at=] [mask=]`. 클릭 없이(AI도) 같은 브러시를 한 점에서 한 번 실행합니다.
 - 편집·도형 명령이 `seed=<정수>`를 받습니다. 섞기 목록·`weight`·`scatter`·`spread`·`hotbar()` 같은 무작위 패턴은 칸의 위치와 시드로 고르므로 같은 시드면 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 씁니다.
 - `/bp tool seed <정수|off>`로 브러시 칠하기와 도구 클릭이 쓸 시드를 고정해 같은 무작위 블록을 다시 낼 수 있습니다.
 - 모든 `/bp shape` 도형이 `dir=`(up, down, north, south, east, west, me)로 윗면 방향을, `scale=`(숫자 하나 또는 x,y,z, 0.1~8)로 축별 배율을 받습니다. 원기둥을 눕히고, 원뿔을 뒤집고, 구를 세로로 늘일 수 있습니다. `shape pyramid`는 `height=`로 높이를 따로 받습니다.

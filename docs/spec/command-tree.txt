@@ -383,9 +383,15 @@ bp near butcher
 bp near butcher <opts>
 bp near butcher <radius>
 bp near butcher <radius> <opts>
+bp near dilate
+bp near dilate <radius>
+bp near dilate <radius> <opts>
 bp near drain
 bp near drain <radius>
 bp near drain <radius> <opts>
+bp near erosion
+bp near erosion <radius>
+bp near erosion <radius> <opts>
 bp near extinguish
 bp near extinguish <opts>
 bp near extinguish <radius>
@@ -404,6 +410,11 @@ bp near fixlava <radius> <opts>
 bp near fixwater
 bp near fixwater <radius>
 bp near fixwater <radius> <opts>
+bp near flatten
+bp near flatten <radius>
+bp near flatten <radius> <depth>
+bp near flatten <radius> <depth> <opts>
+bp near flatten <radius> <opts>
 bp near flora
 bp near flora <opts>
 bp near flora <radius>
@@ -415,12 +426,34 @@ bp near forest <type> <radius>
 bp near forest <type> <radius> <density>
 bp near forest <type> <radius> <density> <opts>
 bp near forest <type> <radius> <opts>
+bp near gravity
+bp near gravity <radius>
+bp near gravity <radius> <opts>
+bp near layer
+bp near layer <top> <radius>
+bp near layer <top> <radius> <opts>
+bp near lower
+bp near lower <radius>
+bp near lower <radius> <amount>
+bp near lower <radius> <amount> <opts>
+bp near lower <radius> <opts>
+bp near morph
+bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
+bp near pull
+bp near pull <radius>
+bp near pull <radius> <opts>
 bp near pumpkins
 bp near pumpkins <opts>
 bp near pumpkins <radius>
 bp near pumpkins <radius> <density>
 bp near pumpkins <radius> <density> <opts>
 bp near pumpkins <radius> <opts>
+bp near raise
+bp near raise <radius>
+bp near raise <radius> <amount>
+bp near raise <radius> <amount> <opts>
+bp near raise <radius> <opts>
 bp near remove
 bp near remove block
 bp near remove block <block> <radius>
@@ -441,6 +474,12 @@ bp near removebelow <radius> <opts>
 bp near replace
 bp near replace <from> <to> <radius>
 bp near replace <from> <to> <radius> <opts>
+bp near scatter
+bp near scatter <pattern> <radius> <density>
+bp near scatter <pattern> <radius> <density> <opts>
+bp near splatter
+bp near splatter <pattern> <radius> <density>
+bp near splatter <pattern> <radius> <density> <opts>
 bp object
 bp object analyze
 bp object archive

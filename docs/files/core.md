@@ -1006,6 +1006,7 @@ Registers editor command families with the game dispatcher.
 - `MacroCommands.java` — 매크로 명령어 카테고리 명령어 시퀀스를 녹화하고 재생할 수 있습니다.
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
+- `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
 - `ObjectCommands.java` — World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
 - `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp sys preset list | info | import [overwrite] | export [types...|all] | enable | disable | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
