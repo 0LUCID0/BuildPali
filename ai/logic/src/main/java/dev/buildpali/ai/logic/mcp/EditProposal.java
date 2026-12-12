@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.mcp;
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -119,6 +120,10 @@ public final class EditProposal {
     }
 
     private static final class ProposalChangeSet implements ChangeSet {
+        private final String id = EditIds.next();
+
+        @Override public String getId() { return id; }
+
         private final String sourceId;
         private final String description;
         private final long timestampMillis;

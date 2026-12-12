@@ -178,7 +178,9 @@ public final class McpToolServer {
 
         try {
             JsonObject result = dispatchTool(toolName, safeArgs, caller);
-            outcome = "ok";
+            JsonObject structured = structuredResult(toolName, result);
+            result.add("result", structured);
+            outcome = structured.get("ok").getAsBoolean() ? "ok" : "fail";
             if ("edit.apply".equals(toolName)) {
                 resolution = "approved";
             } else if ("edit.discard".equals(toolName)) {
@@ -194,7 +196,8 @@ public final class McpToolServer {
                     worldAccess.getWorldName(),
                     toolName,
                     outcome,
-                    resolution);
+                    resolution,
+                    structured);
             return result;
         } catch (McpToolException ex) {
             outcome = "error:" + ex.getErrorCode();
@@ -204,9 +207,31 @@ public final class McpToolServer {
                     worldAccess.getWorldName(),
                     toolName,
                     outcome,
-                    resolution);
+                    resolution,
+                    null);
             throw ex;
         }
+    }
+
+    /**
+     * The machine-readable result every tool call carries and the trace keeps: whether it worked, the edit it made,
+     * how many blocks changed, and the edits an undo reverted. A command that returned 0 or less failed even
+     * though nothing threw. Error key and position are filled by the checker that comes later (ROADMAP item 5).
+     */
+    static JsonObject structuredResult(String toolName, JsonObject result) {
+        JsonObject out = new JsonObject();
+        boolean ok = !("command.run".equals(toolName) && result.has("exitCode") && result.get("exitCode").getAsInt() <= 0);
+        out.addProperty("ok", ok);
+        if (result.has("editId")) {
+            out.add("editId", result.get("editId"));
+        }
+        if (result.has("appliedBlocks")) {
+            out.add("changedBlocks", result.get("appliedBlocks"));
+        }
+        if (result.has("undoneEditIds")) {
+            out.add("undoneEditIds", result.get("undoneEditIds"));
+        }
+        return out;
     }
 
     private JsonObject dispatchTool(String toolName, JsonObject args, McpCallerContext caller) {
@@ -505,6 +530,7 @@ public final class McpToolServer {
 
         JsonObject out = serializeProposal(proposal);
         out.addProperty("appliedBlocks", changeSet.size());
+        out.addProperty("editId", changeSet.getId());
         return out;
     }
 
@@ -639,10 +665,15 @@ public final class McpToolServer {
         if (times < 1) {
             throw new McpToolException("INVALID_PARAMS", "times must be >= 1", -32602);
         }
-        int undone = history.undo(expectedSource, times, worldAccess);
+        List<ChangeSet> undone = history.undoChangeSets(expectedSource, times, worldAccess);
+        JsonArray undoneIds = new JsonArray();
+        for (ChangeSet cs : undone) {
+            undoneIds.add(cs.getId());
+        }
         JsonObject out = new JsonObject();
         out.addProperty("sourceId", expectedSource);
-        out.addProperty("undoneCount", undone);
+        out.addProperty("undoneCount", undone.size());
+        out.add("undoneEditIds", undoneIds);
         return out;
     }
 

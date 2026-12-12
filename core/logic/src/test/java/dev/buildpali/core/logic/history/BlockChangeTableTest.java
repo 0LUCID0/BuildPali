@@ -153,8 +153,9 @@ class BlockChangeTableTest {
     void aSerializedSetComesBackTheSame() {
         ChangeSetImpl cs = new ChangeSetImpl("t", "src");
         cs.recordBlockChange(new BlockPos3i(-3, 10, 9), STONE, AIR);
-        ChangeSetImpl copy = ChangeSetImpl.fromSerialized("t", "src", 1L, cs.getBlockChangesInternal(), new ArrayList<>());
+        ChangeSetImpl copy = ChangeSetImpl.fromSerialized(cs.getId(), "t", "src", 1L, cs.getBlockChangesInternal(), new ArrayList<>());
         assertEquals(1, copy.size());
+        assertEquals(cs.getId(), copy.getId());
         assertSame(STONE, copy.getBlockChangesInternal().get(new BlockPos3i(-3, 10, 9)).getBefore());
     }
 

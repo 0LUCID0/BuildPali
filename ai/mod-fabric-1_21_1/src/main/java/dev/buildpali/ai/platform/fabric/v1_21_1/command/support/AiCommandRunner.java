@@ -26,6 +26,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import dev.buildpali.ai.logic.command.CommandAstValidator;
+import dev.buildpali.ai.logic.execution.EditWatch;
 import java.lang.reflect.Method;
 
 /**
@@ -219,11 +220,15 @@ public final class AiCommandRunner {
                 if (!completed && executor.getLastError() == null) {
                     LOG.warn("Command timeout, continuing to next command");
                 }
-                if (executor.getLastError() == null) {
+                if (completed && executor.getLastError() == null) {
                     completedCommands.incrementAndGet();
+                    LOG.debug("Command done: {} edits={} changed={}", cmd, executor.getEditIds(), executor.getChangedBlocks());
                 } else {
-                    LOG.warn("Command failed (skipping increment): {} error: {}", cmd, executor.getLastError().getMessage());
-                    String why = String.valueOf(executor.getLastError().getMessage());
+                    // a timeout is a failure too: the edit may still be running or may never have started
+                    String why = executor.getLastError() != null
+                            ? String.valueOf(executor.getLastError().getMessage())
+                            : "did not finish in " + (COMMAND_EXECUTOR_TIMEOUT_MS / 1000) + " s";
+                    LOG.warn("Command failed (skipping increment): {} error: {}", cmd, why);
                     if (why.length() > MAX_FAILURE_TEXT) why = why.substring(0, MAX_FAILURE_TEXT) + "...";
                     batchFailures.computeIfAbsent(playerId, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("/" + cmd + " -> " + why);
                 }
@@ -298,6 +303,9 @@ public final class AiCommandRunner {
             final String finalCmd = cleanCmd;
             var mgr = source.getServer().getCommandManager();
             CapturedOutput captured = new CapturedOutput(source);
+            final String pid = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : "console";
+            // opened before dispatch so an edit that starts and finishes inside the dispatch is still seen
+            final EditWatch watch = EditWatch.open(pid);
 
             try {
                 LOG.debug("Dispatching command: /{}", cleanCmd);
@@ -306,12 +314,12 @@ public final class AiCommandRunner {
 
                 if (result <= 0) {
                     // the command answered with an error (no selection, unknown block, ...) or did nothing
+                    watch.close();
                     String why = captured.lastLine();
                     executor.markFailed(new IllegalStateException(why.isEmpty() ? "the command reported no success" : why));
                 } else {
-                    // a command that queued edit jobs finishes when the player's job queue is empty again;
-                    // one that did its work in the dispatch sees an empty queue at the first check.
-                    final String pid = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : "console";
+                    // done when every edit that started under the watch has finished (by edit ID) and the player's
+                    // job queue is empty; one that did its work in the dispatch is done at the first check.
                     final long startTime = System.currentTimeMillis();
                     final long timeoutMs = COMMAND_EXECUTOR_TIMEOUT_MS;
                     SCHEDULER.schedule(new Runnable() {
@@ -319,9 +327,18 @@ public final class AiCommandRunner {
                         public void run() {
                             int activeJobs = getActiveJobCount(pid);
                             long elapsed = System.currentTimeMillis() - startTime;
-                            if (activeJobs == 0 || elapsed >= timeoutMs) {
-                                LOG.debug("Async command finished (activeJobs={}, elapsed={}ms): {}", activeJobs, elapsed, finalCmd);
-                                executor.markCompleted();
+                            if (activeJobs == 0 && !watch.hasPending()) {
+                                watch.close();
+                                LOG.debug("Command finished in {}ms: {} edits={}", elapsed, finalCmd, watch.editIds());
+                                if (watch.wasReverted()) {
+                                    executor.markFailed(new IllegalStateException("the edit was cancelled and rolled back"));
+                                } else {
+                                    executor.markCompleted(watch.editIds(), watch.changedBlocks());
+                                }
+                            } else if (elapsed >= timeoutMs) {
+                                watch.close();
+                                executor.markFailed(new java.util.concurrent.TimeoutException(
+                                        "the edit did not finish in " + (timeoutMs / 1000) + " s"));
                             } else {
                                 SCHEDULER.schedule(this, 100, TimeUnit.MILLISECONDS);
                             }
@@ -329,6 +346,7 @@ public final class AiCommandRunner {
                     }, 100, TimeUnit.MILLISECONDS);
                 }
             } catch (Exception executeEx) {
+                watch.close();
                 LOG.error("Exception during command execution: {} - {}",
                         executeEx.getClass().getSimpleName(), executeEx.getMessage(), executeEx);
                 executor.markFailed(executeEx);

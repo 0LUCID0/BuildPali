@@ -4,6 +4,7 @@ import dev.buildpali.api.concurrency.Scheduler;
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -54,8 +55,11 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         String sourceId = batch.getSourceId();
         LOG.trace("Batch submitted: {} for {}", batch.getBatchId(), sourceId);
 
-        SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(
-            sourceId, k -> new SourceChangeTracker(sourceId));
+        SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(sourceId, k -> {
+            SourceChangeTracker started = new SourceChangeTracker(sourceId);
+            EditEvents.started(sourceId, started.changeSet.getId());
+            return started;
+        });
         tracker.registerBatch(batch.getBatchId());
         LOG.trace("Batch registered, {} for {}", tracker.registeredBatches.size(), sourceId);
 
@@ -152,6 +156,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         if (tracker == null) return;
 
         ChangeSet changeSet = tracker.getChangeSet();
+        EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.REVERTED, 0);
         if (changeSet.size() > 0) {
             try {
                 changeSet.revert(worldAccess);
@@ -167,6 +172,9 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
         ChangeSet changeSet = tracker.getChangeSet();
         int blocksChanged = changeSet.size();
+        if (blocksChanged == 0) {
+            EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.EMPTY, 0);
+        }
         if (blocksChanged > 0) {
             try {
                 historyService.record(sourceId, changeSet);
@@ -186,12 +194,14 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
             if (tracker.wasAnyCancelled() && changeSet.size() > 0) {
                 LOG.debug("Reverting the cancelled edit {}", sourceId);
+                EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.REVERTED, 0);
                 changeSet.revert(worldAccess);
             } else if (changeSet.size() > 0) {
                 LOG.trace("Recording {} blocks to history for {}", changeSet.size(), sourceId);
                 historyService.record(sourceId, changeSet);
             } else {
                 LOG.trace("No blocks to record for {}", sourceId);
+                EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.EMPTY, 0);
             }
         } catch (Exception e) {
             LOG.error("Could not record or revert the edit {}", sourceId, e);

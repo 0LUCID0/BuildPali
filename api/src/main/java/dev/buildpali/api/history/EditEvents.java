@@ -1,0 +1,48 @@
+package dev.buildpali.api.history;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Announces when an edit starts and how it ends, by edit ID, so a caller such as the AI runner can tell its edit is done.
+ *
+ * <p>A queued job announces {@link Listener#started} when it starts writing. Every edit that reaches history announces
+ * {@link Status#RECORDED}; a cancelled job announces {@link Status#REVERTED}, and one that changed nothing
+ * {@link Status#EMPTY}. Listeners run on the thread that finished the edit and must return quickly.
+ */
+public final class EditEvents {
+
+    /** How an edit ended. */
+    public enum Status { RECORDED, REVERTED, EMPTY }
+
+    /** Receives edit events; both methods default to doing nothing. */
+    public interface Listener {
+        default void started(String sourceId, String editId) {}
+
+        default void finished(String sourceId, String editId, Status status, int changed) {}
+    }
+
+    private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
+
+    private EditEvents() {}
+
+    public static void addListener(Listener listener) {
+        LISTENERS.add(listener);
+    }
+
+    public static void removeListener(Listener listener) {
+        LISTENERS.remove(listener);
+    }
+
+    public static void started(String sourceId, String editId) {
+        for (Listener l : LISTENERS) {
+            l.started(sourceId, editId);
+        }
+    }
+
+    public static void finished(String sourceId, String editId, Status status, int changed) {
+        for (Listener l : LISTENERS) {
+            l.finished(sourceId, editId, status, changed);
+        }
+    }
+}

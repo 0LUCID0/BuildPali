@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -123,6 +124,10 @@ public final class BiomeEdits {
 
     /** The recorded paint: revert writes each cell's old biome, apply its new one. */
     private static final class BiomeChangeSet implements ChangeSet {
+        private final String id = EditIds.next();
+
+        @Override public String getId() { return id; }
+
         private final ServerWorld world;
         private final String sourceId;
         private final List<Cell> cells;

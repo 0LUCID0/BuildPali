@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 
 import java.util.ArrayList;
@@ -14,6 +15,10 @@ import java.util.Objects;
  * When applied (redo), child ChangeSets are applied in original order.
  */
 public class CompoundChangeSet implements ChangeSet {
+    private final String id = EditIds.next();
+
+    @Override public String getId() { return id; }
+
 
     private final String description;
     private final String sourceId;

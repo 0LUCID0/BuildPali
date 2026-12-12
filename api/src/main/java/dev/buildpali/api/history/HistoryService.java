@@ -41,6 +41,16 @@ public interface HistoryService {
     int undo(String sourceId, int times, WorldAccess world);
 
     /**
+     * Undoes like {@link #undo} and returns the change sets it reverted, most recent first, so a caller can
+     * name the edits it undid by {@link ChangeSet#getId()}.
+     */
+    default List<ChangeSet> undoChangeSets(String sourceId, int times, WorldAccess world) {
+        List<ChangeSet> targets = undoList(sourceId, times);
+        int undone = undo(sourceId, times, world);
+        return Collections.unmodifiableList(new java.util.ArrayList<>(targets.subList(0, Math.min(undone, targets.size()))));
+    }
+
+    /**
      * Redo the next `times` ChangeSets (those previously undone)
      * and apply apply() to the provided WorldAccess.
      *

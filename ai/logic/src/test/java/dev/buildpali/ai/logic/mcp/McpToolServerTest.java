@@ -13,6 +13,7 @@ import dev.buildpali.api.command.syntax.ArgType;
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.shape.ShapeRegistry;
@@ -180,6 +181,50 @@ public class McpToolServerTest {
         assertEquals(1, undo.get("undoneCount").getAsInt());
         assertEquals("minecraft:grass_block", world.getBlockId(BlockPos3i.of(2, 64, 2)));
         assertEquals("minecraft:air", world.getBlockId(BlockPos3i.of(3, 64, 2)));
+    }
+
+    @Test
+    public void resultNamesTheEditAndUndoNamesTheEditItReverted() {
+        JsonObject proposeArgs = new JsonObject();
+        proposeArgs.addProperty("description", "One block");
+        JsonArray changes = new JsonArray();
+        changes.add(change(5, 64, 5, "minecraft:stone"));
+        proposeArgs.add("changes", changes);
+        String proposalId = server.callTool("edit.propose", proposeArgs, fullCaller).get("proposalId").getAsString();
+        assertTrue(server.getProposalStore().approve(proposalId));
+        JsonObject applyArgs = new JsonObject();
+        applyArgs.addProperty("proposalId", proposalId);
+
+        JsonObject applied = server.callTool("edit.apply", applyArgs, fullCaller).getAsJsonObject("result");
+        assertTrue(applied.get("ok").getAsBoolean());
+        assertEquals(1, applied.get("changedBlocks").getAsInt());
+        String editId = applied.get("editId").getAsString();
+
+        JsonObject undone = server.callTool("history.undo", new JsonObject(), fullCaller).getAsJsonObject("result");
+        assertEquals(1, undone.getAsJsonArray("undoneEditIds").size());
+        assertEquals(editId, undone.getAsJsonArray("undoneEditIds").get(0).getAsString());
+
+        List<JsonObject> trace = server.getTraceRecorder().readEntries();
+        JsonObject undoEntry = trace.get(trace.size() - 1);
+        assertEquals(editId, undoEntry.getAsJsonObject("result").getAsJsonArray("undoneEditIds").get(0).getAsString());
+    }
+
+    @Test
+    public void aCommandThatReturnsZeroIsRecordedAsAFailure() {
+        CommandSpec failing = new CommandSpec(
+                new CommandMeta("nothing", Collections.<String>emptyList(), "Does nothing", null, "/bp nothing"),
+                Collections.<ArgumentSpec>emptyList(),
+                Collections.<dev.buildpali.api.command.model.SuggestionProvider>emptyList());
+        services.getCommandRegistry().register(failing, ctx -> 0);
+        server.exposeCommands(Collections.singletonList(failing));
+        JsonObject args = new JsonObject();
+        args.addProperty("name", "nothing");
+
+        JsonObject result = server.callTool("command.run", args, fullCaller).getAsJsonObject("result");
+
+        assertFalse(result.get("ok").getAsBoolean());
+        List<JsonObject> trace = server.getTraceRecorder().readEntries();
+        assertEquals("fail", trace.get(trace.size() - 1).get("outcome").getAsString());
     }
 
     @Test
@@ -476,6 +521,10 @@ public class McpToolServerTest {
     }
 
     private static final class DummyChangeSet implements ChangeSet {
+        private final String id = EditIds.next();
+
+        @Override public String getId() { return id; }
+
         private final String sourceId;
         private final String description;
 

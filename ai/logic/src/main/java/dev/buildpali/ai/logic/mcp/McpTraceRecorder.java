@@ -61,7 +61,8 @@ public final class McpTraceRecorder {
             String contextSummary,
             String toolName,
             String outcome,
-            String userResolution) {
+            String userResolution,
+            JsonObject result) {
         if (!enabled || traceFile == null) {
             return;
         }
@@ -73,6 +74,9 @@ public final class McpTraceRecorder {
         entry.addProperty("toolName", toolName != null ? toolName : "");
         entry.addProperty("outcome", outcome != null ? outcome : "");
         entry.addProperty("userResolution", userResolution != null ? userResolution : "none");
+        if (result != null) {
+            entry.add("result", result.deepCopy());
+        }
 
         try {
             Path parent = traceFile.getParent();

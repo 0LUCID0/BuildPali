@@ -241,6 +241,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | `AntiBiasBuildEvaluator`, `AestheticEvaluator`, `BuildEvaluationHandler` |
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
+| AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue` |
 
 AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 3단계입니다.
 
@@ -258,6 +259,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `FabricMcpCoreServices` |
 | MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpCallerContext`, `FabricMcpCoreServices` |
 | MCP-08 | 명령 목록·실행(명세에서 스키마 생성) | `command.list` / `command.run` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `McpSchemaGenerator`, `FabricMcpCoreServices` |
+| MCP-09 | 구조 결과와 편집 ID(반환값 0 이하는 실패, 되돌리기는 되돌린 편집 ID를 가리킴, 기록에도 같은 결과) | (BP) 모든 도구 결과의 `result` | 완료 | 단위 | `McpToolServerTest`, `HistoryAwareBatchQueueEditEventsTest` | `McpToolServer`, `EditIds`, `HistoryService`, `McpTraceRecorder` |
 
 `ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
 

@@ -54,4 +54,10 @@ public interface ChangeSet {
 
     /** Describes the source that produced this change set (player UUID, system, etc.). */
     String getSourceId();
+
+    /**
+     * The edit ID, fixed when the change set is created (for a queued job: when the job starts writing) and kept
+     * in history, so a command result and the undo that reverts it name the same edit. See {@link EditIds}.
+     */
+    String getId();
 }

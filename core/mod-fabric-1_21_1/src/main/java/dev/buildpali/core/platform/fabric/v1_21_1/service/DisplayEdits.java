@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.minecraft.block.BlockState;
@@ -503,6 +504,10 @@ public final class DisplayEdits {
      * hold "before", apply "after" — spawning, updating or removing the entity.
      */
     private static final class EntityChange implements ChangeSet {
+        private final String editId = EditIds.next();
+
+        @Override public String getId() { return editId; }
+
         private final ServerWorld world;
         private final NbtCompound before, after;
         private final UUID id;

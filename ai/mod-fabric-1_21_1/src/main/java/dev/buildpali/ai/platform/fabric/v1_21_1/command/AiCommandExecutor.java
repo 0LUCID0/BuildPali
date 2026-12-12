@@ -3,6 +3,8 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.command;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -18,6 +20,8 @@ public class AiCommandExecutor {
     private volatile boolean started = false;
     private volatile boolean failed = false;
     private volatile Exception lastError = null;
+    private volatile List<String> editIds = Collections.emptyList();
+    private volatile int changedBlocks;
 
     public AiCommandExecutor(long timeoutMs) {
         this.timeoutMs = timeoutMs;
@@ -35,7 +39,16 @@ public class AiCommandExecutor {
      * Mark the command as completed successfully
      */
     public void markCompleted() {
-        if (latch.getCount() == 0) return;   // already terminal (e.g. failed): keep the first outcome, don't clear an error
+        markCompleted(Collections.emptyList(), 0);
+    }
+
+    /**
+     * Mark the command as completed, naming the edits it made and how many blocks they changed
+     */
+    public void markCompleted(List<String> editIds, int changedBlocks) {
+        if (latch.getCount() == 0) return;
+        this.editIds = editIds;
+        this.changedBlocks = changedBlocks;   // already terminal (e.g. failed): keep the first outcome, don't clear an error
         this.failed = false;
         this.lastError = null;
         latch.countDown();
@@ -88,5 +101,15 @@ public class AiCommandExecutor {
      */
     public Exception getLastError() {
         return lastError;
+    }
+
+    /** The IDs of the edits the command made (empty when it changed nothing or failed). */
+    public List<String> getEditIds() {
+        return editIds;
+    }
+
+    /** Blocks the command's edits changed. */
+    public int getChangedBlocks() {
+        return changedBlocks;
     }
 }

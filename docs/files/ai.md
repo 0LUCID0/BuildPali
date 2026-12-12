@@ -93,6 +93,12 @@ Static checks for vanilla Minecraft commands and datapack text before they reach
 - `StairwellClearanceEngine.java` — Calculates and carves out stairwell headroom clearance voids (minimum 2.5 ~ 3 blocks) for multi-story buildings, preventing head collisions with upper floor slabs.
 - `StructuralAutoRepairEngine.java` — Autonomous self-repair engine that synthesizes structural support pillars, load-bearing corbels, and foundation footings when stability flaws are detected.
 
+## ai/logic/src/main/java/dev/buildpali/ai/logic/execution
+
+Tells when a command the AI ran has finished its edits, and what they were, by edit ID rather than by guessing.
+
+- `EditWatch.java` — Watches one source's edits while a command runs, so the caller knows by edit ID when they are done and how they ended.
+
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/feedback
 
 Collects build outcomes and uses them to refine generation.
@@ -338,6 +344,10 @@ Regression tests for ai logic analysis evaluation behavior.
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/command
 
 - `CommandAstValidatorTest.java` — Pins the command validator flagging unbalanced brackets, legacy execute, pre-1.20.5 item NBT, and too-new entities.
+
+## ai/logic/src/test/java/dev/buildpali/ai/logic/execution
+
+- `EditWatchTest.java` — Checks that an edit watch follows one source's edits by ID: pending until finished, recorded ones counted, cancels seen.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/feedback
 

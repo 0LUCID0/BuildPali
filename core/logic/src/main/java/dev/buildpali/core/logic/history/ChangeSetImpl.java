@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.Block;
@@ -19,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class ChangeSetImpl implements ChangeSet {
 
+    private final String id;
     private final String description;
     private final String sourceId;
     private final long timestampMillis;
@@ -29,14 +31,16 @@ public class ChangeSetImpl implements ChangeSet {
     private static final int BULK_RUN = 8192;
 
     public ChangeSetImpl(String description, String sourceId) {
-        this(description, sourceId, System.currentTimeMillis(), new BlockChangeTable(), new CopyOnWriteArrayList<>());
+        this(EditIds.next(), description, sourceId, System.currentTimeMillis(), new BlockChangeTable(), new CopyOnWriteArrayList<>());
     }
 
-    private ChangeSetImpl(String description,
+    private ChangeSetImpl(String id,
+                          String description,
                           String sourceId,
                           long timestampMillis,
                           BlockChangeTable blockChanges,
                           List<EntityChange> entityChanges) {
+        this.id = Objects.requireNonNull(id);
         this.description = Objects.requireNonNull(description);
         this.sourceId = sourceId != null ? sourceId : "unknown";
         this.timestampMillis = timestampMillis;
@@ -44,7 +48,8 @@ public class ChangeSetImpl implements ChangeSet {
         this.entityChanges = entityChanges;
     }
 
-    public static ChangeSetImpl fromSerialized(String description,
+    public static ChangeSetImpl fromSerialized(String id,
+                                               String description,
                                                String sourceId,
                                                long timestampMillis,
                                                Map<BlockPos3i, BlockChange> blocks,
@@ -54,7 +59,7 @@ public class ChangeSetImpl implements ChangeSet {
             BlockPos3i p = e.getKey();
             table.record(PackedPos.pack(p.getX(), p.getY(), p.getZ()), e.getValue().before, e.getValue().after);
         }
-        return new ChangeSetImpl(description, sourceId, timestampMillis, table, new CopyOnWriteArrayList<>(entities));
+        return new ChangeSetImpl(id, description, sourceId, timestampMillis, table, new CopyOnWriteArrayList<>(entities));
     }
 
     public boolean isEmpty() {
@@ -152,6 +157,11 @@ public class ChangeSetImpl implements ChangeSet {
     @Override
     public String getSourceId() {
         return sourceId;
+    }
+
+    @Override
+    public String getId() {
+        return id;
     }
 
     public Region getAffectedRegion() {

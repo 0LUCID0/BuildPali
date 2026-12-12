@@ -85,14 +85,16 @@ class JsonChangeSetSerializer implements ChangeSetSerializer {
     }
 
     private static class SerializedChange {
+        String id;
         String description;
         String sourceId;
         long timestamp;
         List<BlockEntry> blocks;
         List<EntityEntry> entities;
 
-        SerializedChange(String description, String sourceId, long timestamp,
+        SerializedChange(String id, String description, String sourceId, long timestamp,
                          List<BlockEntry> blocks, List<EntityEntry> entities) {
+            this.id = id;
             this.description = description;
             this.sourceId = sourceId;
             this.timestamp = timestamp;
@@ -114,6 +116,7 @@ class JsonChangeSetSerializer implements ChangeSetSerializer {
             }
 
             return new SerializedChange(
+                    impl.getId(),
                     impl.getDescription(),
                     impl.getSourceId(),
                     impl.getTimestampMillis(),
@@ -136,7 +139,7 @@ class JsonChangeSetSerializer implements ChangeSetSerializer {
                 entityList.add(entry.toEntityChange());
             }
 
-            return ChangeSetImpl.fromSerialized(description, sourceId, timestamp, blockMap, entityList);
+            return ChangeSetImpl.fromSerialized(id, description, sourceId, timestamp, blockMap, entityList);
         }
     }
 

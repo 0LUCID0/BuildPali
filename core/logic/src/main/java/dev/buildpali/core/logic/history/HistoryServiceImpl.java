@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.history;
 import dev.buildpali.api.annotations.SPI;
 import dev.buildpali.api.history.BranchHistoryService;
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.io.WorldAccess;
 
 import java.util.*;
@@ -97,6 +98,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(sourceId);
         Objects.requireNonNull(changeSet);
         SourceHistory h = historyFor(sourceId);
+        EditEvents.finished(sourceId, changeSet.getId(), EditEvents.Status.RECORDED, changeSet.size());
         synchronized (h.lock) {
             if (!h.activeCompounds.isEmpty()) {
                 h.activeCompounds.peek().items.add(changeSet);

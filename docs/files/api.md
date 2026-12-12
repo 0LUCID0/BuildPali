@@ -136,6 +136,8 @@ Tracks changes for undo, redo and branching.
 
 - `BranchHistoryService.java` — Extension of HistoryService with branching undo-tree support.
 - `ChangeSet.java` — Represents a single atomic edit consisting of: - Block changes (before → after) - Entity changes (spawn/remove/modify) A ChangeSet is immutable, created typically by EditSession.
+- `EditEvents.java` — Announces when an edit starts and how it ends, by edit ID, so a caller such as the AI runner can tell its edit is done.
+- `EditIds.java` — Hands out the edit ID a change set keeps from the start of its job, so results and undo can name one edit.
 - `EditSession.java` — Represents a mutable editing context tied to a specific world.
 - `HistoryService.java` — HistoryService defines the undo/redo storage and application mechanism.
 

@@ -126,7 +126,7 @@ public class EditSessionImpl implements EditSession {
         if (changeSet.isEmpty()) {
             return new ChangeSetImpl(desc, src);
         }
-        return ChangeSetImpl.fromSerialized(desc, src, changeSet.getTimestampMillis(),
+        return ChangeSetImpl.fromSerialized(changeSet.getId(), desc, src, changeSet.getTimestampMillis(),
                 changeSet.getBlockChangesInternal(), changeSet.getEntityChangesInternal());
     }
 

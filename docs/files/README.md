@@ -9,9 +9,9 @@
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 34 |
-| [ai](ai.md) | 312 |
-| [api](api.md) | 185 |
-| [core](core.md) | 982 |
+| [ai](ai.md) | 315 |
+| [api](api.md) | 187 |
+| [core](core.md) | 983 |
 | [docs](docs.md) | 33 |
 | [examples](examples.md) | 2 |
 | [gradle](gradle.md) | 7 |
