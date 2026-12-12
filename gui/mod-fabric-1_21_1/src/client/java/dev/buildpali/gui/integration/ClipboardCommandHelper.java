@@ -59,7 +59,7 @@ public final class ClipboardCommandHelper {
     }
 
     public static void sendHistoryFindCommand(int radius, int minutes, BlockPos at) {
-        CommandContextHelper.sendCommand("history find " + Math.max(0, radius) + " " + Math.max(1, minutes)
+        CommandContextHelper.sendCommand("history find " + Math.max(1, minutes) + " " + Math.max(0, radius)
             + (at == null ? "" : " at=" + at.getX() + "," + at.getY() + "," + at.getZ()));
     }
 

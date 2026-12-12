@@ -310,10 +310,10 @@ bp history compound start <name>
 bp history distr
 bp history find
 bp history find <opts>
-bp history find <radius>
-bp history find <radius> <minutes>
-bp history find <radius> <minutes> <opts>
-bp history find <radius> <opts>
+bp history find <minutes>
+bp history find <minutes> <radius>
+bp history find <minutes> <radius> <opts>
+bp history find <minutes> <opts>
 bp history info
 bp history list
 bp history list <page>

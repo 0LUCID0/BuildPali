@@ -130,7 +130,7 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("redo [count]").desc("help.cmd.history.redo").build())
                 .cmd(CommandHelp.builder("clear").desc("help.cmd.history.clear").build())
                 .cmd(CommandHelp.builder("list [player] [page]").desc("help.cmd.history.list").build())
-                .cmd(CommandHelp.builder("find [radius] [minutes]").desc("help.cmd.history.find").build())
+                .cmd(CommandHelp.builder("find [minutes] [radius]").desc("help.cmd.history.find").build())
                 .cmd(CommandHelp.builder("rollback <player> [minutes] [radius]").desc("help.cmd.history.rollback").build())
                 .build())
             .sub("selection", CategoryHelp.builder()

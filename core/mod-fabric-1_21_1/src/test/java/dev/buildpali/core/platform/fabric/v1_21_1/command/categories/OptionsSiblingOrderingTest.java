@@ -342,7 +342,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "history", "snapshot", "use", "name"), parsedNodeNames("bp history snapshot use foo"));
         assertEquals(List.of("bp", "history", "rollback", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rollback steve 60 5 at=0,64,0"));
         assertEquals(List.of("bp", "history", "rerun", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rerun steve 60 5 at=0,64,0"));
-        assertEquals(List.of("bp", "history", "find", "radius", "opts"), parsedNodeNames("bp history find 5 at=0,64,0"));
+        assertEquals(List.of("bp", "history", "find", "minutes", "opts"), parsedNodeNames("bp history find 5 at=0,64,0"));
 
         assertEquals(List.of("bp", "near", "fill", "pattern", "radius", "opts"), parsedNodeNames("bp near fill stone 5 at=0,64,0"));
         assertEquals(List.of("bp", "near", "fillr", "pattern", "radius", "opts"), parsedNodeNames("bp near fillr stone 5 at=0,64,0"));

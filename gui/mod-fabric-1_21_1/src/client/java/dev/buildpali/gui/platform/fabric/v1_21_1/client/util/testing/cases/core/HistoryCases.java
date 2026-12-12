@@ -228,7 +228,7 @@ public final class HistoryCases {
                         if (!playerNear(r.add(2, 3, 1), 1.5)) return false;
                         chatMark = CHAT.size();
                         runCommand("history list");
-                        runCommand("history find 4 10");
+                        runCommand("history find 10 4");
                         extraStep = 3;
                     }
                     default -> {

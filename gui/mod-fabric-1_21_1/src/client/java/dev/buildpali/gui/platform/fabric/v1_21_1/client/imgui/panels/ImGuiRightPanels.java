@@ -798,7 +798,7 @@ public final class ImGuiRightPanels {
             }
             if (smallButton(tr("gui.history.find") + "##h_wfind")) {
                 if (scopePos == null) {
-                    CommandContextHelper.sendCommand("history find " + Math.max(0, historyFindRadius) + " " + Math.max(1, historyFindMinutes));
+                    CommandContextHelper.sendCommand("history find " + Math.max(1, historyFindMinutes) + " " + Math.max(0, historyFindRadius));
                 } else {
                     ClipboardCommandHelper.sendHistoryFindCommand(historyFindRadius, historyFindMinutes, scopePos);
                 }

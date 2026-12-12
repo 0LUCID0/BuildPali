@@ -128,7 +128,7 @@
 | `/bp history compound end` |  | 진행 중인 묶음 편집을 종료하고 하나의 되돌리기 단위로 확정 |
 | `/bp history compound start` | `<name>` | 이후 편집을 하나의 되돌리기 단위로 묶기 시작 |
 | `/bp history distr` |  | 마지막 편집이 놓고 치운 블록 분포 |
-| `/bp history find` | `<opts>`<br>`<radius> <minutes> <opts>`<br>`<radius> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
+| `/bp history find` | `<opts>`<br>`<minutes> <radius> <opts>`<br>`<minutes> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
 | `/bp history info` |  | 기록 정보 |
 | `/bp history list` | `<page>`<br>`<player> <page>` | 내 기록 목록, 최신순 (다른 플레이어 것은 권한 레벨 3 필요) |
 | `/bp history redo` | `<type> <count>` | 다시 실행 |

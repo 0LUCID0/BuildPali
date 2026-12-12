@@ -377,19 +377,19 @@ public final class HistoryCommands {
                     .executes(ctx -> listHistory(ctx, StringArgumentType.getString(ctx, "player"),
                         IntegerArgumentType.getInteger(ctx, "page"))))));
 
-        // /bp history find [radius] [minutes] [at=x,y,z] — FastAsyncWorldEdit's //history find: whose edits of the last minutes
+        // /bp history find [minutes] [radius] [at=x,y,z] — FastAsyncWorldEdit's //history find: whose edits of the last minutes
         //     (60) changed blocks within radius (5) of you (or at=x,y,z), each with its rollback. Without
         //     buildpali.history.find.others (level 3) it looks through your own edits only
         history.then(CommandManager.literal("find")
             .executes(ctx -> findHistory(ctx, 5, 60))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
-                .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 60))
-                .then(OptionsArgument.attach(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7)),
+            .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
+                .executes(ctx -> findHistory(ctx, 5, IntegerArgumentType.getInteger(ctx, "minutes")))
+                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000)),
                     OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"),
                         IntegerArgumentType.getInteger(ctx, "minutes"), OptionsArgument.at(ctx, o))))
                 .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
-                    IntegerArgumentType.getInteger(ctx, "radius"), 60, OptionsArgument.at(ctx, o)))))
+                    5, IntegerArgumentType.getInteger(ctx, "minutes"), OptionsArgument.at(ctx, o)))))
             .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx, 5, 60, OptionsArgument.at(ctx, o)))));
 
         // /bp history snapshot save|restore|list|delete|use|select|before|after
