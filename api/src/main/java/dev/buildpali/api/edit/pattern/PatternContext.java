@@ -1,7 +1,6 @@
 package dev.buildpali.api.edit.pattern;
 
 import java.util.Map;
-import java.util.Random;
 
 import dev.buildpali.api.identity.Player;
 import dev.buildpali.api.io.WorldAccess;
@@ -45,13 +44,13 @@ public interface PatternContext {
     Player getPlayer();
 
     /**
-     * Returns the random generator used for nondeterministic pattern sampling.
-     * This random instance is guaranteed to remain consistent for the lifetime
-     * of the pattern evaluation.
+     * Returns the seed random patterns pick from, together with each cell's position. One command
+     * evaluates every cell with the same seed, so the result does not depend on which thread or in
+     * which order cells are processed, and giving the same seed again repeats the result.
      *
-     * @return random number generator
+     * @return the command's seed
      */
-    Random getRandom();
+    long getSeed();
 
     /**
      * Returns user-defined or implementation-specific parameters.

@@ -6,10 +6,9 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Pattern that randomly selects from multiple blocks or patterns with equal probability.
+ * Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
  * Native syntax: "stone,dirt,grass_block"
  */
 public class RandomPattern implements Pattern {
@@ -17,13 +16,9 @@ public class RandomPattern implements Pattern {
     private final List<Block> blocks;
     private final List<Pattern> patterns;
     private final Pattern[] patternArray;
-    private final Random random;
+    private final long salt;
 
     public RandomPattern(List<Block> blocks) {
-        this(blocks, ThreadLocalRandom.current());
-    }
-
-    public RandomPattern(List<Block> blocks, Random random) {
         if (blocks == null || blocks.isEmpty()) {
             throw new IllegalArgumentException("blocks cannot be null or empty");
         }
@@ -33,16 +28,16 @@ public class RandomPattern implements Pattern {
             this.patterns.add(new SingleBlockPattern(b));
         }
         this.patternArray = this.patterns.toArray(new Pattern[0]);
-        this.random = Objects.requireNonNull(random, "random");
+        this.salt = PositionRandom.salt("random", toString());
     }
 
-    private RandomPattern(List<Pattern> patterns, Random random, boolean patternList) {
+    private RandomPattern(List<Pattern> patterns, boolean patternList) {
         if (patterns == null || patterns.isEmpty()) {
             throw new IllegalArgumentException("patterns cannot be null or empty");
         }
         this.patterns = new ArrayList<>(patterns);
         this.patternArray = patterns.toArray(new Pattern[0]);
-        this.random = Objects.requireNonNull(random, "random");
+        this.salt = PositionRandom.salt("random", toString());
         List<Block> blockList = new ArrayList<>(patterns.size());
         boolean allBlocks = true;
         for (Pattern p : patterns) {
@@ -57,11 +52,7 @@ public class RandomPattern implements Pattern {
     }
 
     public static RandomPattern ofPatterns(List<Pattern> patterns) {
-        return ofPatterns(patterns, ThreadLocalRandom.current());
-    }
-
-    public static RandomPattern ofPatterns(List<Pattern> patterns, Random random) {
-        return new RandomPattern(patterns, random, true);
+        return new RandomPattern(patterns, true);
     }
 
     @Override
@@ -79,7 +70,8 @@ public class RandomPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        return patternArray[random.nextInt(patternArray.length)].apply(ctx, pos, currentBlock);
+        long h = PositionRandom.hash(ctx, salt, pos);
+        return patternArray[PositionRandom.nextInt(h, patternArray.length)].apply(ctx, pos, currentBlock);
     }
 
     public List<Block> getBlocks() {

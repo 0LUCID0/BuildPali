@@ -87,7 +87,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
-| 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표 순서로 돌아가며 | `#linear`, `#l2d`, `#l3d` | ✓ |
+| 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표로 돌아가며(`linear`는 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
 | 위치 | `buffer(p)`, `buffer2d(p)`, `noaxis(x|y|z, p)` | 같은 칸 반복 막기 / 축 무시 | `#buffer`, `#buffer2d`, `#!x` | ✓ |
 | 조건 | `if(마스크, 참일 때, 거짓일 때)` | 마스크로 갈라 놓기 | FAWE `#mask` | ✓ |
 | 바이옴 | `biome(plains)` | 바이옴 칠하기(블록 유지) | `$plains`, `#biome[plains]` | ✓ |
@@ -95,6 +95,8 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 색 | `color(c)`, `lighten()`, `darken()`, `anglecolor()`, `saturate(r,g,b)`, `desaturate(%)`, `averagecolor(r,g,b)` | 색 기반 블록 고르기 | FAWE 색 함수 | ✓ |
 | 식 | `expr(...)` | 식으로 값 | `=...` | ✗ (패턴에는 없음) |
 | 블록 데이터 | 블록의 `{NBT}` | 표지판 글·머리 주인·스포너 | WorldEdit `oak_sign|글` | ✗ (`|` 형식 없음) |
+
+무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고릅니다(`PositionRandom`). 그래서 같은 시드면 같은 칸에 같은 블록이 나오고, 어느 스레드가 어떤 순서로 칸을 처리해도 결과가 같습니다. 시드는 패턴 문법이 아니라 명령 단어 `seed=`로 줍니다(사양은 [USER_OPERATIONS](../spec/USER_OPERATIONS.md)의 `CMD-SEED-01`).
 
 **마스크 [정함, 2026-12-06, 구현함: `MaskParser`, `MaskFunctions`]**
 

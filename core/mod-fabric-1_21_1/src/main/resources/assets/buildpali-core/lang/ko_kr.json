@@ -967,6 +967,7 @@
   "msg.engine.nothing_to_undo": "되돌릴 기록이 없습니다",
   "msg.engine.ore_too_small": "광석을 만들기에는 선택이 너무 작습니다",
   "msg.engine.bad_shape_option": "도형 옵션에 쓸 수 없는 값: {word}",
+  "msg.engine.bad_seed": "seed=에는 정수를 줍니다: {word}",
   "msg.engine.shape_too_big": "늘린 도형이 너무 큽니다: {cells}칸, 최대 {limit}칸",
   "msg.engine.redo_failed": "다시 실행 실패: {detail}",
   "msg.engine.remap_none": "선택 안에 {from} → {to}로 바꿀 블록이 없습니다",

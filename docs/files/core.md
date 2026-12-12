@@ -364,25 +364,26 @@ Selects which block an edit places at a position.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
 - `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
 - `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
-- `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: a random one of the blocks in the player's hotbar.
-- `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn instead of at random.
+- `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
+- `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
 - `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
-- `RandomPattern.java` — Pattern that randomly selects from multiple blocks or patterns with equal probability.
-- `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block.
-- `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around) and the player, by id (for #clipboard and hand, which are bound per player).
+- `PositionRandom.java` — Random choices made from a cell's position and the command's seed, so a pattern gives the same block for the same cell whatever thread or order the cells are processed in, and the same seed repeats a result.
+- `RandomPattern.java` — Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
+- `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block, rolled from the position and the seed.
+- `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around), the player, by id (for #clipboard and hand, which are bound per player), and the command's seed (random patterns pick from it).
 - `ShadePattern.java` — FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is nearest a colour worked out from its own — #darken / #lighten: the nearest one darker / lighter; #desaturate[percent]: that m...
 - `ShiftedPattern.java` — FastAsyncWorldEdit's patterns that evaluate another pattern somewhere else: #offset[pattern][dx][dy][dz]: what the pattern gives that far away (#offset[#existing][0][-1][0] copies the block below up); #!x[pattern] (al...
 - `SingleBlockPattern.java` — Simple single-block pattern implementation.
-- `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a random place nearby.
+- `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
 - `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
 - `TypeOrStateApplyPattern.java` — WorldEdit's ^ patterns, which change what is there instead of replacing it: ^spruce_stairs — the type changes, the state (facing, half...) stays; ^[facing=north] — those properties change, the type stays; ^spruce_stai...
 - `TypeSwapPattern.java` — FastAsyncWorldEdit's #typeswap[from][to] (also #ts, #swaptype): each block's id with from changed to to, its state kept — #typeswap[oak][spruce] turns oak stairs into spruce stairs facing the same way.
-- `WeightedPattern.java` — Pattern that randomly selects from multiple blocks or patterns with weighted probabilities.
+- `WeightedPattern.java` — Pattern that picks one of several blocks or patterns by weight, from the cell's position and the seed.
 - `WorldEditPatterns.java` — Rewrites patterns written in WorldEdit or FAWE syntax (50%stone, stone:3, #simplex[10][stone,dirt], ##logs, ^oak_stairs, $plains, ...) into BuildPali's canonical native pattern syntax (weight(50,stone), noise(...), ...).
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/remap
@@ -707,6 +708,7 @@ Regression tests for core logic command impl behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
+- `CommandSeedTest.java` — A command's seed= gives its random patterns their seed, so the same seed repeats a result; without one each command draws its own, which WorldEditCommands#seed() reports for a record to keep.
 - `SelectionAndEnvCommandsTest.java` — Selection info (SEL-04), region (REG-03), history (HIS-02), environment (UT-05) and calc (UT-07) commands run through WorldEditCommands against an in-memory world, plus BatchProcessor.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit/selection
@@ -754,6 +756,7 @@ Regression tests for core logic edit pattern behavior.
 - `ColorPatternTest.java` — FastAsyncWorldEdit's #color pattern, and //gtexture narrowing what it picks from.
 - `FawePatternSyntaxTest.java` — FastAsyncWorldEdit's extra patterns, on a small made-up world.
 - `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
+- `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/remap

@@ -9,15 +9,15 @@ import dev.buildpali.core.logic.edit.PlayerEditState;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.Random;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * FastAsyncWorldEdit's {@code #hotbar}: a random one of the blocks in the player's hotbar. The
+ * FastAsyncWorldEdit's {@code #hotbar}: one of the blocks in the player's hotbar, picked from position and seed. The
  * platform binds each player's hotbar before an edit ({@link PlayerEditState}); an empty hotbar
  * keeps every block as it is.
  */
 public class HotbarPattern implements Pattern {
+
+    private static final long SALT = PositionRandom.salt("hotbar", "");
 
     private final PatternParser.BlockResolver resolver;
     private final Map<String, Block> resolved = new ConcurrentHashMap<>();
@@ -41,8 +41,7 @@ public class HotbarPattern implements Pattern {
         if (ctx == null || ctx.getPlayer() == null) return null;
         List<String> ids = PlayerEditState.hotbar(ctx.getPlayer().getUniqueId().toString());
         if (ids.isEmpty()) return null;
-        Random r = ctx.getRandom() != null ? ctx.getRandom() : ThreadLocalRandom.current();
-        String id = ids.get(r.nextInt(ids.size()));
+        String id = ids.get(PositionRandom.nextInt(PositionRandom.hash(ctx, SALT, pos), ids.size()));
         Block b = resolved.get(id);
         if (b == null) {
             try {

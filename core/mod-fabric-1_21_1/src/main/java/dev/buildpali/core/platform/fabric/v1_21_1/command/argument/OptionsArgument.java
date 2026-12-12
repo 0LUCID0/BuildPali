@@ -94,15 +94,15 @@ public final class OptionsArgument {
     /** Only {@code hollow} ({@code -h}): the shapes and shape brushes. */
     public static final Map<String, CommandOptions.Kind> HOLLOW = declare("hollow", CommandOptions.Kind.BOOLEAN);
 
-    /** Per-command {@code mask=<expr>} option on edit commands. */
-    public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE);
+    /** Per-command {@code mask=<expr>} option on edit commands, and {@code seed=} for their random patterns. */
+    public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
 
     /** Per-command {@code box=x1,y1,z1..x2,y2,z2} option on edit commands without a mask parameter. */
     public static final Map<String, CommandOptions.Kind> BOX = declare("box", CommandOptions.Kind.VALUE);
 
-    /** Per-command {@code mask=<expr>} and {@code box=x1,y1,z1..x2,y2,z2} options on edit commands. */
+    /** Per-command {@code mask=<expr>} and {@code box=x1,y1,z1..x2,y2,z2} options on edit commands, and {@code seed=} for random patterns. */
     public static final Map<String, CommandOptions.Kind> EDIT =
-        declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+        declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
 
     /** Sentinel returned by {@link #box} when {@code box=} fails validation and the error has been sent. */
     public static final BlockPos3i[] INVALID_BOX = new BlockPos3i[0];
@@ -122,17 +122,17 @@ public final class OptionsArgument {
         }
     }
 
-    /** {@code hollow} ({@code -h}) and per-command {@code mask=<expr>} on shape commands. */
+    /** {@code hollow} ({@code -h}) and per-command {@code mask=<expr>} on shape commands, plus {@code seed=}. */
     public static final Map<String, CommandOptions.Kind> HOLLOW_MASK =
-        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
+        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
 
     /** Per-command {@code at=x,y,z} option on position-overridable commands. */
     public static final Map<String, CommandOptions.Kind> AT = declare("at", CommandOptions.Kind.VALUE);
 
-    /** {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points) and {@code scale=} on shapes. */
+    /** {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points) and {@code scale=} on shapes, {@code seed=} for random patterns. */
     public static final Map<String, CommandOptions.Kind> SHAPE =
         declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.VALUE,
-            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE);
+            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
 
     /** Sentinel returned by {@link #at} when {@code at=} fails validation and the error has been sent. */
     public static final int[] INVALID_POS = new int[0];
