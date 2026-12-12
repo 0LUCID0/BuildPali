@@ -36,7 +36,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `examples/presets/*.json` — Example preset packs a user can import with `/bp sys preset import`.
 - `docs/guides/gui-development/images/*.png` — Screenshots the GUI development guides compare against.
 - `docs/external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.
-- `docs/spec/command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump; doc checks and COMMANDS.md read it.
+- `docs/spec/command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump and checked against core by CommandTreeDocTest; doc checks and COMMANDS.md read it.
 - `tools/scripts/install_mod.bat` — Copies the built BuildPali jars into the local Minecraft mods folder.
 - `tools/scripts/run_tests.bat` — Runs the core logic unit tests from a Windows prompt.
 - `tools/scripts/test_minecraft.bat` — Builds BuildPali and starts the dev client for a manual check.

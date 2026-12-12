@@ -58,4 +58,4 @@
 - `FEATURES.md` — 기능 명세와 진행도
 - `GUI_SCREEN_SPEC.md` — GUI 화면 명세 (초안)
 - `USER_OPERATIONS.md` — 사용자 동작 명세
-- `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump; doc checks and COMMANDS.md read it.
+- `command-tree.txt` — Every /bp command path the live server registers, copied from the harness dump and checked against core by CommandTreeDocTest; doc checks and COMMANDS.md read it.
