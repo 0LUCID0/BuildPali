@@ -40,6 +40,22 @@ class BpCommandReferenceTest {
     }
 
     @Test
+    void theBuildReferenceShowsMaskAndTerrainCommands() {
+        assertEquals(true, BpCommandReference.BUILD_CATEGORIES.containsAll(Set.of("mask", "terrain")));
+    }
+
+    @Test
+    void onceTheSubcommandsAreKnownProseInAReplyIsNotRunAsACommand() {
+        CommandDispatcher<Object> d = new CommandDispatcher<>();
+        d.register(literal("bp").then(literal("edit").then(literal("set").executes(c -> 1))));
+        BpCommandSet.learnFrom(d);
+        assertEquals(List.of("@offset 0 0 0 bp edit set stone"),
+            AiService.extractCommands("Here is the solution:\n/bp edit set stone\nThis fills your selection."));
+        assertEquals(List.of("fill ~ ~ ~ ~1 ~1 ~1 stone"),
+            AiService.extractCommands("Fill the area with dirt:\nfill ~ ~ ~ ~1 ~1 ~1 stone"));
+    }
+
+    @Test
     void noBpRootGivesNoLines() {
         assertEquals(List.of(), BpCommandReference.build(new CommandDispatcher<Object>(), Set.of("edit")));
     }

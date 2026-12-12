@@ -516,7 +516,8 @@ tasks.register("specVerify") {
         }
         // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
         val report = activeHarnessReport ?: editorHarnessRunDir.resolve(editorReportName())
-        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || project.hasProperty("editorTest")) {
+        // a speed bench run (-PeditorTestFlag=bench) writes editor-bench-report.txt, not the harness report
+        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || (project.hasProperty("editorTest") && project.findProperty("editorTestFlag")?.toString()?.startsWith("bench") != true)) {
             check(report.isFile) { "Missing harness report: $report" }
             check(previousReportTime == null || report.lastModified() != previousReportTime) {
                 "The harness did not update its report: $report"

@@ -2,7 +2,6 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
-import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.Locale;
 import java.util.Set;
@@ -22,9 +21,9 @@ public final class BpCommandSet {
     private BpCommandSet() {}
 
     /** Learn the children of the {@code bp} root node from a live dispatcher (idempotent; keeps the old set if empty). */
-    public static void learnFrom(CommandDispatcher<ServerCommandSource> dispatcher) {
+    public static <S> void learnFrom(CommandDispatcher<S> dispatcher) {
         if (dispatcher == null) return;
-        CommandNode<ServerCommandSource> bp = dispatcher.getRoot().getChild("bp");
+        CommandNode<S> bp = dispatcher.getRoot().getChild("bp");
         if (bp == null) return;
         Set<String> names = bp.getChildren().stream()
                 .map(CommandNode::getName)

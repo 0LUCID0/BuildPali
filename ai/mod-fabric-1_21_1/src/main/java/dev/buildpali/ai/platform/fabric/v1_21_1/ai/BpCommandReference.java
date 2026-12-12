@@ -23,8 +23,12 @@ import java.util.Set;
  */
 public final class BpCommandReference {
 
-    /** The categories a build request uses; the rest (sys, help, ai, ...) only cost tokens. */
-    public static final Set<String> BUILD_CATEGORIES = Set.of("selection", "edit", "shape", "gen", "near", "clip", "history");
+    /**
+     * The categories a build request uses; the rest (sys, help, ai, ...) only cost tokens. schem is left out: shown, a
+     * small model saved and pasted the clipboard through schematic files instead of clip (golden set 2026-12-12).
+     */
+    public static final Set<String> BUILD_CATEGORIES = Set.of(
+        "selection", "edit", "shape", "gen", "near", "clip", "history", "mask", "terrain");
 
     private static final int MAX_DEPTH = 10;
 
@@ -34,8 +38,13 @@ public final class BpCommandReference {
 
     /** Learn the reference from a live dispatcher; keeps the old one when the tree has no {@code bp} root. */
     public static <S> void learnFrom(CommandDispatcher<S> dispatcher) {
+        learnFrom(dispatcher, BUILD_CATEGORIES);
+    }
+
+    /** Learn the reference of the given categories only (the golden runner compares command lists with it). */
+    public static <S> void learnFrom(CommandDispatcher<S> dispatcher, Set<String> categories) {
         if (dispatcher == null) return;
-        List<String> built = build(dispatcher, BUILD_CATEGORIES);
+        List<String> built = build(dispatcher, categories);
         if (!built.isEmpty()) lines = built;
     }
 

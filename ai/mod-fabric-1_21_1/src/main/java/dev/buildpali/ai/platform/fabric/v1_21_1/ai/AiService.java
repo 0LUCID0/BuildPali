@@ -387,6 +387,10 @@ public final class AiService {
         return model.toLowerCase(Locale.ROOT).matches("^o\\d.*");   // o1, o3, o4, … (OpenAI reasoning family)
     }
 
+    /** A vanilla build command whose first argument is a coordinate: a number, {@code ~} or {@code ^}. */
+    private static final java.util.regex.Pattern VANILLA_COORDS =
+        java.util.regex.Pattern.compile("^(?i:setblock|fill|clone)\\s+[-~^0-9]");
+
     public static List<String> extractCommands(String raw) {
         List<String> commands = new ArrayList<>();
         if (raw == null) {
@@ -426,7 +430,9 @@ public final class AiService {
             }
 
             if (lowerTrimmed.startsWith("setblock ") || lowerTrimmed.startsWith("fill ") || lowerTrimmed.startsWith("clone ")) {
-                commands.add(trimmed);
+                // a vanilla command starts with a coordinate; "Fill the area with dirt" is prose
+                if (VANILLA_COORDS.matcher(trimmed).find()) commands.add(trimmed);
+                else LOG.debug("Skip prose line {}: {}", lineNum, line);
                 continue;
             }
 

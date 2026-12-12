@@ -33,8 +33,12 @@ public final class EditSpeedBenchmark {
     public record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup,
                        String setup, int run) {}
 
+    /**
+     * One run: {@code ms} until the samples show the result, {@code settledMs} until light, history and the tick's block
+     * updates are done too (-1 if that did not happen in time), the GC between start and settle, and the blocks recorded.
+     */
     public record Timing(String engine, String name, int run, long blocks, double ms, double longestGapMs, int ticks, boolean ok,
-                         long wrong, long liveMb, int chunks) {}
+                         long wrong, long liveMb, int chunks, double settledMs, long gcCount, long gcMs, long historyBlocks) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -62,6 +66,13 @@ public final class EditSpeedBenchmark {
     private static volatile int ticks;
     private static volatile int peakChunks;
     private static final List<String> ETA_ROWS = new ArrayList<>();
+    private static final long SETTLE_TIMEOUT_NS = 120_000_000_000L;
+    private static volatile long gcCountAtStart, gcMsAtStart;
+    private static volatile long recordedBlocks;
+    private static volatile boolean recorded;
+    private static int settleQuiet;
+    private static double lightQuietMs = -1, jobQuietMs = -1, recordedMs = -1;
+    private static boolean editEventsHooked;
 
     /** One client tick of the benchmark; true once the report is written and the client is stopping. */
     public static boolean tick(MinecraftClient client) {
@@ -77,6 +88,18 @@ public final class EditSpeedBenchmark {
         switch (stage) {
             case -1 -> {
                 ServerTickEvents.END_SERVER_TICK.register(EditSpeedBenchmark::onTickEnd);
+                if (!editEventsHooked) {
+                    editEventsHooked = true;
+                    String pid = client.player.getUuidAsString();
+                    dev.buildpali.api.history.EditEvents.addListener(new dev.buildpali.api.history.EditEvents.Listener() {
+                        @Override
+                        public void finished(String sourceId, String editId, dev.buildpali.api.history.EditEvents.Status status, int changed) {
+                            if (!running || !pid.equals(sourceId)) return;
+                            recordedBlocks += Math.max(0, changed);
+                            recorded = true;
+                        }
+                    });
+                }
                 net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
                     Step s = current;
                     if (!overlay || !running || finished || s == null || s.engine().equals("WorldEdit")) return;
@@ -138,6 +161,11 @@ public final class EditSpeedBenchmark {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
                     ticks = 0;
                     longestGap = 0;
+                    recordedBlocks = 0;
+                    recorded = false;
+                    long[] gc = gcTotals();
+                    gcCountAtStart = gc[0];
+                    gcMsAtStart = gc[1];
                     peakChunks = 0;
                     opStart = System.nanoTime();
                     lastTickEnd = opStart;
@@ -156,12 +184,46 @@ public final class EditSpeedBenchmark {
                 Step s = STEPS.get(stepIdx);
                 boolean timedOut = running && System.nanoTime() - opStart > STEP_TIMEOUT_NS;
                 if (!finished && !timedOut) return false;
+                // settled: light idle, no job of the player's running, a set's history recorded, then two quiet checks
+                // (block updates go to clients at the end of each tick, so a quiet tick has sent them)
+                double settledMs = -1;
+                if (finished) {
+                    boolean[] light = {false};
+                    int[] jobs = {0};
+                    EditSpeedBenchmarkReport.onServer(server, () -> {
+                        light[0] = !server.getOverworld().getChunkManager().getLightingProvider().hasUpdates();
+                        jobs[0] = activeJobs(client);
+                    });
+                    double now = (System.nanoTime() - opStart) / 1e6;
+                    if (light[0] && lightQuietMs < 0) lightQuietMs = now;
+                    if (!light[0]) lightQuietMs = -1;
+                    if (jobs[0] == 0 && jobQuietMs < 0) jobQuietMs = now;
+                    if (recorded && recordedMs < 0) recordedMs = now;
+                    boolean[] quiet = {light[0] && jobs[0] == 0};
+                    boolean needRecord = !s.command().contains("undo");
+                    settleQuiet = quiet[0] && (recorded || !needRecord) ? settleQuiet + 1 : 0;
+                    if (settleQuiet < 2 && System.nanoTime() - opStart < SETTLE_TIMEOUT_NS) {
+                        wait = 1;
+                        return false;
+                    }
+                    if (settleQuiet >= 2) settledMs = (System.nanoTime() - opStart) / 1e6;
+                }
+                LOGGER.info("[Bench] {} #{} settle parts: light idle from {} ms, no job from {} ms, recorded at {} ms", s.name(), s.run(),
+                    String.format("%.0f", lightQuietMs), String.format("%.0f", jobQuietMs), String.format("%.0f", recordedMs));
+                NOTES.add(String.format("%s #%d settle parts: light idle from %.0f ms, no job from %.0f ms, history recorded at %.0f ms",
+                    s.name(), s.run(), lightQuietMs, jobQuietMs, recordedMs));
+                lightQuietMs = -1;
+                jobQuietMs = -1;
+                recordedMs = -1;
+                settleQuiet = 0;
                 running = false;
+                long[] gc = gcTotals();
                 double ms = ((finished ? opEnd : System.nanoTime()) - opStart) / 1e6;
                 long[] wrong = {-1};
                 EditSpeedBenchmarkReport.onServer(server, () -> wrong[0] = BenchmarkWorldSampler.wrongBlocks(server.getOverworld(), s, BEFORE));
                 Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0],
-                    EditSpeedBenchmarkReport.liveHeapMb(), peakChunks);
+                    EditSpeedBenchmarkReport.liveHeapMb(), peakChunks, settledMs, gc[0] - gcCountAtStart, gc[1] - gcMsAtStart,
+                    recordedBlocks);
                 if (!s.warmup()) RESULTS.add(t);
                 if (!s.warmup() && s.run() == 1 && !s.engine().equals("WorldEdit")) ETA_ROWS.add(BenchmarkEtaTracker.etaRow(s, ms));
                 LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
@@ -174,6 +236,27 @@ public final class EditSpeedBenchmark {
             default -> { }
         }
         return false;
+    }
+
+    /** Collections and milliseconds spent in GC so far, summed over the JVM's collectors. */
+    private static long[] gcTotals() {
+        long n = 0, ms = 0;
+        for (var gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+            n += Math.max(0, gc.getCollectionCount());
+            ms += Math.max(0, gc.getCollectionTime());
+        }
+        return new long[]{n, ms};
+    }
+
+    /** Jobs of the harness player still running in BuildPali's work queue (core by reflection; gui does not depend on it). */
+    private static int activeJobs(MinecraftClient client) {
+        try {
+            Object queue = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
+                .getMethod("getOrCreatePlayerWorkQueue", String.class).invoke(null, client.player.getUuidAsString());
+            return queue == null ? 0 : ((Number) queue.getClass().getMethod("getActiveCount").invoke(queue)).intValue();
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
     }
 
     private static int[] chunkCounts(MinecraftServer server) {

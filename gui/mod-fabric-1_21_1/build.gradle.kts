@@ -84,6 +84,8 @@ loom {
                     // -PbenchEngines=BuildPali / -PbenchRepeats=1: a shorter run while working on one engine
                     project.findProperty("benchEngines")?.let { vmArg("-Dbuildpali.bench.engines=$it") }
                     project.findProperty("benchRepeats")?.let { vmArg("-Dbuildpali.bench.repeats=$it") }
+                    // -PbenchSuite=small: the roadmap 1.2 run (4M cells on section boundaries, set and undo, settle time)
+                    project.findProperty("benchSuite")?.let { vmArg("-Dbuildpali.bench.suite=$it") }
                     // -PbenchGcLog: every GC pause in the run's log (a long tick gap may be one)
                     if (project.hasProperty("benchGcLog")) vmArg("-Xlog:gc")
                     // -PbenchD=name=value: one more system property for the game (e.g. buildpali.edit.loadAhead=false)
