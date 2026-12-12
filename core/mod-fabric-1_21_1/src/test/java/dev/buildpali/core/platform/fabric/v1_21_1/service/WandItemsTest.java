@@ -1,7 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
-import dev.buildpali.core.platform.fabric.v1_21_1.config.PlayerConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.util.Identifier;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,13 +44,5 @@ class WandItemsTest {
         cfg.setNavWandItemId("minecraft:clock");
         assertEquals("minecraft:blaze_rod", cfg.getWandItemId());
         assertEquals("minecraft:clock", cfg.getNavWandItemId());
-
-        PlayerConfig playerCfg = new PlayerConfig();
-        assertEquals("minecraft:wooden_axe", playerCfg.getWandItemId());
-        assertEquals("minecraft:compass", playerCfg.getNavWandItemId());
-        playerCfg.setWandItemId("minecraft:stick");
-        playerCfg.setNavWandItemId("minecraft:recovery_compass");
-        assertEquals("minecraft:stick", playerCfg.getWandItemId());
-        assertEquals("minecraft:recovery_compass", playerCfg.getNavWandItemId());
     }
 }

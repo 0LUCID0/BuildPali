@@ -15,11 +15,14 @@ public final class EditEvents {
     /** How an edit ended. */
     public enum Status { RECORDED, REVERTED, EMPTY }
 
-    /** Receives edit events; both methods default to doing nothing. */
+    /** Receives edit events; every method defaults to doing nothing. */
     public interface Listener {
         default void started(String sourceId, String editId) {}
 
         default void finished(String sourceId, String editId, Status status, int changed) {}
+
+        /** The seed random patterns of the source's current command use; a result keeps it so {@code seed=} can repeat it. */
+        default void seeded(String sourceId, long seed) {}
     }
 
     private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
@@ -43,6 +46,12 @@ public final class EditEvents {
     public static void finished(String sourceId, String editId, Status status, int changed) {
         for (Listener l : LISTENERS) {
             l.finished(sourceId, editId, status, changed);
+        }
+    }
+
+    public static void seeded(String sourceId, long seed) {
+        for (Listener l : LISTENERS) {
+            l.seeded(sourceId, seed);
         }
     }
 }

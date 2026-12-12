@@ -66,6 +66,23 @@ class CommandSeedTest {
     }
 
     @Test
+    void theSeedIsAnnouncedForTheCommandsSourceSoAResultCanKeepIt() throws Exception {
+        fresh();
+        java.util.List<String> heard = new java.util.concurrent.CopyOnWriteArrayList<>();
+        dev.buildpali.api.history.EditEvents.Listener l = new dev.buildpali.api.history.EditEvents.Listener() {
+            @Override public void seeded(String sourceId, long seed) { heard.add(sourceId + " " + seed); }
+        };
+        dev.buildpali.api.history.EditEvents.addListener(l);
+        try {
+            set("set stone,dirt seed=42");
+            set("set stone,dirt");
+        } finally {
+            dev.buildpali.api.history.EditEvents.removeListener(l);
+        }
+        assertEquals(java.util.Arrays.asList("player 42", "player " + commands.seed()), heard);
+    }
+
+    @Test
     void theSameSeedRepeatsASetAndTheSeedIsReported() throws Exception {
         fresh();
         Map<String, String> first = set("set stone,dirt,gold_block seed=7");

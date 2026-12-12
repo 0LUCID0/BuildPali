@@ -22,6 +22,7 @@ public class AiCommandExecutor {
     private volatile Exception lastError = null;
     private volatile List<String> editIds = Collections.emptyList();
     private volatile int changedBlocks;
+    private volatile Long seed;
 
     public AiCommandExecutor(long timeoutMs) {
         this.timeoutMs = timeoutMs;
@@ -39,16 +40,17 @@ public class AiCommandExecutor {
      * Mark the command as completed successfully
      */
     public void markCompleted() {
-        markCompleted(Collections.emptyList(), 0);
+        markCompleted(Collections.emptyList(), 0, null);
     }
 
     /**
      * Mark the command as completed, naming the edits it made and how many blocks they changed
      */
-    public void markCompleted(List<String> editIds, int changedBlocks) {
+    public void markCompleted(List<String> editIds, int changedBlocks, Long seed) {
         if (latch.getCount() == 0) return;
         this.editIds = editIds;
-        this.changedBlocks = changedBlocks;   // already terminal (e.g. failed): keep the first outcome, don't clear an error
+        this.changedBlocks = changedBlocks;
+        this.seed = seed;   // already terminal (e.g. failed): keep the first outcome, don't clear an error
         this.failed = false;
         this.lastError = null;
         latch.countDown();
@@ -111,5 +113,10 @@ public class AiCommandExecutor {
     /** Blocks the command's edits changed. */
     public int getChangedBlocks() {
         return changedBlocks;
+    }
+
+    /** The seed the command's random patterns used ({@code seed=} repeats it), or null if it used none. */
+    public Long getSeed() {
+        return seed;
     }
 }

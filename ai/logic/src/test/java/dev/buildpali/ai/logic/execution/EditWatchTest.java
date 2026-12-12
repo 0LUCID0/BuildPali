@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks that an edit watch follows one source's edits by ID: pending until finished, recorded ones counted, cancels seen. */
@@ -24,6 +25,16 @@ class EditWatchTest {
             assertEquals(Arrays.asList("e-1"), watch.editIds());
             assertEquals(12, watch.changedBlocks());
             assertFalse(watch.wasReverted());
+        }
+    }
+
+    @Test
+    void theSeedOfTheCommandIsKept() {
+        try (EditWatch watch = EditWatch.open("p1")) {
+            EditEvents.seeded("p2", 1L);
+            assertNull(watch.seed());
+            EditEvents.seeded("p1", 99L);
+            assertEquals(Long.valueOf(99L), watch.seed());
         }
     }
 

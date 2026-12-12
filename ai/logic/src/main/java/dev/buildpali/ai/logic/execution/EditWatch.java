@@ -22,6 +22,7 @@ public final class EditWatch implements EditEvents.Listener, AutoCloseable {
     private final List<String> recorded = new ArrayList<>();
     private int changed;
     private boolean reverted;
+    private Long seed;
 
     private EditWatch(String sourceId) {
         this.sourceId = sourceId;
@@ -53,6 +54,18 @@ public final class EditWatch implements EditEvents.Listener, AutoCloseable {
         } else if (status == EditEvents.Status.REVERTED) {
             reverted = true;
         }
+    }
+
+    @Override
+    public synchronized void seeded(String source, long value) {
+        if (sourceId.equals(source)) {
+            seed = value;
+        }
+    }
+
+    /** The seed the command's random patterns used, or null if it ran none (the last one when several were set). */
+    public synchronized Long seed() {
+        return seed;
     }
 
     /** True while an edit that started during the watch has not finished. */

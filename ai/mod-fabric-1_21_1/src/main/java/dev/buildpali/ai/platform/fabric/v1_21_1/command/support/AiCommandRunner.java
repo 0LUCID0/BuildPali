@@ -230,7 +230,7 @@ public final class AiCommandRunner {
                 }
                 if (completed && executor.getLastError() == null) {
                     completedCommands.incrementAndGet();
-                    LOG.debug("Command done: {} edits={} changed={}", cmd, executor.getEditIds(), executor.getChangedBlocks());
+                    LOG.debug("Command done: {} edits={} changed={} seed={}", cmd, executor.getEditIds(), executor.getChangedBlocks(), executor.getSeed());
                 } else {
                     // a timeout is a failure too: the edit may still be running or may never have started
                     String why = executor.getLastError() != null
@@ -349,7 +349,7 @@ public final class AiCommandRunner {
                                 if (watch.wasReverted()) {
                                     executor.markFailed(new IllegalStateException("the edit was cancelled and rolled back"));
                                 } else {
-                                    executor.markCompleted(watch.editIds(), watch.changedBlocks());
+                                    executor.markCompleted(watch.editIds(), watch.changedBlocks(), watch.seed());
                                 }
                             } else if (elapsed >= timeoutMs) {
                                 watch.close();

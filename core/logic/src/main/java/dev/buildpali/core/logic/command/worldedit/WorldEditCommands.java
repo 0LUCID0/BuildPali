@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandRegi
 import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandContext;
 import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandRegistry;
 
+import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -151,6 +152,7 @@ public class WorldEditCommands {
             }
         }
         seed = given != null ? given : PositionRandom.freshSeed();
+        EditEvents.seeded(sourceId, seed);
         if (session != null && worldAccess != null) {
             session.setPatternEnvironment(worldAccess::getBlock, SessionPatternContext.of(worldAccess, sourceId, seed));
         }

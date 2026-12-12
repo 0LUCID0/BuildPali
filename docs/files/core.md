@@ -1155,9 +1155,6 @@ Loads and persists editor configuration.
 
 - `BuildPaliConfig.java` — Configuration class for BuildPali.
 - `BuildPaliConfigLoader.java` — Loads and persists BuildPali configuration from JSON.
-- `ConfigManager.java` — Manages loading and saving of server and player configurations.
-- `PlayerConfig.java` — Per-player configuration for BuildPali.
-- `ServerConfig.java` — Server-wide configuration for BuildPali.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/event
 
