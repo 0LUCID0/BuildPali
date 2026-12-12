@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past
- * the session's 50,000-cell flush (roadmap item 1, step 4), and composite masks keep the read distance of their parts.
+ * the session's 50,000-cell flush, and composite masks keep the read distance of their parts.
  */
 class NeighbourReadOrderTest {
 

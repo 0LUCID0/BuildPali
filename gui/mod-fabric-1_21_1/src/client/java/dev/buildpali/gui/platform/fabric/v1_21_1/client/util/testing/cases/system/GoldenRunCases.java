@@ -34,7 +34,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
 
 /**
  * Scores the golden set by running each saved model reply in the world its case describes and reading the AI runner's
- * result (roadmap 1, step 5): a reply counts when every command it ran succeeded, not when its text matches a form.
+ * result: a reply counts when every command it ran succeeded, not when its text matches a form.
  *
  * <p>Replies come from {@code goldenBaseline}'s JSONL ({@code -PgoldenReplies=<file>}); without one the case is SOFT.
  * Each case is set up at the world origin, as its context says: the player at 0 64 0 facing north, the selection, a
@@ -256,7 +256,7 @@ public final class GoldenRunCases {
                 String.join(" ; ", o.c().commands()), o.note() == null ? "" : o.note().replace('\n', ' ')));
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("Golden set, scored by running the replies (roadmap 1, step 5)\n");
+        sb.append("Golden set, scored by running the replies\n");
         sb.append("replies: ").append(System.getProperty("buildpali.golden.replies")).append('\n');
         sb.append(String.format("ran (every command succeeded) %d/%d, text accepted %d, both %d, ran but text not accepted %d,"
             + " text accepted but did not run %d, no command %d%n", ran, outcomes.size(), textAccepted, both, ranNotAccepted,

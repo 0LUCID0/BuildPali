@@ -29,6 +29,7 @@ One source per topic; the index is `docs/README.md` (read it before looking for 
 - Changes: the user-visible summary goes in `docs/CHANGELOG.md`, how it was fixed is in git. No "what changed this time" in other docs.
 - Before release there is one version: user guides describe only the current form (no version labels, no "old spelling" or migration notes; staticAudit check 15), and code keeps no fallbacks for old file names or spellings. A migration of the developer's own local data is done locally, not shipped.
 - Creating or deleting a doc: update `docs/README.md` in the same change.
+- Roadmap items are numbered by their order. After removing or moving one, run `./gradlew roadmapRenumber`: it renumbers the items and rewrites references to them (`N번` in the roadmap; `ROADMAP N`, `ROADMAP N.M`, `[ROADMAP](...) N번` elsewhere). staticAudit fails on a gap or a reference to a missing item. Records (AUDITS, CHANGELOG) keep their numbers.
 
 ## Keep tool output small
 Every line a command prints is re-read on every later turn. Across recent sessions (measured 2026-11-30), shell output and file reads took about three quarters of the tokens, mostly from searches, Gradle, `cat`/`sed`, and git.

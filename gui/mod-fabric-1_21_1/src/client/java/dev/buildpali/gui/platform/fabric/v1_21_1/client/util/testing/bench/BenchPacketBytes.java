@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Counts the bytes the server sends to players while the speed bench measures, by encoding each play packet with the
  * game's own codec: the integrated server's local connection never encodes, so this is the size a real client would get
- * (before compression). Roadmap 1, step 2; only active in a bench run.
+ * (before compression). Only active in a bench run.
  */
 public final class BenchPacketBytes {
 

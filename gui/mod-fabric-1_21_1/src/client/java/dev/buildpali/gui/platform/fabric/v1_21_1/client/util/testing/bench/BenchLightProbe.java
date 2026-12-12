@@ -10,7 +10,7 @@ import java.lang.reflect.Field;
 import java.util.Collection;
 
 /**
- * Splits the light part of a speed-bench step into its pieces (roadmap 1, step 2): when the light engine's task queue
+ * Splits the light part of a speed-bench step into its pieces: when the light engine's task queue
  * filled and emptied, when it stopped having updates, and how much CPU the worker threads (where light runs) and the
  * server thread spent. Sampled at each server tick end while a step runs; only used by the bench.
  */

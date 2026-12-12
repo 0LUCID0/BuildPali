@@ -95,7 +95,7 @@ public final class BenchmarkStepPlanner {
             }
 
             if (System.getProperty("buildpali.bench.suite", "").equals("small")) {
-                // roadmap 1.2: 4M cells in a box on section boundaries (160 = 10 sections a side), one block
+                // 4M cells in a box on section boundaries (160 = 10 sections a side), one block
                 Box s4 = new Box(x0 + 160, 160, bz, x0 + 319, 319, bz + 159);
                 for (int r = 1; r <= repeats; r++) {
                     steps.add(new Step(name, "set 4M aligned", s4, true, engines[e][1], "minecraft:stone", false, null, r));

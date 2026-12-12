@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * Measures a local model's first-try success on the golden set with the production prompt and today's command tree
- * (ROADMAP 1.5, re-run by 5.5); a tool run by {@code ./gradlew :ai:mod-fabric-1_21_1:goldenBaseline}, not a test.
+ * (re-run by ROADMAP 4.5); a tool run by {@code ./gradlew :ai:mod-fabric-1_21_1:goldenBaseline}, not a test.
  *
  * <p>The command reference comes from {@code docs/spec/command-tree.txt}: its paths are rebuilt into a brigadier tree
  * and read by {@link BpCommandReference}, so the prompt holds exactly the lines a server would give. Each case is one

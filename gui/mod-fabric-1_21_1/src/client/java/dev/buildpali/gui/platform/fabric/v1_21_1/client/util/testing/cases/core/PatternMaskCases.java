@@ -87,7 +87,7 @@ public final class PatternMaskCases {
     }
 
     public static void add(List<Case> CASES) {
-        // seed= — 같은 시드로 다시 하면 무작위 패턴(weight)과 chance 마스크가 같은 칸에 같은 블록을 낸다(로드맵 1번 결정성).
+        // seed= — 같은 시드로 다시 하면 무작위 패턴(weight)과 chance 마스크가 같은 칸에 같은 블록을 낸다(위치 시드 결정성).
         //     8x8 바닥을 seed=7 로 칠하고 chance(percent(50)) 로 반을 유리로 바꾼 뒤, 비우고 똑같이 다시 해 칸마다 비교한다.
         CASES.add(new Case("pattern.seed_repeats", 377,
             () -> runCommand("mask set none"),

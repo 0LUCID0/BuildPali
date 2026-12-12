@@ -448,6 +448,8 @@ gradle.projectsEvaluated {
 
 // Static checks (doc links, tests JUnit never runs, hard-coded JUnit versions): gradle/conventions/static-audit.gradle.kts
 apply(from = rootProject.file("gradle/conventions/static-audit.gradle.kts"))
+// Roadmap item numbers: ./gradlew roadmapRenumber after removing or moving an item; staticAudit checks them
+apply(from = rootProject.file("gradle/conventions/roadmap-numbers.gradle.kts"))
 
 // Test levels. unitTest: every module's JUnit suite, run without the game. The in-game harness has the levels above
 // it (EditorInteractionTestHarness.Level): :gui:mod-fabric-1_21_1:runClient -PeditorTest -PeditorTestLevel=contract,

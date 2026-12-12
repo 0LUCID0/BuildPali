@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * The blocks an edit's cells held before the edit wrote them, kept per 16x16x16 section so neighbour reads of a large
- * edit still see the pre-edit world after its first changes were handed to the queue (roadmap 1, step 4).
+ * edit still see the pre-edit world after its first changes were handed to the queue.
  * <p>
  * Written before a change is handed over, so a reader that read the world first and then finds no entry here knows the
  * world value it read was not yet this edit's. The first value of a cell is kept (a cell written twice keeps its

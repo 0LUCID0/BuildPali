@@ -358,7 +358,7 @@ Batches block changes and coordinates edit execution.
 - `PackedBatchOperation.java` — A batch already in the form the queue runs: positions as PackedPos longs, blocks as GlobalBlockPalette ids, one chunk's worth, made straight from an edit's changes (ChunkBatcher#packByChunk).
 - `PerformanceMonitor.java` — Performance monitor for tracking block placement metrics.
 - `PersistentBatchQueue.java` — Provides persistence for batch queue state across server restarts.
-- `PreEditValues.java` — The blocks an edit's cells held before the edit wrote them, kept per 16x16x16 section so neighbour reads of a large edit still see the pre-edit world after its first changes were handed to the queue (roadmap 1, step 4).
+- `PreEditValues.java` — The blocks an edit's cells held before the edit wrote them, kept per 16x16x16 section so neighbour reads of a large edit still see the pre-edit world after its first changes were handed to the queue.
 - `PreEditWorldView.java` — The world as an edit's masks and patterns must read it: cells the edit already handed to the queue answer with their pre-edit block (PreEditValues), every other read and every write goes to the real world unchanged.
 - `ProgressTracker.java` — Keeps a smoothed blocks-per-second rate for a running edit and logs its percent done at trace level.
 - `QueueManager.java` — Thread-safe first-in first-out queue whose take blocks until an item is available.
@@ -765,7 +765,7 @@ Regression tests for core logic edit operation behavior.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
-- `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush (roadmap item 1, step 4), and composite masks keep the read distance of t...
+- `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush, and composite masks keep the read distance of their parts.
 - `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 
