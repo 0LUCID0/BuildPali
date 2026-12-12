@@ -31,6 +31,9 @@ One source per topic; the index is `docs/README.md` (read it before looking for 
 - Creating or deleting a doc: update `docs/README.md` in the same change.
 - Roadmap items are numbered by their order. After removing or moving one, run `./gradlew roadmapRenumber`: it renumbers the items and rewrites references to them (`N번` in the roadmap; `ROADMAP N`, `ROADMAP N.M`, `[ROADMAP](...) N번` elsewhere). staticAudit fails on a gap or a reference to a missing item. Records (AUDITS, CHANGELOG) keep their numbers.
 
+## Code structure
+- Where code goes and when to split or merge: `docs/STRUCTURE.md` (architecture rules). Before adding a file, name the decision it owns; a file that only forwards calls is merged into its caller or the owner, and repeated same-shaped classes become one generic class plus data.
+
 ## Keep tool output small
 Every line a command prints is re-read on every later turn. Across recent sessions (measured 2026-11-30), shell output and file reads took about three quarters of the tokens, mostly from searches, Gradle, `cat`/`sed`, and git.
 - Search narrow first: `rg -l` / `rg -c` for which files, then the matches with little context. Leave out `build/`, `graphify-out/`, and lang JSON unless they are the target.
