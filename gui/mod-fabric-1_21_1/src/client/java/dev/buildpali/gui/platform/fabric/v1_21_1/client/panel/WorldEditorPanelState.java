@@ -52,8 +52,6 @@ public class WorldEditorPanelState {
     public int     settingsLimitCursor        = 0;
 
     // ── Re-exported Static Constants for Backward Compatibility ──
-    public static final String[] SHAPE_TYPE_LABELS      = ShapePanelState.SHAPE_TYPE_LABELS;
-    public static final String[] SHAPE_TYPE_IDS         = ShapePanelState.SHAPE_TYPE_IDS;
     public static final String[] MATERIAL_LABELS        = ShapePanelState.MATERIAL_LABELS;
     public static final String[] MATERIAL_IDS           = ShapePanelState.MATERIAL_IDS;
 
@@ -93,7 +91,6 @@ public class WorldEditorPanelState {
     }
 
     // ── Direct Field Delegations / Aliases ──────────────
-    public int    shapeTypeIndex     = shape.shapeTypeIndex;
     public int    shapeMaterialIndex = shape.shapeMaterialIndex;
     public double shapeRadius        = shape.shapeRadius;
     public double shapeHeight        = shape.shapeHeight;
