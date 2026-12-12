@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
@@ -127,7 +128,7 @@ public final class ObjectCommands {
 
         // /bp object replace <from> <to>
         obj.then(CommandManager.literal("replace")
-            .then(CommandManager.argument("from", PatternArgumentType.pattern())
+            .then(CommandManager.argument("from", MaskArgumentType.mask())
                 .then(CommandManager.argument("to", PatternArgumentType.pattern())
                     .executes(ctx -> ObjectModificationCommandHandler.executeReplace(ctx,
                             PatternArgumentType.getPattern(ctx, "from"),

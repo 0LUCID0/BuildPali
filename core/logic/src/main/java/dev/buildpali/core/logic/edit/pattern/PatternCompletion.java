@@ -19,7 +19,7 @@ public final class PatternCompletion {
         public final String head;
         public final String word;
 
-        Point(String head, String word) {
+        public Point(String head, String word) {
             this.head = head;
             this.word = word;
         }
@@ -30,6 +30,11 @@ public final class PatternCompletion {
      * and quotes, so completion works for a list item and inside a function ({@code weight(60,} or {@code noise(simplex,}).
      */
     public static Point at(String input) {
+        return at(input, ",(");
+    }
+
+    /** As {@link #at(String)}, cutting after any of {@code cuts} (masks also cut after their operators). */
+    public static Point at(String input, String cuts) {
         String text = input == null ? "" : input;
         int depth = 0, cut = -1;
         boolean quoted = false;
@@ -39,7 +44,7 @@ public final class PatternCompletion {
             else if (quoted) continue;
             else if (c == '[' || c == '{') depth++;
             else if ((c == ']' || c == '}') && depth > 0) depth--;
-            else if (depth == 0 && (c == ',' || c == '(')) cut = i;
+            else if (depth == 0 && cuts.indexOf(c) >= 0) cut = i;
         }
         return new Point(text.substring(0, cut + 1), text.substring(cut + 1));
     }

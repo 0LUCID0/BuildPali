@@ -38,6 +38,12 @@ public final class ArgumentTypeRegistration {
             );
             LOGGER.debug("Registered PatternArgumentType");
 
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "mask"),
+                MaskArgumentType.class,
+                ConstantArgumentSerializer.of(MaskArgumentType::mask)
+            );
+
             // Register BlockIdArgumentType
             ArgumentTypeRegistry.registerArgumentType(
                 Identifier.of("buildpali", "block_id"),

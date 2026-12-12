@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
@@ -75,7 +76,7 @@ public final class UtilCommands {
         // /bp mask set <mask|none>: the mask every edit of yours goes through (WorldEdit's //gmask); none clears it
         mask.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "set"))
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(UtilCommandExecutor::executeGmaskSet)));
 
         // ========== ANALYSIS COMMANDS (selection required) ==========
@@ -140,7 +141,7 @@ public final class UtilCommands {
 
         near.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replace"))
-            .then(CommandManager.argument("from", PatternArgumentType.pattern())
+            .then(CommandManager.argument("from", MaskArgumentType.mask())
                 .then(CommandManager.argument("to", PatternArgumentType.pattern())
                     .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
                         OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
@@ -232,7 +233,7 @@ public final class UtilCommands {
         //     copy or cut takes (the rest of the box is left out)
         mask.then(CommandManager.literal("source")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "source"))
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
         // /bp mask transform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
         //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)

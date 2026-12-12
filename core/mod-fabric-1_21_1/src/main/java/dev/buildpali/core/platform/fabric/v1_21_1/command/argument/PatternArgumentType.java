@@ -44,6 +44,11 @@ public class PatternArgumentType implements ArgumentType<String> {
 
     @Override
     public String parse(final StringReader reader) throws CommandSyntaxException {
+        return readToken(reader);
+    }
+
+    /** One pattern or mask: up to a space outside brackets (the one splitting rule both argument types use). */
+    static String readToken(final StringReader reader) {
         final int start = reader.getCursor();
 
         // Read up to a space outside brackets, as Minecraft reads @e[type=zombie, distance=..5]: a space inside

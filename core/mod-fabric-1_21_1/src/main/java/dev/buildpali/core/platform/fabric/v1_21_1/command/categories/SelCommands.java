@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -111,7 +112,7 @@ public final class SelCommands {
         // /bp selection trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
         sel.then(CommandManager.literal("trim")
             .executes(ctx -> SelTransformHandler.executeTrim(ctx, "existing()"))
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(ctx -> SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
 
         sel.then(CommandManager.literal("contract")

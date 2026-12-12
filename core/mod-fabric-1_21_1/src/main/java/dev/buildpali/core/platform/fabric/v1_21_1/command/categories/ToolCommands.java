@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelCommandExecutor;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -177,7 +178,7 @@ public final class ToolCommands {
         // the mask matches (none: the first solid block)
         tool.then(CommandManager.literal("tracemask")
             .executes(ctx -> setTraceMask(ctx, null))
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(ctx -> setTraceMask(ctx, StringArgumentType.getString(ctx, "mask")))));
 
         // /bp tool stacker [range] [mask] — WorldEdit's stacker: right click repeats the clicked block
@@ -186,7 +187,7 @@ public final class ToolCommands {
             .executes(ctx -> bindStacker(ctx, 10, null))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, ToolEventHandler.MAX_STACK))
                 .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"), null))
-                .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .then(CommandManager.argument("mask", MaskArgumentType.mask())
                     .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         StringArgumentType.getString(ctx, "mask"))))));
 

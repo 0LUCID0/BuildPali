@@ -334,6 +334,7 @@
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다 | `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
 | CMD-PAT-07 | 아직 없는 패턴 함수(`offhand()`, `slot()`, `pos1()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절된다. 괄호 없이 쓴 함수 이름(`hand`)은 괄호를 붙인 형태(`hand()`)를 알려 주며 거절된다 | `FawePatternSyntaxTest` | `PatternParser`, `PatternFunctions` |
+| CMD-PAT-08 | 블록을 맞춰 보는 자리(`mask` 인자, `edit replace`·`near replace`·`object replace`의 `<from>`)는 마스크 인자 타입이다. 패턴처럼 괄호 밖 공백까지가 한 인자라 뒤에 옵션을 붙일 수 있고(`#solid&!stone`, 괄호 안 공백은 그대로), Tab은 마스크 함수(`above(`, `solid()`)와 블록 id를 낸다 | `MaskCompletionTest` | `MaskArgumentType`, `MaskCompletion`, `PatternArgumentType`, `PatternSuggestionProvider` |
 
 ### 선택
 

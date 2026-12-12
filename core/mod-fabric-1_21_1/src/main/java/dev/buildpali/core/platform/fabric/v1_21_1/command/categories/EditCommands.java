@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.LayerBandsArgument;
 
@@ -139,7 +140,7 @@ public final class EditCommands {
         // /bp edit replace <from> <to> [mask=<mask>] [box=...]
         edit.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "replace"))
-            .then(CommandManager.argument("from", PatternArgumentType.pattern())
+            .then(CommandManager.argument("from", MaskArgumentType.mask())
                 .executes(ctx -> executeReplaceNonAir(ctx))
                 .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
                     OptionsArgument.EDIT, (ctx, o) -> executeReplace(ctx, o)))));

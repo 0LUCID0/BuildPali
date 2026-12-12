@@ -41,6 +41,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 마스크 인자가 줄 끝까지 가져가지 않고 패턴처럼 괄호 밖 공백까지만 읽습니다. 공백이 든 마스크는 공백을 빼거나 괄호로 묶어 씁니다(`#solid&!stone`). Tab이 마스크 함수와 블록을 제안하고, `replace`의 `<from>`도 같은 마스크 인자입니다.
 - `history find`는 `[minutes] [radius]` 순서입니다(`history rollback`과 같은 순서).
 - 블록을 놓는 자리는 이름이 `pattern`입니다. `tool replace`·`tool flood`의 `<block>`과 `gen deform`의 `<material>`이 `<pattern>`이 됩니다(쓰는 법은 같음).
 - 같은 뜻의 인자 이름을 하나로 맞췄습니다. 반복 횟수는 `count`(`history undo/redo`의 times, `tool brush sweep`의 copies, `tool stacker`의 range), 세기는 `strength`(heightmap·splatter·terrain 브러시의 intensity), 반경은 `radius`(`near remove block`·`removeabove`·`removebelow`·`near replace`의 size, `tool flood`·`tool superpickaxe`의 range, `tool brush size`, catenary 굵기), 시드는 `seed`(`gen tree`의 salt=)입니다. `edit move`의 거리는 `count`가 아니라 `amount`입니다. `near replace`는 `<from> <to> <radius>` 순서가 됩니다. 쓰는 값의 위치는 `near replace` 말고는 그대로입니다.

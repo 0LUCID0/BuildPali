@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -49,7 +50,7 @@ final class BrushAdvancedCommands {
 
         // /bp tool brush source <mask|none>
         brush.then(CommandManager.literal("source")
-            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
                 .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
 
         // /bp tool brush transform <steps|none>

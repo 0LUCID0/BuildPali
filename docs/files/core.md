@@ -284,6 +284,7 @@ Decides which positions an edit may affect.
 - `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
 - `Mask.java` — A mask determines which blocks should be affected by an operation.
 - `MaskBinding.java` — Connects a parsed mask to the world it will be tested in and the player's selection: neighbour masks (#surface, &gt;stone, #offset), state masks, biome masks and #region read through it.
+- `MaskCompletion.java` — What Tab offers inside a mask: where the word being typed starts (after an operator, a bracket or a comma) and the mask functions whose names start with it, spelled as MaskParser reads them.
 - `MaskExpressionWorld.java` — Answers an expression's is('mask', dx, dy, dz) through the mask parser and a bound world, so the mask text inside an expression means exactly what the same text means as a mask anywhere else.
 - `MaskFunctions.java` — The masks written as functions, name(args), so every mask that is not a block, a tag or logic has one spelling with its arguments in order and ranges as Minecraft writes them (1..3).
 - `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
@@ -740,6 +741,7 @@ Regression tests for core logic edit mask behavior.
 - `ExpressionWorldFunctionsTest.java` — Proves the expression functions that read the world (is()) and the noise functions: is() reads the block at an offset through the mask parser, refuses where there is no world, and a mask that uses it passes everything...
 - `FaweMaskSyntaxTest.java` — FastAsyncWorldEdit's extra masks, on small made-up worlds.
 - `InputExceptionKeysTest.java` — Refused input carries a lang key the player's language can show, and keeps its English message for logs.
+- `MaskCompletionTest.java` — Checks that mask completion starts a word after operators and brackets, and offers functions as the parser reads them.
 - `MaskTest.java` — Unit tests for the Mask system.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/operation
@@ -966,6 +968,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
+- `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PositionArgumentType.java` — Argument type for parsing position/center point selectors.

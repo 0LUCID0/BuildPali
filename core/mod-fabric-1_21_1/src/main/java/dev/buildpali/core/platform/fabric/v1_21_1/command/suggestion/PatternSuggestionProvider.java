@@ -51,6 +51,11 @@ public class PatternSuggestionProvider {
 
         for (String template : PatternCompletion.numberTemplates(point)) builder.suggest(head + template);
 
+        return suggestBlocks(builder, head, word);
+    }
+
+    /** The block ids (and namespaces) for {@code word}, each written after {@code head}; masks complete blocks this way too. */
+    public static CompletableFuture<Suggestions> suggestBlocks(SuggestionsBuilder builder, String head, String word) {
         ensureCachePopulated();
         if (CACHED_BLOCK_IDS.isEmpty()) {
             for (String id : FALLBACK_BLOCKS) if (id.startsWith(word) || word.isEmpty()) builder.suggest(head + id);
