@@ -45,6 +45,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `ml/requirements.txt` — Python packages the offline ML workspace needs.
 - `ml/data/validation_views/**` — Fixed validation renders of sample builds the ML evaluation compares predictions against.
 - `ai/logic/src/main/resources/mcp/*.schema.json` — JSON schema of the MCP tool contract (versioned in the file name) the AI tool server validates against.
+- `ai/logic/src/main/resources/ai/golden/*.json` — the AI "intent → command" golden set: builder requests with accepted /bp forms, re-measured before and after the command redesign.
 - `core/logic/src/main/resources/dev/buildpali/core/logic/edit/vanilla_block_colors.txt` — Representative colour per vanilla block, for colour patterns when the client has not sent its pack's colours.
 - `core/mod-fabric-1_21_1/src/main/resources/buildpali-core.json` — Default server-side core settings (wand item, ray distances) written to the config folder on first start.
 - `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/icon.txt` — Plain-text name the icon tooling stamps on the generated core icons.

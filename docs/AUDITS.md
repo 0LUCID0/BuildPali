@@ -6,6 +6,29 @@
 
 ---
 
+## 2026-12-12 골든 세트 기준선: 로컬 모델의 첫 시도 성공률
+
+**범위**: [ROADMAP](ROADMAP.md) 1번 5단계. 명령 트리·인자 정리(3·4번)를 확정하기 전에 "의도 → 명령" 골든 세트의 첫 판을 만들고, 지금 명령과 지금 시스템 프롬프트로 로컬 모델의 첫 시도 성공률을 쟀다. 5번 5단계가 같은 세트로 다시 잰다. 기존 `McpGoldenEvaluationTest`는 MCP 기록 분류(제안·적용·버림·되돌리기)만 보고 의도 → 명령 사례가 없어서, 세트는 새로 만들었다.
+
+**방법**
+- 세트: `ai/logic`의 `intent-commands.json`(`GoldenSet`이 읽음)에 100개, 11개 범주(set 8, replace 8, modify 10, shape 12, clipboard 10, history 7, mask 7, terrain 14, generation 8, selection 10, near 6)를 넣었다. 사례마다 건축가가 칠 법한 영어 요청, 세계 문맥(플레이어 위치, 지금 선택, 클립보드), 받아들이는 명령 형태가 있다. 형태는 명령 경로와 순서대로 나와야 하는 인자이고, 사이에 다른 인자가 있어도 된다. 대안은 `|`, 접두는 `x*`, 포함은 `~x`로 적는다. 받아들이는 경로가 명령 트리에 모두 있는지는 `GoldenSetTest`가 확인한다.
+- 채점(`GoldenScorer`): 모델이 낸 명령 중 하나가 형태 하나와 맞으면 통과다. 비교하기 전에 `/`, 대소문자, `minecraft:`, 앞의 `@offset dx dy dz`를 정리한다. 명령 참조에 없는 `/bp` 경로는 지어낸 명령으로 센다. 바닐라 `fill`·`setblock`은 사례가 받아들일 때만 통과한다(set-05 하나).
+- 측정(`GoldenBaselineRunner`, `./gradlew :ai:mod-fabric-1_21_1:goldenBaseline`): `docs/spec/command-tree.txt`의 경로로 brigadier 트리를 다시 만들어 `BpCommandReference`에 읽힌다. 그래서 프롬프트에는 서버가 주는 215줄이 그대로 들어간다. 사례마다 기록 없는 새 대화로 `AiService`(운영 시스템 프롬프트, 기본 온도 0.4, 최대 2048 토큰, 문맥 8192)에 보내고, 운영 추출기(`AiService.extractCommands`)가 뽑은 명령을 채점한다. 같은 답을 모델이 `/`로 시작해 쓴 줄만으로도 따로 채점한다. 명령은 실행하지 않는다.
+- 모델: 이 기계(RTX 5050 노트북 8 GB)의 Ollama `qwen3.5:9b`(Q4_K_M, 100% GPU). 같은 Ollama의 `gpt-oss:*-cloud`는 원격이라 쓰지 않았다. 100개에 895초, 중앙값 7.3초, 최대 47초였다.
+- 한 번 돌린 뒤 받아들이는 형태가 맞는 답을 거절한 곳 하나를 고쳤다: `history block undo`도 되돌리기로 받는다(history-01·07). 그리고 저장한 답으로 다시 채점했다(`rescore=`, 모델을 다시 부르지 않음). 아래 숫자는 다시 채점한 결과다.
+
+**결과**: 첫 시도 **51/100**. 범주별로 set 1/8, replace 5/8, modify 4/10, shape 5/12, clipboard 9/10, history 5/7, mask 1/7, terrain 7/14, generation 2/8, selection 8/10, near 4/6. 모델이 `/`로 쓴 줄만으로 채점하면 50/100이다. 명령을 하나도 안 낸 사례가 1개, `/` 줄이 없는 사례가 10개, 없는 `/bp` 경로를 지어낸 사례가 3개(`bp place blocks`, `bp paste`, `bp @offset`)였다. 5번의 목표 예(95% 이상)와는 거리가 멀다.
+
+**발견**
+- 운영 추출기가 설명 글도 명령으로 바꾼다. `AiService.extractCommands`는 `/`가 없는 줄에도 `bp`를 붙여서, "Here's the solution:" 같은 설명 줄이 `@offset 0 0 0 bp Here's the solution:`이 되어 실행 목록에 들어간다. 100개 답에서 이런 줄이 157개였다. 시스템 프롬프트가 1-3문장 요약을 쓰라고 하므로 거의 모든 답에서 일어난다. 실행되면 파싱 오류로 실패하고, 1번 1단계의 구조 결과는 이것을 모델의 실패로 적게 된다(13번 학습 데이터 오염). 이번에 고치지 않았다.
+- 명령 참조에 범주가 빠져 있다. `BpCommandReference.BUILD_CATEGORIES`는 selection, edit, shape, gen, near, clip, history뿐이라 `bp mask`, `bp terrain`, `bp schem`이 프롬프트에 없다. mask 1/7의 주된 원인이다: 모델이 "edit mask를 바꾸는 명령이 없다"고 답했다(mask-02, mask-07). 지형 요청은 edit의 `smooth`·`naturalize` 등으로만 답할 수 있어서, 세트도 그 형태만 받는다. `command-tree.txt`는 하네스 클라이언트(core·gui·3dio)에서 만들어서 terrain·ai 명령이 아예 없다.
+- 선택이 있는데도 편집을 `near`(플레이어 주변)나 바닐라 `fill`로 한다. set 1/8의 대부분이 이것이다: 선택을 채우라는 요청에 `bp near fill`, `bp selection fill`(없는 명령), `fill 0 64 0 9 70 9 stone`을 냈다. 바닐라 `fill`은 결과 블록은 맞지만 BuildPali 기록·되돌리기 밖이다(4개 사례).
+- 인자 모양을 틀린다: 참조의 `<size=5> [<from=grass_block>]` 같은 자리 표시를 그대로 쓰고(near-05), 순서를 바꾸고(`shape sphere 10 stone`), `-h`를 아무 데나 붙인다. 참조가 인자 이름만 주고 타입·예시를 주지 않으므로 5번 2단계(명세 생성: 타입·범위·예시 한 줄)가 겨냥하는 문제와 같다.
+- 형태가 직관과 다른 명령에서 틀린다: 섞기 패턴을 `edit replace stone_bricks weight(...)`로 쓰고(set-04), "위로 3번 반복"을 `edit clone`으로 하고(modify-05), 블록 분포를 `selection info`로 묻는다(selection-09). 3·4번 이름 정리 뒤 같은 사례가 오르는지 보면 된다.
+- 잘 되는 것: 클립보드 9/10, 선택 8/10. 이름이 짧고 인자가 적은 명령들이다.
+
+**확인하지 않은 것**: 명령을 게임에서 실행해 구조 결과의 ok로 판정하지 않았다(경로·인자 모양만 봄. 받아들인 명령도 실행하면 실패할 수 있고, 거절한 명령 중 실제로 같은 결과를 내는 것이 있을 수 있음). 같은 모델로 한 번만 돌려서 온도 0.4의 실행 간 편차를 모른다. 다른 모델(원격 포함)과 비교하지 않았다. 한국어 요청, 대화 기록이 있는 여러 턴, 실행 결과를 다음 턴에 주고 고치는 성공률(첫 시도가 아닌 것)도 재지 않았다. qwen3.5의 thinking은 Ollama 기본값대로 두었고 끄거나 켜서 비교하지 않았다. 세트는 한 사람이 쓴 첫 판이라 받아들이는 형태가 너무 좁거나 넓은 사례가 더 있을 수 있다. 사람 과제 확인(5번 원칙)은 하지 않았다.
+
 ## 2026-12-12 sharded-full을 CI에서 두 번 연속 통과시키기
 
 **범위**: 앞 항목(2026-12-11 헤드리스 하네스의 첫 GitHub Actions 러너 실기동)에 남은, CI에서만 실패하던 케이스 14개와 접속 직후 디코드 오류. `.github/workflows/harness.yml`의 `sharded-full`(4샤드, `-PnoScalableLux`, Xvfb + Mesa 소프트웨어 렌더, 4코어)을 develop에서 연속 두 번 통과시키는 것이 목표였다. 각 실패마다 느린 러너의 대기 상한인지 BuildPali의 실제 경쟁 상태인지를 가렸다.

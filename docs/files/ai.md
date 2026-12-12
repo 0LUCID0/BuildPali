@@ -110,6 +110,14 @@ Collects build outcomes and uses them to refine generation.
 - `SentimentAnalyzer.java` — Scores Korean user feedback from -1 to 1 by matching a small positive/negative word list, for the feedback analyzer.
 - `UserFeedback.java` — 사용자 피드백 데이터 모델 AI 명령어에 대한 사용자의 평가/의견을 저장합니다.
 
+## ai/logic/src/main/java/dev/buildpali/ai/logic/golden
+
+The "intent → command" golden set: natural-language build requests with the /bp commands that answer them, so the AI's first-try success can be measured the same way before and after the command redesign (ROADMAP 1.5,...
+
+- `GoldenCase.java` — One golden case: a request a builder would type and the command forms that count as answering it on the first try.
+- `GoldenScorer.java` — Scores a model's commands against golden cases, so first-try success is one number computed the same way each time.
+- `GoldenSet.java` — Loads and validates the golden set file, so a broken case fails at load time instead of silently scoring zero.
+
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/interaction
 
 Provides multi-tier interactive world synthesis (pure Redstone Survival vs Command Block Adventure vs Hybrid) and deep version-aware intelligence across Minecraft 1.13 through 1.21.4+ and 1.22+.
@@ -297,6 +305,10 @@ Provides Vision-Language Model (VLM) image deconstruction and visual critique cl
 
 - `dev.buildpali.api.spi.BuildPaliExtension` — Java ServiceLoader registration: names the implementation a logic module offers for the interface in the file name.
 
+## ai/logic/src/main/resources/ai/golden
+
+- `intent-commands.json` — the AI "intent → command" golden set: builder requests with accepted /bp forms, re-measured before and after the command redesign.
+
 ## ai/logic/src/main/resources/ai/prompts
 
 - `README.md` — BuildPali AI Prompts
@@ -352,6 +364,11 @@ Regression tests for ai logic analysis evaluation behavior.
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/feedback
 
 - `FeedbackLoopTest.java` — Unit tests for AI-05 feedback analysis and realtime retraining loop.
+
+## ai/logic/src/test/java/dev/buildpali/ai/logic/golden
+
+- `GoldenScorerTest.java` — Checks golden scoring: normalising, form matching, invented-command detection and the run summary.
+- `GoldenSetTest.java` — Checks the golden set loader: the shipped set loads, covers every category, and names only commands that exist.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/interaction
 
@@ -549,6 +566,7 @@ Starts the development game client with the module classpath.
 - `AiReplySanitizerTest.java` — Pins that AI replies keep prose but drop commands and fenced tool JSON, and become empty when only commands remain.
 - `AiSessionNoteTest.java` — Checks that the command-result note rides on the next user message once, keeping the user/assistant turn order.
 - `BpCommandReferenceTest.java` — Checks that the AI's command reference is read from the command tree: forms, optional arguments, filtered categories.
+- `GoldenBaselineRunner.java` — Measures a local model's first-try success on the golden set with the production prompt and today's command tree (ROADMAP 1.5, re-run by 5.5); a tool run by ./gradlew :ai:mod-fabric-1_21_1:goldenBaseline, not a test.
 - `LocalLlmInGameIntegrationTest.java` — Pins live local-LLM chat returning commands, and @offset commands resolving to absolute positions around a player anchor.
 - `MultimodalSessionTest.java` — Pins that an AI session stores user messages with their base64 images and reports which messages carry one.
 

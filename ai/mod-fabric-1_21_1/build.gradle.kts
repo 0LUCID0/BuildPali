@@ -258,3 +258,20 @@ tasks.withType<JavaExec>().configureEach {
         dependsOn("generateRemapClasspath")
     }
 }
+
+// Golden-set baseline (ROADMAP 1.5 / 5.5): first-try success of a local model on the "intent -> command" set.
+// Needs Ollama on localhost; options pass through, e.g. -Pgolden="model=qwen3.5:9b limit=10".
+tasks.register<JavaExec>("goldenBaseline") {
+    group = "verification"
+    description = "Measures a local model's first-try success on the AI golden set (no game needed)."
+    dependsOn("testClasses")
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.buildpali.ai.platform.fabric.v1_21_1.ai.GoldenBaselineRunner")
+    workingDir = rootProject.projectDir
+    jvmArgs("-Dfile.encoding=UTF-8")
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(rootProject.property("mc_1_21_1_java").toString()))
+    })
+    args((project.findProperty("golden")?.toString() ?: "").split(" ").filter { it.isNotBlank() })
+    outputs.upToDateWhen { false }
+}
