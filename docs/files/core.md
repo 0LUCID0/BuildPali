@@ -561,6 +561,7 @@ Builds maze layouts and translates them into block placements.
 - `KruskalMazeStrategy.java` — Kruskal's Algorithm Maze Strategy.
 - `MazeAlgorithm.java` — Interface for maze generation algorithms.
 - `MazeAlgorithmFactory.java` — Factory for selecting maze generation algorithms based on RoomSizeSpec.
+- `MazeAlgorithmKind.java` — The maze algorithm set (algo=): each algorithm's word and old names, and whether it works on any cell graph (rings, cut shapes) or needs a full grid of rows, so the command, GUI and engine read one list.
 - `MazeBlockPlacer.java` — Converts a maze layout to block positions for world placement.
 - `MazeBuilder.java` — One maze from the /bp gen maze options, worked out without touching the world: the command builds with it and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
 - `MazeCarvers.java` — The carvers every maze graph is carved with (MazeGraph: rings, a grid cut to a selection, levels): each makes a spanning tree - every cell reachable from every other by exactly one way.
@@ -571,7 +572,7 @@ Builds maze layouts and translates them into block placements.
 - `MazeOptionNames.java` — The maze command's option names and the engine letter each stands for, kept in one table so the command and the GUI that writes maze lines agree on them.
 - `MazePaths.java` — Walking a carved maze's graph: loops added to dead ends, and how far every room is from one.
 - `MazeStrategy.java` — Strategy interface for maze generation algorithms.
-- `MazeStrategyFactory.java` — Factory for selecting maze generation strategies.
+- `MazeStrategyFactory.java` — Picks the grid strategy for a maze algorithm word (MazeAlgorithmKind); the backtracker for anything that is not a grid algorithm, so a box maze always gets a strategy.
 - `MazeStyle.java` — How a maze's openings look, the same for every shape: how wide doorways and passages between rooms are (-w; default 2, never wider than the room, and at least 2 on a curve where a 1-wide cut can come out as a staircas...
 - `MazeUtils.java` — Utility class for common maze generation operations.
 - `PolarColumn.java` — What one block column is.
@@ -834,6 +835,7 @@ Regression tests for core logic pos behavior.
 
 Regression tests for core logic shape maze behavior.
 
+- `MazeAlgorithmKindTest.java` — Checks that maze algorithm names come from one set: old names read as the canonical one, unknown ones are refused.
 - `MazeCutAndPathTest.java` — Round mazes a mask or the selection's shape cuts (rooms left out, the rest sealed), the solution path (-p), and the note when an algorithm asked for could not be used - each against a control.
 - `MazeEntrancesTest.java` — Ways in (-e): read from text, placed where asked on round, half, quarter and box mazes, and each one a real way to every room - with a closed maze (-e 0) as the control that nothing gets in otherwise.
 - `MazeExtrasTest.java` — Loops (-b), difficulties (-d), the goal (-g), ways in on upper levels and ladders (-c) - each against a control.

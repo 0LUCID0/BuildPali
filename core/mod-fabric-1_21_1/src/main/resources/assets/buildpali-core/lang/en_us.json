@@ -948,6 +948,7 @@
   "msg.engine.flora_needs_position": "flora <radius> <density> needs a position",
   "msg.engine.generate_timeout": "Generate stopped: {detail} (/bp sys timeout); nothing was placed",
   "msg.engine.history_unavailable": "History is not available here",
+  "msg.engine.maze_algorithm": "Unknown maze algorithm: {algorithm}. Use one of {allowed}",
   "msg.engine.maze_climb": "Unknown way to climb: {climb}. Use scaffolding or ladder",
   "msg.engine.maze_difficulty": "Unknown maze difficulty: {difficulty}. Use easy, normal or hard",
   "msg.engine.maze_entrance": "Cannot read the way in '{item}': give a count (2) or places - n, ne, e, se, s, sw, w, nw, a bearing in degrees (45d), a block X/Z (120/-45) or in",

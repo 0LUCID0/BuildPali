@@ -49,6 +49,7 @@ public final class BuiltinTypes {
                     r.register(PLAYER);
                     r.register(Direction.SET);
                     r.register(Axis.SET);
+                    r.register(dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.SET);
                     shared = r;
                 }
             }

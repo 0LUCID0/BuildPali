@@ -11,7 +11,6 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.Arrays;
-import java.util.Locale;
 
 /**
  * A box-style maze cut to the selection's own shape (cylinder, ellipsoid, polygon, ...): the usual grid of cells
@@ -150,10 +149,8 @@ public final class RegionMaze {
 
     /** "div" or "eller" for the row algorithms (by any of their names), else null. */
     static String gridAlgorithm(String algorithm) {
-        String a = algorithm == null ? "" : algorithm.trim().toLowerCase(Locale.ROOT);
-        if (a.equals("div") || a.equals("division")) return "div";
-        if (a.equals("eller")) return "eller";
-        return null;
+        MazeAlgorithmKind kind = MazeAlgorithmKind.of(algorithm);
+        return kind == MazeAlgorithmKind.DIV || kind == MazeAlgorithmKind.ELLER ? kind.word() : null;
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */

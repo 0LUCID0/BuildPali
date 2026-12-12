@@ -40,7 +40,7 @@ class TypeRegistryTest {
         assertFalse(number.isA(integer));
         assertTrue(integer.depth() > number.depth() && number.depth() > word.depth());
         assertTrue(type("pattern").isA(word) && type("player").isA(word));
-        assertEquals(Arrays.asList("string", "word", "number", "integer", "boolean", "pattern", "mask", "player", "direction", "axis"), registry.names());
+        assertEquals(Arrays.asList("string", "word", "number", "integer", "boolean", "pattern", "mask", "player", "direction", "axis", "maze_algorithm"), registry.names());
     }
 
     @Test

@@ -26,13 +26,13 @@ public final class GenMazeAndShapeCommandHandler {
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
-                .executes(ctx -> GenExecutionHelper.executeMaze(ctx, 5, 1, "dfs", null))
+                .executes(ctx -> GenExecutionHelper.executeMaze(ctx, 5, 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                 .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
-                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, "dfs", null))
+                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                     .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
                         .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
                             IntegerArgumentType.getInteger(ctx, "roomSize"),
-                            IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs", null))
+                            IntegerArgumentType.getInteger(ctx, "wallThickness"), dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                         .then(OptionsArgument.slot(MAZE_DECLARED, MAZE_VALUES,
                                 (ctx, o) -> GenExecutionHelper.executeMazeOptions(ctx,
                                     IntegerArgumentType.getInteger(ctx, "roomSize"),

@@ -4,7 +4,6 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -60,14 +59,10 @@ public final class PolarMaze {
      */
     public static final int MIN_ROOM = 2;
 
-    /** The algorithms that work on any cell graph; the others ({@code div}, {@code eller}, {@code bsp}) need rows. */
-    public static final List<String> ALGORITHMS = Collections.unmodifiableList(Arrays.asList("dfs", "prim", "kruskal", "grow"));
-
-    /** The algorithm actually used for {@code requested}: itself if it works on rings, dfs otherwise. */
+    /** The algorithm actually used for {@code requested}: itself if it works on any cell graph ({@link MazeAlgorithmKind#onAnyGraph}), dfs otherwise. */
     public static String algorithmFor(String requested) {
-        String a = requested == null ? "dfs" : requested.trim().toLowerCase(Locale.ROOT);
-        if (a.equals("backtracker") || a.equals("growing")) a = a.equals("growing") ? "grow" : "dfs";
-        return ALGORITHMS.contains(a) ? a : "dfs";
+        MazeAlgorithmKind kind = MazeAlgorithmKind.of(requested);
+        return (kind != null && kind.onAnyGraph() ? kind : MazeAlgorithmKind.DFS).word();
     }
 
     // ------------------------------------------------------------------ cell graph

@@ -242,7 +242,7 @@
 |----|------|------|-----------|
 | CMD-GEN-MAZE-01 | `gen maze <벽 패턴> [방크기 1~50, 기본 5] [벽두께 1~10, 기본 1]`는 선택 영역 높이의 벽으로 미로를 만든다. 벽 패턴은 섞임·상태를 받는다 | `gen.maze_pattern_walls`, `MazeSelectionCommandTest` | `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `GenExecutionHelper` |
 | CMD-GEN-MAZE-02 | 옵션은 순서가 자유롭고, 블록 자리 입구는 음수 좌표도 받으며, 조준점 `x y z`는 맨 끝에 온다 | `MazeSelectionCommandTest` | `MazeSelectionCommand` |
-| CMD-GEN-MAZE-03 | `-a`는 7가지 알고리즘. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeStyleTest`, `MazeCutAndPathTest` | `MazeSelectionCommand`, `MazeGenerator` |
+| CMD-GEN-MAZE-03 | `-a`(`algo=`)는 7가지 알고리즘 dfs·prim·kruskal·grow·div·eller·bsp(옛 이름 backtracker·growing·division·dungeon은 같은 것으로 읽음)이고, 모르는 이름은 쓸 수 있는 이름을 보여 주며 거절된다. 원형·잘린 선택 모양·여러 층에서 div/eller/bsp는 dfs로 만들고 결과 메시지에 적는다 | `MazeAlgorithmKindTest`, `MazeStyleTest`, `MazeCutAndPathTest` | `MazeAlgorithmKind`, `MazeBuilder`, `MazeSelectionCommand` |
 | CMD-GEN-MAZE-04 | `-s`는 rect/circle/half/quarter. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따른다 | `gen.maze_in_cylinder_selection`, `gen.maze_quarters_round_pond`, `PolarMazeTest` | `MazeSelectionCommand`, `MazeGenerator` |
 | CMD-GEN-MAZE-05 | `-e`는 입구 개수(0은 닫힘) 또는 방위·각도·블록 자리·in 목록, 여러 층이면 `층:위치`. 없으면 1층 무작위 1개 | `MazeEntrancesTest`, `gen.maze_seed_and_doors` | `MazeSelectionCommand` |
 | CMD-GEN-MAZE-06 | `-l`은 선택 높이를 층으로 나누고(층마다 3 이상), `-v`는 위층 길 비율(기본 2), `-c`는 비계(기본) 또는 사다리(원형은 비계) | `gen.maze_three_levels`, `MazeLevelsTest`, `gen.maze_hard_ladders_goal` | `MazeSelectionCommand`, `MazeGenerator` |

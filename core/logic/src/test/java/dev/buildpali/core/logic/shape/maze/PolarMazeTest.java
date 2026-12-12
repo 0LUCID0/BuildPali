@@ -30,7 +30,7 @@ class PolarMazeTest {
     @Test
     void carvedGraphIsASpanningTree() {
         for (Shape shape : Shape.values()) {
-            for (String algo : PolarMaze.ALGORITHMS) {
+            for (String algo : MazeAlgorithmKind.anyGraphWords()) {
                 for (int seed = 1; seed <= 3; seed++) {
                     Grid g = PolarMaze.grid(7, shape, PolarMaze.core(shape, 4, 1), 4, 1);
                     Set<Long> open = PolarMaze.carve(g, algo, new Random(seed));
@@ -70,7 +70,7 @@ class PolarMazeTest {
     void drawnBlocksConnectExactlyTheTree() {
         for (Shape shape : Shape.values()) {
             for (int[] size : SIZES) {
-                for (String algo : PolarMaze.ALGORITHMS) for (int seed = 0; seed < TOWARD.length; seed++) {
+                for (String algo : MazeAlgorithmKind.anyGraphWords()) for (int seed = 0; seed < TOWARD.length; seed++) {
                     PolarMaze.Result m = PolarMaze.generate(MIN, 64, MIN, MAX_X, 66, MAX_Z, shape, size[0], size[1], algo,
                         TOWARD[seed][0], TOWARD[seed][1], new Random(size[0] * 31 + size[1] + 1000L * seed));
                     String what = shape + " room " + size[0] + " wall " + size[1] + " " + algo + " aim " + seed;

@@ -21,7 +21,7 @@ class MazeStyleTest {
     void theShareOfRoomsWithAWayUpIsWhatWasAsked() {
         PolarMaze.Grid plan = PolarMaze.grid(9, Shape.CIRCLE, 3, 3, 1);
         MazeLevels.Graph all = new MazeLevels.Graph(plan, 3);
-        for (String algo : PolarMaze.ALGORITHMS) {
+        for (String algo : MazeAlgorithmKind.anyGraphWords()) {
             // control: carved with no weights, about a third of the rooms go up
             double plain = all.upShare(PolarMaze.carve(all, algo, new Random(3)));
             assertTrue(plain > 0.15, algo + ": unweighted share " + plain);

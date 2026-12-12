@@ -159,8 +159,8 @@ public final class MazeBuilder {
         if (preset != null) {
             String[] fill;
             switch (preset) {
-                case "easy": fill = new String[]{"prim", "25", "10"}; break;
-                case "normal": fill = new String[]{"kruskal", "0", "3"}; break;
+                case "easy": fill = new String[]{MazeAlgorithmKind.PRIM.word(), "25", "10"}; break;
+                case "normal": fill = new String[]{MazeAlgorithmKind.KRUSKAL.word(), "0", "3"}; break;
                 case "hard": fill = new String[]{HARD, "0", "1"}; break;
                 default: return new Built("msg.engine.maze_difficulty", "difficulty", preset);
             }
@@ -168,7 +168,9 @@ public final class MazeBuilder {
             options.putIfAbsent('b', fill[1]);
             options.putIfAbsent('v', fill[2]);
         }
-        String algo = options.containsKey('a') ? options.get('a') : "dfs";
+        String algo = options.containsKey('a') ? options.get('a') : MazeAlgorithmKind.DFS.word();
+        if (!HARD.equals(algo) && MazeAlgorithmKind.of(algo) == null)
+            return new Built("msg.engine.maze_algorithm", "algorithm", algo, "allowed", String.join(", ", MazeAlgorithmKind.words()));
         String climbName = options.containsKey('c') ? options.get('c').toLowerCase(Locale.ROOT) : "scaffolding";
         MazeStyle.Climb climb;
         if (climbName.equals("scaffolding") || climbName.equals("scaffold")) climb = MazeStyle.Climb.SCAFFOLDING;
@@ -221,7 +223,9 @@ public final class MazeBuilder {
         if (HARD.equals(algo)) {
             // build each candidate with the same seed, keep the hardest (division needs the full grid: a plain box)
             boolean plainBox = box && RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
-            String[] candidates = plainBox ? new String[]{"div", "grow", "dfs"} : new String[]{"grow", "dfs"};
+            String[] candidates = plainBox
+                ? new String[]{MazeAlgorithmKind.DIV.word(), MazeAlgorithmKind.GROW.word(), MazeAlgorithmKind.DFS.word()}
+                : new String[]{MazeAlgorithmKind.GROW.word(), MazeAlgorithmKind.DFS.word()};
             Built hardest = null;
             for (String cand : candidates) {
                 Map<Character, String> o = new HashMap<>(options);
@@ -338,10 +342,8 @@ public final class MazeBuilder {
     /** {@code asked} when {@code used} is another algorithm (a row one on a cut shape or rings), else null. */
     static String fellBack(String asked, String used) {
         if (asked == null || used == null) return null;
-        String a = asked.trim().toLowerCase(Locale.ROOT);
-        if (a.equals("backtracker")) a = "dfs";
-        if (a.equals("growing")) a = "grow";
-        if (a.equals("division")) a = "div";
+        MazeAlgorithmKind kind = MazeAlgorithmKind.of(asked);
+        String a = kind != null ? kind.word() : asked.trim().toLowerCase(Locale.ROOT);
         return a.equals(used) ? null : a;
     }
 

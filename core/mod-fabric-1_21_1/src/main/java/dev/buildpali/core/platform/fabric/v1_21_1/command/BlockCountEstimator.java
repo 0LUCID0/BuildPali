@@ -204,7 +204,7 @@ public final class BlockCountEstimator {
 
         int wallThickness = 1;
         int roomSize = 5;
-        String algorithm = "dfs";
+        String algorithm = dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word();
 
         if (parts.length >= 3) {
             try {

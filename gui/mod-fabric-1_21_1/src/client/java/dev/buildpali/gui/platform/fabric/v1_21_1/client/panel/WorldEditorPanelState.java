@@ -79,8 +79,6 @@ public class WorldEditorPanelState {
     public static final String[] GEN_TREE_IDS           = GeneratePanelState.GEN_TREE_IDS;
     public static final String[] GEN_NOISE_LABELS       = GeneratePanelState.GEN_NOISE_LABELS;
     public static final String[] GEN_NOISE_IDS          = GeneratePanelState.GEN_NOISE_IDS;
-    public static final String[] GEN_MAZE_ALGO_LABELS   = GeneratePanelState.GEN_MAZE_ALGO_LABELS;
-    public static final String[] GEN_MAZE_ALGO_IDS      = GeneratePanelState.GEN_MAZE_ALGO_IDS;
 
     public static final String[] MASK_PRESET_LABELS     = MaskPatternBiomePanelState.MASK_PRESET_LABELS;
     public static final String[] MASK_PRESET_VALUES     = MaskPatternBiomePanelState.MASK_PRESET_VALUES;

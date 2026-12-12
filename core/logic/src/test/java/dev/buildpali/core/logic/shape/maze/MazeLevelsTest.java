@@ -44,7 +44,7 @@ class MazeLevelsTest {
     void oneTreeThroughEveryLevel() {
         PolarMaze.Grid plan = PolarMaze.grid(5, Shape.CIRCLE, 4, 4, 1);
         MazeLevels.Graph all = new MazeLevels.Graph(plan, 3);
-        for (String algo : PolarMaze.ALGORITHMS) {
+        for (String algo : MazeAlgorithmKind.anyGraphWords()) {
             Set<Long> open = PolarMaze.carve(all, algo, new Random(5));
             assertEquals(all.size() - 1, open.size(), algo + ": a tree");
             Set<Integer> seen = new HashSet<>(Collections.singletonList(0));
@@ -65,7 +65,7 @@ class MazeLevelsTest {
 
     @Test
     void boxAndShapeMazesClimbToEveryRoom() {
-        for (String algo : PolarMaze.ALGORITHMS) {
+        for (String algo : MazeAlgorithmKind.anyGraphWords()) {
             MazeLevels lv = MazeLevels.of(3, Y, Y + 8);
             RegionMaze.Result m = RegionMaze.generate(MIN, Y, MIN, MAX, Y + 8, MAX, p -> true, 3, 1, algo,
                 MazeEntrances.parse("n"), lv, new Random(9));

@@ -40,7 +40,7 @@ class RegionMazeTest {
         Object[][] shapes = {{"disc", DISC}, {"triangle", TRIANGLE}};
         for (Object[] s : shapes) {
             @SuppressWarnings("unchecked") Predicate<BlockPos3i> shape = (Predicate<BlockPos3i>) s[1];
-            for (String algo : PolarMaze.ALGORITHMS) {
+            for (String algo : MazeAlgorithmKind.anyGraphWords()) {
                 for (int[] size : new int[][]{{2, 1}, {3, 1}, {3, 2}}) {
                     String what = s[0] + " " + algo + " room " + size[0] + " wall " + size[1];
                     RegionMaze.Result m = gen(shape, size[0], size[1], algo, MazeEntrances.count(1), 7);

@@ -9,7 +9,7 @@ public final class MazeOptionNames {
 
     /** Name, engine letter ("" for none), and values to suggest separated by "|". */
     public static final String[][] OPTIONS = {
-        {"algo", "a", "dfs|prim|kruskal|grow|div|eller|bsp"}, {"shape", "s", "rect|circle|half|quarter"},
+        {"algo", "a", String.join("|", MazeAlgorithmKind.words())}, {"shape", "s", "rect|circle|half|quarter"},
         {"entrances", "e", "1|2|4|0|n|n,s|e,w|ne,sw|45d|in|n,in"}, {"levels", "l", "2|3|4"}, {"up", "v", "5|10|20|40"},
         {"width", "w", "1|2|3"}, {"seed", "r", "1|42|2026"}, {"loops", "b", "10|25|50"},
         {"goal", "g", "gold_block|diamond_block|beacon|lantern"}, {"climb", "c", "scaffolding|ladder"},

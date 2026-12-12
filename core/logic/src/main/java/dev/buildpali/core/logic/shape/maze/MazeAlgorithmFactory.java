@@ -15,15 +15,6 @@ import java.util.Locale;
  */
 public class MazeAlgorithmFactory {
 
-    // Algorithm identifiers
-    public static final String ALGO_BACKTRACKER = "backtracker";
-    public static final String ALGO_DFS = "dfs";
-    public static final String ALGO_PRIM = "prim";
-    public static final String ALGO_BSP = "bsp";
-    public static final String ALGO_DUNGEON = "dungeon";
-    public static final String ALGO_KRUSKAL = "kruskal";
-    public static final String ALGO_ELLER = "eller";
-
     /**
      * Gets the appropriate algorithm based on RoomSizeSpec and optional flag.
      *
@@ -53,37 +44,19 @@ public class MazeAlgorithmFactory {
             return autoSelect(spec);
         }
 
-        switch (name.toLowerCase(Locale.ROOT)) {
-            case ALGO_BACKTRACKER:
-            case ALGO_DFS:
+        MazeAlgorithmKind kind = MazeAlgorithmKind.of(name);
+        if (kind == null) return autoSelect(spec);
+        switch (kind) {
+            case DFS:
                 warnIfRandom(spec, "Backtracker works best with fixed sizes. Using min values.");
-                return new RecursiveBacktrackingMaze(ALGO_DFS);
-
-            case ALGO_PRIM:
+                return new RecursiveBacktrackingMaze(kind.word());
+            case PRIM:
                 warnIfRandom(spec, "Prim's algorithm requires fixed sizes. Using min values.");
-                return new RecursiveBacktrackingMaze(ALGO_PRIM);
-
-            case "div":
-            case "division":
-                return new RecursiveBacktrackingMaze("div");
-
-            case "grow":
-            case "growing":
-                return new RecursiveBacktrackingMaze("grow");
-
-            case ALGO_BSP:
-            case ALGO_DUNGEON:
+                return new RecursiveBacktrackingMaze(kind.word());
+            case BSP:
                 return new BSPDungeonMaze();
-
-            case ALGO_KRUSKAL:
-                return new RecursiveBacktrackingMaze(ALGO_KRUSKAL);
-
-            case ALGO_ELLER:
-                return new RecursiveBacktrackingMaze(ALGO_ELLER);
-
             default:
-                logInfo("Unknown algorithm: " + name + ", using auto-select");
-                return autoSelect(spec);
+                return new RecursiveBacktrackingMaze(kind.word());
         }
     }
 
@@ -92,35 +65,6 @@ public class MazeAlgorithmFactory {
      */
     public static MazeAlgorithm getDefault(RoomSizeSpec spec) {
         return autoSelect(spec);
-    }
-
-    /**
-     * Lists available algorithm names.
-     */
-    public static String[] getAvailableAlgorithms() {
-        return new String[] {
-            ALGO_BACKTRACKER,
-            ALGO_DFS,
-            ALGO_PRIM,
-            "div",
-            "grow",
-            ALGO_BSP,
-            ALGO_DUNGEON,
-            ALGO_KRUSKAL,
-            ALGO_ELLER
-        };
-    }
-
-    /**
-     * Checks if an algorithm name is valid.
-     */
-    public static boolean isValidAlgorithm(String name) {
-        String normalized = normalize(name);
-        if (normalized == null) return false;
-        for (String algo : getAvailableAlgorithms()) {
-            if (algo.equalsIgnoreCase(normalized)) return true;
-        }
-        return false;
     }
 
     private static String normalize(String name) {

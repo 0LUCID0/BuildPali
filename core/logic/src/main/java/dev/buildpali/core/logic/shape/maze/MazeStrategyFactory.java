@@ -1,99 +1,24 @@
 package dev.buildpali.core.logic.shape.maze;
-import java.util.Locale;
 
 /**
- * Factory for selecting maze generation strategies.
- *
- * Usage:
- * MazeStrategy strategy = MazeStrategyFactory.get("prim");
- * MazeGrid grid = strategy.generate(width, height, random);
+ * Picks the grid strategy for a maze algorithm word ({@link MazeAlgorithmKind}); the backtracker for anything that is
+ * not a grid algorithm, so a box maze always gets a strategy.
  */
-public class MazeStrategyFactory {
+public final class MazeStrategyFactory {
 
-    // Strategy identifiers
-    public static final String DFS = "dfs";
-    public static final String BACKTRACKER = "backtracker";
-    public static final String PRIM = "prim";
-    public static final String DIVISION = "div";
-    public static final String GROWING_TREE = "grow";
-    public static final String KRUSKAL = "kruskal";
-    public static final String ELLER = "eller";
+    private MazeStrategyFactory() {}
 
-    private MazeStrategyFactory() {} // Prevent instantiation
-
-    /**
-     * Gets a strategy by identifier.
-     *
-     * @param id strategy identifier (dfs, prim, div, grow, etc.)
-     * @return appropriate MazeStrategy implementation
-     */
+    /** The strategy for {@code id} (a word of {@link MazeAlgorithmKind#SET}); the backtracker otherwise. */
     public static MazeStrategy get(String id) {
-        String normalized = normalize(id);
-        if (normalized == null) {
-            return defaultStrategy();
+        MazeAlgorithmKind kind = MazeAlgorithmKind.of(id);
+        if (kind == null) return new RecursiveBacktrackingStrategy();
+        switch (kind) {
+            case PRIM: return new PrimsMazeStrategy();
+            case DIV: return new RecursiveDivisionStrategy();
+            case GROW: return new GrowingTreeStrategy();
+            case KRUSKAL: return new KruskalMazeStrategy();
+            case ELLER: return new EllerMazeStrategy();
+            default: return new RecursiveBacktrackingStrategy();
         }
-
-        switch (normalized) {
-            case DFS:
-            case BACKTRACKER:
-                return defaultStrategy();
-
-            case PRIM:
-                return new PrimsMazeStrategy();
-
-            case DIVISION:
-                return new RecursiveDivisionStrategy();
-
-            case GROWING_TREE:
-                return new GrowingTreeStrategy();
-
-            case KRUSKAL:
-                return new KruskalMazeStrategy();
-
-            case ELLER:
-                return new EllerMazeStrategy();
-
-            default:
-                return defaultStrategy();
-        }
-    }
-
-    /**
-     * Gets the best strategy for the given spec.
-     */
-    public static MazeStrategy getForSpec(RoomSizeSpec spec, String preferredId) {
-        String normalized = normalize(preferredId);
-        if (normalized != null) {
-            return get(normalized);
-        }
-
-        return autoSelect(spec);
-    }
-
-    /**
-     * Lists all available strategy IDs.
-     */
-    public static String[] listAll() {
-        return new String[]{DFS, PRIM, DIVISION, GROWING_TREE, KRUSKAL, ELLER};
-    }
-
-    private static String normalize(String id) {
-        if (id == null || id.isEmpty()) {
-            return null;
-        }
-        return id.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static MazeStrategy defaultStrategy() {
-        return new RecursiveBacktrackingStrategy();
-    }
-
-    private static MazeStrategy autoSelect(RoomSizeSpec spec) {
-        if (spec.isRandom()) {
-            return new GrowingTreeStrategy();
-        }
-        return defaultStrategy();
     }
 }
-
-

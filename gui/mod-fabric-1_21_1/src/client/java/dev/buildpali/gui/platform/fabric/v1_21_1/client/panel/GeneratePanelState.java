@@ -42,19 +42,6 @@ public class GeneratePanelState {
     public static final String[] GEN_NOISE_LABELS = getGenNoiseLabels();
     public static final String[] GEN_NOISE_IDS    = {"perlin","simplex","ridged","billow","voronoi"};
 
-    public static String[] getGenMazeAlgoLabels() {
-        return new String[]{
-            "DFS",
-            Text.translatable("gui.maze.prim").getString(),
-            Text.translatable("gui.maze.kruskal").getString(),
-            "BSP",
-            Text.translatable("gui.maze.grow").getString(),
-            Text.translatable("gui.maze.div").getString(),
-            Text.translatable("gui.maze.eller").getString()
-        };
-    }
-    public static final String[] GEN_MAZE_ALGO_LABELS = getGenMazeAlgoLabels();
-    public static final String[] GEN_MAZE_ALGO_IDS    = {"dfs","prim","kruskal","bsp","grow","div","eller"};
 
     public int     genTreeIndex         = 0;
     public String  genOreBlock          = "iron_ore";
@@ -72,7 +59,6 @@ public class GeneratePanelState {
     public String  genMazeWallBlock     = "stone_bricks";
     public int     genMazeRoomSize      = 5;
     public int     genMazeWallThickness = 1;
-    public int     genMazeAlgoIndex     = 0;
     public boolean genMazeWallFocused   = false;
     public int     genMazeWallCursor    = 12;
 

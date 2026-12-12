@@ -53,7 +53,7 @@ public final class MazeSettings {
     /** The command's options from these settings, in the order the command line puts them. */
     public Map<Character, String> options() {
         Map<Character, String> o = new LinkedHashMap<>();
-        o.put('a', algo.equals("backtracker") ? "dfs" : algo);
+        o.put('a', algo);
         if (!shape.equals("rect")) o.put('s', shape);
         String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./:-]", "");
         if (!w.isEmpty()) o.put('e', w);
