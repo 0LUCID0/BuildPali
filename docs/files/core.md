@@ -139,7 +139,9 @@ Resolves command aliases and their arguments.
 
 The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its path, its slots each with a registry type, and its options, printed back as one canonical line.
 
+- `CommandCatalog.java` — The typed command list of a live command tree (bp edit replace ), reachable from modules that cannot see the platform's command code (the ai module reads it through here).
 - `CommandForm.java` — One command in the standard form: the path of words, the slots each with a registry type, and the options, with one canonical line, so the same edit typed, clicked or sent by an AI compares and prints the same.
+- `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list (ROADMAP item 4 step 2): GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that ex...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
@@ -707,6 +709,10 @@ Regression tests for core logic clipboard transform behavior.
 - `AliasArgsTest.java` — The one place alias arguments are filled: what each way of calling an alias now gets.
 - `AliasStoreTest.java` — Publishing as a mark, the one lookup order, and the save file that brings aliases back after a restart.
 - `CommandAliasRegistryTest.java` — Pins that a player's own alias overrides a preset alias for that player only, and that preset JSON files load as aliases.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command/form
+
+- `CommandGrammarTest.java` — Checks the typed-line reading and the GBNF and JSON schema made from it.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 

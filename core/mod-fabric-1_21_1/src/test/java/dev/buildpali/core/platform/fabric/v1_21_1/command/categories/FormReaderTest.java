@@ -55,6 +55,27 @@ class FormReaderTest {
     }
 
     @Test
+    void theWholeTreeMakesAGrammarWhoseRulesAreAllDefined() {
+        List<String> lines = FormReader.signaturesOf(TestCommandTree.open());
+        String g = dev.buildpali.core.logic.command.form.CommandGrammar.gbnf(lines, BuiltinTypes.registry());
+        java.util.Set<String> defined = new java.util.HashSet<>();
+        for (String l : g.split("\n")) if (l.contains(" ::= ")) defined.add(l.substring(0, l.indexOf(" ::= ")));
+        java.util.Set<String> used = new java.util.TreeSet<>();
+        for (String l : g.split("\n")) {
+            if (!l.contains(" ::= ")) continue;
+            String body = l.substring(l.indexOf(" ::= ") + 5)
+                .replaceAll("\"(\\\\.|[^\"\\\\])*\"", " ").replaceAll("\\[[^\\]]*\\]", " ");
+            Matcher m = Pattern.compile("[a-z][a-z0-9-]*").matcher(body);
+            while (m.find()) used.add(m.group());
+        }
+        assertTrue(used.containsAll(java.util.List.of("t-options", "t-point", "t-mask", "tok", "num", "coord")), () -> "the check saw: " + used);
+        used.removeAll(defined);
+        assertTrue(used.isEmpty(), () -> "rules used but not defined: " + used);
+        assertEquals(lines.size(), dev.buildpali.core.logic.command.form.CommandGrammar
+            .jsonSchema(lines, BuiltinTypes.registry()).getAsJsonArray("anyOf").size());
+    }
+
+    @Test
     void theCanonicalLineReadsBackToTheSameForm() throws Exception {
         for (String line : List.of(
                 "bp edit noise value 0.25 seed=0 at=pos2",

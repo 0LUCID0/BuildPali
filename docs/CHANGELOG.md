@@ -42,6 +42,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- MCP `command.list`의 명령마다 인자 이름·종류(정수·실수·패턴·마스크·점 …)와 필수 여부가 실립니다.
 - `edit lay`는 `edit surface`(같은 일을 하는 브러시 `tool brush surface`와 같은 이름)가 됩니다. 미로는 선택 영역을 채우므로 `gen maze`에서 `edit maze`로 옮깁니다(옵션은 그대로). `gen generatebiome`은 없어집니다: 선택 영역은 `edit biome set`, 한 점 둘레는 새 `near biome <바이옴> <반경> [at=]`입니다.
 - 밀도는 모든 명령에서 백분율 0~100입니다. `edit caves 0.5`는 `edit caves 50`, `tool brush scatter`의 밀도도 백분율입니다. 높이 인자는 고정 상한 대신 그 월드의 높이를 넘으면 거절합니다(데이터팩으로 높인 월드도 따라감).
 - 점을 받는 자리가 한 가지가 됩니다: `me`, `aim`(바라보는 블록), `pos1`/`pos2`, 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). `selection pos1|pos2`, `nav jumpto|thru`, `selection lasso add`·`lasso3d add`, `gen curve waypoint`가 이것을 받습니다. `selection pos1 ray`는 `selection pos1 aim`이 됩니다. `at=`도 `me`·`aim`을 받습니다.

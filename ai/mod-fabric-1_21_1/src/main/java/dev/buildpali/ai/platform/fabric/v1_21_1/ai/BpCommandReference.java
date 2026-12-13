@@ -5,7 +5,10 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.buildpali.api.command.model.CommandMeta;
+import dev.buildpali.api.command.model.ArgumentSpec;
 import dev.buildpali.api.command.model.CommandSpec;
+import dev.buildpali.api.command.syntax.ArgType;
+import dev.buildpali.core.logic.command.form.CommandCatalog;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,6 +36,7 @@ public final class BpCommandReference {
     private static final int MAX_DEPTH = 10;
 
     private static volatile List<String> lines = List.of();
+    private static volatile List<String> typed = List.of();
 
     private BpCommandReference() {}
 
@@ -46,6 +50,12 @@ public final class BpCommandReference {
         if (dispatcher == null) return;
         List<String> built = build(dispatcher, categories);
         if (!built.isEmpty()) lines = built;
+        List<String> t = new ArrayList<>();
+        for (String l : CommandCatalog.typedLines(dispatcher)) {
+            String[] w = l.split(" ", 3);
+            if (w.length > 1 && categories.contains(w[1])) t.add(l);
+        }
+        if (!t.isEmpty()) typed = t;
     }
 
     /** @return the reference lines, empty until learned. */
@@ -60,15 +70,55 @@ public final class BpCommandReference {
 
     /**
      * The reference as MCP {@code command.list} entries: name is the command path ({@code bp edit replace}), usage the
-     * full line. The arguments are left to the usage text; the commands run as typed lines, not through named arguments.
+     * full line, and the arguments with their kinds from the typed command list (an argument is required when the
+     * shortest form that runs has it). The commands still run as typed lines, not through named arguments.
      */
     public static List<CommandSpec> specs() {
+        Map<String, List<CommandCatalog.Signature>> byPath = new LinkedHashMap<>();
+        for (String l : typed) {
+            CommandCatalog.Signature sig = CommandCatalog.parse(l);
+            byPath.computeIfAbsent(sig.pathText(), k -> new ArrayList<>()).add(sig);
+        }
         List<CommandSpec> out = new ArrayList<>();
         for (String l : lines) {
             String path = l.substring(1).replaceAll(" [<\\[].*$", "");
-            out.add(new CommandSpec(new CommandMeta(path, List.of(), "", "buildpali.command", l), List.of(), List.of()));
+            out.add(new CommandSpec(new CommandMeta(path, List.of(), "", "buildpali.command", l),
+                arguments(byPath.getOrDefault(path, List.of())), List.of()));
         }
         return out;
+    }
+
+    /** The longest form's arguments; required when the shortest form that runs has them too. */
+    private static List<ArgumentSpec> arguments(List<CommandCatalog.Signature> forms) {
+        if (forms.isEmpty()) return List.of();
+        CommandCatalog.Signature longest = forms.get(0), shortest = forms.get(0);
+        for (CommandCatalog.Signature f : forms) {
+            if (f.args.size() > longest.args.size()) longest = f;
+            if (f.args.size() < shortest.args.size()) shortest = f;
+        }
+        List<ArgumentSpec> out = new ArrayList<>();
+        for (int i = 0; i < longest.args.size(); i++) {
+            CommandCatalog.Arg a = longest.args.get(i);
+            if ("literal".equals(a.type)) continue;
+            out.add(new ArgumentSpec(a.name, argType(a.type), i < shortest.args.size(), null));
+        }
+        return out;
+    }
+
+    /** The MCP argument kind of a registry type expression ({@code integer(1..64)} is INTEGER). */
+    static ArgType argType(String type) {
+        String base = type.contains("(") ? type.substring(0, type.indexOf('(')) : type;
+        return switch (base) {
+            case "integer" -> ArgType.INTEGER;
+            case "number" -> ArgType.DOUBLE;
+            case "boolean" -> ArgType.BOOLEAN;
+            case "pattern" -> ArgType.PATTERN;
+            case "mask" -> ArgType.MASK;
+            case "player" -> ArgType.PLAYER;
+            case "point" -> ArgType.POSITION;
+            case "options", "string", "layers", "expression" -> ArgType.RAW_REST;
+            default -> ArgType.STRING;
+        };
     }
 
     /** Builds the reference lines of the given {@code bp} categories, sorted by command path. */

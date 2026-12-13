@@ -323,6 +323,9 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     public void onInitialize() {
         LogLevels.apply();
         LOGGER.info("BuildPali Core starting");
+        // the typed command list other modules read (the ai module cannot see the command code)
+        dev.buildpali.core.logic.command.form.CommandCatalog.setReader(
+            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader::signaturesOf);
 
         BuildPaliConfigLoader configLoader = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir());
         this.config = configLoader.load();

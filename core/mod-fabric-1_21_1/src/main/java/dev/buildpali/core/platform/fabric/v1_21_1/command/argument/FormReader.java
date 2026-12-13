@@ -96,6 +96,13 @@ public final class FormReader {
         return out;
     }
 
+    /** {@link #signatures} of a dispatcher's {@code bp} root, for {@code CommandCatalog} (empty without one). */
+    public static List<String> signaturesOf(Object dispatcher) {
+        if (!(dispatcher instanceof com.mojang.brigadier.CommandDispatcher<?> d)) return List.of();
+        CommandNode<?> bp = d.getRoot().getChild("bp");
+        return bp == null ? List.of() : signatures(bp);
+    }
+
     private static <S> void walk(CommandNode<S> node, String line, List<String> out, int depth) {
         if (depth > 24) return;
         if (node.getCommand() != null) out.add(line);
