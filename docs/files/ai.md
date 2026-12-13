@@ -133,6 +133,7 @@ Package dev.buildpali.ai.logic.mcp.
 - `EditProposal.java` — Staged edit proposal created by MCP write tools prior to approval and world application.
 - `InMemoryMcpWorldAccess.java` — Pure-Java in-memory McpWorldAccess implementation for testing and dry-run staging.
 - `McpCallerContext.java` — Per-session caller identity and permission context for MCP tool calls.
+- `McpCommandLineRunner.java` — Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same type, range and permission checks as a typed command (ROADMAP item 1 step 2b); the platform supplies it.
 - `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer with bearer token authentication.
 - `McpProposalStore.java` — Thread-safe in-memory store for staged MCP EditProposal instances.
 - `McpSchemaGenerator.java` — Generates versioned (v1) MCP tool schemas and converts CommandSpec metadata into MCP-compatible JSON Schema definitions.
@@ -522,6 +523,7 @@ Prepares build requests and execution context for AI commands.
 
 Connects the local MCP server to Fabric world access, proposal previews and server lifecycle events.
 
+- `FabricMcpCommandRunner.java` — Runs MCP command.run lines as the calling player on the server thread, through the server's own dispatcher, so a tool call is checked (types, ranges, permission nodes) exactly as the same command typed in chat.
 - `FabricMcpCoreServices.java` — CoreServices implementation for ai:mod-fabric-1_21_1.
 - `FabricMcpGhostBridge.java` — Bridges staged MCP EditProposal block maps to the client ghost preview renderer via VisualizerNetworkHandler.sendGhostBlockMap(player, map, false) using reflection so ai:mod-fabric-1_21_1 stays decoupled from core:mod...
 - `FabricMcpService.java` — Runtime lifecycle manager for the BuildPali Fabric MCP v1 HTTP JSON-RPC server.

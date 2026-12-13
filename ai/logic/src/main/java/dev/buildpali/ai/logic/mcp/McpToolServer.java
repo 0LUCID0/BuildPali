@@ -22,6 +22,8 @@ import dev.buildpali.api.world.Vector3f;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +54,8 @@ public final class McpToolServer {
     private final McpProposalStore proposalStore;
     private final McpTraceRecorder traceRecorder;
     private final Map<String, CommandSpec> exposedCommands = new LinkedHashMap<>();
+    /** Runs exposed /bp commands through the game's parser; null where no game runs (the registry path stays). */
+    private volatile McpCommandLineRunner commandLineRunner;
 
     public McpToolServer(CoreServices coreServices, McpWorldAccess worldAccess, McpServerConfig config) {
         this(coreServices, worldAccess, config, new McpProposalStore(),
@@ -85,6 +89,11 @@ public final class McpToolServer {
                 exposedCommands.put(spec.getMeta().getName(), spec);
             }
         }
+    }
+
+    /** Sets the runner command.run uses for the exposed /bp commands (the platform calls this once a server runs). */
+    public void setCommandLineRunner(McpCommandLineRunner runner) {
+        this.commandLineRunner = runner;
     }
 
     public McpProposalStore getProposalStore() {
@@ -692,6 +701,21 @@ public final class McpToolServer {
     }
 
     private JsonObject handleCommandRun(JsonObject args, McpCallerContext caller) {
+        McpCommandLineRunner runner = this.commandLineRunner;
+        CommandSpec exposed = exposedCommands.get(requireString(args, "name"));
+        if (runner != null && exposed != null && exposed.getMeta().getName().startsWith("bp ")) {
+            JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
+                    ? args.getAsJsonObject("arguments") : new JsonObject();
+            String line = commandLine(exposed, given);
+            McpCommandLineRunner.Result r = runner.run(caller, line);
+            JsonArray msgArr = new JsonArray();
+            for (String m : r.messages) msgArr.add(m);
+            JsonObject out = new JsonObject();
+            out.addProperty("command", line);
+            out.addProperty("exitCode", r.exitCode);
+            out.add("messages", msgArr);
+            return out;
+        }
         CommandRegistry registry = coreServices.getCommandRegistry();
         if (registry == null) {
             throw new McpToolException("SERVICE_UNAVAILABLE", "CommandRegistry unavailable", -32000);
@@ -770,6 +794,54 @@ public final class McpToolServer {
         out.addProperty("exitCode", exitCode);
         out.add("messages", msgArr);
         return out;
+    }
+
+    /**
+     * The command line for an exposed /bp command: its path, then the given values in the order command.list lists
+     * the arguments. A required argument left out, an unknown name, or a value after a left-out one is refused here;
+     * everything else (types, ranges, permissions) is the game parser's to check.
+     */
+    static String commandLine(CommandSpec spec, JsonObject given) {
+        List<ArgumentSpec> declared = spec.getArguments() == null ? Collections.<ArgumentSpec>emptyList() : spec.getArguments();
+        Set<String> names = new HashSet<>();
+        for (ArgumentSpec a : declared) names.add(a.getName());
+        for (String key : given.keySet()) {
+            if (!names.contains(key)) {
+                throw new McpToolException("INVALID_PARAMS", "Unknown argument '" + key + "' for " + spec.getMeta().getName()
+                        + "; it takes " + names, -32602);
+            }
+        }
+        StringBuilder line = new StringBuilder(spec.getMeta().getName());
+        String leftOut = null;
+        for (ArgumentSpec a : declared) {
+            JsonElement v = given.get(a.getName());
+            if (v == null || v.isJsonNull()) {
+                if (a.isRequired()) {
+                    throw new McpToolException("INVALID_PARAMS", "Missing required command argument: " + a.getName(), -32602);
+                }
+                if (leftOut == null) leftOut = a.getName();
+                continue;
+            }
+            if (leftOut != null) {
+                throw new McpToolException("INVALID_PARAMS", "Give '" + leftOut + "' before '" + a.getName() + "'", -32602);
+            }
+            line.append(' ').append(argumentText(a.getName(), v));
+        }
+        return line.toString();
+    }
+
+    private static String argumentText(String name, JsonElement v) {
+        if (!v.isJsonPrimitive()) {
+            throw new McpToolException("INVALID_PARAMS", "Argument '" + name + "' must be a string, number or boolean", -32602);
+        }
+        com.google.gson.JsonPrimitive p = v.getAsJsonPrimitive();
+        if (p.isNumber()) {
+            java.math.BigDecimal d = p.getAsBigDecimal();
+            return d.stripTrailingZeros().scale() <= 0 ? d.toBigInteger().toString() : d.stripTrailingZeros().toPlainString();
+        }
+        String text = p.getAsString().trim();
+        if (text.isEmpty()) throw new McpToolException("INVALID_PARAMS", "Argument '" + name + "' is empty", -32602);
+        return text;
     }
 
     private EditProposal requireOwnedProposal(String proposalId, McpCallerContext caller) {

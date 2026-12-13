@@ -81,8 +81,13 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             ServerLifecycleEvents.SERVER_STARTED.register(server -> {
                 learnCommands(server.getCommandManager().getDispatcher());
                 aiRuntime.setActiveWorld(server.getOverworld());
+                aiRuntime.getMcpService().setCommandLineRunner(
+                        new dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpCommandRunner(server));
             });
-            ServerLifecycleEvents.SERVER_STOPPING.register(server -> aiRuntime.shutdown());
+            ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+                aiRuntime.getMcpService().setCommandLineRunner(null);
+                aiRuntime.shutdown();
+            });
             ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
                     learnCommands(server.getCommandManager().getDispatcher()));
 

@@ -141,6 +141,11 @@ public class FabricMcpService {
         }
     }
 
+    /** The runner command.run uses for /bp commands; null while no server runs. */
+    public void setCommandLineRunner(dev.buildpali.ai.logic.mcp.McpCommandLineRunner runner) {
+        toolServer.setCommandLineRunner(runner);
+    }
+
     public synchronized void exposeCommands(Collection<CommandSpec> specs) {
         if (specs == null || specs.isEmpty()) {
             return;

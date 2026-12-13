@@ -28,7 +28,7 @@
 | `edit.apply` / `edit.discard` | 쓰기 | `EditSession` | 승인된 제안만 적용. 승인 전 호출은 거절 |
 | `clipboard.copy` / `clipboard.paste` | 읽기 / 쓰기(제안) | `ClipboardAccess` | 붙여넣기는 `edit.propose`와 같은 승인 흐름 |
 | `history.list` / `history.undo` | 읽기 / 쓰기 | `HistoryService` | `mcp:` 출처만 대상 |
-| `command.list` / `command.run` | 읽기 / 쓰기(제안) | `CommandRegistry` | 명령 명세(`CommandSpec`, `ArgumentSpec`)에서 도구 스키마를 자동으로 만듦. 쓰기 명령은 제안으로 감쌈 |
+| `command.list` / `command.run` | 읽기 / 쓰기(제안) | `/bp` 명령은 게임의 명령 해석기(`FabricMcpCommandRunner`), 그 밖은 `CommandRegistry` | 명령 명세(`CommandSpec`, `ArgumentSpec`)에서 도구 스키마를 자동으로 만듦. 쓰기 명령은 제안으로 감쌈 |
 
 `command.*`는 기존 `/bp` 명령 전체를 별도 코드 없이 노출하는 통로입니다. 위의 전용 도구들은 모델이 자주 쓰는 작업을 명확한 스키마로 제공하는 것이고, 둘이 같은 권한과 승인 규칙을 따릅니다.
 

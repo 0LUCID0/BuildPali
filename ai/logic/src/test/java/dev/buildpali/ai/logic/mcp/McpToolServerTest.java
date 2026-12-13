@@ -302,6 +302,47 @@ public class McpToolServerTest {
     }
 
     @Test
+    public void bpCommandRunGoesThroughTheGameParserAsALineInListedOrder() {
+        CommandSpec set = new CommandSpec(
+                new CommandMeta("bp edit set", Collections.<String>emptyList(), "", "buildpali.command", "/bp edit set <pattern> [opts]"),
+                java.util.Arrays.asList(new ArgumentSpec("pattern", ArgType.STRING, true, null),
+                        new ArgumentSpec("opts", ArgType.STRING, false, null)),
+                Collections.<dev.buildpali.api.command.model.SuggestionProvider>emptyList());
+        server.exposeCommands(Collections.singletonList(set));
+        final List<String> ran = new ArrayList<>();
+        server.setCommandLineRunner((caller, line) -> {
+            ran.add(caller.getPlayerId() + " " + line);
+            return new McpCommandLineRunner.Result(line.contains("bogus") ? 0 : 12, Collections.singletonList("done"));
+        });
+        McpCallerContext op = McpCallerContext.operator(PLAYER_ID, "op-sess");
+
+        JsonObject call = new JsonObject();
+        call.addProperty("name", "bp edit set");
+        JsonObject a = new JsonObject();
+        a.addProperty("opts", "mask=air");
+        a.addProperty("pattern", "height(0..3,stone)");
+        call.add("arguments", a);
+        JsonObject out = server.callTool("command.run", call, op);
+        assertEquals(PLAYER_ID + " bp edit set height(0..3,stone) mask=air", ran.get(0));
+        assertEquals(12, out.get("exitCode").getAsInt());
+        assertEquals("done", out.getAsJsonArray("messages").get(0).getAsString());
+        assertTrue(McpToolServer.structuredResult("command.run", out).get("ok").getAsBoolean());
+
+        a.addProperty("pattern", "bogus");
+        assertFalse(McpToolServer.structuredResult("command.run", server.callTool("command.run", call, op)).get("ok").getAsBoolean(),
+                "a line the game refuses is not ok");
+
+        a.remove("pattern");
+        assertEquals("INVALID_PARAMS", assertThrows(McpToolServer.McpToolException.class,
+                () -> server.callTool("command.run", call, op)).getErrorCode());
+        a.addProperty("pattern", "stone");
+        a.addProperty("radius", 3);
+        assertEquals("INVALID_PARAMS", assertThrows(McpToolServer.McpToolException.class,
+                () -> server.callTool("command.run", call, op)).getErrorCode());
+        assertEquals(2, ran.size(), "a refused call never reaches the game");
+    }
+
+    @Test
     public void configRejectsNonLoopbackAndHttpTransportRequiresBearerToken() throws IOException {
         assertThrows(IllegalArgumentException.class, () -> McpServerConfig.builder().bindAddress("0.0.0.0").build());
 
