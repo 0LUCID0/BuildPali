@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.CurveGenerator;
@@ -20,7 +21,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockRes
 import java.util.Set;
 
 /**
- * Handles Catmull-Rom spline curve generation commands.
+ * Runs /bp generate path: the per-player points, and the Catmull-Rom line and the surface laid through them.
  */
 public final class CurveCommandHandler {
     private CurveCommandHandler() {}
@@ -72,14 +73,45 @@ public final class CurveCommandHandler {
         return inside.size();
     }
 
-    /** /bp generate surface <type> <pattern> [thickness]: through the /bp generate curve waypoints. */
-    public static int executeSurface(CommandContext<ServerCommandSource> ctx, String type, int thickness) {
+    /** /bp generate path surface <type> <pattern> [thickness]: through the /bp generate path waypoints. */
+    /**
+     * The points a line or surface goes through: the {@code points=} list when given (x,y,z;x,y,z;..., at most 32),
+     * else the player's stored ones; null after telling the player the list does not read.
+     */
+    private static List<BlockPos3i> points(ServerCommandSource source, String playerId, CommandOptions options) {
+        if (!options.has("points")) return CurveGenerator.getWaypoints(playerId);
+        String raw = options.value("points", "");
+        List<BlockPos3i> out = parsePoints(raw);
+        if (out == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "points=" + raw, "allowed", "x,y,z;x,y,z;... (2-32)"));
+            return null;
+        }
+        return out;
+    }
+
+    /** {@code x,y,z;x,y,z;...} as points, at most 32; null when it does not read. */
+    static List<BlockPos3i> parsePoints(String raw) {
+        List<BlockPos3i> out = new java.util.ArrayList<>();
+        for (String q : raw.split(";")) {
+            String[] c = q.trim().split(",");
+            if (c.length != 3) return null;
+            try {
+                out.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return out.size() > 32 ? null : out;
+    }
+
+    public static int executeSurface(CommandContext<ServerCommandSource> ctx, String type, int thickness, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
         }
-        List<BlockPos3i> points = CurveGenerator.getWaypoints(player.getUuidAsString());
+        List<BlockPos3i> points = points(ctx.getSource(), player.getUuidAsString(), options);
+        if (points == null) return 0;
         if (points.size() < 3) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.need3", "count", points.size()), false);
             return 0;
@@ -87,14 +119,15 @@ public final class CurveCommandHandler {
         return buildSurface(player, points, type, PatternArgumentType.getPattern(ctx, "pattern"), thickness) >= 0 ? 1 : 0;
     }
 
-    public static int executeCurveRun(CommandContext<ServerCommandSource> ctx, double tension, int thickness) {
+    public static int executeCurveRun(CommandContext<ServerCommandSource> ctx, double tension, int thickness, CommandOptions options) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
         }
         String playerId = player.getUuidAsString();
-        List<BlockPos3i> waypoints = CurveGenerator.getWaypoints(playerId);
+        List<BlockPos3i> waypoints = points(ctx.getSource(), playerId, options);
+        if (waypoints == null) return 0;
 
         if (waypoints.size() < 2) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.min_waypoints", "count", waypoints.size()), false);

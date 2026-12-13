@@ -30,7 +30,7 @@ import java.util.List;
  * </pre>
  *
  * <h3>Command</h3>
- * <pre>/bp generate curve &lt;pattern&gt; [tension] [waypoints...]</pre>
+ * <pre>/bp generate path line &lt;pattern&gt; [tension] [thickness] [points=x,y,z;...]</pre>
  *
  * @author BuildPali
  * @since 0.5.0

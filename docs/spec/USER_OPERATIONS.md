@@ -54,7 +54,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SELECTION-03 | `selection pos1`/`pos2`는 인자가 없으면 플레이어 위치, `<x> <y> <z>`가 있으면 그 좌표를 점으로 정한다 | `sel.trim_to_blocks` | `SelCommandExecutor`, `SelCommands` |
-| CMD-SELECTION-04 | 점을 받는 명령(`selection pos1`·`pos2 [<point>]`, `navigate jumpto`·`thru [<point>]`, `selection lasso add`·`lasso3d add`, `generate curve waypoint`)의 점은 `PointArgumentType` 하나다: `me`(선 자리), `aim`(256블록 안의 바라보는 블록, 없으면 거절), `pos1`/`pos2`(선택 모서리, 없으면 거절), 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). 다른 낱말은 받는 낱말 목록과 함께 거절한다. 옵션 `at=`도 `x,y,z`와 함께 `me`·`aim`·`pos1`·`pos2`를 같은 규칙으로 받는다 | 수동 | `PointArgumentType`, `OptionsArgument`, `SelCommandExecutor`, `SelCommands`, `NavCommands`, `GenCurveCommandHandler` |
+| CMD-SELECTION-04 | 점을 받는 명령(`selection pos1`·`pos2 [<point>]`, `navigate jumpto`·`thru [<point>]`, `selection lasso add`·`lasso3d add`, `generate path point`)의 점은 `PointArgumentType` 하나다: `me`(선 자리), `aim`(256블록 안의 바라보는 블록, 없으면 거절), `pos1`/`pos2`(선택 모서리, 없으면 거절), 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). 다른 낱말은 받는 낱말 목록과 함께 거절한다. 옵션 `at=`도 `x,y,z`와 함께 `me`·`aim`·`pos1`·`pos2`를 같은 규칙으로 받는다 | 수동 | `PointArgumentType`, `OptionsArgument`, `SelCommandExecutor`, `SelCommands`, `NavCommands`, `GenPathCommandHandler` |
 | CMD-SELECTION-05 | `selection info`(`size`)는 선택 영역 정보를 보여 준다 | 수동 | `SelCommandExecutor`, `SelCommands` |
 | CMD-SELECTION-07 | `selection expand`/`contract`/`shift <양> [방향]`: 방향은 up/down/north/south/east/west/me, 생략하거나 me면 바라보는 수평 방향, 모르는 방향은 거절 | `selection.expand`, `SelectionExpandContractTest` | `SelectionOperations`, `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-COUNT-01 | `selection count <블록>`은 선택 영역의 그 블록 수, `selection distr`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
@@ -401,7 +401,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-CURVE-01 | `generate curve waypoint [x y z]`는 곡선 점을 더하고, `generate curve run <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을 만든다 | 수동 | `GenCurveCommandHandler`, `CurveCommandHandler` |
+| CMD-GEN-CURVE-01 | `generate path point [점]`은 플레이어별 점을 더하고(`list`·`clear`), `generate path line <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을, `generate path surface <smart·flat·bezier·catmull> <패턴> [두께]`는 점들을 지나는 면을 만든다. 둘 다 `points=x,y,z;...`(32개까지)로 저장된 점 대신 준 점을 쓰며, GUI 경로·면 도구는 자기 점을 이렇게 넘긴다 | `GenPathPointsTest`, `EditorOpCommandTest` | `CurveCommandHandler`, `GenPathCommandHandler`, `EditorOpActionDispatcher` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|

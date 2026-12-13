@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class EditorOpCommandTest {
 
-    /** op, block slot, dir slot, mask slot, amount: one sample per opCommand case. */
+    /** op, block slot, dir slot, mask slot, amount (and radius): one sample per opCommand case. */
     private static final Object[][] SAMPLES = {
         {"set", "stone", "", "", 1}, {"fill", "stone", "", "", 1}, {"replace", "stone", "", "dirt", 1},
         {"walls", "stone", "", "", 1}, {"faces", "stone", "", "", 1}, {"overlay", "grass_block", "", "", 1},
@@ -34,6 +34,8 @@ class EditorOpCommandTest {
         {"physics", "", "on", "", 1},
         {"rotate_sel", "22.5", "x", "", 23}, {"rotate_sel", "", "", "", 90}, {"flip_sel", "", "y", "", 1},
         {"extrude_sel", "", "north", "", -3}, {"extrude_sel", "", "", "", 5},
+        {"path", "0,64,0;5,66,3;9,64,9", "", "", 50, 2}, {"path", "0,64,0;9,64,9", "", "stone_bricks", 0, 0},
+        {"surface", "0,64,0;8,64,0;4,70,8", "flat", "sandstone", 1, 3}, {"surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0},
     };
 
     @Test
@@ -41,7 +43,8 @@ class EditorOpCommandTest {
         CommandDispatcher<ServerCommandSource> d = TestCommandTree.open();
         List<String> bad = new ArrayList<>();
         for (Object[] s : SAMPLES) {
-            String cmd = EditorOpActionDispatcher.opCommand((String) s[0], (String) s[1], (String) s[2], (String) s[3], (Integer) s[4]);
+            String cmd = EditorOpActionDispatcher.opCommand((String) s[0], (String) s[1], (String) s[2], (String) s[3], (Integer) s[4],
+                s.length > 5 ? (Integer) s[5] : 0);
             if (cmd == null) {
                 bad.add(s[0] + " -> no line");
                 continue;
@@ -63,5 +66,9 @@ class EditorOpCommandTest {
         assertEquals("edit flip x", EditorOpActionDispatcher.opCommand("flip_sel", "", "", "", 1));
         assertEquals("edit extrude -3 north", EditorOpActionDispatcher.opCommand("extrude_sel", "", "north", "", -3));
         assertNull(EditorOpActionDispatcher.opCommand("extrude_sel", "", "up", "", 0), "nothing to push");
+        assertEquals("generate path line stone 0.5 2 points=0,64,0;9,64,9",
+            EditorOpActionDispatcher.opCommand("path", "0,64,0; 9,64,9", "", "", 50, 2));
+        assertEquals("generate path surface smart stone 1 points=0,64,0;8,64,0;4,70,8",
+            EditorOpActionDispatcher.opCommand("surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0));
     }
 }

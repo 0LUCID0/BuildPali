@@ -180,15 +180,23 @@ bp generate blob <pattern> <radius>
 bp generate blob <pattern> <radius> <frequency> <amplitude>
 bp generate blob <pattern> <radius> <frequency> <amplitude> <opts>
 bp generate blob <pattern> <radius> <opts>
-bp generate curve
-bp generate curve clear
-bp generate curve list
-bp generate curve run
-bp generate curve run <pattern>
-bp generate curve run <pattern> <tension>
-bp generate curve run <pattern> <tension> <thickness>
-bp generate curve waypoint
-bp generate curve waypoint <point>
+bp generate path
+bp generate path clear
+bp generate path line
+bp generate path line <pattern>
+bp generate path line <pattern> <opts>
+bp generate path line <pattern> <tension>
+bp generate path line <pattern> <tension> <opts>
+bp generate path line <pattern> <tension> <thickness>
+bp generate path line <pattern> <tension> <thickness> <opts>
+bp generate path list
+bp generate path point
+bp generate path point <point>
+bp generate path surface
+bp generate path surface <type> <pattern>
+bp generate path surface <type> <pattern> <opts>
+bp generate path surface <type> <pattern> <thickness>
+bp generate path surface <type> <pattern> <thickness> <opts>
 bp generate deform
 bp generate deform carve
 bp generate deform carve <radius>
@@ -288,8 +296,6 @@ bp edit splatter <pattern> <density> <opts>
 bp generate structure
 bp generate structure <id>
 bp generate structure <id> <opts>
-bp generate surface <type> <pattern>
-bp generate surface <type> <pattern> <thickness>
 bp generate tree
 bp generate tree <type>
 bp generate tree <type> <opts>
@@ -637,7 +643,6 @@ bp selection wand mode
 bp selection wand mode <type>
 bp selection wand off
 bp selection wand on
-bp generate
 bp generate circle
 bp generate circle <pattern> <radius>
 bp generate circle <pattern> <radius> <axis>

@@ -276,38 +276,6 @@ final class EditorOpActionDispatcher {
             SelLassoHandler.lassoFromEditor(player, pts, p.amount(), p.radius());
             return;
         }
-        if ("path".equals(action)) {
-            List<BlockPos3i> pts = new ArrayList<>();
-            for (String q : (p.block() == null ? "" : p.block()).split(";")) {
-                String[] c = q.trim().split(",");
-                if (c.length != 3) continue;
-                try {
-                    pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
-                } catch (NumberFormatException ignored) { }
-            }
-            if (pts.size() >= 2 && pts.size() <= 32) {
-                CurveCommandHandler.buildPath(player, pts,
-                    p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(),
-                    Math.clamp(p.amount(), 0, 100) / 100.0, Math.clamp(p.radius(), 0, 8));
-            }
-            return;
-        }
-        if ("surface".equals(action)) {
-            List<BlockPos3i> pts = new ArrayList<>();
-            for (String q : (p.block() == null ? "" : p.block()).split(";")) {
-                String[] c = q.trim().split(",");
-                if (c.length != 3) continue;
-                try {
-                    pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
-                } catch (NumberFormatException ignored) { }
-            }
-            if (pts.size() >= 3 && pts.size() <= 32) {
-                CurveCommandHandler.buildSurface(player, pts,
-                    p.brushType() == null || p.brushType().isBlank() ? "smart" : p.brushType().trim(),
-                    p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(), Math.clamp(p.radius(), 1, 8));
-            }
-            return;
-        }
         if ("text".equals(action)) {
             if (p.center() != null && !EditorBrushActionDispatcher.throttled(player)) {
                 EditorBrushActionDispatcher.placeText(player, p);
@@ -512,7 +480,6 @@ final class EditorOpActionDispatcher {
             case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clipboard";
             case "text" -> "buildpali.generate";
-            case "path", "surface" -> "buildpali.generate";
             case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.selection";
             case "history_list" -> "buildpali.history";
             case "cliphist_list" -> "buildpali.clipboard";
@@ -521,7 +488,7 @@ final class EditorOpActionDispatcher {
     }
 
     private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
-        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount());
+        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount(), p.radius());
         if (cmd == null) return;
         var server = player.getServer();
         if (server == null) return;
@@ -535,6 +502,10 @@ final class EditorOpActionDispatcher {
     }
 
     static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {
+        return opCommand(op, blockArg, dirArg, maskArg, amount, 0);
+    }
+
+    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount, int radius) {
         String block = blockArg == null ? "" : blockArg.trim();
         String dir   = dirArg == null ? "" : dirArg.trim();
         String mask  = maskArg == null ? "" : maskArg.trim();
@@ -581,6 +552,12 @@ final class EditorOpActionDispatcher {
             case "rotate_sel"     -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir);
             case "flip_sel"       -> "edit flip " + (dir.isEmpty() ? "x" : dir);
             case "extrude_sel"    -> amount == 0 ? null : "edit extrude " + amount + " " + (dir.isEmpty() ? "up" : dir);
+            // the GUI path tools: their own points (x,y,z;...) in the block slot, the pattern in the mask slot
+            case "path"           -> block.isEmpty() ? null : "generate path line " + (mask.isEmpty() ? "stone" : mask) + " "
+                + java.math.BigDecimal.valueOf(Math.clamp(amount, 0, 100) / 100.0).stripTrailingZeros().toPlainString()
+                + " " + Math.clamp(radius, 0, 8) + " points=" + block.replace(" ", "");
+            case "surface"        -> block.isEmpty() ? null : "generate path surface " + (dir.isEmpty() ? "smart" : dir) + " "
+                + (mask.isEmpty() ? "stone" : mask) + " " + Math.clamp(radius, 1, 8) + " points=" + block.replace(" ", "");
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system physics " + dir : null;
             default               -> null;
         };

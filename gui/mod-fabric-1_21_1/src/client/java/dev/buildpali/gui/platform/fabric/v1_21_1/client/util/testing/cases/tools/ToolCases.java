@@ -434,7 +434,7 @@ public final class ToolCases {
             }, 0));
 
         // 길 도구 — Axiom 의 Path. 세 점을 지나는 부드러운 금 길: 양 끝 점에 금이 있고, 한 줄로 이어져
-        //     (10칸 이상) 모두 같은 높이다. /bp generate curve run 도 이 길로 가서 이제 되돌려진다.
+        //     (10칸 이상) 모두 같은 높이다. /bp generate path line 도 이 길로 가서 이제 되돌려진다.
         CASES.add(new Case("tool.path_curve", 106,
             () -> {},
             () -> {

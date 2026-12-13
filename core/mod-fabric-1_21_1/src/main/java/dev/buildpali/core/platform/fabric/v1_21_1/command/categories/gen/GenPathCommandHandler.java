@@ -1,0 +1,69 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
+import java.util.Map;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+
+/**
+ * Registers /bp generate path: points kept per player, then a line or a surface through them, or through the
+ * points given inline with {@code points=} (what the GUI path tools send).
+ */
+public final class GenPathCommandHandler {
+    private GenPathCommandHandler() {}
+
+    /** {@code points=x,y,z;x,y,z;...}: the points to use instead of the stored ones. */
+    static final Map<String, CommandOptions.Kind> PATH_OPTIONS = OptionsArgument.declare("points", CommandOptions.Kind.VALUE);
+
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
+        LiteralArgumentBuilder<ServerCommandSource> path = CommandManager.literal("path")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "path"));
+
+        // /bp generate path point [point]: add a point (where you stand, or the one given)
+        path.then(CommandManager.literal("point")
+            .executes(ctx -> CurveCommandHandler.executeCurveWaypoint(ctx, null))
+            .then(CommandManager.argument("point", PointArgumentType.point())
+                .executes(ctx -> {
+                    net.minecraft.util.math.BlockPos p = PointArgumentType.get(ctx, "point");
+                    return p == null ? 0 : CurveCommandHandler.executeCurveWaypoint(ctx, new int[]{p.getX(), p.getY(), p.getZ()});
+                })));
+        path.then(CommandManager.literal("list").executes(CurveCommandHandler::executeCurveList));
+        path.then(CommandManager.literal("clear").executes(CurveCommandHandler::executeCurveClear));
+
+        // /bp generate path line <pattern> [tension] [thickness] [points=...]: a Catmull-Rom curve through the points
+        path.then(CommandManager.literal("line")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "path line"))
+            .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                    PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx, 0.5, 0, o))
+                .then(OptionsArgument.attach(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0.0, 1.0)),
+                        PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
+                            DoubleArgumentType.getDouble(ctx, "tension"), 0, o))
+                    .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(0, 16)),
+                        PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
+                            DoubleArgumentType.getDouble(ctx, "tension"), IntegerArgumentType.getInteger(ctx, "thickness"), o))))));
+
+        // /bp generate path surface <smart|flat|bezier|catmull> <pattern> [thickness] [points=...]: a surface over them
+        path.then(CommandManager.literal("surface")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "path surface"))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"smart", "flat", "bezier", "catmull"}) builder.suggest(t);
+                    return builder.buildFuture();
+                })
+                .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
+                        PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeSurface(ctx, StringArgumentType.getString(ctx, "type"), 1, o))
+                    .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 8)),
+                        PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeSurface(ctx, StringArgumentType.getString(ctx, "type"),
+                            IntegerArgumentType.getInteger(ctx, "thickness"), o))))));
+
+        gen.then(path);
+    }
+}

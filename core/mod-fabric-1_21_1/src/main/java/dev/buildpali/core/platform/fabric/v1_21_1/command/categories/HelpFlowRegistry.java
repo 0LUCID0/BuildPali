@@ -158,9 +158,9 @@ final class HelpFlowRegistry {
         flow("generate feature").related("generate structure", "tool featureplacer");
         flow("generate structure").related("tool structureplacer");
         flow("generate tree").related("tool tree", "edit forest");
-        flow("generate curve").related("tool brush spline");
-        flow("generate curve waypoint").next("generate curve run").related("generate curve list", "generate curve clear");
-        flow("generate curve run").next("history undo");
+        flow("generate path").related("tool brush spline");
+        flow("generate path point").next("generate path line").related("generate path list", "generate path clear");
+        flow("generate path line").next("history undo");
         flow("generate deform").next("history undo").related("tool brush deform", "edit deform");
 
         // ---- schem: the clipboard kept as files
@@ -215,7 +215,7 @@ final class HelpFlowRegistry {
         flow("tool brush paint").related("tool brush texture", "tool brush gradient");
         flow("tool brush gravity").related("edit fall");
         flow("tool brush image").related("tool brush heightmap", "generate image");
-        flow("tool brush spline").related("tool brush surfacespline", "tool brush catenary", "generate curve");
+        flow("tool brush spline").related("tool brush surfacespline", "tool brush catenary", "generate path");
         flow("tool brush extinguish").related("near extinguish");
         flow("tool brush butcher").related("near butcher");
         flow("tool brush set").related("edit set");

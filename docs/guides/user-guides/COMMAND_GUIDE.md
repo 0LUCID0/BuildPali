@@ -431,8 +431,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 곡선 (Curve)
 ```bash
-/bp generate curve waypoint [x y z]           # 웨이포인트 추가
-/bp generate curve run <pattern> [t] [thick]  # 곡선 생성
+/bp generate path point [x y z]           # 웨이포인트 추가
+/bp generate path line <pattern> [t] [thick]  # 곡선 생성
 /bp edit maze stone 3 1 algo=prim shape=circle    # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```
 

@@ -85,10 +85,6 @@
 | `/bp generate circle` | `<pattern> <radius> <axis> <opts>`<br>`<pattern> <radius> <opts>` | 원 (축 선택 가능, 속 빈 원도) |
 | `/bp generate cone` | `<pattern> <radius> <height> <opts>` | 원뿔 만들기 |
 | `/bp generate cuboid` | `<pattern> <width> <height> <depth> <opts>` | 직육면체 (속 빈 것도 가능) |
-| `/bp generate curve clear` |  | 웨이포인트 지우기 |
-| `/bp generate curve list` |  | 웨이포인트 목록 |
-| `/bp generate curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
-| `/bp generate curve waypoint` | `<point>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
 | `/bp generate cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 (속 빈 것도 가능) |
 | `/bp generate deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
 | `/bp generate deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
@@ -105,10 +101,14 @@
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp generate heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate path clear` |  | 점 지우기 |
+| `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
+| `/bp generate path list` |  | 점 목록 |
+| `/bp generate path point` | `<point>` | 점 추가 (서 있는 곳 또는 준 점) |
+| `/bp generate path surface` | `<type> <pattern> <opts>`<br>`<type> <pattern> <thickness> <opts>` | 점들을 지나는 곡면 (또는 points=x,y,z;...) |
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
-| `/bp generate surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
 | `/bp generate torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
 | `/bp generate tree` | `<type> <opts>` | 나무 한 그루 |
 

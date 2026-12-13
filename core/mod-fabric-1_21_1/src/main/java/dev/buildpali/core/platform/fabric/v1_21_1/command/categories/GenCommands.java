@@ -3,7 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenCurveCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenPathCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMazeAndShapeCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMeshDeformCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler;
@@ -27,7 +27,7 @@ public final class GenCommands {
         GenMazeAndShapeCommandHandler.register(gen);
         GenVanillaStructureCommandHandler.register(gen);
         GenTerrainCommandHandler.register(gen);
-        GenCurveCommandHandler.register(gen);
+        GenPathCommandHandler.register(gen);
         GenMeshDeformCommandHandler.register(gen);
 
         bp.then(gen);
