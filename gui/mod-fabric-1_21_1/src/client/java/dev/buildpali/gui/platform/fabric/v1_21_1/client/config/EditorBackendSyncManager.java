@@ -148,7 +148,7 @@ public final class EditorBackendSyncManager {
         coreDirty = false;
         aiDirty = false;
         mc.execute(() -> {
-            if (core) GuiEditorPackets.bpCommand("sys reload");
+            if (core) GuiEditorPackets.bpCommand("system reload");
             if (ai && ModuleAvailabilityRegistry.isAiLoaded()) {
                 GuiEditorPackets.bpCommand("ai reload");
             }

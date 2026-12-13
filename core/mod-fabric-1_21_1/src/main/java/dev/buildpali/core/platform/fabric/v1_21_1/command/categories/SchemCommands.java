@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 /**
  * Schematic commands.
  * Load/save go through {@link dev.buildpali.api.clipboard.ClipboardFormats}: core's .nbt, and the 3D I/O module's
- * .schem, .schematic and .litematic when it is installed (which also adds /bp schem verify).
+ * .schem, .schematic and .litematic when it is installed (which also adds /bp schematic verify).
  * materials sub-command is implemented via {@link SchemMaterialsExecutor}.
  */
 public final class SchemCommands {
@@ -24,17 +24,17 @@ public final class SchemCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent,
                                 CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> schem = CommandManager.literal("schem")
-            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.schem", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "schem"));
+        LiteralArgumentBuilder<ServerCommandSource> schem = CommandManager.literal("schematic")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.schematic", 2))
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "schematic"));
 
-        // ── /bp schem save|load|list|delete|paste|code|move|export ──
+        // ── /bp schematic save|load|list|delete|paste|code|move|export ──
         SchemIOCommandHandler.register(schem);
 
-        // ── /bp schem loadall|unload|clear ──
+        // ── /bp schematic loadall|unload|clear ──
         SchemPoolCommandHandler.register(schem);
 
-        // ── /bp schem formats ── what this game reads and writes: core's .nbt, plus the 3D I/O module's
+        // ── /bp schematic formats ── what this game reads and writes: core's .nbt, plus the 3D I/O module's
         schem.then(CommandManager.literal("formats")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.formats.header"), false);
@@ -49,7 +49,7 @@ public final class SchemCommands {
                 return 1;
             }));
 
-        // ── /bp schem materials [file] ────────────────────────────────────
+        // ── /bp schematic materials [file] ────────────────────────────────────
         schem.then(CommandManager.literal("materials")
             .executes(ctx -> executeMaterials(ctx, null))
             .then(CommandManager.argument("name", StringArgumentType.word())
@@ -57,7 +57,7 @@ public final class SchemCommands {
                 .executes(ctx -> executeMaterials(ctx,
                     StringArgumentType.getString(ctx, "name")))));
 
-        // /bp schem verify is the 3D I/O module's: no stand-in here (two registrations kept whichever came last)
+        // /bp schematic verify is the 3D I/O module's: no stand-in here (two registrations kept whichever came last)
         parent.then(schem);
     }
 

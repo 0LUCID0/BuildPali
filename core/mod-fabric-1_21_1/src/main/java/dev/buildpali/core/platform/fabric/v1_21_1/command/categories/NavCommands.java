@@ -12,7 +12,7 @@ import net.minecraft.server.command.ServerCommandSource;
 
 /**
  * Navigation commands - player movement utilities.
- * Structure: /bp nav <subcommand> ...
+ * Structure: /bp navigate <subcommand> ...
  *
  * Subcommands:
  * - jumpto: Teleport to target block
@@ -27,47 +27,47 @@ public final class NavCommands {
     private NavCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("nav")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "nav"));
+        LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("navigate")
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "navigate"));
 
-        // /bp nav jumpto [<point>] (default: the block you look at)
+        // /bp navigate jumpto [<point>] (default: the block you look at)
         nav.then(CommandManager.literal("jumpto")
             .executes(NavCommands::executeJumpto)
             .then(CommandManager.argument("point", PointArgumentType.point())
                 .executes(NavCommands::executeJumptoWithCoords)));
 
 
-        // /bp nav thru [<point>]
+        // /bp navigate thru [<point>]
         nav.then(CommandManager.literal("thru")
             .executes(NavCommands::executeThru)
             .then(CommandManager.argument("point", PointArgumentType.point())
                 .executes(NavCommands::executeThruWithCoords)));
 
-        // /bp nav ascend [levels] - go up floors
+        // /bp navigate ascend [levels] - go up floors
         nav.then(CommandManager.literal("ascend")
             .executes(ctx -> executeAscend(ctx, 1))
             .then(CommandManager.argument("levels", IntegerArgumentType.integer(1, 100))
                 .executes(ctx -> executeAscend(ctx, IntegerArgumentType.getInteger(ctx, "levels")))));
 
-        // /bp nav descend [levels] - go down floors
+        // /bp navigate descend [levels] - go down floors
         nav.then(CommandManager.literal("descend")
             .executes(ctx -> executeDescend(ctx, 1))
             .then(CommandManager.argument("levels", IntegerArgumentType.integer(1, 100))
                 .executes(ctx -> executeDescend(ctx, IntegerArgumentType.getInteger(ctx, "levels")))));
 
-        // /bp nav up <distance> - go up distance blocks
+        // /bp navigate up <distance> - go up distance blocks
         nav.then(CommandManager.literal("up")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "nav", "up"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "navigate", "up"))
             .then(CommandManager.argument("distance", IntegerArgumentType.integer(1, 256))
                 .executes(ctx -> executeUp(ctx, IntegerArgumentType.getInteger(ctx, "distance")))));
 
-        // /bp nav ceil [clearance] - go to ceiling
+        // /bp navigate ceil [clearance] - go to ceiling
         nav.then(CommandManager.literal("ceil")
             .executes(ctx -> executeCeil(ctx, 1))
             .then(CommandManager.argument("clearance", IntegerArgumentType.integer(0, 10))
                 .executes(ctx -> executeCeil(ctx, IntegerArgumentType.getInteger(ctx, "clearance")))));
 
-        // /bp nav unstuck - get unstuck
+        // /bp navigate unstuck - get unstuck
         nav.then(CommandManager.literal("unstuck")
             .executes(NavCommands::executeUnstuck));
 

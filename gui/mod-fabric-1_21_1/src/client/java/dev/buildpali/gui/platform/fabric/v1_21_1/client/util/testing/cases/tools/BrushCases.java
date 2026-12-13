@@ -620,7 +620,7 @@ public final class BrushCases {
                     GuiEditorPackets.applyBrush(r.add(3, 4, 3), "");
                     runCommand("selection pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
-                    runCommand("clip copy");
+                    runCommand("clipboard copy");
                     runCommand("selection pos1 " + xyz(r.add(10, 1, 2)).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(r.add(10, 8, 2)).replace(',', ' '));
                     runCommand("edit fall");
@@ -719,7 +719,7 @@ public final class BrushCases {
                 BlockPos r = regionMin(160);
                 runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(1, 2, 3)).replace(',', ' '));
-                runCommand("clip copy");
+                runCommand("clipboard copy");
                 GuiEditorPackets.configureBrush("sweep", "stone", 1, 1, "");
                 dabStep = 0;
                 sweepStalled = false;

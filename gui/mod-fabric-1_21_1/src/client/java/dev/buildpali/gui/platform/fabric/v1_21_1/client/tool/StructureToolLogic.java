@@ -13,6 +13,6 @@ public final class StructureToolLogic {
 
     /** Builds {@code gen structure <id> at=x,y,z} for a single clicked block. */
     public static String placeCommand(String id, BlockPos at) {
-        return "gen structure " + id.toLowerCase(Locale.ROOT) + " at=" + at.getX() + "," + at.getY() + "," + at.getZ();
+        return "generate structure " + id.toLowerCase(Locale.ROOT) + " at=" + at.getX() + "," + at.getY() + "," + at.getZ();
     }
 }

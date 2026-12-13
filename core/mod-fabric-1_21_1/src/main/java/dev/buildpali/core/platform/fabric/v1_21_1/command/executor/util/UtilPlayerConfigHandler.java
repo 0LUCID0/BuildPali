@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Manages player-specific building configuration (fast mode, block limits, movement speed).
  */
 public final class UtilPlayerConfigHandler {
-    /** What each player chose with /bp sys fast; the others get the config's fastEdits. */
+    /** What each player chose with /bp system fast; the others get the config's fastEdits. */
     private static final Map<String, Boolean> FAST_MODE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PLAYER_LIMITS = new ConcurrentHashMap<>();
 

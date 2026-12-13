@@ -39,7 +39,7 @@ class AliasArgsTest {
 
     @Test
     void missingRequiredIsAnErrorWithTheUsage() {
-        AliasArgs.Result r = run("bp gen sphere {block:pattern} {radius:int}", "stone");
+        AliasArgs.Result r = run("bp generate sphere {block:pattern} {radius:int}", "stone");
         assertFalse(r.ok());
         assertEquals("alias.arg_missing", r.errorKey);
         assertEquals("<radius:int>", arg(r, "name"));
@@ -48,15 +48,15 @@ class AliasArgsTest {
 
     @Test
     void moreWordsThanPlacesIsAnError() {
-        AliasArgs.Result r = run("bp gen sphere {block} {radius=5}", "stone 7 extra words");
+        AliasArgs.Result r = run("bp generate sphere {block} {radius=5}", "stone 7 extra words");
         assertEquals("alias.arg_extra", r.errorKey);
         assertEquals("extra words", arg(r, "extra"));
     }
 
     @Test
     void defaultsAndTypes() {
-        assertEquals("bp gen sphere stone 5", run("bp gen sphere {block} {radius:int=5}", "stone").command);
-        AliasArgs.Result r = run("bp gen sphere {block} {radius:int=5}", "stone big");
+        assertEquals("bp generate sphere stone 5", run("bp generate sphere {block} {radius:int=5}", "stone").command);
+        AliasArgs.Result r = run("bp generate sphere {block} {radius:int=5}", "stone big");
         assertEquals("alias.arg_type", r.errorKey);
         assertEquals("radius", arg(r, "name"));
         assertEquals("big", arg(r, "value"));
@@ -107,11 +107,11 @@ class AliasArgsTest {
             }
             @Override public String check(AliasArgs.Param p, String v) { return AliasArgs.basicCheck(p, v); }
         };
-        assertEquals("bp gen sphere minecraft:glass 5", AliasArgs.apply("/here", "bp gen sphere {@hand} {r=5}", "", ctx).command);
+        assertEquals("bp generate sphere minecraft:glass 5", AliasArgs.apply("/here", "bp generate sphere {@hand} {r=5}", "", ctx).command);
         assertEquals("alias.context_missing", AliasArgs.apply("/a", "x {@pos1}", "", ctx).errorKey);
         assertEquals("alias.context_unknown", AliasArgs.apply("/a", "x {@nope}", "", ctx).errorKey);
         // context placeholders are not typed: no usage slot, words beyond are extra
-        assertEquals("/here [r=5]", AliasArgs.usage("/here", "bp gen sphere {@hand} {r=5}"));
+        assertEquals("/here [r=5]", AliasArgs.usage("/here", "bp generate sphere {@hand} {r=5}"));
         assertEquals("alias.arg_extra", AliasArgs.apply("/a", "x {@hand}", "more", ctx).errorKey);
     }
 
@@ -122,8 +122,8 @@ class AliasArgsTest {
         assertEquals("setblock ~ ~ ~ oak_sign[facing=north]{Open:true} 3",
             run("setblock ~ ~ ~ oak_sign[facing=north]{Open:true} {n}", "3").command);
         assertEquals("summon zombie ~ ~ ~ {Silent:true} 3", run("summon zombie ~ ~ ~ {Silent:true} {n}", "3").command);
-        assertEquals("gen size=5", run("gen size={s:int=5}", "").command);
-        assertEquals("gen size=12", run("gen size={s:int=5}", "12").command);
+        assertEquals("generate size=5", run("generate size={s:int=5}", "").command);
+        assertEquals("generate size=12", run("generate size={s:int=5}", "12").command);
         assertEquals("bp mask set solid()", run("bp mask set {m:wemask}", "#solid").command);
         List<AliasArgs.Param> unknownType = AliasArgs.params("bp edit set {b:myBlocks}");
         assertEquals(1, unknownType.size());

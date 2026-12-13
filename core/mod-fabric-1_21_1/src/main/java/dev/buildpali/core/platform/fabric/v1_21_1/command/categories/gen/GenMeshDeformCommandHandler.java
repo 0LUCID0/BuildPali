@@ -20,7 +20,7 @@ public final class GenMeshDeformCommandHandler {
         // ========== MESH DEFORM ==========
         LiteralArgumentBuilder<ServerCommandSource> deformNode =
             CommandManager.literal("deform")
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "deform"));
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "deform"));
 
         // all of the engine's ops (raise, lower, smooth, spike, flatten, inflate, pinch, carve, slopepaint, rock)
         for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slopepaint","rock"}) {

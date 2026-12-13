@@ -42,7 +42,7 @@ import java.util.stream.Stream;
  * Real clipboard copy / cut / paste.
  *
  * <p>The surrounding scaffolding ({@link ClipboardImpl}, {@code ServerClipboardHandler},
- * the {@code /bp clip} command tree) existed, but nothing ever read the world into a
+ * the {@code /bp clipboard} command tree) existed, but nothing ever read the world into a
  * clipboard: {@code copyToClipboard} only reported the block count of whatever was
  * already stored. This is the missing engine.</p>
  *
@@ -254,7 +254,7 @@ public final class ClipboardEngine {
     public static int paste(ServerPlayerEntity player, BlockPos3i target, boolean ignoreAir) {
         if (player == null || target == null) return ERR_NO_SELECTION;
 
-        // after /bp schem loadall, one of the loaded clipboards at random
+        // after /bp schematic loadall, one of the loaded clipboards at random
         return paste(player, ClipboardPool.forPaste(player.getUuidAsString()), target, ignoreAir);
     }
 

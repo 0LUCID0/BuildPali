@@ -29,7 +29,7 @@ import java.util.Set;
 
 /**
  * Unified preset pack command family ({@code GUI_SCREEN_SPEC.md} L37):
- * {@code /bp sys preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | enable <pack> | disable <pack> | delete <pack>}
+ * {@code /bp system preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | enable <pack> | disable <pack> | delete <pack>}
  */
 public final class PresetCommands {
 

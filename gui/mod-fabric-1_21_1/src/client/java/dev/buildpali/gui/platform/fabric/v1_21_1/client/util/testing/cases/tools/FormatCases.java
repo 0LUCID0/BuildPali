@@ -71,16 +71,16 @@ public final class FormatCases {
             () -> {
                 BlockPos c = regionMin(249).add(3, 3, 3);
                 runCommand("selection ellipsoid 2 2 2 at=" + xyz(c));
-                runCommand("clip copy");
-                runCommand("schem save fmt_shape_probe");
+                runCommand("clipboard copy");
+                runCommand("schematic save fmt_shape_probe");
             },
             () -> {
                 ellipsoidCells = serverClipboardCount();
                 // back to a box: the ellipsoid would take the stone only where the gold sphere is
                 selBox(regionMin(249).add(1, 1, 1), regionMin(249).add(5, 5, 5));
                 runCommand("edit set stone");
-                runCommand("clip clear");
-                runCommand("schem load fmt_shape_probe");
+                runCommand("clipboard clear");
+                runCommand("schematic load fmt_shape_probe");
                 GuiEditorPackets.pasteAt(regionMin(249).add(1, 1, 1));
             },
             () -> {
@@ -109,8 +109,8 @@ public final class FormatCases {
             () -> {
                 fillChest(regionMin(250).add(2, 1, 1));
                 selBox(regionMin(250).add(1, 1, 1), regionMin(250).add(2, 1, 1));
-                runCommand("clip copy");
-                runCommand("schem save fmt_vanilla_place_probe");
+                runCommand("clipboard copy");
+                runCommand("schematic save fmt_vanilla_place_probe");
             },
             () -> onServer(server -> {
                 try {

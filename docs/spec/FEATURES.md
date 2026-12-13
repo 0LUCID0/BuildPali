@@ -97,7 +97,7 @@
 | GEN-06 | 도넛 등 BP 추가 모양 | (BP) `torus` 외 | 완료 | 통합 | `shape.torus` | `TorusShape`, `TorusShapeCommand`, `ShapeCommandExecutor` |
 | GEN-07 | 나무 모양 생성 | (BP) 절차적 나무 | 완료 | 단위 | `TreeShapeGeneratorTest` | `TreeShapeGenerator`, `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
 | GEN-08 | 미로 | (BP) `/bp edit maze` | 완료 | 통합 | `gen.maze_three_levels`, `MazeLevelsTest`, `RegionMazeTest` | `RegionMaze`, `MazeLevels`, `MazeSelectionCommand`, `GenExecutionHelper` |
-| GEN-09 | 바닐라 지형지물·구조물 | (BP) `/bp gen feature` `/bp gen structure` | 완료 | 통합 | `gen.vanilla_feature`, `gen.vanilla_structure` | `VanillaGeneration`, `GenVanillaStructureCommandHandler`, `ServerEditorActionHandler` |
+| GEN-09 | 바닐라 지형지물·구조물 | (BP) `/bp generate feature` `/bp generate structure` | 완료 | 통합 | `gen.vanilla_feature`, `gen.vanilla_structure` | `VanillaGeneration`, `GenVanillaStructureCommandHandler`, `ServerEditorActionHandler` |
 
 ## 4. 클립보드
 
@@ -111,7 +111,7 @@
 | CLIP-06 | 클립보드 기록 | Axiom Clipboard History | 완료 | 통합 | `clip.history_modal`, `ClipboardHistoryStoreTest` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardHistoryStore` |
 | CLIP-07 | 붙여넣기 미리보기(유령 블록) | Axiom 미리보기 | 완료 | 단위 | `ClipboardGhostStoreTest` | `ClipboardGhostStore`, `ShapeBiomeGhostHelper`, `GhostBlockRenderer` |
 
-`//clearclipboard`는 `/bp clip clear`로 구현되어 있습니다(`BasicClipboardActionHandler`, `ChunkAndToolCommandsTest`).
+`//clearclipboard`는 `/bp clipboard clear`로 구현되어 있습니다(`BasicClipboardActionHandler`, `ChunkAndToolCommandsTest`).
 
 ## 5. 스키매틱
 
@@ -190,7 +190,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | UT-07 | 계산기 | `//calc` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `ExpressionEvaluator`, `UtilCommandExecutor` |
 | UT-08 | 바이옴 목록·정보·설정 | `world biome list` `world biome info` `edit biome set` | 완료 | 통합 | `tool.biome` | `UtilBiomeHandler`, `EditCommands`, `GenExecutionHelper`, `BiomeEdits` |
 | UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
-| UT-10 | 아이템 찾기 | `/searchitem` (`/bp sys searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
+| UT-10 | 아이템 찾기 | `/searchitem` (`/bp system searchitem`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
 
 ## 11. 지형
 
@@ -250,7 +250,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
 | AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 작업 안의 거절·취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위·하네스 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest`, `ai.runner_reports_failures` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue`, `ShapeProgressCoordinator` |
-| AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고, 나머지(`clip`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
+| AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고, 나머지(`clipboard`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
 | AI-08 | 골든 세트를 모델 답의 실제 실행 결과로 채점(사례의 맥락대로 월드를 꾸미고 모든 명령이 성공하면 통과, `-PgoldenReplies`) | (BP) | 완료 | 하네스 | `ai.golden_runs` | `GoldenRunCases`, `AiCommandRunner`, `GoldenBaselineRunner` |
 
 AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 12번입니다.
@@ -299,7 +299,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | 작업 순서 바꾸기·감시견 | `//reorder`, `//watchdog` | BP 작업 대기열이 대신함 |
 | 월드 전환 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | 선택 표시 CUI | `/drawsel`, WorldEdit CUI | BP GUI가 직접 그림 |
-| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp sys macro`)와 별칭이 맡고, 명령 묶음은 로드맵의 표준 형태로 갑니다 |
+| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp system macro`)와 별칭이 맡고, 명령 묶음은 로드맵의 표준 형태로 갑니다 |
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
 | 제작자가 디자인한 건축물 | (BP) 구조 레시피(기둥·아치·나선 계단·성벽) | [제품 원칙](#제품-원칙-정함) 2. 모양은 도형·편집 명령을 조합해 사용자가 정합니다 |

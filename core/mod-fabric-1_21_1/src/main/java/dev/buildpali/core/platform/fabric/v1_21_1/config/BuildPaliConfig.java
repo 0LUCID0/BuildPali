@@ -42,9 +42,9 @@ public class BuildPaliConfig {
     // Performance settings - Time budget based (no more blocksPerTick)
     private int tickTimeBudgetMs = EditTickBudget.DEFAULT_MS;  // server-thread time per tick for edits, in ms
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
-    // Everyone's default; /bp sys fast on|off sets it per player.
+    // Everyone's default; /bp system fast on|off sets it per player.
     private boolean fastEdits = true;
-    // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp sys config landProtection true)
+    // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp system config landProtection true)
     private boolean landProtection = false;
 
     // Selection settings
@@ -193,7 +193,7 @@ public class BuildPaliConfig {
         this.tickTimeBudgetMs = EditTickBudget.clamp(ms);
     }
 
-    /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp sys fast). */
+    /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp system fast). */
     public boolean isFastEdits() {
         return fastEdits;
     }

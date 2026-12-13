@@ -29,7 +29,7 @@ import java.util.Map;
  */
 public final class OptionsArgument {
 
-    /** The argument's name in the tree ("bp clip copy &lt;opts&gt;"). */
+    /** The argument's name in the tree ("bp clipboard copy &lt;opts&gt;"). */
     public static final String NAME = "opts";
 
     private OptionsArgument() {}

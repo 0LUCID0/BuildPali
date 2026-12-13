@@ -1090,8 +1090,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private void drawWorkspaceAction(BlockId id, float size, EditorState st) {
         String permission = switch (id) {
-            case COPY, CUT, PASTE, ROTATE, FLIP -> "buildpali.clip";
-            case EXPAND, CLEAR_SELECTION -> "buildpali.sel";
+            case COPY, CUT, PASTE, ROTATE, FLIP -> "buildpali.clipboard";
+            case EXPAND, CLEAR_SELECTION -> "buildpali.selection";
             default -> "buildpali.edit";
         };
         String hint = switch (id) {

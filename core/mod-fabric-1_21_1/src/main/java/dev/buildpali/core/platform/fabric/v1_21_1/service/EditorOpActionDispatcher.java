@@ -530,12 +530,12 @@ final class EditorOpActionDispatcher {
                  "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";
-            case "paste_at" -> "buildpali.clip";
+            case "paste_at" -> "buildpali.clipboard";
             case "text" -> "buildpali.shape";
-            case "path", "surface" -> "buildpali.gen";
-            case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.sel";
+            case "path", "surface" -> "buildpali.generate";
+            case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.selection";
             case "history_list" -> "buildpali.history";
-            case "cliphist_list" -> "buildpali.clip";
+            case "cliphist_list" -> "buildpali.clipboard";
             default -> null;
         };
     }
@@ -587,17 +587,17 @@ final class EditorOpActionDispatcher {
             case "sel_mode"       -> dir.isEmpty() ? null : "selection wand mode " + dir;
             case "hpos1"          -> "selection pos1 ray";
             case "hpos2"          -> "selection pos2 ray";
-            case "copy"           -> "clip copy";
-            case "cut"            -> "clip cut";
-            case "paste"          -> "clip paste";
-            case "rotate"         -> "clip rotate " + amount;
-            case "clip_scale"     -> "clip scale " + String.format(Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
-            case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
+            case "copy"           -> "clipboard copy";
+            case "cut"            -> "clipboard cut";
+            case "paste"          -> "clipboard paste";
+            case "rotate"         -> "clipboard rotate " + amount;
+            case "clip_scale"     -> "clipboard scale " + String.format(Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
+            case "flip"           -> "clipboard flip " + (dir.isEmpty() ? "x" : dir);
             case "undo"           -> "history undo";
             case "redo"           -> "history redo";
             case "undo_to"        -> "history block undo " + amt;
             case "redo_to"        -> "history block redo " + amt;
-            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "sys physics " + dir : null;
+            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system physics " + dir : null;
             default               -> null;
         };
     }

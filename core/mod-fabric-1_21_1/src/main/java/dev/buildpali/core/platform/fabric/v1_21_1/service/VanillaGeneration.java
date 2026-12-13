@@ -31,7 +31,7 @@ import java.util.HashMap;
 import java.util.function.BiConsumer;
 
 /**
- * {@code /bp gen feature} and {@code /bp gen structure} — WorldEdit's /feature and
+ * {@code /bp generate feature} and {@code /bp generate structure} — WorldEdit's /feature and
  * /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches,
  * geodes, fossils the world generator uses) or structure (villages, igloos, ruined portals,
  * shipwrecks ...) placed at a position. Generation runs into an {@link OverlayStructureWorld}

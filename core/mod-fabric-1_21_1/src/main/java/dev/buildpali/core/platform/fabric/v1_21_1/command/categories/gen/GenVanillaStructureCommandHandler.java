@@ -26,9 +26,9 @@ public final class GenVanillaStructureCommandHandler {
     private GenVanillaStructureCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen image <file> [width] [flat|wall]
+        // /bp generate image <file> [width] [flat|wall]
         gen.then(CommandManager.literal("image")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "image"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "image"))
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     Heightmaps.list().forEach(builder::suggest);
@@ -41,7 +41,7 @@ public final class GenVanillaStructureCommandHandler {
                     .then(OptionsArgument.slot(OptionsArgument.declare("wall", CommandOptions.Kind.BOOLEAN),
                         (ctx, o) -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), o.flag("wall")))))));
 
-        // /bp gen feature <id> [at=x,y,z], /bp gen structure <id> [at=x,y,z]
+        // /bp generate feature <id> [at=x,y,z], /bp generate structure <id> [at=x,y,z]
         for (String kind : new String[]{"feature", "structure"}) {
             boolean isFeature = kind.equals("feature");
             gen.then(CommandManager.literal(kind)

@@ -15,14 +15,14 @@ import java.util.Map.Entry;
 import java.util.TreeMap;
 
 /**
- * Runs /bp schem materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
+ * Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
  */
 final class SchemMaterialsExecutor {
 
     private SchemMaterialsExecutor() {}
 
     /**
-     * /bp schem materials [file]
+     * /bp schematic materials [file]
      *
      * Without a file name: analyses the current clipboard and shows a sorted
      * block-count list. With a file name: delegates to the 3dio module (stub).

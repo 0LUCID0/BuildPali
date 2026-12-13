@@ -35,13 +35,13 @@ final class EditorSchemActionHandler {
                         entries.add(info.getName() + " " + (info.getFormattedSize() == null ? "" : info.getFormattedSize()));
                     }
                 } catch (Exception e) {
-                    LOGGER.warn("schem list failed", e);
+                    LOGGER.warn("schematic list failed", e);
                 }
                 try {
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new SelectionCustomPayloads.SchemListPayload(entries));
                 } catch (Exception e) {
-                    LOGGER.warn("schem list send failed", e);
+                    LOGGER.warn("schematic list send failed", e);
                 }
             }
             case "load" -> {
@@ -61,7 +61,7 @@ final class EditorSchemActionHandler {
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new SelectionCustomPayloads.SchemThumbPayload(name, thumbSize, pixels, previewComplete));
                 } catch (Exception e) {
-                    LOGGER.warn("schem load failed: " + name, e);
+                    LOGGER.warn("schematic load failed: " + name, e);
                 }
             }
             case "save" -> {
@@ -72,7 +72,7 @@ final class EditorSchemActionHandler {
                     if (clipboard == null) return;
                     mgr.save(clipboard, name);
                 } catch (Exception e) {
-                    LOGGER.warn("schem save failed: " + name, e);
+                    LOGGER.warn("schematic save failed: " + name, e);
                 }
             }
             case "save_selection" -> {
@@ -83,7 +83,7 @@ final class EditorSchemActionHandler {
                 try {
                     mgr.save(captured, name);
                 } catch (Exception e) {
-                    LOGGER.warn("schem save failed: " + name, e);
+                    LOGGER.warn("schematic save failed: " + name, e);
                 }
             }
             case "delete" -> {
@@ -92,7 +92,7 @@ final class EditorSchemActionHandler {
                 try {
                     mgr.delete(name);
                 } catch (Exception e) {
-                    LOGGER.warn("schem delete failed: " + name, e);
+                    LOGGER.warn("schematic delete failed: " + name, e);
                 }
             }
             default -> { /* ignore */ }

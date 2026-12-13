@@ -29,7 +29,7 @@ class AiSpatialAnchorHelperTest {
     @Test
     @DisplayName("A command without an at option runs without the anchor (it would refuse at=)")
     void aCommandWithoutAtKeepsNoAnchor() {
-        assertEquals("bp clip copy", AiSpatialAnchorHelper.applyOffsetCommand("@offset 0 0 0 bp clip copy", playerId, SHAPES_TAKE_AT));
+        assertEquals("bp clipboard copy", AiSpatialAnchorHelper.applyOffsetCommand("@offset 0 0 0 bp clipboard copy", playerId, SHAPES_TAKE_AT));
         assertEquals("bp history undo", AiSpatialAnchorHelper.applyOffsetCommand("@offset 0 0 0 /bp history undo", playerId, SHAPES_TAKE_AT));
         assertEquals("bp selection pos1 1 2 3", AiSpatialAnchorHelper.applyOffsetCommand("@offset 0 0 0 bp selection pos1 1 2 3", playerId, SHAPES_TAKE_AT));
     }

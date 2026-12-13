@@ -26,7 +26,7 @@ public final class CommandCenterRouter {
         String low = in.toLowerCase(Locale.ROOT);
         if (low.startsWith("jump:")) {
             String target = in.substring(5).trim();
-            if (target.toLowerCase(Locale.ROOT).startsWith("io|load:")) return bp("schem load " + target.substring(8).trim());
+            if (target.toLowerCase(Locale.ROOT).startsWith("io|load:")) return bp("schematic load " + target.substring(8).trim());
             return new Action(Kind.PANEL, target.toLowerCase(Locale.ROOT));
         }
         if (in.startsWith("@")) return new Action(Kind.PANEL, in.substring(1).trim().toLowerCase(Locale.ROOT));

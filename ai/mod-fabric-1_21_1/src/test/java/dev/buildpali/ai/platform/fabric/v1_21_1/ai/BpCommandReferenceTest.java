@@ -28,7 +28,7 @@ class BpCommandReferenceTest {
                 .then(literal("sphere")
                     .then(argument("pattern", StringArgumentType.word())
                         .then(argument("radius", IntegerArgumentType.integer()).executes(c -> 1)))))
-            .then(literal("sys").then(literal("config").executes(c -> 1))));
+            .then(literal("system").then(literal("config").executes(c -> 1))));
         // an alias (redirect) is not listed twice
         d.register(literal("bp").then(literal("edit").then(literal("rep").redirect(d.getRoot().getChild("bp").getChild("edit").getChild("replace")))));
 

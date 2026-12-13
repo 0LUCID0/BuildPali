@@ -31,9 +31,9 @@
   - 가져온 프리셋에는 출처(파일 이름)를 표시하고, 묶음 단위로 끄거나 지울 수 있습니다. 같은 이름이 있으면 덮어쓰지 않고 묻습니다.
   - **파일 형식 [정함]**: JSON 하나에 종류별 칸을 따로 둡니다. `{"buildpali_presets": 1, "name", "description", "patterns": {}, "masks": {}, "deform": {}, "poses": {}, "tools": {}, "aliases": {}, "macros": {}}`. 칸은 비워도 되고, 지금의 별칭 내보내기 파일(`{"buildpali_aliases": 1, "aliases": {...}}`)도 그대로 가져옵니다.
   - **폴더 [정함]**: `config/buildpali/presets/`. 지금 따로 있는 `alias_exports/`, 클라이언트의 `palette_presets/*.txt`는 이 형식으로 옮깁니다.
-  - **명령 [정함]**: `/bp sys preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | enable <묶음> | disable <묶음> | remove <묶음>`. 기존 `/bp sys alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
+  - **명령 [정함]**: `/bp system preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | enable <묶음> | disable <묶음> | remove <묶음>`. 기존 `/bp system alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
   - **WorldEdit 호환 별칭(`we_compat.json`)도 별도 파일로 뺍니다 [정함]**: 모드에 기본으로 싣지 않고, 다른 프리셋 묶음처럼 받아서 넣을 때만 씁니다.
-  - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp sys args` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
+  - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp system args` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
@@ -49,14 +49,14 @@
 | GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | `PresetPackCodec`, `PresetPackManager` |
 | GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetPackService` |
 | GS-PRESET-06 | `alias_exports/`와 클라이언트의 `palette_presets/*.txt`는 프리셋 묶음 형식으로 옮긴다 | 수동 | `PresetPackService`, `PalettePresetManager`, `AliasCommands` |
-| GS-PRESET-07 | `/bp sys preset`의 list, info, import, export, enable, disable, remove로 묶음을 다룬다 | 수동 | `PresetCommands`, `PresetPackManager` |
-| GS-PRESET-08 | `/bp sys alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | `AliasCommands`, `PresetPackCodec` |
+| GS-PRESET-07 | `/bp system preset`의 list, info, import, export, enable, disable, remove로 묶음을 다룬다 | 수동 | `PresetCommands`, `PresetPackManager` |
+| GS-PRESET-08 | `/bp system alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | `AliasCommands`, `PresetPackCodec` |
 | GS-PRESET-09 | GUI의 각 프리셋 자리에서 내보내기와 가져오기를 할 수 있다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels`, `PalettePresetManager` |
 | GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-13 | WorldEdit 호환 별칭(`we_compat.json`)은 모드에 싣지 않고, 받아서 넣을 때만 쓴다 | 수동 | `examples/presets/we_compat.json`, `PresetAliasLoader` |
-| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp sys args` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
+| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp system args` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
 
 ## 0. 사용자 모델 [정함]
 
@@ -205,7 +205,7 @@
 | 도형 | `/bp shape` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
 | 조각·지형 | `/bp tool brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
 | 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
-| 생성 | `/bp gen` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |
+| 생성 | `/bp generate` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |
 
 긴 목록(브러시 37종, 도형, 나무·지물, 구조물, 바이옴)은 도크에서 길게 늘이지 않고 선택기 팝업(5절 `picker`)을 엽니다.
 
@@ -252,7 +252,7 @@
 - `SETTINGS`: 패널이 아니라 설정 모달을 엽니다.
 - `BRUSH`/`TERRAIN`, `CREATIVE`/`INVENTORY`: 둘씩 같은 화면을 씁니다.
 
-명령 팔레트 키워드(`BuildPaliSubScreenRouter`)는 패널 하나에 별칭을 여러 개 둡니다. 예: `jobs`, `job`, `task`, `tasks`, `monitoring`, `sys`, `system`은 모두 `MONITORING`을 엽니다.
+명령 팔레트 키워드(`BuildPaliSubScreenRouter`)는 패널 하나에 별칭을 여러 개 둡니다. 예: `jobs`, `job`, `task`, `tasks`, `monitoring`, `system`, `system`은 모두 `MONITORING`을 엽니다.
 
 ## 5. 모달
 
@@ -284,7 +284,7 @@
 
 ## 6. 설정 페이지
 
-바꾸면 실제로 무언가 달라지는 항목만 둡니다. Core·AI 설정은 설정 파일에 쓰고, 싱글플레이에서만 `/bp sys reload`, `/bp ai reload`를 보냅니다.
+바꾸면 실제로 무언가 달라지는 항목만 둡니다. Core·AI 설정은 설정 파일에 쓰고, 싱글플레이에서만 `/bp system reload`, `/bp ai reload`를 보냅니다.
 
 | 순서 | 상수 | 페이지 | 내용 |
 |---|---|---|---|
@@ -578,7 +578,7 @@
 8. **명령 팔레트에서 화면 찾기** **[정함]** (2026-12-01):
     - **찾는 이름은 넷**: 화면 ID(영어 하나, 이 명세의 화면 ID), 번역된 이름, 한글 초성(예: `ㅅㅌ` → 선택), 언어 파일에 둔 찾기 키워드 몇 개. 모두 퍼지 검색(`gui/common`의 `FuzzyMatcher`)으로 맞춥니다. 키워드는 언어마다 따로 두므로 영어 사용자와 한국어 사용자가 각자 칠 낱말을 찾습니다.
     - **코드에 박힌 별칭 목록은 없앱니다**: `BuildPaliSubScreenRouter`의 패널별 영어 별칭(최대 7개)은 화면 ID와 키워드로 바뀝니다.
-    - **화면 열기도 명령**: 지금 "사용할 수 없음"만 답하는 `/bp sys gui`를 `/bp sys gui open <화면ID>`로 바꿉니다. 그러면 사용자는 기존 별칭(`/bp sys alias`)으로 화면에 아무 이름이나 붙일 수 있고, 명령 팔레트는 사용자 별칭도 함께 보여 줍니다. 팔레트에서 화면을 여는 것도 이 명령을 실행한 것으로 기록에 남습니다(설계 원칙 3).
+    - **화면 열기도 명령**: 지금 "사용할 수 없음"만 답하는 `/bp system gui`를 `/bp system gui open <화면ID>`로 바꿉니다. 그러면 사용자는 기존 별칭(`/bp system alias`)으로 화면에 아무 이름이나 붙일 수 있고, 명령 팔레트는 사용자 별칭도 함께 보여 줍니다. 팔레트에서 화면을 여는 것도 이 명령을 실행한 것으로 기록에 남습니다(설계 원칙 3).
     - 정렬은 최근에 쓴 것, 자주 쓴 것이 먼저입니다(지금 팔레트의 '최근' 동작 유지).
 
     | ID | 서술 | 증거 | 관련 코드 |
@@ -587,23 +587,23 @@
     | GS-FIND-02 | 명령 팔레트는 한글 초성으로도 화면을 찾는다(`ㅅㅌ` → 선택) | 수동 | `PaletteCatalog` |
     | GS-FIND-03 | 찾기 키워드는 언어마다 따로 있어 각 언어 사용자가 칠 낱말로 찾는다 | 수동 | `PaletteCatalog`, `GuiText` |
     | GS-FIND-04 | 코드에 박힌 패널별 영어 별칭 목록은 없고, 화면 ID와 키워드만 쓴다 | 수동 | `PaletteCatalog` |
-    | GS-FIND-05 | `/bp sys gui open <화면ID>`로 화면을 연다 | 수동 | `SysCommands`, `EditorScreenId`, `BuildPaliEditorScreen` |
-    | GS-FIND-06 | 사용자가 화면 열기 명령에 붙인 별칭(`/bp sys alias`)을 명령 팔레트가 함께 보여 준다 | 수동 | `PaletteCatalog`, `CommandAliasRegistry` |
-    | GS-FIND-07 | 팔레트에서 화면을 여는 것도 `/bp sys gui open` 명령을 실행한 것으로 기록에 남는다 | 수동 | `PaletteCatalog`, `MainScreenCommandRouter` |
+    | GS-FIND-05 | `/bp system gui open <화면ID>`로 화면을 연다 | 수동 | `SysCommands`, `EditorScreenId`, `BuildPaliEditorScreen` |
+    | GS-FIND-06 | 사용자가 화면 열기 명령에 붙인 별칭(`/bp system alias`)을 명령 팔레트가 함께 보여 준다 | 수동 | `PaletteCatalog`, `CommandAliasRegistry` |
+    | GS-FIND-07 | 팔레트에서 화면을 여는 것도 `/bp system gui open` 명령을 실행한 것으로 기록에 남는다 | 수동 | `PaletteCatalog`, `MainScreenCommandRouter` |
     | GS-FIND-08 | 팔레트 결과는 최근에 쓴 것, 자주 쓴 것이 먼저 나온다 | 수동 | `PaletteCatalog` |
 9. **이름 정리** **[정함]** (2026-12-01): 아래 '용어집'을 둡니다.
     - 개념 하나에 한국어 낱말 하나와 영어 ID 하나. UI, 문서, 명령 도움말에 같은 낱말만 씁니다. 내부 이름(클래스·상수·화면 ID)은 영어 ID를 따릅니다.
     - 라이브러리 이름은 클래스 이름에서 뺍니다(완료: `BuildPaliEditorScreen`으로 ImGui 이전 완료, `LeftActivity` 빈 껍데기 및 `CAT_BRIDGE` 제거).
     - 라벨에 `&`, `+` 같은 기호를 쓰지 않습니다('라이브러리 & 월드', '채팅+에이전트').
     - 용어집의 '쓰지 않는 낱말'이 언어 파일에 나오면 `staticAudit`이 실패하게 합니다.
-    - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로)은 모두 `/bp sys` 아래에 둡니다. `/bp sys args`는 `/bp sys args`로 옮기고, 옛 명령은 한동안 같은 동작으로 남기되 도움말에는 새 이름만 보입니다.
+    - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로)은 모두 `/bp system` 아래에 둡니다. `/bp system args`는 `/bp system args`로 옮기고, 옛 명령은 한동안 같은 동작으로 남기되 도움말에는 새 이름만 보입니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
     | GS-NAME-01 | 용어집의 '쓰지 않는 낱말'이 언어 파일(`ko_kr.json`)에 나오면 `staticAudit`이 실패한다 | 수동 | `gradle/conventions/static-audit.gradle.kts` |
     | GS-NAME-02 | UI 라벨에 `&`, `+` 같은 기호를 쓰지 않는다 | 수동 | `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang` |
-    | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로)의 명령은 모두 `/bp sys` 아래에 있다 | 수동 | `SysCommands`, `ArgsCommands`, `AliasCommands`, `PresetCommands` |
-    | GS-NAME-04 | `/bp sys args`는 `/bp sys args`로 옮기고, 옛 `/bp sys args`는 같은 동작으로 남되 도움말에는 새 이름만 보인다 | 수동 | `ArgsCommands`, `SysCommands` |
+    | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로)의 명령은 모두 `/bp system` 아래에 있다 | 수동 | `SysCommands`, `ArgsCommands`, `AliasCommands`, `PresetCommands` |
+    | GS-NAME-04 | `/bp system args`는 `/bp system args`로 옮기고, 옛 `/bp system args`는 같은 동작으로 남되 도움말에는 새 이름만 보인다 | 수동 | `ArgsCommands`, `SysCommands` |
 10. **기본/고급 분류** (제안, 검토 중). 정한 것: 고급 여는 길(0절). 월드의 능력 가운데 노클립·먼 거리 손 닿기·강제 놓기는 기본 토글로, 블록 업데이트 끄기처럼 월드에 영향이 큰 능력과 단면 보기는 고급으로. 도구 옵션은 도구당 기본 3개 이하, 마스크는 블록 고르기가 기본(0절). 아래 표의 나머지 칸은 아직 제안.
 
     | 자리 | 기본 | 고급 |
@@ -635,7 +635,7 @@
     | 엔티티 일반 NBT 편집 | 없음(마커만) | NBT 편집기 모달(이름, 발광, 무적, NoAI 템플릿) |
     | 갑옷 거치대 자세 | 없음 | 자세 모달: 프리셋 5개, 관절 6곳 3축 회전, 팔·받침대·작은 크기·투명·중력. 조준점에 새로 소환만 함(있는 거치대 편집 아님) |
     | 엔티티 세기·지우기 | 없음 | 엔티티 패널: 반경 내 세기, 반경·선택 영역 내 지우기, 떨어진 아이템 지우기 |
-    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 서버는 있음(`clip` 명령의 `-e`, `EntityClipboardHandler`). GUI에는 켜는 곳이 없음 |
+    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 서버는 있음(`clipboard` 명령의 `-e`, `EntityClipboardHandler`). GUI에는 켜는 곳이 없음 |
     | 블록 보기 보조 | 충돌 모양·빛 블록·구조 공허 보이기, 히트박스 넓히기, 상호작용 막기 | 없음 |
 
     정한 내용:
@@ -778,6 +778,6 @@
 | 종류 | 화면 ID | 주요 컨트롤 (입력 칸 · 범위 · 기본값) |
 |---|---|---|
 | 팝업 | `command_palette`, `picker`, `clipboard_history`, `section_popup` | 통합 검색 칸(초성·화면 ID·`/bp` 자동완성), 브러시 37종·모드 격자, 클립보드 슬롯 목록, 섹션 치환 `from`/`to` |
-| 모달 | `settings`, `mask_builder`, `schematic_browser`, `export`, `decision` | 설정 8카테고리(`keys`/`theme`/`camera`/`build`/`ai`/`perf`/`layout`/`about`), 마스크 조건 행(`!`·종류·인자), 스키매틱 검색·저장 이름, 내보내기 형식(`schem`/`litematic`/`obj`/`gltf`)·파일명 |
+| 모달 | `settings`, `mask_builder`, `schematic_browser`, `export`, `decision` | 설정 8카테고리(`keys`/`theme`/`camera`/`build`/`ai`/`perf`/`layout`/`about`), 마스크 조건 행(`!`·종류·인자), 스키매틱 검색·저장 이름, 내보내기 형식(`schematic`/`litematic`/`obj`/`gltf`)·파일명 |
 | 창 | `pattern`, `keybind_sheet`, `deform_studio`, `scatter_studio`, `multi_gradient`, `action_studio`, `entity_editor`, `block_entity_editor` | 가중치 비율(`0–100%`/`정수`), 단축키 필터, `x`/`y`/`z` 수식 + 사용자 슬롯, 재료 가중치(`1–100`), 다중 정지점(최대 6), 매크로 녹화/단계 실행, 엔티티 좌표·회전·크기·빌보드·관절 6축·SNBT, 표지판 4줄 + SNBT |
 | 설정 범위 | `CAT_THEME` · `CAT_CAMERA` · `CAT_BUILD` · `CAT_PERF` | 배율(`auto`/`1.0–4.0`), 유리 투명도(`0–100%`), 카메라 속도·가속배율, 고스트 단순화 한계(`500–50,000`), 틱 예산(`10–100ms`), 기록 수(`5–200`), 레이아웃 JSON 공유 |

@@ -132,7 +132,7 @@ public final class JobControlCommands {
         return 1;
     }
 
-    /** The running job {@code /bp sys job list} numbers {@code number}, or null (and the player is told). */
+    /** The running job {@code /bp system job list} numbers {@code number}, or null (and the player is told). */
     private static PlayerWorkQueue.JobView jobNumbered(CommandContext<ServerCommandSource> ctx, PlayerWorkQueue queue) {
         int number = IntegerArgumentType.getInteger(ctx, "id");
         for (var j : queue.jobs()) {

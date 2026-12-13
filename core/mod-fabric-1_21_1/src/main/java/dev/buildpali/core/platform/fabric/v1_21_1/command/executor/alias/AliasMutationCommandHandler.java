@@ -184,7 +184,7 @@ public final class AliasMutationCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
-            var filled = AliasArgs.apply("/bp sys alias run " + found.aliasName, found.template,
+            var filled = AliasArgs.apply("/bp system alias run " + found.aliasName, found.template,
                 argsString == null ? "" : argsString, new AliasContext(source));
             if (!filled.ok()) {
                 source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));

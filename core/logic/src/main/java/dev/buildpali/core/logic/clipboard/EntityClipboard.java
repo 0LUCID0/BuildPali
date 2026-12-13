@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Per-player entity clipboard — stores entity NBT snapshots captured during
- * {@code /bp clip copy -e} and replays them on {@code /bp clip paste}.
+ * {@code /bp clipboard copy -e} and replays them on {@code /bp clipboard paste}.
  *
  * <p>Each entry is a {@link EntityEntry} containing:</p>
  * <ul>

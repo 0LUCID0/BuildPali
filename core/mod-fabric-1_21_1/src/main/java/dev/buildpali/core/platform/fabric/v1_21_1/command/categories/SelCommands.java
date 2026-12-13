@@ -27,7 +27,7 @@ public final class SelCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("selection")
-            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.sel", 2))
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.selection", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "selection"));
 
         // ========== WAND ==========

@@ -18,7 +18,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenTreeCommand(String type, long salt) {
-        String cmd = "gen tree " + type + CommandContextHelper.crosshairAtOption();
+        String cmd = "generate tree " + type + CommandContextHelper.crosshairAtOption();
         if (salt != 0L) cmd += " seed=" + salt;
         CommandContextHelper.sendCommand(cmd);
     }
@@ -56,7 +56,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendBiomeListCommand() {
-        CommandContextHelper.sendCommand("world biome list");   // "gen generatebiome list" painted a biome called "list"
+        CommandContextHelper.sendCommand("world biome list");   // "generate generatebiome list" painted a biome called "list"
     }
 
     /**
@@ -125,7 +125,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenHeightmapFileCommand(String file, String pattern, int maxHeight) {
-        String cmd = String.format("gen heightmap %s %s %d",
+        String cmd = String.format("generate heightmap %s %s %d",
             CommandContextHelper.sanitizeCommandToken(file), CommandContextHelper.sanitizeCommandToken(pattern), maxHeight)
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);

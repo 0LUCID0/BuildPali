@@ -295,7 +295,7 @@ public class PlayerWorkQueue {
 
     // ========== One job, by number ==========
 
-    /** A running job as /bp sys job list shows it; {@code number} is what the by-id job commands take. */
+    /** A running job as /bp system job list shows it; {@code number} is what the by-id job commands take. */
     public record JobView(int number, String id, String name, double progress, int completed, int total, boolean paused,
                           long elapsedMs) {}
 

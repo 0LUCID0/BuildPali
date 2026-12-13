@@ -50,9 +50,9 @@ public final class GenTerrainCommandHandler {
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen heightmap <file> <pattern> [maxHeight] [at=x,y,z]
+        // /bp generate heightmap <file> <pattern> [maxHeight] [at=x,y,z]
         gen.then(CommandManager.literal("heightmap")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "heightmap"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "heightmap"))
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     Heightmaps.list().forEach(builder::suggest);

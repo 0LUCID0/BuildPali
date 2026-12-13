@@ -36,13 +36,13 @@ class ClientPermissionStoreTest {
 
         ClientPermissionStore.set(Map.of(
             "buildpali.editor", true,
-            "buildpali.sel", true,
+            "buildpali.selection", true,
             "buildpali.edit", false,
             "buildpali.brush", false
         ), true, false);
 
         assertTrue(ClientPermissionStore.canOpenEditor());
-        assertTrue(ClientPermissionStore.has("buildpali.sel"));
+        assertTrue(ClientPermissionStore.has("buildpali.selection"));
         assertFalse(ClientPermissionStore.has("buildpali.edit"));
         assertFalse(ClientPermissionStore.has("buildpali.brush"));
         assertTrue(ClientPermissionStore.isLandProtectionActive());
@@ -51,12 +51,12 @@ class ClientPermissionStoreTest {
 
     @Test
     void requiredNodesCoverCategoriesAndOverlays() {
-        assertEquals("buildpali.sel", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SELECT));
+        assertEquals("buildpali.selection", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SELECT));
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.EDIT));
         assertEquals("buildpali.shape", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SHAPE));
         assertEquals("buildpali.sculpt", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SCULPT));
         assertEquals("buildpali.brush", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.PAINT));
-        assertEquals("buildpali.gen", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.GEN));
+        assertEquals("buildpali.generate", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.GEN));
 
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.MASK_BUILDER));
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.DEFORM_STUDIO));
@@ -64,9 +64,9 @@ class ClientPermissionStoreTest {
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.MULTI_GRADIENT));
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.ENTITY_EDITOR));
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.BLOCK_ENTITY_EDITOR));
-        assertEquals("buildpali.clip", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.CLIPBOARD_HISTORY));
-        assertEquals("buildpali.schem", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.SCHEMATIC_BROWSER));
-        assertEquals("buildpali.schem", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.EXPORT));
+        assertEquals("buildpali.clipboard", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.CLIPBOARD_HISTORY));
+        assertEquals("buildpali.schematic", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.SCHEMATIC_BROWSER));
+        assertEquals("buildpali.schematic", ClientPermissionStore.requiredNodeForScreen(EditorScreenId.EXPORT));
         assertNull(ClientPermissionStore.requiredNodeForScreen(EditorScreenId.SETTINGS));
     }
 

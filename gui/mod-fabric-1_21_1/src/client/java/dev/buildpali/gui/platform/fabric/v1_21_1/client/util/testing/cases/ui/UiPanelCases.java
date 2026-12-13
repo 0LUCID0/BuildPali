@@ -303,7 +303,7 @@ public final class UiPanelCases {
             () -> {
                 ClientPermissionStore.set(Map.of(
                     "buildpali.editor", true,
-                    "buildpali.sel", true,
+                    "buildpali.selection", true,
                     "buildpali.brush", false,
                     "buildpali.edit", false
                 ), true, false);

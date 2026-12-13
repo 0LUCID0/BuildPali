@@ -24,7 +24,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import net.minecraft.registry.Registries;
 
 /**
- * {@code /bp sys report} — WorldEdit's /we report: what someone helping you needs, in one
+ * {@code /bp system report} — WorldEdit's /we report: what someone helping you needs, in one
  * file under {@code buildpali/reports/}: versions, Java and memory, the loaded mods,
  * BuildPali's settings, and the caller's editing state (selection, placement, trace, brushes).
  */
@@ -56,7 +56,7 @@ public final class SysReport {
         if (config != null) {
             r.append("\n== Settings\n");
             r.append("wand item: ").append(config.getWandItemId()).append('\n');
-            r.append("nav wand item: ").append(config.getNavWandItemId()).append('\n');
+            r.append("navigate wand item: ").append(config.getNavWandItemId()).append('\n');
             r.append("ray trace distance: ").append(config.getRayTraceDistance()).append('\n');
             r.append("history: ").append(config.getHistoryPersistenceMode()).append(", max ").append(config.getHistoryMaxSize())
                 .append(", undo ").append(config.getHistoryMaxUndoCount()).append('\n');

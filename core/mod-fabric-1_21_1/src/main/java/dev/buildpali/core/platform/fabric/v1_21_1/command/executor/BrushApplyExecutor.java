@@ -57,7 +57,7 @@ public final class BrushApplyExecutor {
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
     private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
-        // after /bp schem loadall, one of the loaded clipboards at random
+        // after /bp schematic loadall, one of the loaded clipboards at random
         var clipboard = ClipboardPool.forPaste(player.getUuidAsString());
         if (clipboard == null || clipboard.getBlockCount() == 0) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"), true);

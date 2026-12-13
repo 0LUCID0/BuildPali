@@ -27,12 +27,12 @@ public final class PermissionSyncService {
 
     private static final NodeSpec[] NODES = {
         new NodeSpec("buildpali.editor", 2),
-        new NodeSpec("buildpali.sel", 2),
+        new NodeSpec("buildpali.selection", 2),
         new NodeSpec("buildpali.edit", 2),
         new NodeSpec("buildpali.shape", 2),
-        new NodeSpec("buildpali.gen", 2),
-        new NodeSpec("buildpali.clip", 2),
-        new NodeSpec("buildpali.schem", 2),
+        new NodeSpec("buildpali.generate", 2),
+        new NodeSpec("buildpali.clipboard", 2),
+        new NodeSpec("buildpali.schematic", 2),
         new NodeSpec("buildpali.brush", 2),
         new NodeSpec("buildpali.sculpt", 2),
         new NodeSpec("buildpali.terrain", 2),

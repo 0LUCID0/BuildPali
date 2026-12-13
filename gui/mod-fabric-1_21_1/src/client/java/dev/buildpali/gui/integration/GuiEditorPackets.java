@@ -94,7 +94,7 @@ public final class GuiEditorPackets {
     public static final int MAX_BLUEPRINT_CODE = 32_000;
 
     /**
-     * Axiom's Clipboard Installation: sends a blueprint share code ({@code /bp schem code}) for the
+     * Axiom's Clipboard Installation: sends a blueprint share code ({@code /bp schematic code}) for the
      * server to install into the library. Through the core client's sender, by reflection.
      */
     public static boolean installBlueprint(String code) {
@@ -155,19 +155,19 @@ public final class GuiEditorPackets {
 
     /** Load a schematic into the clipboard and get its blocks for the paste preview. */
     public static void schemLoad(String name) {
-        recordExecutedCommand("/bp schem load " + (name == null ? "" : name));
+        recordExecutedCommand("/bp schematic load " + (name == null ? "" : name));
         send("schem", "load", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
     public static void schemSaveSelection(String name) {
-        recordExecutedCommand("/bp schem save " + (name == null ? "" : name));
+        recordExecutedCommand("/bp schematic save " + (name == null ? "" : name));
         send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Delete a blueprint from BuildPali's folder (WorldEdit's folder is never touched). */
     public static void schemDelete(String name) {
-        recordExecutedCommand("/bp schem delete " + (name == null ? "" : name));
+        recordExecutedCommand("/bp schematic delete " + (name == null ? "" : name));
         send("schem", "delete", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -283,7 +283,7 @@ public final class GuiEditorPackets {
         String t = text == null ? "" : text;
         if (t.isBlank() || t.length() > 256) return;
         String safeFont = (fontSpec == null || fontSpec.isBlank()) ? "pixel" : fontSpec.replace(':', '_');
-        recordExecutedCommand("/bp gen text " + t);
+        recordExecutedCommand("/bp generate text " + t);
         send("op", "text", (floor ? "floor:" : "wall:") + (facing == null ? "north" : facing) + ":" + safeFont, t,
             depth, scale, anchor, pattern == null ? "" : (pattern.length() > 128 ? pattern.substring(0, 128) : pattern));
     }
@@ -579,7 +579,7 @@ public final class GuiEditorPackets {
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
         if (target != null) {
-            recordExecutedCommand("/bp clip paste " + target.getX() + " " + target.getY() + " " + target.getZ());
+            recordExecutedCommand("/bp clipboard paste " + target.getX() + " " + target.getY() + " " + target.getZ());
         }
         send("op", "paste_at", "", "", 1, 1, target, "");
     }
@@ -627,7 +627,7 @@ public final class GuiEditorPackets {
 
     /** Set a biome in a cuboid of {@code radius} around a clicked world point. */
     public static void applyBiome(String biomeId, BlockPos center, int radius) {
-        recordExecutedCommand("/bp gen biome " + (biomeId == null ? "" : biomeId) + " " + Math.max(0, radius));
+        recordExecutedCommand("/bp generate biome " + (biomeId == null ? "" : biomeId) + " " + Math.max(0, radius));
         send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 
@@ -648,7 +648,7 @@ public final class GuiEditorPackets {
     }
 
     public static void applyTree(String treeType, BlockPos center) {
-        recordExecutedCommand("/bp gen tree " + (treeType == null ? "oak" : treeType));
+        recordExecutedCommand("/bp generate tree " + (treeType == null ? "oak" : treeType));
         send("tree", "apply", "sphere", treeType, 1, 1, center, "");
     }
 

@@ -32,7 +32,7 @@ public final class NamedSlotClipboardHandler {
     }
 
     /**
-     * /bp clip save <name> — copies the active clipboard into a named slot.
+     * /bp clipboard save <name> — copies the active clipboard into a named slot.
      */
     public static int executeSaveSlot(CommandContext<ServerCommandSource> ctx, String name) {
         ServerCommandSource source = ctx.getSource();
@@ -62,7 +62,7 @@ public final class NamedSlotClipboardHandler {
     }
 
     /**
-     * /bp clip load <name> — loads a named slot into the active clipboard and updates preview/history.
+     * /bp clipboard load <name> — loads a named slot into the active clipboard and updates preview/history.
      */
     public static int executeLoadSlot(CommandContext<ServerCommandSource> ctx, String name) {
         ServerCommandSource source = ctx.getSource();
@@ -85,7 +85,7 @@ public final class NamedSlotClipboardHandler {
     }
 
     /**
-     * /bp clip list — lists all named slots for the player.
+     * /bp clipboard list — lists all named slots for the player.
      */
     public static int executeListSlots(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
@@ -109,7 +109,7 @@ public final class NamedSlotClipboardHandler {
     }
 
     /**
-     * /bp clip delete <name> — removes a named slot.
+     * /bp clipboard delete <name> — removes a named slot.
      */
     public static int executeDeleteSlot(CommandContext<ServerCommandSource> ctx, String name) {
         ServerCommandSource source = ctx.getSource();

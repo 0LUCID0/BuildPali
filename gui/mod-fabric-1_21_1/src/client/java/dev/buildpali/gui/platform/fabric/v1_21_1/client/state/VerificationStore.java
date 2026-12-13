@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Thread-safe store for the schematic verification data received from the server.
  *
- * <p>When the player runs {@code /bp schem verify start <file>}, the server sends
+ * <p>When the player runs {@code /bp schematic verify start <file>}, the server sends
  * a {@code VerifyPayload} containing:</p>
  * <ul>
  *   <li>{@code anchor} — world-space origin position of the schematic</li>

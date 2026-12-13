@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 import net.minecraft.command.CommandSource;
 
 /**
- * Alias command registration - /bp sys alias add/list/delete/share/global/root
+ * Alias command registration - /bp system alias add/list/delete/share/global/root
  */
 public final class AliasCommands {
     private AliasCommands() {}
@@ -56,7 +56,7 @@ public final class AliasCommands {
             )
         );
 
-        // /bp sys alias list [all]
+        // /bp system alias list [all]
         alias.then(CommandManager.literal("list")
             .executes(AliasQueryCommandHandler::executeAliasList)
             .then(CommandManager.literal("all")
@@ -65,7 +65,7 @@ public final class AliasCommands {
             )
         );
 
-        // /bp sys alias delete <name>
+        // /bp system alias delete <name>
         alias.then(literalWithUsage("delete", "usage.alias.remove")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
@@ -88,7 +88,7 @@ public final class AliasCommands {
                 .then(CommandManager.argument("player", StringArgumentType.word())
                     .executes(AliasSharingCommandHandler::executeAliasUnshareFromPlayer))));
 
-        // /bp sys alias global [add|delete|list]
+        // /bp system alias global [add|delete|list]
         LiteralArgumentBuilder<ServerCommandSource> global = CommandManager.literal("global")
             .executes(AliasQueryCommandHandler::executeAliasListGlobal);
         global.then(literalWithUsage("add", "usage.alias.global")
@@ -130,7 +130,7 @@ public final class AliasCommands {
             )
         );
 
-        // /bp sys alias root [add|delete|list]
+        // /bp system alias root [add|delete|list]
         LiteralArgumentBuilder<ServerCommandSource> root = CommandManager.literal("root")
             .executes(AliasCommands::executeRootList);
         root.then(literalWithUsage("add", "usage.alias.root")
@@ -147,7 +147,7 @@ public final class AliasCommands {
             .executes(AliasCommands::executeRootList));
         alias.then(root);
 
-        // /bp sys alias export <names...|all>, import <json|file>: aliases from one server to another
+        // /bp system alias export <names...|all>, import <json|file>: aliases from one server to another
         alias.then(CommandManager.literal("export")
             .then(CommandManager.argument("names", StringArgumentType.greedyString())
                 .suggests(suggestOwnedAndGlobal(aliasRegistry))

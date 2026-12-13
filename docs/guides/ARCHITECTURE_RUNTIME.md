@@ -69,7 +69,7 @@
 - 여러 플레이어의 작업은 **범위가 겹치면 순서대로, 겹치지 않으면 동시에** 돕니다. 결과가 실행 순서에 따라 달라지지 않게 하려는 것입니다.
 - 범위는 `JobFootprint`가 정합니다. 선택 상자 안에만 쓰는 명령(set, replace, walls, faces, outline, hollow, naturalize, smooth, center, overlay)만 상자 +1칸을 범위로 갖습니다. 나머지(브러시, 붙여넣기 등)는 `UNKNOWN`이고, 모든 작업과 겹치는 것으로 칩니다.
 - 매 틱 쓰기 몫은 대기열들이 돌아가며 나눠 씁니다(`FabricWorldAccess.drain`).
-- 남은 시간은 `JobEta`가 계산해 `/bp sys job list`와 GUI 작업 목록에 보여 줍니다.
+- 남은 시간은 `JobEta`가 계산해 `/bp system job list`와 GUI 작업 목록에 보여 줍니다.
 - 클립보드 붙여넣기, 도구, 브러시처럼 `SessionEditRunner`로 가는 편집도 `SessionEditRunner.inOrder`로 같은 대기열을 탑니다.
 
 ### ③ 작업 스레드에서의 월드 읽기
@@ -117,15 +117,15 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 
 세 가지가 꺼져 있는 이유는 **편집이 자기가 쓴 칸 말고는 아무것도 바꾸지 않게** 하기 위해서입니다. 그래야 되돌리기가 정확합니다. 꺼져 있는 동안 생긴 이웃 갱신과 예약 틱은 믹스인(`NeighborUpdateSuppressionMixin`, `ScheduledTickSuppressionMixin`, `NoUpdatesFlagsMixin`)이 버립니다.
 
-- 하나씩 바꾸기: `/bp sys perf <효과> <on|off|delayed>`
-- 세 가지 한 번에: `/bp sys physics on`
+- 하나씩 바꾸기: `/bp system perf <효과> <on|off|delayed>`
+- 세 가지 한 번에: `/bp system physics on`
 - 이미 놓인 블록에 나중에 적용: `/bp edit update`, `/bp edit update shapes`, `/bp edit update physics`
 
 ---
 
 ## 5. 바닐라 생성은 덮어쓰기 층 위에서
 
-`/bp gen feature`, `/bp gen structure`, 지형지물 브러시는 바닐라 생성 코드를 그대로 씁니다. 다만 월드에 바로 생성하지 않고 `OverlayStructureWorld`에 생성합니다.
+`/bp generate feature`, `/bp generate structure`, 지형지물 브러시는 바닐라 생성 코드를 그대로 씁니다. 다만 월드에 바로 생성하지 않고 `OverlayStructureWorld`에 생성합니다.
 - 읽기는 "지금 월드 + 이번에 쓴 것"을 봅니다.
 - 쓰기는 메모리 맵에만 남고, `VanillaGeneration.writeChanges`가 그것을 플레이어 세션으로 보냅니다. 그래서 되돌리기가 됩니다.
 - **엔티티는 만들지 않습니다.** 되돌릴 방법이 없기 때문입니다.

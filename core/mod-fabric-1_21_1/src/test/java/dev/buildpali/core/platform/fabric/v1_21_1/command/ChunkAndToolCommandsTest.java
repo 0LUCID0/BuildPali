@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.CategoryShortcuts;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler.SearchEntry;
@@ -18,6 +19,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -48,8 +50,18 @@ class ChunkAndToolCommandsTest {
     }
 
     @Test
+    void shortCategoryNamesRedirectToTheirFullCategory() {
+        for (java.util.Map.Entry<String, String> e : CategoryShortcuts.SHORT_TO_FULL.entrySet()) {
+            CommandNode<ServerCommandSource> full = node(e.getValue());
+            CommandNode<ServerCommandSource> shortcut = node(e.getKey());
+            assertSame(full, shortcut.getRedirect(), "/bp " + e.getKey() + " must redirect to /bp " + e.getValue());
+            assertNull(shortcut.getCommand(), "/bp " + e.getKey() + " must not run anything of its own");
+            assertTrue(shortcut.getChildren().isEmpty(), "/bp " + e.getKey() + " must not have arguments of its own");
+        }
+    }
+
+    @Test
     void selectionToolsHaveDistinctGiveBindAndSettingsPaths() {
-        assertNull(bp.getChild("sel"));
         assertNull(node("tool").getChild("selwand"));
         assertNull(node("selection").getChild("mode"));
         assertNotNull(node("tool", "give", "selection").getCommand());
@@ -78,9 +90,9 @@ class ChunkAndToolCommandsTest {
         assertNotNull(node("selection", "count", "pattern").getCommand(), "/bp selection count <pattern> must execute");
         assertNotNull(node("selection", "distr").getCommand(), "/bp selection distr must execute");
         assertNotNull(node("selection", "distr", "opts").getCommand(), "/bp selection distr states=true must execute");
-        assertNotNull(node("sys", "calc", "expression").getCommand(), "/bp sys calc <expression> must execute");
-        assertNotNull(node("sys", "searchitem", "query").getCommand(), "/bp sys searchitem <query> must execute");
-        assertNotNull(node("sys", "searchitem", "query", "page").getCommand(), "/bp sys searchitem <query> <page> must execute");
+        assertNotNull(node("system", "calc", "expression").getCommand(), "/bp system calc <expression> must execute");
+        assertNotNull(node("system", "searchitem", "query").getCommand(), "/bp system searchitem <query> must execute");
+        assertNotNull(node("system", "searchitem", "query", "page").getCommand(), "/bp system searchitem <query> <page> must execute");
     }
 
     @Test
@@ -126,7 +138,7 @@ class ChunkAndToolCommandsTest {
     void floodToolAndClipboardClearAreRegistered() {
         assertNotNull(node("tool", "flood", "pattern").getCommand(), "/bp tool flood <pattern> must execute");
         assertNotNull(node("tool", "flood", "pattern", "radius").getCommand(), "/bp tool flood <pattern> <radius> must execute");
-        assertNotNull(node("clip", "clear").getCommand(), "/bp clip clear must execute");
+        assertNotNull(node("clipboard", "clear").getCommand(), "/bp clipboard clear must execute");
     }
 
     @Test

@@ -198,19 +198,19 @@ public final class ActionSequenceStore {
         if (bare.isEmpty()) return;
 
         String lower = bare.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("job ") || lower.startsWith("sys ") || lower.startsWith("history find")
+        if (lower.startsWith("job ") || lower.startsWith("system ") || lower.startsWith("history find")
                 || lower.equals("selection info") || lower.equals("world biome list")) {
             return;
         }
 
         ActionCategory cat;
-        if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
+        if (lower.startsWith("clipboard ") || lower.startsWith("schematic ")) {
             cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
         } else if (lower.startsWith("selection ")) {
             cat = ActionCategory.SELECTION;
         } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
             cat = ActionCategory.BRUSH;
-        } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
+        } else if (lower.startsWith("edit ") || lower.startsWith("generate ")) {
             cat = ActionCategory.BLOCK_EDIT;
         } else {
             cat = ActionCategory.CUSTOM;
@@ -239,13 +239,13 @@ public final class ActionSequenceStore {
 
             String lower = bare.toLowerCase(Locale.ROOT);
             ActionCategory cat;
-            if (lower.startsWith("clip ") || lower.startsWith("schem ")) {
+            if (lower.startsWith("clipboard ") || lower.startsWith("schematic ")) {
                 cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
             } else if (lower.startsWith("selection ")) {
                 cat = ActionCategory.SELECTION;
             } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
                 cat = ActionCategory.BRUSH;
-            } else if (lower.startsWith("edit ") || lower.startsWith("gen ")) {
+            } else if (lower.startsWith("edit ") || lower.startsWith("generate ")) {
                 cat = ActionCategory.BLOCK_EDIT;
             } else {
                 cat = ActionCategory.CUSTOM;
@@ -285,11 +285,11 @@ public final class ActionSequenceStore {
                     "/bp edit stack " + amount + (d.isEmpty() ? "" : " " + d));
             case "move" -> recordAction(ActionCategory.TRANSFORM, "edit move", amount + (d.isEmpty() ? "" : " " + d),
                     "/bp edit move " + amount + (d.isEmpty() ? "" : " " + d));
-            case "copy" -> recordAction(ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "", "/bp clip copy");
-            case "cut" -> recordAction(ActionCategory.CLIPBOARD, "clip cut", "", "/bp clip cut");
-            case "paste" -> recordAction(ActionCategory.CLIPBOARD, "clip paste", "", "/bp clip paste");
-            case "rotate" -> recordAction(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", amount + "°", "/bp clip rotate " + amount);
-            case "flip" -> recordAction(ActionCategory.TRANSFORM, "clip flip", d, "/bp clip flip" + (d.isEmpty() ? "" : " " + d));
+            case "copy" -> recordAction(ActionCategory.CLIPBOARD, "gui.action_studio.card.copy", "", "/bp clipboard copy");
+            case "cut" -> recordAction(ActionCategory.CLIPBOARD, "clipboard cut", "", "/bp clipboard cut");
+            case "paste" -> recordAction(ActionCategory.CLIPBOARD, "clipboard paste", "", "/bp clipboard paste");
+            case "rotate" -> recordAction(ActionCategory.TRANSFORM, "gui.action_studio.card.rotate90", amount + "°", "/bp clipboard rotate " + amount);
+            case "flip" -> recordAction(ActionCategory.TRANSFORM, "clipboard flip", d, "/bp clipboard flip" + (d.isEmpty() ? "" : " " + d));
             case "expand" -> recordAction(ActionCategory.SELECTION, "selection expand", amount + (d.isEmpty() ? "" : " " + d),
                     "/bp selection expand " + amount + (d.isEmpty() ? "" : " " + d));
             case "contract" -> recordAction(ActionCategory.SELECTION, "selection contract", amount + (d.isEmpty() ? "" : " " + d),

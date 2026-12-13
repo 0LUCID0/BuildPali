@@ -14,31 +14,31 @@ public final class SystemCommandHelper {
     // ═══════════════ SCHEMATICS ═══════════════
 
     public static void sendSchematicSaveCommand(String name) {
-        CommandContextHelper.sendCommand(String.format("schem save %s", CommandContextHelper.sanitizeCommandToken(name)));
+        CommandContextHelper.sendCommand(String.format("schematic save %s", CommandContextHelper.sanitizeCommandToken(name)));
     }
 
     public static void sendSchematicLoadCommand(String name) {
-        CommandContextHelper.sendCommand(String.format("schem load %s", CommandContextHelper.sanitizeCommandToken(name)));
+        CommandContextHelper.sendCommand(String.format("schematic load %s", CommandContextHelper.sanitizeCommandToken(name)));
     }
 
     public static void sendSchematicListCommand() {
-        CommandContextHelper.sendCommand("schem list");
+        CommandContextHelper.sendCommand("schematic list");
     }
 
     public static void sendSchematicDeleteCommand(String name) {
-        CommandContextHelper.sendCommand(String.format("schem delete %s", CommandContextHelper.sanitizeCommandToken(name)));
+        CommandContextHelper.sendCommand(String.format("schematic delete %s", CommandContextHelper.sanitizeCommandToken(name)));
     }
 
     public static void sendVerifyStartCommand(String fileName) {
         if (fileName == null || fileName.isBlank()) return;
-        CommandContextHelper.sendCommand("schem verify start " + CommandContextHelper.sanitizeCommandToken(fileName));
+        CommandContextHelper.sendCommand("schematic verify start " + CommandContextHelper.sanitizeCommandToken(fileName));
         EditorState.get().verifyActive = true;
         EditorState.get().verifyFileName = fileName;
         EditorState.get().showToast(Text.translatable("gui.toast.verify_start", fileName).getString(), false);
     }
 
     public static void sendVerifyStopCommand() {
-        CommandContextHelper.sendCommand("schem verify stop");
+        CommandContextHelper.sendCommand("schematic verify stop");
         EditorState.get().verifyActive = false;
         EditorState.get().verifyFileName = "";
         EditorState.get().showToast(Text.translatable("gui.toast.verify_stop").getString(), false);
@@ -105,81 +105,81 @@ public final class SystemCommandHelper {
     // ═══════════════ NAVIGATION & TELEPORT ═══════════════
 
     public static void sendJumpToCommand() {
-        CommandContextHelper.sendCommand("nav jumpto");
+        CommandContextHelper.sendCommand("navigate jumpto");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_jumpto").getString(), false);
     }
 
     public static void sendThruCommand() {
-        CommandContextHelper.sendCommand("nav thru");
+        CommandContextHelper.sendCommand("navigate thru");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_thru").getString(), false);
     }
 
     public static void sendUnstuckCommand() {
-        CommandContextHelper.sendCommand("nav unstuck");
+        CommandContextHelper.sendCommand("navigate unstuck");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_unstuck").getString(), false);
     }
 
     public static void sendUpCommand(int height) {
-        CommandContextHelper.sendCommand("nav up " + Math.max(1, height));
+        CommandContextHelper.sendCommand("navigate up " + Math.max(1, height));
         EditorState.get().showToast(GuiText.tr("gui.toast.nav_up", Math.max(1, height)).getString(), false);
     }
 
     public static void sendCeilCommand() {
-        CommandContextHelper.sendCommand("nav ceil");
+        CommandContextHelper.sendCommand("navigate ceil");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_ceil").getString(), false);
     }
 
     // ═══════════════ JOB CONTROL & SYSTEM ═══════════════
 
     public static void sendJobsListCommand() {
-        CommandContextHelper.sendCommand("sys job list");
+        CommandContextHelper.sendCommand("system job list");
     }
 
     public static void sendJobCancelCommand(String id) {
         if (id != null && !id.isBlank()) {
-            CommandContextHelper.sendCommand("sys job cancel " + CommandContextHelper.sanitizeCommandToken(id));
+            CommandContextHelper.sendCommand("system job cancel " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
     public static void sendJobPauseCommand(String id) {
         if (id != null && !id.isBlank()) {
-            CommandContextHelper.sendCommand("sys job pause " + CommandContextHelper.sanitizeCommandToken(id));
+            CommandContextHelper.sendCommand("system job pause " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
     public static void sendJobResumeCommand(String id) {
         if (id != null && !id.isBlank()) {
-            CommandContextHelper.sendCommand("sys job resume " + CommandContextHelper.sanitizeCommandToken(id));
+            CommandContextHelper.sendCommand("system job resume " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
     public static void sendJobAllCommand(String action) {
         if (action != null && action.matches("pause|resume|cancel|stop")) {
-            CommandContextHelper.sendCommand("sys job " + action + " all");
+            CommandContextHelper.sendCommand("system job " + action + " all");
         }
     }
 
     public static void sendBridgeConnectCommand(String url) {
         String u = url == null || url.isBlank() ? "ws://localhost:3000" : url.trim().split("\\s+")[0];
-        CommandContextHelper.sendCommand("sys bridge connect " + u);
+        CommandContextHelper.sendCommand("system bridge connect " + u);
         EditorState.get().showToast(Text.translatable("gui.toast.bridge.connecting", u).getString(), false);
     }
 
     public static void sendBridgeDisconnectCommand() {
-        CommandContextHelper.sendCommand("sys bridge disconnect");
+        CommandContextHelper.sendCommand("system bridge disconnect");
         EditorState.get().showToast(Text.translatable("gui.toast.bridge.disconnected").getString(), false);
     }
 
     public static void sendSysPerfCommand() {
-        CommandContextHelper.sendCommand("sys info");
+        CommandContextHelper.sendCommand("system info");
     }
 
     public static void sendSysThreadsCommand() {
-        CommandContextHelper.sendCommand("sys threads");
+        CommandContextHelper.sendCommand("system threads");
     }
 
     public static void sendSysReloadCommand() {
-        CommandContextHelper.sendCommand("sys reload");
+        CommandContextHelper.sendCommand("system reload");
         EditorState.get().showToast(Text.translatable("gui.toast.sys_reload").getString(), false);
     }
 
@@ -187,17 +187,17 @@ public final class SystemCommandHelper {
 
     public static void sendAliasSetCommand(String aliasName, String commandString) {
         if (aliasName != null && !aliasName.isBlank() && commandString != null && !commandString.isBlank()) {
-            CommandContextHelper.sendCommand("sys alias add " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
+            CommandContextHelper.sendCommand("system alias add " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
         }
     }
 
     public static void sendAliasListCommand() {
-        CommandContextHelper.sendCommand("sys alias list");
+        CommandContextHelper.sendCommand("system alias list");
     }
 
     public static void sendAliasDeleteCommand(String aliasName) {
         if (aliasName != null && !aliasName.isBlank()) {
-            CommandContextHelper.sendCommand("sys alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
+            CommandContextHelper.sendCommand("system alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
         }
     }
 }

@@ -204,7 +204,7 @@ public final class AiContextSupport {
                 ctx.append("\n[CRITICAL CONSTRAINT] buildpali-terrain mod is MISSING. Do NOT output '/bp terrain' commands. Fallback: use '/bp shape' or '/bp edit' to modify terrain blocks.\n");
             }
             if (!has3dio) {
-                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-3dio mod is MISSING. Do NOT output '/bp schem' or '/bp gen' commands.\n");
+                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-3dio mod is MISSING. Do NOT output '/bp schematic' or '/bp generate' commands.\n");
             }
 
             AiStructureSupport.StructureInfo structureInfo = AiStructureSupport.analyzeStructure(world, pos);

@@ -318,7 +318,7 @@ public final class SculptModeHandler {
         String cmd;
         if (op != null) {
             String cmdOp = "slope_paint".equals(op) ? "slopepaint" : op;
-            cmd = String.format(Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s at=%d,%d,%d",
+            cmd = String.format(Locale.ROOT, "/bp generate deform %s %d 3.0 cosine %s at=%d,%d,%d",
                 cmdOp, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
             cmd = String.format("/bp shape sphere %s %d at=%d,%d,%d",

@@ -16,7 +16,7 @@ public final class GenCurveCommandHandler {
     private GenCurveCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen surface <smart|flat|bezier|catmull> <pattern> [thickness]
+        // /bp generate surface <smart|flat|bezier|catmull> <pattern> [thickness]
         gen.then(CommandManager.literal("surface")
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
@@ -32,7 +32,7 @@ public final class GenCurveCommandHandler {
         // ========== CURVE (Catmull-Rom spline) ==========
         LiteralArgumentBuilder<ServerCommandSource> curveNode =
             CommandManager.literal("curve")
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "curve"));
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "curve"));
 
         curveNode.then(CommandManager.literal("waypoint")
             .executes(ctx -> CurveCommandHandler.executeCurveWaypoint(ctx, null))
@@ -43,7 +43,7 @@ public final class GenCurveCommandHandler {
                 })));
 
         curveNode.then(CommandManager.literal("run")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "curve run"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "curve run"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> CurveCommandHandler.executeCurveRun(ctx, 0.5, 0))
                 .then(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0.0, 1.0))

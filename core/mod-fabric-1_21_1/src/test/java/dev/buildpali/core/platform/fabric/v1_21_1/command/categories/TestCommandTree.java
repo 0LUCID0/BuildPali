@@ -32,7 +32,7 @@ public final class TestCommandTree {
         ClipCommands.register(bpRoot, raw);
         ObjectCommands.register(bpRoot, raw);
         SchemCommands.register(bpRoot, raw);
-        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys");
+        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("system");
         MacroCommands.register(sys, raw);
         ArgsCommands.register(sys, raw);
         FlagCommands.register(sys, raw);

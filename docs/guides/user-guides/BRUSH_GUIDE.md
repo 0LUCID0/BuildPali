@@ -75,14 +75,14 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 # 사용법
 # 1. 구조물 복사
-/bp clip copy
+/bp clipboard copy
 
 # 2. 클립보드 브러시 설정
 /bp tool brush clipboard
 
 # 3. 우클릭으로 구조물 도장 찍기! (클릭한 블록이 구조물의 가운데)
 ```
-- `/bp schem loadall`로 여러 설계도를 불러 두었으면 찍을 때마다 그중 하나를 무작위로 씁니다.
+- `/bp schematic loadall`로 여러 설계도를 불러 두었으면 찍을 때마다 그중 하나를 무작위로 씁니다.
 
 **사용 시나리오:**
 - 반복되는 구조물 배치 (가로등, 나무, 집 등)
@@ -320,7 +320,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 # 2. 선택 후 복사
 /bp tool give selection
 [가로등 선택]
-/bp clip copy
+/bp clipboard copy
 
 # 3. 클립보드 브러시 설정
 /bp tool brush clipboard
@@ -431,7 +431,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 ### 빠른 스택 생성
 ```bash
 # 클립보드 브러시로 반복 구조
-/bp clip copy
+/bp clipboard copy
 /bp tool brush clipboard
 
 # 일렬로 배치
@@ -461,7 +461,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool brush clipboard
 
 # 해결: 먼저 복사
-/bp clip copy
+/bp clipboard copy
 /bp tool brush clipboard
 ```
 

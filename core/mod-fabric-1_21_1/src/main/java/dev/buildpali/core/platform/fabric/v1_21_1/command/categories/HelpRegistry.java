@@ -77,7 +77,7 @@ public final class HelpRegistry {
     /**
      * Flows by help address. A command's are its own; a group's or category's go to every command inside it ("edit":
      * before it, sel; after it, history undo). A link between two commands shows on both pages — after on one, before
-     * on the other; beside on both — so each is written once. Addresses are what /bp help takes, in full ("sys macro
+     * on the other; beside on both — so each is written once. Addresses are what /bp help takes, in full ("system macro
      * record", not "macro record"); help.covers_every_command fails on one that isn't a page.
      */
     public static final Map<String, Flow> FLOWS = Collections.synchronizedMap(new LinkedHashMap<>());
@@ -85,7 +85,7 @@ public final class HelpRegistry {
     static {
         // Register default main categories (core only)
         MAIN_CATEGORIES.addAll(List.of(
-            "selection", "edit", "clip", "shape", "gen", "tool", "near", "world", "mask", "nav", "history", "sys"
+            "selection", "edit", "clipboard", "shape", "generate", "tool", "near", "world", "mask", "navigate", "history", "system"
         ));
 
         // Populate registry with core categories

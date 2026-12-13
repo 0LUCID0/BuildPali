@@ -55,7 +55,7 @@ public final class ClipboardCases {
 
     public static void add(List<Case> CASES) {
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
-        //     이전에는 /bp clip copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
+        //     이전에는 /bp clipboard copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
         CASES.add(new Case("clipboard.copy_paste", 20,
             () -> { selRegion(20, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
             () -> copyStep = 0,
@@ -86,7 +86,7 @@ public final class ClipboardCases {
 
         // 9l) 클립보드 회전 — 비대칭 모양을 복사해 90도 돌린 뒤 붙여넣으면
         //     원본과 다른 모양이 나와야 한다. (ClipboardTransform 은 구현돼 있었지만
-        //     아무도 호출하지 않아 /bp clip rotate 가 "Unknown command" 로 죽어 있었다.)
+        //     아무도 호출하지 않아 /bp clipboard rotate 가 "Unknown command" 로 죽어 있었다.)
         CASES.add(new Case("clipboard.rotate", 22,
             () -> {
                 // 6x1x2 막대 — 회전하면 2x1x6 이 되어야 한다 (비대칭이라 구분 가능)
@@ -111,7 +111,7 @@ public final class ClipboardCases {
         //     붙여넣기는 20틱 뒤 act2 에서 — 그때는 앞의 명령이 모두 끝나 있다.
         CASES.add(new Case("clipboard.apply_hollow", 29,
             () -> { selRegion(29, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
-            () -> { runCommand("clip copy"); runCommand("clip apply hollow 1"); },
+            () -> { runCommand("clipboard copy"); runCommand("clipboard apply hollow 1"); },
             () -> GuiEditorPackets.pasteAt(regionMin(29).add(6, 1, 6)),                // 6..10
             () -> {
                 int gold = countOf(MC, 29, "minecraft:gold_block");
@@ -128,8 +128,8 @@ public final class ClipboardCases {
         CASES.add(new Case("clipboard.history_undo", 28,
             () -> { selRegion(28, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
             () -> {
-                runCommand("clip copy");
-                runCommand("clip apply hollow 1");
+                runCommand("clipboard copy");
+                runCommand("clipboard apply hollow 1");
                 runCommand("history clip undo");
             },
             () -> GuiEditorPackets.pasteAt(regionMin(28).add(6, 1, 6)),
@@ -145,7 +145,7 @@ public final class ClipboardCases {
         // 9p) 클립보드 center — 3^3 금블록의 가운데 한 칸만 다이아몬드로.
         CASES.add(new Case("clipboard.apply_center", 30,
             () -> { selRegion(30, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 27
-            () -> { runCommand("clip copy"); runCommand("clip apply center diamond_block"); },
+            () -> { runCommand("clipboard copy"); runCommand("clipboard apply center diamond_block"); },
             () -> GuiEditorPackets.pasteAt(regionMin(30).add(6, 1, 6)),                // 6..8
             () -> {
                 int diamond = countOf(MC, 30, "minecraft:diamond_block");
@@ -166,7 +166,7 @@ public final class ClipboardCases {
             },
             () -> {
                 GuiEditorPackets.schemSaveSelection("harness_probe");
-                runCommand("clip clear");                                     // preview off
+                runCommand("clipboard clear");                                     // preview off
             },
             () -> {
                 GuiEditorPackets.schemLoad("harness_probe.nbt");
@@ -276,7 +276,7 @@ public final class ClipboardCases {
                     if (!serverHas(a, "minecraft:gold_block")) return false;
                     runCommand("selection pos1 " + xyz(a).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(a).replace(',', ' '));
-                    runCommand("clip lazycopy");
+                    runCommand("clipboard lazycopy");
                     GuiEditorPackets.selectPos(1, a);
                     GuiEditorPackets.selectPos(2, a);
                     GuiEditorPackets.op("set", "diamond_block");
@@ -367,28 +367,28 @@ public final class ClipboardCases {
                 BlockPos p1 = min.add(1, 1, 1);
                 BlockPos p2 = min.add(1, 3, 1);
                 MouseCases.step(2, () -> {
-                    AliasArgCases.run("/bp clip delete bpt_slot");
+                    AliasArgCases.run("/bp clipboard delete bpt_slot");
                     AliasArgCases.run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
                     AliasArgCases.run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
                     AliasArgCases.run("/bp edit set oak_planks");
                 });
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
                 MouseCases.step(2, () -> {
-                    opsSeen.append(" copy=").append(AliasArgCases.run("/bp clip copy"));
-                    opsSeen.append(" save=").append(AliasArgCases.run("/bp clip save bpt_slot"));
-                    String slots = String.join(" ", AliasArgCases.run("/bp clip list"));
+                    opsSeen.append(" copy=").append(AliasArgCases.run("/bp clipboard copy"));
+                    opsSeen.append(" save=").append(AliasArgCases.run("/bp clipboard save bpt_slot"));
+                    String slots = String.join(" ", AliasArgCases.run("/bp clipboard list"));
                     if (!slots.contains("bpt_slot")) opsProblems.add("slots missing bpt_slot: " + slots);
-                    AliasArgCases.run("/bp clip clear");
-                    opsSeen.append(" load=").append(AliasArgCases.run("/bp clip load bpt_slot"));
-                    String info = String.join(" ", AliasArgCases.run("/bp clip info"));
+                    AliasArgCases.run("/bp clipboard clear");
+                    opsSeen.append(" load=").append(AliasArgCases.run("/bp clipboard load bpt_slot"));
+                    String info = String.join(" ", AliasArgCases.run("/bp clipboard info"));
                     if (!info.contains("3")) opsProblems.add("loaded info expected 3 blocks: " + info);
-                    AliasArgCases.run("/bp clip delete bpt_slot");
-                    opsSeen.append(" rotX=").append(AliasArgCases.run("/bp clip rotate 90 x"));
+                    AliasArgCases.run("/bp clipboard delete bpt_slot");
+                    opsSeen.append(" rotX=").append(AliasArgCases.run("/bp clipboard rotate 90 x"));
                     AliasArgCases.run("/bp edit set air");
                 });
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
                 MouseCases.step(2, () -> {
-                    opsSeen.append(" paste=").append(AliasArgCases.run("/bp clip paste -o -s"));
+                    opsSeen.append(" paste=").append(AliasArgCases.run("/bp clipboard paste -o -s"));
                 });
                 MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
                 MouseCases.step(2, () -> {

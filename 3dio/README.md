@@ -4,11 +4,11 @@ core가 읽고 쓰는 바닐라 구조물 `.nbt` 말고 다른 설계도 형식�
 
 | 형식 | 읽기 | 쓰기 |
 |---|---|---|
-| WorldEdit/FAWE/Axiom `.schem` (Sponge v1~v3) | O | O (v3, `/bp schem export`) |
+| WorldEdit/FAWE/Axiom `.schem` (Sponge v1~v3) | O | O (v3, `/bp schematic export`) |
 | MCEdit `.schematic` | O | X |
 | Litematica `.litematic` | O (모든 영역, 공기 칸 제외) | X |
 
-`/bp schem verify`도 이 모듈이 등록합니다. 형식은 모두 Minecraft의 `NbtIo`로 읽습니다.
+`/bp schematic verify`도 이 모듈이 등록합니다. 형식은 모두 Minecraft의 `NbtIo`로 읽습니다.
 
 ---
 
@@ -25,4 +25,4 @@ core가 읽고 쓰는 바닐라 구조물 `.nbt` 말고 다른 설계도 형식�
 | :--- | :--- | :--- |
 | **I/O 로직 코어** | [`io.logic`](logic/src/main/java/dev/buildpali/io/logic/package-info.java) | 확장 모듈 등록 |
 | **옛 형식 변환** | [`io.logic.schematic`](logic/src/main/java/dev/buildpali/io/logic/schematic/package-info.java) | MCEdit 숫자 id → 지금 블록 |
-| **Fabric 모드**| [`io.platform.fabric.v1_21_1`](mod-fabric-1_21_1/src/main/java/dev/buildpali/io/platform/fabric/v1_21_1/package-info.java) | 형식 등록, `/bp schem verify` |
+| **Fabric 모드**| [`io.platform.fabric.v1_21_1`](mod-fabric-1_21_1/src/main/java/dev/buildpali/io/platform/fabric/v1_21_1/package-info.java) | 형식 등록, `/bp schematic verify` |

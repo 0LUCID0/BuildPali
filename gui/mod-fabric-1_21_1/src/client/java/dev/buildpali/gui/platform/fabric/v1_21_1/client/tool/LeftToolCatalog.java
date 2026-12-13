@@ -18,7 +18,7 @@ public final class LeftToolCatalog {
         SHAPE("shape", "gui.cat.shape", "/bp shape", "shapes"),
         SCULPT("sculpt", "gui.cat.sculpt", "/bp tool brush", "sculpt"),
         PAINT("paint", "gui.cat.paint", "/bp tool brush", "strokes"),
-        GEN("gen", "gui.cat.gen", "/bp gen", "sparkles");
+        GEN("gen", "gui.cat.gen", "/bp generate", "sparkles");
 
         public final String id;
         public final String langKey;
@@ -94,13 +94,13 @@ public final class LeftToolCatalog {
         new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool brush replace", "replace"),
         new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", "scatter"),
         new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", "splatter"),
-        new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp gen biome", "biome"),
+        new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp generate biome", "biome"),
         new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp tool brush biome", "flower"),
 
-        // GEN (/bp gen)
-        new ToolItem("quick.tool.text", ItemKind.QUICK_TOOL, "quick.tool.text", "gui.panel.tools.text", "Text", Category.GEN, "/bp gen text", "text"),
-        new ToolItem("quick.tool.feature", ItemKind.QUICK_TOOL, "quick.tool.feature", "gui.panel.tools.tree", "Feature", Category.GEN, "/bp gen tree", "tree"),
-        new ToolItem("quick.tool.structure", ItemKind.QUICK_TOOL, "quick.tool.structure", "gui.panel.tools.structure", "Structure", Category.GEN, "/bp gen structure", "house"),
+        // GEN (/bp generate)
+        new ToolItem("quick.tool.text", ItemKind.QUICK_TOOL, "quick.tool.text", "gui.panel.tools.text", "Text", Category.GEN, "/bp generate text", "text"),
+        new ToolItem("quick.tool.feature", ItemKind.QUICK_TOOL, "quick.tool.feature", "gui.panel.tools.tree", "Feature", Category.GEN, "/bp generate tree", "tree"),
+        new ToolItem("quick.tool.structure", ItemKind.QUICK_TOOL, "quick.tool.structure", "gui.panel.tools.structure", "Structure", Category.GEN, "/bp generate structure", "house"),
         new ToolItem("quick.tool.maze", ItemKind.QUICK_TOOL, "quick.tool.maze", "gui.panel.tools.maze", "Maze", Category.GEN, "/bp edit maze", "maze")
     );
 

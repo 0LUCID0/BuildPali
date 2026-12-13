@@ -110,7 +110,7 @@ public final class PaletteCatalog {
             "tutorial guide onboarding 튜토리얼 가이드 안내",
             "",
             GuiIconResources.icon16("help"),
-            "/bp sys gui tutorial",
+            "/bp system gui tutorial",
             () -> {
                 if (screen != null) screen.openScreen("tutorial");
             }));

@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@code /bp sys searchitem <query> [page]} handler (WorldEdit {@code /searchitem} equivalent).
+ * {@code /bp system searchitem <query> [page]} handler (WorldEdit {@code /searchitem} equivalent).
  */
 public final class UtilSearchItemHandler {
 

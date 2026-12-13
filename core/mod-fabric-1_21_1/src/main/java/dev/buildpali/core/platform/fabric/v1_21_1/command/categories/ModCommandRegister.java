@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
+ * Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
  */
 public final class ModCommandRegister {
 
@@ -47,8 +47,8 @@ public final class ModCommandRegister {
         bp.then(tool);
 
         // Unified System commands (sys, jobs, macro, args, alias)
-        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "sys"));
+        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("system")
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "system"));
         SysCommands.register(sys, dispatcher);
         JobControlCommands.register(sys, dispatcher);
         MacroCommands.register(sys, dispatcher);
@@ -67,6 +67,7 @@ public final class ModCommandRegister {
 
         // Finally attach /bp to dispatcher
         dispatcher.register(bp);
+        CategoryShortcuts.mount(dispatcher);
 
         // root-level aliases (/alias): mounted in a later phase, after every mod's commands (CoreLifecycleBootstrap)
 

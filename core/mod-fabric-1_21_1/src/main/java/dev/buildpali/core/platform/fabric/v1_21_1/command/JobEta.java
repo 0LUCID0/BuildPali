@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * How long a player's jobs have left and when the waiting ones should start and end, for /bp sys job list and the
+ * How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the
  * job monitor. A running job's remaining time comes from its own progress so far; a waiting job's length from its
  * selection's size at the speed finished jobs went (blocks of selection per second, averaged). Waiting jobs are
  * laid out as {@link PlayerWorkQueue} admits them: in the order issued, each after its player's previous job and

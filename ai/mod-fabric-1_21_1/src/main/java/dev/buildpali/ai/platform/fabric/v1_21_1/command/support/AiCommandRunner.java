@@ -280,9 +280,10 @@ public final class AiCommandRunner {
                 if (tempCmd.startsWith("bp")) {
                     tempCmd = "bp " + tempCmd.substring(2).trim();
                 } else {
-                    if (lower.startsWith("gen ") || lower.startsWith("edit ") || lower.startsWith("selection ") ||
-                        lower.startsWith("shape ") || lower.startsWith("clip ") || lower.startsWith("terrain ") ||
-                        lower.startsWith("brush ") || lower.startsWith("util ")) {
+                    if (lower.startsWith("generate ") || lower.startsWith("edit ") || lower.startsWith("selection ") ||
+                        lower.startsWith("shape ") || lower.startsWith("clipboard ") || lower.startsWith("terrain ") ||
+                        lower.startsWith("brush ") || lower.startsWith("util ") || lower.startsWith("gen ") || lower.startsWith("clip ")
+                        || lower.startsWith("schematic ") || lower.startsWith("near ") || lower.startsWith("navigate ")) {
                         tempCmd = "bp " + tempCmd;
                     }
                 }

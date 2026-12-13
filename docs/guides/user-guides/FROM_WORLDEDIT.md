@@ -23,20 +23,20 @@ WorldEdit이나 FAWE를 써 본 사람에게 BuildPali가 무엇이 같고 무�
 | `selection` | 선택 영역 만들기·바꾸기·정보 | `//pos1` `//hpos1` `//expand` `//contract` `//shift` `//outset` `//inset` `//size` `//count` `//distr` `//chunk` `//sel` `//desel`(→ `selection clear`) |
 | `edit` | 선택 영역에 하는 편집 | `//setbiome` `//set` `//replace` `//walls` `//faces` `//outline` `//overlay` `//center` `//stack` `//move` `//smooth` `//naturalize` `//regen` `//deform` `//hollow` `//line` `//curve` `//forest` `//flora` `//snow` `//thaw` `//green`, `//generate`, FAWE `//ore` `//ores` `//caves`(→ `edit generate`·`ore`·`ores`·`caves`) |
 | `shape` | 플레이어 자리에 도형 짓기 | `//sphere` `//cyl` `//pyramid`(속 비우기는 `-h`, 2.3) |
-| `gen` | 이미지·나무·바닐라 지형지물처럼 한 점에 새로 짓는 생성 | `//generatebiome`(점 둘레는 `near biome`, 선택 영역은 `edit biome set`) |
-| `clip` | 클립보드 | `//copy` `//cut` `//paste` `//rotate` `//flip` `/clearclipboard`(→ `clip clear`), FAWE `//lazycopy` |
-| `schem` | 설계도 파일 | `/schem save/load/list/delete/formats` |
+| `generate` | 이미지·나무·바닐라 지형지물처럼 한 점에 새로 짓는 생성 | `//generatebiome`(점 둘레는 `near biome`, 선택 영역은 `edit biome set`) |
+| `clipboard` | 클립보드 | `//copy` `//cut` `//paste` `//rotate` `//flip` `/clearclipboard`(→ `clipboard clear`), FAWE `//lazycopy` |
+| `schematic` | 설계도 파일 | `/schem save/load/list/delete/formats` |
 | `history` | 되돌리기·기록·스냅샷 | `//undo` `//redo` `//clearhistory`, `/snapshot …` `/restore`, FAWE `/history` `//rollback` |
 | `tool` | 완드 지급, 손에 든 아이템에 클릭 동작 묶기(브러시 포함) | `//wand`(→ `tool give selection`) `/brush …` `/tool …` `//sp` `/none` `/range` `/tracemask` |
 | `near` | 선택 없이 플레이어 주변을 고침 | `//drain` `//fixwater` `//fixlava` `//removeabove` `//removebelow` `//removenear` `//replacenear` `//fill` `//fillr` `/butcher` `/remove` `/ex` `/forestgen` `/pumpkins` |
 | `world` | 월드 상태(바이옴·빛) | `/biomelist` `/biomeinfo` `//fixlighting` |
 | `mask` | 다음 편집에 걸리는 전역 마스크·변환 | `//gmask`, FAWE `//gsmask` `//gtransform` `//gtexture` |
-| `nav` | 이동 | `/ascend` `/descend` `/ceil` `/thru` `/jumpto` `/up` `/unstuck` |
-| `sys` | 서버·플레이어 설정, 작업, 별칭·플래그·프리셋, 스크립트 | `//limit` `//timeout` `//perf` `//fast` `/searchitem` `//calc` `/cs` |
+| `navigate` | 이동 | `/ascend` `/descend` `/ceil` `/thru` `/jumpto` `/up` `/unstuck` |
+| `system` | 서버·플레이어 설정, 작업, 별칭·플래그·프리셋, 스크립트 | `//limit` `//timeout` `//perf` `//fast` `/searchitem` `//calc` `/cs` |
 | `object` | 월드의 블록 묶음을 오브젝트로 다루기 | (BuildPali만) |
 | `ai` | AI 계획·승인, MCP 도구 서버 | (BuildPali만) |
 
-분류 이름이 같은 동작을 갈라 줍니다. `selection sphere`는 구 모양 선택, `shape sphere`는 구 짓기이고, `edit rotate`는 선택 영역을 그 자리에서 돌리고 `clip rotate`는 클립보드를 돌립니다.
+분류 이름이 같은 동작을 갈라 줍니다. `selection sphere`는 구 모양 선택, `shape sphere`는 구 짓기이고, `edit rotate`는 선택 영역을 그 자리에서 돌리고 `clipboard rotate`는 클립보드를 돌립니다.
 
 도움말은 어디서나 닿습니다. `/bp help <분류> <동작>`, 또는 `/bp <분류>`만 치거나 `/bp <분류> <동작>`을 인자 없이 치면 그 페이지가 나옵니다.
 
@@ -49,8 +49,8 @@ WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같
 옵션은 명령 끝의 옵션 자리 하나에 씁니다. 원래 형태는 `이름=값`이고, 한 글자 플래그는 그것을 줄인 것입니다.
 
 ```bash
-/bp clip copy entities=true biomes=true
-/bp clip copy -eb            # 같은 뜻. -be, -e -b도 같음
+/bp clipboard copy entities=true biomes=true
+/bp clipboard copy -eb            # 같은 뜻. -be, -e -b도 같음
 /bp shape sphere stone 10 -h # = hollow=true (WorldEdit의 //hsphere)
 /bp edit move 5 up -as       # = skipair=true moveselection=true
 ```
@@ -74,7 +74,7 @@ WorldEdit과 다른 점:
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
 - **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
-- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp sys flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `sys flag list`, `sys flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
+- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp system flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `system flag list`, `system flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 
 ### 2.4 브러시는 `/bp tool brush`
@@ -101,8 +101,8 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 - 무거운 계산(도형, 식, 미로)은 서버 스레드 밖에서 하고, 블록 쓰기는 틱 끝마다 정해진 시간 안에서 나눠 합니다. 그래서 큰 편집 중에도 서버가 멈추지 않습니다(`NF-05`).
 - 작업은 서버 전체 대기열에 들어갑니다. 한 사람의 큰 편집이 다른 사람을 막지 않고, 같은 사람의 편집은 보낸 순서대로 적용됩니다(`NF-04`, `PlayerWorkQueue`, `JobFootprint`).
 - 큰 편집은 섹션(16×16×16) 단위로 통째로 씁니다(`REG-11`). 빛은 바닐라와 같은 결과로 다시 계산합니다(`NF-07`).
-- 작업을 다룹니다: `/bp sys job status|list|pause|resume|stop|cancel [id|all]`. `stop`은 바뀐 블록을 남기고, `cancel`은 되돌립니다.
-- 한도를 넘는 편집은 확인을 받고 실행합니다(`sys limit`, `sys timeout`, 확인은 `sys job confirm`).
+- 작업을 다룹니다: `/bp system job status|list|pause|resume|stop|cancel [id|all]`. `stop`은 바뀐 블록을 남기고, `cancel`은 되돌립니다.
+- 한도를 넘는 편집은 확인을 받고 실행합니다(`system limit`, `system timeout`, 확인은 `system job confirm`).
 - 모든 편집은 되돌릴 수 있습니다(`NF-03`). 편집이 아직 돌거나 기다리는 중에 `history undo`를 하면 그 편집을 되돌립니다.
 
 속도는 같은 서버에서 WorldEdit·FAWE와 나란히 재는 벤치마크(`BenchmarkHarnessTest`, `NF-06`)로 비교합니다. 숫자는 기계와 실행마다 흔들려서 이 문서에 옮기지 않습니다.
@@ -131,16 +131,16 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 ### 2.9 설계도 파일
 
 - WorldEdit의 `.schem`(Sponge 형식)을 읽고 씁니다(`SpongeSchemIO`). 옛 `.schematic`도 읽습니다(`LegacySchematicIO`). 둘 다 3D I/O 모듈이 필요합니다.
-- BuildPali 자체 저장 형식은 바닐라 구조물 `.nbt`입니다. WorldEdit 폴더(`config/worldedit/schematics`)의 `.schem`은 BuildPali 목록에도 읽기 전용으로 보이고, `/bp schem export`로 그 폴더에 `.schem`을 씁니다.
+- BuildPali 자체 저장 형식은 바닐라 구조물 `.nbt`입니다. WorldEdit 폴더(`config/worldedit/schematics`)의 `.schem`은 BuildPali 목록에도 읽기 전용으로 보이고, `/bp schematic export`로 그 폴더에 `.schem`을 씁니다.
 
 ## 3. 옮겨 오기: `we_compat` 팩
 
-손에 익은 WorldEdit 이름을 그대로 쓰려면 [`examples/presets/we_compat.json`](../../../examples/presets/we_compat.json)을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작합니다. 모드 안에 싣지 않으므로 넣은 서버에서만 쓸 수 있습니다(`GS-PRESET-13`). 설치한 팩은 `/bp sys preset list`로 확인합니다.
+손에 익은 WorldEdit 이름을 그대로 쓰려면 [`examples/presets/we_compat.json`](../../../examples/presets/we_compat.json)을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작합니다. 모드 안에 싣지 않으므로 넣은 서버에서만 쓸 수 있습니다(`GS-PRESET-13`). 설치한 팩은 `/bp system preset list`로 확인합니다.
 
 이 팩은 WorldEdit 이름을 BuildPali 경로로 보내는 별칭 묶음입니다.
 
 - `"set": "bp edit set"`이면 `/bp set stone`이 `/bp edit set stone`이 됩니다. 별칭 뒤에 쓴 말은 그대로 뒤에 붙습니다.
-- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp sys alias root list`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
+- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp system alias root list`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
 
 팩이 덮는 이름:
 
@@ -149,12 +149,12 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 ray`/`selection pos2 ray`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `size` → `selection …`, `count` `distr` → `selection count`/`selection distr` |
 | 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center` `line` `hollow` `stack` `move` `naturalize` `overlay` `green` `snow` `thaw` `smooth` `deform` `regen` `update`(`fixblocks` 포함) → `edit …` |
 | 도형 | `sphere` `cyl` `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` → `shape …` |
-| 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clip …`, `clearclipboard` → `clip clear` |
+| 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
 | 도구 | `brush` → `tool brush`, `none` → `tool none`, `sp` `superpickaxe` → `tool superpickaxe` |
-| 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `sys searchitem` |
-| 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `nav …` |
-| 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schem …` |
+| 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
+| 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `navigate …` |
+| 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …` |
 
 팩이 덮지 않는 것:
 
@@ -165,7 +165,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 자기 별칭은 인자 자리를 가질 수 있습니다.
 
 ```bash
-/bp sys alias add hs bp shape sphere {block:pattern=stone} {radius:int=8} -h
+/bp system alias add hs bp shape sphere {block:pattern=stone} {radius:int=8} -h
 /bp hs glass 12           # → /bp shape sphere glass 12 -h
 ```
 
@@ -181,7 +181,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | `//reorder`, `//watchdog` | 작업 대기열이 대신함(2.5) |
 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | `/drawsel`, WorldEdit CUI | GUI가 선택을 직접 그림 |
-| CraftScripts | 없음. 반복 작업은 매크로(`/bp sys macro record`·`play`)와 별칭(`/bp sys alias`)으로 |
+| CraftScripts | 없음. 반복 작업은 매크로(`/bp system macro record`·`play`)와 별칭(`/bp system alias`)으로 |
 | FAWE 기록 가져오기, 웹 업로드·내려받기 | 웹 서비스 없음 |
 | FAWE `=expr` 패턴, `#fullcopy` | 블록 하나씩 정하는 패턴 구조 밖 |
 | Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 4단계 |
@@ -189,7 +189,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 ## 5. BuildPali에만 있는 것 (간단히)
 
 - **GUI 에디터**: 기즈모 이동·회전, 면 밀어내기, 편집 카메라, 블록 팔레트, 작업 모니터. GUI의 모든 동작은 `/bp` 명령 하나로 나타낼 수 있고 그 명령을 복사할 수 있습니다. 자세한 것은 [Axiom 사용자를 위한 안내](FROM_AXIOM.md)와 [GUI 화면 명세](../../spec/GUI_SCREEN_SPEC.md).
-- **생성**: 미로, 절차적 나무, 바닐라 지형지물·구조물(`gen feature`, `gen structure`), 이미지·높이맵, 색·그라디언트 패턴.
+- **생성**: 미로, 절차적 나무, 바닐라 지형지물·구조물(`generate feature`, `generate structure`), 이미지·높이맵, 색·그라디언트 패턴.
 - **클립보드**: 자유 각도 회전·확대, 이름 붙인 여러 슬롯, 클립보드 기록, 붙여넣기 미리보기.
 - **별칭·매크로·사용자 플래그·패턴 프리셋**과 그 묶음 내보내기.
 - **권한**: 분류마다 권한 노드(`buildpali.<분류>`). 권한 모드가 답하면 그것을 따르고, 답이 없으면 OP 레벨로 판단합니다([서버 관리 가이드](SERVER_ADMIN_GUIDE.md)).

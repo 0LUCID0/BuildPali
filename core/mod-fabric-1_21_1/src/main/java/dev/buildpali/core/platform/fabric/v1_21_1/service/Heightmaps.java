@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 
 /**
  * Grey images for heightmaps, from {@code buildpali/heightmaps/} in the game folder: the
- * heightmap brush and {@code /bp gen heightmap}. A pixel's value is its brightness times its
+ * heightmap brush and {@code /bp generate heightmap}. A pixel's value is its brightness times its
  * opacity, 0 (black or clear) to 1 (white). Only plain file names are read.
  */
 public final class Heightmaps {
@@ -117,7 +117,7 @@ public final class Heightmaps {
     }
 
     /**
-     * {@code /bp gen heightmap <image> <pattern> [maxHeight] [x y z]}: columns of the pattern,
+     * {@code /bp generate heightmap <image> <pattern> [maxHeight] [x y z]}: columns of the pattern,
      * each as high as its pixel's value times maxHeight, from the base up. Over the selection's
      * footprint (the image stretched to it, from its lowest layer) when there is a selection and
      * no coordinates; else the image's own size centred on x y z (or the placement position).

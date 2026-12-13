@@ -43,8 +43,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "world", "biome", "list", "page"), parsedNodeNames("bp world biome list 2"));
         assertEquals(List.of("bp", "edit", "noise", "type", "opts"), parsedNodeNames("bp edit noise simplex rng=splitmix64 seed=-42"));
         assertEquals(List.of("bp", "edit", "noise", "type", "scale", "opts"), parsedNodeNames("bp edit noise value 0.25 seed=0 at=pos2"));
-        assertCannotExecute("bp gen noise simplex seed=42");
-        assertCannotExecute("bp gen layers 0..1 stone");
+        assertCannotExecute("bp generate noise simplex seed=42");
+        assertCannotExecute("bp generate layers 0..1 stone");
         assertCannotExecute("bp edit layers 0-1:stone");
         assertCannotExecute("bp edit layers -4..-1 box=0,0,0..1,1,1");
         assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
@@ -187,7 +187,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "caves", "density", "opts"),
             parsedNodeNames("bp edit caves 70 seed=42 mask=stone"));
         assertEquals(List.of("bp", "edit", "caves"), parsedNodeNames("bp edit caves"));
-        for (String gone : new String[]{"bp gen generate stone y<0", "bp gen ore coal_ore 4", "bp gen ores", "bp gen caves"}) {
+        for (String gone : new String[]{"bp generate generate stone y<0", "bp generate ore coal_ore 4", "bp generate ores", "bp generate caves"}) {
             ParseResults<ServerCommandSource> parsed = dispatcher.parse(gone, null);
             assertTrue(parsed.getContext().getCommand() == null || parsed.getReader().canRead()
                     || !parsed.getExceptions().isEmpty(), () -> "'" + gone + "' should no longer reach a command");
@@ -246,12 +246,12 @@ class OptionsSiblingOrderingTest {
         assertLegacyCoordsRejected("bp near drain 5 0 64 0", OptionsArgument.AT);
 
         assertEquals(
-            List.of("bp", "gen", "heightmap", "file", "pattern", "maxHeight", "opts"),
-            parsedNodeNames("bp gen heightmap test stone 100 at=0,64,0"));
+            List.of("bp", "generate", "heightmap", "file", "pattern", "maxHeight", "opts"),
+            parsedNodeNames("bp generate heightmap test stone 100 at=0,64,0"));
         assertEquals(
-            List.of("bp", "gen", "heightmap", "file", "pattern", "opts"),
-            parsedNodeNames("bp gen heightmap test stone at=0,64,0"));
-        assertLegacyCoordsRejected("bp gen tree oak 0 64 0",
+            List.of("bp", "generate", "heightmap", "file", "pattern", "opts"),
+            parsedNodeNames("bp generate heightmap test stone at=0,64,0"));
+        assertLegacyCoordsRejected("bp generate tree oak 0 64 0",
             OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE));
     }
 
@@ -273,9 +273,9 @@ class OptionsSiblingOrderingTest {
         assertLegacyCoordsRejected("bp selection cylinder 5 10 0 64 0", OptionsArgument.AT);
         assertLegacyCoordsRejected("bp selection sphere 5 0 64 0", OptionsArgument.AT);
 
-        assertEquals(List.of("bp", "schem", "materials", "name"), parsedNodeNames("bp schem materials demo"));
-        assertEquals(List.of("bp", "clip", "list"), parsedNodeNames("bp clip list"));
-        assertEquals(List.of("bp", "clip", "rotate", "angle", "axis"), parsedNodeNames("bp clip rotate 90 x"));
+        assertEquals(List.of("bp", "schematic", "materials", "name"), parsedNodeNames("bp schematic materials demo"));
+        assertEquals(List.of("bp", "clipboard", "list"), parsedNodeNames("bp clipboard list"));
+        assertEquals(List.of("bp", "clipboard", "rotate", "angle", "axis"), parsedNodeNames("bp clipboard rotate 90 x"));
         assertEquals(List.of("bp", "edit", "generate", "pattern", "expression", "opts"),
             parsedNodeNames("bp edit generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
@@ -294,29 +294,29 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "object", "archive", "info", "name"), parsedNodeNames("bp object archive info demo"));
         assertEquals(List.of("bp", "object", "archive", "delete", "name"), parsedNodeNames("bp object archive delete demo"));
 
-        assertEquals(List.of("bp", "sys", "alias", "list"), parsedNodeNames("bp sys alias list"));
-        assertEquals(List.of("bp", "sys", "alias", "list", "all"), parsedNodeNames("bp sys alias list all"));
-        assertEquals(List.of("bp", "sys", "alias", "delete", "name"), parsedNodeNames("bp sys alias delete foo"));
-        assertEquals(List.of("bp", "sys", "alias", "global", "add", "name"), parsedNodeNames("bp sys alias global add foo"));
-        assertEquals(List.of("bp", "sys", "alias", "global", "delete", "name"), parsedNodeNames("bp sys alias global delete foo"));
-        assertEquals(List.of("bp", "sys", "alias", "global", "list"), parsedNodeNames("bp sys alias global list"));
-        assertEquals(List.of("bp", "sys", "alias", "root", "add", "name"), parsedNodeNames("bp sys alias root add foo"));
-        assertEquals(List.of("bp", "sys", "alias", "root", "delete", "name"), parsedNodeNames("bp sys alias root delete foo"));
-        assertEquals(List.of("bp", "sys", "alias", "root", "list"), parsedNodeNames("bp sys alias root list"));
+        assertEquals(List.of("bp", "system", "alias", "list"), parsedNodeNames("bp system alias list"));
+        assertEquals(List.of("bp", "system", "alias", "list", "all"), parsedNodeNames("bp system alias list all"));
+        assertEquals(List.of("bp", "system", "alias", "delete", "name"), parsedNodeNames("bp system alias delete foo"));
+        assertEquals(List.of("bp", "system", "alias", "global", "add", "name"), parsedNodeNames("bp system alias global add foo"));
+        assertEquals(List.of("bp", "system", "alias", "global", "delete", "name"), parsedNodeNames("bp system alias global delete foo"));
+        assertEquals(List.of("bp", "system", "alias", "global", "list"), parsedNodeNames("bp system alias global list"));
+        assertEquals(List.of("bp", "system", "alias", "root", "add", "name"), parsedNodeNames("bp system alias root add foo"));
+        assertEquals(List.of("bp", "system", "alias", "root", "delete", "name"), parsedNodeNames("bp system alias root delete foo"));
+        assertEquals(List.of("bp", "system", "alias", "root", "list"), parsedNodeNames("bp system alias root list"));
 
-        assertEquals(List.of("bp", "sys", "macro", "root", "add", "name"), parsedNodeNames("bp sys macro root add foo"));
-        assertEquals(List.of("bp", "sys", "macro", "root", "delete", "name"), parsedNodeNames("bp sys macro root delete foo"));
-        assertEquals(List.of("bp", "sys", "args", "delete", "name"), parsedNodeNames("bp sys args delete foo"));
-        assertEquals(List.of("bp", "sys", "args", "global", "delete", "name"), parsedNodeNames("bp sys args global delete foo"));
-        assertEquals(List.of("bp", "sys", "flag", "delete", "letter"), parsedNodeNames("bp sys flag delete f"));
-        assertEquals(List.of("bp", "sys", "preset", "delete", "pack"), parsedNodeNames("bp sys preset delete foo"));
+        assertEquals(List.of("bp", "system", "macro", "root", "add", "name"), parsedNodeNames("bp system macro root add foo"));
+        assertEquals(List.of("bp", "system", "macro", "root", "delete", "name"), parsedNodeNames("bp system macro root delete foo"));
+        assertEquals(List.of("bp", "system", "args", "delete", "name"), parsedNodeNames("bp system args delete foo"));
+        assertEquals(List.of("bp", "system", "args", "global", "delete", "name"), parsedNodeNames("bp system args global delete foo"));
+        assertEquals(List.of("bp", "system", "flag", "delete", "letter"), parsedNodeNames("bp system flag delete f"));
+        assertEquals(List.of("bp", "system", "preset", "delete", "pack"), parsedNodeNames("bp system preset delete foo"));
         assertEquals(List.of("bp", "selection", "region", "save", "name"), parsedNodeNames("bp selection region save foo"));
         assertEquals(List.of("bp", "selection", "region", "list"), parsedNodeNames("bp selection region list"));
         assertEquals(List.of("bp", "selection", "region", "delete", "nameOrIndex"), parsedNodeNames("bp selection region delete foo"));
         assertEquals(List.of("bp", "selection", "region", "clear"), parsedNodeNames("bp selection region clear"));
 
-        assertEquals(List.of("bp", "gen", "deform", "slopepaint", "radius"),
-            parsedNodeNames("bp gen deform slopepaint 10"));
+        assertEquals(List.of("bp", "generate", "deform", "slopepaint", "radius"),
+            parsedNodeNames("bp generate deform slopepaint 10"));
 
         assertEquals(List.of("bp", "history", "clip", "list"), parsedNodeNames("bp history clip list"));
         assertEquals(List.of("bp", "history", "clip", "undo"), parsedNodeNames("bp history clip undo"));
@@ -360,9 +360,9 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "selection", "contract", "amount", "dir"), parsedNodeNames("bp selection contract 5 up"));
         assertEquals(List.of("bp", "selection", "shift", "amount", "dir"), parsedNodeNames("bp selection shift 5 me"));
         assertEquals(List.of("bp", "selection", "wand", "mode", "type"), parsedNodeNames("bp selection wand mode chunk"));
-        assertEquals(List.of("bp", "clip", "flip"), parsedNodeNames("bp clip flip"));
-        assertEquals(List.of("bp", "clip", "flip", "axis"), parsedNodeNames("bp clip flip north"));
-        assertEquals(List.of("bp", "clip", "flip", "axis"), parsedNodeNames("bp clip flip x"));
+        assertEquals(List.of("bp", "clipboard", "flip"), parsedNodeNames("bp clipboard flip"));
+        assertEquals(List.of("bp", "clipboard", "flip", "axis"), parsedNodeNames("bp clipboard flip north"));
+        assertEquals(List.of("bp", "clipboard", "flip", "axis"), parsedNodeNames("bp clipboard flip x"));
         assertEquals(List.of("bp", "object", "flip", "axis"), parsedNodeNames("bp object flip z"));
         assertEquals(List.of("bp", "near", "replace", "from", "to", "radius", "opts"),
             parsedNodeNames("bp near replace existing() stone 5 at=1,64,2"));
@@ -392,31 +392,31 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp selection regions");
         assertCannotExecute("bp selection delregion foo");
         assertCannotExecute("bp selection clearregions");
-        assertCannotExecute("bp clip history list");
+        assertCannotExecute("bp clipboard history list");
         assertCannotExecute("bp history branch");
         assertCannotExecute("bp history snapshots");
         assertCannotExecute("bp history delsnap foo");
         assertCannotExecute("bp history restore foo");
         assertCannotExecute("bp history snap list");
-        assertCannotExecute("bp schem snapshot");
-        assertCannotExecute("bp schem restore");
-        assertCannotExecute("bp clip slots");
+        assertCannotExecute("bp schematic snapshot");
+        assertCannotExecute("bp schematic restore");
+        assertCannotExecute("bp clipboard slots");
         assertCannotExecute("bp tool repl stone");
         assertCannotExecute("bp tool deltree");
         assertCannotExecute("bp object archives");
         assertCannotExecute("bp object archiveinfo demo");
         assertCannotExecute("bp object delarchive demo");
-        assertCannotExecute("bp sys alias remove foo");
-        assertCannotExecute("bp sys alias listall");
-        assertCannotExecute("bp sys alias listglobal");
-        assertCannotExecute("bp sys alias listroot");
-        assertCannotExecute("bp sys alias unglobal foo");
-        assertCannotExecute("bp sys alias unroot foo");
-        assertCannotExecute("bp sys macro unroot foo");
-        assertCannotExecute("bp sys args remove foo");
-        assertCannotExecute("bp sys args global remove foo");
-        assertCannotExecute("bp sys flag remove f");
-        assertCannotExecute("bp sys preset remove foo");
+        assertCannotExecute("bp system alias remove foo");
+        assertCannotExecute("bp system alias listall");
+        assertCannotExecute("bp system alias listglobal");
+        assertCannotExecute("bp system alias listroot");
+        assertCannotExecute("bp system alias unglobal foo");
+        assertCannotExecute("bp system alias unroot foo");
+        assertCannotExecute("bp system macro unroot foo");
+        assertCannotExecute("bp system args remove foo");
+        assertCannotExecute("bp system args global remove foo");
+        assertCannotExecute("bp system flag remove f");
+        assertCannotExecute("bp system preset remove foo");
 
         Map<String, CommandOptions.Kind> deformDeclared = OptionsArgument.declare(
             "raw", CommandOptions.Kind.BOOLEAN,
@@ -427,7 +427,7 @@ class OptionsSiblingOrderingTest {
         assertOptionsRejected("bp edit deform y-=2 -r", deformDeclared);
 
         assertCannotExecute("bp selection expand 5 sideways");
-        assertCannotExecute("bp clip flip sideways");
+        assertCannotExecute("bp clipboard flip sideways");
         assertCannotExecute("bp object flip sideways");
         Map<String, CommandOptions.Kind> moveDeclared = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,

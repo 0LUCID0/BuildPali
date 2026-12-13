@@ -12,7 +12,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * FastAsyncWorldEdit's multi-clipboard ({@code //schem loadall}): several clipboards held at
- * once, and each paste — /bp clip paste, the clipboard brush — takes one of them at random,
+ * once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random,
  * so a folder of trees or rocks scatters varied. The pool lasts while the clipboard it made
  * current is still the player's: a copy, a load or a rotate sets another, and lets it go.
  */

@@ -20,9 +20,9 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 복사 (Copy)
 ```bash
-/bp clip copy                    # 선택 영역 복사
-/bp clip copy -e                 # 엔티티 포함 복사
-/bp clip lazycopy                # 붙여넣는 순간의 원본을 읽는 참조 복사
+/bp clipboard copy                    # 선택 영역 복사
+/bp clipboard copy -e                 # 엔티티 포함 복사
+/bp clipboard lazycopy                # 붙여넣는 순간의 원본을 읽는 참조 복사
 ```
 - 공기도 함께 복사되므로, 붙여넣으면 원본의 빈 공간까지 그대로 옮겨집니다.
 - 구·원통·다각형 선택이면 그 모양 안의 블록만 복사됩니다.
@@ -36,14 +36,14 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp selection pos2
 
 # 2. 복사
-/bp clip copy
+/bp clipboard copy
 
 # 결과: 선택 영역이 클립보드에 복사됨
 ```
 
 ### 잘라내기 (Cut)
 ```bash
-/bp clip cut                     # 선택 영역 잘라내기
+/bp clipboard cut                     # 선택 영역 잘라내기
 ```
 - `-e`, `-b` 옵션은 입력은 받지만 아무 효과가 없습니다(엔티티를 함께 옮기려면 `copy -e` 후 직접 지우세요).
 
@@ -53,10 +53,10 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 붙여넣기 (Paste)
 ```bash
-/bp clip paste                   # 현재 위치에 붙여넣기
-/bp clip paste -a                # 공기 블록 무시
-/bp clip paste -o                # 원래 복사한 위치에 붙여넣기
-/bp clip paste -s                # 붙여넣은 영역으로 선택 옮기기
+/bp clipboard paste                   # 현재 위치에 붙여넣기
+/bp clipboard paste -a                # 공기 블록 무시
+/bp clipboard paste -o                # 원래 복사한 위치에 붙여넣기
+/bp clipboard paste -s                # 붙여넣은 영역으로 선택 옮기기
 ```
 - 기본(`-o` 없음)에서는 플레이어가 서 있는 블록이 클립보드의 가장 작은 모서리(서·아래·북쪽 끝)가 됩니다. `-o`(`origin=true`)를 붙이면 복사한 원래 최소 모서리 위치에 붙여넣습니다.
 - `-s`(`moveselection=true`)를 붙이면 붙여넣은 범위로 `pos1`/`pos2` 선택 영역이 바뀝니다. `-a`(`skipair=true`)는 클립보드의 공기 블록을 건너뜁니다.
@@ -68,16 +68,16 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 회전 (Rotate)
 ```bash
-/bp clip rotate <각도>           # -360~360
+/bp clipboard rotate <각도>           # -360~360
 
 # Y축(수직축) 회전
-/bp clip rotate 90               # 90도 회전
-/bp clip rotate 180              # 180도 회전
-/bp clip rotate 270              # 270도 회전
-/bp clip rotate -90              # = 270도
+/bp clipboard rotate 90               # 90도 회전
+/bp clipboard rotate 180              # 180도 회전
+/bp clipboard rotate 270              # 270도 회전
+/bp clipboard rotate -90              # = 270도
 # 축 지정 회전
-/bp clip rotate 90 x             # X축 기준 90도 회전
-/bp clip rotate 90 z             # Z축 기준 90도 회전
+/bp clipboard rotate 90 x             # X축 기준 90도 회전
+/bp clipboard rotate 90 z             # Z축 기준 90도 회전
 ```
 - 90도 단위 회전은 계단·통나무·표지판 같은 블록의 방향도 함께 돌립니다.
 - 각도 뒤에 축(`x`, `y`, `z`)을 지정하면 해당 축 기준으로 회전하고, 생략하면 Y축으로 돕니다.
@@ -85,19 +85,19 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 **실전 예시:**
 ```bash
 # 건물을 동쪽에서 남쪽으로 방향 전환
-/bp clip copy
-/bp clip rotate 90
-/bp clip paste
+/bp clipboard copy
+/bp clipboard rotate 90
+/bp clipboard paste
 ```
 
 ### 뒤집기 (Flip)
 ```bash
-/bp clip flip [방향]
+/bp clipboard flip [방향]
 
-/bp clip flip north              # 남북 뒤집기 (south도 같음)
-/bp clip flip east               # 동서 뒤집기 (west도 같음)
-/bp clip flip up                 # 위아래 뒤집기 (down도 같음)
-/bp clip flip                    # 방향 생략: 동서 뒤집기
+/bp clipboard flip north              # 남북 뒤집기 (south도 같음)
+/bp clipboard flip east               # 동서 뒤집기 (west도 같음)
+/bp clipboard flip up                 # 위아래 뒤집기 (down도 같음)
+/bp clipboard flip                    # 방향 생략: 동서 뒤집기
 ```
 - `me` 또는 방향을 생략하면 플레이어 시선 방향(위/아래 45도 이상이면 `up`/`down`, 수평이면 바라보는 동서남북)으로 뒤집습니다.
 - 블록의 방향(계단, 문 경첩 등)도 거울상으로 바뀝니다.
@@ -105,19 +105,19 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 **대칭 구조 만들기:**
 ```bash
 # 1. 왼쪽 절반 복사
-/bp clip copy
+/bp clipboard copy
 
 # 2. 동서 뒤집기
-/bp clip flip east
+/bp clipboard flip east
 
 # 3. 오른쪽에 붙여넣기
-/bp clip paste
+/bp clipboard paste
 ```
 
 ### 크기 바꾸기 (Scale)
 ```bash
-/bp clip scale <배율>            # 0.25~4
-/bp clip scale 2                 # 블록 하나가 2x2x2가 됨
+/bp clipboard scale <배율>            # 0.25~4
+/bp clipboard scale 2                 # 블록 하나가 2x2x2가 됨
 ```
 - 배율을 적용한 결과가 200만 블록을 넘으면 거절합니다.
 
@@ -127,7 +127,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 정보 확인
 ```bash
-/bp clip info                    # 클립보드 정보 표시
+/bp clipboard info                    # 클립보드 정보 표시
 ```
 
 **출력 예시:**
@@ -138,12 +138,12 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ### 클립보드 비우기
 ```bash
-/bp clip clear                   # 클립보드 삭제 (클립보드 기록은 남음)
+/bp clipboard clear                   # 클립보드 삭제 (클립보드 기록은 남음)
 ```
 
 ### 다른 플레이어와 나누기
 ```bash
-/bp clip share <플레이어>        # 내 클립보드를 그 플레이어의 클립보드로 복사
+/bp clipboard share <플레이어>        # 내 클립보드를 그 플레이어의 클립보드로 복사
 ```
 
 ---
@@ -164,9 +164,9 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 **사용 예시:**
 ```bash
 # 1. 여러 번 복사
-/bp clip copy  # 버전 1 (슬롯 0)
-/bp clip copy  # 버전 2 (슬롯 1)
-/bp clip copy  # 버전 3 (슬롯 2)
+/bp clipboard copy  # 버전 1 (슬롯 0)
+/bp clipboard copy  # 버전 2 (슬롯 1)
+/bp clipboard copy  # 버전 3 (슬롯 2)
 
 # 2. 이전 버전으로 되돌리기
 /bp history clip undo
@@ -183,12 +183,12 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ### 클립보드 변형 (Apply)
 ```bash
 # 중공으로 만들기
-/bp clip apply hollow [두께]     # 두께 1~10, 생략하면 1
-/bp clip apply hollow 1          # 1블록 두께 중공
+/bp clipboard apply hollow [두께]     # 두께 1~10, 생략하면 1
+/bp clipboard apply hollow 1          # 1블록 두께 중공
 
 # 중심점 변경
-/bp clip apply center <패턴>
-/bp clip apply center stone      # 중심에 돌 배치
+/bp clipboard apply center <패턴>
+/bp clipboard apply center stone      # 중심에 돌 배치
 ```
 - hollow는 바깥 공기에 닿은 껍질만 남기고 속을 비웁니다. 안에 갇힌 빈 공간은 바깥으로 치지 않습니다.
 - center는 각 축의 가운데 칸(길이가 짝수인 축은 두 칸)을 채워, 최대 8칸을 바꿉니다.
@@ -205,57 +205,57 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 [오른쪽 클릭 - 모서리 2]
 
 # 2. 복사
-/bp clip copy
+/bp clipboard copy
 
 # 3. 위치 이동 후 붙여넣기
-/bp clip paste
+/bp clipboard paste
 ```
 
 ### 예시 2: 건물 4개 방향 배치
 ```bash
 # 원본 복사
-/bp clip copy
+/bp clipboard copy
 
 # 북쪽 배치
-/bp clip paste
+/bp clipboard paste
 
 # 동쪽 배치
-/bp clip rotate 90
-/bp clip paste
+/bp clipboard rotate 90
+/bp clipboard paste
 
 # 남쪽 배치
-/bp clip rotate 90
-/bp clip paste
+/bp clipboard rotate 90
+/bp clipboard paste
 
 # 서쪽 배치
-/bp clip rotate 90
-/bp clip paste
+/bp clipboard rotate 90
+/bp clipboard paste
 ```
 
 ### 예시 3: 대칭 궁전 만들기
 ```bash
 # 1. 왼쪽 절반 건축
 # 2. 복사
-/bp clip copy
+/bp clipboard copy
 
 # 3. 좌우 반전
-/bp clip flip east
+/bp clipboard flip east
 
 # 4. 오른쪽에 붙여넣기
-/bp clip paste
+/bp clipboard paste
 ```
 
 ### 예시 4: 탑 쌓기
 ```bash
 # 한 층 복사
-/bp clip copy
+/bp clipboard copy
 
 # 위로 이동 후 반복 붙여넣기
-/bp clip paste
+/bp clipboard paste
 [위로 이동]
-/bp clip paste
+/bp clipboard paste
 [위로 이동]
-/bp clip paste
+/bp clipboard paste
 ```
 
 ---
@@ -266,13 +266,13 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ```bash
 # 클립보드를 스케매틱으로 저장
-/bp schem save <이름>
+/bp schematic save <이름>
 
 # 스케매틱을 클립보드로 로드
-/bp schem load <이름>
+/bp schematic load <이름>
 
 # 클립보드로 붙여넣기
-/bp clip paste
+/bp clipboard paste
 ```
 
 ---
@@ -282,32 +282,32 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ### 빠른 복사-붙여넣기
 ```bash
 # 공기 무시하고 빠르게 붙여넣기
-/bp clip copy
-/bp clip paste -a               # 공기 무시
+/bp clipboard copy
+/bp clipboard paste -a               # 공기 무시
 ```
 
 ### 정확한 위치 붙여넣기
 ```bash
 # 붙여넣을 자리의 가장 작은 모서리(서·아래·북쪽 끝)에 서서 붙여넣기
-/bp clip paste
+/bp clipboard paste
 ```
 
 ### 여러 번 회전
 ```bash
 # 90도를 네 번 = 360도 = 원위치
-/bp clip rotate 90
-/bp clip rotate 90
-/bp clip rotate 90
-/bp clip rotate 90
+/bp clipboard rotate 90
+/bp clipboard rotate 90
+/bp clipboard rotate 90
+/bp clipboard rotate 90
 
 # 또는 음수 각도 사용
-/bp clip rotate -90  # = 270도
+/bp clipboard rotate -90  # = 270도
 ```
 
 ### 클립보드 크기 확인
 ```bash
 # 붙여넣기 전에 항상 크기 확인
-/bp clip info
+/bp clipboard info
 ```
 
 ---
@@ -325,8 +325,8 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 **변환은 누적됩니다**
 ```bash
-/bp clip rotate 90
-/bp clip rotate 90
+/bp clipboard rotate 90
+/bp clipboard rotate 90
 # = 180도 회전 (90도 × 2)
 ```
 
@@ -349,13 +349,13 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ## 이름 기반 클립보드 슬롯 (Named Slots)
 
 ```bash
-/bp clip save <이름>             # 활성 클립보드를 이름 슬롯에 저장 (최대 20개)
-/bp clip load <이름>             # 저장된 슬롯을 활성 클립보드로 불러오고 미리보기 갱신
-/bp clip list                    # 저장된 슬롯 목록 및 블록 수 확인
-/bp clip delete <이름>           # 이름 슬롯 삭제
+/bp clipboard save <이름>             # 활성 클립보드를 이름 슬롯에 저장 (최대 20개)
+/bp clipboard load <이름>             # 저장된 슬롯을 활성 클립보드로 불러오고 미리보기 갱신
+/bp clipboard list                    # 저장된 슬롯 목록 및 블록 수 확인
+/bp clipboard delete <이름>           # 이름 슬롯 삭제
 ```
-- `/bp clip copy`와 동일한 활성 클립보드 저장소(`NamedClipboardStore`)를 사용하므로 저장·불러오기·미리보기·`paste`·`history`가 모두 연동됩니다.
-- 메모리에만 유지되므로 영구 보관하려면 `/bp schem save <이름>`을 함께 사용하세요.
+- `/bp clipboard copy`와 동일한 활성 클립보드 저장소(`NamedClipboardStore`)를 사용하므로 저장·불러오기·미리보기·`paste`·`history`가 모두 연동됩니다.
+- 메모리에만 유지되므로 영구 보관하려면 `/bp schematic save <이름>`을 함께 사용하세요.
 
 ---
 

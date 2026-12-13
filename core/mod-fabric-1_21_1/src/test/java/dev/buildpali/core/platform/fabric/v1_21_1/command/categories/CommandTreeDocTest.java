@@ -22,9 +22,9 @@ class CommandTreeDocTest {
 
     /** Lines other modules add to the /bp tree at runtime; core cannot load them, so they are named here. */
     private static final List<String> OTHER_MODULES = List.of(
-        "bp schem verify",   // 3dio: SchematicCommands
-        "bp schem verify start <file>", "bp schem verify start <file> <opts>",
-        "bp schem verify status", "bp schem verify stop");
+        "bp schematic verify",   // 3dio: SchematicCommands
+        "bp schematic verify start <file>", "bp schematic verify start <file> <opts>",
+        "bp schematic verify status", "bp schematic verify stop");
 
     @Test
     void theTreeFileListsExactlyTheRegisteredCommands() throws Exception {

@@ -1,35 +1,35 @@
 bp
 bp <alias_name>
 bp <alias_name> <alias_args>
-bp clip
-bp clip apply
-bp clip apply center <pattern>
-bp clip apply hollow
-bp clip apply hollow <thickness>
-bp clip clear
-bp clip copy
-bp clip copy <opts>
-bp clip cut
-bp clip delete
-bp clip delete <name>
-bp clip flip
-bp clip flip <axis>
-bp clip info
-bp clip lazycopy
-bp clip list
-bp clip load
-bp clip load <name>
-bp clip paste
-bp clip paste <opts>
-bp clip rotate
-bp clip rotate <angle>
-bp clip rotate <angle> <axis>
-bp clip save
-bp clip save <name>
-bp clip scale
-bp clip scale <factor>
-bp clip share
-bp clip share <target>
+bp clipboard
+bp clipboard apply
+bp clipboard apply center <pattern>
+bp clipboard apply hollow
+bp clipboard apply hollow <thickness>
+bp clipboard clear
+bp clipboard copy
+bp clipboard copy <opts>
+bp clipboard cut
+bp clipboard delete
+bp clipboard delete <name>
+bp clipboard flip
+bp clipboard flip <axis>
+bp clipboard info
+bp clipboard lazycopy
+bp clipboard list
+bp clipboard load
+bp clipboard load <name>
+bp clipboard paste
+bp clipboard paste <opts>
+bp clipboard rotate
+bp clipboard rotate <angle>
+bp clipboard rotate <angle> <axis>
+bp clipboard save
+bp clipboard save <name>
+bp clipboard scale
+bp clipboard scale <factor>
+bp clipboard share
+bp clipboard share <target>
 bp edit
 bp edit biome
 bp edit biome set
@@ -178,93 +178,93 @@ bp edit raise <amount> <opts>
 bp edit lower
 bp edit lower <amount>
 bp edit lower <amount> <opts>
-bp gen
-bp gen blob <pattern> <radius>
-bp gen blob <pattern> <radius> <frequency> <amplitude>
-bp gen blob <pattern> <radius> <frequency> <amplitude> <opts>
-bp gen blob <pattern> <radius> <opts>
-bp gen curve
-bp gen curve clear
-bp gen curve list
-bp gen curve run
-bp gen curve run <pattern>
-bp gen curve run <pattern> <tension>
-bp gen curve run <pattern> <tension> <thickness>
-bp gen curve waypoint
-bp gen curve waypoint <point>
-bp gen deform
-bp gen deform carve
-bp gen deform carve <radius>
-bp gen deform carve <radius> <strength>
-bp gen deform carve <radius> <strength> <falloff>
-bp gen deform carve <radius> <strength> <falloff> <pattern>
-bp gen deform carve <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform flatten
-bp gen deform flatten <radius>
-bp gen deform flatten <radius> <strength>
-bp gen deform flatten <radius> <strength> <falloff>
-bp gen deform flatten <radius> <strength> <falloff> <pattern>
-bp gen deform flatten <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform inflate
-bp gen deform inflate <radius>
-bp gen deform inflate <radius> <strength>
-bp gen deform inflate <radius> <strength> <falloff>
-bp gen deform inflate <radius> <strength> <falloff> <pattern>
-bp gen deform inflate <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform lower
-bp gen deform lower <radius>
-bp gen deform lower <radius> <strength>
-bp gen deform lower <radius> <strength> <falloff>
-bp gen deform lower <radius> <strength> <falloff> <pattern>
-bp gen deform lower <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform pinch
-bp gen deform pinch <radius>
-bp gen deform pinch <radius> <strength>
-bp gen deform pinch <radius> <strength> <falloff>
-bp gen deform pinch <radius> <strength> <falloff> <pattern>
-bp gen deform pinch <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform raise
-bp gen deform raise <radius>
-bp gen deform raise <radius> <strength>
-bp gen deform raise <radius> <strength> <falloff>
-bp gen deform raise <radius> <strength> <falloff> <pattern>
-bp gen deform raise <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform rock
-bp gen deform rock <radius>
-bp gen deform rock <radius> <strength>
-bp gen deform rock <radius> <strength> <falloff>
-bp gen deform rock <radius> <strength> <falloff> <pattern>
-bp gen deform rock <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform slopepaint
-bp gen deform slopepaint <radius>
-bp gen deform slopepaint <radius> <strength>
-bp gen deform slopepaint <radius> <strength> <falloff>
-bp gen deform slopepaint <radius> <strength> <falloff> <pattern>
-bp gen deform slopepaint <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform smooth
-bp gen deform smooth <radius>
-bp gen deform smooth <radius> <strength>
-bp gen deform smooth <radius> <strength> <falloff>
-bp gen deform smooth <radius> <strength> <falloff> <pattern>
-bp gen deform smooth <radius> <strength> <falloff> <pattern> <opts>
-bp gen deform spike
-bp gen deform spike <radius>
-bp gen deform spike <radius> <strength>
-bp gen deform spike <radius> <strength> <falloff>
-bp gen deform spike <radius> <strength> <falloff> <pattern>
-bp gen deform spike <radius> <strength> <falloff> <pattern> <opts>
-bp gen feature
-bp gen feature <id>
-bp gen feature <id> <opts>
-bp gen heightmap
-bp gen heightmap <file> <pattern>
-bp gen heightmap <file> <pattern> <maxHeight>
-bp gen heightmap <file> <pattern> <maxHeight> <opts>
-bp gen heightmap <file> <pattern> <opts>
-bp gen image
-bp gen image <file>
-bp gen image <file> <width>
-bp gen image <file> <width> <opts>
+bp generate
+bp generate blob <pattern> <radius>
+bp generate blob <pattern> <radius> <frequency> <amplitude>
+bp generate blob <pattern> <radius> <frequency> <amplitude> <opts>
+bp generate blob <pattern> <radius> <opts>
+bp generate curve
+bp generate curve clear
+bp generate curve list
+bp generate curve run
+bp generate curve run <pattern>
+bp generate curve run <pattern> <tension>
+bp generate curve run <pattern> <tension> <thickness>
+bp generate curve waypoint
+bp generate curve waypoint <point>
+bp generate deform
+bp generate deform carve
+bp generate deform carve <radius>
+bp generate deform carve <radius> <strength>
+bp generate deform carve <radius> <strength> <falloff>
+bp generate deform carve <radius> <strength> <falloff> <pattern>
+bp generate deform carve <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform flatten
+bp generate deform flatten <radius>
+bp generate deform flatten <radius> <strength>
+bp generate deform flatten <radius> <strength> <falloff>
+bp generate deform flatten <radius> <strength> <falloff> <pattern>
+bp generate deform flatten <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform inflate
+bp generate deform inflate <radius>
+bp generate deform inflate <radius> <strength>
+bp generate deform inflate <radius> <strength> <falloff>
+bp generate deform inflate <radius> <strength> <falloff> <pattern>
+bp generate deform inflate <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform lower
+bp generate deform lower <radius>
+bp generate deform lower <radius> <strength>
+bp generate deform lower <radius> <strength> <falloff>
+bp generate deform lower <radius> <strength> <falloff> <pattern>
+bp generate deform lower <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform pinch
+bp generate deform pinch <radius>
+bp generate deform pinch <radius> <strength>
+bp generate deform pinch <radius> <strength> <falloff>
+bp generate deform pinch <radius> <strength> <falloff> <pattern>
+bp generate deform pinch <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform raise
+bp generate deform raise <radius>
+bp generate deform raise <radius> <strength>
+bp generate deform raise <radius> <strength> <falloff>
+bp generate deform raise <radius> <strength> <falloff> <pattern>
+bp generate deform raise <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform rock
+bp generate deform rock <radius>
+bp generate deform rock <radius> <strength>
+bp generate deform rock <radius> <strength> <falloff>
+bp generate deform rock <radius> <strength> <falloff> <pattern>
+bp generate deform rock <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform slopepaint
+bp generate deform slopepaint <radius>
+bp generate deform slopepaint <radius> <strength>
+bp generate deform slopepaint <radius> <strength> <falloff>
+bp generate deform slopepaint <radius> <strength> <falloff> <pattern>
+bp generate deform slopepaint <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform smooth
+bp generate deform smooth <radius>
+bp generate deform smooth <radius> <strength>
+bp generate deform smooth <radius> <strength> <falloff>
+bp generate deform smooth <radius> <strength> <falloff> <pattern>
+bp generate deform smooth <radius> <strength> <falloff> <pattern> <opts>
+bp generate deform spike
+bp generate deform spike <radius>
+bp generate deform spike <radius> <strength>
+bp generate deform spike <radius> <strength> <falloff>
+bp generate deform spike <radius> <strength> <falloff> <pattern>
+bp generate deform spike <radius> <strength> <falloff> <pattern> <opts>
+bp generate feature
+bp generate feature <id>
+bp generate feature <id> <opts>
+bp generate heightmap
+bp generate heightmap <file> <pattern>
+bp generate heightmap <file> <pattern> <maxHeight>
+bp generate heightmap <file> <pattern> <maxHeight> <opts>
+bp generate heightmap <file> <pattern> <opts>
+bp generate image
+bp generate image <file>
+bp generate image <file> <width>
+bp generate image <file> <width> <opts>
 bp edit maze
 bp edit maze <wallBlock>
 bp edit maze <wallBlock> <roomSize>
@@ -291,14 +291,14 @@ bp edit scatter <pattern> <density> <opts>
 bp edit splatter
 bp edit splatter <pattern> <density>
 bp edit splatter <pattern> <density> <opts>
-bp gen structure
-bp gen structure <id>
-bp gen structure <id> <opts>
-bp gen surface <type> <pattern>
-bp gen surface <type> <pattern> <thickness>
-bp gen tree
-bp gen tree <type>
-bp gen tree <type> <opts>
+bp generate structure
+bp generate structure <id>
+bp generate structure <id> <opts>
+bp generate surface <type> <pattern>
+bp generate surface <type> <pattern> <thickness>
+bp generate tree
+bp generate tree <type>
+bp generate tree <type> <opts>
 bp help
 bp help <path>
 bp history
@@ -379,20 +379,20 @@ bp mask source
 bp mask source <mask>
 bp mask texture <blocks>
 bp mask transform <transform>
-bp nav
-bp nav ascend
-bp nav ascend <levels>
-bp nav ceil
-bp nav ceil <clearance>
-bp nav descend
-bp nav descend <levels>
-bp nav jumpto
-bp nav jumpto <point>
-bp nav thru
-bp nav thru <point>
-bp nav unstuck
-bp nav up
-bp nav up <distance>
+bp navigate
+bp navigate ascend
+bp navigate ascend <levels>
+bp navigate ceil
+bp navigate ceil <clearance>
+bp navigate descend
+bp navigate descend <levels>
+bp navigate jumpto
+bp navigate jumpto <point>
+bp navigate thru
+bp navigate thru <point>
+bp navigate unstuck
+bp navigate up
+bp navigate up <distance>
 bp near
 bp near biome
 bp near biome <biome> <radius>
@@ -531,33 +531,33 @@ bp object scan <radius>
 bp object scan <radius> <opts>
 bp object select <id>
 bp object target
-bp schem
-bp schem clear
-bp schem code
-bp schem code <name>
-bp schem delete
-bp schem delete <name>
-bp schem export
-bp schem export <name>
-bp schem export <name> <opts>
-bp schem formats
-bp schem list
-bp schem load
-bp schem load <name>
-bp schem loadall <folder>
-bp schem materials
-bp schem materials <name>
-bp schem move <name> <folder>
-bp schem paste
-bp schem paste <name>
-bp schem save
-bp schem save <name>
-bp schem unload
-bp schem unload <name>
-bp schem verify start <file>
-bp schem verify start <file> <opts>
-bp schem verify status
-bp schem verify stop
+bp schematic
+bp schematic clear
+bp schematic code
+bp schematic code <name>
+bp schematic delete
+bp schematic delete <name>
+bp schematic export
+bp schematic export <name>
+bp schematic export <name> <opts>
+bp schematic formats
+bp schematic list
+bp schematic load
+bp schematic load <name>
+bp schematic loadall <folder>
+bp schematic materials
+bp schematic materials <name>
+bp schematic move <name> <folder>
+bp schematic paste
+bp schematic paste <name>
+bp schematic save
+bp schematic save <name>
+bp schematic unload
+bp schematic unload <name>
+bp schematic verify start <file>
+bp schematic verify start <file> <opts>
+bp schematic verify status
+bp schematic verify stop
 bp selection
 bp selection chunk
 bp selection chunk <opts>
@@ -674,151 +674,151 @@ bp shape sphere <pattern> <radius> <opts>
 bp shape torus
 bp shape torus <pattern> <majorRadius> <minorRadius>
 bp shape torus <pattern> <majorRadius> <minorRadius> <opts>
-bp sys
-bp sys alias
-bp sys alias add
-bp sys alias add <name>
-bp sys alias add <name> <command>
-bp sys alias clear
-bp sys alias clear confirm
-bp sys alias delete
-bp sys alias delete <name>
-bp sys alias export <names>
-bp sys alias global
-bp sys alias global add
-bp sys alias global add <name>
-bp sys alias global delete
-bp sys alias global delete <name>
-bp sys alias global list
-bp sys alias import <data>
-bp sys alias info
-bp sys alias info <name>
-bp sys alias list
-bp sys alias list all
-bp sys alias rename
-bp sys alias rename <oldname>
-bp sys alias rename <oldname> <newname>
-bp sys alias root
-bp sys alias root add
-bp sys alias root add <name>
-bp sys alias root delete
-bp sys alias root delete <name>
-bp sys alias root list
-bp sys alias share
-bp sys alias share <name>
-bp sys alias share <name> <player>
-bp sys alias unshare
-bp sys alias unshare <name>
-bp sys alias unshare <name> <player>
-bp sys args
-bp sys args add
-bp sys args add <name>
-bp sys args add <name> <value>
-bp sys args clear
-bp sys args delete
-bp sys args delete <name>
-bp sys args global add <name> <value>
-bp sys args global delete <name>
-bp sys args global list
-bp sys args info
-bp sys args info <name>
-bp sys args list
-bp sys bridge
-bp sys bridge connect
-bp sys bridge connect <url>
-bp sys bridge disconnect
-bp sys bridge status
-bp sys calc
-bp sys calc <expression>
-bp sys config
-bp sys config <key>
-bp sys config <key> <value>
-bp sys fast
-bp sys fast off
-bp sys fast on
-bp sys flag
-bp sys flag delete
-bp sys flag delete <letter>
-bp sys flag list
-bp sys flag set
-bp sys flag set <letter>
-bp sys flag set <letter> <expansion>
-bp sys gui
-bp sys gui open
-bp sys gui open <screen>
-bp sys gui tutorial
-bp sys gui tutorial <part>
-bp sys info
-bp sys job
-bp sys job cancel
-bp sys job cancel <id>
-bp sys job cancel all
-bp sys job confirm
-bp sys job list
-bp sys job pause
-bp sys job pause <id>
-bp sys job pause all
-bp sys job resume
-bp sys job resume <id>
-bp sys job resume all
-bp sys job status
-bp sys job stop
-bp sys job stop <id>
-bp sys job stop all
-bp sys limit
-bp sys limit <blocks>
-bp sys limit unlimited
-bp sys macro
-bp sys macro cancel
-bp sys macro delete
-bp sys macro delete <name>
-bp sys macro info
-bp sys macro info <name>
-bp sys macro list
-bp sys macro play
-bp sys macro play <name>
-bp sys macro record
-bp sys macro record <name>
-bp sys macro root
-bp sys macro root add <name>
-bp sys macro root delete <name>
-bp sys macro stop
-bp sys menu
-bp sys perf
-bp sys perf <effect>
-bp sys perf <effect> <state>
-bp sys physics
-bp sys physics off
-bp sys physics on
-bp sys placement
-bp sys placement <type>
-bp sys placement <type> <dx> <dy> <dz>
-bp sys preset
-bp sys preset delete <pack>
-bp sys preset disable <pack>
-bp sys preset enable <pack>
-bp sys preset export <name>
-bp sys preset export <name> <types>
-bp sys preset import <data>
-bp sys preset import overwrite <data>
-bp sys preset info <pack>
-bp sys preset list
-bp sys reload
-bp sys report
-bp sys searchitem
-bp sys searchitem <query>
-bp sys searchitem <query> <page>
-bp sys speed
-bp sys speed <multiplier>
-bp sys speed reset
-bp sys threads
-bp sys timeout
-bp sys timeout <ms>
-bp sys tips
-bp sys toggleplace
-bp sys trace
-bp sys trace off
-bp sys trace on
+bp system
+bp system alias
+bp system alias add
+bp system alias add <name>
+bp system alias add <name> <command>
+bp system alias clear
+bp system alias clear confirm
+bp system alias delete
+bp system alias delete <name>
+bp system alias export <names>
+bp system alias global
+bp system alias global add
+bp system alias global add <name>
+bp system alias global delete
+bp system alias global delete <name>
+bp system alias global list
+bp system alias import <data>
+bp system alias info
+bp system alias info <name>
+bp system alias list
+bp system alias list all
+bp system alias rename
+bp system alias rename <oldname>
+bp system alias rename <oldname> <newname>
+bp system alias root
+bp system alias root add
+bp system alias root add <name>
+bp system alias root delete
+bp system alias root delete <name>
+bp system alias root list
+bp system alias share
+bp system alias share <name>
+bp system alias share <name> <player>
+bp system alias unshare
+bp system alias unshare <name>
+bp system alias unshare <name> <player>
+bp system args
+bp system args add
+bp system args add <name>
+bp system args add <name> <value>
+bp system args clear
+bp system args delete
+bp system args delete <name>
+bp system args global add <name> <value>
+bp system args global delete <name>
+bp system args global list
+bp system args info
+bp system args info <name>
+bp system args list
+bp system bridge
+bp system bridge connect
+bp system bridge connect <url>
+bp system bridge disconnect
+bp system bridge status
+bp system calc
+bp system calc <expression>
+bp system config
+bp system config <key>
+bp system config <key> <value>
+bp system fast
+bp system fast off
+bp system fast on
+bp system flag
+bp system flag delete
+bp system flag delete <letter>
+bp system flag list
+bp system flag set
+bp system flag set <letter>
+bp system flag set <letter> <expansion>
+bp system gui
+bp system gui open
+bp system gui open <screen>
+bp system gui tutorial
+bp system gui tutorial <part>
+bp system info
+bp system job
+bp system job cancel
+bp system job cancel <id>
+bp system job cancel all
+bp system job confirm
+bp system job list
+bp system job pause
+bp system job pause <id>
+bp system job pause all
+bp system job resume
+bp system job resume <id>
+bp system job resume all
+bp system job status
+bp system job stop
+bp system job stop <id>
+bp system job stop all
+bp system limit
+bp system limit <blocks>
+bp system limit unlimited
+bp system macro
+bp system macro cancel
+bp system macro delete
+bp system macro delete <name>
+bp system macro info
+bp system macro info <name>
+bp system macro list
+bp system macro play
+bp system macro play <name>
+bp system macro record
+bp system macro record <name>
+bp system macro root
+bp system macro root add <name>
+bp system macro root delete <name>
+bp system macro stop
+bp system menu
+bp system perf
+bp system perf <effect>
+bp system perf <effect> <state>
+bp system physics
+bp system physics off
+bp system physics on
+bp system placement
+bp system placement <type>
+bp system placement <type> <dx> <dy> <dz>
+bp system preset
+bp system preset delete <pack>
+bp system preset disable <pack>
+bp system preset enable <pack>
+bp system preset export <name>
+bp system preset export <name> <types>
+bp system preset import <data>
+bp system preset import overwrite <data>
+bp system preset info <pack>
+bp system preset list
+bp system reload
+bp system report
+bp system searchitem
+bp system searchitem <query>
+bp system searchitem <query> <page>
+bp system speed
+bp system speed <multiplier>
+bp system speed reset
+bp system threads
+bp system timeout
+bp system timeout <ms>
+bp system tips
+bp system toggleplace
+bp system trace
+bp system trace off
+bp system trace on
 bp tool
 bp tool bind
 bp tool bind command <command>

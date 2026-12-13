@@ -135,7 +135,7 @@ public final class ServerEditorActionHandler {
                 return;
             }
             if ("schem".equals(p.tool())) {
-                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schem", 2)) return;
+                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schematic", 2)) return;
                 EditorOpActionDispatcher.handleSchem(player, p.action(), p);
                 return;
             }
@@ -146,7 +146,7 @@ public final class ServerEditorActionHandler {
                 BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
                 String cmd;
                 if ("tree".equals(p.tool())) {
-                    cmd = "gen tree " + blk + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
+                    cmd = "generate tree " + blk + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
                 } else {
                     String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
                     int rad = Math.clamp(p.radius(), 0, EditLimits.biomeRadius());   // the server's biome limit (config)

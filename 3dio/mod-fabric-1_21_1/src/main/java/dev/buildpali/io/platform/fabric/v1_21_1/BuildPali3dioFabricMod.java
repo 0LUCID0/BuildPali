@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Blueprint formats beyond core's own vanilla structure {@code .nbt}: WorldEdit's {@code .schem} (read and write),
  * MCEdit's {@code .schematic} and Litematica's {@code .litematic} (read), registered in
- * {@code api.clipboard.ClipboardFormats}; and {@code /bp schem verify}.</p>
+ * {@code api.clipboard.ClipboardFormats}; and {@code /bp schematic verify}.</p>
  *
  * @author BuildPali
  * @since 0.2.0
@@ -28,12 +28,12 @@ public class BuildPali3dioFabricMod implements ModInitializer {
     public void onInitialize() {
         LOGGER.debug("[BuildPali 3D I/O] Initializing...");
 
-        // the formats core's blueprint library, browser and /bp schem read (and .schem, written for WorldEdit)
+        // the formats core's blueprint library, browser and /bp schematic read (and .schem, written for WorldEdit)
         ClipboardFormats.register(new SpongeSchemIO());
         ClipboardFormats.register(new LegacySchematicIO());
         ClipboardFormats.register(new LitematicIO());
 
-        // /bp schem verify; core registers the rest of /bp schem and its help
+        // /bp schematic verify; core registers the rest of /bp schematic and its help
         SchematicCommands.register();
 
         LOGGER.debug("[BuildPali 3D I/O] Loaded successfully!");

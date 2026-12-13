@@ -41,7 +41,7 @@ import net.minecraft.block.Block;
  *
  * <h2>명령어 목록</h2>
  * <ul>
- *   <li>/bp schem verify start|stop|status - 스케매틱과 월드 비교</li>
+ *   <li>/bp schematic verify start|stop|status - 스케매틱과 월드 비교</li>
  * </ul>
  * save/load/list/delete 는 core 가 제공한다 (GUI 블루프린트 브라우저와 같은 저장소).
  *
@@ -71,13 +71,13 @@ public class SchematicCommands {
     private static void registerSchematicCommands(CommandDispatcher<ServerCommandSource> dispatcher) {
         dispatcher.register(
             CommandManager.literal("bp")
-                .then(CommandManager.literal("schem")
-                    .requires(source -> PermissionUtil.hasPermission(source, "buildpali.schem", 2))
+                .then(CommandManager.literal("schematic")
+                    .requires(source -> PermissionUtil.hasPermission(source, "buildpali.schematic", 2))
                     // save/load/list/delete live in core (shared with the GUI blueprint
                     // browser). Registering them here too made Brigadier keep whichever mod
                     // registered last — and these versions read ClipboardManager, a store the
                     // clipboard engine no longer writes, so "save" always found it empty.
-                    // ── /bp schem verify ──────────────────────────────────────
+                    // ── /bp schematic verify ──────────────────────────────────────
                     // Only this module registers verify: core has no stand-in for it.
                     .then(CommandManager.literal("verify")
                         .then(CommandManager.literal("start")

@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Per-player named clipboard slots backed by the active {@link Clipboard} model so
- * {@code /bp clip copy}, named slots, history, sharing, and ghost previews read and write one store.
+ * {@code /bp clipboard copy}, named slots, history, sharing, and ghost previews read and write one store.
  */
 public final class NamedClipboardStore {
 

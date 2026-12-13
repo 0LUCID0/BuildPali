@@ -100,7 +100,7 @@ public final class CommandExecutionHelper {
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
         if (hasMask && mask == null) return 0;
-        // over the player's /bp sys limit: held for /bp sys job confirm
+        // over the player's /bp system limit: held for /bp system job confirm
         if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, boxOverride,
                 () -> ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null))) {
             return Command.SINGLE_SUCCESS;

@@ -332,7 +332,7 @@ public final class LightFillCases {
                 LOGGER.info("[EditorTest]   section of B's glowstone:{}", sectionContents(b.add(8, 2, 8)));
                 lightStep = 0;
                 lightWait = 0;
-                runCommand("sys fast on");
+                runCommand("system fast on");
                 lightShapes(a);
                 lightEdits = 3;
             },
@@ -341,7 +341,7 @@ public final class LightFillCases {
                 BlockPos a = regionMin(189), b = regionMin(201);
                 if (lightStep == 0) {   // A built fast; the setting is read when a job runs, so B waits for A
                     if ((!isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
-                    runCommand("sys fast off");
+                    runCommand("system fast off");
                     lightShapes(b);
                     lightEdits = 6;
                     lightStep = 1;
@@ -356,7 +356,7 @@ public final class LightFillCases {
                     lightBuiltDiff = diffCount(fa, fb);
                     lightBuiltChanged = diffCount(fa, lightBeforeA);
                     // -PeditorTestFlag=lightUndoVanilla: the undo with fast edits off (is a leftover glow the fast undo's?)
-                    runCommand(Boolean.getBoolean("buildpali.editorTest.lightUndoVanilla") ? "sys fast off" : "sys fast on");
+                    runCommand(Boolean.getBoolean("buildpali.editorTest.lightUndoVanilla") ? "system fast off" : "system fast on");
                     runCommand("history undo block 6");
                     lightStep = 2;
                     lightWait = 0;
@@ -378,7 +378,7 @@ public final class LightFillCases {
                 // step, the 172 blocks stayed and every later run on this lane started with them (baseline 172, "0
                 // changed by the build"): undo what it built now.
                 if (lightStep < 2 && lightEdits > 0) {
-                    runCommand("sys fast on");
+                    runCommand("system fast on");
                     runCommand("history undo block " + lightEdits);
                 }
                 boolean ok = lightBuiltChanged > 100 && lightBuiltDiff == 0 && lightUndoneDiffA == 0 && lightUndoneDiffB == 0;
@@ -400,7 +400,7 @@ public final class LightFillCases {
             () -> {
                 fillStep = 0;
                 fillWait = 0;
-                runCommand("sys fast off");
+                runCommand("system fast off");
                 for (int k = 0; k < 2; k++) {
                     setOneBlock(fillBox(k).add(8, 8, 8), "glowstone");
                     setOneBlock(fillBox(k).add(20, 20, 20), "stone");
@@ -417,7 +417,7 @@ public final class LightFillCases {
                     fillBeforeDiff = diffCount(fillBeforeA, fillBeforeB);
                     fillMapsBefore = fillMaps(a);
                     fillMapsBeforeB = fillMaps(b);
-                    runCommand("sys fast on");
+                    runCommand("system fast on");
                     selectFillBox(a);
                     runCommand("edit set stone");
                     fillStep = 1;
@@ -426,7 +426,7 @@ public final class LightFillCases {
                 }
                 if (fillStep == 1) {   // A done: B the vanilla way
                     if ((!isServerBlock(a, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    runCommand("sys fast off");
+                    runCommand("system fast off");
                     selectFillBox(b);
                     runCommand("edit set stone");
                     fillStep = 2;
@@ -445,7 +445,7 @@ public final class LightFillCases {
                     fillMapsB = fillMaps(b);
                     fillWholeA = fillWholeSections(a, Blocks.STONE);
                     fillWholeB = fillWholeSections(b, Blocks.STONE);
-                    runCommand("sys fast on");
+                    runCommand("system fast on");
                     fillStep = 3;
                     fillWait = 0;
                     return false;
@@ -477,7 +477,7 @@ public final class LightFillCases {
                 fillUndoWhere = "";
                 // both fills must still be standing: a case run in between would have undone them (see the note above)
                 fillUndoStood = isServerBlock(fillBox(0), "minecraft:stone") && isServerBlock(fillBox(1), "minecraft:stone");
-                runCommand("sys fast on");
+                runCommand("system fast on");
                 runCommand("history undo block 2");
             },
             () -> { },

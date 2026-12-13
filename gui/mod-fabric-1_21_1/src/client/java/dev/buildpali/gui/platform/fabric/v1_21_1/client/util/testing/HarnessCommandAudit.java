@@ -30,8 +30,8 @@ public final class HarnessCommandAudit {
 
     static final String[] AUDIT_COMMANDS = {
         // clipboard family
-        "clip copy", "clip cut", "clip paste", "clip clear", "clip info",
-        "clip rotate 90", "clip flip x",
+        "clipboard copy", "clipboard cut", "clipboard paste", "clipboard clear", "clipboard info",
+        "clipboard rotate 90", "clipboard flip x",
         // util / fluid
         "near drain 4", "near fixwater 4", "near fixlava 4",
         "near removeabove 4", "near removebelow 4", "near remove block stone 4",
@@ -39,24 +39,24 @@ public final class HarnessCommandAudit {
         // edit
         "edit regen", "edit relight", "edit naturalize", "edit smooth 1", "edit update",
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "world chunkinfo", "selection listchunks",
-        "sys placement", "sys toggleplace", "sys toggleplace", "history snapshot list", "history tz",
-        "sys trace", "sys trace", "sys report", "selection wand off", "selection wand on", "sys reload", "near extinguish 3",
-        "sys timeout", "sys timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
-        "tool target block 0", "sys threads", "history distr",
+        "system placement", "system toggleplace", "system toggleplace", "history snapshot list", "history tz",
+        "system trace", "system trace", "system report", "selection wand off", "selection wand on", "system reload", "near extinguish 3",
+        "system timeout", "system timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
+        "tool target block 0", "system threads", "history distr",
         // history / selection
         "history undo all 1", "selection expand 1 up", "selection contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
         "near replace stone dirt 4",
-        "clip apply hollow 1",
-        "sys job status", "sys job list", "sys info", "tool info",
+        "clipboard apply hollow 1",
+        "system job status", "system job list", "system info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
-        "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
-        "sys limit", "help edit", "edit flora 5", "near flora 3 5",
+        "history clip list", "history clip undo", "system job pause 1", "system config", "system config includeFluids",
+        "system limit", "help edit", "edit flora 5", "near flora 3 5",
         "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool none",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
-        "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
-        "sys physics off",
-        "sys perf", "sys perf lighting",
+        "schematic list", "schematic formats", "schematic loadall bp_no_such_folder", "schematic unload",
+        "system physics off",
+        "system perf", "system perf lighting",
         "history list", "history find 3",
         "tool brush list",
     };

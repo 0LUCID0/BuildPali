@@ -170,7 +170,7 @@ public final class SchemCases {
                 } catch (Exception e) {
                     LOGGER.warn("[EditorTest] could not delete old probe schematic: {}", e.toString());
                 }
-                runCommand("clip clear");
+                runCommand("clipboard clear");
             },
             () -> {
                 BlockPos a = regionMin(36).add(1, 1, 1), b = regionMin(36).add(3, 3, 3);
@@ -214,7 +214,7 @@ public final class SchemCases {
             }, 1));
 
         // 9w') 반대 방향 상호운용 — BuildPali 가 내보낸 .schem 을 "진짜" WorldEdit 가 읽어 붙인다.
-        //      /bp clip copy → /bp schem export → //schem load → (플레이어 위치에) //paste.
+        //      /bp clipboard copy → /bp schematic export → //schem load → (플레이어 위치에) //paste.
         //      계단 방향까지 WorldEdit 쪽에서 살아 있어야 한다. WorldEdit 의 붙여넣기는 BuildPali
         //      히스토리 밖이라, 확인 뒤 //undo 로 직접 걷어낸다(복원 검사가 그 뒤에 돈다).
         CASES.add(new Case("schem.export_to_worldedit", 47,
@@ -224,8 +224,8 @@ public final class SchemCases {
                 GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
             },
             () -> {
-                runCommand("clip copy");
-                runCommand("schem export bp_export_probe overwrite=true");
+                runCommand("clipboard copy");
+                runCommand("schematic export bp_export_probe overwrite=true");
                 runRaw("//schem load bp_export_probe");
                 teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
             },
@@ -273,7 +273,7 @@ public final class SchemCases {
             () -> {
                 runRaw("item replace block " + xyz(regionMin(49).add(1, 1, 1)).replace(',', ' ')
                         + " container.0 with minecraft:diamond 5");
-                runCommand("clip copy");
+                runCommand("clipboard copy");
             },
             () -> GuiEditorPackets.pasteAt(regionMin(49).add(4, 1, 1)),
             () -> {
@@ -302,8 +302,8 @@ public final class SchemCases {
                 fillChest(regionMin(50).add(1, 1, 1));
                 runCommand("selection pos1 " + xyz(regionMin(50).add(1, 1, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(regionMin(50).add(2, 1, 1)).replace(',', ' '));
-                runCommand("clip copy");
-                runCommand("clip rotate 180");                        // chest cell 0 -> cell 1
+                runCommand("clipboard copy");
+                runCommand("clipboard rotate 180");                        // chest cell 0 -> cell 1
                 GuiEditorPackets.pasteAt(regionMin(50).add(5, 1, 1)); // packet: after the queued commands
             },
             () -> serverHas(regionMin(50).add(1, 1, 1), "minecraft:chest"),
@@ -344,8 +344,8 @@ public final class SchemCases {
             },
             () -> {
                 fillChest(regionMin(52).add(1, 1, 1));
-                runCommand("clip copy");
-                runCommand("schem export bp_chest_probe overwrite=true");
+                runCommand("clipboard copy");
+                runCommand("schematic export bp_chest_probe overwrite=true");
             },
             () -> {
                 GuiEditorPackets.schemLoad("bp_chest_probe.schem");   // our reader, from WorldEdit's folder
@@ -366,8 +366,8 @@ public final class SchemCases {
             },
             () -> {
                 fillChest(regionMin(53).add(1, 1, 1));
-                runCommand("clip copy");
-                runCommand("schem export bp_chest_we overwrite=true");
+                runCommand("clipboard copy");
+                runCommand("schematic export bp_chest_we overwrite=true");
                 runRaw("//schem load bp_chest_we");
                 teleportLooking(regionMin(53).add(4, 1, 1), 0f, 0f);
             },
@@ -485,13 +485,13 @@ public final class SchemCases {
                             && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
                     runCommand("selection pos1 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
-                    runCommand("clip copy");
-                    runCommand("schem save bp_pool_probe/a");
+                    runCommand("clipboard copy");
+                    runCommand("schematic save bp_pool_probe/a");
                     runCommand("selection pos1 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
-                    runCommand("clip copy");
-                    runCommand("schem save bp_pool_probe/b");
-                    runCommand("schem loadall bp_pool_probe");
+                    runCommand("clipboard copy");
+                    runCommand("schematic save bp_pool_probe/b");
+                    runCommand("schematic loadall bp_pool_probe");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush clipboard");
                     teleportLooking(r.add(5, 4, 5), 0f, 90f);
@@ -513,16 +513,16 @@ public final class SchemCases {
                 int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:diamond_block");
                 runCommand("tool none");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
-                runCommand("schem delete bp_pool_probe/a");
-                runCommand("schem delete bp_pool_probe/b");
-                runCommand("schem clear");
+                runCommand("schematic delete bp_pool_probe/a");
+                runCommand("schematic delete bp_pool_probe/b");
+                runCommand("schematic clear");
                 poolStep = 0;
                 return (gold + diamond == 25 && gold > 0 && diamond > 0)
                     ? "PASS loadall held both blueprints: 25 dabs pasted " + gold + " gold and " + diamond + " diamond"
                     : "FAIL gold " + gold + ", diamond " + diamond + " (want 25 in all, both)";
             }, 28));
 
-        // Axiom 의 Clipboard Installation — 블루프린트 공유 코드. 금 하나를 복사해 /bp schem code 로 코드를 받고(채팅),
+        // Axiom 의 Clipboard Installation — 블루프린트 공유 코드. 금 하나를 복사해 /bp schematic code 로 코드를 받고(채팅),
         //     그 코드를 설치 패킷으로 보내면 블루프린트가 installed/ 에 생기고 클립보드가 된다.
         CASES.add(new Case("schem.code_install", 168,
             () -> {
@@ -544,8 +544,8 @@ public final class SchemCases {
                     if (!serverHas(a, "minecraft:gold_block")) return false;
                     runCommand("selection pos1 " + xyz(a).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(a).replace(',', ' '));
-                    runCommand("clip copy");
-                    runCommand("schem code bp_code_probe");
+                    runCommand("clipboard copy");
+                    runCommand("schematic code bp_code_probe");
                     installStep = 1;
                     return false;
                 }
@@ -558,7 +558,7 @@ public final class SchemCases {
             () -> {
                 boolean ready = chatSince(chatMark, "bp_code_probe");
                 boolean installed = Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.nbt"));
-                runCommand("schem delete installed/bp_code_probe");
+                runCommand("schematic delete installed/bp_code_probe");
                 installStep = 0;
                 return (ready && installSent && installed)
                     ? "PASS schem code offered a click-to-copy code, and sending it put the blueprint in installed/"
@@ -573,15 +573,15 @@ public final class SchemCases {
                 GuiEditorPackets.op("set", "gold_block");
             },
             () -> {
-                runCommand("clip copy");
-                runCommand("schem save bp_move_probe");
+                runCommand("clipboard copy");
+                runCommand("schematic save bp_move_probe");
             },
-            () -> runCommand("schem move bp_move_probe bp_probe_dir"),
+            () -> runCommand("schematic move bp_move_probe bp_probe_dir"),
             () -> Files.exists(schemDir().resolve("bp_move_probe.nbt")),
             () -> {
                 boolean moved = Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.nbt"));
                 boolean goneFromTop = !Files.exists(schemDir().resolve("bp_move_probe.nbt"));
-                runCommand("schem delete bp_probe_dir/bp_move_probe");
+                runCommand("schematic delete bp_probe_dir/bp_move_probe");
                 return (moved && goneFromTop)
                     ? "PASS schem move put bp_move_probe into bp_probe_dir and it left the top folder"
                     : "FAIL in the folder " + moved + ", gone from the top " + goneFromTop;
@@ -916,23 +916,23 @@ public final class SchemCases {
                 return still ? "FAIL probe still listed after delete" : "PASS deleted via packet, gone from the list";
             }, 0));
 
-        // 9z) CLI 스케매틱 — WorldEdit 식 흐름 /bp clip copy → /bp schem save → clip clear → schem load.
-        //     (dev 실행엔 3DIO 가 없어 예전엔 "schem save <이름>" 자체가 없는 명령이었다.)
+        // 9z) CLI 스케매틱 — WorldEdit 식 흐름 /bp clipboard copy → /bp schematic save → clip clear → schem load.
+        //     (dev 실행엔 3DIO 가 없어 예전엔 "schematic save <이름>" 자체가 없는 명령이었다.)
         //     통합 서버라 서버 쪽 클립보드를 직접 읽어 확인: clear 뒤 27 이면 load 가 된 것.
         CASES.add(new Case("schem.cli_roundtrip", 40,
             () -> { selRegion(40, 1, 2); GuiEditorPackets.op("set", "gold_block"); },
-            () -> runCommand("clip copy"),
+            () -> runCommand("clipboard copy"),
             () -> {
-                runCommand("schem save cli_probe");
-                runCommand("clip clear");
-                runCommand("schem load cli_probe");
+                runCommand("schematic save cli_probe");
+                runCommand("clipboard clear");
+                runCommand("schematic load cli_probe");
             },
             () -> {
                 int n = serverClipboardCount();
                 boolean file = Files.isRegularFile(net.fabricmc.loader.api.FabricLoader.getInstance()
                         .getConfigDir().resolve("buildpali").resolve("schematics").resolve("cli_probe.nbt"));
                 return (file && n == 27)
-                    ? "PASS /bp schem save wrote cli_probe.nbt; load after clear restored 27 blocks"
+                    ? "PASS /bp schematic save wrote cli_probe.nbt; load after clear restored 27 blocks"
                     : "FAIL file=" + file + " clipboardAfterLoad=" + n + " (expected true / 27)";
             }, 1));
 

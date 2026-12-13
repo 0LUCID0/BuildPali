@@ -44,7 +44,7 @@ public final class GenExecutionHelper {
     }
 
     /**
-     * /bp gen heightmap — went to a "heightmap" shape command that no module implements, so it
+     * /bp generate heightmap — went to a "heightmap" shape command that no module implements, so it
      * answered nothing and did nothing; now {@link dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps}.
      */
     public static int executeHeightmap(CommandContext<ServerCommandSource> ctx, int maxHeight, int[] coords) {

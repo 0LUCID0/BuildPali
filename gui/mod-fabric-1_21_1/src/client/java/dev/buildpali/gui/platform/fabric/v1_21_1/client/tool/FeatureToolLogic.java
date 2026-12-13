@@ -13,6 +13,6 @@ public final class FeatureToolLogic {
 
     /** Builds {@code gen feature <id> at=x,y,z} for a single clicked block. */
     public static String placeCommand(String id, BlockPos at) {
-        return "gen feature " + id.toLowerCase(Locale.ROOT) + " at=" + at.getX() + "," + at.getY() + "," + at.getZ();
+        return "generate feature " + id.toLowerCase(Locale.ROOT) + " at=" + at.getX() + "," + at.getY() + "," + at.getZ();
     }
 }

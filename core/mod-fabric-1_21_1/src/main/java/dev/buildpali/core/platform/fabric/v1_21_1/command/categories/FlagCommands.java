@@ -16,7 +16,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Map;
 
 /**
- * Registers /bp sys flag, where a player gives a free letter their own meaning ({@code -m} = {@code algo=prim
+ * Registers /bp system flag, where a player gives a free letter their own meaning ({@code -m} = {@code algo=prim
  * shape=circle}) for every command's options.
  */
 public final class FlagCommands {
@@ -40,7 +40,7 @@ public final class FlagCommands {
         LiteralArgumentBuilder<ServerCommandSource> flag = CommandManager.literal("flag")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "flag"));
 
-        // /bp sys flag set <letter> <name=value ...>
+        // /bp system flag set <letter> <name=value ...>
         flag.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "set"))
             .then(CommandManager.argument("letter", StringArgumentType.word())
@@ -48,14 +48,14 @@ public final class FlagCommands {
                 .then(CommandManager.argument("expansion", StringArgumentType.greedyString())
                     .executes(FlagCommands::executeSet))));
 
-        // /bp sys flag delete <letter>
+        // /bp system flag delete <letter>
         flag.then(CommandManager.literal("delete")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "delete"))
             .then(CommandManager.argument("letter", StringArgumentType.word())
                 .suggests(MINE)
                 .executes(FlagCommands::executeRemove)));
 
-        // /bp sys flag list
+        // /bp system flag list
         flag.then(CommandManager.literal("list").executes(FlagCommands::executeList));
 
         parent.then(flag);

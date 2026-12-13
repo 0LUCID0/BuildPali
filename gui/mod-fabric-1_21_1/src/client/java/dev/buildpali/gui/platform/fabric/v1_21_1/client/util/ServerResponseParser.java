@@ -58,7 +58,7 @@ public final class ServerResponseParser {
         "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d,]+)\\s+blocks?\\))?$",
         Pattern.CASE_INSENSITIVE);
 
-    /** "/bp sys gui open <screenId>" 응답 */
+    /** "/bp system gui open <screenId>" 응답 */
     private static final Pattern GUI_OPEN = Pattern.compile(
         "(?:Opening GUI|GUI 열기):\\s*([a-z0-9_.-]+)",
         Pattern.CASE_INSENSITIVE);
@@ -202,7 +202,7 @@ public final class ServerResponseParser {
             return;
         }
 
-        // 6. BuildPali GUI 열기 응답 (/bp sys gui [open <screen>])
+        // 6. BuildPali GUI 열기 응답 (/bp system gui [open <screen>])
         Matcher gm = GUI_OPEN.matcher(text);
         if (gm.find()) {
             String targetScreen = gm.group(1).trim().toLowerCase(java.util.Locale.ROOT);

@@ -55,7 +55,7 @@ class GoldenSetTest {
         GoldenCase.Form f = GoldenSet.parseForm("x", "/BP Shape Sphere : minecraft:Glass 15 -h|hollow=true");
         assertEquals(Arrays.asList("bp", "shape", "sphere"), f.path());
         assertEquals(Arrays.asList("glass", "15", "-h|hollow=true"), f.args());
-        assertEquals(Arrays.asList("bp", "clip", "copy"), GoldenSet.parseForm("x", "bp clip copy").path());
+        assertEquals(Arrays.asList("bp", "clipboard", "copy"), GoldenSet.parseForm("x", "bp clipboard copy").path());
     }
 
     @Test

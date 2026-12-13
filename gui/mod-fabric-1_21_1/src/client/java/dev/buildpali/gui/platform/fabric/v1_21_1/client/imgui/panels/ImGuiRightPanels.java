@@ -558,7 +558,7 @@ public final class ImGuiRightPanels {
 
     private void drawIoPanel(Consumer<String> openScreen) {
         sectionAccentHeader(tr("gui.panel.io.header"));
-        if (iconTile("##io_save", GuiIconResources.icon16("save"), 22f, tr("gui.panel.io.save"), "/bp schem save", false)) {
+        if (iconTile("##io_save", GuiIconResources.icon16("save"), 22f, tr("gui.panel.io.save"), "/bp schematic save", false)) {
             GuiEditorPackets.schemSaveSelection("quick_save");
         }
         ImGui.sameLine(0, 3f);
@@ -570,7 +570,7 @@ public final class ImGuiRightPanels {
             openScreen.accept(EditorScreenId.EXPORT.id);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##io_refresh", GuiIconResources.icon16("refresh"), 22f, tr("gui.common.refresh"), "/bp schem list", false)) {
+        if (iconTile("##io_refresh", GuiIconResources.icon16("refresh"), 22f, tr("gui.common.refresh"), "/bp schematic list", false)) {
             GuiEditorPackets.schemList();
         }
 
@@ -589,24 +589,24 @@ public final class ImGuiRightPanels {
     private void drawClipboardPanel(EditorState st, Consumer<String> openScreen) {
         sectionAccentHeader(tr("gui.panel.clip.header"));
         if (iconTile("##cp_copy", GuiIconResources.icon16("copy"), 22f, tr("gui.panel.actions.copy"),
-            clipboardIncludeEntities ? "/bp clip copy -e" : "/bp clip copy", false)) {
+            clipboardIncludeEntities ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
             performClipboardCopy(st);
         }
         ImGui.sameLine(0, 3f);
         if (iconTile("##cp_paste", GuiIconResources.icon16("paste"), 22f, tr("gui.panel.actions.paste"),
-            clipboardIncludeEntities ? "/bp clip paste" : "/bp clip paste", false)) {
+            clipboardIncludeEntities ? "/bp clipboard paste" : "/bp clipboard paste", false)) {
             if (clipboardIncludeEntities) {
-                GuiEditorPackets.bpCommand("/bp clip paste");
+                GuiEditorPackets.bpCommand("/bp clipboard paste");
             } else {
                 EditorState.get().armPastePlacement();
             }
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_rot", GuiIconResources.icon16("rotate"), 22f, tr("gui.panel.clip.rotate"), "/bp clip rotate 90", false)) {
+        if (iconTile("##cp_rot", GuiIconResources.icon16("rotate"), 22f, tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
             ClipboardCommandHelper.sendRotateCommand(90);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_flip", GuiIconResources.icon16("flip"), 22f, tr("gui.panel.clip.flip"), "/bp clip flip", false)) {
+        if (iconTile("##cp_flip", GuiIconResources.icon16("flip"), 22f, tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
         ImGui.sameLine(0, 3f);
@@ -647,7 +647,7 @@ public final class ImGuiRightPanels {
             ClipboardCommandHelper.sendCopyCommandWithTracking();
             return;
         }
-        GuiEditorPackets.bpCommand("/bp clip copy -e");
+        GuiEditorPackets.bpCommand("/bp clipboard copy -e");
         if (st != null && st.selectionPos1 != null && st.selectionPos2 != null) {
             int cw = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
             int ch = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;

@@ -4,11 +4,11 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `selection`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schem`, `near`, `world`, `mask`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
+- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
-- 각 카테고리에 권한 노드가 있습니다(`buildpali.edit`, `buildpali.sel` 등).
+- 각 카테고리에 권한 노드가 있습니다(`buildpali.edit`, `buildpali.selection` 등).
 - LuckPerms 같은 권한 모드가 허용/거부하면 그 답을 따르고, 설정이 없으면 OP 레벨 2(일부 3)로 판단합니다.
 - 권한 모드의 응답과 기본 OP 레벨의 우선순위, 노드 이름 바꾸기: [서버 관리 가이드](SERVER_ADMIN_GUIDE.md)
 
@@ -23,7 +23,7 @@
 /bp help                     # 카테고리 목록
 /bp help <category>          # 카테고리 상세
 /bp help <category> <cmd>    # 단일 명령어 도움말
-/bp sys info                 # 버전, 메모리, 실행 중인 편집 작업
+/bp system info                 # 버전, 메모리, 실행 중인 편집 작업
 ```
 
 `/bp help`에서 분류 이름을 눌러 살펴보거나, `/bp help edit set`을 입력해 채우기 도움말을 바로 열 수 있습니다. `/bp help edit sett`처럼 오타가 나면 `edit`에서 열 수 있는 항목이 표시됩니다. 여기서 `set`을 누르면 채우기 사용법이 열립니다.
@@ -266,14 +266,14 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ```bash
 /bp selection count <블록>                 # 선택 영역 내 특정 블록/패턴 수
 /bp selection distr [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
-/bp sys searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
+/bp system searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
 /bp selection count stone                  # stone 블록 수
 /bp selection distr                        # 선택 영역 블록 분포
 /bp selection distr -d                     # 블록 상태 포함 분포
-/bp sys searchitem stone             # stone 포함 블록/아이템 검색
-/bp sys searchitem stone 2           # 검색 결과 2페이지
+/bp system searchitem stone             # stone 포함 블록/아이템 검색
+/bp system searchitem stone 2           # 검색 결과 2페이지
 ```
 
 ---
@@ -281,7 +281,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 도형 생성
 
 - 첫 인자는 도형의 각 칸에 놓을 패턴입니다. `stone`은 한 블록으로 채우고, `stone,dirt`는 칸마다 둘 중 하나를 고릅니다.
-- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp sys placement`로 바꿀 수 있습니다.
+- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp system placement`로 바꿀 수 있습니다.
 - 끝에 `-h` 또는 `hollow=true`를 붙이면 속이 빈 도형이 됩니다.
 - 모든 도형은 `at=x,y,z` 옵션을 붙이면 그 위치에 놓입니다.
 - 모든 도형은 `dir=`로 윗면이 향할 방향을 고릅니다: `up`(기본), `down`, `north`, `south`, `east`, `west`, `me`(바라보는 방향). 원기둥·원뿔·피라미드·반구는 그쪽으로 자라고, 원과 토러스는 그 방향을 법선으로 눕거나 섭니다. `at=` 자리를 중심으로 돌립니다.
@@ -333,14 +333,14 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-### 클립보드 (Clipboard - /bp clip)
+### 클립보드 (Clipboard - /bp clipboard)
 
 선택 영역을 복사(`copy`, `cut`)해 붙여넣고(`paste`), 회전·반전·크기 바꾸기를 하고, 이름 슬롯(`save`, `load`)으로 보관합니다. 붙여넣기 기준점, 플래그, 변형, 슬롯은 [클립보드 가이드](CLIPBOARD_GUIDE.md)에 있습니다.
 
 ```bash
-/bp clip copy -e                   # 엔티티 포함 복사
-/bp clip paste -as                 # 공기 건너뛰고 붙여넣은 뒤 선택을 옮김
-/bp clip rotate 90                 # y축으로 90도 회전
+/bp clipboard copy -e                   # 엔티티 포함 복사
+/bp clipboard paste -as                 # 공기 건너뛰고 붙여넣은 뒤 선택을 옮김
+/bp clipboard rotate 90                 # y축으로 90도 회전
 ```
 
 ---
@@ -401,25 +401,25 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 높이맵 적용 (Heightmap)
 ```bash
-/bp gen heightmap <파일> <블록패턴> [최대높이] [at=x,y,z]
+/bp generate heightmap <파일> <블록패턴> [최대높이] [at=x,y,z]
 
 # 파일: 게임 폴더 buildpali/heightmaps/ 의 이미지 (PNG, JPG, BMP, GIF; 확장자 생략 가능)
 # 최대높이: 1~256 (기본 255)
 # 선택 영역이 있고 좌표가 없으면 선택 영역 바닥에 이미지를 늘려 맞춤, 아니면 이미지 크기로 좌표(또는 배치 위치) 중심에
 # 예시
-/bp gen heightmap mountain.png stone 100
-/bp gen heightmap terrain.jpg dirt,grass 200
+/bp generate heightmap mountain.png stone 100
+/bp generate heightmap terrain.jpg dirt,grass 200
 ```
 
 #### 나무 생성 (Tree)
 ```bash
-/bp gen tree <타입> [at=x,y,z] [seed=<시드>]
+/bp generate tree <타입> [at=x,y,z] [seed=<시드>]
 
 # 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
 # big_oak, mega_spruce, mega_jungle
 # 예시
-/bp gen tree oak
-/bp gen tree mega_spruce at=100,64,200 # 좌표 지정
+/bp generate tree oak
+/bp generate tree mega_spruce at=100,64,200 # 좌표 지정
 ```
 
 #### 바이옴 칠하기 (near biome)
@@ -435,14 +435,14 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 곡선 (Curve)
 ```bash
-/bp gen curve waypoint [x y z]           # 웨이포인트 추가
-/bp gen curve run <pattern> [t] [thick]  # 곡선 생성
+/bp generate curve waypoint [x y z]           # 웨이포인트 추가
+/bp generate curve run <pattern> [t] [thick]  # 곡선 생성
 /bp edit maze stone 3 1 algo=prim shape=circle    # 미로 (7 알고리즘, 4 모양, 입구·층 옵션)
 ```
 
 ---
 
-원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp sys preset list`에서 확인할 수 있습니다.
+원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp system preset list`에서 확인할 수 있습니다.
 
 ### 별칭 (Alias)
 
@@ -450,18 +450,18 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ```bash
 # 인자 문법·자동완성·내보내기: ALIAS_GUIDE.md
-/bp sys alias add <이름> <명령어>
-/bp sys alias info <이름>
-/bp sys alias list
-/bp sys alias delete <이름>
-/bp sys alias clear confirm     # clear만 치면 확인 안내만 나옴
+/bp system alias add <이름> <명령어>
+/bp system alias info <이름>
+/bp system alias list
+/bp system alias delete <이름>
+/bp system alias clear confirm     # clear만 치면 확인 안내만 나옴
 
 # 예시
-/bp sys alias add stone10 bp shape sphere stone 10
-/bp sys alias add wall bp edit set stone_bricks
+/bp system alias add stone10 bp shape sphere stone 10
+/bp system alias add wall bp edit set stone_bricks
 
 # 인자 자리가 있는 별칭
-/bp sys alias add glassball bp shape sphere glass {radius:int=8} hollow
+/bp system alias add glassball bp shape sphere glass {radius:int=8} hollow
 /bp glassball 20            # → /bp shape sphere glass 20 hollow
 ```
 
@@ -469,8 +469,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 매크로
 
-`/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  
-재생: `/bp sys macro play <이름>` | 목록: `/bp sys macro list`
+`/bp system macro record <이름>` → 실행 → `/bp system macro stop`  
+재생: `/bp system macro play <이름>` | 목록: `/bp system macro list`
 
 ---
 
@@ -501,13 +501,13 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 플레이어 속도
 
 ```bash
-/bp sys speed               # 현재 이동 속도 표시
-/bp sys speed <배수>        # 걷기/비행 속도 설정 (0.1~10.0)
-/bp sys speed reset         # 기본 속도(1.0x)로 초기화
+/bp system speed               # 현재 이동 속도 표시
+/bp system speed <배수>        # 걷기/비행 속도 설정 (0.1~10.0)
+/bp system speed reset         # 기본 속도(1.0x)로 초기화
 
 # 예시
-/bp sys speed 2             # 2배 빠르게
-/bp sys speed 0.5           # 절반 속도
+/bp system speed 2             # 2배 빠르게
+/bp system speed 0.5           # 절반 속도
 ```
 
 ---
@@ -515,12 +515,12 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 작업 관리
 
 ```bash
-/bp sys job status             # 작업 큐 상태
-/bp sys job list               # 활성 작업 목록
-/bp sys job pause [id|all]     # 작업 일시정지
-/bp sys job resume [id|all]    # 작업 재개
-/bp sys job stop [id|all]      # 작업 중지(변경 유지)
-/bp sys job cancel [id|all]    # 작업 취소(변경 롤백)
+/bp system job status             # 작업 큐 상태
+/bp system job list               # 활성 작업 목록
+/bp system job pause [id|all]     # 작업 일시정지
+/bp system job resume [id|all]    # 작업 재개
+/bp system job stop [id|all]      # 작업 중지(변경 유지)
+/bp system job cancel [id|all]    # 작업 취소(변경 롤백)
 ```
 
 ---
@@ -528,14 +528,14 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 성능
 
 ```bash
-/bp sys info          # 버전, Java, 메모리, 실행 중인 편집 작업
-/bp sys threads       # 스레드 수, 편집 작업 스레드 수, 내 대기열
-/bp sys report        # 진단 보고서를 파일로 저장
+/bp system info          # 버전, Java, 메모리, 실행 중인 편집 작업
+/bp system threads       # 스레드 수, 편집 작업 스레드 수, 내 대기열
+/bp system report        # 진단 보고서를 파일로 저장
 ```
 
 ---
 
-스레드 수를 바꾸는 명령은 없습니다. `/bp sys threads`는 보기만 합니다.
+스레드 수를 바꾸는 명령은 없습니다. `/bp system threads`는 보기만 합니다.
 
 ---
 
@@ -576,16 +576,16 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-### 설계도 (/bp schem)
+### 설계도 (/bp schematic)
 ```bash
-/bp schem save <이름>                     # 클립보드를 config/buildpali/schematics/<이름>.nbt로 저장
-/bp schem load <이름>                     # 불러오기 (.nbt, 3D I/O 모듈이 있으면 .schem .schematic .litematic도)
-/bp schem list                            # 목록 (WorldEdit 폴더의 파일도 함께, 읽기 전용)
-/bp schem export <이름> [overwrite=true]              # WorldEdit 폴더에 .schem으로 내보내기 (3D I/O 모듈 필요)
-/bp schem code [이름]                     # 공유 코드(bpstruct1:...)를 복사
-/bp schem formats                         # 이 서버가 읽고 쓰는 형식
-/bp schem materials                       # 클립보드 재료 목록
-/bp schem verify start <파일> [at=x,y,z]  # 설계도대로 지었는지 표시 (3D I/O 모듈)
+/bp schematic save <이름>                     # 클립보드를 config/buildpali/schematics/<이름>.nbt로 저장
+/bp schematic load <이름>                     # 불러오기 (.nbt, 3D I/O 모듈이 있으면 .schem .schematic .litematic도)
+/bp schematic list                            # 목록 (WorldEdit 폴더의 파일도 함께, 읽기 전용)
+/bp schematic export <이름> [overwrite=true]              # WorldEdit 폴더에 .schem으로 내보내기 (3D I/O 모듈 필요)
+/bp schematic code [이름]                     # 공유 코드(bpstruct1:...)를 복사
+/bp schematic formats                         # 이 서버가 읽고 쓰는 형식
+/bp schematic materials                       # 클립보드 재료 목록
+/bp schematic verify start <파일> [at=x,y,z]  # 설계도대로 지었는지 표시 (3D I/O 모듈)
 ```
 
 - 저장 형식은 바닐라 구조물 파일(`.nbt`)입니다. 구조물 블록과 `/place template`도 이 파일을 읽습니다.
@@ -618,8 +618,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 네비게이션 명령어
 
 #### 나침반 사용
-- **왼쪽 클릭**: `/bp nav jumpto <x> <y> <z>`
-- **오른쪽 클릭**: `/bp nav thru <x> <y> <z>`
+- **왼쪽 클릭**: `/bp navigate jumpto <x> <y> <z>`
+- **오른쪽 클릭**: `/bp navigate thru <x> <y> <z>`
 
 ---
 
@@ -627,7 +627,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 사용자 정의 매개변수 (`$변수`)
 ```bash
-/bp sys args add <name> <value>
+/bp system args add <name> <value>
 /bp edit set $<name>          # 단어 안에서도: 50%$<name>,dirt
 /bp edit set $<name>[2]       # 목록의 두 번째 항목
 /bp edit set $<name>?         # 비율에 따라 하나를 무작위로
@@ -636,7 +636,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
-  /bp sys args add blocks stone,dirt,grass_block
+  /bp system args add blocks stone,dirt,grass_block
   /bp edit set $blocks
   ```
 - 결과: `stone,dirt,grass_block`으로 치환
@@ -647,8 +647,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 고속 모드 및 부작용 설정
 ```bash
-/bp sys fast [on|off]                # 고속 배치 모드 토글/설정
-/bp sys perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
+/bp system fast [on|off]                # 고속 배치 모드 토글/설정
+/bp system perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
 ```
 - 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
 
@@ -836,7 +836,7 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 ]
 ```
 
-`/bp sys reload` 후 `/bp edit set paint_if(stone,dirt)`를 실행하세요. 세 번째 인자까지 준 `paint_if(stone,dirt,sand)`는 나머지 칸에 모래를 놓습니다. 마스크를 반환하려면 `type`을 `mask`로 정하고, 예를 들어 두 마스크 인자에 대한 본문을 `$a|$b`로 씁니다. 필수 인자를 앞에 두고 기본값은 `fallback`으로 지정합니다. 한 이름에는 한 정의만 등록할 수 있습니다.
+`/bp system reload` 후 `/bp edit set paint_if(stone,dirt)`를 실행하세요. 세 번째 인자까지 준 `paint_if(stone,dirt,sand)`는 나머지 칸에 모래를 놓습니다. 마스크를 반환하려면 `type`을 `mask`로 정하고, 예를 들어 두 마스크 인자에 대한 본문을 `$a|$b`로 씁니다. 필수 인자를 앞에 두고 기본값은 `fallback`으로 지정합니다. 한 이름에는 한 정의만 등록할 수 있습니다.
 
 인자와 반환값에는 같은 다섯 타입을 씁니다.
 
@@ -916,8 +916,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 |------|------|
 | "No selection" | `/bp tool give selection`으로 완드를 받은 뒤 두 모서리를 클릭 |
 | "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
-| 별칭 안됨 | `/bp sys alias list`로 확인 |
-| 비행 느림 | `/bp sys speed 3` |
+| 별칭 안됨 | `/bp system alias list`로 확인 |
+| 비행 느림 | `/bp system speed 3` |
 | surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
 
 ---

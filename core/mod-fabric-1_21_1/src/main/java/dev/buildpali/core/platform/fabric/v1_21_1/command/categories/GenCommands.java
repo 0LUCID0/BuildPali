@@ -12,16 +12,16 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Advanced generation commands grouped under /bp gen (heightmap, generate, tree, etc.).
+ * Advanced generation commands grouped under /bp generate (heightmap, generate, tree, etc.).
  * Coordinates modular subcommand registration across dedicated generation command handlers.
  */
 public final class GenCommands {
     private GenCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> gen = CommandManager.literal("gen")
-            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.gen", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "gen"));
+        LiteralArgumentBuilder<ServerCommandSource> gen = CommandManager.literal("generate")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.generate", 2))
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "generate"));
 
         GenMazeAndShapeCommandHandler.register(gen);
         GenVanillaStructureCommandHandler.register(gen);

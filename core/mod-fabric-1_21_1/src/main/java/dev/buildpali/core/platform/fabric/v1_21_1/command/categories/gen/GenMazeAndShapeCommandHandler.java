@@ -44,7 +44,7 @@ public final class GenMazeAndShapeCommandHandler {
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp gen blob <pattern> <radius> [frequency amplitude] [at=x,y,z]
+        // /bp generate blob <pattern> <radius> [frequency amplitude] [at=x,y,z]
         gen.then(CommandManager.literal("blob")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(OptionsArgument.attach(
@@ -62,9 +62,9 @@ public final class GenMazeAndShapeCommandHandler {
                         return pos == OptionsArgument.INVALID_POS ? 0 : blob(ctx, 1.0, 0.5, pos);
                     }))));
 
-        // /bp gen tree <type> [at=x,y,z] [seed=<n>]
+        // /bp generate tree <type> [at=x,y,z] [seed=<n>]
         gen.then(CommandManager.literal("tree")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "tree"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "tree"))
             .then(OptionsArgument.attach(
                 CommandManager.argument("type", StringArgumentType.word())
                     .suggests((ctx, builder) -> {

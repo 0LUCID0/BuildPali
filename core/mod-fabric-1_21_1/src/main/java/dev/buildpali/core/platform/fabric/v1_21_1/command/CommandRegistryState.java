@@ -26,7 +26,7 @@ public final class CommandRegistryState {
     private static Path aliasStoragePath = null;
     private static Path flagStoragePath = null;
 
-    /** Writes players' own flags (/bp sys flag) to buildpali_flags.json. */
+    /** Writes players' own flags (/bp system flag) to buildpali_flags.json. */
     public static void saveFlags() {
         if (flagStoragePath != null) {
             dev.buildpali.core.logic.command.syntax.FlagStorage.save(flagStoragePath, aliasRegistry.flags());

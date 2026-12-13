@@ -244,7 +244,7 @@ final class UtilSubcommandExecutors {
                 } else {
                     opt.formatted(Formatting.GRAY)
                         .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
-                                "/bp sys perf " + e.id() + " " + s.id()))
+                                "/bp system perf " + e.id() + " " + s.id()))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                                 BuildPaliCoreFabricMod.msg("msg.perf.change_to", "state", stateName(s)))));
                 }

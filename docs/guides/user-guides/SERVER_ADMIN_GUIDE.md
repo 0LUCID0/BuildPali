@@ -20,12 +20,12 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
-| `buildpali.sel` | 2 | 선택 영역 (`/bp selection`) |
+| `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`) |
 | `buildpali.shape` | 2 | 도형 (`/bp shape`) |
-| `buildpali.gen` | 2 | 생성 (`/bp gen`) |
-| `buildpali.clip` | 2 | 클립보드 (`/bp clip`) |
-| `buildpali.schem` | 2 | 스키매틱 (`/bp schem`) |
+| `buildpali.generate` | 2 | 생성 (`/bp generate`) |
+| `buildpali.clipboard` | 2 | 클립보드 (`/bp clipboard`) |
+| `buildpali.schematic` | 2 | 스키매틱 (`/bp schematic`) |
 | `buildpali.brush` | 2 | 브러시 |
 | `buildpali.sculpt` | 2 | 조형 도구 |
 | `buildpali.terrain` | 2 | 지형 도구 |
@@ -63,7 +63,7 @@ buildpali.history,server.region.undo
 
 > 2026-10-06 이전에는 이 파일을 읽기만 하고 적용하지 않았습니다.
 
-권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경, 최소 100). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 2초마다 확인해 함께 갱신됩니다. 지형·AI·3D I/O 모듈이 하는 검사(`buildpali.terrain`, `buildpali.ai`, 3D I/O 모듈 명령의 `buildpali.schem`)는 모듈 쪽에서 한 번 더 같은 시간만큼 캐시하므로 최대 두 배까지 걸릴 수 있습니다.
+권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경, 최소 100). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 2초마다 확인해 함께 갱신됩니다. 지형·AI·3D I/O 모듈이 하는 검사(`buildpali.terrain`, `buildpali.ai`, 3D I/O 모듈 명령의 `buildpali.schematic`)는 모듈 쪽에서 한 번 더 같은 시간만큼 캐시하므로 최대 두 배까지 걸릴 수 있습니다.
 
 - **싱글플레이:** 치트 허용을 꺼도 월드 주인은 에디터 열기와 모든 기능을 사용할 수 있습니다(권한 모드가 명시적으로 거부한 노드는 예외). LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
 
@@ -71,7 +71,7 @@ buildpali.history,server.region.undo
 
 개인 땅·클레임 모드(Common Protection API 지원 모드: Flan, FTB Chunks, ItsOurs 등)가 설치된 멀티플레이 서버에서 남의 땅을 수정하지 않도록 편집 범위를 자동으로 잘라 낼 수 있습니다.
 
-- `config/buildpali-core.json` 또는 `/bp sys config landProtection true`로 켭니다(기본값 `false`).
+- `config/buildpali-core.json` 또는 `/bp system config landProtection true`로 켭니다(기본값 `false`).
 - 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
 - `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 건너뛰지 않고 모두 수정합니다.
 
@@ -136,6 +136,6 @@ buildpali.history,server.region.undo
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
 | `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(드래그로 칠하는 브러시: 지형·구·지형지물·구조물, 기본 24, 1~128), `maxShapeRadius`(한 번 클릭하는 도형, 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시, 기본 64, 최대 256). 에디터의 슬라이더와 Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다. `/bp tool brush …` 명령은 이 한도가 아니라 명령마다 정한 범위를 씁니다 |
-| `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schem export`만 그 폴더에 씀) |
+| `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schematic export`만 그 폴더에 씀) |
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#서버-관리-동작-명세)

@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Registers the /bp sys system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
+ * Registers the /bp system system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
  */
 public final class SysCommands {
     private SysCommands() {}
@@ -37,7 +37,7 @@ public final class SysCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
 
-        // /bp sys config [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
+        // /bp system config [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
         sys.then(CommandManager.literal("config")
             .executes(ctx -> SysConfig.run(ctx.getSource(), null, null))
             .then(CommandManager.argument("key", StringArgumentType.word())
@@ -49,7 +49,7 @@ public final class SysCommands {
                     .executes(ctx -> SysConfig.run(ctx.getSource(),
                         StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
 
-        // /bp sys tips — FastAsyncWorldEdit's /tips: one of BuildPali's tips, at random
+        // /bp system tips — FastAsyncWorldEdit's /tips: one of BuildPali's tips, at random
         sys.then(CommandManager.literal("tips")
             .executes(ctx -> {
                 int n = ThreadLocalRandom.current().nextInt(TIPS) + 1;
@@ -57,11 +57,11 @@ public final class SysCommands {
                 return 1;
             }));
 
-        // /bp sys info — WorldEdit's /we version: versions, memory and the edits running
+        // /bp system info — WorldEdit's /we version: versions, memory and the edits running
         sys.then(CommandManager.literal("info")
             .executes(ctx -> SysConfig.info(ctx.getSource())));
 
-        // /bp sys gui [open [screen]] — Opens the BuildPali editor or a specific screen id
+        // /bp system gui [open [screen]] — Opens the BuildPali editor or a specific screen id
         sys.then(CommandManager.literal("gui")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
@@ -89,13 +89,13 @@ public final class SysCommands {
                         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "tutorial." + part), false);
                         return 1;
                     }))));
-        // /bp sys trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
+        // /bp system trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
         sys.then(CommandManager.literal("trace")
             .executes(ctx -> trace(ctx, null))
             .then(CommandManager.literal("on").executes(ctx -> trace(ctx, true)))
             .then(CommandManager.literal("off").executes(ctx -> trace(ctx, false))));
 
-        // /bp sys threads — FastAsyncWorldEdit's /threads: the JVM's threads and BuildPali's work queues
+        // /bp system threads — FastAsyncWorldEdit's /threads: the JVM's threads and BuildPali's work queues
         sys.then(CommandManager.literal("threads")
             .executes(ctx -> {
                 var threads = Thread.getAllStackTraces().keySet();
@@ -111,7 +111,7 @@ public final class SysCommands {
                 return 1;
             }));
 
-        // /bp sys reload — WorldEdit's /we reload: the config file, read again
+        // /bp system reload — WorldEdit's /we reload: the config file, read again
         sys.then(CommandManager.literal("reload")
             .executes(ctx -> {
                 try {
@@ -127,18 +127,18 @@ public final class SysCommands {
                 }
             }));
 
-        // /bp sys report — WorldEdit's /we report: versions, mods and your editing state, to a file
+        // /bp system report — WorldEdit's /we report: versions, mods and your editing state, to a file
         sys.then(CommandManager.literal("report")
             .executes(ctx -> SysReport.write(ctx.getSource())));
 
-        // /bp sys menu - alias for gui
+        // /bp system menu - alias for gui
         sys.then(CommandManager.literal("menu")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
                 return 1;
             }));
 
-        // /bp sys bridge connect [url] | disconnect | status — runtime external WebSocket bridge control
+        // /bp system bridge connect [url] | disconnect | status — runtime external WebSocket bridge control
         LiteralArgumentBuilder<ServerCommandSource> bridgeCmd = CommandManager.literal("bridge");
         bridgeCmd.then(CommandManager.literal("connect")
             .executes(ctx -> {

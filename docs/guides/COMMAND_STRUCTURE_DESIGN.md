@@ -18,7 +18,7 @@
 
 - 모든 명령은 `/bp <분류> <동작>` 아래에 있고, 분류는 14개입니다: brush clip edit gen help history nav object schem sel shape sys tool util.
 - 분류 없이 붙은 것은 `/bp help`와 별칭 자리(`/bp <별칭>`)뿐입니다.
-- 3단(`sys macro list`, `history snap …`)은 묶음이라 구조를 깨는 것으로 보지 않습니다.
+- 3단(`system macro list`, `history snap …`)은 묶음이라 구조를 깨는 것으로 보지 않습니다.
 
 구조를 깨는 곳은 아래와 같습니다.
 
@@ -28,27 +28,27 @@
 |---|---|---|
 | 브러시 63개 동작 | `/bp brush …`, `/bp tool brush …` | `ModCommandRegister`가 `BrushCommands`를 두 번 등록합니다. `we_compat`의 `//brush`는 `/bp brush`로 갑니다 |
 | 슈퍼 곡괭이 | `/bp tool sp` (`superpickaxe`), `/bp util sp` | 처리하는 코드가 다릅니다(`ToolCommands`의 손 아이템 묶기, `UtilCommandExecutor`). 하위 낱말도 다릅니다(`recursive`와 `recur`, `off`는 util에만) |
-| 블록 한도 | `/bp util limit`, `/bp sys limit` | `SysCommands`가 일부러 비춰 둔 거울(죽은 경로를 고치려고 만든 것) |
-| 도움말 | `/bp help`, `/bp sys help` | 같은 거울 |
+| 블록 한도 | `/bp util limit`, `/bp system limit` | `SysCommands`가 일부러 비춰 둔 거울(죽은 경로를 고치려고 만든 것) |
+| 도움말 | `/bp help`, `/bp system help` | 같은 거울 |
 | 손 도구 풀기 | `/bp brush none`, `/bp tool none` | |
 
 ### 1.2 한 분류 안의 동의어
 
-`brush cyl`/`cylinder`, `brush s`/`sphere`, `brush ex`/`extinguish`, `util ex`/`extinguish`, `shape cyl`/`cylinder`, `nav j`/`jumpto`, `tool sp`/`superpickaxe`. `util light`/`fixlighting`도 동의어입니다. `brush paint`/`set`, `edit lay`/`overlay`는 인자 모양만 같고 다른 명령입니다(1.8).
+`brush cyl`/`cylinder`, `brush s`/`sphere`, `brush ex`/`extinguish`, `util ex`/`extinguish`, `shape cyl`/`cylinder`, `navigate j`/`jumpto`, `tool sp`/`superpickaxe`. `util light`/`fixlighting`도 동의어입니다. `brush paint`/`set`, `edit lay`/`overlay`는 인자 모양만 같고 다른 명령입니다(1.8).
 
 ### 1.3 옵션 표기가 셋
 
 | 표기 | 예 |
 |---|---|
-| 대시 + 한 글자 | `brush circle -f`, `brush stencil -w`, `edit move -a -s`, `edit stack -s`, `schem export -f` |
+| 대시 + 한 글자 | `brush circle -f`, `brush stencil -w`, `edit move -a -s`, `edit stack -s`, `schematic export -f` |
 | 대시 + 낱말 | `object move -copy` |
 | 맨 낱말 | `brush sphere … h`, `shape sphere … h`·`hollow`(둘 다 받음), `object paste all`, `history rollback sel`, `history rerun sel` |
 
-`gen image flat|wall`은 모드를 고르는 값이라 옵션이 아니라 인자로 봅니다(원칙 3).
+`generate image flat|wall`은 모드를 고르는 값이라 옵션이 아니라 인자로 봅니다(원칙 3).
 
 옵션을 읽는 방식도 둘입니다.
 
-- **트리의 낱말로 등록**(clip copy·cut·paste, edit move·stack·clone, sel chunk, brush circle·stencil, schem export, object move, util distr): 받는 조합을 손으로 나열합니다. 그래서 `clip copy -eb`는 되지만 `-be`와 `-e -b`는 안 되고, `clip paste -a -o -s`는 되지만 `-s -a`는 안 됩니다. 순서가 결과를 바꿉니다.
+- **트리의 낱말로 등록**(clip copy·cut·paste, edit move·stack·clone, sel chunk, brush circle·stencil, schem export, object move, util distr): 받는 조합을 손으로 나열합니다. 그래서 `clipboard copy -eb`는 되지만 `-be`와 `-e -b`는 안 되고, `clipboard paste -a -o -s`는 되지만 `-s -a`는 안 됩니다. 순서가 결과를 바꿉니다.
 - **글 한 칸(`<flags>`, `<options>`)으로 받아 직접 읽음**(brush catenary·heightmap, util butcher, gen maze): 명령마다 읽는 코드가 따로입니다. catenary는 정규식 `-[hs]+`, heightmap은 `contains("-e")`, butcher는 `contains("-r")`, maze는 값을 받는 옵션(`-a prim`, `-e n,s`)을 자기 파서로 읽습니다. 글자 포함 여부로 읽는 곳은 `-re`처럼 다른 글자와 붙어도 켜집니다.
 
 같은 글자가 명령마다 다른 뜻입니다.
@@ -66,7 +66,7 @@
 | `-f` | 채운 원(brush circle), schem export(덮어쓰기로 보임, 미확인) |
 | `-h` | 속 빈 밧줄(brush catenary). 다른 도형의 속 비우기는 맨 낱말 `h`/`hollow` |
 
-정리 전에는 `clip paste`의 `-o`, `-s`, `-n`을 받아도 효과가 없었습니다(`CMD-CLIP-05`).
+정리 전에는 `clipboard paste`의 `-o`, `-s`, `-n`을 받아도 효과가 없었습니다(`CMD-CLIP-05`).
 
 다른 기호와는 겹치지 않습니다. 패턴·마스크 문법(`PATTERN_GRAMMAR_DESIGN.md`)이 쓰는 기호는 연산자 `,` `:n` `|` `&` `!` `( )`, 블록 상태 `[ ]`, 태그 `#`, 이름 붙인 값 `$`, 함수 `이름(인자, 이름=값)`이고 `-`는 쓰지 않습니다. 음수는 값 자리에만 나옵니다(`-e 120/-45`, 좌표 인자). 패턴의 출처·노이즈·변형·위치는 이미 함수 형식으로 옮겼고(`noise(simplex, scale=10)` 등, 2.3 표의 ✓), 값을 이름으로 주는 표기는 `이름=값`입니다.
 
@@ -78,7 +78,7 @@
 - 월드 상태: biome info, biome list, fixlighting, removelighting, setblocklight, setskylight, light, pregen
 - 다음 편집에 걸리는 설정: gmask, gsmask, mask, gtexture, gtransform
 - 서버·플레이어 설정: limit, timeout, perf, placement, toggleplace, speed, fast, physics
-- 작업 제어: cancel, confirm (`sys job`이 따로 있음)
+- 작업 제어: cancel, confirm (`system job`이 따로 있음)
 - 셈과 찾기: count, distr, calc, searchitem
 - 도구: sp (1.1)
 
@@ -115,24 +115,24 @@
 | `edit relight` / `world relight` | 선택 영역·명시한 상자와 현재 차원의 로드된 청크 전체로 범위를 구분합니다. | 코드 |
 | `history distr` / `util distr` | 다른 일. history는 마지막 편집이 놓고 없앤 블록, util은 선택 영역(또는 클립보드)의 분포입니다 | 코드, 도움말 |
 | `object paste … all` | 엔티티가 아니라 **숨긴 오브젝트까지** 붙여 넣기(`includeHidden`)입니다 | 코드 |
-| 뜻을 몰랐던 플래그 | `selection chunk -s`는 선택 영역을 청크 경계까지 넓힘(`executeChunkExpand`), `brush stencil -w`는 이미지의 흰 곳만 칠함(`onlyWhite`), `schem export -f`는 같은 이름 파일을 덮어씀(`overwrite`) | 코드 |
+| 뜻을 몰랐던 플래그 | `selection chunk -s`는 선택 영역을 청크 경계까지 넓힘(`executeChunkExpand`), `brush stencil -w`는 이미지의 흰 곳만 칠함(`onlyWhite`), `schematic export -f`는 같은 이름 파일을 덮어씀(`overwrite`) | 코드 |
 | 브러시의 `<block>` 인자(D7) | 이미 패턴을 받습니다(`PatternArgumentType`). 이름만 `<pattern>`으로 바꾸면 됩니다 | 코드 |
 | 덤: `brush list` | 목록 줄이 채워지지 않은 틀(`{alias} → {command}`)로 나옵니다. 브러시 이름과 설정이 보이지 않습니다 | 게임 |
 
 ## 2. 정할 것과 권하는 답
 
-명세: 트리 구조 규칙은 [CMD-TREE-01](../spec/USER_OPERATIONS.md)이 검사합니다. 2026-12-05: D1-D4와 D6-D8은 아래 권하는 답대로 **[정함]**. D3은 도움말을 예외로 두게 고쳤고(`sys help`도 없앰), D5도 1.3의 조사를 보고 아래처럼 고쳐 **[정함]**.
+명세: 트리 구조 규칙은 [CMD-TREE-01](../spec/USER_OPERATIONS.md)이 검사합니다. 2026-12-05: D1-D4와 D6-D8은 아래 권하는 답대로 **[정함]**. D3은 도움말을 예외로 두게 고쳤고(`system help`도 없앰), D5도 1.3의 조사를 보고 아래처럼 고쳐 **[정함]**.
 
 | ID | 정할 것 | 권하는 답 | 이유 |
 |---|---|---|---|
 | D1 | 브러시의 집 | 브러시는 "손에 든 아이템에 클릭 동작을 묶는 것"이라 도구와 같은 개념입니다. `/bp tool brush …`만 남기고 `/bp brush`를 없앰. 묶기 관리(`none`, `list`, `info`)는 `tool` 하나로 합치고 브러시와 도구를 함께 다룸. 브러시에만 있는 설정(`size`, `mask`, `primary`/`secondary`, `save`/`load`)은 `tool brush` 아래에 둠. `//brush`는 `we_compat`이 `bp tool brush`로 보냄 | 원칙 1·2. 지금은 브러시는 `BrushManager`, 도구는 `ToolEventHandler`에 따로 묶이고, `brush none`과 `tool none`이 각자 자기 것만 풉니다(1.7) |
 | D2 | 슈퍼 곡괭이의 집 | `/bp tool sp`(손 아이템에 묶는 도구)만 남기고 `util sp`를 없앰. 하위 낱말은 `single`/`area`/`recursive`, 풀기는 `tool none` | 다른 도구와 같은 방식입니다. 없애기 전에 `UtilCommandExecutor` 쪽에만 있는 동작이 없는지 확인합니다 |
-| D3 | 거울 명령 | `sys limit`과 `sys help`를 없앰. 도움말은 원칙 1의 예외로 여러 자리에서 닿지만, 뒤에 붙이는 `help`는 두지 않음(아래 2.2) | 원칙 1. 두 거울은 죽은 경로를 막으려고 만든 것이고, 고칠 곳은 경로를 보내던 쪽입니다 |
+| D3 | 거울 명령 | `system limit`과 `system help`를 없앰. 도움말은 원칙 1의 예외로 여러 자리에서 닿지만, 뒤에 붙이는 `help`는 두지 않음(아래 2.2) | 원칙 1. 두 거울은 죽은 경로를 막으려고 만든 것이고, 고칠 곳은 경로를 보내던 쪽입니다 |
 | D4 | 동의어 | 트리에는 긴 이름 하나(`cylinder`, `sphere`, `extinguish`, `jumpto`, `superpickaxe`)만 남기고, 짧은 이름은 `we_compat`과 기본 별칭으로 옮김 | 원칙 1, GUI 명세 원칙 4 |
-| D5 | 옵션 표기 | **원래 형태는 `이름=값` 하나**이고, 패턴 함수의 이름 붙인 인자와 같은 표기입니다(`hollow=true`, `entities=true`, `algo=prim`). **한 글자 플래그는 그것을 줄인 별칭**입니다: `-h` = `hollow=true`, `-e` = `entities=true`. 명령은 이름 붙은 옵션만 선언하고, 공통 파서 하나가 플래그를 이름으로 펼친 뒤 넘깁니다. 그래서 순서와 묶음이 자유롭고(`-eb` = `-be` = `-e -b`), 글자의 뜻은 사전(2.3) 한 곳에서 정해져 모든 명령에서 같습니다. 명령에 없는 이름으로 펼쳐지는 플래그는 거절합니다. 효과 없는 옵션(`clip paste -n`)은 선언하지 않습니다 | 원칙 1·3. 명령의 원래 경로 하나에 짧은 이름은 별칭 층이 맡는 것과 같은 구조입니다. GUI는 원래 형태를 보내므로 명령 기록이 읽기 쉽고, 도움말은 선언에서 두 표기를 함께 만들 수 있습니다 |
+| D5 | 옵션 표기 | **원래 형태는 `이름=값` 하나**이고, 패턴 함수의 이름 붙인 인자와 같은 표기입니다(`hollow=true`, `entities=true`, `algo=prim`). **한 글자 플래그는 그것을 줄인 별칭**입니다: `-h` = `hollow=true`, `-e` = `entities=true`. 명령은 이름 붙은 옵션만 선언하고, 공통 파서 하나가 플래그를 이름으로 펼친 뒤 넘깁니다. 그래서 순서와 묶음이 자유롭고(`-eb` = `-be` = `-e -b`), 글자의 뜻은 사전(2.3) 한 곳에서 정해져 모든 명령에서 같습니다. 명령에 없는 이름으로 펼쳐지는 플래그는 거절합니다. 효과 없는 옵션(`clipboard paste -n`)은 선언하지 않습니다 | 원칙 1·3. 명령의 원래 경로 하나에 짧은 이름은 별칭 층이 맡는 것과 같은 구조입니다. GUI는 원래 형태를 보내므로 명령 기록이 읽기 쉽고, 도움말은 선언에서 두 표기를 함께 만들 수 있습니다 |
 | D6 | `util` 나누기 | 아래 2.1 표 | 원칙 2 |
 | D7 | 인자 이름 | 패턴을 받으면 `<pattern>`, 블록 하나만 받으면 `<block>`. 브러시의 `<block>` 자리가 실제로 패턴을 받는지 먼저 확인 | 원칙 4 |
-| D8 | 분류가 달라도 이름이 같은 것 | 그대로 둠(`selection sphere`는 선택, `shape sphere`는 짓기, `edit rotate`와 `clip rotate`) | 분류가 뜻을 갈라 주므로 원칙 1 위반이 아닙니다 |
+| D8 | 분류가 달라도 이름이 같은 것 | 그대로 둠(`selection sphere`는 선택, `shape sphere`는 짓기, `edit rotate`와 `clipboard rotate`) | 분류가 뜻을 갈라 주므로 원칙 1 위반이 아닙니다 |
 
 ### 2.1 D6: `util` 나누기 (권하는 자리)
 
@@ -141,10 +141,10 @@
 | butcher, remove entity, remove block, removeabove, removebelow, replacenear, fill, fillr, drain, fixwater, fixlava, extinguish | 새 분류 `near`(플레이어 주변, 선택 영역 없이) | 분류 이름 |
 | biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 2번 명령 트리 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
 | gmask, gsmask, mask, gtexture, gtransform | 새 분류 `mask`(`set`, `clear`, `global` 등) | 패턴 문법 정리(`PATTERN_GRAMMAR_DESIGN.md`)와 함께 정함 |
-| limit, timeout, perf, placement, toggleplace, speed, fast, physics | `sys` | `sys config`의 키로 합칠지, 동작으로 둘지 |
-| cancel, confirm | `sys job` | |
+| limit, timeout, perf, placement, toggleplace, speed, fast, physics | `system` | `system config`의 키로 합칠지, 동작으로 둘지 |
+| cancel, confirm | `system job` | |
 | count, distr | `sel` | `we_compat`이 이미 `selection count`/`selection distr`를 기대합니다(1.6). `history distr`은 다른 일이라 그대로 둠 |
-| calc, searchitem | `sys` | |
+| calc, searchitem | `system` | |
 | sp | `tool sp` (D2) | |
 
 ### 2.3 D5: 플래그 사전 [정함, 구현함]
@@ -163,7 +163,7 @@
 
 - `/bp help <분류> <동작>` (`HelpCommands`, 어떤 깊이든)
 - `/bp <분류>`만 치면 그 분류의 페이지, `/bp <분류> <동작>`을 인자 없이 치면 그 동작의 페이지
-뒤에 붙이는 `help`(`/bp <분류> <동작> help`)는 두지 않습니다. 지금 트리에는 `/bp sys help` 하나만 있는데, 이것도 없앱니다(D3). 이유는 둘입니다. 모든 명령에 열면 `help`를 값으로 받는 자리(패턴 인자 등)와 부딪칩니다. `sys`에만 두면 다른 분류와 어긋납니다.
+뒤에 붙이는 `help`(`/bp <분류> <동작> help`)는 두지 않습니다. 지금 트리에는 `/bp system help` 하나만 있는데, 이것도 없앱니다(D3). 이유는 둘입니다. 모든 명령에 열면 `help`를 값으로 받는 자리(패턴 인자 등)와 부딪칩니다. `system`에만 두면 다른 분류와 어긋납니다.
 
 결과: 분류 14개 → 16개(`util` 없음, `near`·`world`·`mask` 더함). 분류를 늘리기 싫다면 `near`를 `edit`에 넣는 방법도 있지만, `edit`는 "선택 영역에 하는 편집"이라 뜻이 흐려집니다.
 
@@ -178,12 +178,12 @@
 - **블록 표기는 마인크래프트 것을 따르고 `^`·`~`는 좌표에 남깁니다 (2026-12-06).** 상태 마스크는 블록 id에서 이름을 뺀 `[facing=north]`(그 속성과 값이 있는 아무 블록)이고, 값 없는 `[waterlogged]`는 "그 속성이 있음"입니다. 적은 속성은 모두 있어야 합니다. `^`는 마스크 사이의 xor만 맡고, 마스크 첫머리의 `^`·`~`는 고칠 형태(`[..]`, `touching(..)`)를 알려 주며 거절합니다. 마인크래프트에서 `^`·`~`는 로컬·상대 좌표라, 나중에 좌표를 받는 마스크(`offset(^0,^0,^1,m)` 같은)가 생겨도 괄호 안이라 xor와 섞이지 않습니다. 높이 범위 `y=64..128`도 마인크래프트의 `..` 범위 표기와 같습니다
 - **도움말:** `/bp help mask`는 `mask` 분류 쪽, 마스크 문법은 `/bp help mask syntax`
 
-### 2.6 `gen`과 `edit`의 경계, 도형 방향 [정함] (2026-12-09)
+### 2.6 `generate`과 `edit`의 경계, 도형 방향 [정함] (2026-12-09)
 
 명세: [CMD-SHAPE-03·05·06](../spec/USER_OPERATIONS.md).
 
-- **선택 영역 안의 블록을 바꾸는 명령은 `edit`, 한 점에 새로 짓는 명령은 `gen`·`shape`입니다.** 앞쪽은 범위를 `box=`로, 뒤쪽은 자리를 `at=`로 받습니다(원칙 6). 이 기준으로 `generate`·`ore`·`ores`·`caves`를 `edit`로 옮겼습니다(`layers`·`noise`는 먼저 옮김). `gen`에는 `maze`·`tree`·`blob`·`heightmap`·`image`·`curve`·지형지물이 남습니다.
-- `maze`는 선택 영역 모양을 따르지만 미로라는 새 구조물을 짓는 생성기라 `gen`에 둡니다. `generatebiome`도 점 둘레(`at=`·`radius=`)를 칠하는 쪽으로 `gen`에 두고, 선택 영역 전체는 `edit biome set`입니다.
+- **선택 영역 안의 블록을 바꾸는 명령은 `edit`, 한 점에 새로 짓는 명령은 `generate`·`shape`입니다.** 앞쪽은 범위를 `box=`로, 뒤쪽은 자리를 `at=`로 받습니다(원칙 6). 이 기준으로 `generate`·`ore`·`ores`·`caves`를 `edit`로 옮겼습니다(`layers`·`noise`는 먼저 옮김). `generate`에는 `maze`·`tree`·`blob`·`heightmap`·`image`·`curve`·지형지물이 남습니다.
+- `maze`는 선택 영역 모양을 따르지만 미로라는 새 구조물을 짓는 생성기라 `generate`에 둡니다. `generatebiome`도 점 둘레(`at=`·`radius=`)를 칠하는 쪽으로 `generate`에 두고, 선택 영역 전체는 `edit biome set`입니다.
 - 입력을 거르는 마스크는 `mask=`(바꿔도 되는 곳)와 따로 이름을 붙입니다. `edit ores`의 `ground=`(광맥이 자라는 블록)가 처음입니다.
 - **도형의 방향과 배율은 도형마다 인자를 두지 않고 `dir=`·`scale=` 두 옵션으로 모든 도형에 똑같이 줍니다.** 도형은 자기 축(윗면이 +y)으로 만든 뒤 늘이고(`scale=`, 도형 자신의 축), 기준점(`at=`)을 중심으로 돌립니다(`dir=`, 회전만). 임의 각도 회전은 아직 없습니다. 생기면 같은 자리에 더합니다.
 
@@ -219,20 +219,20 @@
 
 ### 2.8 자리·이름·경계 [정함]
 
-명령 경로는 지금 이름(`gen`, `sys`, `nav` 등)으로 적습니다. 2.7의 범주 이름은 같은 변경에서 바뀝니다. `maze`의 자리는 2.6보다 이 절이 나중 결정입니다.
+명령 경로는 2.7의 새 범주 이름(`generate`, `system`, `navigate` 등)으로 적습니다. `maze`의 자리는 2.6보다 이 절이 나중 결정입니다.
 
-- **자리 옮기기**: 선택 영역 미로는 `edit maze`(모양은 선택을 따름), 점 기준 원·반원·사분원·사각형 미로는 `gen maze at= ...`로 나눕니다. `gen generatebiome`의 선택 영역 형태는 `edit biome set`과 겹쳐 지우고 점·반경 형태는 `near biome <biome> <radius>`로 옮깁니다. `gen recipe`(arch·pillar·spiral·wall)는 지우고(프리셋·설계도가 대신함) `object recipe repeat`은 `object repeat`으로 바꿉니다.
-- **웨이포인트 묶음**: `gen curve waypoint|list|clear|run`과 `gen surface`를 `gen path point|list|clear|line|surface`로 모읍니다.
+- **자리 옮기기**: 선택 영역 미로는 `edit maze`(모양은 선택을 따름), 점 기준 원·반원·사분원·사각형 미로는 `generate maze at= ...`로 나눕니다. `generate generatebiome`의 선택 영역 형태는 `edit biome set`과 겹쳐 지우고 점·반경 형태는 `near biome <biome> <radius>`로 옮깁니다. `generate recipe`(arch·pillar·spiral·wall)는 지우고(프리셋·설계도가 대신함) `object recipe repeat`은 `object repeat`으로 바꿉니다.
+- **웨이포인트 묶음**: `generate curve waypoint|list|clear|run`과 `generate surface`를 `generate path point|list|clear|line|surface`로 모읍니다.
 - **이름**: `edit lay` → `edit surface`(같은 일을 하는 브러시 `tool brush surface`와 맞춤), `history tz` → `history timezone`, `selection distr`·`history distr` → `distribution`, `selection expandvert` → `selection expand max [up|down|vertical]`(`contract`도 같은 모양), `near fixlava`·`fixwater` → `near fix water|lava|liquid`, `near fill`·`fillr` → `near fill holes <pattern> <radius> [depth=<n>|depth=bottom]`, `near butcher` → `near remove mobs`, `near removeabove`·`removebelow` → `near remove above|below`, `selection refine bbox|hull` → `selection refine box|convex`.  `world chunkinfo`·`world pregen [status|stop]` → `world chunk info`·`world chunk pregen [status|stop]`. 선택 영역에 쓰는 빛 명령은 `edit light`로 모읍니다: `edit relight` → `edit light relight`, `world removelighting` → `edit light clear`, `world setblocklight`·`setskylight <level>` → `edit light block|sky <level>`. 차원 전체를 다시 계산하는 `world relight`만 `world`에 남깁니다.
 - **연결 선택**: `selection fuzzy` → `selection connected [max] [connect=face|edge|corner] [match=...]`. 지금 `FuzzySelector`는 면(6)과 면·모서리·꼭짓점(26)만 고르므로 모서리(18)를 더합니다.
 - **`near`의 마스크**: `near` 명령이 `edit`과 같은 `mask=`(고칠 대상 거르기)를 받고, 광역 마스크도 `edit`과 같은 규칙을 따릅니다.
 - **시간대**: 시각 글자의 오프셋(`14:00+09:00`, `14:00Z`) → 플레이어가 정한 값(저장해 재접속 뒤에도 남김) → 접속 때 클라이언트가 보낸 OS 시간대 → 서버 기본값 순으로 정합니다. 언어 설정은 시간대를 정하지 못하므로 쓰지 않고, 시각은 늘 오프셋을 붙여 보여 줍니다. 지금은 `SnapshotManager`가 서버 시간대를 기본으로 씁니다.
 - **history**: 종류는 block·selection·clip(brush 설정 기록은 지우는 후보). 실행 취소는 `history undo|redo [kind] [times]` 한 길로 두고(`kind`는 auto·block·selection·clip·all, 줄임말 `sel` 없음) 종류별 하위 명령은 `clear`·`list`만 남깁니다. GUI는 모든 종류를 시간순 타임라인 하나로 보여 주고 Ctrl+Z는 가장 최근 동작을 되돌리며, 한 동작이 여러 종류를 바꾸면(`edit move -s`) 기록 하나로 남겨 한 번에 되돌립니다.
-- **`gen deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
-- **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `sys menu`(= `sys gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `sys toggleplace`(= `sys placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
-- **범주 이름**: `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임은 redirect로. 권한 노드(`buildpali.sel` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열을 같이 바꿉니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
+- **`generate deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
+- **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `system menu`(= `system gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `system toggleplace`(= `system placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
+- **범주 이름** [했음] (2026-12-13): `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 `CategoryShortcuts` 한 곳의 redirect로. 권한 노드(`buildpali.selection` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열도 같이 바꿨습니다. 범주 안의 줄임·합성어 정리는 아직입니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
 - **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
-- **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`nav jumpto`, `nav ascend`)으로 맞춥니다.
+- **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`navigate jumpto`, `navigate ascend`)으로 맞춥니다.
 
 ### 2.9 브러시 연산의 선택 영역 형태 [정함] (2026-12-13)
 
@@ -257,12 +257,12 @@
 ### 3.1 3단계에서 정한 것과 벗어난 점 (2026-12-05)
 
 - `history rollback`·`rerun`의 `sel` 낱말은 `-s`가 아니라 이름만 있는 `inselection=true`가 됐습니다(`s`는 사전에서 `moveselection`)
-- 아무 일도 안 하던 옵션은 이제 조용히 무시하지 않고 거절합니다: `clip paste -n`, `clip copy`·`cut -b`, `clip cut -e`
+- 아무 일도 안 하던 옵션은 이제 조용히 무시하지 않고 거절합니다: `clipboard paste -n`, `clipboard copy`·`cut -b`, `clipboard cut -e`
 - `near`, `world`, `mask`는 다른 분류처럼 권한 노드(`buildpali.near` 등, 없으면 OP 2)를 따릅니다. 예전 `util`에는 노드가 없어 누구나 썼습니다
 - `/bp help mask`는 마스크 문법 쪽이라, `mask` 분류 쪽은 맨 `/bp mask`나 `/bp help mask <명령>`으로만 열립니다(정할 것)
 - `we_compat`의 `hsphere`·`hcyl`·`hcylinder`·`hpyramid`는 없는 명령을 가리켜서 뺐습니다. 별칭은 앞부분만 바꾸므로 끝에 `-h`를 붙일 수 없습니다. 이미 설치된 서버의 프리셋 사본은 바뀌지 않습니다
 - 브러시 도움말은 `tool brush` 아래에만 있습니다(따로 떨어진 `brush` 쪽 없음). 미로 선택지 표는 GUI도 함께 쓰도록 `MazeOptionNames`로 옮겼습니다
-- `commands.gui_buttons_parse`, `help.covers_every_command`는 3단계 전에도 통과 기록이 없었습니다. 남은 실패(인자 없이는 실행되지 않는 팔레트 항목, 흐름이 없는 `selection refine`·`sys preset`)는 이번 변경에서 생긴 것이 아닙니다. `gen.maze_preview_cut_shape`, `gen.maze_level_materials`는 미로가 미리보기와 똑같이 지어지는데도 다른 검사(클라이언트 선택 모양, 층 사이 블록 몇 개)에서 실패합니다. 원인은 아직 보지 않았습니다
+- `commands.gui_buttons_parse`, `help.covers_every_command`는 3단계 전에도 통과 기록이 없었습니다. 남은 실패(인자 없이는 실행되지 않는 팔레트 항목, 흐름이 없는 `selection refine`·`system preset`)는 이번 변경에서 생긴 것이 아닙니다. `gen.maze_preview_cut_shape`, `gen.maze_level_materials`는 미로가 미리보기와 똑같이 지어지는데도 다른 검사(클라이언트 선택 모양, 층 사이 블록 몇 개)에서 실패합니다. 원인은 아직 보지 않았습니다
 
 ## 4. 확인하지 않은 것
 

@@ -10,9 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Per-player clipboard history: the last {@value #MAX_SLOTS} clipboards, with a
- * cursor that {@code /bp clip history undo|redo|slot} moves.
+ * cursor that {@code /bp clipboard history undo|redo|slot} moves.
  *
- * <p>The {@code /bp clip history} commands were registered but routed to a
+ * <p>The {@code /bp clipboard history} commands were registered but routed to a
  * selection command that does not exist, and no history store existed anywhere —
  * {@code ClipboardStoreImpl} is a named store, not a history. This is that store.</p>
  */

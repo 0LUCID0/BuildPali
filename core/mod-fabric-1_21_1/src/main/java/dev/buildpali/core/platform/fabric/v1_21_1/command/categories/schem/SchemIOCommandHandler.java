@@ -44,19 +44,19 @@ public final class SchemIOCommandHandler {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> schem) {
         schem.then(CommandManager.literal("save")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "save"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "save"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestFolders)
                 .executes(ctx -> executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
 
         schem.then(CommandManager.literal("load")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "load"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "load"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), false))));
 
         schem.then(CommandManager.literal("paste")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "paste"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "paste"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
@@ -70,7 +70,7 @@ public final class SchemIOCommandHandler {
                 .executes(ctx -> executeCode(ctx, StringArgumentType.getString(ctx, "name")))));
 
         schem.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "delete"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
                 .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -92,7 +92,7 @@ public final class SchemIOCommandHandler {
                     }))));
 
         schem.then(CommandManager.literal("export")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "export"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "export"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestFolders)
                 .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false))

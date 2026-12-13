@@ -22,14 +22,14 @@ class CommandTreeLintTest {
         "bp edit set <pattern>",
         "bp shape sphere <pattern> <radius>",
         "bp selection cylinder <radius> <height> <opts>",
-        "bp nav jumpto <x> <y> <z>",
+        "bp navigate jumpto <x> <y> <z>",
         "bp help <path>");
 
     @Test
     void cleanTreeHasNoBreaks() {
         Map<String, String> aliases = new HashMap<>();
         aliases.put("set", "bp edit set");
-        aliases.put("jumpto", "/bp nav jumpto");
+        aliases.put("jumpto", "/bp navigate jumpto");
         assertEquals(Collections.<String>emptyList(), CommandTreeLint.check(CLEAN, aliases));
     }
 
@@ -42,11 +42,11 @@ class CommandTreeLintTest {
     @Test
     void literalFlagsWordsAfterArgumentsAndFreeTextOptionsAreBreaks() {
         List<String> out = CommandTreeLint.check(Arrays.asList(
-            "bp clip paste -a -o",
+            "bp clipboard paste -a -o",
             "bp shape sphere <pattern> <radius> hollow",
             "bp util butcher <radius> <flags>"), Collections.<String, String>emptyMap());
-        assertTrue(out.contains("option: bp clip paste -a"), out.toString());
-        assertTrue(out.contains("option: bp clip paste -a -o"), out.toString());
+        assertTrue(out.contains("option: bp clipboard paste -a"), out.toString());
+        assertTrue(out.contains("option: bp clipboard paste -a -o"), out.toString());
         assertTrue(out.contains("option: bp shape sphere <pattern> <radius> hollow"), out.toString());
         assertTrue(out.contains("free-text: bp util butcher <radius> <flags>"), out.toString());
     }
@@ -114,22 +114,22 @@ class CommandTreeLintTest {
     void retiredLiteralsAreBreaks() {
         List<String> out = CommandTreeLint.check(Arrays.asList(
             "bp object delarchive <name>",
-            "bp sys alias unglobal <name>",
+            "bp system alias unglobal <name>",
             "bp tool deltree",
-            "bp clip slots",
+            "bp clipboard slots",
             "bp mask gtransform <steps>"), Collections.<String, String>emptyMap());
         assertEquals(Arrays.asList(
-            "retired: bp clip slots",
+            "retired: bp clipboard slots",
             "retired: bp mask gtransform",
             "retired: bp object delarchive",
-            "retired: bp sys alias unglobal",
+            "retired: bp system alias unglobal",
             "retired: bp tool deltree"), out);
     }
 
     @Test
     void mirrorCommandsAreBreaks() {
-        List<String> out = CommandTreeLint.check(Arrays.asList("bp sys help <args>", "bp sys limit <args>", "bp sys limit <blocks>"), Collections.<String, String>emptyMap());
-        assertEquals(Arrays.asList("mirror: bp sys limit <args>", "mirror: bp sys help"), out);
+        List<String> out = CommandTreeLint.check(Arrays.asList("bp system help <args>", "bp system limit <args>", "bp system limit <blocks>"), Collections.<String, String>emptyMap());
+        assertEquals(Arrays.asList("mirror: bp system limit <args>", "mirror: bp system help"), out);
     }
 
     @Test

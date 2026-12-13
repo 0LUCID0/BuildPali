@@ -18,7 +18,7 @@ public final class AiReplySanitizer {
     private static final Set<String> FALLBACK_BP_SUBCOMMANDS = Set.of(
         "shape", "edit", "sel", "selection", "clip", "clipboard",
         "gen", "generate", "terrain", "brush", "br", "util",
-        "history", "mask", "gmask", "alias", "schem", "macro",
+        "history", "mask", "gmask", "alias", "schem", "schematic", "sys", "system", "nav", "navigate", "near", "tool", "macro",
         "perf", "world", "pos1", "pos2", "undo", "redo", "noop"
     );
 

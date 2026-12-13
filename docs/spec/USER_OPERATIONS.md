@@ -12,10 +12,11 @@
 |----|------|------|-----------|
 | CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
 | CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
-| CMD-OPT-02 | 플레이어는 `sys flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
+| CMD-OPT-02 | 플레이어는 `system flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
 | CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`edit maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
 | CMD-NUM-01 | 높이 인자(`near removeabove`·`removebelow`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
+| CMD-TREE-03 | 범주의 정식 이름은 줄이지 않은 낱말(`generate` `clipboard` `schematic` `system` `navigate`)이고, 자주 치는 줄임 `sel` `gen` `clip` `schem` `sys` `nav`는 그 범주로 가는 redirect일 뿐 자기 실행·인자가 없다. `/bp help` 첫 쪽에 줄임 목록이 한 줄로 나온다 | `ChunkAndToolCommandsTest` | `CategoryShortcuts`, `ModCommandRegister`, `HelpPageFormatter` |
 | CMD-TREE-02 | `docs/spec/command-tree.txt`(명령 참조 `COMMANDS.md`의 원본)는 코어가 등록하는 `/bp` 명령과 줄마다 같다. 다른 모듈이 실행 중에 더하는 줄은 테스트에 모듈 이름과 함께 적는다 | `CommandTreeDocTest` | `ModCommandRegister`, `FormReader` |
 | CMD-GRAMMAR-01 | 타입 붙은 명령 목록에서 GBNF(llama.cpp)와 JSON 스키마(Ollama `format`)를 만든다: 명령 줄 하나가 대안 하나이고, 인자는 타입마다 규칙 하나(키워드 집합은 정식 낱말만, 수치는 범위를 스키마의 최소·최대로). `/bp` 트리 전체로 만든 GBNF는 쓰는 규칙이 모두 정의돼 있다. MCP `command.list`는 같은 목록으로 인자 이름·종류·필수 여부를 싣는다 | `CommandGrammarTest`, `FormReaderTest` | `CommandGrammar`, `CommandCatalog`, `FormReader`, `BpCommandReference` |
 | CMD-DIR-01 | 방향 인자의 `me`와 방향을 생략한 명령(이동·쌓기·복제·돌출·선택 영역 늘이기, 도형 `dir=me`)은 명령을 낸 순간 플레이어가 보는 방향 하나로 정해진다: 위아래로 45도 이상 기울면 `up`/`down`, 아니면 가로 방향. 축 인자(뒤집기·회전 축)의 `me`는 그 방향의 축이다. 명령이 하는 일이 방향이면 위치 인자 `<dir>`(이동·쌓기·복제·돌출·선택 영역 늘이기·줄이기·옮기기), 놓는 모양을 바꾸면 옵션 `dir=`(도형, 아이템 브러시)이다. `dir=`는 방향 낱말 전부와 `me`를 받고, 땅에 세우는 레시피는 `up`/`down`을 이유와 함께 거절하며 `me`는 시선의 가로 방향이다 | `KeywordSetTest`, `OptionsSiblingOrderingTest` | `Direction`, `DirectionArgumentType`, `AxisArgumentType`, `SelectionOperations`, `ShapeCommands`, `OptionsArgument`, `BrushAdvancedCommands` |
@@ -25,7 +26,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PERM-01 | 명령 카테고리는 등록 시 지정한 권한 노드를 검사한다(예: `edit`은 `buildpali.edit`, `selection`은 `buildpali.sel`) | `permissions.mod_answers_decide` | `BuildPaliCoreFabricMod`, `EditCommands`, `GenCommands` |
+| CMD-PERM-01 | 명령 카테고리는 등록 시 지정한 권한 노드를 검사한다(예: `edit`은 `buildpali.edit`, `selection`은 `buildpali.selection`) | `permissions.mod_answers_decide` | `BuildPaliCoreFabricMod`, `EditCommands`, `GenCommands` |
 | CMD-PERM-02 | 블록 엔티티 데이터는 블록 엔티티 종류별 키 허용 목록을 거쳐 쓰인다. 목록 밖의 키(모르는 종류는 `id`·이름·`components` 말고 전부)는 빠지고 블록 자체는 놓인다. 명령 블록의 `Command`, 구조물 블록·직소 블록의 데이터는 `buildpali.blockentity.privileged`(권한 모드가 답하지 않으면 운영자 레벨 2)가 있어야 쓰인다 | `BlockEntityPolicyTest`, `BlockEntityWriteGateTest`, `blockentity.policy_paths_actors` | `BlockEntityPolicy`, `BlockEntityWriteGate`, `FabricBulkPlacementHelper`, `FabricWorldAccess`, `NbtEdit` |
 | CMD-PERM-03 | 허용된 키의 값도 검사한다: 텍스트 컴포넌트(표지판 글자, 이름, 책 쪽; JSON 문자열과 컴파운드 둘 다)의 클릭 동작 `run_command`·`open_file`은 빠지고 글자는 남는다(`suggest_command`·`open_url`·`change_page`·`copy_to_clipboard`는 둔다). 상자 같은 보관함 안 아이템은 명령 블록·구조물 블록류 아이템이 빠지고 `block_entity_data`·`entity_data` 컴포넌트(옛 `BlockEntityTag`·`EntityTag`)가 빠진다. 스포너는 허용된 몹 종류만, 종류 말고 다른 엔티티 데이터 없이 남는다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityPolicy`, `BlockEntityWriteGate` |
 | CMD-PERM-04 | 정책은 행위자 단위다: 노드가 있는 플레이어는 그대로 쓰고, 노드가 없는 플레이어와 AI는 CMD-PERM-02·03을 거친다. AI가 플레이어 대신 명령을 실행하는 동안(명령의 편집이 끝날 때까지) 그 플레이어의 쓰기는 플레이어 권한과 상관없이 AI로 본다. 되돌리기는 월드에 있던 데이터를 그대로 되돌린다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityWriteScope`, `BlockEntityWriteGate`, `AiCommandRunner`, `ChangeSetImpl` |
@@ -36,7 +37,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-HELP-01 | `/bp help`는 카테고리 목록, `/bp help <경로>`는 그 카테고리나 명령의 도움말을 보여 준다 | `help.bare_equals_help` | `HelpCommands`, `HelpTreeResolver`, `HelpPageFormatter` |
-| CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp sys`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | `HelpCommands`, `EditCommands` |
+| CMD-HELP-02 | 하위 명령 없이 카테고리나 명령만 치면(`/bp system`, `/bp edit move`) 그 도움말이 나온다 | `help.bare_equals_help` | `HelpCommands`, `EditCommands` |
 | CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | `HelpRegistry`, `HelpDefaultCategories` |
 | CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | `HelpPageFormatter`, `HelpTreeResolver` |
 | CMD-HELP-05 | 노란색 항목 이름을 누르면 도움말이 열리고, 사용법과 예시의 `[입력]` 줄을 누르면 채팅창에 명령이 들어간다. 그룹에 명령 목록이 있으면 `명령어` 제목이 붙는다 | `help.bare_equals_help`, 수동(색상) | `HelpPageFormatter` |
@@ -52,7 +53,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SELECTION-03 | `selection pos1`/`pos2`는 인자가 없으면 플레이어 위치, `<x> <y> <z>`가 있으면 그 좌표를 점으로 정한다 | `sel.trim_to_blocks` | `SelCommandExecutor`, `SelCommands` |
-| CMD-SELECTION-04 | 점을 받는 명령(`selection pos1`·`pos2 [<point>]`, `nav jumpto`·`thru [<point>]`, `selection lasso add`·`lasso3d add`, `gen curve waypoint`)의 점은 `PointArgumentType` 하나다: `me`(선 자리), `aim`(256블록 안의 바라보는 블록, 없으면 거절), `pos1`/`pos2`(선택 모서리, 없으면 거절), 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). 다른 낱말은 받는 낱말 목록과 함께 거절한다. 옵션 `at=`도 `x,y,z`와 함께 `me`·`aim`·`pos1`·`pos2`를 같은 규칙으로 받는다 | 수동 | `PointArgumentType`, `OptionsArgument`, `SelCommandExecutor`, `SelCommands`, `NavCommands`, `GenCurveCommandHandler` |
+| CMD-SELECTION-04 | 점을 받는 명령(`selection pos1`·`pos2 [<point>]`, `navigate jumpto`·`thru [<point>]`, `selection lasso add`·`lasso3d add`, `generate curve waypoint`)의 점은 `PointArgumentType` 하나다: `me`(선 자리), `aim`(256블록 안의 바라보는 블록, 없으면 거절), `pos1`/`pos2`(선택 모서리, 없으면 거절), 마인크래프트 좌표(`x y z`, `~ ~1 ~`, `^ ^ ^2`). 다른 낱말은 받는 낱말 목록과 함께 거절한다. 옵션 `at=`도 `x,y,z`와 함께 `me`·`aim`·`pos1`·`pos2`를 같은 규칙으로 받는다 | 수동 | `PointArgumentType`, `OptionsArgument`, `SelCommandExecutor`, `SelCommands`, `NavCommands`, `GenCurveCommandHandler` |
 | CMD-SELECTION-05 | `selection info`(`size`)는 선택 영역 정보를 보여 준다 | 수동 | `SelCommandExecutor`, `SelCommands` |
 | CMD-SELECTION-07 | `selection expand`/`contract`/`shift <양> [방향]`: 방향은 up/down/north/south/east/west/me, 생략하거나 me면 바라보는 수평 방향, 모르는 방향은 거절 | `selection.expand`, `SelectionExpandContractTest` | `SelectionOperations`, `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-COUNT-01 | `selection count <블록>`은 선택 영역의 그 블록 수, `selection distr`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
@@ -106,7 +107,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [축/me]`은 `clip rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
+| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [축/me]`은 `clipboard rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
 
 ### 5. 자연 효과 및 생태계
 
@@ -151,7 +152,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp sys timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp system timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
 
 ### 식에서 쓰는 노이즈·월드 함수
 
@@ -186,11 +187,11 @@
 | CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size=`)는 맨 끝. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent()`, `deg()`, `rad()`, `slope()`가 다른 단위를 말한다. 괄호 없는 함수 이름이나 모르는 함수, 틀린 인자는 쓰는 법을 보여 주며 거절 | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | `MaskFunctions`, `MaskParser`, `AdjacentMask` |
 | CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |
 
-### 아이템 검색 (`sys searchitem`)
+### 아이템 검색 (`system searchitem`)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-SEARCHITEM-01 | `sys searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
+| CMD-SYS-SEARCHITEM-01 | `system searchitem <검색어> [페이지]`는 정확히 맞는 것을 먼저 놓고 페이지로 나눠 보여 준다 | `ChunkAndToolCommandsTest` | `UtilSearchItemHandler`, `UtilCommands` |
 
 ### 도형 생성
 
@@ -198,7 +199,7 @@
 |----|------|------|-----------|
 | CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 첫 인자로 패턴을 받고 배치 좌표마다 평가한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest`, `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
 | CMD-SHAPE-02 | 끝에 `-h`나 `hollow=true`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
-| CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp sys placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
+| CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp system placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
 | CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되어 있으면 되고, 미지정 점은 오류다. | `BoxOptionTest` | `PosOption`, `BoxOption`, `OptionsArgument` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
 | CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라는 쪽, 원·원환의 법선)을 그쪽으로 돌린다. 기준점은 `at=` 자리이고, 거울상 없이 회전만 한다. `me`는 바라보는 방향이며, `shape circle`의 위치 인자 축(x, y, z)은 예전 표기로 남는다 | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `WorldEditCommands`, `ShapeCommands`, `ShapeCommandExecutor` |
@@ -215,34 +216,34 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-01 | `clip copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
-| CMD-CLIP-02 | `clip lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | `ClipboardEngine`, `ClipCommands` |
-| CMD-CLIP-03 | `clip cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
+| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
+| CMD-CLIP-02 | `clipboard lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | `ClipboardEngine`, `ClipCommands` |
+| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
 
 ### 2. 붙여넣기 (Paste) 및 고급 플래그
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-05 | `clip paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-05 | `clipboard paste`는 `-a`(공기 건너뜀), `-o`(복사 원점에 배치), `-s`(붙여넣은 범위로 선택 이동) 옵션을 적용한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `CommandOptionsTest` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 ### 3. 클립보드 변형 및 관리 (Transform & Manage)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-06 | `clip rotate <-360~360> [x/y/z]`는 클립보드를 지정 축(기본 Y축)으로 돌리고 블록 방향도 돌린다 | `clipboard.rotate`, `clipboard.slots_rotate_axis_flip_paste_opts`, `ClipboardTransformTest` | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CMD-CLIP-08 | `clip info`는 블록 수를 알리고, `clip clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | `BasicClipboardActionHandler`, `ClipCommands` |
+| CMD-CLIP-06 | `clipboard rotate <-360~360> [x/y/z]`는 클립보드를 지정 축(기본 Y축)으로 돌리고 블록 방향도 돌린다 | `clipboard.rotate`, `clipboard.slots_rotate_axis_flip_paste_opts`, `ClipboardTransformTest` | `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CMD-CLIP-08 | `clipboard info`는 블록 수를 알리고, `clipboard clear`는 클립보드를 비운다 | `clipboard.preview_follows_load` | `BasicClipboardActionHandler`, `ClipCommands` |
 
 ### 4. flip 방향 옵션
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-09 | `clip flip`은 축 인자를 받는다: z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me나 생략이면 시선 방향의 축([CMD-DIR-01](#카테고리-구조))으로 뒤집는다 | `KeywordSetTest` | `Axis`, `AxisArgumentType`, `ClipboardTransformService` |
+| CMD-CLIP-09 | `clipboard flip`은 축 인자를 받는다: z/north/south면 남북, y/up/down이면 상하, x/east/west면 동서, me나 생략이면 시선 방향의 축([CMD-DIR-01](#카테고리-구조))으로 뒤집는다 | `KeywordSetTest` | `Axis`, `AxisArgumentType`, `ClipboardTransformService` |
 
 ### 5. 이름 기반 슬롯 관리
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-10 | `clip save/load/list/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | `NamedSlotClipboardHandler`, `NamedClipboardStore`, `ClipCommands` |
+| CMD-CLIP-10 | `clipboard save/load/list/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | `NamedSlotClipboardHandler`, `NamedClipboardStore`, `ClipCommands` |
 
 ### 미로 (Maze) — 선택 영역 필요
 
@@ -267,13 +268,13 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-03 | `gen heightmap <파일> <패턴> [최대높이]`는 픽셀 밝기만큼 높은 기둥을 세운다. 선택 영역이 있으면 그 바닥에 맞추고, 너무 크면 거절 | `gen.heightmap_image_and_brush` | `Heightmaps`, `GenTerrainCommandHandler` |
+| CMD-GEN-03 | `generate heightmap <파일> <패턴> [최대높이]`는 픽셀 밝기만큼 높은 기둥을 세운다. 선택 영역이 있으면 그 바닥에 맞추고, 너무 크면 거절 | `gen.heightmap_image_and_brush` | `Heightmaps`, `GenTerrainCommandHandler` |
 
 ### 나무 생성 (Tree)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-07 | `gen tree <나무> [at=x,y,z] [seed=<시드>]`는 그 나무의 통나무·잎으로 나무를 플레이어 위치나 좌표에 기른다. 나무는 통나무(`_log`)와 잎(`_leaves`) 블록이 둘 다 있는 이름(모드 나무 포함)이고, 제안도 레지스트리에서 그렇게 찾는다. 모양이 따로 없는 나무는 참나무 모양이고, `bamboo`는 대나무를 세운다 | `TreeWoodsTest`, `TreeShapeGeneratorTest` | `TreeShapeCommand`, `TreeWoods`, `GenMazeAndShapeCommandHandler` |
+| CMD-GEN-07 | `generate tree <나무> [at=x,y,z] [seed=<시드>]`는 그 나무의 통나무·잎으로 나무를 플레이어 위치나 좌표에 기른다. 나무는 통나무(`_log`)와 잎(`_leaves`) 블록이 둘 다 있는 이름(모드 나무 포함)이고, 제안도 레지스트리에서 그렇게 찾는다. 모양이 따로 없는 나무는 참나무 모양이고, `bamboo`는 대나무를 세운다 | `TreeWoodsTest`, `TreeShapeGeneratorTest` | `TreeShapeCommand`, `TreeWoods`, `GenMazeAndShapeCommandHandler` |
 
 ### 바이옴 설정 (GenerateBiome)
 
@@ -285,12 +286,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-ALIAS-01 | `sys alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`·`delete`로 보고 지운다 | `commands.alias_info_transfer_palette`, `AliasStoreTest` | `AliasMutationCommandHandler`, `AliasCommands`, `AliasQueryCommandHandler` |
+| CMD-SYS-ALIAS-01 | `system alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`·`delete`로 보고 지운다 | `commands.alias_info_transfer_palette`, `AliasStoreTest` | `AliasMutationCommandHandler`, `AliasCommands`, `AliasQueryCommandHandler` |
 | CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | `AliasArgs`, `AliasContext` |
-| CMD-SYS-ALIAS-03 | `sys alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
+| CMD-SYS-ALIAS-03 | `system alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-04 | 기본 명령어 이름은 별칭 이름으로 거절된다 | 수동 | `CommandUtils`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
-| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `sys preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
+| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `system preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 
 ### 실행 취소 / 다시 실행
 
@@ -303,22 +304,22 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-SPEED-01 | `sys speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-SYS-SPEED-01 | `system speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
 
 ### 작업 관리
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-JOB-01 | `sys job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
+| CMD-SYS-JOB-01 | `system job status`/`list`는 내 작업 대기열과 활성 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `JobControlCommands`, `PlayerJobControlManager` |
 | CMD-SYS-JOB-02 | `pause`/`resume`/`stop`/`cancel [id/all]`: stop은 바뀐 블록을 남기고 cancel은 되돌린다. 없는 id에는 그렇다고 답한다 | `jobs.monitor_live`, `cmd.refusals_and_sys_answers` | `PlayerJobControlManager`, `JobControlCommands` |
 
 ### 성능
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-01 | `sys info`는 버전, Java, 메모리, 실행 중인 편집 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `SysConfig`, `SysCommands` |
-| CMD-SYS-02 | `sys threads`는 스레드 수와 내 대기열을 보기만 하고, 스레드 수를 바꾸는 명령은 없다 | 수동 | `SysCommands` |
-| CMD-SYS-03 | `sys report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다 | `sel.toggleeditwand_report` | `SysReport`, `SysCommands` |
+| CMD-SYS-01 | `system info`는 버전, Java, 메모리, 실행 중인 편집 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `SysConfig`, `SysCommands` |
+| CMD-SYS-02 | `system threads`는 스레드 수와 내 대기열을 보기만 하고, 스레드 수를 바꾸는 명령은 없다 | 수동 | `SysCommands` |
+| CMD-SYS-03 | `system report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다 | `sel.toggleeditwand_report` | `SysReport`, `SysCommands` |
 
 ### 패턴 문법
 
@@ -383,13 +384,13 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SCHEM-01 | `schem save <이름>`은 클립보드를 `config/buildpali/schematics/<이름>.nbt`(바닐라 구조물 파일)로 저장하고 `schem load`로 다시 읽는다 | `schem.cli_roundtrip`, `schem.vanilla_places_our_nbt` | `SchemIOCommandHandler`, `SchematicManagerState` |
-| CMD-SCHEM-02 | 3D I/O 모듈이 있으면 `schem load`가 `.schem` `.schematic` `.litematic`도 읽는다 | `schem.reads_litematic`, `schem.worldedit_interop` | `SchemIOCommandHandler`, `SchematicCommands` |
-| CMD-SCHEM-03 | `schem list`는 WorldEdit 폴더의 파일도 읽기 전용으로 함께 보여 준다 | 수동 | `SchematicManagerState`, `SchemIOCommandHandler` |
-| CMD-SCHEM-04 | `schem export <이름> [overwrite=true]`는 WorldEdit 폴더에 `.schem`으로 내보낸다(3D I/O 모듈) | `schem.export_to_worldedit` | `SchemIOCommandHandler`, `SchematicManagerState` |
-| CMD-SCHEM-05 | `schem code [이름]`은 `bpstruct1:` 공유 코드를 만든다 | `schem.code_install` | `SchemIOCommandHandler` |
-| CMD-SCHEM-06 | `schem formats`는 읽고 쓰는 형식, `schem materials`는 클립보드 재료 목록을 보여 준다 | 수동 | `SchemCommands`, `SchemMaterialsExecutor` |
-| CMD-SCHEM-07 | `schem verify start <파일> [at=x,y,z]`는 설계도대로 지었는지 표시한다(3D I/O 모듈) | 수동 | `SchematicCommands` |
+| CMD-SCHEM-01 | `schematic save <이름>`은 클립보드를 `config/buildpali/schematics/<이름>.nbt`(바닐라 구조물 파일)로 저장하고 `schematic load`로 다시 읽는다 | `schem.cli_roundtrip`, `schem.vanilla_places_our_nbt` | `SchemIOCommandHandler`, `SchematicManagerState` |
+| CMD-SCHEM-02 | 3D I/O 모듈이 있으면 `schematic load`가 `.schem` `.schematic` `.litematic`도 읽는다 | `schem.reads_litematic`, `schem.worldedit_interop` | `SchemIOCommandHandler`, `SchematicCommands` |
+| CMD-SCHEM-03 | `schematic list`는 WorldEdit 폴더의 파일도 읽기 전용으로 함께 보여 준다 | 수동 | `SchematicManagerState`, `SchemIOCommandHandler` |
+| CMD-SCHEM-04 | `schematic export <이름> [overwrite=true]`는 WorldEdit 폴더에 `.schem`으로 내보낸다(3D I/O 모듈) | `schem.export_to_worldedit` | `SchemIOCommandHandler`, `SchematicManagerState` |
+| CMD-SCHEM-05 | `schematic code [이름]`은 `bpstruct1:` 공유 코드를 만든다 | `schem.code_install` | `SchemIOCommandHandler` |
+| CMD-SCHEM-06 | `schematic formats`는 읽고 쓰는 형식, `schematic materials`는 클립보드 재료 목록을 보여 준다 | 수동 | `SchemCommands`, `SchemMaterialsExecutor` |
+| CMD-SCHEM-07 | `schematic verify start <파일> [at=x,y,z]`는 설계도대로 지었는지 표시한다(3D I/O 모듈) | 수동 | `SchematicCommands` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
@@ -399,11 +400,11 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-GEN-CURVE-01 | `gen curve waypoint [x y z]`는 곡선 점을 더하고, `gen curve run <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을 만든다 | 수동 | `GenCurveCommandHandler`, `CurveCommandHandler` |
+| CMD-GEN-CURVE-01 | `generate curve waypoint [x y z]`는 곡선 점을 더하고, `generate curve run <패턴> [장력 0~1] [두께]`는 점들을 잇는 곡선을 만든다 | 수동 | `GenCurveCommandHandler`, `CurveCommandHandler` |
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-MACRO-01 | `sys macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
+| CMD-SYS-MACRO-01 | `system macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
 
 ### 브러시 설정
 
@@ -421,21 +422,21 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-NAV-01 | 나침반 왼쪽 클릭은 조준한 블록으로 `nav jumpto`, 오른쪽 클릭은 `nav thru`를 실행한다(멀리 있는 블록도) | `tool.compass_far_jump` | `CompassEventHandler`, `LongRangeClickHandler`, `NavCommands` |
+| CMD-NAV-01 | 나침반 왼쪽 클릭은 조준한 블록으로 `navigate jumpto`, 오른쪽 클릭은 `navigate thru`를 실행한다(멀리 있는 블록도) | `tool.compass_far_jump` | `CompassEventHandler`, `LongRangeClickHandler`, `NavCommands` |
 
 ### 사용자 정의 매개변수 (`$변수`)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `sys args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는 무작위 하나, `$$`는 `$` 그대로, 없는 이름은 남기고 알려 준다 | `ArgsServiceTest` | `ArgsService`, `ArgsCommands` |
+| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `system args add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는 무작위 하나, `$$`는 `$` 그대로, 없는 이름은 남기고 알려 준다 | `ArgsServiceTest` | `ArgsService`, `ArgsCommands` |
 | CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | `ArgsService`, `CommandRegistryState` |
 
 ### 고속 모드 및 부작용 설정
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-FAST-01 | `sys fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
-| CMD-SYS-PERF-02 | `sys perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
+| CMD-SYS-FAST-01 | `system fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-SYS-PERF-02 | `system perf`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
 
 ### 1. 객체 탐지 및 선택
 
@@ -572,12 +573,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-COPY-01 | `/bp clip copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipCommands` |
+| CLG-COPY-01 | `/bp clipboard copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipCommands` |
 | CLG-COPY-02 | 구·원통·다각형 선택을 복사하면 모양 밖의 칸은 클립보드에 들어가지 않는다 | 수동 | `ClipboardEngine`, `SelectionService` |
 | CLG-COPY-03 | 선택이 없으면 복사를 거절하고, 선택 부피가 `maxSelectionVolume`을 넘으면 클립보드 한도를 넘는다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler`, `BuildPaliConfig` |
-| CLG-COPY-04 | `/bp clip copy -e`는 선택 안의 엔티티도 담아 붙여넣을 때 같은 상대 위치에 함께 놓는다 | 수동 | `EntityClipboardHandler`, `BasicClipboardActionHandler` |
-| CLG-CUT-01 | `/bp clip cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
-| CLG-PASTE-01 | `/bp clip paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안의 엔티티도 담아 붙여넣을 때 같은 상대 위치에 함께 놓는다 | 수동 | `EntityClipboardHandler`, `BasicClipboardActionHandler` |
+| CLG-CUT-01 | `/bp clipboard cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
+| CLG-PASTE-01 | `/bp clipboard paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
@@ -586,17 +587,17 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-ROT-01 | `/bp clip rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CLG-ROT-01 | `/bp clipboard rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | `ClipboardTransformService`, `ClipboardTransform` |
-| CLG-FLIP-01 | `/bp clip flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `KeywordSetTest` | `ClipboardTransformService`, `ClipboardTransform`, `AxisArgumentType` |
-| CLG-SCALE-01 | `/bp clip scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CLG-FLIP-01 | `/bp clipboard flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `KeywordSetTest` | `ClipboardTransformService`, `ClipboardTransform`, `AxisArgumentType` |
+| CLG-SCALE-01 | `/bp clipboard scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ### 클립보드 비우기
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-INFO-01 | `/bp clip info`는 클립보드의 칸 수를 알리고, 비어 있으면 비어 있다고 알린다 | 수동 | `BasicClipboardActionHandler`, `ClipboardEngine` |
-| CLG-CLEAR-01 | `/bp clip clear`는 현재 클립보드와 붙여넣기 미리보기를 비우고, 클립보드 기록은 그대로 둔다 | 수동 | `BasicClipboardActionHandler`, `ServerClipboardHandler` |
+| CLG-INFO-01 | `/bp clipboard info`는 클립보드의 칸 수를 알리고, 비어 있으면 비어 있다고 알린다 | 수동 | `BasicClipboardActionHandler`, `ClipboardEngine` |
+| CLG-CLEAR-01 | `/bp clipboard clear`는 현재 클립보드와 붙여넣기 미리보기를 비우고, 클립보드 기록은 그대로 둔다 | 수동 | `BasicClipboardActionHandler`, `ServerClipboardHandler` |
 
 ### 히스토리 관리
 
@@ -610,14 +611,14 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-APPLY-01 | `/bp clip apply hollow [두께]`는 클립보드에서 바깥 껍질(두께만큼)만 남기고 안쪽을 비운다 | `clipboard.apply_hollow` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-APPLY-02 | `/bp clip apply center <패턴>`은 클립보드의 가운데 칸(짝수 축은 두 칸, 최대 8칸)만 패턴으로 바꾼다 | `clipboard.apply_center` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CLG-APPLY-01 | `/bp clipboard apply hollow [두께]`는 클립보드에서 바깥 껍질(두께만큼)만 남기고 안쪽을 비운다 | `clipboard.apply_hollow` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
+| CLG-APPLY-02 | `/bp clipboard apply center <패턴>`은 클립보드의 가운데 칸(짝수 축은 두 칸, 최대 8칸)만 패턴으로 바꾼다 | `clipboard.apply_center` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ### 스케매틱과의 연동
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-SCHEM-01 | `/bp schem save <이름>`으로 저장한 클립보드는 클립보드를 비운 뒤에도 `/bp schem load <이름>`으로 다시 클립보드에 불러올 수 있다 | `schem.cli_roundtrip` | `SchemIOCommandHandler`, `SchemCommands` |
+| CLG-SCHEM-01 | `/bp schematic save <이름>`으로 저장한 클립보드는 클립보드를 비운 뒤에도 `/bp schematic load <이름>`으로 다시 클립보드에 불러올 수 있다 | `schem.cli_roundtrip` | `SchemIOCommandHandler`, `SchemCommands` |
 
 ### 주의사항
 
@@ -720,7 +721,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| ADM-LAND-01 | `landProtection`은 기본 꺼져 있고, `buildpali-core.json`이나 `/bp sys config landProtection true`로 켠다 | 수동 | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
+| ADM-LAND-01 | `landProtection`은 기본 꺼져 있고, `buildpali-core.json`이나 `/bp system config landProtection true`로 켠다 | 수동 | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
 | ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
 | ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionService` |
 

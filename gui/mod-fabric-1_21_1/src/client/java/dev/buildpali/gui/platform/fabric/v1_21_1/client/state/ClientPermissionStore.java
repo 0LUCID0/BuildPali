@@ -89,19 +89,19 @@ public final class ClientPermissionStore {
     public static String requiredNodeForCategory(LeftToolCatalog.Category cat) {
         if (cat == null) return null;
         return switch (cat) {
-            case SELECT -> "buildpali.sel";
+            case SELECT -> "buildpali.selection";
             case EDIT -> "buildpali.edit";
             case SHAPE -> "buildpali.shape";
             case SCULPT -> "buildpali.sculpt";
             case PAINT -> "buildpali.brush";
-            case GEN -> "buildpali.gen";
+            case GEN -> "buildpali.generate";
         };
     }
 
     public static String requiredNodeForTool(LeftToolCatalog.ToolItem item) {
         if (item == null) return null;
         return switch (item.id()) {
-            case "quick.tool.biome" -> "buildpali.gen";
+            case "quick.tool.biome" -> "buildpali.generate";
             case "panel.world.mode.clent" -> "buildpali.brush";
             case "section.operations", "section.mask", "quick.tool.maze" -> "buildpali.edit"; // edit maze fills the selection
             default -> requiredNodeForCategory(item.category());
@@ -111,12 +111,12 @@ public final class ClientPermissionStore {
     public static String requiredNodeForScreen(EditorScreenId screen) {
         if (screen == null) return null;
         return switch (screen) {
-            case SELECTION -> "buildpali.sel";
+            case SELECTION -> "buildpali.selection";
             case MASK, MASK_BUILDER, COLOR_FILTER, PROPERTY_FILTER, GRADIENT_BUILDER,
                  OPERATIONS, DEFORM_STUDIO, SCATTER_STUDIO, MULTI_GRADIENT,
                  OBJECT, ENTITY_EDITOR, BLOCK_ENTITY_EDITOR -> "buildpali.edit";
-            case CLIPBOARD, CLIPBOARD_HISTORY -> "buildpali.clip";
-            case IO, SCHEMATIC_BROWSER, EXPORT -> "buildpali.schem";
+            case CLIPBOARD, CLIPBOARD_HISTORY -> "buildpali.clipboard";
+            case IO, SCHEMATIC_BROWSER, EXPORT -> "buildpali.schematic";
             case HISTORY -> "buildpali.history";
             case AI -> "buildpali.ai";
             default -> null;
@@ -131,11 +131,11 @@ public final class ClientPermissionStore {
             LeftToolCatalog.ToolItem ti = LeftToolCatalog.find(target);
             if (ti != null) return requiredNodeForTool(ti);
             if ("sculpt".equals(target) || target.contains("sculpt")) return "buildpali.sculpt";
-            if (target.contains("sel")) return "buildpali.sel";
+            if (target.contains("sel")) return "buildpali.selection";
             if (target.contains("shape")) return "buildpali.shape";
             if (target.contains("maze")) return "buildpali.edit"; // edit maze fills the selection
             if (target.contains("biome") || target.contains("tree") || target.contains("structure") || target.contains("text")) {
-                return "buildpali.gen";
+                return "buildpali.generate";
             }
             return "buildpali.brush";
         }
@@ -152,18 +152,18 @@ public final class ClientPermissionStore {
             int sp = rest.indexOf(' ');
             String root = sp > 0 ? rest.substring(0, sp) : rest;
             return switch (root) {
-                case "selection", "s" -> "buildpali.sel";
+                case "selection", "s" -> "buildpali.selection";
                 case "edit", "e" -> "buildpali.edit";
                 case "shape" -> "buildpali.shape";
-                case "gen", "g" -> "buildpali.gen";
-                case "clip", "c" -> "buildpali.clip";
-                case "schem" -> "buildpali.schem";
+                case "generate", "g" -> "buildpali.generate";
+                case "clipboard", "c" -> "buildpali.clipboard";
+                case "schematic" -> "buildpali.schematic";
                 case "brush", "b" -> "buildpali.brush";
                 case "history", "h" -> "buildpali.history";
                 case "ai" -> "buildpali.ai";
-                case "sys" -> {
-                    if (rest.startsWith("sys preset")) yield "buildpali.preset.manage";
-                    if (rest.startsWith("sys alias")) yield "buildpali.alias.manage";
+                case "system" -> {
+                    if (rest.startsWith("system preset")) yield "buildpali.preset.manage";
+                    if (rest.startsWith("system alias")) yield "buildpali.alias.manage";
                     yield null;
                 }
                 default -> null;

@@ -16,8 +16,8 @@ import net.minecraft.world.World;
 
 /**
  * Handles compass interactions mapping to navigation commands:
- * - Left click (attack) with compass -> /bp nav jumpto <x> <y> <z>
- * - Right click (use) with compass -> /bp nav thru <x> <y> <z>
+ * - Left click (attack) with compass -> /bp navigate jumpto <x> <y> <z>
+ * - Right click (use) with compass -> /bp navigate thru <x> <y> <z>
  *
  * Clicks into the air reach far blocks through {@link LongRangeClickHandler}.
  * Commands are executed as the player so permission checks apply.
@@ -55,7 +55,7 @@ public final class CompassEventHandler {
     public static void navigate(ServerPlayerEntity player, BlockPos pos, boolean left) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        final String cmd = String.format("/bp nav %s %d %d %d", left ? "jumpto" : "thru",
+        final String cmd = String.format("/bp navigate %s %d %d %d", left ? "jumpto" : "thru",
                 pos.getX(), pos.getY(), pos.getZ());
         try {
             server.execute(() -> {

@@ -138,7 +138,7 @@ public final class GoldenRunCases {
         sp.teleport(w, 0.5, 64, 0.5, 180f, 0f);
         resetArea(w);
         run(server, "/bp history clear");
-        run(server, "/bp clip clear");
+        run(server, "/bp clipboard clear");
         String ctx = c.context();
         if (ctx.contains("Clipboard: a 10x7x10 house")) {
             BlockPos o = new BlockPos(-22, 64, 12);
@@ -146,7 +146,7 @@ public final class GoldenRunCases {
             sp.teleport(w, o.getX() + 0.5, 64, o.getZ() + 0.5, 180f, 0f);   // the copy keeps the offset to the player
             run(server, "/bp selection pos1 " + o.getX() + " " + o.getY() + " " + o.getZ());
             run(server, "/bp selection pos2 " + (o.getX() + 9) + " " + (o.getY() + 6) + " " + (o.getZ() + 9));
-            run(server, "/bp clip copy");
+            run(server, "/bp clipboard copy");
             sp.teleport(w, 0.5, 64, 0.5, 180f, 0f);
         }
         Matcher m = SELECTION.matcher(ctx);

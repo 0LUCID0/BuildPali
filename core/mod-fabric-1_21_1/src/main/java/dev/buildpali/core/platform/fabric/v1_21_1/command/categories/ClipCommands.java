@@ -21,7 +21,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
 
 /**
  * Clipboard commands with full argument support.
- * Structure: /bp clip <subcommand> ...
+ * Structure: /bp clipboard <subcommand> ...
  *
  * Subcommands:
  * - copy, cut: Copy/cut selection to clipboard
@@ -30,26 +30,26 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
  * - clear: Clear clipboard
  * - info: Show clipboard info
  * - history: Clipboard history management (list, undo, redo, slot)
- * - schematic: Save/load clipboard (alias for /bp schem)
+ * - schematic: Save/load clipboard (alias for /bp schematic)
  */
 public final class ClipCommands {
     private ClipCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> clip = CommandManager.literal("clip")
-            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.clip", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "clip"));
+        LiteralArgumentBuilder<ServerCommandSource> clip = CommandManager.literal("clipboard")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.clipboard", 2))
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "clipboard"));
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 
-        // /bp clip copy [entities=true|-e]; biomes are not copied yet, so there is no biomes option to accept
+        // /bp clipboard copy [entities=true|-e]; biomes are not copied yet, so there is no biomes option to accept
         clip.then(OptionsArgument.attach(CommandManager.literal("copy"),
             OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN),
             (ctx, o) -> o.flag("entities")
                 ? BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)
                 : BasicClipboardActionHandler.executeCopy(ctx)));
 
-        // /bp clip lazycopy — FastAsyncWorldEdit's //lazycopy: the selection by reference; each paste reads it as it is then
+        // /bp clipboard lazycopy — FastAsyncWorldEdit's //lazycopy: the selection by reference; each paste reads it as it is then
         clip.then(CommandManager.literal("lazycopy")
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
@@ -71,7 +71,7 @@ public final class ClipCommands {
             .executes(BasicClipboardActionHandler::executeCut));
         // cut's -e/-b and paste's -n were accepted and did nothing; they are refused until they work
 
-        // /bp clip paste [skipair=true|-a] [origin=true|-o] [moveselection=true|-s]
+        // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [moveselection=true|-s]
         clip.then(OptionsArgument.attach(CommandManager.literal("paste"),
             OptionsArgument.declare(
                 "skipair", CommandOptions.Kind.BOOLEAN,
@@ -83,7 +83,7 @@ public final class ClipCommands {
         // ========== CLIPBOARD TRANSFORMATION ==========
 
         clip.then(CommandManager.literal("rotate")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "rotate"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "rotate"))
             .then(CommandManager.argument("angle", IntegerArgumentType.integer(-360, 360))
                 .suggests((ctx, builder) -> {
                     builder.suggest("90").suggest("180").suggest("270").suggest("-90");
@@ -98,9 +98,9 @@ public final class ClipCommands {
             .then(CommandManager.argument("axis", AxisArgumentType.axis())
                 .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.getAxis(ctx, "axis")))));
 
-        // /bp clip scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
+        // /bp clipboard scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
         clip.then(CommandManager.literal("scale")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "scale"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "scale"))
             .then(CommandManager.argument("factor", DoubleArgumentType.doubleArg(0.25, 4.0))
                 .suggests((ctx, builder) -> {
                     builder.suggest("0.5").suggest("2").suggest("3");
@@ -119,7 +119,7 @@ public final class ClipCommands {
         // ========== CLIPBOARD APPLY ==========
 
         clip.then(CommandManager.literal("apply")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "apply"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "apply"))
             .then(CommandManager.literal("hollow")
                 .executes(ctx -> BasicClipboardActionHandler.executeApplyHollow(ctx, 1))
                 .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10))
@@ -131,13 +131,13 @@ public final class ClipCommands {
         // ========== NAMED CLIPBOARD SLOTS ==========
 
         clip.then(CommandManager.literal("save")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "save"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "save"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> NamedSlotClipboardHandler.executeSaveSlot(ctx,
                     StringArgumentType.getString(ctx, "name")))));
 
         clip.then(CommandManager.literal("load")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "load"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "load"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(NamedSlotClipboardHandler::suggestSlotNames)
                 .executes(ctx -> NamedSlotClipboardHandler.executeLoadSlot(ctx,
@@ -147,7 +147,7 @@ public final class ClipCommands {
             .executes(NamedSlotClipboardHandler::executeListSlots));
 
         clip.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "delete"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(NamedSlotClipboardHandler::suggestSlotNames)
                 .executes(ctx -> NamedSlotClipboardHandler.executeDeleteSlot(ctx,
@@ -156,7 +156,7 @@ public final class ClipCommands {
         // ========== CLIPBOARD SHARE ==========
 
         clip.then(CommandManager.literal("share")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "share"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "share"))
             .then(CommandManager.argument("target", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     MinecraftServer server = ctx.getSource().getServer();

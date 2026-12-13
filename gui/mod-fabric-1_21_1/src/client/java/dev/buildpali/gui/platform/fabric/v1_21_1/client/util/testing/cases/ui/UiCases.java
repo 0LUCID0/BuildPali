@@ -178,10 +178,10 @@ public final class UiCases {
         }, -1);
         EditorState.get().historyMaxSize = historyMaxWas;
         putBack(Paths.get("config", "buildpali-core.json"), coreConfigWas);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.runCommand("sys reload");
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.runCommand("system reload");
         boolean pagesOk = settingsApplyResult.startsWith("PASS");
         return pagesOk && onServer == 37
-            ? settingsApplyResult + "; after /bp sys reload, server config reads 37"
+            ? settingsApplyResult + "; after /bp system reload, server config reads 37"
             : "FAIL pages: " + settingsApplyResult + "; server history limit " + onServer + " (want 37)";
     }
 

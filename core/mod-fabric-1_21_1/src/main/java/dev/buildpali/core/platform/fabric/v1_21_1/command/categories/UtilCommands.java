@@ -48,7 +48,7 @@ import java.util.List;
 
 /**
  * Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks
- * (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp selection).
+ * (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).
  */
 public final class UtilCommands {
 
@@ -67,9 +67,9 @@ public final class UtilCommands {
         LiteralArgumentBuilder<ServerCommandSource> near = category("near");
         LiteralArgumentBuilder<ServerCommandSource> worldCat = category("world");
         LiteralArgumentBuilder<ServerCommandSource> mask = category("mask");
-        // children of /bp selection, /bp sys and /bp sys job (those nodes keep their own gate and help page)
+        // children of /bp selection, /bp system and /bp system job (those nodes keep their own gate and help page)
         LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("selection");
-        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys");
+        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("system");
         LiteralArgumentBuilder<ServerCommandSource> job = CommandManager.literal("job");
 
         // ========== MASK COMMANDS ==========
@@ -215,13 +215,13 @@ public final class UtilCommands {
 
         // ========== CALCULATOR ==========
         sys.then(CommandManager.literal("calc")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sys", "calc"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "system", "calc"))
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(UtilCommandExecutor::executeCalc)));
 
         // ========== SEARCH ITEM ==========
         sys.then(CommandManager.literal("searchitem")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sys", "searchitem"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "system", "searchitem"))
             .then(CommandManager.argument("query", StringArgumentType.word())
                 .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler
                     .executeSearchItem(ctx, StringArgumentType.getString(ctx, "query"), 1))
@@ -253,9 +253,9 @@ public final class UtilCommands {
                     List.of("none", "clipboard()", "#wool", "#terracotta"), b))
                 .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
-        // FastAsyncWorldEdit's /cancel is /bp sys job cancel all (JobControlCommands)
+        // FastAsyncWorldEdit's /cancel is /bp system job cancel all (JobControlCommands)
 
-        // /bp sys job confirm — FastAsyncWorldEdit's /confirm: runs the edit held for being over your limit
+        // /bp system job confirm — FastAsyncWorldEdit's /confirm: runs the edit held for being over your limit
         //     (or the GUI paste held for being over the server's)
         job.then(CommandManager.literal("confirm")
             .executes(ctx -> {

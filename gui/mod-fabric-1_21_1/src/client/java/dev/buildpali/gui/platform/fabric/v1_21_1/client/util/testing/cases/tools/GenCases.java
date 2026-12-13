@@ -699,8 +699,8 @@ public final class GenCases {
                 GuiEditorPackets.op("set", "grass_block");
             },
             () -> {
-                runCommand("gen feature minecraft:ore_iron at=" + xyz(regionMin(130).add(6, 1, 6)));
-                runCommand("gen feature minecraft:oak at=" + xyz(regionMin(130).add(6, 1, 6)));
+                runCommand("generate feature minecraft:ore_iron at=" + xyz(regionMin(130).add(6, 1, 6)));
+                runCommand("generate feature minecraft:oak at=" + xyz(regionMin(130).add(6, 1, 6)));
             },
             () -> {
                 int logs = countOf(MC, 130, "minecraft:oak_log");
@@ -715,7 +715,7 @@ public final class GenCases {
         //     이글루는 케이스 영역 밖(지표)에 생기므로 청크 주변의 눈 블록 수로 확인한다.
         CASES.add(new Case("gen.vanilla_structure", 131,
             () -> iglooSnow[0] = snowAroundChunk(regionMin(131)),
-            () -> runCommand("gen structure minecraft:igloo at=" + xyz(regionMin(131).add(6, 1, 6))),
+            () -> runCommand("generate structure minecraft:igloo at=" + xyz(regionMin(131).add(6, 1, 6))),
             () -> {
                 iglooSnow[1] = snowAroundChunk(regionMin(131));
                 runCommand("history undo");
@@ -786,7 +786,7 @@ public final class GenCases {
         CASES.add(new Case("gen.image_in_blocks", 159,
             HarnessFiles::writeColourPng,
             () -> teleportLooking(regionMin(159).add(5, 3, 2), 0f, 0f),
-            () -> runCommand("gen image bp_test_colour 2 wall=true"),
+            () -> runCommand("generate image bp_test_colour 2 wall=true"),
             () -> playerNear(regionMin(159).add(5, 3, 2), 1.5),
             () -> {
                 BlockPos r = regionMin(159);
@@ -879,7 +879,7 @@ public final class GenCases {
                 BlockPos r = regionMin(144);
                 runCommand("selection pos1 " + xyz(r.add(0, 5, 0)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(3, 5, 3)).replace(',', ' '));
-                runCommand("gen heightmap bp_test_grad gold_block 4");
+                runCommand("generate heightmap bp_test_grad gold_block 4");
             },
             () -> {
                 BlockPos r = regionMin(144);

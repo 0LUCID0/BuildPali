@@ -37,7 +37,7 @@ public final class CommandTreeLint {
     /** Arguments that take options as free text, each command reading them its own way. */
     static final Set<String> FREE_TEXT = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("<flags>", "<options>")));
     /** Commands that only repeat another path (the old sys limit passed its words on to util limit). */
-    static final List<String> MIRRORS = Collections.unmodifiableList(Arrays.asList("bp sys limit <args>", "bp sys help"));
+    static final List<String> MIRRORS = Collections.unmodifiableList(Arrays.asList("bp system limit <args>", "bp system help"));
     /** Short name to the full name the tree keeps; both under one parent is a synonym. */
     static final Map<String, String> SYNONYMS;
     static {
@@ -64,7 +64,7 @@ public final class CommandTreeLint {
         "listall", "listglobal", "listroot", "unglobal", "unroot",
         "gtransform", "gtexture", "smask", "deltree", "repl", "slots", "archives")));
 
-    /** Every rule break, grouped by rule ("option: bp clip paste -a"); empty when the tree keeps the rules. */
+    /** Every rule break, grouped by rule ("option: bp clipboard paste -a"); empty when the tree keeps the rules. */
     public static List<String> check(Collection<String> paths, Map<String, String> aliases) {
         List<List<String>> split = new ArrayList<>();
         for (String p : paths) {

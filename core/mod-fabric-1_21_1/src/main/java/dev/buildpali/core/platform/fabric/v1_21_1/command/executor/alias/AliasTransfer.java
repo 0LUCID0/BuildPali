@@ -32,9 +32,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Aliases from one server to another: {@code /bp sys alias export <names...|all>} gives one line of JSON
+ * Aliases from one server to another: {@code /bp system alias export <names...|all>} gives one line of JSON
  * ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in
- * config/buildpali/alias_exports; {@code /bp sys alias import <json|file name>} takes either (a chat command is cut at
+ * config/buildpali/alias_exports; {@code /bp system alias import <json|file name>} takes either (a chat command is cut at
  * 256 characters: a long set goes by file).
  */
 public final class AliasTransfer {

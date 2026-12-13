@@ -2,26 +2,26 @@
 
 > `./gradlew commandRef`가 만든 파일입니다. 손으로 고치지 마세요. 명령 경로는 하네스 `docs.command_tree_dump`가 쓴 `docs/spec/command-tree.txt`, 설명은 게임 안 도움말(`help.cmd.*`, 한국어)이 원본입니다. 하네스 클라이언트는 core·gui·3dio만 실으므로 ai·terrain 명령은 아직 없습니다. 사용법과 예시는 [명령 안내](../guides/user-guides/COMMAND_GUIDE.md)에 있습니다.
 
-## clip
+## clipboard
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp clip apply center` | `<pattern>` | 클립보드 가운데를 패턴으로 채우기 |
-| `/bp clip apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
-| `/bp clip clear` |  | 클립보드 비우기 |
-| `/bp clip copy` | `<opts>` | 선택 영역 복사 |
-| `/bp clip cut` |  | 선택 영역 잘라내기 |
-| `/bp clip delete` | `<name>` | 이름 붙인 클립보드 슬롯 지우기 |
-| `/bp clip flip` | `<axis>` | 클립보드 뒤집기 |
-| `/bp clip info` |  | 클립보드 정보 |
-| `/bp clip lazycopy` |  | 참조로 복사: 붙여넣을 때마다 그 시점의 모습으로 |
-| `/bp clip list` |  | 이름 붙인 클립보드 슬롯 목록 |
-| `/bp clip load` | `<name>` | 이름 붙인 슬롯을 클립보드로 불러오기 |
-| `/bp clip paste` | `<opts>` | 클립보드 붙여넣기 |
-| `/bp clip rotate` | `<angle> <axis>` | 클립보드 회전 |
-| `/bp clip save` | `<name>` | 클립보드를 이름 붙인 슬롯에 저장 |
-| `/bp clip scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
-| `/bp clip share` | `<target>` | 클립보드를 다른 플레이어에게 보내기 |
+| `/bp clipboard apply center` | `<pattern>` | 클립보드 가운데를 패턴으로 채우기 |
+| `/bp clipboard apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
+| `/bp clipboard clear` |  | 클립보드 비우기 |
+| `/bp clipboard copy` | `<opts>` | 선택 영역 복사 |
+| `/bp clipboard cut` |  | 선택 영역 잘라내기 |
+| `/bp clipboard delete` | `<name>` | 이름 붙인 클립보드 슬롯 지우기 |
+| `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
+| `/bp clipboard info` |  | 클립보드 정보 |
+| `/bp clipboard lazycopy` |  | 참조로 복사: 붙여넣을 때마다 그 시점의 모습으로 |
+| `/bp clipboard list` |  | 이름 붙인 클립보드 슬롯 목록 |
+| `/bp clipboard load` | `<name>` | 이름 붙인 슬롯을 클립보드로 불러오기 |
+| `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
+| `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
+| `/bp clipboard save` | `<name>` | 클립보드를 이름 붙인 슬롯에 저장 |
+| `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
+| `/bp clipboard share` | `<target>` | 클립보드를 다른 플레이어에게 보내기 |
 
 ## edit
 
@@ -79,31 +79,31 @@
 | `/bp edit update shapes` | `<opts>` | 모양 갱신: 연결되는 블록 다시 맞추기 |
 | `/bp edit walls` | `<pattern> <opts>` | 벽 생성 |
 
-## gen
+## generate
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp gen blob` | `<pattern> <radius> <frequency> <amplitude> <opts>`<br>`<pattern> <radius> <opts>` | 울퉁불퉁한 덩어리 |
-| `/bp gen curve clear` |  | 웨이포인트 지우기 |
-| `/bp gen curve list` |  | 웨이포인트 목록 |
-| `/bp gen curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
-| `/bp gen curve waypoint` | `<point>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
-| `/bp gen deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
-| `/bp gen deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
-| `/bp gen deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
-| `/bp gen deform lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
-| `/bp gen deform pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
-| `/bp gen deform raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
-| `/bp gen deform rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
-| `/bp gen deform slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
-| `/bp gen deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
-| `/bp gen deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
-| `/bp gen feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
-| `/bp gen heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
-| `/bp gen image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
-| `/bp gen structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
-| `/bp gen surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
-| `/bp gen tree` | `<type> <opts>` | 나무 한 그루 |
+| `/bp generate blob` | `<pattern> <radius> <frequency> <amplitude> <opts>`<br>`<pattern> <radius> <opts>` | 울퉁불퉁한 덩어리 |
+| `/bp generate curve clear` |  | 웨이포인트 지우기 |
+| `/bp generate curve list` |  | 웨이포인트 목록 |
+| `/bp generate curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
+| `/bp generate curve waypoint` | `<point>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
+| `/bp generate deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
+| `/bp generate deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
+| `/bp generate deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
+| `/bp generate deform lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
+| `/bp generate deform pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
+| `/bp generate deform raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
+| `/bp generate deform rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
+| `/bp generate deform slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
+| `/bp generate deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
+| `/bp generate deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
+| `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
+| `/bp generate heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
+| `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
+| `/bp generate surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
+| `/bp generate tree` | `<type> <opts>` | 나무 한 그루 |
 
 ## help
 
@@ -163,17 +163,17 @@
 | `/bp mask texture` | `<blocks>` | #color 등 색 패턴이 고를 수 있는 블록 |
 | `/bp mask transform` | `<transform>` | 모든 편집과 브러시에 적용되는 변형 |
 
-## nav
+## navigate
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp nav ascend` | `<levels>` | 한 층 올라가기 |
-| `/bp nav ceil` | `<clearance>` | 천장으로 이동 |
-| `/bp nav descend` | `<levels>` | 한 층 내려가기 |
-| `/bp nav jumpto` | `<point>` | 바라보는 블록으로 이동 |
-| `/bp nav thru` | `<point>` | 벽 통과 |
-| `/bp nav unstuck` |  | 끼인 곳에서 빠져나오기 |
-| `/bp nav up` | `<distance>` | 발판을 놓고 위로 올라가기 |
+| `/bp navigate ascend` | `<levels>` | 한 층 올라가기 |
+| `/bp navigate ceil` | `<clearance>` | 천장으로 이동 |
+| `/bp navigate descend` | `<levels>` | 한 층 내려가기 |
+| `/bp navigate jumpto` | `<point>` | 바라보는 블록으로 이동 |
+| `/bp navigate thru` | `<point>` | 벽 통과 |
+| `/bp navigate unstuck` |  | 끼인 곳에서 빠져나오기 |
+| `/bp navigate up` | `<distance>` | 발판을 놓고 위로 올라가기 |
 
 ## near
 
@@ -234,26 +234,26 @@
 | `/bp object select` | `<id>` | ID로 오브젝트 선택 |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
 
-## schem
+## schematic
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp schem clear` |  | 클립보드와 loadall 묶음 비우기 |
-| `/bp schem code` | `<name>` | 클립보드를 공유 코드로 (클릭해 복사) |
-| `/bp schem delete` | `<name>` | 스키매틱 삭제 |
-| `/bp schem export` | `<name> <opts>` | 클립보드를 WorldEdit 폴더에 .schem으로 저장 |
-| `/bp schem formats` |  | 형식 보기 |
-| `/bp schem list` |  | 스키매틱 목록 |
-| `/bp schem load` | `<name>` | 스키매틱 불러오기 |
-| `/bp schem loadall` | `<folder>` | 폴더의 블루프린트를 모두 불러와 붙여넣을 때마다 무작위로 하나씩 |
-| `/bp schem materials` | `<name>` | 클립보드(또는 파일)의 블록 개수 |
-| `/bp schem move` | `<name> <folder>` | 블루프린트를 다른 폴더로 옮기기 |
-| `/bp schem paste` | `<name>` | 스키매틱 붙여넣기 |
-| `/bp schem save` | `<name>` | 스키매틱 저장 |
-| `/bp schem unload` | `<name>` | loadall 묶음에서 블루프린트 하나 또는 전부 빼기 |
-| `/bp schem verify start` | `<file> <opts>` | 스키매틱 배치 검증 시작 |
-| `/bp schem verify status` |  | 스키매틱 배치 검증 상태 표시 |
-| `/bp schem verify stop` |  | 스키매틱 배치 검증 중지 |
+| `/bp schematic clear` |  | 클립보드와 loadall 묶음 비우기 |
+| `/bp schematic code` | `<name>` | 클립보드를 공유 코드로 (클릭해 복사) |
+| `/bp schematic delete` | `<name>` | 스키매틱 삭제 |
+| `/bp schematic export` | `<name> <opts>` | 클립보드를 WorldEdit 폴더에 .schem으로 저장 |
+| `/bp schematic formats` |  | 형식 보기 |
+| `/bp schematic list` |  | 스키매틱 목록 |
+| `/bp schematic load` | `<name>` | 스키매틱 불러오기 |
+| `/bp schematic loadall` | `<folder>` | 폴더의 블루프린트를 모두 불러와 붙여넣을 때마다 무작위로 하나씩 |
+| `/bp schematic materials` | `<name>` | 클립보드(또는 파일)의 블록 개수 |
+| `/bp schematic move` | `<name> <folder>` | 블루프린트를 다른 폴더로 옮기기 |
+| `/bp schematic paste` | `<name>` | 스키매틱 붙여넣기 |
+| `/bp schematic save` | `<name>` | 스키매틱 저장 |
+| `/bp schematic unload` | `<name>` | loadall 묶음에서 블루프린트 하나 또는 전부 빼기 |
+| `/bp schematic verify start` | `<file> <opts>` | 스키매틱 배치 검증 시작 |
+| `/bp schematic verify status` |  | 스키매틱 배치 검증 상태 표시 |
+| `/bp schematic verify stop` |  | 스키매틱 배치 검증 중지 |
 
 ## selection
 
@@ -320,93 +320,93 @@
 | `/bp shape sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp shape torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
 
-## sys
+## system
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp sys alias add` | `<name> <command>` | 별칭 생성 |
-| `/bp sys alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
-| `/bp sys alias delete` | `<name>` | 별칭 삭제 |
-| `/bp sys alias export` | `<names>` | 내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all) |
-| `/bp sys alias global add` | `<name>` | 별칭을 전역으로 지정 |
-| `/bp sys alias global delete` | `<name>` | 전역 별칭 해제 |
-| `/bp sys alias global list` |  | 전역 별칭 목록 |
-| `/bp sys alias import` | `<data>` | 내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가 |
-| `/bp sys alias info` | `<name>` | 별칭 정보 |
-| `/bp sys alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
-| `/bp sys alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
-| `/bp sys alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
-| `/bp sys alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
-| `/bp sys alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
-| `/bp sys alias share` | `<name> <player>` | 별칭 공유 |
-| `/bp sys alias unshare` | `<name> <player>` | 공유 해제 |
-| `/bp sys args add` | `<name> <value>` | 단축어 추가 |
-| `/bp sys args clear` |  | 단축어 모두 삭제 |
-| `/bp sys args delete` | `<name>` | 단축어 삭제 |
-| `/bp sys args global add` | `<name> <value>` | 전역 단축어 추가 |
-| `/bp sys args global delete` | `<name>` | 전역 단축어 삭제 |
-| `/bp sys args global list` |  | 전역 단축어 목록 |
-| `/bp sys args info` | `<name>` | 단축어 정보 |
-| `/bp sys args list` |  | 단축어 목록 |
-| `/bp sys bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
-| `/bp sys bridge disconnect` |  | 외부 편집기 브리지 끊기 |
-| `/bp sys bridge status` |  | 브리지 연결 여부와 주소 |
-| `/bp sys calc` | `<expression>` | 수식 계산 |
-| `/bp sys config` | `<key> <value>` | 설정 보기/변경 |
-| `/bp sys fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
-| `/bp sys fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
-| `/bp sys flag delete` | `<letter>` | 내 플래그 하나 지우기 |
-| `/bp sys flag list` |  | 기본 플래그와 내 플래그 |
-| `/bp sys flag set` | `<letter> <expansion>` | 빈 글자에 내 뜻을 정함(이름=값 낱말) |
-| `/bp sys gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |
-| `/bp sys gui tutorial` | `<part>` | 에디터 튜토리얼을 열거나 지정 단계로 이동합니다 |
-| `/bp sys info` |  | 시스템 정보 |
-| `/bp sys job cancel` | `<id>` | 작업 취소 |
-| `/bp sys job cancel all` |  | 내 작업 모두 취소 |
-| `/bp sys job confirm` |  | 한도를 넘어 대기 중인 편집을 실행 |
-| `/bp sys job list` |  | 작업 목록 |
-| `/bp sys job pause` | `<id>` | 작업 일시 정지 |
-| `/bp sys job pause all` |  | 내 작업 모두 일시 정지 |
-| `/bp sys job resume` | `<id>` | 작업 재개 |
-| `/bp sys job resume all` |  | 일시 정지한 작업 모두 재개 |
-| `/bp sys job status` |  | 작업 상태 |
-| `/bp sys job stop` | `<id>` | 작업 중지 |
-| `/bp sys job stop all` |  | 내 작업 모두 중지 |
-| `/bp sys limit` | `<blocks>` | 편집이 확인 없이 바꿀 수 있는 블록 수 |
-| `/bp sys limit unlimited` |  | 편집이 바꿀 수 있는 블록 수 제한 없애기 |
-| `/bp sys macro cancel` |  | 녹화 취소 |
-| `/bp sys macro delete` | `<name>` | 매크로 삭제 |
-| `/bp sys macro info` | `<name>` | 매크로 정보 |
-| `/bp sys macro list` |  | 매크로 목록 |
-| `/bp sys macro play` | `<name>` | 매크로 재생 |
-| `/bp sys macro record` | `<name>` | 녹화 시작 |
-| `/bp sys macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
-| `/bp sys macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
-| `/bp sys macro stop` |  | 녹화 중지 |
-| `/bp sys menu` |  | BuildPali 화면 안내 (gui와 같음) |
-| `/bp sys perf` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
-| `/bp sys physics off` |  | 이웃 갱신·블록 반응·검증 끄기 (놓은 그대로 둠) |
-| `/bp sys physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
-| `/bp sys placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
-| `/bp sys preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
-| `/bp sys preset disable` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
-| `/bp sys preset enable` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
-| `/bp sys preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
-| `/bp sys preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
-| `/bp sys preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
-| `/bp sys preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
-| `/bp sys preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
-| `/bp sys reload` |  | 설정 다시 불러오기 |
-| `/bp sys report` |  | 버전·모드·편집 상태를 파일로 저장 |
-| `/bp sys searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |
-| `/bp sys speed` | `<multiplier>` | 이동 속도 배율 (reset: 원래대로) |
-| `/bp sys speed reset` |  | 이동 속도를 원래대로 |
-| `/bp sys threads` |  | JVM 스레드와 BuildPali 작업 대기열 |
-| `/bp sys timeout` | `<ms>` | generate·deform·스크립트 브러시의 최대 실행 시간 |
-| `/bp sys tips` |  | BuildPali 팁 |
-| `/bp sys toggleplace` |  | 붙여넣는 기준을 pos1과 내 위치 사이에서 바꾸기 |
-| `/bp sys trace off` |  | 클릭 핸들러 보기 끄기 |
-| `/bp sys trace on` |  | 클릭마다 처리한 핸들러 보기 켜기 |
+| `/bp system alias add` | `<name> <command>` | 별칭 생성 |
+| `/bp system alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
+| `/bp system alias delete` | `<name>` | 별칭 삭제 |
+| `/bp system alias export` | `<names>` | 내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all) |
+| `/bp system alias global add` | `<name>` | 별칭을 전역으로 지정 |
+| `/bp system alias global delete` | `<name>` | 전역 별칭 해제 |
+| `/bp system alias global list` |  | 전역 별칭 목록 |
+| `/bp system alias import` | `<data>` | 내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가 |
+| `/bp system alias info` | `<name>` | 별칭 정보 |
+| `/bp system alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
+| `/bp system alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
+| `/bp system alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
+| `/bp system alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
+| `/bp system alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
+| `/bp system alias share` | `<name> <player>` | 별칭 공유 |
+| `/bp system alias unshare` | `<name> <player>` | 공유 해제 |
+| `/bp system args add` | `<name> <value>` | 단축어 추가 |
+| `/bp system args clear` |  | 단축어 모두 삭제 |
+| `/bp system args delete` | `<name>` | 단축어 삭제 |
+| `/bp system args global add` | `<name> <value>` | 전역 단축어 추가 |
+| `/bp system args global delete` | `<name>` | 전역 단축어 삭제 |
+| `/bp system args global list` |  | 전역 단축어 목록 |
+| `/bp system args info` | `<name>` | 단축어 정보 |
+| `/bp system args list` |  | 단축어 목록 |
+| `/bp system bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
+| `/bp system bridge disconnect` |  | 외부 편집기 브리지 끊기 |
+| `/bp system bridge status` |  | 브리지 연결 여부와 주소 |
+| `/bp system calc` | `<expression>` | 수식 계산 |
+| `/bp system config` | `<key> <value>` | 설정 보기/변경 |
+| `/bp system fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
+| `/bp system fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
+| `/bp system flag delete` | `<letter>` | 내 플래그 하나 지우기 |
+| `/bp system flag list` |  | 기본 플래그와 내 플래그 |
+| `/bp system flag set` | `<letter> <expansion>` | 빈 글자에 내 뜻을 정함(이름=값 낱말) |
+| `/bp system gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |
+| `/bp system gui tutorial` | `<part>` | 에디터 튜토리얼을 열거나 지정 단계로 이동합니다 |
+| `/bp system info` |  | 시스템 정보 |
+| `/bp system job cancel` | `<id>` | 작업 취소 |
+| `/bp system job cancel all` |  | 내 작업 모두 취소 |
+| `/bp system job confirm` |  | 한도를 넘어 대기 중인 편집을 실행 |
+| `/bp system job list` |  | 작업 목록 |
+| `/bp system job pause` | `<id>` | 작업 일시 정지 |
+| `/bp system job pause all` |  | 내 작업 모두 일시 정지 |
+| `/bp system job resume` | `<id>` | 작업 재개 |
+| `/bp system job resume all` |  | 일시 정지한 작업 모두 재개 |
+| `/bp system job status` |  | 작업 상태 |
+| `/bp system job stop` | `<id>` | 작업 중지 |
+| `/bp system job stop all` |  | 내 작업 모두 중지 |
+| `/bp system limit` | `<blocks>` | 편집이 확인 없이 바꿀 수 있는 블록 수 |
+| `/bp system limit unlimited` |  | 편집이 바꿀 수 있는 블록 수 제한 없애기 |
+| `/bp system macro cancel` |  | 녹화 취소 |
+| `/bp system macro delete` | `<name>` | 매크로 삭제 |
+| `/bp system macro info` | `<name>` | 매크로 정보 |
+| `/bp system macro list` |  | 매크로 목록 |
+| `/bp system macro play` | `<name>` | 매크로 재생 |
+| `/bp system macro record` | `<name>` | 녹화 시작 |
+| `/bp system macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
+| `/bp system macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
+| `/bp system macro stop` |  | 녹화 중지 |
+| `/bp system menu` |  | BuildPali 화면 안내 (gui와 같음) |
+| `/bp system perf` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
+| `/bp system physics off` |  | 이웃 갱신·블록 반응·검증 끄기 (놓은 그대로 둠) |
+| `/bp system physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
+| `/bp system placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
+| `/bp system preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
+| `/bp system preset disable` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
+| `/bp system preset enable` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
+| `/bp system preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
+| `/bp system preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
+| `/bp system preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
+| `/bp system preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
+| `/bp system preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
+| `/bp system reload` |  | 설정 다시 불러오기 |
+| `/bp system report` |  | 버전·모드·편집 상태를 파일로 저장 |
+| `/bp system searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |
+| `/bp system speed` | `<multiplier>` | 이동 속도 배율 (reset: 원래대로) |
+| `/bp system speed reset` |  | 이동 속도를 원래대로 |
+| `/bp system threads` |  | JVM 스레드와 BuildPali 작업 대기열 |
+| `/bp system timeout` | `<ms>` | generate·deform·스크립트 브러시의 최대 실행 시간 |
+| `/bp system tips` |  | BuildPali 팁 |
+| `/bp system toggleplace` |  | 붙여넣는 기준을 pos1과 내 위치 사이에서 바꾸기 |
+| `/bp system trace off` |  | 클릭 핸들러 보기 끄기 |
+| `/bp system trace on` |  | 클릭마다 처리한 핸들러 보기 켜기 |
 
 ## tool
 

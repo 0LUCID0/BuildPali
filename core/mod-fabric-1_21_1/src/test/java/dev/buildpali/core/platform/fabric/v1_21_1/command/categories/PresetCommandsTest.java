@@ -17,7 +17,7 @@ class PresetCommandsTest {
     @Test
     void onlyReadCommandsAcceptASourceWithoutPermission() {
         var dispatcher = new CommandDispatcher<ServerCommandSource>();
-        var sys = CommandManager.literal("sys");
+        var sys = CommandManager.literal("system");
         PresetCommands.register(sys, dispatcher);
         var preset = dispatcher.register(sys).getChild("preset");
         for (String command : List.of("import", "export", "enable", "disable", "delete")) {

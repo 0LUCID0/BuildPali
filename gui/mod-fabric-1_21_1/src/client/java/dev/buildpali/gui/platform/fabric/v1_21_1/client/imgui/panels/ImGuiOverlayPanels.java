@@ -1127,7 +1127,7 @@ public final class ImGuiOverlayPanels {
 
         ImGui.endChild();
 
-        // Named preset pack bar ($name save, /bp sys preset export, /bp sys preset list)
+        // Named preset pack bar ($name save, /bp system preset export, /bp system preset list)
         float saveBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_save")).x + 12f);
         float packsBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_packs")).x + 12f);
         ImGui.setNextItemWidth(Math.max(54f, paneW - saveBtnW - packsBtnW - 10f));
@@ -1137,13 +1137,13 @@ public final class ImGuiOverlayPanels {
             String pname = patternPresetName.get().trim().replaceAll("[^a-zA-Z0-9_\\-]", "_");
             String pat = CurrentMaterial.get();
             if (!pname.isEmpty() && pat != null && !pat.isBlank()) {
-                GuiEditorPackets.bpCommand("sys args add " + pname + " " + pat);
-                GuiEditorPackets.bpCommand("sys preset export " + pname + " patterns");
+                GuiEditorPackets.bpCommand("system args add " + pname + " " + pat);
+                GuiEditorPackets.bpCommand("system preset export " + pname + " patterns");
             }
         }
         ImGui.sameLine(0, 3f);
         if (smallButton(tr("gui.pattern.preset_packs") + "##pat_list_packs")) {
-            GuiEditorPackets.bpCommand("sys preset list");
+            GuiEditorPackets.bpCommand("system preset list");
         }
     }
 
@@ -1365,7 +1365,7 @@ public final class ImGuiOverlayPanels {
             SchematicListStore.setFolder(SchematicListStore.parentOf(SchematicListStore.getFolder()));
         }
         ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##sb_ref", GuiIconResources.icon16("refresh"), 14f, tr("gui.common.refresh"), "/bp schem list", false)) {
+        if (iconButtonSized("##sb_ref", GuiIconResources.icon16("refresh"), 14f, tr("gui.common.refresh"), "/bp schematic list", false)) {
             GuiEditorPackets.schemList();
         }
         ImGui.sameLine(0, 6f);
@@ -1406,7 +1406,7 @@ public final class ImGuiOverlayPanels {
 
         String sel = SchematicListStore.getSelected();
         if (sel != null && !sel.isBlank()) {
-            if (iconButtonSized("##sb_load", GuiIconResources.icon16("play"), 14f, tr("gui.schem_browser.load_btn"), "/bp schem load " + sel, false)) {
+            if (iconButtonSized("##sb_load", GuiIconResources.icon16("play"), 14f, tr("gui.schem_browser.load_btn"), "/bp schematic load " + sel, false)) {
                 GuiEditorPackets.schemLoad(sel);
                 closeModal.run();
             }
@@ -1447,7 +1447,7 @@ public final class ImGuiOverlayPanels {
         if (iconButtonSized("##exp_go", GuiIconResources.icon16("export"), 16f, tr("gui.export_modal.export_button"), null, false)) {
             String fn = exportFileName.get().trim();
             if (!fn.isEmpty()) {
-                GuiEditorPackets.bpCommand("/bp schem export " + fn + " " + formats[exportFormatIdx]);
+                GuiEditorPackets.bpCommand("/bp schematic export " + fn + " " + formats[exportFormatIdx]);
                 closeModal.run();
             }
         }

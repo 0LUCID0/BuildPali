@@ -160,7 +160,7 @@ public final class CommandCases {
                 String[] paths = {
                     "bp tool info", "bp tool list", "bp tool give selection", "bp tool bind selection", "bp tool bind command bp selection face", "bp tool none",
                     "bp tool brush sphere stone 3",
-                    "bp schem load castles/tower", "bp schem save castles/tower",
+                    "bp schematic load castles/tower", "bp schematic save castles/tower",
                 };
                 List<String> broken = onServer(server -> {
                     List<String> bad = new ArrayList<>();
@@ -272,16 +272,16 @@ public final class CommandCases {
                     SystemCommandHelper.sendObjectRecipeRepeatCommand(2);
                     // the strings panels, keys and tools build inline
                     for (String c : new String[]{
-                            "tool give selection", "selection pos1", "selection pos2", "selection expand 1 west", "selection expand 1 up", "clip cut",
+                            "tool give selection", "selection pos1", "selection pos2", "selection expand 1 west", "selection expand 1 up", "clipboard cut",
                             "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
-                            "gen deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
+                            "generate deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
                             "tool brush sphere stone 5", "shape sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
                     String deformOp = "slope_paint".equals(st.meshDeformOp) ? "slopepaint" : st.meshDeformOp;
-                    CommandContextHelper.sendCommand(String.format(Locale.ROOT, "gen deform %s %d %.1f %s %s",
+                    CommandContextHelper.sendCommand(String.format(Locale.ROOT, "generate deform %s %d %.1f %s %s",
                         deformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
                     // the monitoring, navigation, alias and bridge rows
                     SystemCommandHelper.sendJumpToCommand();
@@ -346,7 +346,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
-                            "history clip clear", "history clip slot 1", "schem code", "clip cut", "sys perf", "selection trim existing()",
+                            "history clip clear", "history clip slot 1", "schematic code", "clipboard cut", "system perf", "selection trim existing()",
                             "selection trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -516,11 +516,11 @@ public final class CommandCases {
                     return false;
                 }
                 if (extraStep == 0) {
-                    runCommand("sys args add bpprobe gold_block");
+                    runCommand("system args add bpprobe gold_block");
                     setOne(r.add(2, 1, 2), "$bpprobe");
                 }
                 if (++extraStep > 40 || serverHas(r.add(2, 1, 2), "minecraft:gold_block")) {
-                    runCommand("sys args delete bpprobe");
+                    runCommand("system args delete bpprobe");
                     return true;
                 }
                 return false;
@@ -677,12 +677,12 @@ public final class CommandCases {
                     pageCmds.add("help " + c);
                 }
                 for (String s : new String[]{"alias", "args", "macro", "job"}) {
-                    pageCmds.add("sys " + s);
+                    pageCmds.add("system " + s);
                     pageCmds.add("help sys " + s);
                 }
                 pageCmds.add("help macro");
                 for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
-                    pageCmds.add((s.startsWith("macro") ? "sys " : "") + s);
+                    pageCmds.add((s.startsWith("macro") ? "system " : "") + s);
                     pageCmds.add("help " + s);
                 }
                 pageCmds.add("help near filling");
@@ -703,14 +703,14 @@ public final class CommandCases {
                 };
                 same.accept("", "help");
                 for (String c : cats) same.accept(c, "help " + c);
-                for (String s : new String[]{"alias", "args", "macro", "job"}) same.accept("sys " + s, "help sys " + s);
+                for (String s : new String[]{"alias", "args", "macro", "job"}) same.accept("system " + s, "help sys " + s);
                 same.accept("help macro", "help sys macro");
                 // a command typed bare: one warning line, then its help page
                 List<String> bareWrong = new ArrayList<>();
                 for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
-                    List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "sys " : "") + s, List.of());
+                    List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "system " : "") + s, List.of());
                     List<String> help = pageOut.getOrDefault("help " + s, List.of());
-                    String cmd = "/bp " + (s.startsWith("macro") ? "sys " : "") + s;
+                    String cmd = "/bp " + (s.startsWith("macro") ? "system " : "") + s;
                     if (help.isEmpty() || bare.size() != help.size() + 1 || !bare.subList(1, bare.size()).equals(help)
                             || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
                 }
@@ -756,22 +756,22 @@ public final class CommandCases {
             () -> {
                 runCommand("selection clear");
                 runCommand("edit green");
-                runCommand("sys job status");
+                runCommand("system job status");
                 // a number no job has: "1" paused whatever job was running then (a 1.4M-block one once), and every edit
                 // after it waited behind it for the rest of the run
-                runCommand("sys job pause 99999");
-                runCommand("sys config tickTimeBudgetMs");
-                runCommand("sys info");
+                runCommand("system job pause 99999");
+                runCommand("system config tickTimeBudgetMs");
+                runCommand("system info");
                 runCommand("history clip list");
-                runCommand("sys tips");
-                runCommand("sys job cancel all");
+                runCommand("system tips");
+                runCommand("system job cancel all");
                 runCommand("mask set #");    // a parser refusal: shown in the player's language
             },
             () -> {
                 boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
                 boolean refusal = chatSince(chatMark, "No selection") || chatSince(chatMark, "선택 영역이 없습니다");
                 boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "실행 중인 작업이 없습니다");
-                boolean byId = chatSince(chatMark, "/bp sys job list");
+                boolean byId = chatSince(chatMark, "/bp system job list");
                 boolean config = chatSince(chatMark, "tickTimeBudgetMs");
                 boolean info = chatSince(chatMark, "Minecraft");
                 boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 기록");

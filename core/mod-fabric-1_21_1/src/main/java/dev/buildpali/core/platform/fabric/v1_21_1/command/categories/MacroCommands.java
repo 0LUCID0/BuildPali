@@ -99,7 +99,7 @@ public final class MacroCommands {
             )
         );
 
-        // /bp sys macro root add|delete <name>
+        // /bp system macro root add|delete <name>
         macro.then(CommandManager.literal("root")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "root"))
             .then(CommandManager.literal("add")

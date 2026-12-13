@@ -249,7 +249,7 @@ public final class HistoryCommands {
 
         // ========== CLIPBOARD HISTORY ==========
 
-        // the same history as /bp clip history (these routed to an engine command that never existed)
+        // the same history as /bp clipboard history (these routed to an engine command that never existed)
         history.then(CommandManager.literal("clip")
             .executes(BasicClipboardActionHandler::executeHistoryList)
             .then(CommandManager.literal("list")

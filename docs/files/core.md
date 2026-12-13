@@ -88,7 +88,7 @@ Stores copied blocks and their placement bounds.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `ClipboardStoreImpl.java` — SPI implementation of ClipboardStore.
 - `CoreClipboardModule.java` — Main facade for the clipboard system in core:logic.
-- `EntityClipboard.java` — Per-player entity clipboard — stores entity NBT snapshots captured during /bp clip copy -e and replays them on /bp clip paste.
+- `EntityClipboard.java` — Per-player entity clipboard — stores entity NBT snapshots captured during /bp clipboard copy -e and replays them on /bp clipboard paste.
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
 - `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
@@ -984,7 +984,7 @@ Registers and dispatches editor commands.
 - `CommandServices.java` — Central service locator for command-related services.
 - `CommandUtils.java` — Common utility methods for command execution.
 - `DynamicRootCommandManager.java` — Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
-- `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp sys job list and the job monitor.
+- `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
@@ -1013,16 +1013,17 @@ Adapts typed editing arguments to the game command dispatcher.
 
 Registers editor command families with the game dispatcher.
 
-- `AliasCommands.java` — Alias command registration - /bp sys alias add/list/delete/share/global/root
-- `ArgsCommands.java` — Registers /bp sys args, where players and admins add, list and remove the named $variables that commands can use.
+- `AliasCommands.java` — Alias command registration - /bp system alias add/list/delete/share/global/root
+- `ArgsCommands.java` — Registers /bp system args, where players and admins add, list and remove the named $variables that commands can use.
 - `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
 - `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+- `CategoryShortcuts.java` — The one list of short category names typed often inside /bp (gen for generate, ...), each a redirect to the full-named node with no command or arguments of its own (COMMAND_STRUCTURE_DESIGN rule 7).
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
-- `FlagCommands.java` — Registers /bp sys flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
-- `GenCommands.java` — Advanced generation commands grouped under /bp gen (heightmap, generate, tree, etc.).
+- `FlagCommands.java` — Registers /bp system flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
+- `GenCommands.java` — Advanced generation commands grouped under /bp generate (heightmap, generate, tree, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
 - `HelpDefaultCategories.java` — Builds default help categories and command descriptions for BuildPali.
 - `HelpDiagnostics.java` — Self-checks for the in-game help: broken flow links between pages, pages without flows, and commands with no description.
@@ -1033,19 +1034,19 @@ Registers editor command families with the game dispatcher.
 - `HistoryCommands.java` — History commands - unified history management for all operations.
 - `JobControlCommands.java` — Job control commands - manage async block editing jobs.
 - `MacroCommands.java` — 매크로 명령어 카테고리 명령어 시퀀스를 녹화하고 재생할 수 있습니다.
-- `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (sel, edit, clip, tool, sys, util, ...) to register under it.
+- `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
 - `ObjectCommands.java` — World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
-- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp sys preset list | info | import [overwrite] | export [types...|all] | enable | disable | delete
+- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp system preset list | info | import [overwrite] | export [types...|all] | enable | disable | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
-- `SchemMaterialsExecutor.java` — Runs /bp schem materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
+- `SchemMaterialsExecutor.java` — Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
 - `SelCommands.java` — Registers /bp selection: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
 - `ShapeCommands.java` — Shape commands with full argument support for tab-completion.
-- `SysCommands.java` — Registers the /bp sys system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
+- `SysCommands.java` — Registers the /bp system system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
 - `ToolCommands.java` — Tool commands - manage all WorldEdit-style tools.
-- `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp sys, /bp selection).
+- `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).
 - `UtilSubcommandExecutors.java` — Execution handlers for miscellaneous util commands (gtexture, gsmask, timeout, extinguish, perf, light).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
@@ -1091,7 +1092,7 @@ Subcommand handlers for /bp object command category.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/schem
 
-Handlers behind /bp schem: schematic file save, load, paste, list, delete and share codes, and the multi-schematic pool.
+Handlers behind /bp schematic: schematic file save, load, paste, list, delete and share codes, and the multi-schematic pool.
 
 - `SchemIOCommandHandler.java` — Handles schematic file I/O operations (save, load, paste, list, delete, move, export, share code).
 - `SchemPoolCommandHandler.java` — Handles multi-schematic clipboard pool commands: loadall, unload, clear.
@@ -1139,7 +1140,7 @@ Subcommand execution handlers for alias management and execution.
 - `AliasMutationCommandHandler.java` — Handles adding, removing, renaming, clearing, and executing aliases.
 - `AliasQueryCommandHandler.java` — Handles listing and inspecting aliases.
 - `AliasSharingCommandHandler.java` — Handles sharing, unsharing, and global publishing of aliases.
-- `AliasTransfer.java` — Aliases from one server to another: /bp sys alias export gives one line of JSON ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in config/buildpali/alias_exports; /bp sys...
+- `AliasTransfer.java` — Aliases from one server to another: /bp system alias export gives one line of JSON ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in config/buildpali/alias_exports; /bp...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor/util
 
@@ -1150,7 +1151,7 @@ Runs world analysis and maintenance commands.
 - `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.
 - `UtilPlayerConfigHandler.java` — Manages player-specific building configuration (fast mode, block limits, movement speed).
 - `UtilPregenHandler.java` — /bp world pregen: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second,...
-- `UtilSearchItemHandler.java` — /bp sys searchitem [page] handler (WorldEdit /searchitem equivalent).
+- `UtilSearchItemHandler.java` — /bp system searchitem [page] handler (WorldEdit /searchitem equivalent).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/parser
 
@@ -1192,7 +1193,7 @@ Loads and persists editor configuration.
 Routes game interaction events to active editing tools.
 
 - `BrushEventHandler.java` — Handles brush tool interactions.
-- `CompassEventHandler.java` — Handles compass interactions mapping to navigation commands: - Left click (attack) with compass -> /bp nav jumpto - Right click (use) with compass -> /bp nav thru Clicks into the air reach far blocks through LongRange...
+- `CompassEventHandler.java` — Handles compass interactions mapping to navigation commands: - Left click (attack) with compass -> /bp navigate jumpto - Right click (use) with compass -> /bp navigate thru Clicks into the air reach far blocks through...
 - `LongRangeClickHandler.java` — Clicks into the air, which WorldEdit's long-range tools act on.
 - `ToolActionExecutors.java` — Execution handlers for individual item tools (tree, deltree, info, cycler, super-pickaxe, repl, flood, build, stack).
 - `ToolEventHandler.java` — WorldEdit-style item tools: a tool is bound to an item per player (/bp tool ...) and acts on the block the player clicks.
@@ -1233,7 +1234,7 @@ Hooks game events and rendering for editor behavior.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
-- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp sys perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
+- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
 - `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.
@@ -1290,7 +1291,7 @@ Applies editing services to the live game world.
 - `BiomeEdits.java` — Biome painting that undoes.
 - `BlockStateEdits.java` — The block panel's single-block edits: turn one state property of the aimed block, or rewrite a sign's front text.
 - `BlockUpdates.java` — /bp edit update [shapes|physics] — WorldEdit's //update.
-- `BlueprintInstall.java` — Axiom's Clipboard Installation: a blueprint share code (made by /bp schem code) that the editor found on the OS clipboard, installed into the library's installed/ folder and made the player's clipboard.
+- `BlueprintInstall.java` — Axiom's Clipboard Installation: a blueprint share code (made by /bp schematic code) that the editor found on the OS clipboard, installed into the library's installed/ folder and made the player's clipboard.
 - `BuildPaliExtensionLoader.java` — 리플렉션을 통한 BuildPali 확장 모듈(3dio, terrain, ai 등) 동적 탐색 및 로더.
 - `BuildRules.java` — Game rules builders flip while they work (Axiom's World Properties): falling blocks that stay put, farmland nobody tramples, a player nothing hurts.
 - `Capabilities.java` — Axiom's building capabilities that need the server: Infinite Reach (a reach attribute), Replace Mode, Force Place and Angel Placement (the held block written where you click, against any face, or in mid-air) and Tinke...
@@ -1306,8 +1307,8 @@ Applies editing services to the live game world.
 - `EditorSchemActionHandler.java` — Handles schematic actions from the editor GUI (list, load, save, delete).
 - `FabricWorldService.java` — Fabric 월드 접근 서비스
 - `FeatureScatter.java` — WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla configured feature — a tree, or the pumpkin patch — tried on the ground of density of the columns of a region.
-- `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp gen heightmap.
-- `ImageBlocks.java` — /bp gen image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels stay empty.
+- `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp generate heightmap.
+- `ImageBlocks.java` — /bp generate image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels sta...
 - `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
 - `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...
 - `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand) and the clipboard (#clipboard, #copy).
@@ -1322,7 +1323,7 @@ Applies editing services to the live game world.
 - `SymmetryState.java` — Per-player symmetry (Axiom's mirror planes): brush dabs and shape placements from the editor are repeated mirrored across the enabled axes.
 - `ToolTrace.java` — WorldEdit's /range and /tracemask for BuildPali's long-range clicks — a tool or brush used on nothing within arm's reach.
 - `UtilEditEngine.java` — Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
-- `VanillaGeneration.java` — /bp gen feature and /bp gen structure — WorldEdit's /feature and /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches, geodes, fossils the world generator uses) or structure (villages,...
+- `VanillaGeneration.java` — /bp generate feature and /bp generate structure — WorldEdit's /feature and /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches, geodes, fossils the world generator uses) or structure...
 - `WandItems.java` — Single source of truth for resolving configured selection wand (wandItemId) and navigation wand (navWandItemId) items, plus per-player /bp tool bindings.
 - `WorldRelight.java` — Rechecks light in a snapshot of a dimension's loaded chunks without loading chunks or blocking the server tick.
 
@@ -1341,10 +1342,10 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.brush .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 
 - `ClipboardEngine.java` — Real clipboard copy / cut / paste.
-- `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clip history undo|redo|slot moves.
-- `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clip paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters varied.
+- `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
+- `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
-- `NamedClipboardStore.java` — Per-player named clipboard slots backed by the active Clipboard model so /bp clip copy, named slots, history, sharing, and ghost previews read and write one store.
+- `NamedClipboardStore.java` — Per-player named clipboard slots backed by the active Clipboard model so /bp clipboard copy, named slots, history, sharing, and ghost previews read and write one store.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
@@ -1388,8 +1389,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
-- `SysConfig.java` — /bp sys config [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp sys reload).
-- `SysReport.java` — /bp sys report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selectio...
+- `SysConfig.java` — /bp system config [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp system reload).
+- `SysReport.java` — /bp system report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selec...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui
 

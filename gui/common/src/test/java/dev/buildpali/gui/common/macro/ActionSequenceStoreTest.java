@@ -51,8 +51,8 @@ class ActionSequenceStoreTest {
     @Test
     void testActionCardAddRemoveAndReorder() {
         ActionSequence seq = new ActionSequence("test_seq", "테스트", "설명");
-        ActionCard c1 = new ActionCard("1", ActionCategory.CLIPBOARD, "복사", "상세1", "/bp clip copy", true);
-        ActionCard c2 = new ActionCard("2", ActionCategory.TRANSFORM, "회전", "상세2", "/bp clip rotate 90", true);
+        ActionCard c1 = new ActionCard("1", ActionCategory.CLIPBOARD, "복사", "상세1", "/bp clipboard copy", true);
+        ActionCard c2 = new ActionCard("2", ActionCategory.TRANSFORM, "회전", "상세2", "/bp clipboard rotate 90", true);
         ActionCard c3 = new ActionCard("3", ActionCategory.BLOCK_EDIT, "채우기", "상세3", "/bp edit set stone", true);
 
         seq.addAction(c1);
@@ -144,7 +144,7 @@ class ActionSequenceStoreTest {
 
         assertEquals(3, seq.getActions().size());
         assertEquals("/bp edit set stone", seq.getActions().get(0).getCommand());
-        assertEquals("/bp clip rotate 90", seq.getActions().get(1).getCommand());
+        assertEquals("/bp clipboard rotate 90", seq.getActions().get(1).getCommand());
         assertEquals("/bp selection expand 5 north", seq.getActions().get(2).getCommand());
 
         // Step cursor advances 0 -> 1 -> 2 -> wraps to 0

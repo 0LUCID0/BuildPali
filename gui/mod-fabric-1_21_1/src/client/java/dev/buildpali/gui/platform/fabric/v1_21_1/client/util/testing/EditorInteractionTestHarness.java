@@ -223,7 +223,7 @@ public final class EditorInteractionTestHarness {
                 return;
             }
             List<ChatLink> links = linksOf(message);
-            // a click-to-copy value (/bp schem code's share code)
+            // a click-to-copy value (/bp schematic code's share code)
             for (ChatLink l : links) if (l.click().startsWith("copy_to_clipboard:")) copiedCode = l.click().substring("copy_to_clipboard:".length());
             synchronized (CHAT) {
                 CHAT.add(message.getString());

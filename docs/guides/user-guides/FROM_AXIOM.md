@@ -52,7 +52,7 @@ BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택
 | Extrude | 면 밀어내기·깎기 | `GUI-03` |
 | Clipboard History | 클립보드 기록 | `CLIP-06` |
 | 붙여넣기 미리보기 | 유령 블록 미리보기 | `CLIP-07` |
-| Clipboard Installation | 공유 코드 설치 | `/bp schem code`가 만든 공유 코드를 OS 클립보드에서 찾으면 설치를 묻고, 설치하면 라이브러리와 내 클립보드에 넣음(`BlueprintInstall`) |
+| Clipboard Installation | 공유 코드 설치 | `/bp schematic code`가 만든 공유 코드를 OS 클립보드에서 찾으면 설치를 묻고, 설치하면 라이브러리와 내 클립보드에 넣음(`BlueprintInstall`) |
 | Blueprint Browser | 설계도 브라우저 | 썸네일, 폴더, 찾기(`SCH-05`) |
 
 자유 각도 회전과 확대(`CLIP-04`), 이름 붙인 여러 클립보드 슬롯도 있습니다.
@@ -102,15 +102,15 @@ GUI의 버튼, 기즈모 끌기, 브러시 클릭은 모두 `/bp` 명령 하나�
 - GUI에서 만든 프리셋(패턴, 도구)은 명령에서도 이름으로 부릅니다. 반대로 명령에서 만든 별칭은 명령 팔레트에서 부릅니다.
 - 옵션은 원래 형태(`hollow=true`, `entities=true`)로 기록됩니다. 다른 사람이 복사해 실행해도 같은 결과가 나옵니다. 명령 줄에서는 한 글자 플래그(`-h`, `-e`)로 줄여 쓸 수 있습니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 2.3).
 
-명령은 `/bp <분류> <동작>` 모양이고, 분류는 `sel`, `edit`, `shape`, `gen`, `clip`, `schem`, `history`, `tool`, `near`, `world`, `mask`, `nav`, `sys`, `object`, `ai`입니다. 전체는 [명령 레퍼런스](COMMAND_GUIDE.md)와 게임 안의 `/bp help`입니다.
+명령은 `/bp <분류> <동작>` 모양이고, 분류는 `selection`, `edit`, `shape`, `generate`, `clipboard`, `schematic`, `history`, `tool`, `near`, `world`, `mask`, `navigate`, `system`, `object`, `ai`입니다. 전체는 [명령 레퍼런스](COMMAND_GUIDE.md)와 게임 안의 `/bp help`입니다.
 
 ### 3.2 편집은 서버 작업
 
-큰 편집은 서버 작업 대기열에 들어가 틱마다 정해진 시간 안에서 나눠 적용됩니다. 무거운 계산은 서버 스레드 밖에서 합니다. 한 사람의 큰 편집이 서버나 다른 사람을 막지 않고(`NF-04`, `NF-05`), 모든 편집은 되돌릴 수 있습니다(`NF-03`). 작업 모니터(`GUI-22`)나 `/bp sys job …`으로 멈추기·재개·멈춘 자리까지 남기기(`stop`)·되돌리며 취소(`cancel`)를 합니다.
+큰 편집은 서버 작업 대기열에 들어가 틱마다 정해진 시간 안에서 나눠 적용됩니다. 무거운 계산은 서버 스레드 밖에서 합니다. 한 사람의 큰 편집이 서버나 다른 사람을 막지 않고(`NF-04`, `NF-05`), 모든 편집은 되돌릴 수 있습니다(`NF-03`). 작업 모니터(`GUI-22`)나 `/bp system job …`으로 멈추기·재개·멈춘 자리까지 남기기(`stop`)·되돌리며 취소(`cancel`)를 합니다.
 
 ### 3.3 서버 권한
 
-분류마다 권한 노드(`buildpali.edit`, `buildpali.sel` 등)가 있고, 권한 모드가 답하면 그것을 따르며 답이 없으면 OP 레벨로 판단합니다. GUI는 서버가 알려 준 권한으로 쓸 수 없는 기능을 잠가 보여 줍니다(`ClientPermissionStore`). 노드 목록은 [서버 관리 가이드](SERVER_ADMIN_GUIDE.md)입니다.
+분류마다 권한 노드(`buildpali.edit`, `buildpali.selection` 등)가 있고, 권한 모드가 답하면 그것을 따르며 답이 없으면 OP 레벨로 판단합니다. GUI는 서버가 알려 준 권한으로 쓸 수 없는 기능을 잠가 보여 줍니다(`ClientPermissionStore`). 노드 목록은 [서버 관리 가이드](SERVER_ADMIN_GUIDE.md)입니다.
 
 ### 3.4 설계도 파일
 
@@ -121,8 +121,8 @@ GUI의 버튼, 기즈모 끌기, 브러시 클릭은 모두 `/bp` 명령 하나�
 ## 4. 옮겨 오기
 
 1. 설정에서 **"Axiom 조작과 배치 적용"**을 켭니다. 키맵, 오른쪽 Shift 열기·닫기, 마우스 조작, 접이식 독 배치가 Axiom 쪽에 맞춰집니다. 키는 나중에 하나씩 바꿀 수 있습니다.
-2. Axiom에서 쓰던 설계도는 `.schem`으로 내보내 BuildPali 설계도 폴더에 넣거나 `/bp schem load`로 엽니다.
-3. 자주 쓰는 블록 조합은 패턴 편집기의 재사용 슬롯에 저장하거나, `/bp sys args add`로 이름을 붙여 명령에서 `$이름`으로 부릅니다.
+2. Axiom에서 쓰던 설계도는 `.schem`으로 내보내 BuildPali 설계도 폴더에 넣거나 `/bp schematic load`로 엽니다.
+3. 자주 쓰는 블록 조합은 패턴 편집기의 재사용 슬롯에 저장하거나, `/bp system args add`로 이름을 붙여 명령에서 `$이름`으로 부릅니다.
 4. WorldEdit 이름도 함께 쓰던 사람은 `we_compat` 팩을 설치합니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 3절).
 
 ## 5. 없거나 다른 것

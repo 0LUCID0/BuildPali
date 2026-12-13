@@ -27,13 +27,13 @@ public final class SchemPoolCommandHandler {
     private SchemPoolCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> schem) {
-        // /bp schem loadall <folder>
+        // /bp schematic loadall <folder>
         schem.then(CommandManager.literal("loadall")
             .then(CommandManager.argument("folder", StringArgumentType.greedyString())
                 .suggests(SchemIOCommandHandler::suggestFolders)
                 .executes(ctx -> executeLoadAll(ctx, StringArgumentType.getString(ctx, "folder")))));
 
-        // /bp schem unload [name]
+        // /bp schematic unload [name]
         schem.then(CommandManager.literal("unload")
             .executes(ctx -> executeUnload(ctx, null))
             .then(CommandManager.argument("name", StringArgumentType.greedyString())
@@ -44,7 +44,7 @@ public final class SchemPoolCommandHandler {
                 })
                 .executes(ctx -> executeUnload(ctx, StringArgumentType.getString(ctx, "name")))));
 
-        // /bp schem clear
+        // /bp schematic clear
         schem.then(CommandManager.literal("clear")
             .executes(ctx -> {
                 var p = ctx.getSource().getPlayer();

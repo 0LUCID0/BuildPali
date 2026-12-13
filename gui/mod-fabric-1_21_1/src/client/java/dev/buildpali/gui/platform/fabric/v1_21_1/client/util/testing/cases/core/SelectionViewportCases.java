@@ -475,7 +475,7 @@ public final class SelectionViewportCases {
                 runCommand("selection pos2 " + xyz(regionMin(141).add(1, 1, 1)).replace(',', ' '));
                 runCommand("selection wand off");
                 runCommand("selection wand off");
-                runCommand("sys report");
+                runCommand("system report");
             },
             () -> {},
             () -> {

@@ -16,7 +16,7 @@ public final class ShareClipboardHandler {
     private ShareClipboardHandler() {}
 
     /**
-     * /bp clip share <target>
+     * /bp clipboard share <target>
      * Copies an isolated snapshot of the sender's active clipboard into the target player's clipboard.
      */
     public static int executeShare(CommandContext<ServerCommandSource> ctx, String targetName) {

@@ -7,7 +7,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
- * Axiom's Clipboard Installation: a blueprint share code (made by {@code /bp schem code}) that
+ * Axiom's Clipboard Installation: a blueprint share code (made by {@code /bp schematic code}) that
  * the editor found on the OS clipboard, installed into the library's {@code installed/} folder
  * and made the player's clipboard.
  */
@@ -19,7 +19,7 @@ public final class BlueprintInstall {
     private BlueprintInstall() {}
 
     public static void install(ServerPlayerEntity player, String code) {
-        if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schem", 2)) {
+        if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schematic", 2)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_permission"), false);
             return;
         }

@@ -13,7 +13,7 @@ import java.util.List;
  */
 public final class JobListStore {
 
-    /** A running job: its number (what /bp sys job pause takes), progress, speed and ms left (-1: not known). */
+    /** A running job: its number (what /bp system job pause takes), progress, speed and ms left (-1: not known). */
     public record Job(int number, String name, int percent, int completed, int total, boolean paused, long blocksPerSecond,
                       long leftMs) {}
 

@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * {@code /bp gen image <image> [width] [flat|wall]} — FastAsyncWorldEdit's //img: a picture
+ * {@code /bp generate image <image> [width] [flat|wall]} — FastAsyncWorldEdit's //img: a picture
  * from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its
  * colour ({@link ImagePalette}); see-through pixels stay empty. Flat, it lies in the layer
  * under your feet, starting a block ahead of you, its top edge farthest away; as a wall it

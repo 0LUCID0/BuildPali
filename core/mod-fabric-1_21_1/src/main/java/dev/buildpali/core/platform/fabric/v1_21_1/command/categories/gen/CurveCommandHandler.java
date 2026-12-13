@@ -72,7 +72,7 @@ public final class CurveCommandHandler {
         return inside.size();
     }
 
-    /** /bp gen surface <type> <pattern> [thickness]: through the /bp gen curve waypoints. */
+    /** /bp generate surface <type> <pattern> [thickness]: through the /bp generate curve waypoints. */
     public static int executeSurface(CommandContext<ServerCommandSource> ctx, String type, int thickness) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
