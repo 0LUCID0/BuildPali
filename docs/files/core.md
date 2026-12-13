@@ -1066,11 +1066,11 @@ Runs procedural geometry generation commands.
 - `CurveCommandHandler.java` — Runs /bp generate path: the per-player points, and the Catmull-Rom line and the surface laid through them.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
 - `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze, gen blob and gen tree: the maze fills the selection, the generators build at a point.
-- `GenMeshDeformCommandHandler.java` — Command registrations for mesh deformation commands.
 - `GenPathCommandHandler.java` — Registers /bp generate path: points kept per player, then a line or a surface through them, or through the points given inline with points= (what the GUI path tools send).
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
+- `NearSculptCommandHandler.java` — Registers /bp near sculpt: the mesh deform engine's ops (raise, pinch, carve ...) on the ground around a point.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
 

@@ -66,7 +66,7 @@ final class HelpFlowRegistry {
         flow("edit regen").related("generate");
         flow("edit fall").related("tool brush gravity");
         flow("edit relight").related("world lighting");
-        flow("edit deform").related("generate deform", "tool brush deform");
+        flow("edit deform").related("near sculpt", "tool brush deform");
         flow("edit generate").related("edit deform", "system calc");
         flow("edit ore").related("edit ores");
         flow("edit ores").related("edit ore", "edit caves");
@@ -161,7 +161,7 @@ final class HelpFlowRegistry {
         flow("generate path").related("tool brush spline");
         flow("generate path point").next("generate path line").related("generate path list", "generate path clear");
         flow("generate path line").next("history undo");
-        flow("generate deform").next("history undo").related("tool brush deform", "edit deform");
+        flow("near sculpt").next("history undo").related("tool brush deform", "edit deform");
 
         // ---- schem: the clipboard kept as files
         flow("schematic save").prev("clipboard copy").next("schematic list").related("clipboard save", "schematic export");

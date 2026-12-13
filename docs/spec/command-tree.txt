@@ -197,67 +197,67 @@ bp generate path surface <type> <pattern>
 bp generate path surface <type> <pattern> <opts>
 bp generate path surface <type> <pattern> <thickness>
 bp generate path surface <type> <pattern> <thickness> <opts>
-bp generate deform
-bp generate deform carve
-bp generate deform carve <radius>
-bp generate deform carve <radius> <strength>
-bp generate deform carve <radius> <strength> <falloff>
-bp generate deform carve <radius> <strength> <falloff> <pattern>
-bp generate deform carve <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform flatten
-bp generate deform flatten <radius>
-bp generate deform flatten <radius> <strength>
-bp generate deform flatten <radius> <strength> <falloff>
-bp generate deform flatten <radius> <strength> <falloff> <pattern>
-bp generate deform flatten <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform inflate
-bp generate deform inflate <radius>
-bp generate deform inflate <radius> <strength>
-bp generate deform inflate <radius> <strength> <falloff>
-bp generate deform inflate <radius> <strength> <falloff> <pattern>
-bp generate deform inflate <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform lower
-bp generate deform lower <radius>
-bp generate deform lower <radius> <strength>
-bp generate deform lower <radius> <strength> <falloff>
-bp generate deform lower <radius> <strength> <falloff> <pattern>
-bp generate deform lower <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform pinch
-bp generate deform pinch <radius>
-bp generate deform pinch <radius> <strength>
-bp generate deform pinch <radius> <strength> <falloff>
-bp generate deform pinch <radius> <strength> <falloff> <pattern>
-bp generate deform pinch <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform raise
-bp generate deform raise <radius>
-bp generate deform raise <radius> <strength>
-bp generate deform raise <radius> <strength> <falloff>
-bp generate deform raise <radius> <strength> <falloff> <pattern>
-bp generate deform raise <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform rock
-bp generate deform rock <radius>
-bp generate deform rock <radius> <strength>
-bp generate deform rock <radius> <strength> <falloff>
-bp generate deform rock <radius> <strength> <falloff> <pattern>
-bp generate deform rock <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform slopepaint
-bp generate deform slopepaint <radius>
-bp generate deform slopepaint <radius> <strength>
-bp generate deform slopepaint <radius> <strength> <falloff>
-bp generate deform slopepaint <radius> <strength> <falloff> <pattern>
-bp generate deform slopepaint <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform smooth
-bp generate deform smooth <radius>
-bp generate deform smooth <radius> <strength>
-bp generate deform smooth <radius> <strength> <falloff>
-bp generate deform smooth <radius> <strength> <falloff> <pattern>
-bp generate deform smooth <radius> <strength> <falloff> <pattern> <opts>
-bp generate deform spike
-bp generate deform spike <radius>
-bp generate deform spike <radius> <strength>
-bp generate deform spike <radius> <strength> <falloff>
-bp generate deform spike <radius> <strength> <falloff> <pattern>
-bp generate deform spike <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt
+bp near sculpt carve
+bp near sculpt carve <radius>
+bp near sculpt carve <radius> <strength>
+bp near sculpt carve <radius> <strength> <falloff>
+bp near sculpt carve <radius> <strength> <falloff> <pattern>
+bp near sculpt carve <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt flatten
+bp near sculpt flatten <radius>
+bp near sculpt flatten <radius> <strength>
+bp near sculpt flatten <radius> <strength> <falloff>
+bp near sculpt flatten <radius> <strength> <falloff> <pattern>
+bp near sculpt flatten <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt inflate
+bp near sculpt inflate <radius>
+bp near sculpt inflate <radius> <strength>
+bp near sculpt inflate <radius> <strength> <falloff>
+bp near sculpt inflate <radius> <strength> <falloff> <pattern>
+bp near sculpt inflate <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt lower
+bp near sculpt lower <radius>
+bp near sculpt lower <radius> <strength>
+bp near sculpt lower <radius> <strength> <falloff>
+bp near sculpt lower <radius> <strength> <falloff> <pattern>
+bp near sculpt lower <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt pinch
+bp near sculpt pinch <radius>
+bp near sculpt pinch <radius> <strength>
+bp near sculpt pinch <radius> <strength> <falloff>
+bp near sculpt pinch <radius> <strength> <falloff> <pattern>
+bp near sculpt pinch <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt raise
+bp near sculpt raise <radius>
+bp near sculpt raise <radius> <strength>
+bp near sculpt raise <radius> <strength> <falloff>
+bp near sculpt raise <radius> <strength> <falloff> <pattern>
+bp near sculpt raise <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt rock
+bp near sculpt rock <radius>
+bp near sculpt rock <radius> <strength>
+bp near sculpt rock <radius> <strength> <falloff>
+bp near sculpt rock <radius> <strength> <falloff> <pattern>
+bp near sculpt rock <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt slopepaint
+bp near sculpt slopepaint <radius>
+bp near sculpt slopepaint <radius> <strength>
+bp near sculpt slopepaint <radius> <strength> <falloff>
+bp near sculpt slopepaint <radius> <strength> <falloff> <pattern>
+bp near sculpt slopepaint <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt smooth
+bp near sculpt smooth <radius>
+bp near sculpt smooth <radius> <strength>
+bp near sculpt smooth <radius> <strength> <falloff>
+bp near sculpt smooth <radius> <strength> <falloff> <pattern>
+bp near sculpt smooth <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt spike
+bp near sculpt spike <radius>
+bp near sculpt spike <radius> <strength>
+bp near sculpt spike <radius> <strength> <falloff>
+bp near sculpt spike <radius> <strength> <falloff> <pattern>
+bp near sculpt spike <radius> <strength> <falloff> <pattern> <opts>
 bp generate feature
 bp generate feature <id>
 bp generate feature <id> <opts>

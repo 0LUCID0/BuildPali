@@ -11,16 +11,16 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Command registrations for mesh deformation commands.
+ * Registers /bp near sculpt: the mesh deform engine's ops (raise, pinch, carve ...) on the ground around a point.
  */
-public final class GenMeshDeformCommandHandler {
-    private GenMeshDeformCommandHandler() {}
+public final class NearSculptCommandHandler {
+    private NearSculptCommandHandler() {}
 
-    public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
         // ========== MESH DEFORM ==========
         LiteralArgumentBuilder<ServerCommandSource> deformNode =
-            CommandManager.literal("deform")
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "deform"));
+            CommandManager.literal("sculpt")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "sculpt"));
 
         // all of the engine's ops (raise, lower, smooth, spike, flatten, inflate, pinch, carve, slopepaint, rock)
         for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slopepaint","rock"}) {
@@ -57,6 +57,6 @@ public final class GenMeshDeformCommandHandler {
                                 }))))));
         }
 
-        gen.then(deformNode);
+        near.then(deformNode);
     }
 }

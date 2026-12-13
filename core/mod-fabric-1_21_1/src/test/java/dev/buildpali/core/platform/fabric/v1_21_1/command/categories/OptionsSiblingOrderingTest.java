@@ -311,8 +311,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "selection", "region", "delete", "nameOrIndex"), parsedNodeNames("bp selection region delete foo"));
         assertEquals(List.of("bp", "selection", "region", "clear"), parsedNodeNames("bp selection region clear"));
 
-        assertEquals(List.of("bp", "generate", "deform", "slopepaint", "radius"),
-            parsedNodeNames("bp generate deform slopepaint 10"));
+        assertEquals(List.of("bp", "near", "sculpt", "slopepaint", "radius"),
+            parsedNodeNames("bp near sculpt slopepaint 10"));
 
         assertEquals(List.of("bp", "history", "clip", "list"), parsedNodeNames("bp history clip list"));
         assertEquals(List.of("bp", "history", "clip", "undo"), parsedNodeNames("bp history clip undo"));

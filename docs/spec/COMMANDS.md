@@ -86,16 +86,6 @@
 | `/bp generate cone` | `<pattern> <radius> <height> <opts>` | 원뿔 만들기 |
 | `/bp generate cuboid` | `<pattern> <width> <height> <depth> <opts>` | 직육면체 (속 빈 것도 가능) |
 | `/bp generate cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 (속 빈 것도 가능) |
-| `/bp generate deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
-| `/bp generate deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
-| `/bp generate deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
-| `/bp generate deform lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
-| `/bp generate deform pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
-| `/bp generate deform raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
-| `/bp generate deform rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
-| `/bp generate deform slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
-| `/bp generate deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
-| `/bp generate deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
 | `/bp generate dome` | `<pattern> <radius> <opts>` | 돔 만들기 |
 | `/bp generate ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
@@ -212,6 +202,16 @@
 | `/bp near removebelow` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 아래쪽 블록 제거 |
 | `/bp near replace` | `<from> <to> <radius> <opts>` | 주변 블록 교체 |
 | `/bp near scatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 흩뿌리기 |
+| `/bp near sculpt carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
+| `/bp near sculpt flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
+| `/bp near sculpt inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
+| `/bp near sculpt lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
+| `/bp near sculpt pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
+| `/bp near sculpt raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
+| `/bp near sculpt rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
+| `/bp near sculpt slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
+| `/bp near sculpt smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
+| `/bp near sculpt spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
 | `/bp near splatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 뿌려 칠하기 |
 
 ## object

@@ -44,6 +44,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- `/bp generate deform`이 `/bp near sculpt`가 됐습니다(한 점 둘레의 땅을 고치는 명령이라 `near`에 둡니다).
 - 곡선과 면이 `/bp generate path` 하나로 모였습니다: 점은 `path point|list|clear`, 곡선은 `path line`, 면은 `path surface`. 둘 다 `points=x,y,z;...`로 점을 바로 줄 수 있습니다.
 - 도형 명령이 `/bp generate` 아래로 옮겼습니다: `/bp generate sphere stone 5`. 권한 노드 `buildpali.shape`는 `buildpali.generate`에 합쳤습니다.
 - `edit rotate`가 소수 각도(`22.5`)를 받습니다. 에디터의 회전·반전·밀어내기 손잡이는 같은 `edit` 명령으로 실행되어 같은 검사를 받습니다.

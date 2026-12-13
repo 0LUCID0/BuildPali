@@ -275,12 +275,12 @@ public final class CommandCases {
                             "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
-                            "generate deform raise 5 3.0 cosine stone at=0,64,0", "generate sphere stone 5 at=0,64,0",
+                            "near sculpt raise 5 3.0 cosine stone at=0,64,0", "generate sphere stone 5 at=0,64,0",
                             "tool brush sphere stone 5", "generate sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
                     String deformOp = "slope_paint".equals(st.meshDeformOp) ? "slopepaint" : st.meshDeformOp;
-                    CommandContextHelper.sendCommand(String.format(Locale.ROOT, "generate deform %s %d %.1f %s %s",
+                    CommandContextHelper.sendCommand(String.format(Locale.ROOT, "near sculpt %s %d %.1f %s %s",
                         deformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
                     // the monitoring, navigation, alias and bridge rows
                     SystemCommandHelper.sendJumpToCommand();
