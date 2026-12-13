@@ -39,7 +39,7 @@ public final class LocalizationService {
         try {
             try {
                 String translated = Text.translatable(key).getString();
-                if (translated != null && !translated.isEmpty() && !translated.equals(key)) {
+                if (translated != null && !translated.equals(key)) {   // "" is a real translation (actionbar.clear)
                     return fill(translated, args);
                 }
             } catch (Throwable ignored) {}
