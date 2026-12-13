@@ -1,6 +1,6 @@
 # 명령 표준 형태와 기호 표 설계
 
-> 상태: **2026-12-12 정함** ([ROADMAP](../ROADMAP.md) 1번 2a 2단계). 구현은 ROADMAP 1의 3·4단계(레지스트리, 범주별 연결), ROADMAP 6(값 식), ROADMAP 7(별칭)에서 합니다. 이 문서가 바뀌면 그 항목들이 따라 바뀝니다.
+> 상태: **2026-12-12 정함** ([ROADMAP](../ROADMAP.md) 1번). 구현은 ROADMAP 1(레지스트리는 됨, 범주별 연결은 2단계), ROADMAP 6(값 식), ROADMAP 7(별칭)에서 합니다. 이 문서가 바뀌면 그 항목들이 따라 바뀝니다.
 
 명령 글·GUI·별칭·AI 도구 호출·계획이 실행 전에 거치는 내부 형태 하나(표준 형태)와, `/bp` 한 줄에 나오는 모든 기호의 뜻을 정합니다. 패턴·마스크 안의 문법은 [`PATTERN_GRAMMAR_DESIGN.md`](PATTERN_GRAMMAR_DESIGN.md)가 정하고, 이 문서는 그것을 줄 전체로 넓힙니다. 왜 이렇게 하는지(DSL을 새로 만들지 않음, 타입 레지스트리 하나)는 ROADMAP 1의 원칙에 있습니다.
 
@@ -33,7 +33,7 @@
 - **명령 글**: Brigadier가 해석한 결과(`CommandContext`)와 타입 레지스트리에서 만듭니다. Brigadier와 따로 도는 두 번째 해석기는 두지 않습니다(따로 돌던 것은 2a 1단계에서 지움).
 - **인자 안의 작은 언어** 셋(패턴, 마스크, 식)만 따로 토큰화하고, 셋은 이미 해석기가 있습니다(`PatternParser`, `MaskParser`, `ExpressionParser`).
 - **GUI·AI 도구 호출**은 글을 거치지 않고 형태를 바로 만들 수 있지만, 바로 만든 형태도 명령 글과 같은 레지스트리 검사(타입·범위)와 권한 노드 검사를 거칩니다.
-- **별칭**은 펼친 글이 명령 글과 같은 길을 탑니다. **계획**은 형태의 목록 + 변수 + 기준점입니다(ROADMAP 4).
+- **별칭**은 펼친 글이 명령 글과 같은 길을 탑니다. **계획**은 형태의 목록 + 변수 + 기준점입니다(ROADMAP 2).
 - MCP가 읽는 명령 설명(`CommandSpec`, `BpCommandReference`가 명령 트리에서 만듦)은 레지스트리가 생기면 레지스트리의 타입으로 인자를 채웁니다.
 
 ## 2. 기호 표: `/bp` 한 줄 전체 [정함]
@@ -105,7 +105,7 @@ sys alias add wall "edit set $b $..." b=pattern(default=stone)
 
 - **타입 식**: 타입 이름(`integer`, `pattern`, `direction` …), 범위 `integer(1..64)`, 기본값 `integer(default=5)`, 같은 타입 여러 개 `list(pattern)`(맨 위의 쉼표로 나눠 받음; 지금의 타입 없는 `rest` 대신). 패턴은 그 자체가 쉼표 목록일 수 있으므로(`stone,dirt`는 섞은 패턴 하나) 목록 안의 섞은 패턴은 괄호로 묶습니다: `(stone,dirt),glass`. 기본값에 쉼표나 괄호가 있으면 따옴표로 감쌉니다: `pattern(default='stone,dirt')`. 타입 이름은 줄이지 않은 영어 단어입니다(`integer`, `boolean`; 명령 구조 원칙 7). 타입 이름과 인자는 타입 레지스트리가 정합니다.
 - **선언하지 않은 `$이름`**: 한 단어를 그대로 받는 자리(지금의 `{name}` = `string`).
-- **채우는 순서**: 이름 자리는 본문에 처음 나온 순서로, `이름=값`으로 쓰면 그 자리로(ROADMAP 7). 위치 자리 `{0}`, `{1}`은 없앱니다. 처음 나온 순서로 채우는 이름 자리가 같은 일을 합니다.
+- **채우는 순서**: 이름 자리는 본문에 처음 나온 순서로, `이름=값`으로 쓰면 그 자리로(ROADMAP 5). 위치 자리 `{0}`, `{1}`은 없앱니다. 처음 나온 순서로 채우는 이름 자리가 같은 일을 합니다.
 - **저장할 때 거절**: 본문에 없는 이름의 선언, 상황 값 이름의 선언, 식 엔진 이름과 같은 이름, 모르는 타입, `$...`가 둘 이상인 틀.
 
 | 지금 | 정함 |
@@ -126,12 +126,12 @@ sys alias add wall "edit set $b $..." b=pattern(default=stone)
 
 | 지금 | 정함 | 고치는 곳 |
 |---|---|---|
-| 별칭 `{d:direction}`, `{0}`, `{@pos}` | 3·5장의 `$` 표기와 선언 | ROADMAP 7 (`AliasArgs`, `AliasParameterParser`, 저장된 프리셋) |
+| 별칭 `{d:direction}`, `{0}`, `{@pos}` | 3·5장의 `$` 표기와 선언 | ROADMAP 5 (`AliasArgs`, `AliasParameterParser`, 저장된 프리셋) |
 | `$wall[2]`, `$wall?` | `$wall.2`, `pick($wall)` | `ArgsService` |
 | 모르는 `$이름`은 글자로 남김 | 오류와 가까운 이름 | `ArgsService` |
 | 마스크 `a^b`, `y=64..128`, `y>64` | `xor(a, b)`, `y(64..128)`, `y(65..)` | `MaskParser`, `PATTERN_GRAMMAR_DESIGN.md` 2.2·2.3 |
 | 별칭 단어의 `\"` | `""` | `AliasArgs` |
-| 수식을 칸마다 다시 해석 | 한 번 컴파일 | ROADMAP 6 (`ExpressionParser`) |
+| 수식을 칸마다 다시 해석 | 한 번 컴파일 | ROADMAP 4 (`ExpressionParser`) |
 
 ## 7. 아직 보지 않은 것
 

@@ -26,7 +26,7 @@ import net.minecraft.server.command.ServerCommandSource;
  * standard form ({@link CommandForm}); the command list with types ({@link #signatures}) comes from the same naming.
  *
  * <p>Parts: {@link #type} (argument to registry type expression), {@link #read} (parsed command to form),
- * {@link #signatures} (the typed command list, the frame of the generated spec, ROADMAP item 4 step 2).
+ * {@link #signatures} (the typed command list, the frame of the generated spec, ROADMAP item 2 step 2).
  */
 public final class FormReader {
 

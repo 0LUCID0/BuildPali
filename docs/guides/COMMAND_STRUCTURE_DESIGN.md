@@ -139,7 +139,7 @@
 | 지금 | 갈 곳 | 정할 점 |
 |---|---|---|
 | butcher, remove entity, remove block, removeabove, removebelow, replacenear, fill, fillr, drain, fixwater, fixlava, extinguish | 새 분류 `near`(플레이어 주변, 선택 영역 없이) | 분류 이름 |
-| biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 2번 명령 트리 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
+| biome info, biome list, relight, chunkinfo, pregen | `world` | 선택과 독립적인 월드·청크 작업입니다. removelighting·setblocklight·setskylight는 선택 영역에 쓰므로 `edit light`로 갑니다(ROADMAP 1번 명령 정리). 선택 영역의 바이옴 설정은 `edit biome set`, 조명 재계산은 `edit relight`입니다. |
 | gmask, gsmask, mask, gtexture, gtransform | 새 분류 `mask`(`set`, `clear`, `global` 등) | 패턴 문법 정리(`PATTERN_GRAMMAR_DESIGN.md`)와 함께 정함 |
 | limit, timeout, perf, placement, toggleplace, speed, fast, physics | `system` | `system config`의 키로 합칠지, 동작으로 둘지 |
 | cancel, confirm | `system job` | |
@@ -213,9 +213,9 @@
 - **모듈의 몫** [정함] (2026-12-12): 모듈은 쓰는 사람층이 따로이고 그 몫이 크거나 무거운 의존·데이터를 가져올 때만 나눕니다. 작은 지형 고치기(`smooth`·`raise`·`erosion`·`flatten` …)는 모든 층이 쓰므로 core에 두고, 브러시로만 있는 연산(`erosion` `raise` `lower` `flatten` `dilate` `cliff` `gravity` `splatter` `scatter` `morph` `pull` `sweep` `layer`)은 대상을 적는 명령(`edit`의 선택·`box=`, `near`의 `at=`+반경)으로도 부를 수 있게 하고 브러시는 같은 연산을 부릅니다(AI는 클릭할 수 없음). terrain 모듈은 풍경을 만드는 사람층의 몫: 지역 지형 생성(`generate terrain`, 스타일·높이·시드를 적는 한 번의 호출), 침식 시뮬레이션, 이미지·실제 고도 데이터의 높이, 기존 지형의 모양 따라 하기(`InverseNoiseEstimator`), 바이옴에 따른 지역 꾸미기. 지금 모듈에 있는 core 사본(브러시 넷과 `terrain generate`의 노이즈)은 지웁니다. AI 지형 도구(`SculptTerrainTool`)는 한 칸씩 `set` 명령을 늘어놓는 대신 모듈이 있을 때 `generate terrain`을 부릅니다.
 - 루트에서 없어지는 범주: `gen`, `shape`, `clip`, `schem`, `sys`, `nav`, `terrain`. 자주 치는 줄임은 기본 별칭 묶음이 맡습니다(원칙 7).
 - `generate` 안에서 도움말은 도형과 생성기를 따로 묶어 보여 줍니다. 이름이 겹치는 하위 낱말은 없습니다(2026-12-12 트리에서 확인).
-- 정확한 인자 모양(`schematic save`가 오브젝트를 저장하는 형태, 클립보드 슬롯이 없어진 뒤의 `clipboard` 기록)은 3단계(구현)에서 [ROADMAP](../ROADMAP.md) 3번의 인자 규칙과 함께 정합니다.
+- 정확한 인자 모양(`schematic save`가 오브젝트를 저장하는 형태, 클립보드 슬롯이 없어진 뒤의 `clipboard` 기록)은 범주별 구현([ROADMAP](../ROADMAP.md) 1번 2단계)에서 인자 규칙과 함께 정합니다.
 - 권한 노드는 범주를 따르므로(`CMD-PERM-01`) 새 범주(`generate`, `schematic`, `custom` …)의 노드를 새로 줍니다. 출시 전이라 옛 노드를 이어 주지 않습니다.
-- 골든 세트 100개 중 22개가 `shape`·`gen`을, 2개가 `clip save`·`load`를 씁니다(2026-12-12). 이 둘은 실행 채점이 가장 낮은 범주(도형 2/12, 생성 2/8)라 새 이름이 생긴 뒤 [ROADMAP](../ROADMAP.md) 4번의 측정에서 비교합니다.
+- 골든 세트 100개 중 22개가 `shape`·`gen`을, 2개가 `clip save`·`load`를 씁니다(2026-12-12). 이 둘은 실행 채점이 가장 낮은 범주(도형 2/12, 생성 2/8)라 새 이름이 생긴 뒤 [ROADMAP](../ROADMAP.md) 2번의 측정에서 비교합니다.
 
 ### 2.8 자리·이름·경계 [정함]
 

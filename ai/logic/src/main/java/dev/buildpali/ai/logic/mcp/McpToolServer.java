@@ -225,7 +225,7 @@ public final class McpToolServer {
     /**
      * The machine-readable result every tool call carries and the trace keeps: whether it worked, the edit it made,
      * how many blocks changed, and the edits an undo reverted. A command that returned 0 or less failed even
-     * though nothing threw. Error key and position are filled by the checker that comes later (ROADMAP item 4).
+     * though nothing threw. Error key and position are filled by the checker that comes later (ROADMAP item 2).
      */
     static JsonObject structuredResult(String toolName, JsonObject result) {
         JsonObject out = new JsonObject();

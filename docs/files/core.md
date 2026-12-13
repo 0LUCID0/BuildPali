@@ -141,7 +141,7 @@ The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its pat
 
 - `CommandCatalog.java` — The typed command list of a live command tree (bp edit replace ), reachable from modules that cannot see the platform's command code (the ai module reads it through here).
 - `CommandForm.java` — One command in the standard form: the path of words, the slots each with a registry type, and the options, with one canonical line, so the same edit typed, clicked or sent by an AI compares and prints the same.
-- `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list (ROADMAP item 4 step 2): GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that ex...
+- `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list (ROADMAP item 2 step 2): GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that ex...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
@@ -1509,7 +1509,7 @@ Checks the availability of localized core messages.
 
 Checks live-world edit services and wand settings.
 
-- `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1 step 2b).
+- `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1).
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
 

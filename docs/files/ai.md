@@ -112,7 +112,7 @@ Collects build outcomes and uses them to refine generation.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/golden
 
-The "intent → command" golden set: natural-language build requests with the /bp commands that answer them, so the AI's first-try success can be measured the same way before and after the command redesign (ROADMAP 4.5).
+The "intent → command" golden set: natural-language build requests with the /bp commands that answer them, so the AI's first-try success can be measured the same way before and after the command redesign (ROADMAP 2.5).
 
 - `GoldenCase.java` — One golden case: a request a builder would type and the command forms that count as answering it on the first try.
 - `GoldenScorer.java` — Scores a model's commands against golden cases, so first-try success is one number computed the same way each time.
@@ -133,7 +133,7 @@ Package dev.buildpali.ai.logic.mcp.
 - `EditProposal.java` — Staged edit proposal created by MCP write tools prior to approval and world application.
 - `InMemoryMcpWorldAccess.java` — Pure-Java in-memory McpWorldAccess implementation for testing and dry-run staging.
 - `McpCallerContext.java` — Per-session caller identity and permission context for MCP tool calls.
-- `McpCommandLineRunner.java` — Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same type, range and permission checks as a typed command (ROADMAP item 1 step 2b); the platform supplies it.
+- `McpCommandLineRunner.java` — Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same type, range and permission checks as a typed command (ROADMAP item 1); the platform supplies it.
 - `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer with bearer token authentication.
 - `McpProposalStore.java` — Thread-safe in-memory store for staged MCP EditProposal instances.
 - `McpSchemaGenerator.java` — Generates versioned (v1) MCP tool schemas and converts CommandSpec metadata into MCP-compatible JSON Schema definitions.
@@ -568,7 +568,7 @@ Starts the development game client with the module classpath.
 - `AiReplySanitizerTest.java` — Pins that AI replies keep prose but drop commands and fenced tool JSON, and become empty when only commands remain.
 - `AiSessionNoteTest.java` — Checks that the command-result note rides on the next user message once, keeping the user/assistant turn order.
 - `BpCommandReferenceTest.java` — Checks that the AI's command reference is read from the command tree: forms, optional arguments, filtered categories.
-- `GoldenBaselineRunner.java` — Measures a local model's first-try success on the golden set with the production prompt and today's command tree (re-run by ROADMAP 4.5); a tool run by ./gradlew :ai:mod-fabric-1_21_1:goldenBaseline, not a test.
+- `GoldenBaselineRunner.java` — Measures a local model's first-try success on the golden set with the production prompt and today's command tree (re-run by ROADMAP 2.5); a tool run by ./gradlew :ai:mod-fabric-1_21_1:goldenBaseline, not a test.
 - `LocalLlmInGameIntegrationTest.java` — Pins live local-LLM chat returning commands, and @offset commands resolving to absolute positions around a player anchor.
 - `MultimodalSessionTest.java` — Pins that an AI session stores user messages with their base64 images and reports which messages carry one.
 

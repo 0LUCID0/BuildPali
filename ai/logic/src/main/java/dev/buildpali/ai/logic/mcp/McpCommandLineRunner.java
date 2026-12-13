@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same
- * type, range and permission checks as a typed command (ROADMAP item 1 step 2b); the platform supplies it.
+ * type, range and permission checks as a typed command (ROADMAP item 1); the platform supplies it.
  */
 public interface McpCommandLineRunner {
 

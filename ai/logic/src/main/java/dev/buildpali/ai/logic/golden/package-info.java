@@ -1,6 +1,6 @@
 /**
  * The "intent → command" golden set: natural-language build requests with the {@code /bp} commands that answer them,
- * so the AI's first-try success can be measured the same way before and after the command redesign (ROADMAP 4.5).
+ * so the AI's first-try success can be measured the same way before and after the command redesign (ROADMAP 2.5).
  *
  * <p>Boundary: data, loading and scoring only; it never calls a model or runs a command. The measuring runner lives
  * in the platform module, which owns the prompt and the live command tree. Entry classes: {@link

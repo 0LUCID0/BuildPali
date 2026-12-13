@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI
- * action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1 step 2b).
+ * action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1).
  */
 class EditorOpCommandTest {
 
