@@ -27,7 +27,6 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 | `buildpali.schematic` | 2 | 스키매틱 (`/bp schematic`) |
 | `buildpali.brush` | 2 | 브러시 |
 | `buildpali.sculpt` | 2 | 조형 도구 |
-| `buildpali.terrain` | 2 | 지형 도구 |
 | `buildpali.history` | 2 | 되돌리기 기록 (`/bp history`) |
 | `buildpali.history.list.others` / `find.others` / `rollback.others` | 3 | 다른 플레이어의 기록 보기/찾기/되돌리기 |
 | `buildpali.alias.manage` | 2 | 별칭 관리 |
@@ -62,7 +61,7 @@ buildpali.history,server.region.undo
 
 > 2026-10-06 이전에는 이 파일을 읽기만 하고 적용하지 않았습니다.
 
-권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경, 최소 100). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 2초마다 확인해 함께 갱신됩니다. 지형·AI·3D I/O 모듈이 하는 검사(`buildpali.terrain`, `buildpali.ai`, 3D I/O 모듈 명령의 `buildpali.schematic`)는 모듈 쪽에서 한 번 더 같은 시간만큼 캐시하므로 최대 두 배까지 걸릴 수 있습니다.
+권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경, 최소 100). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 2초마다 확인해 함께 갱신됩니다. AI·3D I/O·지형 모듈이 하는 검사(`buildpali.ai`, 3D I/O 모듈 명령의 `buildpali.schematic`, 지형 모듈의 `generate terrain`이 거는 `buildpali.generate`)는 모듈 쪽에서 한 번 더 같은 시간만큼 캐시하므로 최대 두 배까지 걸릴 수 있습니다.
 
 - **싱글플레이:** 치트 허용을 꺼도 월드 주인은 에디터 열기와 모든 기능을 사용할 수 있습니다(권한 모드가 명시적으로 거부한 노드는 예외). LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
 

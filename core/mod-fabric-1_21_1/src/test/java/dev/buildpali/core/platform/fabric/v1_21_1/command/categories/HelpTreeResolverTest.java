@@ -42,7 +42,7 @@ class HelpTreeResolverTest {
         assertEquals("set", HelpTreeResolver.firstWord("set <pattern>"));
         assertEquals("apply", HelpTreeResolver.firstWord("apply"));
         assertEquals("<pattern>", HelpTreeResolver.argsAfter("/bp edit set <pattern>", 2));
-        assertEquals("<type> [radius] [seed]", HelpTreeResolver.argsAfter("/bp terrain generate <type> [radius] [seed]", 2));
+        assertEquals("<type> [radius] [seed]", HelpTreeResolver.argsAfter("/bp generate terrain <type> [radius] [seed]", 2));
         assertEquals("", HelpTreeResolver.argsAfter("/bp ai status", 2));
     }
 

@@ -118,8 +118,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool brush lower 5                # 지형 내리기
 ```
 
-강도를 정하려면 지형 모듈의 `/bp terrain brush <종류> <반지름> <강도>`를 씁니다(아래 지형 브러시 절).
-
 ---
 
 ## 고급 브러시
@@ -352,28 +350,6 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool brush smooth 5
 [입구 주변 우클릭]
 ```
-
----
-
-## 지형 브러시 (Terrain)
-
-지형 전용 브러시는 별도 명령어를 사용합니다:
-
-```bash
-# 지형 브러시 설정 (반지름 1~50, 기본 5 / 강도 0.0~1.0, 기본 0.5)
-/bp terrain brush <타입> [반지름] [강도]
-
-# 타입: smooth, erode, raise, lower
-/bp terrain brush smooth 10 0.5
-/bp terrain brush raise 5 1.0
-
-# 지형 브러시 적용 (발밑 중심, 또는 at=x,y,z 지정 좌표)
-/bp terrain apply [at=x,y,z]
-```
-
-**차이점:**
-- 일반 브러시: 블록 배치
-- 지형 브러시: 지형 변형 (Y축 변경)
 
 ---
 

@@ -232,6 +232,7 @@
 - **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `system menu`(= `system gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `system toggleplace`(= `system placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
 - **범주 이름** [했음] (2026-12-13): `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 기본 별칭 묶음 `short_names`로(원칙 7). 권한 노드(`buildpali.selection` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열도 같이 바꿨습니다. 범주 안의 줄임·합성어 정리는 아직입니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
 - **`shape` → `generate`** [했음] (2026-12-13): 도형 아홉(`sphere` `cuboid` `cylinder` `cone` `pyramid` `dome` `torus` `ellipsoid` `circle`)이 `generate` 바로 아래로 옮겼고 권한 노드도 `buildpali.generate` 하나입니다. 도움말은 `generate` 안에서 도형 묶음(`help generate shape`)을 따로 보여 줍니다.
+- **`terrain` 범주 없앰** [했음] (2026-12-13): 지형 모듈의 `terrain generate`는 `generate terrain`으로 core 범주에 붙고(권한 노드 `buildpali.generate`), core 브러시의 사본인 `terrain brush`와 그 설정을 적용하던 `terrain apply`는 지웠습니다. 지형 브러시 클래스는 core 브러시 레지스트리에 어댑터로 남습니다. `buildpali.terrain` 노드는 없앴습니다.
 - **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
 - **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`navigate jumpto`, `navigate ascend`)으로 맞춥니다.
 

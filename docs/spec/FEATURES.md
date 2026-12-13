@@ -196,8 +196,8 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
-| TER-01 | 지형 브러시(terrain 모듈) | (BP) `/bp terrain brush` | 완료 | 단위 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush`, `TerrainCommands`, `BuildPaliTerrainExtension` |
-| TER-02 | 절차적 지형 생성 | (BP) `/bp terrain generate` | 완료 | 단위 | `TerrainGenerationNoiseTest` | `TerrainCommands`, `PerlinNoise`, `SimplexNoise`, `InverseNoiseEstimator` |
+| TER-01 | 지형 브러시(terrain 모듈) | (BP) core 브러시 레지스트리에 등록(전용 명령 없음) | 완료 | 단위 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush`, `TerrainCommands`, `BuildPaliTerrainExtension` |
+| TER-02 | 절차적 지형 생성 | (BP) `/bp generate terrain` | 완료 | 단위 | `TerrainGenerationNoiseTest` | `TerrainCommands`, `PerlinNoise`, `SimplexNoise`, `InverseNoiseEstimator` |
 | TER-03 | 광석 생성 | FAWE `//ore` `//ores` | 완료 | 통합 | `gen.ores_in_stone` | `OresSelectionCommand`, `OreSelectionCommand`, `EditCommands` |
 
 TER-02: `TerrainCommands`가 `<type> [radius] [seed]` 인자를 받아 `PerlinNoise`/`SimplexNoise`로 지형을 생성하며, `TerrainGenerationNoiseTest`가 노이즈 결정성·범위와 `InverseNoiseEstimator`를 검증합니다.

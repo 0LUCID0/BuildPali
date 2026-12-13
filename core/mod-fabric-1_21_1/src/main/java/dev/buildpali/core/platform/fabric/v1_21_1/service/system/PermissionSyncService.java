@@ -34,7 +34,6 @@ public final class PermissionSyncService {
         new NodeSpec("buildpali.schematic", 2),
         new NodeSpec("buildpali.brush", 2),
         new NodeSpec("buildpali.sculpt", 2),
-        new NodeSpec("buildpali.terrain", 2),
         new NodeSpec("buildpali.history", 2),
         new NodeSpec("buildpali.near", 2),
         new NodeSpec("buildpali.world", 2),

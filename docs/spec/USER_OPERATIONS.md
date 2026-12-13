@@ -411,13 +411,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-TERRAIN-01 | `terrain brush <smooth/erode/raise/lower> [1~50, 기본 5] [0~1, 기본 0.5]`는 설정만 저장하고, `terrain apply [at=x,y,z]`가 플레이어 위치(또는 지정 좌표)에 적용한다 | `TerrainCommandsTest`, `TerrainBrushesTest` | `TerrainCommands` |
 
 ### 지형 생성
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-TERRAIN-02 | `terrain generate <perlin/simplex/flat> [1~128, 기본 32] [시드] [at=x,y,z]`는 플레이어 둘레(또는 지정 좌표)에 지형을 만들고, 모르는 타입은 거절한다 | `TerrainCommandsTest`, `TerrainGenerationNoiseTest` | `TerrainCommands` |
+| CMD-TERRAIN-02 | `generate terrain <perlin/simplex/flat> [1~128, 기본 32] [시드] [at=x,y,z]`는 플레이어 둘레(또는 지정 좌표)에 지형을 만들고, 모르는 타입은 거절한다 | `TerrainCommandsTest`, `TerrainGenerationNoiseTest` | `TerrainCommands` |
 
 ### 나침반 사용
 
@@ -679,7 +678,6 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| BRG-TER-01 | `/bp terrain brush <타입> [반지름] [강도]`(타입 `smooth`·`erode`·`raise`·`lower`)로 고른 지형 브러시를 `/bp terrain apply [at=x,y,z]`가 플레이어 발밑(또는 지정 좌표)을 중심으로 적용하고, 모르는 타입은 거절한다 | `TerrainCommandsTest` | `TerrainCommands`, `BuildPaliTerrainExtension` |
 | BRG-TER-02 | raise는 반지름 안 표면 위에 블록을 쌓고, lower는 위에서부터 깎으며, 땅이 없는 열은 건너뛴다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/RaiseBrush.java`, `LowerBrush`, `TerrainCommands` |
 | BRG-TER-03 | 강도 0의 smooth는 아무것도 바꾸지 않고, smooth는 평평한 땅은 두고 솟은 곳만 깎는다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/SmoothBrush.java`, `TerrainCommands` |
 

@@ -44,6 +44,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 지형 모듈의 `/bp terrain generate`가 `/bp generate terrain`이 됐고, 권한 노드도 `buildpali.generate`를 씁니다.
 - `/bp generate deform`이 `/bp near sculpt`가 됐습니다(한 점 둘레의 땅을 고치는 명령이라 `near`에 둡니다).
 - 곡선과 면이 `/bp generate path` 하나로 모였습니다: 점은 `path point|list|clear`, 곡선은 `path line`, 면은 `path surface`. 둘 다 `points=x,y,z;...`로 점을 바로 줄 수 있습니다.
 - 도형 명령이 `/bp generate` 아래로 옮겼습니다: `/bp generate sphere stone 5`. 권한 노드 `buildpali.shape`는 `buildpali.generate`에 합쳤습니다.
@@ -185,6 +186,7 @@
 - 오브젝트 패널의 스캔이 도구가 됐습니다: 켜고 블록을 클릭하면 플레이어 주변이 아니라 클릭한 곳 주변을 스캔하고, 범위(5~50)는 슬라이더로 정하며 그 범위가 상자로 미리 보입니다. 명령은 `/bp object scan <범위> <x y z>`도 받습니다.
 
 ### Removed
+- `/bp terrain brush`와 `/bp terrain apply`를 지웠습니다. 같은 지형 브러시는 `/bp tool brush smooth|raise|lower|erosion`으로 씁니다. 권한 노드 `buildpali.terrain`도 없앴습니다.
 - `/bp gen recipe`(기둥·아치·나선 계단·성벽)와 GUI의 레시피 패널 종류를 없앴습니다. 제작자가 모양을 정한 건축물은 두지 않는다는 제품 원칙 2를 따릅니다. 같은 모양은 도형과 편집 명령으로 만듭니다.
 
 - `/bp sys cs` 명령 스크립트(`buildpali/scripts/*.bps`)를 뺐습니다. 반복 작업은 매크로(`/bp sys macro`)와 별칭(`/bp sys alias`)으로 합니다.

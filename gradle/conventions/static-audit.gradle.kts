@@ -822,7 +822,8 @@ tasks.register("staticAudit") {
             val design = Regex("""_DESIGN\.md$""")  // design docs discuss old and proposed forms on purpose
             val cmd = Regex("""/bp((?:\s+[a-z][a-z0-9_]*)+)""")
             // the harness client loads core, gui and 3dio only: commands of the other modules are not in the dump
-            val unloadedRoots = setOf("ai", "terrain")
+            // (ai has its own root; terrain adds generate terrain to the core category)
+            val unloadedPaths = listOf(listOf("ai"), listOf("generate", "terrain"))
             // a first word an example preset defines as an alias ("/bp set stone" with we_compat) is a command too
             val presetAliases = fileTree(File(root, "examples/presets")) { include("*.json") }.flatMap { f ->
                 Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
@@ -833,7 +834,7 @@ tasks.register("staticAudit") {
                         if (line.contains("→")) return@forEachIndexed  // an alias and what it expands to
                         cmd.findAll(line).forEach { m ->
                             val words = m.groupValues[1].trim().split(Regex("""\s+"""))
-                            if (words[0] in unloadedRoots || words[0] in presetAliases) return@forEach
+                            if (unloadedPaths.any { words.take(it.size) == it } || words[0] in presetAliases) return@forEach
                             val bad = tree.unknownPrefix(words)
                             if (bad != null) problems += "$p:${i + 1}: /bp $bad is not a command (docs/spec/command-tree.txt)"
                         }

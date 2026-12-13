@@ -589,20 +589,10 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-### 지형 명령어
+### 지형 생성 (지형 모듈)
 
-#### 브러시 설정
 ```bash
-/bp terrain brush <type> [radius] [strength]
-```
-- **type**: `smooth`, `erode`, `raise`, `lower`
-- **radius**: 브러시 반경 (기본값: 5, 최대: 50)
-- **strength**: 강도 (기본값: 0.5, 범위: 0.0~1.0)
-- 설정만 저장합니다. `/bp terrain apply [at=x,y,z]`로 플레이어 위치(또는 `at=` 좌표)에 적용합니다.
-
-#### 지형 생성
-```bash
-/bp terrain generate <type> [radius] [seed] [at=x,y,z]
+/bp generate terrain <type> [radius] [seed] [at=x,y,z]
 ```
 - **type**: `perlin`, `simplex`, `flat`
 - **radius**: 생성 반경 (기본값: 32, 최대: 128)

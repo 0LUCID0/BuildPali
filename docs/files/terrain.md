@@ -62,7 +62,7 @@ Starts the development game client with the module classpath.
 Initializes the module and connects it to the game.
 
 - `BuildPaliTerrainFabricMod.java` — BuildPali Terrain 모드 - Fabric 1.21.1 구현.
-- `TerrainCommands.java` — Terrain 관련 명령어 구현.
+- `TerrainCommands.java` — Registers /bp generate terrain, the terrain module's local terrain generation from noise around a point; the category is core's (COMMAND_STRUCTURE_DESIGN 2.7), so its permission node is buildpali.generate.
 
 ## terrain/mod-fabric-1_21_1/src/main/resources
 
@@ -79,7 +79,7 @@ Initializes the module and connects it to the game.
 
 ## terrain/mod-fabric-1_21_1/src/test/java/dev/buildpali/terrain/platform/fabric/v1_21_1
 
-- `TerrainCommandsTest.java` — Pins that /bp terrain, its brush (radius, strength) and generate subcommands, and the optional seed argument are registered.
+- `TerrainCommandsTest.java` — Pins that the terrain module adds /bp generate terrain (with its optional seed and at=) behind the generate gate.
 
 ## terrain/mod-forge-1_21_1
 
