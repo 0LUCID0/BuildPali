@@ -4,7 +4,7 @@
 
 | 영역 | 파일 수 |
 |---|---|
-| [.agents](.agents.md) | 15 |
+| [.agents](.agents.md) | 14 |
 | [.codex](.codex.md) | 4 |
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
