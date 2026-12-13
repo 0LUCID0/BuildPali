@@ -67,13 +67,13 @@ public final class PresetCommands {
                 .then(CommandManager.argument("types", StringArgumentType.greedyString())
                     .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "types"))))));
 
-        preset.then(CommandManager.literal("enable")
+        preset.then(CommandManager.literal("on")
             .requires(src -> BuildPaliCoreFabricMod.hasPermission(src, "buildpali.preset.manage", 2))
             .then(CommandManager.argument("pack", StringArgumentType.word())
                 .suggests(PACK_SUGGESTIONS)
                 .executes(ctx -> executeToggle(ctx, true))));
 
-        preset.then(CommandManager.literal("disable")
+        preset.then(CommandManager.literal("off")
             .requires(src -> BuildPaliCoreFabricMod.hasPermission(src, "buildpali.preset.manage", 2))
             .then(CommandManager.argument("pack", StringArgumentType.word())
                 .suggests(PACK_SUGGESTIONS)

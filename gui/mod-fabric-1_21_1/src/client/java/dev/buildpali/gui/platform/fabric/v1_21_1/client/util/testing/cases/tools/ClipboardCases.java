@@ -335,7 +335,7 @@ public final class ClipboardCases {
                     gold.width(), gold.height(), gold.depth(), gold.blockCount()).getString();
                 clipModalListed = gold != null && isScreenOpen(EditorScreenId.CLIPBOARD_HISTORY.id);
                 if (gold != null) {
-                    GuiEditorPackets.bpCommand("history clip slot " + gold.slot());
+                    GuiEditorPackets.bpCommand("history clip use " + gold.slot());
                     GuiEditorPackets.pasteAt(regionMin(196).add(6, 1, 6));
                 }
                 closeOverlay(EditorScreenId.CLIPBOARD_HISTORY.id);

@@ -20,7 +20,7 @@ class PresetCommandsTest {
         var sys = CommandManager.literal("system");
         PresetCommands.register(sys, dispatcher);
         var preset = dispatcher.register(sys).getChild("preset");
-        for (String command : List.of("import", "export", "enable", "disable", "delete")) {
+        for (String command : List.of("import", "export", "on", "off", "delete")) {
             assertFalse(preset.getChild(command).canUse(null), command);
         }
         assertTrue(preset.getChild("list").canUse(null));

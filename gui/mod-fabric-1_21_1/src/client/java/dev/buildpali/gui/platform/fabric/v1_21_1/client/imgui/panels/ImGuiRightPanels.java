@@ -636,7 +636,7 @@ public final class ImGuiRightPanels {
                 String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
                     + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
                 if (ImGui.selectable(txt(lbl) + "##ce_" + ce.slot(), ce.current())) {
-                    GuiEditorPackets.bpCommand("/bp history clip slot " + ce.slot());
+                    GuiEditorPackets.bpCommand("/bp history clip use " + ce.slot());
                 }
             }
         }

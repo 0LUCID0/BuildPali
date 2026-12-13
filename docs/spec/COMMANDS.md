@@ -120,17 +120,17 @@
 | `/bp history block clear` |  | 블록 편집 기록 비우기 |
 | `/bp history block redo` | `<count>` | 블록 편집 다시 실행 |
 | `/bp history block undo` | `<count>` | 블록 편집 실행 취소 |
-| `/bp history branches` |  | 실행 취소 분기 목록 |
+| `/bp history branch list` |  | 실행 취소 분기 목록 |
+| `/bp history branch use` | `<index>` | 다른 실행 취소 분기로 옮기기 |
 | `/bp history brush clear` |  | 브러시 기록 비우기 |
 | `/bp history brush redo` |  | 브러시 다시 실행 |
 | `/bp history brush undo` |  | 브러시 실행 취소 |
-| `/bp history clear` |  | 기록 비우기 |
-| `/bp history clearall` |  | 모든 기록 비우기 |
+| `/bp history clear all` |  | 모든 기록 비우기 |
 | `/bp history clip clear` |  | 클립보드 기록 비우기 |
 | `/bp history clip list` |  | 클립보드 목록 |
 | `/bp history clip redo` |  | 클립보드 변경 다시 실행 |
-| `/bp history clip slot` | `<index>` | 클립보드 슬롯 선택 |
 | `/bp history clip undo` |  | 이전 클립보드로 실행 취소 |
+| `/bp history clip use` | `<index>` | 클립보드 슬롯 선택 |
 | `/bp history compound end` |  | 진행 중인 묶음 편집을 종료하고 하나의 되돌리기 단위로 확정 |
 | `/bp history compound start` | `<name>` | 이후 편집을 하나의 되돌리기 단위로 묶기 시작 |
 | `/bp history distribution` |  | 마지막 편집이 놓고 치운 블록 분포 |
@@ -150,9 +150,7 @@
 | `/bp history snapshot list` |  | 스냅샷 목록 |
 | `/bp history snapshot restore` | `<name>` | 스냅샷에서 선택 영역 복원 |
 | `/bp history snapshot save` | `<name>` | 선택 영역 스냅샷 찍기 |
-| `/bp history snapshot select` | `<index>` | 목록 번호로 스냅샷 고르기 |
-| `/bp history snapshot use` | `<name>` | 이름으로 스냅샷 고르기 |
-| `/bp history switch` | `<index>` | 다른 실행 취소 분기로 옮기기 |
+| `/bp history snapshot use` | `<nameOrIndex>` | 이름이나 목록 번호로 스냅샷 고르기 |
 | `/bp history timezone` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
 | `/bp history undo` | `<type> <count>` | 실행 취소 |
 
@@ -248,8 +246,8 @@
 | `/bp object replace` | `<from> <to>` | 선택한 오브젝트 안의 블록 바꾸기 |
 | `/bp object rotate` | `<angle> <axis>` | 선택한 오브젝트 회전 (축 x, y, z 생략 가능) |
 | `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
-| `/bp object select` | `<id>` | ID로 오브젝트 선택 |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
+| `/bp object use` | `<id>` | ID로 오브젝트 선택 |
 
 ## schematic
 
@@ -392,13 +390,13 @@
 | `/bp system physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
 | `/bp system placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
 | `/bp system preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
-| `/bp system preset disable` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
-| `/bp system preset enable` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
 | `/bp system preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
 | `/bp system preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
 | `/bp system preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
 | `/bp system preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
 | `/bp system preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
+| `/bp system preset off` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
+| `/bp system preset on` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
 | `/bp system reload` |  | 설정 다시 불러오기 |
 | `/bp system report` |  | 버전·모드·편집 상태를 파일로 저장 |
 | `/bp system searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |

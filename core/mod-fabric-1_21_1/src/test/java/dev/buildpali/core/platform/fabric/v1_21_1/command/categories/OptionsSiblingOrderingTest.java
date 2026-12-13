@@ -38,7 +38,7 @@ class OptionsSiblingOrderingTest {
     @Test
     void namedCommandFamiliesResolveToTheirOwnActions() {
         assertEquals(List.of("bp", "history", "selection", "undo"), parsedNodeNames("bp history selection undo"));
-        assertEquals(List.of("bp", "history", "snapshot", "select", "index"), parsedNodeNames("bp history snapshot select 2"));
+        assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use 2"));
         assertEquals(List.of("bp", "near", "remove", "block", "block", "radius"), parsedNodeNames("bp near remove block stone 4"));
         assertEquals(List.of("bp", "world", "biome", "list", "page"), parsedNodeNames("bp world biome list 2"));
         assertEquals(List.of("bp", "edit", "noise", "type", "opts"), parsedNodeNames("bp edit noise simplex rng=splitmix64 seed=-42"));
@@ -320,7 +320,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "history", "snapshot", "restore", "name"), parsedNodeNames("bp history snapshot restore foo"));
         assertEquals(List.of("bp", "history", "snapshot", "list"), parsedNodeNames("bp history snapshot list"));
         assertEquals(List.of("bp", "history", "snapshot", "delete", "name"), parsedNodeNames("bp history snapshot delete foo"));
-        assertEquals(List.of("bp", "history", "snapshot", "use", "name"), parsedNodeNames("bp history snapshot use foo"));
+        assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use foo"));
         assertEquals(List.of("bp", "history", "rollback", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rollback steve 60 5 at=0,64,0"));
         assertEquals(List.of("bp", "history", "rerun", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rerun steve 60 5 at=0,64,0"));
         assertEquals(List.of("bp", "history", "find", "minutes", "opts"), parsedNodeNames("bp history find 5 at=0,64,0"));
@@ -389,7 +389,12 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp selection delregion foo");
         assertCannotExecute("bp selection clearregions");
         assertCannotExecute("bp clipboard history list");
-        assertCannotExecute("bp history branch");
+        assertCannotExecute("bp history branches");
+        assertCannotExecute("bp history switch 1");
+        assertCannotExecute("bp history clearall");
+        assertCannotExecute("bp history snapshot select 2");
+        assertCannotExecute("bp object select foo");
+        assertCannotExecute("bp system preset enable foo");
         assertCannotExecute("bp history snapshots");
         assertCannotExecute("bp history delsnap foo");
         assertCannotExecute("bp history restore foo");

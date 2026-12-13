@@ -129,7 +129,7 @@ final class HelpDefaultCategories {
         // History category (unified)
         registry.put("history", CategoryHelp.builder()
             .desc("help.category.history.desc")
-            .example("/bp history undo 5", "/bp history selection undo", "/bp history clearall")
+            .example("/bp history undo 5", "/bp history selection undo", "/bp history clear all")
             .sub("edit", CategoryHelp.builder()
                 .desc("help.category.history.edit.desc")
                 .cmd(CommandHelp.builder("undo [count]").desc("help.cmd.history.undo").build())
@@ -148,7 +148,7 @@ final class HelpDefaultCategories {
                 .desc("help.category.history.clip.desc")
                 .cmd(CommandHelp.builder("clip list").desc("help.cmd.history.clip.list").build())
                 .cmd(CommandHelp.builder("clip undo").desc("help.cmd.history.clip.undo").build())
-                .cmd(CommandHelp.builder("clip slot <n>").desc("help.cmd.history.clip.slot").build())
+                .cmd(CommandHelp.builder("clip use <n>").desc("help.cmd.history.clip.use").build())
                 .build())
             .sub("brush", CategoryHelp.builder()
                 .desc("help.category.history.brush.desc")
@@ -156,7 +156,7 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("brush redo").desc("help.cmd.history.brush.redo").build())
                 .build())
             .cmd(CommandHelp.builder("info").desc("help.cmd.history.info").build())
-            .cmd(CommandHelp.builder("clearall").desc("help.cmd.history.clearall").build())
+            .cmd(CommandHelp.builder("clear all").desc("help.cmd.history.clear.all").build())
             .build());
 
         // Tool category (unified, contains brush subcategory)

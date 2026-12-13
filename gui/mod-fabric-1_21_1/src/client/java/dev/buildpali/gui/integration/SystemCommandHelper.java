@@ -63,7 +63,7 @@ public final class SystemCommandHelper {
     }
 
     public static void sendObjectSelectCommand(String id) {
-        CommandContextHelper.sendCommand("object select " + id);
+        CommandContextHelper.sendCommand("object use " + id);
     }
 
     public static void sendObjectDeselectCommand() {

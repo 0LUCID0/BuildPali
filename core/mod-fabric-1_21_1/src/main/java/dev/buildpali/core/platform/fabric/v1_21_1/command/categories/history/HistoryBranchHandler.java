@@ -19,7 +19,7 @@ public final class HistoryBranchHandler {
     private HistoryBranchHandler() {}
 
     /**
-     * /bp history branches
+     * /bp history branch list
      */
     public static int executeListBranches(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
@@ -45,7 +45,7 @@ public final class HistoryBranchHandler {
     }
 
     /**
-     * /bp history switch <index>
+     * /bp history branch use <index>
      */
     public static int executeSwitchBranch(CommandContext<ServerCommandSource> ctx, int index) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();

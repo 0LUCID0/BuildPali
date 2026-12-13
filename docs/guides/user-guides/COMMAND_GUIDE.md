@@ -487,8 +487,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp history snapshot restore [name]        # 스냅샷 복원
 /bp history snapshot list                  # 목록
 /bp history snapshot delete <name>         # 삭제
-/bp history snapshot select <index>        # 목록 번호로 복원할 스냅샷 고르기
-/bp history snapshot use <name>            # 이름으로 복원할 스냅샷 고르기
+/bp history snapshot use <name|번호>       # 이름이나 목록 번호로 복원할 스냅샷 고르기
 /bp history snapshot before|after <time>   # 지정한 시각 전후의 스냅샷 고르기
 ```
 
@@ -648,7 +647,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ```bash
 /bp object scan [radius] [at=x,y,z] # 주변 구조체 스캔 (반경 5~50, 기본값: 15)
 /bp object list                # 감지된 객체 목록 표시
-/bp object select <id>         # 특정 ID의 객체 선택
+/bp object use <id>            # 특정 ID의 객체 선택
 /bp object target              # 시선(Raycast)이 향하는 객체 즉시 선택
 /bp object next                # 다음 객체 순차 선택
 /bp object prev                # 이전 객체 순차 선택

@@ -155,7 +155,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp history clip list            # 히스토리 목록 (오래된 것부터 0번, 현재 위치에 표시)
 /bp history clip undo            # 이전 클립보드로
 /bp history clip redo            # 다음 클립보드로
-/bp history clip slot <번호>     # 특정 슬롯 선택 (0~9)
+/bp history clip use <번호>     # 특정 슬롯 선택 (0~9)
 /bp history clip clear           # 히스토리 삭제
 ```
 - 복사·잘라내기와 회전·뒤집기·크기·apply 변환이 각각 한 칸씩 기록됩니다. 플레이어마다 최근 10개까지 남습니다.
@@ -173,7 +173,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 /bp history clip undo
 
 # 3. 특정 버전 선택
-/bp history clip slot 1
+/bp history clip use 1
 ```
 
 ---

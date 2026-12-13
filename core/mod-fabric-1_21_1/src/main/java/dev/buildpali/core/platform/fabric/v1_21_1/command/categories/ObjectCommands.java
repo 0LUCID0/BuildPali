@@ -48,8 +48,8 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("list")
             .executes(ObjectSelectionCommandHandler::executeList));
 
-        // /bp object select <id>
-        obj.then(CommandManager.literal("select")
+        // /bp object use <id>
+        obj.then(CommandManager.literal("use")
             .then(CommandManager.argument("id", StringArgumentType.string())
                 .executes(ctx -> ObjectSelectionCommandHandler.executeSelect(ctx, StringArgumentType.getString(ctx, "id")))));
 

@@ -316,7 +316,7 @@ public final class HistoryCases {
                     case 0 -> { if (!serverHas(c, "minecraft:gold_block")) return false;
                                 runCommand("history snapshot save snapb"); GuiEditorPackets.op("set", "diamond_block"); snapStep = 1; }
                     case 1 -> { if (!serverHas(c, "minecraft:diamond_block")) return false;
-                                runCommand("history snapshot select 2"); runCommand("history snapshot restore"); snapStep = 2; }
+                                runCommand("history snapshot use 2"); runCommand("history snapshot restore"); snapStep = 2; }
                     case 2 -> { if (!serverHas(c, "minecraft:stone")) return false;
                                 snapStoneBack = true; runCommand("history snapshot use snapb"); runCommand("history snapshot restore"); snapStep = 3; }
                     case 3 -> { return serverHas(c, "minecraft:gold_block"); }

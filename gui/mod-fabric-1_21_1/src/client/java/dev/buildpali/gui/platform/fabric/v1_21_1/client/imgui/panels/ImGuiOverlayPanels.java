@@ -1427,7 +1427,7 @@ public final class ImGuiOverlayPanels {
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
                 + LargeNumberFormatter.format(ce.blockCount()) + ")";
             if (ImGui.selectable(txt(label), ce.current())) {
-                GuiEditorPackets.bpCommand("/bp history clip slot " + ce.slot());
+                GuiEditorPackets.bpCommand("/bp history clip use " + ce.slot());
                 closePopup.run();
                 break;
             }

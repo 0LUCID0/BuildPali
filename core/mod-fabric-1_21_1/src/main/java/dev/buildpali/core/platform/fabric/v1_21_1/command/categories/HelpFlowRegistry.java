@@ -95,23 +95,22 @@ final class HelpFlowRegistry {
         flow("history find").next("history rollback");
         flow("history rollback").next("history undo").related("history rerun");
         flow("history rerun").next("history undo").related("history rollback");
-        flow("history clear").related("history clearall");
+        flow("history clear").related("history clear all");
         flow("history block").related("history undo");
         flow("history selection undo").next("history selection redo").related("selection undo");
         flow("history selection clear").related("selection clear");
-        flow("history clip list").next("history clip slot").related("history clip clear", "clipboard info");
+        flow("history clip list").next("history clip use").related("history clip clear", "clipboard info");
         flow("history clip undo").next("history clip redo").related("history clip list");
-        flow("history clip slot").prev("history clip list").next("clipboard paste");
+        flow("history clip use").prev("history clip list").next("clipboard paste");
         flow("history clip clear").related("clipboard clear");
         flow("history brush").related("tool brush history");
         flow("history brush undo").next("history brush redo");
-        flow("history branches").next("history switch");
+        flow("history branch list").next("history branch use");
         flow("history snapshot save").next("history snapshot list", "history snapshot restore");
-        flow("history snapshot list").next("history snapshot use", "history snapshot select", "history snapshot delete");
+        flow("history snapshot list").next("history snapshot use", "history snapshot delete");
         flow("history snapshot restore").prev("history snapshot save").related("history undo", "history snapshot use");
         flow("history snapshot delete").related("history snapshot list");
-        flow("history snapshot use").next("history snapshot restore").related("history snapshot select");
-        flow("history snapshot select").next("history snapshot restore").related("history snapshot use");
+        flow("history snapshot use").next("history snapshot restore");
         flow("history snapshot before").next("history snapshot restore").related("history snapshot after", "history timezone");
         flow("history snapshot after").next("history snapshot restore").related("history snapshot before", "history timezone");
         flow("history timezone").related("history snapshot before", "history snapshot after");
@@ -130,11 +129,11 @@ final class HelpFlowRegistry {
         flow("near pumpkins").related("near flora", "near forest");
 
         // ---- object: scan the world into objects, pick one, change it
-        flow("object scan").next("object list", "object select").related("object analyze");
-        flow("object list").next("object select");
-        flow("object select").next("object info", "object move", "object rotate", "object flip", "object clone", "object delete",
+        flow("object scan").next("object list", "object use").related("object analyze");
+        flow("object list").next("object use");
+        flow("object use").next("object info", "object move", "object rotate", "object flip", "object clone", "object delete",
             "object replace").related("object target", "object deselect");
-        flow("object next").related("object prev", "object select");
+        flow("object next").related("object prev", "object use");
         flow("object target").related("object next");
         flow("object recipe").related("object analyze");
         flow("object archive").next("object archive save", "object archive load", "object archive paste", "object archive list", "object archive info", "object archive delete");
@@ -275,7 +274,7 @@ final class HelpFlowRegistry {
         flow("system info").related("system threads", "system report");
         flow("system gui").related("system menu");
         flow("system menu").related("system gui open", "system gui tutorial");
-        flow("system preset list").next("system preset info", "system preset enable", "system preset disable", "system preset export", "system preset delete");
+        flow("system preset list").next("system preset info", "system preset on", "system preset off", "system preset export", "system preset delete");
         flow("system preset import").next("system preset list").related("system preset export");
         flow("system trace").related("system report");
         flow("system bridge connect").next("system bridge status").related("system bridge disconnect");

@@ -321,18 +321,21 @@ bp history block redo
 bp history block redo <count>
 bp history block undo
 bp history block undo <count>
-bp history branches
+bp history branch
+bp history branch list
+bp history branch use
+bp history branch use <index>
 bp history brush
 bp history brush clear
 bp history brush redo
 bp history brush undo
 bp history clear
-bp history clearall
+bp history clear all
 bp history clip
 bp history clip clear
 bp history clip list
 bp history clip redo
-bp history clip slot <index>
+bp history clip use <index>
 bp history clip undo
 bp history compound end
 bp history compound start <name>
@@ -377,10 +380,7 @@ bp history snapshot restore
 bp history snapshot restore <name>
 bp history snapshot save
 bp history snapshot save <name>
-bp history snapshot select <index>
-bp history snapshot use <name>
-bp history switch
-bp history switch <index>
+bp history snapshot use <nameOrIndex>
 bp history timezone
 bp history timezone <zone>
 bp history undo
@@ -565,7 +565,7 @@ bp object scan
 bp object scan <opts>
 bp object scan <radius>
 bp object scan <radius> <opts>
-bp object select <id>
+bp object use <id>
 bp object target
 bp schematic
 bp schematic clear
@@ -830,8 +830,8 @@ bp system placement <type>
 bp system placement <type> <dx> <dy> <dz>
 bp system preset
 bp system preset delete <pack>
-bp system preset disable <pack>
-bp system preset enable <pack>
+bp system preset off <pack>
+bp system preset on <pack>
 bp system preset export <name>
 bp system preset export <name> <types>
 bp system preset import <data>

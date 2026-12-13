@@ -37,7 +37,7 @@ public class FocusObjectTool implements AgentTool {
         }
 
         String objectId = String.valueOf(arguments.get("objectId")).trim();
-        String cmd = "bp object select " + objectId;
+        String cmd = "bp object use " + objectId;
         List<String> commands = Collections.singletonList(cmd);
 
         return new ToolExecutionResult(

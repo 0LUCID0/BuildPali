@@ -861,10 +861,12 @@ tasks.register("staticAudit") {
         }
 
 
-        // 16. one word per kind of action (docs/ROADMAP.md item 4): stores use add/save, list/info, set/rename, delete, clear
+        // 16. one word per kind of action (docs/ROADMAP.md item 1): stores use add/save, list/info, set/rename, delete, clear;
+        //     picking by name or number is use, turning on and off is on/off
         run {
             val lines = commandTreeLines(root) ?: return@run
-            val other = mapOf("del" to "delete", "rm" to "delete", "ls" to "list", "show" to "info", "get" to "info", "create" to "add", "new" to "add")
+            val other = mapOf("del" to "delete", "rm" to "delete", "ls" to "list", "show" to "info", "get" to "info", "create" to "add", "new" to "add",
+                "select" to "use", "slot" to "use", "switch" to "use", "enable" to "on", "disable" to "off", "clearall" to "clear all")
             lines.map { l -> l.split(Regex("""\s+""")).takeWhile { !it.startsWith("<") && it != "->" } }.distinct().forEach { w ->
                 w.forEachIndexed { i, word ->
                     other[word]?.let { problems += "command-tree: /${w.take(i + 1).joinToString(" ")}: use '$it' for this action" }

@@ -229,8 +229,11 @@ public final class HistoryCommands {
                 .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory"))));
 
         // /bp history clear - clear all history
+        // /bp history clear [all]: your edit history; all: every kind (edits, selections, clipboards, brushes)
         history.then(CommandManager.literal("clear")
-            .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory")));
+            .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory"))
+            .then(CommandManager.literal("all")
+                .executes(UnifiedHistoryHandler::executeClearAll)));
 
         // /bp history info - show all history status
         history.then(CommandManager.literal("info")
@@ -258,7 +261,7 @@ public final class HistoryCommands {
                 .executes(BasicClipboardActionHandler::executeHistoryUndo))
             .then(CommandManager.literal("redo")
                 .executes(BasicClipboardActionHandler::executeHistoryRedo))
-            .then(CommandManager.literal("slot")
+            .then(CommandManager.literal("use")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 9))
                     .executes(BasicClipboardActionHandler::executeHistorySlot)))
             .then(CommandManager.literal("clear")
@@ -277,19 +280,18 @@ public final class HistoryCommands {
 
         // ========== CLEAR ALL ==========
 
-        history.then(CommandManager.literal("clearall")
-            .executes(UnifiedHistoryHandler::executeClearAll));
-
         // ========== BRANCH (undo tree) ==========
 
-        history.then(CommandManager.literal("branches")
-            .executes(HistoryBranchHandler::executeListBranches));
-
-        history.then(CommandManager.literal("switch")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "switch"))
-            .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
-                .executes(ctx -> HistoryBranchHandler.executeSwitchBranch(ctx,
-                        IntegerArgumentType.getInteger(ctx, "index")))));
+        // /bp history branch list | use <index>
+        history.then(CommandManager.literal("branch")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "branch"))
+            .then(CommandManager.literal("list")
+                .executes(HistoryBranchHandler::executeListBranches))
+            .then(CommandManager.literal("use")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "branch use"))
+                .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
+                    .executes(ctx -> HistoryBranchHandler.executeSwitchBranch(ctx,
+                            IntegerArgumentType.getInteger(ctx, "index"))))));
 
         // /bp history distribution — FastAsyncWorldEdit's //history distribution: what your last edit placed and removed, by block
         history.then(CommandManager.literal("distribution")
@@ -419,14 +421,16 @@ public final class HistoryCommands {
                     .suggests(snapshotSuggest)
                     .executes(ctx -> HistorySnapshotHandler.executeDeleteSnapshot(ctx,
                         StringArgumentType.getString(ctx, "name")))))
+            // use <name|number>: a number is the snapshot's place in the list
             .then(CommandManager.literal("use")
-                .then(CommandManager.argument("name", StringArgumentType.word())
+                .then(CommandManager.argument("nameOrIndex", StringArgumentType.word())
                     .suggests(snapshotSuggest)
-                    .executes(ctx -> HistorySnapshotHandler.executeSnapUse(ctx, StringArgumentType.getString(ctx, "name")))))
-            .then(CommandManager.literal("select")
-                .then(CommandManager.argument("index", IntegerArgumentType.integer(1))
-                    .executes(ctx -> HistorySnapshotHandler.executeSnapSel(ctx,
-                        IntegerArgumentType.getInteger(ctx, "index")))))
+                    .executes(ctx -> {
+                        String v = StringArgumentType.getString(ctx, "nameOrIndex");
+                        return v.matches("[1-9][0-9]{0,8}")
+                            ? HistorySnapshotHandler.executeSnapSel(ctx, Integer.parseInt(v))
+                            : HistorySnapshotHandler.executeSnapUse(ctx, v);
+                    })))
             .then(CommandManager.literal("before")
                 .then(CommandManager.argument("time", StringArgumentType.greedyString())
                     .executes(ctx -> HistorySnapshotHandler.executeSnapTime(ctx, true, StringArgumentType.getString(ctx, "time")))))
