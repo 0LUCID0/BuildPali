@@ -13,30 +13,27 @@ import java.util.List;
  */
 public enum MazeAlgorithmKind implements Keyword {
     /** Depth-first backtracker: long corridors. */
-    DFS("dfs", true, "backtracker"),
+    DFS("dfs", true),
     PRIM("prim", true),
     KRUSKAL("kruskal", true),
     /** Growing tree, half newest half random. */
-    GROW("grow", true, "growing"),
+    GROW("grow", true),
     /** Recursive division: needs a full grid. */
-    DIV("div", false, "division"),
+    DIVISION("division", false),
     /** Eller's row-by-row: needs a full grid. */
     ELLER("eller", false),
     /** Rooms split by binary space partition (random room sizes). */
-    BSP("bsp", false, "dungeon");
+    BSP("bsp", false);
 
     private final String word;
     private final boolean graph;
-    private final List<String> synonyms;
 
-    MazeAlgorithmKind(String word, boolean graph, String... synonyms) {
+    MazeAlgorithmKind(String word, boolean graph) {
         this.word = word;
         this.graph = graph;
-        this.synonyms = Collections.unmodifiableList(Arrays.asList(synonyms));
     }
 
     @Override public String word() { return word; }
-    @Override public List<String> synonyms() { return synonyms; }
     @Override public String setName() { return "maze_algorithm"; }
 
     /** Whether it carves any cell graph (rings, a cut shape); the others need full rows and fall back to {@link #DFS}. */
@@ -46,7 +43,7 @@ public enum MazeAlgorithmKind implements Keyword {
     public static final KeywordSet<MazeAlgorithmKind> SET =
         new KeywordSet<>("maze_algorithm", MazeAlgorithmKind.class, Collections.emptyMap());
 
-    /** The algorithm for {@code word} (a canonical word or old name, any case); null when unknown or blank. */
+    /** The algorithm for {@code word} (a canonical word or word alias, any case); null when unknown or blank. */
     public static MazeAlgorithmKind of(String word) {
         if (word == null) return null;
         String w = word.trim();

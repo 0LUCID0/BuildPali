@@ -147,10 +147,10 @@ public final class RegionMaze {
         public int firstDoorCell() { return firstDoorCell; }
     }
 
-    /** "div" or "eller" for the row algorithms (by any of their names), else null. */
+    /** "division" or "eller" for the row algorithms (by any of their names), else null. */
     static String gridAlgorithm(String algorithm) {
         MazeAlgorithmKind kind = MazeAlgorithmKind.of(algorithm);
-        return kind == MazeAlgorithmKind.DIV || kind == MazeAlgorithmKind.ELLER ? kind.word() : null;
+        return kind == MazeAlgorithmKind.DIVISION || kind == MazeAlgorithmKind.ELLER ? kind.word() : null;
     }
 
     /** Whether the selection fills its whole box where people walk (then it is a plain box maze). */

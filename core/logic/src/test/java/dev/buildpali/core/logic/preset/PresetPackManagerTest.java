@@ -46,11 +46,19 @@ class PresetPackManagerTest {
             assertEquals("bp " + e.getValue() + " {args:rest=}", bpOnly.get(e.getKey()), e.getKey());
         }
         assertTrue(m.allEnabledAliases(true).isEmpty(), "no top-level aliases by default");
+        Map<String, String> words = m.allEnabledWords();
+        assertEquals("up", words.get("u"), "short keyword words come from the pack, not the keyword enums");
+        assertEquals("north", words.get("n"));
+        assertEquals("division", words.get("div"));
+        assertEquals("voronoi", words.get("worley"));
+        assertEquals(words, PresetPackCodec.decode(PresetPackCodec.encode(pack), null).getWords(),
+            "word aliases survive export and import");
 
         assertFalse(m.removePack("short_names"), "a built-in pack is not removed");
         assertTrue(m.setEnabled("short_names", false));
         m.loadDirectory(dir);
         assertTrue(m.allEnabledAliases(false).isEmpty(), "disabling survives a reload");
+        assertTrue(m.allEnabledWords().isEmpty(), "a disabled pack's word aliases go with it");
 
         // a folder file of the same name replaces the built-in one
         Files.write(dir.resolve("short_names.json"),

@@ -224,7 +224,7 @@ public final class MazeBuilder {
             // build each candidate with the same seed, keep the hardest (division needs the full grid: a plain box)
             boolean plainBox = box && RegionMaze.fillsBox(region, minX, minY, minZ, maxX, maxY, maxZ);
             String[] candidates = plainBox
-                ? new String[]{MazeAlgorithmKind.DIV.word(), MazeAlgorithmKind.GROW.word(), MazeAlgorithmKind.DFS.word()}
+                ? new String[]{MazeAlgorithmKind.DIVISION.word(), MazeAlgorithmKind.GROW.word(), MazeAlgorithmKind.DFS.word()}
                 : new String[]{MazeAlgorithmKind.GROW.word(), MazeAlgorithmKind.DFS.word()};
             Built hardest = null;
             for (String cand : candidates) {

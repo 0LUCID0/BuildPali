@@ -164,7 +164,7 @@ class PolarMazeTest {
         assertNull(Shape.parse("triangle"));
         assertEquals("kruskal", PolarMaze.algorithmFor("kruskal"));
         assertEquals("dfs", PolarMaze.algorithmFor("backtracker"));
-        assertEquals("dfs", PolarMaze.algorithmFor("div"), "row-only algorithms fall back");
+        assertEquals("dfs", PolarMaze.algorithmFor("division"), "row-only algorithms fall back");
         assertEquals("dfs", PolarMaze.algorithmFor("eller"));
         assertNull(PolarMaze.generate(0, 0, 0, 6, 0, 6, Shape.CIRCLE, 3, 1, "dfs", Double.NaN, Double.NaN, new Random(1)),
             "a box too small for two rings");

@@ -154,7 +154,7 @@
 ```bash
 /bp edit noise <타입> [스케일] [seed=<정수>] [rng=java|splitmix64] [at=x,y,z]
 
-# 타입: perlin, simplex, value, ridged, billow, voronoi (= cellular, worley)
+# 타입: perlin, simplex, value, ridged, billow, voronoi (기본 별칭 묶음에서 cellular, worley도 voronoi)
 # rng는 필드 시드를 생성하는 방식(기본 java). seed 생략 시 사용한 값을 채팅에 표시
 # at=은 노이즈의 X/Z 원점. 같은 초기 지형·선택·설정으로 같은 결과를 재현
 /bp edit noise simplex 0.75 seed=-42 rng=splitmix64
@@ -352,8 +352,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
 
 # 옵션 (순서 자유)
-# -a <알고리즘>   dfs(기본), prim, kruskal, grow, div, eller, bsp
-# 원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (div·eller·bsp는 dfs로)
+# -a <알고리즘>   dfs(기본), prim, kruskal, grow, division, eller, bsp
+# 원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (division·eller·bsp는 dfs로)
 # -s <모양>       rect(기본: 선택 영역 모양), circle, half, quarter
 # -e <입구>       개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
 # X/Z(그 블록 자리에), in(반원·사분원의 중심 방에서 평평한 변/모서리로)
@@ -370,7 +370,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
 # -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: weight(3,stone),andesite
 # -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
-# hard(1%, div·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
+# hard(1%, division·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
 # 직접 쓴 옵션이 우선, 나머지만 채움
 # x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
 
@@ -391,7 +391,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 > 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.
 > 마스크가 켜져 있으면 상자·선택 모양 미로는 마스크가 허락한 곳에 맞춰 만들어집니다(벽에 틈이 생기지 않음). 원형·반원·사분원은 선택 모양이나 마스크가 자른 방을 빼고, 남은 방 중 가장 큰 덩어리로 만듭니다. 빠진 방과 맞닿은 곳에는 벽이 남아 틈이 생기지 않습니다. 남는 방이 둘보다 적거나 바깥 둘레에 방이 하나도 없으면 거절합니다.
-> div·eller는 꽉 찬 상자에서만 쓸 수 있습니다. 원형 미로나 잘린 선택 모양에서는 dfs로 만들고, 결과 메시지에 그렇게 적습니다. 원형 미로에 사다리를 고르면 벽이 휘어 있어 비계를 씁니다(이것도 메시지에 나옴).
+> division·eller는 꽉 찬 상자에서만 쓸 수 있습니다. 원형 미로나 잘린 선택 모양에서는 dfs로 만들고, 결과 메시지에 그렇게 적습니다. 원형 미로에 사다리를 고르면 벽이 휘어 있어 비계를 씁니다(이것도 메시지에 나옴).
 > GUI에서는 왼쪽 도구 줄의 **미로** 도구(배치 묶음)를 쓰면 됩니다. 설정은 도구 칸에 있고, 선택 영역 위에 미리보기가 보이며, 월드를 클릭하면 만들어집니다. 미리보기는 서버와 같은 계산으로 미로를 미리 보여 줍니다. 켜면 시드가 정해져서, 그대로 생성하면 미리보기와 같은 미로가 됩니다. 선택 모양(원기둥 등)은 미리보기에 반영되지만, 마스크는 반영되지 않습니다. 기본 설정 아래 네 묶음(층 / 알고리즘·문·순환 길 / 입구·목표·정답 길 / 시드·미리보기)은 눌러서 펼칩니다.
 > 미로마다 모든 방이 정확히 한 길로 이어집니다(여러 층이면 층을 오가는 길까지 포함).
 

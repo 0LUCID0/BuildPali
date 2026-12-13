@@ -44,6 +44,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 방향·미로 알고리즘·노이즈 인자의 줄임(`u` `d` `n` `s` `e` `w`, `div`, `backtracker`, `growing`, `dungeon`, `cellular`, `worley`)은 이제 기본 별칭 묶음 `short_names`의 낱말 별칭입니다. 별칭 묶음 JSON에 `words` 절을 두면 직접 낱말 별칭을 더할 수 있습니다. 미로 알고리즘의 정식 이름은 `division`입니다.
 - 범주 아래 줄임말 명령을 줄이지 않은 이름으로 바꿨습니다: `edit regenerate`, `selection distribution`, `history distribution`, `history timezone`, `navigate through`, `selection refine boundingbox`, `system calculate`, `system performance`, `system configuration`, `system arguments`, `tool longrangebuild`, `world pregenerate`. `selection expandvert`는 `selection expand vertical`, `near fillr`는 `near fill <패턴> <반경> recursive`가 됐습니다. WorldEdit 별칭 묶음 `we_compat`의 `regen` `distr` `thru` `fill` `fillr` `calc`는 새 경로로 갑니다.
 - 지형 모듈의 `/bp terrain generate`가 `/bp generate terrain`이 됐고, 권한 노드도 `buildpali.generate`를 씁니다.
 - `/bp generate deform`이 `/bp near sculpt`가 됐습니다(한 점 둘레의 땅을 고치는 명령이라 `near`에 둡니다).

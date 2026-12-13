@@ -23,24 +23,21 @@ public enum NoiseKind implements Keyword {
     /** Rounded hills: the folded value noise. */
     BILLOW("billow"),
     /** Distance to the nearest random point (cells). */
-    VORONOI("voronoi", "cellular", "worley");
+    VORONOI("voronoi");
 
     private final String word;
-    private final List<String> synonyms;
 
-    NoiseKind(String word, String... synonyms) {
+    NoiseKind(String word) {
         this.word = word;
-        this.synonyms = Collections.unmodifiableList(Arrays.asList(synonyms));
     }
 
     @Override public String word() { return word; }
-    @Override public List<String> synonyms() { return synonyms; }
     @Override public String setName() { return "noise"; }
 
     /** The keyword type of this set. */
     public static final KeywordSet<NoiseKind> SET = new KeywordSet<>("noise", NoiseKind.class, Collections.emptyMap());
 
-    /** The kind for {@code word} (a canonical word or other name, any case); null when unknown or blank. */
+    /** The kind for {@code word} (a canonical word or word alias, any case); null when unknown or blank. */
     public static NoiseKind of(String word) {
         if (word == null) return null;
         String w = word.trim();

@@ -182,9 +182,9 @@ class MazeCutAndPathTest {
     @Test
     void anAlgorithmThatCannotBeUsedHereIsNamed() {
         Map<Character, String> round = options("circle", "1", 1);
-        round.put('a', "div");
+        round.put('a', "division");
         MazeBuilder.Built r = MazeBuilder.build(0, Y, 0, MAX, Y + 2, MAX, 3, 1, round, null, Double.NaN, Double.NaN, 1);
-        assertEquals("div", r.fellBackFrom);
+        assertEquals("division", r.fellBackFrom);
         assertEquals("dfs", r.algorithm);
         // a selection shape cut out of the box
         Map<Character, String> shaped = options("rect", "1", 1);
@@ -193,7 +193,7 @@ class MazeCutAndPathTest {
         assertEquals("eller", s.fellBackFrom);
         // controls: division on a plain box, and the backtracker by its other name
         Map<Character, String> box = options("rect", "1", 2);
-        box.put('a', "div");
+        box.put('a', "division");
         assertNull(MazeBuilder.build(0, Y, 0, MAX, Y + 5, MAX, 3, 1, box, null, Double.NaN, Double.NaN, 1).fellBackFrom);
         Map<Character, String> named = options("circle", "1", 1);
         named.put('a', "backtracker");

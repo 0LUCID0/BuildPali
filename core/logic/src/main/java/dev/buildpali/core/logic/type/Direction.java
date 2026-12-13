@@ -10,36 +10,33 @@ import java.util.List;
  * shape facing); {@link #fromLook} is the one place {@code me} becomes a block direction.
  */
 public enum Direction implements Keyword {
-    UP("up", 0, 1, 0, "u"),
-    DOWN("down", 0, -1, 0, "d"),
-    NORTH("north", 0, 0, -1, "n"),
-    SOUTH("south", 0, 0, 1, "s"),
-    EAST("east", 1, 0, 0, "e"),
-    WEST("west", -1, 0, 0, "w"),
+    UP("up", 0, 1, 0),
+    DOWN("down", 0, -1, 0),
+    NORTH("north", 0, 0, -1),
+    SOUTH("south", 0, 0, 1),
+    EAST("east", 1, 0, 0),
+    WEST("west", -1, 0, 0),
     /** Where the player looks; turned into one of the six by {@link #fromLook}. */
     ME("me", 0, 0, 0);
 
     private final String word;
     private final int dx, dy, dz;
-    private final List<String> synonyms;
 
-    Direction(String word, int dx, int dy, int dz, String... synonyms) {
+    Direction(String word, int dx, int dy, int dz) {
         this.word = word;
         this.dx = dx;
         this.dy = dy;
         this.dz = dz;
-        this.synonyms = Collections.unmodifiableList(Arrays.asList(synonyms));
     }
 
     @Override public String word() { return word; }
-    @Override public List<String> synonyms() { return synonyms; }
     @Override public String setName() { return "direction"; }
 
     public int dx() { return dx; }
     public int dy() { return dy; }
     public int dz() { return dz; }
 
-    /** One of the six block directions for {@code word} (a canonical word or synonym, any case); null for {@code me} or an unknown word. */
+    /** One of the six block directions for {@code word} (a canonical word or word alias, any case); null for {@code me} or an unknown word. */
     public static Direction block(String word) {
         if (!SET.accepts(word)) return null;
         Direction d = SET.parse(word);

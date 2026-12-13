@@ -237,7 +237,10 @@ public final class BlockCountEstimator {
             int eq = part.indexOf('=');
             if (eq < 1) continue;
             String name = part.substring(0, eq).toLowerCase(Locale.ROOT), value = part.substring(eq + 1).toLowerCase(Locale.ROOT);
-            if (name.equals("algo")) algorithm = value;
+            if (name.equals("algo")) {
+                dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind kind = dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.of(value);
+                algorithm = kind != null ? kind.word() : value;
+            }
             else if (name.equals("shape")) shape = value;
             else if (name.equals("levels")) {
                 try { levels = Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException ignored) {}
@@ -270,8 +273,8 @@ public final class BlockCountEstimator {
         double wallShare = (cellSize * (double) cellSize - roomSize * (double) roomSize
             - Math.min(door, roomSize) * (double) wallThickness * (1 + loops / 3)) / (cellSize * (double) cellSize);
         long blocks;
-        if (shape.equals("rect") && levels == 1 && (algorithm.equals("bsp") || algorithm.equals("grow") || algorithm.equals("div"))) {
-            blocks = (long) (footprint * sizeY * (algorithm.equals("div") ? 0.65 : 0.45));
+        if (shape.equals("rect") && levels == 1 && (algorithm.equals("bsp") || algorithm.equals("grow") || algorithm.equals("division"))) {
+            blocks = (long) (footprint * sizeY * (algorithm.equals("division") ? 0.65 : 0.45));
         } else {
             blocks = (long) (footprint * sizeY * wallShare);
             if (levels > 1) blocks += (long) (footprint * (levels - 1));   // the slabs between levels

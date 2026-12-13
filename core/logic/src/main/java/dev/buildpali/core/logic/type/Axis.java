@@ -23,10 +23,9 @@ public enum Axis implements Keyword {
     }
 
     @Override public String word() { return word; }
-    @Override public List<String> synonyms() { return Collections.emptyList(); }
     @Override public String setName() { return "axis"; }
 
-    /** The keyword type of this set: its own words plus each direction word and synonym, read as that axis. */
+    /** The keyword type of this set: its own words plus each direction word, read as that axis. */
     public static final KeywordSet<Axis> SET = new KeywordSet<>("axis", Axis.class, directionWords());
 
     private static Map<String, Axis> directionWords() {
@@ -34,7 +33,6 @@ public enum Axis implements Keyword {
         for (Direction d : Direction.values()) {
             if (d == Direction.ME) continue;
             words.put(d.word(), d.axis());
-            for (String s : d.synonyms()) words.put(s, d.axis());
         }
         return words;
     }

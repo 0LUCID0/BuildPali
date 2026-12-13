@@ -48,6 +48,7 @@ public final class PresetPackCodec {
         root.add("poses", PRETTY.toJsonTree(pack.getPoses()));
         root.add("tools", PRETTY.toJsonTree(pack.getTools()));
         root.add("aliases", PRETTY.toJsonTree(pack.getAliases()));
+        if (!pack.getWords().isEmpty()) root.add("words", PRETTY.toJsonTree(pack.getWords()));
         if (!pack.isRootCommands()) root.addProperty("root_commands", false);
         root.add("macros", PRETTY.toJsonTree(pack.getMacros()));
         return root;
@@ -74,6 +75,7 @@ public final class PresetPackCodec {
                 pack.setPoses(readNestedStringMap(root, "poses"));
                 pack.setTools(readNestedStringMap(root, "tools"));
                 pack.setAliases(readStringMap(root, "aliases"));
+                pack.setWords(readStringMap(root, "words"));
                 pack.setMacros(readStringListMap(root, "macros"));
                 if (root.has("root_commands") && root.get("root_commands").isJsonPrimitive()) {
                     pack.setRootCommands(root.get("root_commands").getAsBoolean());

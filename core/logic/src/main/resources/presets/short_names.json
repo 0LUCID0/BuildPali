@@ -1,7 +1,7 @@
 {
   "buildpali_presets": 1,
   "name": "short_names",
-  "description": "Short category names under /bp: sel, gen, clip, schem, sys, nav",
+  "description": "Short names under /bp (sel, gen, clip, schem, sys, nav) and short words for keyword arguments (u d n s e w, div, ...)",
   "root_commands": false,
   "aliases": {
     "sel": "bp selection {args:rest=}",
@@ -10,5 +10,19 @@
     "schem": "bp schematic {args:rest=}",
     "sys": "bp system {args:rest=}",
     "nav": "bp navigate {args:rest=}"
+  },
+  "words": {
+    "u": "up",
+    "d": "down",
+    "n": "north",
+    "s": "south",
+    "e": "east",
+    "w": "west",
+    "div": "division",
+    "backtracker": "dfs",
+    "growing": "grow",
+    "dungeon": "bsp",
+    "cellular": "voronoi",
+    "worley": "voronoi"
   }
 }

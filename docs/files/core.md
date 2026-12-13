@@ -637,8 +637,8 @@ Registers the built-in types that need core's languages (pattern, mask) or game 
 - `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every direction word, which means its axis (north = z).
 - `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction and axis keyword sets; other key...
 - `Direction.java` — The direction set: the six block directions plus me, used where the sign matters (move, stack, expand, shape facing); #fromLook is the one place me becomes a block direction.
-- `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word, the shorter words typed for it, and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
-- `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (canonical words and synonyms, any case) plus extra words that mean one of them, read as the enum constant; suggestions offer canonical words o...
+- `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
+- `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (any case) plus extra words that mean one of them, read as the enum constant; other words for them come from the alias packs' word aliases (n =...
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/util
 
@@ -879,7 +879,7 @@ Regression tests for core logic pos behavior.
 
 Regression tests for core logic shape maze behavior.
 
-- `MazeAlgorithmKindTest.java` — Checks that maze algorithm names come from one set: old names read as the canonical one, unknown ones are refused.
+- `MazeAlgorithmKindTest.java` — Checks that maze algorithm names come from one set: word aliases read as the canonical one, unknown ones are refused.
 - `MazeCutAndPathTest.java` — Round mazes a mask or the selection's shape cuts (rooms left out, the rest sealed), the solution path (-p), and the note when an algorithm asked for could not be used - each against a control.
 - `MazeEntrancesTest.java` — Ways in (-e): read from text, placed where asked on round, half, quarter and box mazes, and each one a real way to every room - with a closed maze (-e 0) as the control that nothing gets in otherwise.
 - `MazeExtrasTest.java` — Loops (-b), difficulties (-d), the goal (-g), ways in on upper levels and ladders (-c) - each against a control.
@@ -905,7 +905,7 @@ Regression tests for core logic shape maze behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/type
 
-- `KeywordSetTest.java` — Checks the direction and axis keyword sets: words, synonyms, what each means, suggestions and where me points.
+- `KeywordSetTest.java` — Checks the direction and axis keyword sets: words, word aliases, what each means, suggestions and where me points.
 - `TypeRegistryTest.java` — Checks the type registry contract: hierarchy, accepts agreeing with parse, type expressions and refused names.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/util

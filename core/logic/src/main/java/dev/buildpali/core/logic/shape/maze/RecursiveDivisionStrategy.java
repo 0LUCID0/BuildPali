@@ -16,7 +16,7 @@ public class RecursiveDivisionStrategy implements MazeStrategy {
 
     @Override
     public String getId() {
-        return "div";
+        return "division";
     }
 
     @Override

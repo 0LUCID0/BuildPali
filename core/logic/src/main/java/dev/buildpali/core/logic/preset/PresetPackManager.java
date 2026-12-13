@@ -252,6 +252,15 @@ public final class PresetPackManager {
         return out;
     }
 
+    /** The enabled packs' word aliases (word to the canonical word it stands for); a later pack wins a clash. */
+    public synchronized Map<String, String> allEnabledWords() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (PresetPack pack : packs.values()) {
+            if (isEnabled(pack.getName())) out.putAll(pack.getWords());
+        }
+        return out;
+    }
+
     public synchronized Map<String, List<String>> allEnabledMacros() {
         Map<String, List<String>> out = new LinkedHashMap<>();
         for (PresetPack pack : packs.values()) {

@@ -54,7 +54,7 @@ class MazeExtrasTest {
         easy.put('d', "easy");
         own.put('d', "hard");
         own.put('a', "prim");
-        assertTrue(Arrays.asList("div", "grow", "dfs").contains(build(hard).algorithm), "hard picks a measured candidate");
+        assertTrue(Arrays.asList("division", "grow", "dfs").contains(build(hard).algorithm), "hard picks a measured candidate");
         assertEquals("prim", build(easy).algorithm);
         assertEquals("prim", build(own).algorithm, "an algorithm given wins over the difficulty");
         Map<Character, String> bad = new HashMap<>();
@@ -149,7 +149,7 @@ class MazeExtrasTest {
             o.put('e', "s");
             o.put('r', String.valueOf(seed));
             MazeBuilder.Built hard = MazeBuilder.build(0, Y, 0, 60, Y + 2, 60, 3, 1, o, null, Double.NaN, Double.NaN, 1);
-            for (String cand : new String[]{"div", "grow", "dfs"}) {
+            for (String cand : new String[]{"division", "grow", "dfs"}) {
                 Map<Character, String> c = new HashMap<>();
                 c.put('a', cand);
                 c.put('e', "s");

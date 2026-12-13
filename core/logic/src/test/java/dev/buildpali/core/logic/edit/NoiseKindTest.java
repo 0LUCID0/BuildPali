@@ -13,9 +13,14 @@ import org.junit.jupiter.api.Test;
 class NoiseKindTest {
 
     @Test
-    void otherNamesReadAsTheirKindAndUnknownOnesAreNot() {
-        assertEquals(NoiseKind.VORONOI, NoiseKind.of("Cellular"));
-        assertEquals(NoiseKind.VORONOI, NoiseKind.of("worley"));
+    void canonicalWordsReadAsTheirKindAndOtherNamesOnlyThroughWordAliases() {
+        assertNull(NoiseKind.of("worley"), "other names come from the alias packs");
+        dev.buildpali.core.logic.type.KeywordSet.setWordAliases(java.util.Collections.singletonMap("worley", "voronoi"));
+        try {
+            assertEquals(NoiseKind.VORONOI, NoiseKind.of("Worley"));
+        } finally {
+            dev.buildpali.core.logic.type.KeywordSet.setWordAliases(java.util.Collections.<String, String>emptyMap());
+        }
         assertEquals(NoiseKind.RIDGED, NoiseKind.of(" ridged "));
         assertNull(NoiseKind.of("fractal"));
         assertNull(NoiseKind.of(null));
@@ -34,7 +39,7 @@ class NoiseKindTest {
 
     @Test
     void theBrushNamesItsKindByTheCanonicalWord() {
-        assertEquals("noise_voronoi", new NoiseBrush(4, "cellular", 1.0).getBrushId());
+        assertEquals("noise_voronoi", new NoiseBrush(4, "voronoi", 1.0).getBrushId());
         assertEquals("noise_perlin", new NoiseBrush(4, null, 1.0).getBrushId());
     }
 }

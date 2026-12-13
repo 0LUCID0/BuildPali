@@ -14,7 +14,7 @@ public final class MazeStrategyFactory {
         if (kind == null) return new RecursiveBacktrackingStrategy();
         switch (kind) {
             case PRIM: return new PrimsMazeStrategy();
-            case DIV: return new RecursiveDivisionStrategy();
+            case DIVISION: return new RecursiveDivisionStrategy();
             case GROW: return new GrowingTreeStrategy();
             case KRUSKAL: return new KruskalMazeStrategy();
             case ELLER: return new EllerMazeStrategy();

@@ -11,12 +11,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
-/** Checks the direction and axis keyword sets: words, synonyms, what each means, suggestions and where me points. */
+/** Checks the direction and axis keyword sets: words, word aliases, what each means, suggestions and where me points. */
 class KeywordSetTest {
 
     @Test
-    void directionsReadCanonicalWordsAndSynonymsInAnyCase() {
-        assertEquals(Direction.NORTH, Direction.SET.parse("n"));
+    void directionsReadCanonicalWordsInAnyCase() {
+        assertFalse(Direction.SET.accepts("n"), "short words are word aliases of the alias packs, not words of the set");
         assertEquals(Direction.UP, Direction.SET.parse("UP"));
         assertEquals(Direction.ME, Direction.SET.parse("me"));
         assertFalse(Direction.SET.accepts("x") || Direction.SET.accepts("forward") || Direction.SET.accepts(""));
@@ -31,12 +31,11 @@ class KeywordSetTest {
     @Test
     void theAxisSetReadsEveryDirectionWordAsItsAxis() {
         assertEquals(Axis.Z, Axis.SET.parse("north"));
-        assertEquals(Axis.Z, Axis.SET.parse("s"));
         assertEquals(Axis.Y, Axis.SET.parse("down"));
         assertEquals(Axis.X, Axis.SET.parse("X"));
         assertEquals(Axis.ME, Axis.SET.parse("me"));
         assertEquals(Arrays.asList("x", "y", "z", "me"), Axis.SET.canonicalWords());
-        assertEquals(16, Axis.SET.acceptedWords().size());
+        assertEquals(10, Axis.SET.acceptedWords().size());
         for (Direction d : Direction.values()) assertEquals(d.axis(), Axis.SET.parse(d.word()));
     }
 
@@ -67,8 +66,8 @@ class KeywordSetTest {
     }
 
     @Test
-    void blockReadsTheSixDirectionsAndTheirSynonymsButNotMe() {
-        assertEquals(Direction.NORTH, Direction.block("N"));
+    void blockReadsTheSixDirectionsButNotMe() {
+        assertEquals(Direction.NORTH, Direction.block("North"));
         assertEquals(Direction.UP, Direction.block("up"));
         assertEquals(null, Direction.block("me"));
         assertEquals(null, Direction.block("+x"));
@@ -76,6 +75,24 @@ class KeywordSetTest {
         assertEquals(java.util.Arrays.asList(0, 0, -3), java.util.Arrays.asList(java.util.Arrays.stream(Direction.NORTH.times(3)).boxed().toArray()));
         assertEquals(java.util.Arrays.asList("up", "down", "north", "south", "east", "west"), Direction.blockWords());
         assertEquals(java.util.Arrays.asList("north", "south", "east", "west"), Direction.horizontalWords());
+    }
+
+    @Test
+    void wordAliasesReadAsTheWordTheyStandForInEverySetThatHasIt() {
+        java.util.Map<String, String> words = new java.util.HashMap<>();
+        words.put("n", "north");
+        words.put("s", "south");
+        words.put("u", "up");
+        KeywordSet.setWordAliases(words);
+        try {
+            assertEquals(Direction.NORTH, Direction.SET.parse("N"));
+            assertEquals(Direction.UP, Direction.block("u"));
+            assertEquals(Axis.Z, Axis.SET.parse("s"), "an alias of a direction word is that word's axis too");
+            assertEquals(Arrays.asList("north"), Direction.SET.suggestions("n"), "suggestions stay canonical");
+        } finally {
+            KeywordSet.setWordAliases(java.util.Collections.<String, String>emptyMap());
+        }
+        assertFalse(Direction.SET.accepts("n"), "no alias pack, no short word");
     }
 
     @Test

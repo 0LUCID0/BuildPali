@@ -25,6 +25,7 @@ public final class PresetPack {
     private Map<String, Map<String, String>> poses = new LinkedHashMap<>();
     private Map<String, Map<String, String>> tools = new LinkedHashMap<>();
     private Map<String, String> aliases = new LinkedHashMap<>();
+    private Map<String, String> words = new LinkedHashMap<>();
     private Map<String, List<String>> macros = new LinkedHashMap<>();
     /** False when the pack's aliases work only under /bp, not as top-level commands of their own. */
     private boolean rootCommands = true;
@@ -116,6 +117,15 @@ public final class PresetPack {
         this.aliases = aliases != null ? new LinkedHashMap<>(aliases) : new LinkedHashMap<>();
     }
 
+    /** Word aliases: a word typed for a keyword argument mapped to the canonical word it stands for ({@code n} = {@code north}). */
+    public Map<String, String> getWords() {
+        return words;
+    }
+
+    public void setWords(Map<String, String> words) {
+        this.words = words != null ? new LinkedHashMap<>(words) : new LinkedHashMap<>();
+    }
+
     public Map<String, List<String>> getMacros() {
         return macros;
     }
@@ -134,7 +144,7 @@ public final class PresetPack {
 
     public int totalEntries() {
         return patterns.size() + masks.size() + deform.size() + poses.size()
-            + tools.size() + aliases.size() + macros.size();
+            + tools.size() + aliases.size() + words.size() + macros.size();
     }
 
     public String sectionSummary() {
@@ -145,6 +155,7 @@ public final class PresetPack {
         appendCount(sb, "poses", poses.size());
         appendCount(sb, "tools", tools.size());
         appendCount(sb, "aliases", aliases.size());
+        appendCount(sb, "words", words.size());
         appendCount(sb, "macros", macros.size());
         return sb.length() == 0 ? "-" : sb.toString();
     }

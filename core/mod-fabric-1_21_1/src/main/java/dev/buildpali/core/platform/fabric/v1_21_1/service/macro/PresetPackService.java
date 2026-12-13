@@ -69,6 +69,7 @@ public final class PresetPackService {
             }
         }
         MacroService.getInstance().setPresetMacros(manager.allEnabledMacros());
+        dev.buildpali.core.logic.type.KeywordSet.setWordAliases(manager.allEnabledWords());
     }
 
     public List<PresetPack> listPacks() {
