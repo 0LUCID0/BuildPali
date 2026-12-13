@@ -11,6 +11,7 @@
 패턴 편집기의 재사용 슬롯은 처음에 비어 있으며 현재 패턴을 저장할 수 있습니다. 정수 비율 적용 시 선택한 블록을 유지합니다. WorldEdit 호환 별칭과 예제 돌 패턴은 선택 설치용 팩으로 제공합니다.
 
 ### Added
+- 편집기 버튼으로만 되던 일을 명령으로도 합니다: `edit distort`·`shatter`·`autoshade`, `edit replace pairs <원래> <바꿀것> …`(한 번에 여러 쌍), `edit rotate <각도> <축> displays`(아무 각도로, 표시 엔티티로), `near dress terrain|decorations|crops|clear`, `near state <속성>`, `near sign "줄" …`, `generate text <패턴> "글"`, `tool symmetry <축|off>`, `clipboard paste at=`. 편집기의 같은 버튼도 이 명령을 거칩니다.
 - `edit flatten`·`erosion`·`scatter`·`splatter`·`layer`·`morph`·`dilate`: 지형 브러시의 연산을 선택 영역 전체에 씁니다. 브러시와 같은 연산이고, flatten·erosion·scatter·splatter는 `edge=`로 경계를 부드럽게 이을 수 있습니다.
 - `edit raise|lower <높이> [edge=<n>]`: 선택 영역 전체의 땅을 올리거나 내립니다. 올리고 내리는 브러시와 같은 연산이고, `edge=`로 경계를 부드럽게 이을 수 있습니다.
 - 브러시로만 있던 지형 연산을 명령으로도 부를 수 있습니다: `near erosion|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer <반경> … [at=] [mask=]`. 클릭 없이(AI도) 같은 브러시를 한 점에서 한 번 실행합니다.

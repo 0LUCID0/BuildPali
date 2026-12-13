@@ -27,12 +27,14 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
+| `/bp edit autoshade` | `<palette> <light>` | 빛에 따라 블록에 음영 주기 (팔레트는 어두운 것부터) |
 | `/bp edit biome set` | `<biome>` | 선택 영역의 바이옴 설정 |
 | `/bp edit caves` | `<density> <opts>`<br>`<opts>` | 선택 영역에 노이즈 동굴 파기. 밀도가 높을수록 많이 파고, seed=로 같은 동굴을 다시 만듦 |
 | `/bp edit center` | `<pattern> <opts>` | 중앙에 블록 놓기 |
 | `/bp edit clone` | `<count> <dir> <opts>`<br>`<count> <opts>` | 블록 복제 (원본 유지) |
 | `/bp edit deform` | `<expression> <opts>` | 선택 영역 변형 (수식, raw=true, origin=true, mask=, box=) |
 | `/bp edit dilate` | `<opts>` | 선택 영역의 패인 곳과 빈 곳을 이웃 블록으로 채우기 |
+| `/bp edit distort` | `<strength> <scale>` | 선택 영역을 부드러운 노이즈로 일그러뜨리기 |
 | `/bp edit erosion` | `<opts>`<br>`<passes> <opts>` | 선택 영역에서 드러난 땅을 깎기(1~5회). edge=로 경계를 부드럽게 |
 | `/bp edit extrude` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
 | `/bp edit faces` | `<pattern> <opts>` | 면 생성 |
@@ -61,9 +63,11 @@
 | `/bp edit remap form` | `<fromForm> <toForm> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
 | `/bp edit replace` | `<from> <to> <opts>` | 블록 교체 |
-| `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 |
+| `/bp edit replace pairs` | `<pairs>` | 여러 바꾸기를 한 번에: 원래 바꿀것 원래 바꿀것 ... |
+| `/bp edit rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택 영역 제자리 회전 (displays: 아무 각도로, 표시 엔티티로) |
 | `/bp edit scatter` | `<pattern> <density> <opts>` | 선택 영역의 땅 위에 패턴을 흩뿌리기 |
 | `/bp edit set` | `<pattern> <opts>` | 블록 채우기 |
+| `/bp edit shatter` | `<pieces> <crack>` | 선택 영역을 금이 간 조각으로 깨뜨리기 |
 | `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | 지형 다듬기 |
 | `/bp edit snow` | `<opts>` | 눈 덮기 |
 | `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
@@ -99,6 +103,7 @@
 | `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
+| `/bp generate text` | `<pattern> <text> <opts>` | 블록 글자 |
 | `/bp generate torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
 | `/bp generate tree` | `<type> <opts>` | 나무 한 그루 |
 
@@ -180,6 +185,10 @@
 | `/bp near butcher` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
 | `/bp near dilate` | `<radius> <opts>` | 내 둘레 표면을 한 칸 키우기 |
 | `/bp near drain` | `<radius> <opts>` | 물·용암 제거 |
+| `/bp near dress clear` | `<radius> <opts>` | 식물, 꽃, 작물 걷어내기 |
+| `/bp near dress crops` | `<crop> <radius> <opts>` | 젖은 농지에 작물 (grown: 다 자란 것) |
+| `/bp near dress decorations` | `<radius> <opts>` | 잔디와 흙 위에 풀과 꽃 (tall: 큰 풀도) |
+| `/bp near dress terrain` | `<radius> <opts>` | 땅 윗면을 잔디, 흙, 돌 같은 땅으로 바꾸기 |
 | `/bp near erosion` | `<radius> <opts>` | 내 둘레 지형을 깎아 닳게 하기(침식 브러시와 같음) |
 | `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | 주변 불 끄기 |
 | `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 (recursive: 바닥까지) |
@@ -211,7 +220,9 @@
 | `/bp near sculpt slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
 | `/bp near sculpt smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
 | `/bp near sculpt spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
+| `/bp near sign` | `<line1> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <line3> <line4> <opts>` | 바라보는 표지판 글 쓰기 (따옴표로 묶은 줄 최대 넷) |
 | `/bp near splatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 뿌려 칠하기 |
+| `/bp near state` | `<property> <opts>` | 바라보는 블록의 상태 하나 바꾸기 (facing, half, open...) |
 
 ## object
 
@@ -486,6 +497,7 @@
 | `/bp tool superpickaxe area` | `<radius>` | 클릭한 곳 둘레 정육면체 안의 같은 블록(범위 0-16, 기본 2) |
 | `/bp tool superpickaxe recursive` | `<radius>` | 범위 안에서 이어진 같은 블록(0-64, 기본 5) |
 | `/bp tool superpickaxe single` |  | 클릭한 블록 하나만 |
+| `/bp tool symmetry` | `<axes> <opts>` | 브러시와 배치를 축으로 대칭 반복 (off로 끄기) |
 | `/bp tool target` | `<mode> <offset>` | 브러시가 닿는 곳 (블록·면 앞·지점) |
 | `/bp tool targetoffset` | `<offset>` | 브러시 닿는 곳을 시선 방향으로 옮기기 |
 | `/bp tool tracemask` | `<mask>` | 원거리 클릭이 멈출 블록 (마스크) |

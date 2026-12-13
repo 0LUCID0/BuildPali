@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -237,6 +238,37 @@ final class EditCommandExecutors {
         }
     }
 
+    /** {@code /bp edit replace pairs}: the words read two at a time as mask and pattern. */
+    static int executeReplacePairs(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        String[] words = StringArgumentType.getString(ctx, "pairs").trim().split("\\s+");
+        if (words.length < 2 || words.length % 2 != 0) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.palette_replace.usage"));
+            return 0;
+        }
+        java.util.List<String[]> pairs = new java.util.ArrayList<>();
+        for (int i = 0; i < words.length; i += 2) pairs.add(new String[]{words[i], words[i + 1]});
+        dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps.paletteReplace(
+            ctx.getSource().getPlayerOrThrow(), pairs);
+        return 1;
+    }
+
+    static int executeDistort(CommandContext<ServerCommandSource> ctx, int scale) throws CommandSyntaxException {
+        dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps.distort(
+            ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "strength"), scale);
+        return 1;
+    }
+
+    static int executeShatter(CommandContext<ServerCommandSource> ctx, int crack) throws CommandSyntaxException {
+        dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps.shatter(
+            ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "pieces"), crack);
+        return 1;
+    }
+
+    static int executeAutoshade(CommandContext<ServerCommandSource> ctx, String light) throws CommandSyntaxException {
+        AutoShade.apply(ctx.getSource().getPlayerOrThrow(), PatternArgumentType.getPattern(ctx, "palette"), light);
+        return 1;
+    }
+
     static int executeInPlaceRotate(CommandContext<ServerCommandSource> ctx, double angle, String axis, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
@@ -249,6 +281,14 @@ final class EditCommandExecutors {
         }
         try {
             var player = source.getPlayerOrThrow();
+            if (options.flag("displays")) {
+                if (box != null) {
+                    source.sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "box, displays"));
+                    return 0;
+                }
+                DisplayEdits.rotateSelectionAsDisplays(player, angle, normAxis);
+                return 1;
+            }
             return reportInPlace(source, ClipboardEngine.rotateSelectionInPlace(player, angle, normAxis, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

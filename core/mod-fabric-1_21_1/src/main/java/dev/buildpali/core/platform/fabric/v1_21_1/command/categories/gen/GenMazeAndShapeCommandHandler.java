@@ -16,7 +16,7 @@ import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
 
 /**
- * Command registrations for edit maze, gen blob and gen tree: the maze fills the selection, the generators build at a point.
+ * Command registrations for edit maze and generate blob, tree and text: the maze fills the selection, the generators build at a point.
  */
 public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
@@ -44,6 +44,16 @@ public final class GenMazeAndShapeCommandHandler {
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
+        // /bp generate text <pattern> "<text>" [at=] [scale=1..6] [depth=1..8] [dir=] [floor] [font=]
+        var textOpts = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE,
+            "depth", CommandOptions.Kind.VALUE, "dir", CommandOptions.Kind.VALUE, "floor", CommandOptions.Kind.BOOLEAN,
+            "font", CommandOptions.Kind.VALUE);
+        gen.then(CommandManager.literal("text")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "text"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(OptionsArgument.attach(CommandManager.argument("text", StringArgumentType.string()), textOpts,
+                    GenMazeAndShapeCommandHandler::executeText))));
+
         // /bp generate blob <pattern> <radius> [frequency amplitude] [at=x,y,z]
         gen.then(CommandManager.literal("blob")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
@@ -119,5 +129,37 @@ public final class GenMazeAndShapeCommandHandler {
             DoubleArgumentType.getDouble(ctx, "radius"), frequency, amplitude);
         if (coords != null) cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    /** {@code /bp generate text}: the text in blocks centred on {@code at=} (the player), read by someone facing {@code dir=}. */
+    private static int executeText(CommandContext<ServerCommandSource> ctx, CommandOptions o)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrThrow();
+        int[] at = OptionsArgument.at(ctx, o);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        net.minecraft.util.math.BlockPos c = at == null ? player.getBlockPos() : new net.minecraft.util.math.BlockPos(at[0], at[1], at[2]);
+        String dir = OptionsArgument.dir(ctx, o, "me", true);
+        if (dir == null) return 0;
+        Integer scale = number(ctx, o, "scale", 1, 6, 1);
+        Integer depth = number(ctx, o, "depth", 1, 8, 1);
+        if (scale == null || depth == null) return 0;
+        boolean placed = dev.buildpali.core.platform.fabric.v1_21_1.service.BlockTextPlacer.place(player,
+            StringArgumentType.getString(ctx, "text"), PatternArgumentType.getPattern(ctx, "pattern"), scale, depth,
+            o.flag("floor"), dir, o.value("font", "pixel"), c);
+        return placed ? 1 : 0;
+    }
+
+    /** A whole-number option within {@code min..max} ({@code fallback} when not given); null after the error is sent. */
+    private static Integer number(CommandContext<ServerCommandSource> ctx, CommandOptions o, String name, int min, int max,
+                                  int fallback) {
+        String v = o.value(name, String.valueOf(fallback));
+        try {
+            int n = Integer.parseInt(v);
+            if (n >= min && n <= max) return n;
+        } catch (NumberFormatException ignored) {
+        }
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", name + "=" + v,
+            "allowed", min + "-" + max));
+        return null;
     }
 }

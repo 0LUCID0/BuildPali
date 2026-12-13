@@ -164,6 +164,60 @@ public final class UtilCommands {
                     fillOptions, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"), 1, o)))));
 
+        // ========== DRESSING AND SINGLE BLOCKS (the editor's point tools) ==========
+        // /bp near dress <terrain|decorations|crops|clear> ... <radius>: terrain dressing sprayed in a ball
+        var dress = CommandManager.literal("dress")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress"));
+        var dressTerrain = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+            "ground", CommandOptions.Kind.VALUE);
+        var dressDecor = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+            "tall", CommandOptions.Kind.BOOLEAN);
+        var dressCrops = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+            "grown", CommandOptions.Kind.BOOLEAN);
+        var dressClear = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE);
+        dress.then(CommandManager.literal("terrain")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress terrain"))
+            .then(OptionsArgument.attach(dressRadius(), dressTerrain,
+                (ctx, o) -> UtilSubcommandExecutors.dress(ctx, "terrain", o.value("ground", ""), o))));
+        dress.then(CommandManager.literal("decorations")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress decorations"))
+            .then(OptionsArgument.attach(dressRadius(), dressDecor,
+                (ctx, o) -> UtilSubcommandExecutors.dress(ctx, "decorations", o.flag("tall") ? "tall" : "", o))));
+        dress.then(CommandManager.literal("crops")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress crops"))
+            .then(CommandManager.argument("crop", StringArgumentType.word())
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                    java.util.List.of("wheat", "carrots", "potatoes", "beetroots"), b))
+                .then(OptionsArgument.attach(dressRadius(), dressCrops,
+                    (ctx, o) -> UtilSubcommandExecutors.dress(ctx, "crops",
+                        StringArgumentType.getString(ctx, "crop") + (o.flag("grown") ? ":grown" : ""), o)))));
+        dress.then(CommandManager.literal("clear")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress clear"))
+            .then(OptionsArgument.attach(dressRadius(), dressClear,
+                (ctx, o) -> UtilSubcommandExecutors.dress(ctx, "clear", "", o))));
+        near.then(dress);
+
+        // /bp near state <property> [at=]: one state property of a block (the one looked at) turned to its next value
+        near.then(CommandManager.literal("state")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "state"))
+            .then(OptionsArgument.attach(CommandManager.argument("property", StringArgumentType.word())
+                    .suggests((ctx, b) -> CommandSource.suggestMatching(
+                        java.util.List.of("facing", "half", "axis", "open", "waterlogged", "shape", "type"), b)),
+                OptionsArgument.AT, UtilSubcommandExecutors::blockState)));
+
+        // /bp near sign "<line>" ... (up to four) [at=]: the front text of a sign (the one looked at)
+        com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, String> signLines = null;
+        for (int i = 4; i >= 1; i--) {
+            var line = CommandManager.argument("line" + i, StringArgumentType.string());
+            if (signLines != null) line.then(signLines);   // before the options slot: a quoted line is not an option
+            final int lines = i;
+            signLines = OptionsArgument.attach(line, OptionsArgument.AT,
+                (ctx, o) -> UtilSubcommandExecutors.signText(ctx, lines, o));
+        }
+        near.then(CommandManager.literal("sign")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "sign"))
+            .then(signLines));
+
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
             .executes(UtilCommandExecutor::executeSpeedInfo)
@@ -453,5 +507,10 @@ public final class UtilCommands {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density, at);
+    }
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> dressRadius() {
+        return CommandManager.argument("radius", IntegerArgumentType.integer(1,
+            dev.buildpali.core.platform.fabric.v1_21_1.service.Clentaminator.MAX_RADIUS));
     }
 }

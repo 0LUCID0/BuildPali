@@ -64,6 +64,11 @@ public final class PointArgumentType implements ArgumentType<PointArgumentType.P
         return new Point("me", null);
     }
 
+    /** The point {@code aim} stands for: the block the player looks at. */
+    public static Point aim() {
+        return new Point("aim", null);
+    }
+
     @Override
     public Point parse(StringReader reader) throws CommandSyntaxException {
         if (reader.canRead() && Character.isLetter(reader.peek())) {

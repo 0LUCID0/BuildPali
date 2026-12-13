@@ -129,11 +129,22 @@ bp edit replace
 bp edit replace <from>
 bp edit replace <from> <to>
 bp edit replace <from> <to> <opts>
+bp edit replace pairs
+bp edit replace pairs <pairs>
 bp edit rotate
 bp edit rotate <angle>
 bp edit rotate <angle> <axis>
 bp edit rotate <angle> <axis> <opts>
 bp edit rotate <angle> <opts>
+bp edit distort
+bp edit distort <strength>
+bp edit distort <strength> <scale>
+bp edit shatter
+bp edit shatter <pieces>
+bp edit shatter <pieces> <crack>
+bp edit autoshade
+bp edit autoshade <palette>
+bp edit autoshade <palette> <light>
 bp edit set
 bp edit set <pattern>
 bp edit set <pattern> <opts>
@@ -180,6 +191,9 @@ bp generate blob <pattern> <radius>
 bp generate blob <pattern> <radius> <frequency> <amplitude>
 bp generate blob <pattern> <radius> <frequency> <amplitude> <opts>
 bp generate blob <pattern> <radius> <opts>
+bp generate text
+bp generate text <pattern> <text>
+bp generate text <pattern> <text> <opts>
 bp generate path
 bp generate path clear
 bp generate path line
@@ -419,6 +433,31 @@ bp near fill <pattern> <radius>
 bp near fill <pattern> <radius> <depth>
 bp near fill <pattern> <radius> <depth> <opts>
 bp near fill <pattern> <radius> <opts>
+bp near dress
+bp near dress terrain
+bp near dress terrain <radius>
+bp near dress terrain <radius> <opts>
+bp near dress decorations
+bp near dress decorations <radius>
+bp near dress decorations <radius> <opts>
+bp near dress clear
+bp near dress clear <radius>
+bp near dress clear <radius> <opts>
+bp near dress crops
+bp near dress crops <crop> <radius>
+bp near dress crops <crop> <radius> <opts>
+bp near state
+bp near state <property>
+bp near state <property> <opts>
+bp near sign
+bp near sign <line1>
+bp near sign <line1> <opts>
+bp near sign <line1> <line2>
+bp near sign <line1> <line2> <opts>
+bp near sign <line1> <line2> <line3>
+bp near sign <line1> <line2> <line3> <opts>
+bp near sign <line1> <line2> <line3> <line4>
+bp near sign <line1> <line2> <line3> <line4> <opts>
 bp near fixlava
 bp near fixlava <radius>
 bp near fixlava <radius> <opts>
@@ -989,6 +1028,9 @@ bp tool tracemask
 bp tool tracemask <mask>
 bp tool tree
 bp tool tree <type>
+bp tool symmetry
+bp tool symmetry <axes>
+bp tool symmetry <axes> <opts>
 bp tool unbind
 bp world
 bp world biome

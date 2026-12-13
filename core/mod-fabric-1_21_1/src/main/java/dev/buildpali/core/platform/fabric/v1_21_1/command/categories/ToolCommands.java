@@ -8,6 +8,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -197,6 +199,15 @@ public final class ToolCommands {
             .then(CommandManager.argument("leftClick", PatternArgumentType.pattern())
                 .then(CommandManager.argument("rightClick", PatternArgumentType.pattern())
                     .executes(ToolCommands::executeLrBuild))));
+
+        // /bp tool symmetry <axes|off> [at=]: brush dabs and editor placements repeated mirrored across x, y, z
+        // through the block at at= (the player), plus r2 / r4 copies turned about its vertical axis
+        tool.then(CommandManager.literal("symmetry")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "symmetry"))
+            .then(OptionsArgument.attach(CommandManager.argument("axes", StringArgumentType.word())
+                    .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                        java.util.List.of("x", "z", "xz", "xyz", "r4", "xzr4", "off"), b)),
+                OptionsArgument.AT, ToolCommands::executeSymmetry)));
 
         // ========== NATURE TOOLS ==========
 
@@ -526,5 +537,23 @@ public final class ToolCommands {
 
     private static int executeBind(CommandContext<ServerCommandSource> ctx) {
         return bind(ctx, ToolType.COMMAND, StringArgumentType.getString(ctx, "command"));
+    }
+
+    private static int executeSymmetry(CommandContext<ServerCommandSource> ctx, CommandOptions o)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrThrow();
+        String axes = StringArgumentType.getString(ctx, "axes").toLowerCase(java.util.Locale.ROOT);
+        if (!axes.equals("off") && !axes.matches("(?=.)x?y?z?(r2|r4)?")) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", axes,
+                "allowed", "x, y, z, r2, r4 (together: xzr4), off"));
+            return 0;
+        }
+        int[] at = OptionsArgument.at(ctx, o);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        var origin = at != null ? dev.buildpali.api.world.BlockPos3i.of(at[0], at[1], at[2])
+            : dev.buildpali.api.world.BlockPos3i.of(player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState.set(player.getUuid(),
+            axes.equals("off") ? "" : axes, origin);
+        return 1;
     }
 }

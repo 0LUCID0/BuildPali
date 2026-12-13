@@ -247,7 +247,7 @@ public final class GuiEditorPackets {
 
     /** Turns one state property (half, facing, ...) of the block at {@code pos}; undoable. */
     public static void stateFlip(BlockPos pos, String property) {
-        recordExecutedCommand("/bp util state " + (property == null ? "" : property));
+        recordExecutedCommand("/bp near state " + (property == null ? "" : property));
         send("op", "state_flip", property == null ? "" : property, "", 1, 1, pos, "");
     }
 
@@ -267,7 +267,7 @@ public final class GuiEditorPackets {
     /** As above, plus {@code rotation} copies (2 or 4) turned about the origin's vertical axis. */
     public static void symmetry(boolean x, boolean y, boolean z, int rotation, BlockPos origin) {
         String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "") + (rotation > 1 ? "r" + rotation : "");
-        recordExecutedCommand("/bp util symmetry " + (axes.isEmpty() ? "off" : axes));
+        recordExecutedCommand("/bp tool symmetry " + (axes.isEmpty() ? "off" : axes));
         send("op", "symmetry", axes, "", 1, 1, origin == null ? BlockPos.ORIGIN : origin, "");
     }
 
@@ -321,7 +321,7 @@ public final class GuiEditorPackets {
 
     /** Autoshade the selection: {@code palette} darkest first, lit from {@code light} (up, north...). */
     public static void autoshade(String palette, String light) {
-        recordExecutedCommand("/bp edit autoshade " + (palette == null ? "" : palette.trim()));
+        recordExecutedCommand("/bp edit autoshade " + (palette == null ? "" : palette.trim()) + " " + (light == null ? "up" : light));
         send("op", "autoshade", light == null ? "up" : light, palette == null ? "" : palette, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -329,7 +329,7 @@ public final class GuiEditorPackets {
     public static void paletteReplace(String mapping) {
         String m = mapping == null ? "" : mapping.trim();
         if (m.isEmpty() || m.length() > MAX_BLOCK) return;
-        recordExecutedCommand("/bp edit replace " + m);
+        recordExecutedCommand("/bp edit replace pairs " + m.replace(">", " ").replace(";", " ").replaceAll("\\s+", " "));
         send("op", "palette_replace", "", m, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -579,7 +579,7 @@ public final class GuiEditorPackets {
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
         if (target != null) {
-            recordExecutedCommand("/bp clipboard paste " + target.getX() + " " + target.getY() + " " + target.getZ());
+            recordExecutedCommand("/bp clipboard paste at=" + target.getX() + "," + target.getY() + "," + target.getZ());
         }
         send("op", "paste_at", "", "", 1, 1, target, "");
     }

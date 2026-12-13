@@ -33,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
  * packet arrives. Two flips sent together both read the untouched block otherwise, and
  * the second wrote the first one away.</p>
  */
-final class BlockStateEdits {
+public final class BlockStateEdits {
 
     /** Longest sign line kept; a sign shows about 15 characters, the rest is clipped. */
     static final int MAX_SIGN_LINE = 90;
@@ -46,7 +46,7 @@ final class BlockStateEdits {
      * flips top/bottom. A door's or tall plant's half is refused: flipping one half of a
      * two-block pair leaves two tops or two bottoms.
      */
-    static void flip(ServerPlayerEntity player, BlockPos pos, String property) {
+    public static void flip(ServerPlayerEntity player, BlockPos pos, String property) {
         if (property == null || property.isBlank()) return;
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld world = player.getServerWorld();
@@ -72,7 +72,7 @@ final class BlockStateEdits {
     }
 
     /** Sets the front text of the sign at {@code pos} to {@code lines} (newline-separated, up to four). */
-    static void signText(ServerPlayerEntity player, BlockPos pos, String lines) {
+    public static void signText(ServerPlayerEntity player, BlockPos pos, String lines) {
         String[] given = (lines == null ? "" : lines).split("\n", -1);
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld world = player.getServerWorld();

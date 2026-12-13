@@ -39,22 +39,20 @@ public final class SelectionWarps {
     private record Mapping(Mask from, Pattern to) {}
 
     /**
-     * Palette Replace: {@code mapping} is "from>to; from>to; ..." — each block takes the first
-     * mapping whose mask ("stone", "solid()", "oak_log|birch_log") matches it; "keep(type)" keeps
-     * its states.
+     * Several replacements in one pass ({@code /bp edit replace pairs}): {@code pairs} is a list of {mask, pattern};
+     * each block takes the first pair whose mask ("stone", "solid()", "oak_log|birch_log") matches it, and
+     * "keep(type)" keeps its states.
      */
-    public static void paletteReplace(ServerPlayerEntity player, String mapping) {
+    public static void paletteReplace(ServerPlayerEntity player, List<String[]> pairs) {
         List<Mapping> maps = new ArrayList<>();
-        for (String pair : (mapping == null ? "" : mapping).split("[;\\n]")) {   // masks and patterns keep their commas
-            int gt = pair.indexOf('>');
-            if (gt <= 0 || gt == pair.length() - 1) continue;
-            String from = pair.substring(0, gt).trim(), to = pair.substring(gt + 1).trim();
+        for (String[] pair : pairs) {
+            String from = pair[0], to = pair[1];
             try {
                 Mask mask = MaskParser.parse(from);
                 // keep(spruce_stairs) keeps the state: the session hands the pattern the current block
                 maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock)));
             } catch (RuntimeException e) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", pair, "error", e), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.palette_replace.bad_pair", "pair", from + " " + to, "error", e), false);
                 return;
             }
         }

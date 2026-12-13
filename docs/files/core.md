@@ -1065,7 +1065,7 @@ Runs procedural geometry generation commands.
 
 - `CurveCommandHandler.java` — Runs /bp generate path: the per-player points, and the Catmull-Rom line and the surface laid through them.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
-- `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze, gen blob and gen tree: the maze fills the selection, the generators build at a point.
+- `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze and generate blob, tree and text: the maze fills the selection, the generators build at a point.
 - `GenPathCommandHandler.java` — Registers /bp generate path: points kept per player, then a line or a surface through them, or through the points given inline with points= (what the GUI path tools send).
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
@@ -1291,6 +1291,7 @@ Applies editing services to the live game world.
 - `AutoShade.java` — Autoshade (Axiom's): re-skins the selection's surface by how squarely each block faces a light.
 - `BiomeEdits.java` — Biome painting that undoes.
 - `BlockStateEdits.java` — The block panel's single-block edits: turn one state property of the aimed block, or rewrite a sign's front text.
+- `BlockTextPlacer.java` — Places block text (/bp generate text, the editor's text tool) in the world, with the font it asks for.
 - `BlockUpdates.java` — /bp edit update [shapes|physics] — WorldEdit's //update.
 - `BlueprintInstall.java` — Axiom's Clipboard Installation: a blueprint share code (made by /bp schematic code) that the editor found on the OS clipboard, installed into the library's installed/ folder and made the player's clipboard.
 - `BuildPaliExtensionLoader.java` — 리플렉션을 통한 BuildPali 확장 모듈(3dio, terrain, ai 등) 동적 탐색 및 로더.

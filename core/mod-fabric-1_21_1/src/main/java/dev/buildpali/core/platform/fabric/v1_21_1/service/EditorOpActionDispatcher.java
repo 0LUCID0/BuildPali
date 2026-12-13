@@ -1,6 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -11,19 +10,13 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.HistorySummary;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -103,20 +96,6 @@ final class EditorOpActionDispatcher {
         String node = directOpNode(action);
         if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
 
-        if ("rotate_display".equals(action)) {   // the selection as displays, turned exactly (any angle, about brushType)
-            double degrees = p.amount();
-            try {
-                if (p.block() != null && !p.block().isBlank()) degrees = Double.parseDouble(p.block().trim());
-            } catch (NumberFormatException ignored) {
-            }
-            if (Double.isFinite(degrees)) DisplayEdits.rotateSelectionAsDisplays(player, degrees, p.brushType());
-            return;
-        }
-        if ("paste_at".equals(action)) {
-            BlockPos t = p.center() != null ? p.center() : BlockPos.ORIGIN;
-            ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
-            return;
-        }
         if ("bp_command".equals(action)) {
             String cmd = ((p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask())).trim();
             if (cmd.isEmpty() || cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) return;
@@ -216,26 +195,6 @@ final class EditorOpActionDispatcher {
             SelectionWarps.paletteCount(player);
             return;
         }
-        if ("palette_replace".equals(action)) {
-            SelectionWarps.paletteReplace(player, (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask()));
-            return;
-        }
-        if ("distort".equals(action)) {
-            SelectionWarps.distort(player, p.amount(), p.radius());
-            return;
-        }
-        if ("shatter".equals(action)) {
-            SelectionWarps.shatter(player, p.amount(), p.radius());
-            return;
-        }
-        if ("clentaminate".equals(action)) {
-            if (p.center() != null) Clentaminator.apply(player, p.brushType(), p.block(), p.radius(), p.amount(), p.center());
-            return;
-        }
-        if ("autoshade".equals(action)) {
-            AutoShade.apply(player, p.block(), p.brushType());
-            return;
-        }
         if ("sel_paint".equals(action)) {
             if (p.center() != null) {
                 BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
@@ -276,25 +235,7 @@ final class EditorOpActionDispatcher {
             SelLassoHandler.lassoFromEditor(player, pts, p.amount(), p.radius());
             return;
         }
-        if ("text".equals(action)) {
-            if (p.center() != null && !EditorBrushActionDispatcher.throttled(player)) {
-                EditorBrushActionDispatcher.placeText(player, p);
-            }
-            return;
-        }
-        if ("symmetry".equals(action)) {
-            BlockPos o = p.center() != null ? p.center() : player.getBlockPos();
-            SymmetryState.set(player.getUuid(), p.brushType(), BlockPos3i.of(o.getX(), o.getY(), o.getZ()));
-            return;
-        }
-        if ("state_flip".equals(action)) {
-            if (p.center() != null) BlockStateEdits.flip(player, p.center(), p.brushType());
-            return;
-        }
-        if ("sign_text".equals(action)) {
-            if (p.center() != null) BlockStateEdits.signText(player, p.center(), p.block());
-            return;
-        }
+        if ("text".equals(action) && EditorBrushActionDispatcher.throttled(player)) return;
         if ("sel_base".equals(action)) {   // a box select in add/subtract/intersect began: keep the selection there is
             dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.keepBase(player);
             return;
@@ -472,14 +413,10 @@ final class EditorOpActionDispatcher {
 
     private static String directOpNode(String op) {
         return switch (op) {
-            case "rotate_display", "state_flip", "sign_text", "autoshade",
-                 "palette_replace", "palette_count", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
+            case "palette_count", "display_spawn", "display_edit", "display_delete",
                  "entity_xform", "entity_dup", "entity_del", "entity_pose", "display_adv",
                  "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
-            case "clentaminate" -> "buildpali.brush";
-            case "paste_at" -> "buildpali.clipboard";
-            case "text" -> "buildpali.generate";
             case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.selection";
             case "history_list" -> "buildpali.history";
             case "cliphist_list" -> "buildpali.clipboard";
@@ -488,7 +425,7 @@ final class EditorOpActionDispatcher {
     }
 
     private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
-        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount(), p.radius());
+        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount(), p.radius(), p.center());
         if (cmd == null) return;
         var server = player.getServer();
         if (server == null) return;
@@ -506,6 +443,12 @@ final class EditorOpActionDispatcher {
     }
 
     static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount, int radius) {
+        return opCommand(op, blockArg, dirArg, maskArg, amount, radius, null);
+    }
+
+    /** As above, with the block the editor's point tools clicked ({@code at=}); null for the ops that have none. */
+    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount, int radius,
+                            BlockPos center) {
         String block = blockArg == null ? "" : blockArg.trim();
         String dir   = dirArg == null ? "" : dirArg.trim();
         String mask  = maskArg == null ? "" : maskArg.trim();
@@ -559,8 +502,81 @@ final class EditorOpActionDispatcher {
             case "surface"        -> block.isEmpty() ? null : "generate path surface " + (dir.isEmpty() ? "smart" : dir) + " "
                 + (mask.isEmpty() ? "stone" : mask) + " " + Math.clamp(radius, 1, 8) + " points=" + block.replace(" ", "");
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system physics " + dir : null;
+            // the selection as displays turned by any angle, and the selection edits of the edit panel
+            case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays";
+            case "palette_replace" -> replacePairs(block + mask);
+            case "distort"        -> "edit distort " + Math.clamp(amount, 1, 8) + " " + Math.clamp(radius, 2, 64);
+            case "shatter"        -> "edit shatter " + Math.clamp(amount, 2, 64) + " " + Math.clamp(radius, 1, 4);
+            case "autoshade"      -> block.isEmpty() ? null
+                : "edit autoshade " + noSpaces(block) + " " + (dir.isEmpty() ? "up" : dir);
+            // the point tools: the clicked block as at=
+            case "paste_at"       -> center == null ? null : "clipboard paste" + at(center);
+            case "clentaminate"   -> center == null ? null : dressCommand(dir, block, radius, amount) + at(center);
+            case "text"           -> center == null || block.isBlank() ? null : textCommand(blockArg, mask, amount, radius, dir) + at(center);
+            case "state_flip"     -> center == null || !dir.matches("[a-z_]+") ? null : "near state " + dir + at(center);
+            case "sign_text"      -> center == null ? null : signCommand(blockArg) + at(center);
+            case "symmetry"       -> center == null || !dir.matches("x?y?z?(r2|r4)?") ? null
+                : "tool symmetry " + (dir.isEmpty() ? "off" : dir) + at(center);
             default               -> null;
         };
+    }
+
+    private static String at(BlockPos c) {
+        return " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
+    }
+
+    private static String noSpaces(String s) {
+        return s.replaceAll("\\s+", "");
+    }
+
+    /** A brigadier quoted string: the text as typed, with quote and backslash escaped. */
+    private static String quoted(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    /** The palette panel's "from>to; from>to" as {@code edit replace pairs from to from to}. */
+    private static String replacePairs(String mapping) {
+        StringBuilder out = new StringBuilder();
+        for (String pair : mapping.split("[;\\n]")) {
+            int gt = pair.indexOf('>');
+            if (gt <= 0 || gt == pair.length() - 1) continue;
+            String from = noSpaces(pair.substring(0, gt)), to = noSpaces(pair.substring(gt + 1));
+            if (from.isEmpty() || to.isEmpty()) continue;
+            out.append(' ').append(from).append(' ').append(to);
+        }
+        return out.isEmpty() ? null : "edit replace pairs" + out;
+    }
+
+    /** The Clentaminator's mode and option (ground, "tall", crop[:grown]) as {@code near dress}. */
+    private static String dressCommand(String mode, String option, int radius, int density) {
+        String r = " " + Math.clamp(radius, 1, Clentaminator.MAX_RADIUS) + " density=" + Math.clamp(density, 1, 100);
+        String opt = noSpaces(option).toLowerCase(Locale.ROOT);
+        return switch (mode) {
+            case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);
+            case "crops" -> "near dress crops " + (opt.isEmpty() ? "wheat" : opt.replace(":grown", "")) + r
+                + (opt.endsWith(":grown") ? " grown" : "");
+            case "clear" -> "near dress clear" + r;
+            default -> "near dress decorations" + r + (opt.contains("tall") ? " tall" : "");
+        };
+    }
+
+    /** The text tool's "floor|wall:facing:font" with its text, pattern, scale and depth as {@code generate text}. */
+    private static String textCommand(String text, String pattern, int scale, int depth, String how) {
+        String[] h = how.split(":", 3);
+        String facing = h.length > 1 && h[1].matches("north|south|east|west") ? h[1] : "me";
+        String font = h.length > 2 ? h[2] : "pixel";
+        return "generate text " + (pattern.isEmpty() ? "stone" : noSpaces(pattern)) + " " + quoted(text)
+            + " scale=" + Math.clamp(scale, 1, 6) + " depth=" + Math.clamp(depth, 1, 8) + " dir=" + facing
+            + ("floor".equals(h[0]) ? " floor" : "")
+            + (font.isEmpty() || "pixel".equals(font) || font.matches(".*\\s.*") ? "" : " font=" + font);
+    }
+
+    /** The sign editor's newline-separated lines (four at most) as {@code near sign "line" ...}. */
+    private static String signCommand(String lines) {
+        String[] l = (lines == null ? "" : lines).split("\n", -1);
+        StringBuilder out = new StringBuilder("near sign");
+        for (int i = 0; i < Math.min(4, l.length); i++) out.append(' ').append(quoted(l[i]));
+        return out.toString();
     }
 
     /** The angle the builder sent: the block slot's number when it has one (any angle, "22.5"), else whole degrees. */

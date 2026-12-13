@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import net.minecraft.util.math.BlockPos;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,7 +19,9 @@ import org.junit.jupiter.api.Test;
  */
 class EditorOpCommandTest {
 
-    /** op, block slot, dir slot, mask slot, amount (and radius): one sample per opCommand case. */
+    private static final BlockPos AT = new BlockPos(3, 64, -7);
+
+    /** op, block slot, dir slot, mask slot, amount (and radius, the clicked block): one sample per opCommand case. */
     private static final Object[][] SAMPLES = {
         {"set", "stone", "", "", 1}, {"fill", "stone", "", "", 1}, {"replace", "stone", "", "dirt", 1},
         {"walls", "stone", "", "", 1}, {"faces", "stone", "", "", 1}, {"overlay", "grass_block", "", "", 1},
@@ -36,6 +39,14 @@ class EditorOpCommandTest {
         {"extrude_sel", "", "north", "", -3}, {"extrude_sel", "", "", "", 5},
         {"path", "0,64,0;5,66,3;9,64,9", "", "", 50, 2}, {"path", "0,64,0;9,64,9", "", "stone_bricks", 0, 0},
         {"surface", "0,64,0;8,64,0;4,70,8", "flat", "sandstone", 1, 3}, {"surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0},
+        {"rotate_display", "30", "y", "", 30}, {"palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1},
+        {"distort", "", "", "", 3, 16}, {"shatter", "", "", "", 12, 1}, {"autoshade", "deepslate,stone,diorite", "north", "", 1},
+        {"paste_at", "", "", "", 1, 1, AT},
+        {"clentaminate", "grass_block", "terrain", "", 50, 6, AT}, {"clentaminate", "tall", "decorations", "", 100, 4, AT},
+        {"clentaminate", "carrots:grown", "crops", "", 80, 3, AT}, {"clentaminate", "", "clear", "", 100, 2, AT},
+        {"text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT}, {"state_flip", "", "half", "", 1, 1, AT},
+        {"sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT}, {"sign_text", "", "", "", 1, 1, AT},
+        {"symmetry", "", "xzr4", "", 1, 1, AT}, {"symmetry", "", "", "", 1, 1, AT},
     };
 
     @Test
@@ -44,7 +55,7 @@ class EditorOpCommandTest {
         List<String> bad = new ArrayList<>();
         for (Object[] s : SAMPLES) {
             String cmd = EditorOpActionDispatcher.opCommand((String) s[0], (String) s[1], (String) s[2], (String) s[3], (Integer) s[4],
-                s.length > 5 ? (Integer) s[5] : 0);
+                s.length > 5 ? (Integer) s[5] : 0, s.length > 6 ? (BlockPos) s[6] : null);
             if (cmd == null) {
                 bad.add(s[0] + " -> no line");
                 continue;
@@ -70,5 +81,28 @@ class EditorOpCommandTest {
             EditorOpActionDispatcher.opCommand("path", "0,64,0; 9,64,9", "", "", 50, 2));
         assertEquals("generate path surface smart stone 1 points=0,64,0;8,64,0;4,70,8",
             EditorOpActionDispatcher.opCommand("surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0));
+    }
+
+    @Test
+    void thePointToolsBecomeCommandsAtTheClickedBlock() {
+        assertEquals("clipboard paste at=3,64,-7", EditorOpActionDispatcher.opCommand("paste_at", "", "", "", 1, 1, AT));
+        assertEquals("near dress crops carrots 3 density=80 grown at=3,64,-7",
+            EditorOpActionDispatcher.opCommand("clentaminate", "carrots:grown", "crops", "", 80, 3, AT));
+        assertEquals("generate text stone_bricks \"Hi \\\"there\\\"\" scale=2 depth=3 dir=east floor font=suit at=3,64,-7",
+            EditorOpActionDispatcher.opCommand("text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT));
+        assertEquals("near sign \"one\" \"two words\" \"\" \"four\" at=3,64,-7",
+            EditorOpActionDispatcher.opCommand("sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT));
+        assertEquals("edit replace pairs stone andesite oak_log keep(spruce_log)",
+            EditorOpActionDispatcher.opCommand("palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1));
+        assertEquals("edit rotate 30 y displays", EditorOpActionDispatcher.opCommand("rotate_display", "30", "y", "", 30));
+        assertEquals("tool symmetry off at=3,64,-7", EditorOpActionDispatcher.opCommand("symmetry", "", "", "", 1, 1, AT));
+    }
+
+    @Test
+    void aQuotedSignLineIsALineNotAnOption() {
+        var parsed = TestCommandTree.open().parse("bp near sign \"a\" \"b c\" at=1,2,3", null);
+        assertTrue(parsed.getExceptions().isEmpty() && !parsed.getReader().canRead());
+        assertEquals("b c", parsed.getContext().getArguments().get("line2").getResult());
+        assertEquals("at=1,2,3", parsed.getContext().getArguments().get("opts").getResult());
     }
 }

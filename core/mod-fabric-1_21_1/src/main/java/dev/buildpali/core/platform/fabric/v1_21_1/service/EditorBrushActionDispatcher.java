@@ -24,7 +24,6 @@ import dev.buildpali.core.logic.brush.MeltBrush;
 import dev.buildpali.core.logic.brush.MorphBrush;
 import dev.buildpali.core.logic.brush.NoiseBrush;
 import dev.buildpali.core.logic.brush.PaintBrush;
-import dev.buildpali.core.logic.brush.PatternSphereBrush;
 import dev.buildpali.core.logic.brush.RaiseBrush;
 import dev.buildpali.core.logic.brush.RecursiveBrush;
 import dev.buildpali.core.logic.brush.RoughenBrush;
@@ -41,7 +40,6 @@ import dev.buildpali.core.logic.brush.SurfaceBrush;
 import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
 import dev.buildpali.core.logic.brush.WeldBrush;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
-import dev.buildpali.core.logic.shape.BlockText;
 import dev.buildpali.core.logic.shape.EditorShapes;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
@@ -55,16 +53,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -76,7 +69,6 @@ final class EditorBrushActionDispatcher {
 
     private static final long MIN_INTERVAL_MS = 40L;
     private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
-    private static final int MAX_TEXT_BLOCKS = 250_000;
 
     private EditorBrushActionDispatcher() {}
 
@@ -320,64 +312,5 @@ final class EditorBrushActionDispatcher {
         SessionEditRunner.apply(player, session -> {
             for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
         });
-    }
-
-    static void placeText(ServerPlayerEntity player, EditorActionPayload p) {
-        String text = p.block() == null ? "" : p.block();
-        if (text.isBlank() || text.length() > 256) return;
-        String pat = p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim();
-        int scale = Math.clamp(p.amount(), 1, 6);
-        int depth = Math.clamp(p.radius(), 1, 8);
-        String[] how = (p.brushType() == null ? "" : p.brushType()).split(":", 3);
-        boolean floor = "floor".equals(how[0]);
-        Direction away = how.length > 1 ? Direction.byName(how[1]) : null;
-        if (away == null || !away.getAxis().isHorizontal()) away = player.getHorizontalFacing();
-        String fontSpec = how.length > 2 ? how[2] : "pixel";
-        java.awt.Font awtFont = resolveTextToolFont(fontSpec, 12f + (scale - 1) * 3f);
-
-        // the same layout the editor's preview draws (BlockText.placed: one place for both)
-        BlockPos c = p.center();
-        List<BlockPos3i> at = BlockText.placed(text, scale, depth, BlockPos3i.of(c.getX(), c.getY(), c.getZ()),
-            away.getOffsetX(), away.getOffsetZ(), floor, awtFont);
-        if (at.size() > MAX_TEXT_BLOCKS) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.text.too_big",
-                "count", String.valueOf(at.size()), "max", String.valueOf(MAX_TEXT_BLOCKS)), false);
-            return;
-        }
-        final Pattern pattern;
-        try {
-            pattern = PatternParser.parse(pat, ShapeBlockResolver::resolveBlock);
-        } catch (IllegalArgumentException e) {
-            return;
-        }
-        SessionEditRunner.apply(player, session -> at.forEach(sp -> session.setBlockWithPattern(sp, pattern)));
-    }
-
-    private static java.awt.Font resolveTextToolFont(String fontSpec, float pixelSize) {
-        if (fontSpec == null || fontSpec.isBlank() || "pixel".equals(fontSpec)) {
-            return null;
-        }
-        try {
-            if ("suit".equals(fontSpec)) {
-                try (InputStream in = EditorBrushActionDispatcher.class.getResourceAsStream("/assets/buildpali/font/suit_medium.ttf")) {
-                    if (in == null) return null;
-                    return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
-                }
-            }
-            if (fontSpec.contains("..") || fontSpec.contains("/") || fontSpec.contains("\\")) {
-                return null;
-            }
-            Path fontsDir = net.fabricmc.loader.api.FabricLoader.getInstance()
-                .getConfigDir().resolve("buildpali").resolve("fonts").normalize();
-            Path file = fontsDir.resolve(fontSpec).normalize();
-            if (!file.startsWith(fontsDir) || !Files.isRegularFile(file)) {
-                return null;
-            }
-            try (InputStream in = Files.newInputStream(file)) {
-                return java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(pixelSize);
-            }
-        } catch (Exception ignored) {
-            return null;
-        }
     }
 }

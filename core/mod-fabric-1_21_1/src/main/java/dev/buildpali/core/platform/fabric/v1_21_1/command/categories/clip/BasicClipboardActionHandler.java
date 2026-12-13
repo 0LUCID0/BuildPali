@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -86,8 +88,15 @@ public final class BasicClipboardActionHandler {
         return runCopy(ctx, true);
     }
 
-    public static int executePaste(CommandContext<ServerCommandSource> ctx, boolean ignoreAir, boolean atOrigin, boolean selectPasted) {
+    public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         ServerCommandSource source = ctx.getSource();
+        boolean ignoreAir = options.flag("skipair"), atOrigin = options.flag("origin"), selectPasted = options.flag("moveselection");
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        if (at != null && atOrigin) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "at, origin"));
+            return 0;
+        }
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String uuid = player.getUuidAsString();
@@ -96,7 +105,7 @@ public final class BasicClipboardActionHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
-            BlockPos3i origin = atOrigin ? cb.getOrigin() : null;
+            BlockPos3i origin = atOrigin ? cb.getOrigin() : at != null ? BlockPos3i.of(at[0], at[1], at[2]) : null;
             BlockPos3i target = origin != null
                 ? origin
                 : BlockPos3i.of(

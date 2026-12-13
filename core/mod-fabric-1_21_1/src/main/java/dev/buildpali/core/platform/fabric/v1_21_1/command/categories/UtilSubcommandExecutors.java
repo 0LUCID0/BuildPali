@@ -115,6 +115,65 @@ final class UtilSubcommandExecutors {
         return 1;
     }
 
+    /** The point an {@code at=} names, else {@code fallback} ("me" or "aim"); null after the error is sent. */
+    private static BlockPos point(CommandContext<ServerCommandSource> ctx, CommandOptions options, String fallback) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return null;
+        if (at != null) return new BlockPos(at[0], at[1], at[2]);
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.resolve(ctx.getSource(),
+            "aim".equals(fallback) ? dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.aim()
+                : dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.me());
+    }
+
+    /** {@code /bp near dress}: the Clentaminator around the player (or {@code at=}), {@code density=} percent of spots. */
+    static int dress(CommandContext<ServerCommandSource> ctx, String mode, String option, CommandOptions options)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrThrow();
+        BlockPos centre = point(ctx, options, "me");
+        if (centre == null) return 0;
+        String d = options.value("density", "100");
+        int density;
+        try {
+            density = Integer.parseInt(d);
+        } catch (NumberFormatException e) {
+            density = -1;
+        }
+        if (density < 1 || density > 100) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "density=" + d,
+                "allowed", "1-100"));
+            return 0;
+        }
+        dev.buildpali.core.platform.fabric.v1_21_1.service.Clentaminator.apply(player, mode, option,
+            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), density, centre);
+        return 1;
+    }
+
+    /** {@code /bp near state <property>}: the block looked at (or {@code at=}) with that property turned on by one. */
+    static int blockState(CommandContext<ServerCommandSource> ctx, CommandOptions options)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrThrow();
+        BlockPos pos = point(ctx, options, "aim");
+        if (pos == null) return 0;
+        dev.buildpali.core.platform.fabric.v1_21_1.service.BlockStateEdits.flip(player, pos,
+            StringArgumentType.getString(ctx, "property"));
+        return 1;
+    }
+
+    /** {@code /bp near sign}: the sign looked at (or {@code at=}) gets the first {@code lines} line arguments. */
+    static int signText(CommandContext<ServerCommandSource> ctx, int lines, CommandOptions options)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayerOrThrow();
+        BlockPos pos = point(ctx, options, "aim");
+        if (pos == null) return 0;
+        StringBuilder text = new StringBuilder();
+        for (int i = 1; i <= lines; i++) {
+            if (i > 1) text.append('\n');
+            text.append(StringArgumentType.getString(ctx, "line" + i));
+        }
+        dev.buildpali.core.platform.fabric.v1_21_1.service.BlockStateEdits.signText(player, pos, text.toString());
+        return 1;
+    }
+
     static int extinguish(CommandContext<ServerCommandSource> ctx, int radius) {
         return extinguish(ctx, radius, CommandOptions.none());
     }

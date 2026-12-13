@@ -172,6 +172,11 @@ public final class EditCommands {
         // /bp edit replace <from> <to> [mask=<mask>] [box=...]
         edit.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "replace"))
+            // /bp edit replace pairs <from> <to> [<from> <to> ...]: several replacements in one pass, first match wins
+            .then(CommandManager.literal("pairs")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "replace pairs"))
+                .then(CommandManager.argument("pairs", StringArgumentType.greedyString())
+                    .executes(EditCommandExecutors::executeReplacePairs)))
             .then(CommandManager.argument("from", MaskArgumentType.mask())
                 .executes(ctx -> executeReplaceNonAir(ctx))
                 .then(OptionsArgument.attach(CommandManager.argument("to", PatternArgumentType.pattern()),
@@ -314,7 +319,9 @@ public final class EditCommands {
                 .then(OptionsArgument.slot(stackOrCloneOpts,
                     (ctx, o) -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
-        // /bp edit rotate <angle> [axis] [box=<...>] — rotate the selection in place about its centre
+        // /bp edit rotate <angle> [axis] [box=<...>] [displays] — rotate the selection in place about its centre;
+        // displays: any angle, each block becoming a display entity turned to its exact place
+        var rotateOpts = OptionsArgument.declare("box", CommandOptions.Kind.VALUE, "displays", CommandOptions.Kind.BOOLEAN);
         edit.then(CommandManager.literal("rotate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "rotate"))
             .then(CommandManager.argument("angle", DoubleArgumentType.doubleArg(-360, 360))
@@ -324,11 +331,35 @@ public final class EditCommands {
                 })
                 .executes(ctx -> executeInPlaceRotate(ctx, DoubleArgumentType.getDouble(ctx, "angle"), "y", CommandOptions.none()))
                 .then(OptionsArgument.attach(CommandManager.argument("axis", AxisArgumentType.axis()),
-                    OptionsArgument.BOX, (ctx, o) -> executeInPlaceRotate(ctx,
+                    rotateOpts, (ctx, o) -> executeInPlaceRotate(ctx,
                         DoubleArgumentType.getDouble(ctx, "angle"),
                         AxisArgumentType.getAxis(ctx, "axis"), o)))
-                .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeInPlaceRotate(ctx,
+                .then(OptionsArgument.slot(rotateOpts, (ctx, o) -> executeInPlaceRotate(ctx,
                     DoubleArgumentType.getDouble(ctx, "angle"), "y", o)))));
+
+        // /bp edit distort <strength> [scale]: blocks shift up to strength along a smooth noise of wavelength scale
+        edit.then(CommandManager.literal("distort")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "distort"))
+            .then(CommandManager.argument("strength", IntegerArgumentType.integer(1, 8))
+                .executes(ctx -> executeDistort(ctx, 16))
+                .then(CommandManager.argument("scale", IntegerArgumentType.integer(2, 64))
+                    .executes(ctx -> executeDistort(ctx, IntegerArgumentType.getInteger(ctx, "scale"))))));
+
+        // /bp edit shatter <pieces> [crack]: the selection broken into fragments with cracks crack blocks wide
+        edit.then(CommandManager.literal("shatter")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "shatter"))
+            .then(CommandManager.argument("pieces", IntegerArgumentType.integer(2, 64))
+                .executes(ctx -> executeShatter(ctx, 1))
+                .then(CommandManager.argument("crack", IntegerArgumentType.integer(1, 4))
+                    .executes(ctx -> executeShatter(ctx, IntegerArgumentType.getInteger(ctx, "crack"))))));
+
+        // /bp edit autoshade <palette> [direction]: blocks shaded by how lit they are, the palette darkest first
+        edit.then(CommandManager.literal("autoshade")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "autoshade"))
+            .then(CommandManager.argument("palette", PatternArgumentType.pattern())
+                .executes(ctx -> executeAutoshade(ctx, "up"))
+                .then(CommandManager.argument("light", DirectionArgumentType.direction())
+                    .executes(ctx -> executeAutoshade(ctx, DirectionArgumentType.getDirection(ctx, "light"))))));
 
         // /bp edit flip [axis] [box=<...>]: mirror the selection in place (default: the axis the player looks along)
         edit.then(CommandManager.literal("flip")
