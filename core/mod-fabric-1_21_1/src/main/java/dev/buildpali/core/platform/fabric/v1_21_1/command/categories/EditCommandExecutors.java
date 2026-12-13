@@ -237,7 +237,7 @@ final class EditCommandExecutors {
         }
     }
 
-    static int executeInPlaceRotate(CommandContext<ServerCommandSource> ctx, int angle, String axis, CommandOptions options) {
+    static int executeInPlaceRotate(CommandContext<ServerCommandSource> ctx, double angle, String axis, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
         ServerCommandSource source = ctx.getSource();

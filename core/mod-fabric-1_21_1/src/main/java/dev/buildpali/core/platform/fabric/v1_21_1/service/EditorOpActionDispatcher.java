@@ -112,26 +112,6 @@ final class EditorOpActionDispatcher {
             if (Double.isFinite(degrees)) DisplayEdits.rotateSelectionAsDisplays(player, degrees, p.brushType());
             return;
         }
-        if ("rotate_sel".equals(action)) {   // about the axis in brushType ("x", "y", "z"; none: y)
-            // the angle: the block slot's number when it has one (any angle, "22.5"), else the whole degrees in amount
-            double degrees = p.amount();
-            try {
-                if (p.block() != null && !p.block().isBlank()) degrees = Double.parseDouble(p.block().trim());
-            } catch (NumberFormatException ignored) {
-            }
-            if (Double.isFinite(degrees)) ClipboardEngine.rotateSelectionInPlace(player, degrees, p.brushType());
-            return;
-        }
-        if ("extrude_sel".equals(action)) {
-            String dir = p.brushType() == null || p.brushType().isEmpty() ? "up" : p.brushType();
-            ClipboardEngine.extrude(player, dir, p.amount());
-            return;
-        }
-        if ("flip_sel".equals(action)) {
-            String axis = p.brushType() == null || p.brushType().isEmpty() ? "x" : p.brushType();
-            ClipboardEngine.flipSelectionInPlace(player, axis);
-            return;
-        }
         if ("paste_at".equals(action)) {
             BlockPos t = p.center() != null ? p.center() : BlockPos.ORIGIN;
             ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
@@ -524,7 +504,7 @@ final class EditorOpActionDispatcher {
 
     private static String directOpNode(String op) {
         return switch (op) {
-            case "rotate_sel", "rotate_display", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
+            case "rotate_display", "state_flip", "sign_text", "autoshade",
                  "palette_replace", "palette_count", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
                  "entity_xform", "entity_dup", "entity_del", "entity_pose", "display_adv",
                  "cap_reach", "cap_speed", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
@@ -585,8 +565,8 @@ final class EditorOpActionDispatcher {
             case "sel_intersect"  -> "selection intersect";
             case "sel_subtract"   -> "selection subtract";
             case "sel_mode"       -> dir.isEmpty() ? null : "selection wand mode " + dir;
-            case "hpos1"          -> "selection pos1 ray";
-            case "hpos2"          -> "selection pos2 ray";
+            case "hpos1"          -> "selection pos1 aim";
+            case "hpos2"          -> "selection pos2 aim";
             case "copy"           -> "clipboard copy";
             case "cut"            -> "clipboard cut";
             case "paste"          -> "clipboard paste";
@@ -597,9 +577,25 @@ final class EditorOpActionDispatcher {
             case "redo"           -> "history redo";
             case "undo_to"        -> "history block undo " + amt;
             case "redo_to"        -> "history block redo " + amt;
+            // the selection turned, mirrored or pushed out in place (the builder handles): the same edit commands
+            case "rotate_sel"     -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir);
+            case "flip_sel"       -> "edit flip " + (dir.isEmpty() ? "x" : dir);
+            case "extrude_sel"    -> amount == 0 ? null : "edit extrude " + amount + " " + (dir.isEmpty() ? "up" : dir);
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system physics " + dir : null;
             default               -> null;
         };
+    }
+
+    /** The angle the builder sent: the block slot's number when it has one (any angle, "22.5"), else whole degrees. */
+    private static String angleText(String block, int amount) {
+        if (!block.isEmpty()) {
+            try {
+                double d = Double.parseDouble(block);
+                if (Double.isFinite(d)) return java.math.BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return String.valueOf(amount);
     }
 
     private static String quoteIfSpaced(String raw) {

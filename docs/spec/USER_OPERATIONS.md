@@ -16,6 +16,7 @@
 | CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`edit maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
 | CMD-NUM-01 | 높이 인자(`near removeabove`·`removebelow`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
+| CMD-FORM-02 | GUI 편집기의 작업 단추(채우기·바꾸기·쌓기·선택 변형·클립보드·되돌리기, 손잡이로 하는 제자리 회전·반전·밀어내기)는 서버에서 `/bp` 줄을 만들어 플레이어로 명령 해석기에 넘기므로 채팅에 친 명령과 같은 타입·범위·권한 검사를 받는다. 보내는 줄은 모두 명령 트리에서 해석된다 | `EditorOpCommandTest` | `EditorOpActionDispatcher`, `GuiEditorPackets` |
 | CMD-TREE-03 | 범주의 정식 이름은 줄이지 않은 낱말(`generate` `clipboard` `schematic` `system` `navigate`)이고 트리에는 줄임 노드가 없다. 줄임 `sel` `gen` `clip` `schem` `sys` `nav`는 모드에 들어 있는 기본 묶음 `short_names`의 별칭으로 `/bp` 아래에서만 통하며, 묶음은 끌 수 있으나 지울 수 없고 설정 폴더의 같은 이름 파일이 대신한다 | `PresetPackManagerTest`, `ChunkAndToolCommandsTest` | `core/logic/src/main/resources/presets/short_names.json`, `PresetPackManager`, `PresetPackService`, `RootAliasCommands`, `PresetCommands` |
 | CMD-TREE-02 | `docs/spec/command-tree.txt`(명령 참조 `COMMANDS.md`의 원본)는 코어가 등록하는 `/bp` 명령과 줄마다 같다. 다른 모듈이 실행 중에 더하는 줄은 테스트에 모듈 이름과 함께 적는다 | `CommandTreeDocTest` | `ModCommandRegister`, `FormReader` |
 | CMD-GRAMMAR-01 | 타입 붙은 명령 목록에서 GBNF(llama.cpp)와 JSON 스키마(Ollama `format`)를 만든다: 명령 줄 하나가 대안 하나이고, 인자는 타입마다 규칙 하나(키워드 집합은 정식 낱말만, 수치는 범위를 스키마의 최소·최대로). `/bp` 트리 전체로 만든 GBNF는 쓰는 규칙이 모두 정의돼 있다. MCP `command.list`는 같은 목록으로 인자 이름·종류·필수 여부를 싣는다 | `CommandGrammarTest`, `FormReaderTest` | `CommandGrammar`, `CommandCatalog`, `FormReader`, `BpCommandReference` |
@@ -107,7 +108,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`와 `edit flip [축/me]`은 `clipboard rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors` |
+| CMD-EDIT-17 | `edit rotate <-360~360> [x/y/z]`(소수 각도 가능, 예: `22.5`)와 `edit flip [축/me]`은 `clipboard rotate/flip`과 같은 인자 규약으로 선택 영역을 제자리 회전·반전한다 | `gizmo.rotate_inplace`, `gizmo.flip_inplace`, `edit.rotate_flip_and_box_override` | `ClipboardTransformService`, `EditCommands`, `EditCommandExecutors`, `EditorOpActionDispatcher` |
 
 ### 5. 자연 효과 및 생태계
 

@@ -317,18 +317,18 @@ public final class EditCommands {
         // /bp edit rotate <angle> [axis] [box=<...>] — rotate the selection in place about its centre
         edit.then(CommandManager.literal("rotate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "rotate"))
-            .then(CommandManager.argument("angle", IntegerArgumentType.integer(-360, 360))
+            .then(CommandManager.argument("angle", DoubleArgumentType.doubleArg(-360, 360))
                 .suggests((ctx, builder) -> {
                     builder.suggest("90").suggest("180").suggest("270").suggest("-90");
                     return builder.buildFuture();
                 })
-                .executes(ctx -> executeInPlaceRotate(ctx, IntegerArgumentType.getInteger(ctx, "angle"), "y", CommandOptions.none()))
+                .executes(ctx -> executeInPlaceRotate(ctx, DoubleArgumentType.getDouble(ctx, "angle"), "y", CommandOptions.none()))
                 .then(OptionsArgument.attach(CommandManager.argument("axis", AxisArgumentType.axis()),
                     OptionsArgument.BOX, (ctx, o) -> executeInPlaceRotate(ctx,
-                        IntegerArgumentType.getInteger(ctx, "angle"),
+                        DoubleArgumentType.getDouble(ctx, "angle"),
                         AxisArgumentType.getAxis(ctx, "axis"), o)))
                 .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeInPlaceRotate(ctx,
-                    IntegerArgumentType.getInteger(ctx, "angle"), "y", o)))));
+                    DoubleArgumentType.getDouble(ctx, "angle"), "y", o)))));
 
         // /bp edit flip [axis] [box=<...>]: mirror the selection in place (default: the axis the player looks along)
         edit.then(CommandManager.literal("flip")
