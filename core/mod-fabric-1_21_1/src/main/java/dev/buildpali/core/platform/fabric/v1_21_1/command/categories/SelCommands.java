@@ -88,16 +88,14 @@ public final class SelCommands {
         // ========== EXPAND ==========
         sel.then(CommandManager.literal("expand")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "expand"))
+            .then(CommandManager.literal("vertical")
+                .executes(SelCommandExecutor::executeExpandVert))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeExpand(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
                 .then(CommandManager.argument("dir", DirectionArgumentType.direction())
                     .executes(ctx -> SelCommandExecutor.executeExpand(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
                         DirectionArgumentType.getDirection(ctx, "dir"))))));
-
-        // ========== EXPAND VERT ==========
-        sel.then(CommandManager.literal("expandvert")
-            .executes(SelCommandExecutor::executeExpandVert));
 
         // ========== CONTRACT ==========
 
@@ -274,7 +272,7 @@ public final class SelCommands {
                     .then(CommandManager.argument("strength", IntegerArgumentType.integer(1, maxN))
                         .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"),
                             IntegerArgumentType.getInteger(ctx, "strength"))))))
-            .then(CommandManager.literal("bbox").executes(ctx -> refine(ctx, "bbox", 0, 0)))
+            .then(CommandManager.literal("boundingbox").executes(ctx -> refine(ctx, "bbox", 0, 0)))
             .then(CommandManager.literal("hull").executes(ctx -> refine(ctx, "hull", 0, 0))));
 
         sel.then(CommandManager.literal("grow")

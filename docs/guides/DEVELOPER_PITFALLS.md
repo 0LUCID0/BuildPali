@@ -12,7 +12,7 @@
 - **지금:** `isOnThread()`면 바로 놓습니다. 월드를 읽는 편집은 패킷을 받은 시점이 아니라 대기열에 들어간 작업 안에서 읽어야 합니다.
 
 ### 서버 스레드에서 청크 생성 Future를 `join()`하지 않는다
-- **생긴 일:** `/bp edit regen`이 새 월드에서 서버를 멈췄습니다. 작업 스레드의 `populateNoise`가 주변 구조물 청크를 `World.getChunk`로 요청하는데, 그 요청이 서버 스레드로 돌아옵니다. 그런데 서버 스레드는 `join()`에서 기다리고 있었습니다.
+- **생긴 일:** `/bp edit regenerate`이 새 월드에서 서버를 멈췄습니다. 작업 스레드의 `populateNoise`가 주변 구조물 청크를 `World.getChunk`로 요청하는데, 그 요청이 서버 스레드로 돌아옵니다. 그런데 서버 스레드는 `join()`에서 기다리고 있었습니다.
 - **지금:** `RegenEngine.await`이 기다리는 동안 `ServerChunkManager.executeQueuedTasks()`를 돌립니다. 바닐라의 메인 스레드 `getChunk`와 같은 방식입니다.
 - **증상:** 하네스에 "server query failed: TimeoutException"이 연달아 나오고, jstack에서 Server thread가 `join()`에 멈춰 있습니다.
 

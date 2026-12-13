@@ -531,7 +531,7 @@ public final class SelectionViewportCases {
                     : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";
             }, 1));
 
-        // 미리 생성 — 편집이 한 번도 생성된 적 없는 땅을 만나면 그 자리에서 청크를 만들며 느려진다. /bp world pregen 은
+        // 미리 생성 — 편집이 한 번도 생성된 적 없는 땅을 만나면 그 자리에서 청크를 만들며 느려진다. /bp world pregenerate 은
         //     선택 영역의 청크를 청크 작업 스레드에 미리 맡기고, 청크가 생기는 즉시 티켓을 놓는다(월드를 붙잡지 않으니
         //     곧 언로드된다 — 그래서 "지금 로드되어 있나"로는 확인할 수 없다). 매 실행마다 다른 먼 자리(아무도 가 본 적
         //     없는 리전)를 골라 돌리면, 명령 전에는 없던 리전 파일이 디스크에 생겨야 한다.

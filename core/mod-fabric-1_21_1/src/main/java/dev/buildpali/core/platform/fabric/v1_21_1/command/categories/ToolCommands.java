@@ -191,9 +191,9 @@ public final class ToolCommands {
                     .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                         StringArgumentType.getString(ctx, "mask"))))));
 
-        // /bp tool lrbuild <left> <right> - left/right click build
-        tool.then(CommandManager.literal("lrbuild")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "lrbuild"))
+        // /bp tool longrangebuild <left> <right> - left/right click build
+        tool.then(CommandManager.literal("longrangebuild")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "longrangebuild"))
             .then(CommandManager.argument("leftClick", PatternArgumentType.pattern())
                 .then(CommandManager.argument("rightClick", PatternArgumentType.pattern())
                     .executes(ToolCommands::executeLrBuild))));

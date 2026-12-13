@@ -291,8 +291,8 @@ public final class HistoryCommands {
                 .executes(ctx -> HistoryBranchHandler.executeSwitchBranch(ctx,
                         IntegerArgumentType.getInteger(ctx, "index")))));
 
-        // /bp history distr — FastAsyncWorldEdit's //history distr: what your last edit placed and removed, by block
-        history.then(CommandManager.literal("distr")
+        // /bp history distribution — FastAsyncWorldEdit's //history distribution: what your last edit placed and removed, by block
+        history.then(CommandManager.literal("distribution")
             .executes(ctx -> {
                 ServerPlayerEntity p = ctx.getSource().getPlayer();
                 if (p == null) return 0;
@@ -434,8 +434,8 @@ public final class HistoryCommands {
                 .then(CommandManager.argument("time", StringArgumentType.greedyString())
                     .executes(ctx -> HistorySnapshotHandler.executeSnapTime(ctx, false, StringArgumentType.getString(ctx, "time"))))));
 
-        // /bp history tz [zone] — WorldEdit's /tz
-        history.then(CommandManager.literal("tz")
+        // /bp history timezone [zone] — WorldEdit's /tz
+        history.then(CommandManager.literal("timezone")
             .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, null))
             .then(CommandManager.argument("zone", StringArgumentType.greedyString())
                 .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, StringArgumentType.getString(ctx, "zone")))));

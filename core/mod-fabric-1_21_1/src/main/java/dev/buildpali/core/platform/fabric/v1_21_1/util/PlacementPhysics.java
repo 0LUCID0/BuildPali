@@ -18,7 +18,7 @@ import net.minecraft.util.math.BlockPos;
  * reversible — an update ripples into cells the edit never wrote, so history can't put
  * them back, and a popped block leaves its item on the ground. {@code /bp system physics on}
  * restores WorldEdit-style placement. "Physics" is three of the player's
- * {@link SideEffects} at once (neighbors, update, validation); {@code /bp system perf} sets
+ * {@link SideEffects} at once (neighbors, update, validation); {@code /bp system performance} sets
  * them one by one.</p>
  *
  * <p>Suppression is scoped to one placement call on the calling thread (see

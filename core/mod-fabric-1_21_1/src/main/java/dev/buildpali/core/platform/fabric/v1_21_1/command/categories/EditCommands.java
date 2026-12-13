@@ -349,8 +349,8 @@ public final class EditCommands {
                 .then(OptionsArgument.slot(OptionsArgument.BOX,
                     (ctx, o) -> executeExtrude(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), o)))));
 
-        // /bp edit regen [box=<...>]
-        edit.then(OptionsArgument.attach(CommandManager.literal("regen"),
+        // /bp edit regenerate [box=<...>]
+        edit.then(OptionsArgument.attach(CommandManager.literal("regenerate"),
             OptionsArgument.BOX, EditCommandExecutors::executeRegen));
 
         // /bp edit surface <pattern> [depth=<n>] [mask=] [box=] - the top depth blocks (1 by default) of each column's

@@ -110,7 +110,7 @@ public final class SystemCommandHelper {
     }
 
     public static void sendThruCommand() {
-        CommandContextHelper.sendCommand("navigate thru");
+        CommandContextHelper.sendCommand("navigate through");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_thru").getString(), false);
     }
 

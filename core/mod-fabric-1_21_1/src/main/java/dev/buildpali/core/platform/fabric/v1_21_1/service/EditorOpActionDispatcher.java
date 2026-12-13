@@ -527,7 +527,7 @@ final class EditorOpActionDispatcher {
             case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir) + " -s -a";
             case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "count"          -> block.isEmpty() ? null : "selection count " + block;
-            case "distr"          -> "selection distr";
+            case "distr"          -> "selection distribution";
             case "expand"         -> "selection expand " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "contract"       -> "selection contract " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "sel_shift"      -> "selection shift " + amt + (dir.isEmpty() ? "" : " " + dir);

@@ -126,7 +126,7 @@
 /bp edit fall [box=...]                           # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
 /bp edit update [shapes|physics] [box=...]       # 블록 연결 상태(펜스/유리판) 또는 물리 갱신 (`we_compat`: fixblocks)
 /bp edit relight [box=...]                          # 선택 영역 블록 광원을 재계산함 (최대 maxSelectionVolume 제한)
-/bp edit regen [box=...]                          # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
+/bp edit regenerate [box=...]                          # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
@@ -261,13 +261,13 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 #### 통계 (유틸리티)
 ```bash
 /bp selection count <블록>                 # 선택 영역 내 특정 블록/패턴 수
-/bp selection distr [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
+/bp selection distribution [-d|-c]                # 블록 종류별 분포 통계 (-d: 블록 상태 포함, -c: 클립보드)
 /bp system searchitem <검색어> [페이지]  # 블록/아이템 ID·이름 검색
 
 # 예시
 /bp selection count stone                  # stone 블록 수
-/bp selection distr                        # 선택 영역 블록 분포
-/bp selection distr -d                     # 블록 상태 포함 분포
+/bp selection distribution                        # 선택 영역 블록 분포
+/bp selection distribution -d                     # 블록 상태 포함 분포
 /bp system searchitem stone             # stone 포함 블록/아이템 검색
 /bp system searchitem stone 2           # 검색 결과 2페이지
 ```
@@ -546,7 +546,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near replace <from> <to> <radius> [at=x,y,z] # 주변 블록 치환
 /bp near replace existing() stone 5          # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
 /bp near fill <pattern> <r> [depth] [at=x,y,z] # 구멍 채우기
-/bp near fillr <pattern> <r> [at=x,y,z]           # 반경 구멍 재귀 채우기
+/bp near fill <pattern> <r> recursive [at=x,y,z] # 구멍을 바닥까지 채우기 (depth 무시)
 
 # 브러시와 같은 지형 연산을 한 번, 내 둘레(또는 at=)에서. 모두 [at=] [mask=]를 받음
 /bp near raise 6 2                            # 반경 6 땅을 2칸 올리기 (lower는 내리기)
@@ -566,7 +566,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp world chunkinfo                             # 서 있는 청크의 좌표와 리전 파일
 /bp world biome info                            # 현재 위치의 바이옴 확인
 /bp world biome list [page]                     # 등록된 바이옴 목록
-/bp selection distr -d                                # 블록 상태까지 세부 분포
+/bp selection distribution -d                                # 블록 상태까지 세부 분포
 # 블록 엔티티 NBT 보기/편집: 편집기의 NBT 패널
 ```
 
@@ -605,7 +605,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 나침반 사용
 - **왼쪽 클릭**: `/bp navigate jumpto <x> <y> <z>`
-- **오른쪽 클릭**: `/bp navigate thru <x> <y> <z>`
+- **오른쪽 클릭**: `/bp navigate through <x> <y> <z>`
 
 ---
 
@@ -613,7 +613,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 사용자 정의 매개변수 (`$변수`)
 ```bash
-/bp system args add <name> <value>
+/bp system arguments add <name> <value>
 /bp edit set $<name>          # 단어 안에서도: 50%$<name>,dirt
 /bp edit set $<name>[2]       # 목록의 두 번째 항목
 /bp edit set $<name>?         # 비율에 따라 하나를 무작위로
@@ -622,7 +622,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
-  /bp system args add blocks stone,dirt,grass_block
+  /bp system arguments add blocks stone,dirt,grass_block
   /bp edit set $blocks
   ```
 - 결과: `stone,dirt,grass_block`으로 치환
@@ -634,7 +634,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 #### 고속 모드 및 부작용 설정
 ```bash
 /bp system fast [on|off]                # 고속 배치 모드 토글/설정
-/bp system perf [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
+/bp system performance [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
 ```
 - 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
 

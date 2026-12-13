@@ -386,7 +386,7 @@ public final class UtilCases {
                 perfWait = 0;
                 perfLightOff = -1;
                 perfLightDelayed = -1;
-                runCommand("system perf lighting off");
+                runCommand("system performance lighting off");
                 setOne(r.add(1, 2, 1), "glowstone");
             },
             () -> { },
@@ -402,7 +402,7 @@ public final class UtilCases {
                         // the light engine runs after the tick, on its own thread: give it time to (not) light
                         if (++perfWait < 10) return false;
                         perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(1, 3, 1)), -1);
-                        runCommand("system perf lighting delayed");
+                        runCommand("system performance lighting delayed");
                         setOne(r.add(10, 2, 1), "glowstone");
                         perfStep = 2;
                     }
@@ -416,7 +416,7 @@ public final class UtilCases {
                         if (++perfWait < 10) return false;
                         perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
                         if (perfLightDelayed <= 0 && perfWait < 400) return false;   // ~20 s: a loaded runner lights late
-                        runCommand("system perf lighting on");
+                        runCommand("system performance lighting on");
                         // with the defaults: both lamps, the control's redstone block, both fences, the control's
                         // stone, both scaffolding pads and the control's scaffolding
                         setOne(r.add(1, 2, 5), "redstone_lamp");
@@ -432,37 +432,37 @@ public final class UtilCases {
                     }
                     case 4 -> {
                         if (!serverHas(r.add(1, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("system perf neighbors on");
+                        runCommand("system performance neighbors on");
                         setOne(r.add(6, 2, 5), "redstone_block");
                         perfStep = 5;
                     }
                     case 5 -> {
                         if (!serverHas(r.add(6, 2, 5), "minecraft:redstone_block")) return false;
-                        runCommand("system perf neighbors off");
-                        runCommand("system perf validation on");
+                        runCommand("system performance neighbors off");
+                        runCommand("system performance validation on");
                         setOne(r.add(6, 2, 8), "stone");
                         perfStep = 6;
                     }
                     case 6 -> {
                         if (!serverHas(r.add(6, 2, 8), "minecraft:stone")) return false;
-                        runCommand("system perf validation off");
-                        runCommand("system perf update on");
+                        runCommand("system performance validation off");
+                        runCommand("system performance update on");
                         setOne(r.add(5, 2, 11), "scaffolding[distance=3,bottom=true]");
                         perfStep = 7;
                     }
                     case 7 -> {
                         if (!serverHas(r.add(5, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("system perf update off");
-                        runCommand("system perf entity_ai off");
+                        runCommand("system performance update off");
+                        runCommand("system performance entity_ai off");
                         setOne(r.add(9, 2, 8), "emerald_block");
                         perfStep = 8;
                     }
                     case 8 -> {
                         if (!serverHas(r.add(9, 2, 8), "minecraft:emerald_block")) return false;
-                        runCommand("system perf entity_ai on");
+                        runCommand("system performance entity_ai on");
                         chatMark = CHAT.size();
-                        runCommand("system perf");
-                        runCommand("system perf neighbors delayed");
+                        runCommand("system performance");
+                        runCommand("system performance neighbors delayed");
                         perfWait = 0;
                         perfSince = System.currentTimeMillis();
                         perfStep = 9;
@@ -506,8 +506,8 @@ public final class UtilCases {
                 String settings = serverSideEffects();
                 // back to the defaults whatever happened above
                 runCommand("system physics off");
-                runCommand("system perf lighting on");
-                runCommand("system perf entity_ai on");
+                runCommand("system performance lighting on");
+                runCommand("system performance entity_ai on");
                 perfStep = 0;
                 boolean ok = perfLightOff == 0 && perfLightDelayed >= 13
                     && lamps.equals("false/true") && fences.equals("false/true") && scaffolds.equals("3/0")
@@ -676,7 +676,7 @@ public final class UtilCases {
             () -> {
                 runCommand("selection pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
                 runCommand("selection pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
-                runCommand("world pregen");
+                runCommand("world pregenerate");
                 pregenSince = System.currentTimeMillis();
             },
             () -> { },
@@ -696,7 +696,7 @@ public final class UtilCases {
                     return "SOFT this run's spot had been generated before (its region file was already there): "
                         + pregenAt.getX() + "," + pregenAt.getZ();
                 }
-                return (there ? "PASS " : "FAIL ") + "/bp world pregen made the four chunks at " + pregenAt.getX() + ","
+                return (there ? "PASS " : "FAIL ") + "/bp world pregenerate made the four chunks at " + pregenAt.getX() + ","
                     + pregenAt.getZ() + " (never generated before): its region file " + (f == null ? "?" : f.getName())
                     + " is " + (there ? f.length() + " bytes now" : "still not there");
             }, 0));

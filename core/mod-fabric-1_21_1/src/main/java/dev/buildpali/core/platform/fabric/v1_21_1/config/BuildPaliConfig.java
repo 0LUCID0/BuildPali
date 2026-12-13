@@ -44,7 +44,7 @@ public class BuildPaliConfig {
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
     // Everyone's default; /bp system fast on|off sets it per player.
     private boolean fastEdits = true;
-    // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp system config landProtection true)
+    // Clips edits against Common Protection API claims on multiplayer servers (default false; /bp system configuration landProtection true)
     private boolean landProtection = false;
 
     // Selection settings

@@ -167,19 +167,13 @@ public final class UtilCommandExecutor {
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        if (options.flag("recursive")) {
+            // fills every connected air block below the start down to the bottom, so depth does not apply
+            return runUtilAt(ctx, options, "msg.count.result",
+                (p, center) -> UtilEditEngine.fillRecursive(p, pattern, radius, center));
+        }
         return runUtilAt(ctx, options, "msg.count.result",
             (p, center) -> UtilEditEngine.fill(p, pattern, radius, depth, center));
-    }
-
-    public static int executeFillRecursive(CommandContext<ServerCommandSource> ctx) {
-        return executeFillRecursive(ctx, CommandOptions.none());
-    }
-
-    public static int executeFillRecursive(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.fillRecursive(p, pattern, radius, center));
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {

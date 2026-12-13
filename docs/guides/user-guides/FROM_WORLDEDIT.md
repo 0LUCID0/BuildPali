@@ -146,7 +146,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 | 무리 | 이름 → 경로 |
 |---|---|
-| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 ray`/`selection pos2 ray`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `size` → `selection …`, `count` `distr` → `selection count`/`selection distr` |
+| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 ray`/`selection pos2 ray`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `size` → `selection …`, `count` `distr` → `selection count`/`selection distribution` |
 | 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center` `line` `hollow` `stack` `move` `naturalize` `overlay` `green` `snow` `thaw` `smooth` `deform` `regen` `update`(`fixblocks` 포함) → `edit …` |
 | 도형 | `sphere` `cyl` `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` → `shape …` |
 | 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |

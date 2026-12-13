@@ -10,7 +10,7 @@
   "shift": "bp selection shift",
   "count": "bp selection count {mask:wemask}",
   "size": "bp selection size",
-  "distr": "bp selection distr",
+  "distr": "bp selection distribution",
 
   "set": "bp edit set {pattern:wepattern} {args:rest=}",
   "replace": "bp edit replace {from:wemask=!air} {to:wepattern}",
@@ -33,7 +33,7 @@
   "thaw": "bp edit thaw",
   "smooth": "bp edit smooth",
   "deform": "bp edit deform",
-  "regen": "bp edit regen",
+  "regen": "bp edit regenerate",
   "fixblocks": "bp edit update",
 
   "sphere": "bp generate sphere {pattern:wepattern} {args:rest=}",
@@ -64,6 +64,9 @@
   "drain": "bp near drain",
   "fixwater": "bp near fixwater",
   "fixlava": "bp near fixlava",
+  "fill": "bp near fill {pattern:wepattern} {radius} {args:rest=}",
+  "fillr": "bp near fill {pattern:wepattern} {radius} recursive {args:rest=}",
+  "calc": "bp system calculate {args:rest=}",
   "butcher": "bp near butcher",
   "remove": "bp near remove entity",
   "replacenear": "bp near replace {radius} {from:wemask} {to:wepattern}",
@@ -79,7 +82,7 @@
 
   "jumpto": "bp navigate jumpto",
   "j": "bp navigate jumpto",
-  "thru": "bp navigate thru",
+  "thru": "bp navigate through",
   "up": "bp navigate up",
   "ascend": "bp navigate ascend",
   "descend": "bp navigate descend",

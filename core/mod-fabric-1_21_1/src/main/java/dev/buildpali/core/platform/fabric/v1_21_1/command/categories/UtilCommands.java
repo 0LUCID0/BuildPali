@@ -85,7 +85,7 @@ public final class UtilCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(UtilCommandExecutor::executeCount)));
 
-        sel.then(CommandManager.literal("distr")
+        sel.then(CommandManager.literal("distribution")
             .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, false))
             // from=clipboard counts the clipboard; states=true (-d) gives one line per block state, e.g. each stair facing
             .then(OptionsArgument.slot(OptionsArgument.declare("from", CommandOptions.Kind.VALUE, "states", CommandOptions.Kind.BOOLEAN),
@@ -150,24 +150,19 @@ public final class UtilCommands {
                     .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
                         OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
 
-        // ========== FILL COMMANDS (player position or at=x,y,z) ==========
+        // ========== FILL COMMANDS (player position or at=x,y,z; recursive fills down to the bottom) ==========
+        var fillOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "recursive", CommandOptions.Kind.BOOLEAN);
         near.then(CommandManager.literal("fill")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fill"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(OptionsArgument.attach(
                     CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                         .then(OptionsArgument.attach(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)),
-                            OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
+                            fillOptions, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
                                 IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "depth"), o))),
-                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
+                    fillOptions, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"), 1, o)))));
-
-        near.then(CommandManager.literal("fillr")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fillr"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                    OptionsArgument.AT, UtilCommandExecutor::executeFillRecursive))));
 
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
@@ -215,8 +210,8 @@ public final class UtilCommands {
         near.then(remove);
 
         // ========== CALCULATOR ==========
-        sys.then(CommandManager.literal("calc")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "system", "calc"))
+        sys.then(CommandManager.literal("calculate")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "system", "calculate"))
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(UtilCommandExecutor::executeCalc)));
 
@@ -288,7 +283,7 @@ public final class UtilCommands {
         // ========== CHUNKS ==========
         // The chunks of the selection, or of a radius around the player, generated before building out there: an edit
         // that meets land never generated makes it as it goes (see FabricWorldAccess), which is the slow part of it.
-        worldCat.then(CommandManager.literal("pregen")
+        worldCat.then(CommandManager.literal("pregenerate")
             .executes(UtilPregenHandler::executeSelection)
             .then(CommandManager.literal("status")
                 .executes(UtilPregenHandler::executeStatus))
@@ -307,7 +302,7 @@ public final class UtilCommands {
                 .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, false))));
 
         // ========== PERF (WorldEdit's //perf: side effects one by one) ==========
-        sys.then(CommandManager.literal("perf")
+        sys.then(CommandManager.literal("performance")
             .executes(UtilSubcommandExecutors::perfBox)
             .then(CommandManager.argument("effect", StringArgumentType.word())
                 .suggests((ctx, builder) -> {

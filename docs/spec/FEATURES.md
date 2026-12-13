@@ -170,7 +170,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
 | TL-01 | 나무·나무 지우기 도구 | `/tool tree` `/tool deltree` | 완료 | 통합 | `tool.tree`, `tool.deltree_click` | `ToolActionExecutors`, `ToolEventHandler`, `ToolCommands` |
-| TL-02 | 원거리 막대·원거리 놓기 | `/tool farwand` `/tool lrbuild` | 완료 | 통합 | `tool.lrbuild_far_right`, `tool.lrbuild_far_left` | `LongRangeClickHandler`, `ToolActionExecutors`, `WandEventHandler`, `ToolTrace` |
+| TL-02 | 원거리 막대·원거리 놓기 | `/tool farwand` `/tool longrangebuild` | 완료 | 통합 | `tool.lrbuild_far_right`, `tool.lrbuild_far_left` | `LongRangeClickHandler`, `ToolActionExecutors`, `WandEventHandler`, `ToolTrace` |
 | TL-03 | 상태 순환·정보·대체 | `/tool cycler` `/tool info` `/tool repl` | 완료 | 통합 | `tool.cycler_click`, `tool.repl_pick_and_place` | `ToolActionExecutors`, `ToolEventHandler`, `ToolCommands` |
 | TL-04 | 쌓기 도구 | `/tool stacker` | 완료 | 통합 | `tool.stacker` | `ToolActionExecutors`, `ToolEventHandler` |
 | TL-05 | 채우기 도구 | `/tool floodfill` (`/bp tool flood`) | 완료 | 단위 | `ChunkAndToolCommandsTest` | `ToolActionExecutors`, `ToolCommands`, `ToolEventHandler` |

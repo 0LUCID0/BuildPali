@@ -55,7 +55,7 @@
 | `/bp edit ores` | `<opts>` | 선택 영역에 오버월드 광석을 자연 분포대로 배치 (ground=, 기본 돌 종류) |
 | `/bp edit overlay` | `<pattern> <opts>` | 표면 덮기 |
 | `/bp edit raise` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 올리기. edge=로 경계를 부드럽게 |
-| `/bp edit regen` | `<opts>` | 지형 재생성 |
+| `/bp edit regenerate` | `<opts>` | 지형 재생성 |
 | `/bp edit relight` | `<opts>` | 선택 영역 조명 다시 계산 |
 | `/bp edit remap` | `<from> <opts>`<br>`<from> <to> <opts>` | 원래 블록에 대응하는 재질이나 형태로 변환 |
 | `/bp edit remap form` | `<fromForm> <toForm> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
@@ -128,7 +128,7 @@
 | `/bp history clip undo` |  | 이전 클립보드로 실행 취소 |
 | `/bp history compound end` |  | 진행 중인 묶음 편집을 종료하고 하나의 되돌리기 단위로 확정 |
 | `/bp history compound start` | `<name>` | 이후 편집을 하나의 되돌리기 단위로 묶기 시작 |
-| `/bp history distr` |  | 마지막 편집이 놓고 치운 블록 분포 |
+| `/bp history distribution` |  | 마지막 편집이 놓고 치운 블록 분포 |
 | `/bp history find` | `<opts>`<br>`<minutes> <radius> <opts>`<br>`<minutes> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
 | `/bp history info` |  | 기록 정보 |
 | `/bp history list` | `<page>`<br>`<player> <page>` | 내 기록 목록, 최신순 (다른 플레이어 것은 권한 레벨 3 필요) |
@@ -148,7 +148,7 @@
 | `/bp history snapshot select` | `<index>` | 목록 번호로 스냅샷 고르기 |
 | `/bp history snapshot use` | `<name>` | 이름으로 스냅샷 고르기 |
 | `/bp history switch` | `<index>` | 다른 실행 취소 분기로 옮기기 |
-| `/bp history tz` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
+| `/bp history timezone` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
 | `/bp history undo` | `<type> <count>` | 실행 취소 |
 
 ## mask
@@ -168,7 +168,7 @@
 | `/bp navigate ceil` | `<clearance>` | 천장으로 이동 |
 | `/bp navigate descend` | `<levels>` | 한 층 내려가기 |
 | `/bp navigate jumpto` | `<point>` | 바라보는 블록으로 이동 |
-| `/bp navigate thru` | `<point>` | 벽 통과 |
+| `/bp navigate through` | `<point>` | 벽 통과 |
 | `/bp navigate unstuck` |  | 끼인 곳에서 빠져나오기 |
 | `/bp navigate up` | `<distance>` | 발판을 놓고 위로 올라가기 |
 
@@ -182,8 +182,7 @@
 | `/bp near drain` | `<radius> <opts>` | 물·용암 제거 |
 | `/bp near erosion` | `<radius> <opts>` | 내 둘레 지형을 깎아 닳게 하기(침식 브러시와 같음) |
 | `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | 주변 불 끄기 |
-| `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 |
-| `/bp near fillr` | `<pattern> <radius> <opts>` | 구멍 채우기 (바닥까지) |
+| `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 (recursive: 바닥까지) |
 | `/bp near fixlava` | `<radius> <opts>` | 흐르는 용암 고정 |
 | `/bp near fixwater` | `<radius> <opts>` | 흐르는 물 고정 |
 | `/bp near flatten` | `<radius> <depth> <opts>`<br>`<radius> <opts>` | 내 둘레 땅을 평평하게 |
@@ -271,10 +270,10 @@
 | `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
-| `/bp selection distr` | `<opts>` | 블록 분포 |
+| `/bp selection distribution` | `<opts>` | 블록 분포 |
 | `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | 내 위치(또는 at=x,y,z) 기준 타원체 선택 |
 | `/bp selection expand` | `<amount> <dir>` | 선택 영역 확장 |
-| `/bp selection expandvert` |  | 위아래 끝까지 확장 (월드 높이 전체) |
+| `/bp selection expand vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
 | `/bp selection face` | `<maxBlocks>` | 바라보는 면에서 이어진 같은 블록 선택 |
 | `/bp selection fuzzy` | `<maxBlocks>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
 | `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
@@ -292,7 +291,7 @@
 | `/bp selection pos1` | `<point>` | 첫 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos2, x y z |
 | `/bp selection pos2` | `<point>` | 두 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos1, x y z |
 | `/bp selection redo` |  | 선택 영역 변경 다시 실행 |
-| `/bp selection refine bbox` |  | 선택을 감싸는 상자로 바꾸기 |
+| `/bp selection refine boundingbox` |  | 선택을 감싸는 상자로 바꾸기 |
 | `/bp selection refine distort` | `<size> <strength>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |
 | `/bp selection refine grow` | `<amount>` | 선택을 1~8블록 바깥으로 키우기 |
 | `/bp selection refine hull` |  | 선택의 오목한 곳 채우기 (볼록 껍질) |
@@ -333,19 +332,19 @@
 | `/bp system alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
 | `/bp system alias share` | `<name> <player>` | 별칭 공유 |
 | `/bp system alias unshare` | `<name> <player>` | 공유 해제 |
-| `/bp system args add` | `<name> <value>` | 단축어 추가 |
-| `/bp system args clear` |  | 단축어 모두 삭제 |
-| `/bp system args delete` | `<name>` | 단축어 삭제 |
-| `/bp system args global add` | `<name> <value>` | 전역 단축어 추가 |
-| `/bp system args global delete` | `<name>` | 전역 단축어 삭제 |
-| `/bp system args global list` |  | 전역 단축어 목록 |
-| `/bp system args info` | `<name>` | 단축어 정보 |
-| `/bp system args list` |  | 단축어 목록 |
+| `/bp system arguments add` | `<name> <value>` | 단축어 추가 |
+| `/bp system arguments clear` |  | 단축어 모두 삭제 |
+| `/bp system arguments delete` | `<name>` | 단축어 삭제 |
+| `/bp system arguments global add` | `<name> <value>` | 전역 단축어 추가 |
+| `/bp system arguments global delete` | `<name>` | 전역 단축어 삭제 |
+| `/bp system arguments global list` |  | 전역 단축어 목록 |
+| `/bp system arguments info` | `<name>` | 단축어 정보 |
+| `/bp system arguments list` |  | 단축어 목록 |
 | `/bp system bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
 | `/bp system bridge disconnect` |  | 외부 편집기 브리지 끊기 |
 | `/bp system bridge status` |  | 브리지 연결 여부와 주소 |
-| `/bp system calc` | `<expression>` | 수식 계산 |
-| `/bp system config` | `<key> <value>` | 설정 보기/변경 |
+| `/bp system calculate` | `<expression>` | 수식 계산 |
+| `/bp system configuration` | `<key> <value>` | 설정 보기/변경 |
 | `/bp system fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
 | `/bp system fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
 | `/bp system flag delete` | `<letter>` | 내 플래그 하나 지우기 |
@@ -377,7 +376,7 @@
 | `/bp system macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
 | `/bp system macro stop` |  | 녹화 중지 |
 | `/bp system menu` |  | BuildPali 화면 안내 (gui와 같음) |
-| `/bp system perf` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
+| `/bp system performance` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
 | `/bp system physics off` |  | 이웃 갱신·블록 반응·검증 끄기 (놓은 그대로 둠) |
 | `/bp system physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
 | `/bp system placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
@@ -476,7 +475,7 @@
 | `/bp tool info` |  | 손에 든 아이템의 왼쪽·오른쪽 클릭 동작(도구나 브러시) |
 | `/bp tool inspect` |  | 블록 정보 도구 (blockinfo와 같음) |
 | `/bp tool list` |  | 도구나 브러시가 묶인 아이템 전부 |
-| `/bp tool lrbuild` | `<leftClick> <rightClick>` | 건축 도구 (좌클릭 제거, 우클릭 설치) |
+| `/bp tool longrangebuild` | `<leftClick> <rightClick>` | 건축 도구 (좌클릭 제거, 우클릭 설치) |
 | `/bp tool navwand` |  | 이동 도구 |
 | `/bp tool none` |  | 손에 든 아이템의 도구와 브러시를 풂 |
 | `/bp tool range` | `<range>` | 원거리 클릭이 닿는 거리 |
@@ -500,9 +499,9 @@
 | `/bp world biome info` |  | 현재 바이옴 정보 |
 | `/bp world biome list` | `<page>` | 바이옴 목록 |
 | `/bp world chunkinfo` |  | 서 있는 청크의 좌표와 리전 파일 |
-| `/bp world pregen` | `<radius>` | 선택 영역(또는 반경)의 청크를 미리 생성 |
-| `/bp world pregen status` |  | 청크 생성 진행 상황 |
-| `/bp world pregen stop` |  | 청크 생성 중지 |
+| `/bp world pregenerate` | `<radius>` | 선택 영역(또는 반경)의 청크를 미리 생성 |
+| `/bp world pregenerate status` |  | 청크 생성 진행 상황 |
+| `/bp world pregenerate stop` |  | 청크 생성 중지 |
 | `/bp world relight` |  | 현재 차원에 로드된 청크 전체의 조명 갱신 |
 | `/bp world removelighting` |  | 선택 영역의 블록 빛과 하늘 빛을 0으로 (한 번에 실행 취소) |
 | `/bp world setblocklight` | `<level>` | 선택 영역의 블록 빛을 직접 설정 (실행 취소 가능) |

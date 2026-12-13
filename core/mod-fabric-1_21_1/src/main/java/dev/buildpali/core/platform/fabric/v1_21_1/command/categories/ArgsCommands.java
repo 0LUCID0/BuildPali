@@ -19,7 +19,7 @@ import java.util.Map;
 // ArgsCommands: manage per-player and global argument shortcuts (list/add/remove/info/clear)
 // See ArgsService for storage and behavior.
 /**
- * Registers /bp system args, where players and admins add, list and remove the named $variables that commands can use.
+ * Registers /bp system arguments, where players and admins add, list and remove the named $variables that commands can use.
  */
 public final class ArgsCommands {
     private ArgsCommands() {}
@@ -42,14 +42,14 @@ public final class ArgsCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
-        LiteralArgumentBuilder<ServerCommandSource> args = CommandManager.literal("args")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "args"));
+        LiteralArgumentBuilder<ServerCommandSource> args = CommandManager.literal("arguments")
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "arguments"));
 
         // /bp args add <name> <value>
         args.then(CommandManager.literal("add")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "add"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "add"))
             .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "add"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "add"))
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
                     .executes(ArgsCommands::executeAdd)
                 )
@@ -58,7 +58,7 @@ public final class ArgsCommands {
 
         // /bp args delete <name>
         args.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "delete"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeRemove)
@@ -72,7 +72,7 @@ public final class ArgsCommands {
 
         // /bp args info <name>
         args.then(CommandManager.literal("info")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "info"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "info"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeInfo)

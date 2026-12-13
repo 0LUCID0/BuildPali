@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code /bp system config [key] [value]} — BuildPali's settings, the ones in
+ * {@code /bp system configuration [key] [value]} — BuildPali's settings, the ones in
  * {@code config/buildpali-core.json}: all of them, one, or one changed (saved to the file and
  * in use from the next edit, as after /bp system reload). {@code /bp system info} — WorldEdit's
  * /we version: the versions, memory, and the edits running on the server.

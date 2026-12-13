@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.text.Text;
 
 /**
- * {@code /bp world pregen}: the chunks of a box (the selection, or a radius around the player) generated ahead of the
+ * {@code /bp world pregenerate}: the chunks of a box (the selection, or a radius around the player) generated ahead of the
  * building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second, see
  * FabricWorldAccess's read-ahead). AT_ONCE chunks are asked for at a time, held at FULL by a ticket of ours while the
  * chunk workers make them and let go as soon as each is there, so the world isn't kept loaded behind us. The server
@@ -66,7 +66,7 @@ public final class UtilPregenHandler {
         }
     }
 
-    /** {@code /bp world pregen}: the selection's chunks. */
+    /** {@code /bp world pregenerate}: the selection's chunks. */
     public static int executeSelection(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
@@ -82,7 +82,7 @@ public final class UtilPregenHandler {
         return start(source, player, minCx, minCz, maxCx - minCx + 1, maxCz - minCz + 1);
     }
 
-    /** {@code /bp world pregen <radius>}: that many chunks out from the one the player stands in. */
+    /** {@code /bp world pregenerate <radius>}: that many chunks out from the one the player stands in. */
     public static int executeRadius(CommandContext<ServerCommandSource> ctx, int radius) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
@@ -94,7 +94,7 @@ public final class UtilPregenHandler {
         return start(source, player, at.x - radius, at.z - radius, radius * 2 + 1, radius * 2 + 1);
     }
 
-    /** {@code /bp world pregen status}. */
+    /** {@code /bp world pregenerate status}. */
     public static int executeStatus(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         Job job = JOBS.get(source.getWorld());
@@ -108,7 +108,7 @@ public final class UtilPregenHandler {
         return 1;
     }
 
-    /** {@code /bp world pregen stop}: no more are asked for; the ones in flight finish. */
+    /** {@code /bp world pregenerate stop}: no more are asked for; the ones in flight finish. */
     public static int executeStop(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         Job job = JOBS.get(source.getWorld());

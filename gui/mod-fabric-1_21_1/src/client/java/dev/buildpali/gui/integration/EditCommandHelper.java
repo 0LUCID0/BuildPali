@@ -148,7 +148,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRegionDistrDetailedCommand() {
-        CommandContextHelper.sendCommand("selection distr -d");   // one line per block state
+        CommandContextHelper.sendCommand("selection distribution -d");   // one line per block state
     }
 
     // flip_state and sign were /bp edit subcommands that never existed: packets now, and
@@ -242,7 +242,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendRegenCommand() {
-        GuiEditorPackets.bpCommand("edit regen");
+        GuiEditorPackets.bpCommand("edit regenerate");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.regen").getString(), false);
     }
 

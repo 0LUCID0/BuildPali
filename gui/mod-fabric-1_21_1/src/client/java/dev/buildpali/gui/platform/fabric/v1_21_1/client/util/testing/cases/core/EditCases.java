@@ -636,7 +636,7 @@ public final class EditCases {
                     : "FAIL server physics still off after the GUI op";
             }, 0));
 
-        // 9r) edit regen — 감사에서 마지막으로 남은 죽은 명령. 자연 지형 네 기둥의 맨 위 3칸을
+        // 9r) edit regenerate — 감사에서 마지막으로 남은 죽은 명령. 자연 지형 네 기둥의 맨 위 3칸을
         //     편집 전에 찍어 두고, 금으로 덮은 뒤 regen → 12칸이 원래 상태와 정확히 같아야 한다.
         //     (맨 위 층은 표면 규칙이 정한다: 광석·나무 같은 지형지물은 없는 층.)
         CASES.add(new Case("edit.regen_restores_terrain", 61,
@@ -659,7 +659,7 @@ public final class EditCases {
                 runCommand("selection pos2 " + xyz(b).replace(',', ' '));
                 GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
             },
-            () -> runCommand("edit regen"),
+            () -> runCommand("edit regenerate"),
             () -> {
                 int same = 0;
                 String first = "";

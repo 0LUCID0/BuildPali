@@ -1016,7 +1016,7 @@ Adapts typed editing arguments to the game command dispatcher.
 Registers editor command families with the game dispatcher.
 
 - `AliasCommands.java` — Alias command registration - /bp system alias add/list/delete/share/global/root
-- `ArgsCommands.java` — Registers /bp system args, where players and admins add, list and remove the named $variables that commands can use.
+- `ArgsCommands.java` — Registers /bp system arguments, where players and admins add, list and remove the named $variables that commands can use.
 - `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
 - `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
@@ -1151,7 +1151,7 @@ Runs world analysis and maintenance commands.
 - `UtilBiomeHandler.java` — Handles biome related utility commands.
 - `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.
 - `UtilPlayerConfigHandler.java` — Manages player-specific building configuration (fast mode, block limits, movement speed).
-- `UtilPregenHandler.java` — /bp world pregen: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a second,...
+- `UtilPregenHandler.java` — /bp world pregenerate: the chunks of a box (the selection, or a radius around the player) generated ahead of the building, so an edit out there doesn't stop to generate them (which it does at a few hundred chunks a se...
 - `UtilSearchItemHandler.java` — /bp system searchitem [page] handler (WorldEdit /searchitem equivalent).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/parser
@@ -1194,7 +1194,7 @@ Loads and persists editor configuration.
 Routes game interaction events to active editing tools.
 
 - `BrushEventHandler.java` — Handles brush tool interactions.
-- `CompassEventHandler.java` — Handles compass interactions mapping to navigation commands: - Left click (attack) with compass -> /bp navigate jumpto - Right click (use) with compass -> /bp navigate thru Clicks into the air reach far blocks through...
+- `CompassEventHandler.java` — Handles compass interactions mapping to navigation commands: - Left click (attack) with compass -> /bp navigate jumpto - Right click (use) with compass -> /bp navigate through Clicks into the air reach far blocks thro...
 - `LongRangeClickHandler.java` — Clicks into the air, which WorldEdit's long-range tools act on.
 - `ToolActionExecutors.java` — Execution handlers for individual item tools (tree, deltree, info, cycler, super-pickaxe, repl, flood, build, stack).
 - `ToolEventHandler.java` — WorldEdit-style item tools: a tool is bound to an item per player (/bp tool ...) and acts on the block the player clicks.
@@ -1235,7 +1235,7 @@ Hooks game events and rendering for editor behavior.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
-- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system perf lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
+- `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system performance lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
 - `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.
@@ -1315,7 +1315,7 @@ Applies editing services to the live game world.
 - `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand) and the clipboard (#clipboard, #copy).
 - `PatternBiomes.java` — FAWE's $biome pattern, the platform half: the biomes a player's edit noted (PlayerEditState) are painted when that edit's job ends, as one step in their history.
 - `Placement.java` — WorldEdit's //placement and //toggleplace: where a command given no coordinates places what it makes — a shape's centre, a generated feature or structure.
-- `RegenEngine.java` — /bp edit regen: puts the selection back to what the world's generator makes there — terrain shape, stone layers, aquifers and noise caves, biome surface (grass, sand, snow).
+- `RegenEngine.java` — /bp edit regenerate: puts the selection back to what the world's generator makes there — terrain shape, stone layers, aquifers and noise caves, biome surface (grass, sand, snow).
 - `ServerEditorActionHandler.java` — Server-side handler for EditorActionPayload — the editor GUI's interactive tools (AXIOM-style).
 - `ServerPreflightManager.java` — 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
 - `ServerWandActionHandler.java` — C2S WandActionPayload 패킷 수신 시 완드 관련 액션(컴퍼스, hpos, pos1, pos2, jumpto, thru, confirm 등)을 라우팅하는 핸들러.
@@ -1390,7 +1390,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
-- `SysConfig.java` — /bp system config [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp system reload).
+- `SysConfig.java` — /bp system configuration [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp system reload).
 - `SysReport.java` — /bp system report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selec...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui

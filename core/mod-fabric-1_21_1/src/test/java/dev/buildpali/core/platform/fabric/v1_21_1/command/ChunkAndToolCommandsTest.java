@@ -83,9 +83,9 @@ class ChunkAndToolCommandsTest {
     @Test
     void countDistrCalcAndSearchAreRegistered() {
         assertNotNull(node("selection", "count", "pattern").getCommand(), "/bp selection count <pattern> must execute");
-        assertNotNull(node("selection", "distr").getCommand(), "/bp selection distr must execute");
-        assertNotNull(node("selection", "distr", "opts").getCommand(), "/bp selection distr states=true must execute");
-        assertNotNull(node("system", "calc", "expression").getCommand(), "/bp system calc <expression> must execute");
+        assertNotNull(node("selection", "distribution").getCommand(), "/bp selection distribution must execute");
+        assertNotNull(node("selection", "distribution", "opts").getCommand(), "/bp selection distribution states=true must execute");
+        assertNotNull(node("system", "calculate", "expression").getCommand(), "/bp system calculate <expression> must execute");
         assertNotNull(node("system", "searchitem", "query").getCommand(), "/bp system searchitem <query> must execute");
         assertNotNull(node("system", "searchitem", "query", "page").getCommand(), "/bp system searchitem <query> <page> must execute");
     }

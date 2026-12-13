@@ -1137,7 +1137,7 @@ public final class ImGuiOverlayPanels {
             String pname = patternPresetName.get().trim().replaceAll("[^a-zA-Z0-9_\\-]", "_");
             String pat = CurrentMaterial.get();
             if (!pname.isEmpty() && pat != null && !pat.isBlank()) {
-                GuiEditorPackets.bpCommand("system args add " + pname + " " + pat);
+                GuiEditorPackets.bpCommand("system arguments add " + pname + " " + pat);
                 GuiEditorPackets.bpCommand("system preset export " + pname + " patterns");
             }
         }

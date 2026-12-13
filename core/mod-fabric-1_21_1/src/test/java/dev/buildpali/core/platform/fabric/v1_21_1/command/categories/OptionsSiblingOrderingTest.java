@@ -302,8 +302,8 @@ class OptionsSiblingOrderingTest {
 
         assertEquals(List.of("bp", "system", "macro", "root", "add", "name"), parsedNodeNames("bp system macro root add foo"));
         assertEquals(List.of("bp", "system", "macro", "root", "delete", "name"), parsedNodeNames("bp system macro root delete foo"));
-        assertEquals(List.of("bp", "system", "args", "delete", "name"), parsedNodeNames("bp system args delete foo"));
-        assertEquals(List.of("bp", "system", "args", "global", "delete", "name"), parsedNodeNames("bp system args global delete foo"));
+        assertEquals(List.of("bp", "system", "arguments", "delete", "name"), parsedNodeNames("bp system arguments delete foo"));
+        assertEquals(List.of("bp", "system", "arguments", "global", "delete", "name"), parsedNodeNames("bp system arguments global delete foo"));
         assertEquals(List.of("bp", "system", "flag", "delete", "letter"), parsedNodeNames("bp system flag delete f"));
         assertEquals(List.of("bp", "system", "preset", "delete", "pack"), parsedNodeNames("bp system preset delete foo"));
         assertEquals(List.of("bp", "selection", "region", "save", "name"), parsedNodeNames("bp selection region save foo"));
@@ -326,7 +326,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "history", "find", "minutes", "opts"), parsedNodeNames("bp history find 5 at=0,64,0"));
 
         assertEquals(List.of("bp", "near", "fill", "pattern", "radius", "opts"), parsedNodeNames("bp near fill stone 5 at=0,64,0"));
-        assertEquals(List.of("bp", "near", "fillr", "pattern", "radius", "opts"), parsedNodeNames("bp near fillr stone 5 at=0,64,0"));
+        assertEquals(List.of("bp", "near", "fill", "pattern", "radius", "opts"), parsedNodeNames("bp near fill stone 5 recursive at=0,64,0"));
         assertEquals(List.of("bp", "near", "extinguish", "radius", "opts"), parsedNodeNames("bp near extinguish 10 at=0,64,0"));
         assertEquals(List.of("bp", "near", "flora", "radius", "density", "opts"), parsedNodeNames("bp near flora 5 10 at=0,64,0"));
         assertEquals(List.of("bp", "near", "forest", "type", "radius", "density", "opts"), parsedNodeNames("bp near forest oak 5 10 at=0,64,0"));
@@ -367,7 +367,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "snowsmooth", "iterations", "maxStack", "opts"), parsedNodeNames("bp edit snowsmooth 2 4 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "update", "physics", "opts"), parsedNodeNames("bp edit update physics box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "relight", "opts"), parsedNodeNames("bp edit relight box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "regen", "opts"), parsedNodeNames("bp edit regen box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "regenerate", "opts"), parsedNodeNames("bp edit regenerate box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "from", "to", "opts"), parsedNodeNames("bp edit remap oak spruce box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "material", "from", "to", "opts"), parsedNodeNames("bp edit remap material oak spruce box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "form", "fromForm", "toForm", "opts"), parsedNodeNames("bp edit remap form slab full box=0,64,0..4,68,4"));
@@ -409,8 +409,8 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp system alias unglobal foo");
         assertCannotExecute("bp system alias unroot foo");
         assertCannotExecute("bp system macro unroot foo");
-        assertCannotExecute("bp system args remove foo");
-        assertCannotExecute("bp system args global remove foo");
+        assertCannotExecute("bp system arguments remove foo");
+        assertCannotExecute("bp system arguments global remove foo");
         assertCannotExecute("bp system flag remove f");
         assertCannotExecute("bp system preset remove foo");
 

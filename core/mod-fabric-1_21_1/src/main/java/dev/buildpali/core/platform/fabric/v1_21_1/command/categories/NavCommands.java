@@ -37,8 +37,8 @@ public final class NavCommands {
                 .executes(NavCommands::executeJumptoWithCoords)));
 
 
-        // /bp navigate thru [<point>]
-        nav.then(CommandManager.literal("thru")
+        // /bp navigate through [<point>]
+        nav.then(CommandManager.literal("through")
             .executes(NavCommands::executeThru)
             .then(CommandManager.argument("point", PointArgumentType.point())
                 .executes(NavCommands::executeThruWithCoords)));

@@ -37,8 +37,8 @@ public final class SysCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
 
-        // /bp system config [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
-        sys.then(CommandManager.literal("config")
+        // /bp system configuration [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
+        sys.then(CommandManager.literal("configuration")
             .executes(ctx -> SysConfig.run(ctx.getSource(), null, null))
             .then(CommandManager.argument("key", StringArgumentType.word())
                 .suggests((ctx, builder) -> CommandSource.suggestMatching(

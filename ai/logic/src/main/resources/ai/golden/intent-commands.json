@@ -77,7 +77,7 @@
     {"id": "terrain-03", "category": "terrain", "intent": "Make this area look natural with grass on top and dirt under it.", "accept": ["bp edit naturalize"]},
     {"id": "terrain-04", "category": "terrain", "intent": "Carve some caves into the selection.", "accept": ["bp edit caves"]},
     {"id": "terrain-05", "category": "terrain", "intent": "Scatter ores through the stone in my selection like in a normal world.", "accept": ["bp edit ores", "bp edit ore"]},
-    {"id": "terrain-06", "category": "terrain", "intent": "Regenerate the selected area back to how the world seed made it.", "accept": ["bp edit regen"]},
+    {"id": "terrain-06", "category": "terrain", "intent": "Regenerate the selected area back to how the world seed made it.", "accept": ["bp edit regenerate"]},
     {"id": "terrain-07", "category": "terrain", "intent": "Cover the surface with a layer of snow.", "accept": ["bp edit snow", "bp edit overlay : snow"]},
     {"id": "terrain-08", "category": "terrain", "intent": "Melt all the snow and ice in the selection.", "accept": ["bp edit thaw"]},
     {"id": "terrain-09", "category": "terrain", "intent": "Plant flowers and grass around the selection.", "accept": ["bp edit flora"]},
@@ -104,7 +104,7 @@
     {"id": "selection-06", "category": "selection", "intent": "Clear my selection.", "accept": ["bp selection clear"]},
     {"id": "selection-07", "category": "selection", "intent": "Select a sphere of radius 8 around me.", "accept": ["bp selection sphere : 8"]},
     {"id": "selection-08", "category": "selection", "intent": "How many stone blocks are in my selection?", "accept": ["bp selection count : stone"]},
-    {"id": "selection-09", "category": "selection", "intent": "Show which blocks my selection is made of.", "accept": ["bp selection distr"]},
+    {"id": "selection-09", "category": "selection", "intent": "Show which blocks my selection is made of.", "accept": ["bp selection distribution"]},
     {"id": "selection-10", "category": "selection", "intent": "Select the whole chunk I'm standing in.", "accept": ["bp selection chunk"]},
 
     {"id": "near-01", "category": "near", "intent": "Drain all the water within 10 blocks of me.", "accept": ["bp near drain : 10"]},

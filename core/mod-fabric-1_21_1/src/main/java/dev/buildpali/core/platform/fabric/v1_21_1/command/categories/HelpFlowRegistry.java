@@ -18,7 +18,7 @@ final class HelpFlowRegistry {
         flow("selection pos1 ray").next("selection pos2 ray");
         flow("selection pos2 ray").next("edit", "clipboard copy");
         flow("selection adjust").prev("selection basic").next("edit", "clipboard copy");
-        flow("selection expand").related("selection contract", "selection expandvert");
+        flow("selection expand").related("selection contract", "selection expand vertical");
         flow("selection inset").related("selection outset");
         flow("selection trim").related("selection contract");
         flow("selection chunk").next("edit", "clipboard copy").related("world chunkinfo", "selection listchunks");
@@ -63,11 +63,11 @@ final class HelpFlowRegistry {
         flow("edit rotate").related("edit flip", "clipboard rotate");
         flow("edit flip").related("clipboard flip");
         flow("edit extrude").related("edit move");
-        flow("edit regen").related("generate");
+        flow("edit regenerate").related("generate");
         flow("edit fall").related("tool brush gravity");
         flow("edit relight").related("world lighting");
         flow("edit deform").related("near sculpt", "tool brush deform");
-        flow("edit generate").related("edit deform", "system calc");
+        flow("edit generate").related("edit deform", "system calculate");
         flow("edit ore").related("edit ores");
         flow("edit ores").related("edit ore", "edit caves");
         flow("edit caves").related("edit noise", "edit ores");
@@ -112,10 +112,10 @@ final class HelpFlowRegistry {
         flow("history snapshot delete").related("history snapshot list");
         flow("history snapshot use").next("history snapshot restore").related("history snapshot select");
         flow("history snapshot select").next("history snapshot restore").related("history snapshot use");
-        flow("history snapshot before").next("history snapshot restore").related("history snapshot after", "history tz");
-        flow("history snapshot after").next("history snapshot restore").related("history snapshot before", "history tz");
-        flow("history tz").related("history snapshot before", "history snapshot after");
-        flow("history distr").related("selection distr");
+        flow("history snapshot before").next("history snapshot restore").related("history snapshot after", "history timezone");
+        flow("history snapshot after").next("history snapshot restore").related("history snapshot before", "history timezone");
+        flow("history timezone").related("history snapshot before", "history snapshot after");
+        flow("history distribution").related("selection distribution");
 
         // ---- shapes: placed where you stand, undone like an edit
         flow("generate sphere").related("tool brush sphere", "selection sphere");
@@ -172,7 +172,7 @@ final class HelpFlowRegistry {
         flow("schematic clear").related("schematic unload");
         flow("schematic code").prev("clipboard copy").related("clipboard share");
         flow("schematic export").prev("clipboard copy").related("schematic formats");
-        flow("schematic materials").related("selection count", "selection distr");
+        flow("schematic materials").related("selection count", "selection distribution");
         // /bp schematic verify is the 3D I/O module's: its steps only when that module is there to register it
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-3dio")) {
             flow("schematic verify start").next("schematic verify status", "schematic verify stop");
@@ -181,8 +181,8 @@ final class HelpFlowRegistry {
         // ---- tool: a job bound to the item in hand
         flow("tool bind selection").next("selection pos1", "selection pos2").related("tool give selection", "tool farwand");
         flow("tool farwand").next("selection pos1", "selection pos2");
-        flow("tool navwand").next("navigate jumpto", "navigate thru");
-        flow("tool replace").related("tool cycler", "tool lrbuild");
+        flow("tool navwand").next("navigate jumpto", "navigate through");
+        flow("tool replace").related("tool cycler", "tool longrangebuild");
         flow("tool flood").related("tool replace");
         flow("tool featureplacer").related("generate feature");
         flow("tool structureplacer").related("generate structure");
@@ -237,15 +237,15 @@ final class HelpFlowRegistry {
         flow("mask transform").related("tool brush transform");
         flow("mask texture").related("mask set");
         flow("system limit").next("system job").related("system timeout");
-        flow("system perf").related("system physics", "system fast", "system speed");
+        flow("system performance").related("system physics", "system fast", "system speed");
         flow("system placement").related("clipboard paste", "system toggleplace");
-        flow("selection count").related("selection distr", "mask syntax");
-        flow("selection distr").related("schematic materials");
-        flow("system calc").related("edit generate");
-        flow("system searchitem").related("edit set", "selection count", "selection distr");
-        flow("world pregen").prev("selection").next("world pregen status").related("edit set", "world pregen stop");
-        flow("world pregen status").related("world pregen stop", "edit set");
-        flow("world pregen stop").related("world pregen status", "system job cancel");
+        flow("selection count").related("selection distribution", "mask syntax");
+        flow("selection distribution").related("schematic materials");
+        flow("system calculate").related("edit generate");
+        flow("system searchitem").related("edit set", "selection count", "selection distribution");
+        flow("world pregenerate").prev("selection").next("world pregenerate status").related("edit set", "world pregenerate stop");
+        flow("world pregenerate status").related("world pregenerate stop", "edit set");
+        flow("world pregenerate stop").related("world pregenerate status", "system job cancel");
         flow("near drain").related("near fixwater", "near fixlava");
         flow("near fixwater").related("near fixlava");
         flow("near removeabove").related("near removebelow");
@@ -263,15 +263,15 @@ final class HelpFlowRegistry {
         flow("near extinguish").related("tool brush extinguish");
 
         // ---- nav
-        flow("navigate jumpto").related("navigate thru", "tool navwand");
+        flow("navigate jumpto").related("navigate through", "tool navwand");
         flow("navigate ascend").related("navigate descend", "navigate up");
         flow("navigate up").related("navigate ceil");
         flow("navigate unstuck").related("navigate ascend");
 
         // ---- sys
         flow("system tips").related("help");
-        flow("system args clear").related("system args delete");
-        flow("system config").related("system info", "system reload");
+        flow("system arguments clear").related("system arguments delete");
+        flow("system configuration").related("system info", "system reload");
         flow("system info").related("system threads", "system report");
         flow("system gui").related("system menu");
         flow("system menu").related("system gui open", "system gui tutorial");
@@ -290,11 +290,11 @@ final class HelpFlowRegistry {
         flow("system macro root").next("system macro root add", "system macro root delete").related("system alias root");
         flow("system macro root add").next("system macro root delete").related("system alias root add");
         flow("system macro root delete").related("system macro root add", "system alias root delete");
-        flow("system args add").next("system args list", "pattern").related("system args global add");
-        flow("system args list").next("system args info", "system args delete");
-        flow("system args builtin").related("pattern", "mask syntax");
-        flow("system args global add").next("system args global list");
-        flow("system args global list").next("system args global delete");
+        flow("system arguments add").next("system arguments list", "pattern").related("system arguments global add");
+        flow("system arguments list").next("system arguments info", "system arguments delete");
+        flow("system arguments builtin").related("pattern", "mask syntax");
+        flow("system arguments global add").next("system arguments global list");
+        flow("system arguments global list").next("system arguments global delete");
         flow("system flag set").next("system flag list").related("system alias add");
         flow("system flag list").next("system flag delete");
         flow("system flag delete").related("system flag list");

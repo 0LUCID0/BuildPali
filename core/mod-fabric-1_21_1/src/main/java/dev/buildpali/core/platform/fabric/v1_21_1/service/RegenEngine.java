@@ -34,7 +34,7 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.HashMap;
 
 /**
- * {@code /bp edit regen}: puts the selection back to what the world's generator makes
+ * {@code /bp edit regenerate}: puts the selection back to what the world's generator makes
  * there — terrain shape, stone layers, aquifers and noise caves, biome surface (grass,
  * sand, snow). Each affected chunk is generated into a scratch {@link ProtoChunk}
  * (biomes, noise, surface) and the selection's cells are copied from it through the

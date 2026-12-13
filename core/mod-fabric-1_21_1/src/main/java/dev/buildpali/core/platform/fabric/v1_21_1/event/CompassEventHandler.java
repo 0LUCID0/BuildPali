@@ -17,7 +17,7 @@ import net.minecraft.world.World;
 /**
  * Handles compass interactions mapping to navigation commands:
  * - Left click (attack) with compass -> /bp navigate jumpto <x> <y> <z>
- * - Right click (use) with compass -> /bp navigate thru <x> <y> <z>
+ * - Right click (use) with compass -> /bp navigate through <x> <y> <z>
  *
  * Clicks into the air reach far blocks through {@link LongRangeClickHandler}.
  * Commands are executed as the player so permission checks apply.

@@ -212,7 +212,7 @@ public final class HistorySnapshotHandler {
         return 1;
     }
 
-    /** /bp history tz [zone] — WorldEdit's /tz: the zone snapshot times are read and shown in */
+    /** /bp history timezone [zone] — WorldEdit's /tz: the zone snapshot times are read and shown in */
     public static int executeTimeZone(CommandContext<ServerCommandSource> ctx, String zone) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;

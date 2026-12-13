@@ -273,7 +273,7 @@ public final class ToolCases {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {
-                holdStickWithTool("lrbuild air gold_block");
+                holdStickWithTool("longrangebuild air gold_block");
                 standFarLookingAt(75);
             },
             () -> {
@@ -300,7 +300,7 @@ public final class ToolCases {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {
-                holdStickWithTool("lrbuild air gold_block");
+                holdStickWithTool("longrangebuild air gold_block");
                 standFarLookingAt(76);
             },
             () -> MC.player.swingHand(Hand.MAIN_HAND),
@@ -634,7 +634,7 @@ public final class ToolCases {
             },
             () -> {
                 traceStep = -1;
-                holdStickWithTool("lrbuild air diamond_block");
+                holdStickWithTool("longrangebuild air diamond_block");
                 standFarLookingAt(136);
             },
             () -> {},

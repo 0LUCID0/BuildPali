@@ -110,8 +110,8 @@ bp edit ores <opts>
 bp edit overlay
 bp edit overlay <pattern>
 bp edit overlay <pattern> <opts>
-bp edit regen
-bp edit regen <opts>
+bp edit regenerate
+bp edit regenerate <opts>
 bp edit relight
 bp edit relight <opts>
 bp edit remap
@@ -322,7 +322,7 @@ bp history clip slot <index>
 bp history clip undo
 bp history compound end
 bp history compound start <name>
-bp history distr
+bp history distribution
 bp history find
 bp history find <opts>
 bp history find <minutes>
@@ -367,8 +367,8 @@ bp history snapshot select <index>
 bp history snapshot use <name>
 bp history switch
 bp history switch <index>
-bp history tz
-bp history tz <zone>
+bp history timezone
+bp history timezone <zone>
 bp history undo
 bp history undo <type>
 bp history undo <type> <count>
@@ -388,8 +388,8 @@ bp navigate descend
 bp navigate descend <levels>
 bp navigate jumpto
 bp navigate jumpto <point>
-bp navigate thru
-bp navigate thru <point>
+bp navigate through
+bp navigate through <point>
 bp navigate unstuck
 bp navigate up
 bp navigate up <distance>
@@ -419,9 +419,6 @@ bp near fill <pattern> <radius>
 bp near fill <pattern> <radius> <depth>
 bp near fill <pattern> <radius> <depth> <opts>
 bp near fill <pattern> <radius> <opts>
-bp near fillr
-bp near fillr <pattern> <radius>
-bp near fillr <pattern> <radius> <opts>
 bp near fixlava
 bp near fixlava <radius>
 bp near fixlava <radius> <opts>
@@ -570,15 +567,15 @@ bp selection count <pattern>
 bp selection cylinder
 bp selection cylinder <radius> <height>
 bp selection cylinder <radius> <height> <opts>
-bp selection distr
-bp selection distr <opts>
+bp selection distribution
+bp selection distribution <opts>
 bp selection ellipsoid
 bp selection ellipsoid <rx> <ry> <rz>
 bp selection ellipsoid <rx> <ry> <rz> <opts>
 bp selection expand
 bp selection expand <amount>
 bp selection expand <amount> <dir>
-bp selection expandvert
+bp selection expand vertical
 bp selection face
 bp selection face <maxBlocks>
 bp selection fuzzy
@@ -607,7 +604,7 @@ bp selection pos1 <point>
 bp selection pos2
 bp selection pos2 <point>
 bp selection redo
-bp selection refine bbox
+bp selection refine boundingbox
 bp selection refine distort
 bp selection refine distort <size>
 bp selection refine distort <size> <strength>
@@ -709,29 +706,29 @@ bp system alias share <name> <player>
 bp system alias unshare
 bp system alias unshare <name>
 bp system alias unshare <name> <player>
-bp system args
-bp system args add
-bp system args add <name>
-bp system args add <name> <value>
-bp system args clear
-bp system args delete
-bp system args delete <name>
-bp system args global add <name> <value>
-bp system args global delete <name>
-bp system args global list
-bp system args info
-bp system args info <name>
-bp system args list
+bp system arguments
+bp system arguments add
+bp system arguments add <name>
+bp system arguments add <name> <value>
+bp system arguments clear
+bp system arguments delete
+bp system arguments delete <name>
+bp system arguments global add <name> <value>
+bp system arguments global delete <name>
+bp system arguments global list
+bp system arguments info
+bp system arguments info <name>
+bp system arguments list
 bp system bridge
 bp system bridge connect
 bp system bridge connect <url>
 bp system bridge disconnect
 bp system bridge status
-bp system calc
-bp system calc <expression>
-bp system config
-bp system config <key>
-bp system config <key> <value>
+bp system calculate
+bp system calculate <expression>
+bp system configuration
+bp system configuration <key>
+bp system configuration <key> <value>
 bp system fast
 bp system fast off
 bp system fast on
@@ -783,9 +780,9 @@ bp system macro root add <name>
 bp system macro root delete <name>
 bp system macro stop
 bp system menu
-bp system perf
-bp system perf <effect>
-bp system perf <effect> <state>
+bp system performance
+bp system performance <effect>
+bp system performance <effect> <state>
 bp system physics
 bp system physics off
 bp system physics on
@@ -965,8 +962,8 @@ bp tool give selection
 bp tool info
 bp tool inspect
 bp tool list
-bp tool lrbuild
-bp tool lrbuild <leftClick> <rightClick>
+bp tool longrangebuild
+bp tool longrangebuild <leftClick> <rightClick>
 bp tool navwand
 bp tool none
 bp tool range
@@ -999,10 +996,10 @@ bp world biome info
 bp world biome list
 bp world biome list <page>
 bp world chunkinfo
-bp world pregen
-bp world pregen <radius>
-bp world pregen status
-bp world pregen stop
+bp world pregenerate
+bp world pregenerate <radius>
+bp world pregenerate status
+bp world pregenerate stop
 bp world relight
 bp world removelighting
 bp world setblocklight <level>

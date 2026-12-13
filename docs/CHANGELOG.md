@@ -44,6 +44,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 범주 아래 줄임말 명령을 줄이지 않은 이름으로 바꿨습니다: `edit regenerate`, `selection distribution`, `history distribution`, `history timezone`, `navigate through`, `selection refine boundingbox`, `system calculate`, `system performance`, `system configuration`, `system arguments`, `tool longrangebuild`, `world pregenerate`. `selection expandvert`는 `selection expand vertical`, `near fillr`는 `near fill <패턴> <반경> recursive`가 됐습니다. WorldEdit 별칭 묶음 `we_compat`의 `regen` `distr` `thru` `fill` `fillr` `calc`는 새 경로로 갑니다.
 - 지형 모듈의 `/bp terrain generate`가 `/bp generate terrain`이 됐고, 권한 노드도 `buildpali.generate`를 씁니다.
 - `/bp generate deform`이 `/bp near sculpt`가 됐습니다(한 점 둘레의 땅을 고치는 명령이라 `near`에 둡니다).
 - 곡선과 면이 `/bp generate path` 하나로 모였습니다: 점은 `path point|list|clear`, 곡선은 `path line`, 면은 `path surface`. 둘 다 `points=x,y,z;...`로 점을 바로 줄 수 있습니다.
