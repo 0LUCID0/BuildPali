@@ -54,7 +54,7 @@ Applies editing tools over a region around a target.
 - `NoiseBrush.java` — Brush that raises and lowers the ground in a disc by a 2D noise field (NoiseKind: the same kinds and fields as edit noise).
 - `PaintBrush.java` — Paint brush — recolours only the exposed surface inside the radius.
 - `PatternSphereBrush.java` — Backwards-compatible alias for SphereBrush with a Pattern.
-- `RaiseBrush.java` — Raise/Lower brush - raises or lowers terrain height.
+- `RaiseBrush.java` — Raise/Lower brush - raises or lowers terrain height in a circle around the click, through TerrainRaise (the same operation edit raise|lower runs).
 - `RayTraceResult.java` — Result of a ray trace operation.
 - `RayTraceUtils.java` — Server-side ray tracing utilities for brush operations.
 - `RecursiveBrush.java` — FastAsyncWorldEdit's recursive brush: every block connected to the clicked one (through faces) that is the same block, within the brush's radius, becomes the pattern — a whole wall, floor or vein at once, and nothing...
@@ -218,6 +218,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
 - `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
 - `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
+- `TerrainRaiseSelectionCommand.java` — edit raise|lower over the selection: every column's ground goes up or down by the amount, the same operation the raise and lower brushes run (TerrainRaise), fading over edge border columns.
 - `ThawSelectionCommand.java` — Thaw selection command (melts snow and ice).
 - `WallsSelectionCommand.java` — Walls command - creates walls around selection boundaries.
 
@@ -401,6 +402,14 @@ Replaces material identifiers and reports unmapped blocks.
 - `RemapResult.java` — Result of a single block remap operation.
 - `RemapStats.java` — Statistics from a remap operation.
 - `SkipReason.java` — Reasons why a block might be skipped during remapping.
+
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/terrain
+
+Terrain operations written once over an area (which columns, how strongly): a brush passes its circle, an edit command passes the selection (COMMAND_STRUCTURE_DESIGN 2.9), so the brush and the command cannot drift apart.
+
+- `TerrainArea.java` — The columns a terrain operation works on and how strongly in each: a brush's circle (full strength) or a selection's box (full strength, fading over edge columns at its border), with the heights to search.
+- `TerrainCells.java` — The blocks a terrain operation reads and writes: a brush's context or an edit session over the world.
+- `TerrainRaise.java` — Raises or lowers the ground: each column's top block is copied amount blocks upward, or that many blocks are cleared from the top, scaled by the column's strength.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/examples/command
 
@@ -682,6 +691,7 @@ Regression tests for core logic brush behavior.
 - `HeightmapBrushTest.java` — The heightmap brush on a grass-over-dirt floor in a small fake world.
 - `ImageBrushTest.java` — FastAsyncWorldEdit's image brush: a picture painted onto the ground.
 - `MorphBrushTest.java` — Morph, erode and dilate on a cube of stone in a small fake world.
+- `RaiseBrushTest.java` — Pins what the raise and lower brushes do to uneven ground, so moving them onto the shared terrain operation (COMMAND_STRUCTURE_DESIGN 2.9) cannot change a brush stroke.
 - `ScriptBrushWorldTest.java` — Proves the script brush's is() reads the world around the clicked block, and reads it as it was before the stroke (a block the stroke places does not change what the rest of the stroke sees).
 - `ShatterBrushTest.java` — FastAsyncWorldEdit's shatter brush: cracks between fragments.
 - `SplineBrushTest.java` — FastAsyncWorldEdit's spline brush: shapes traced from a click, joined by curves through matching points.
@@ -785,6 +795,10 @@ Regression tests for core logic edit remap behavior.
 
 - `MaterialRemapperAdvancedTest.java` — Advanced integration tests for MaterialRemapper (tokens, colors, mods, namespaces).
 - `MaterialRemapperTest.java` — Unit tests for MaterialRemapper.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
+
+- `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 

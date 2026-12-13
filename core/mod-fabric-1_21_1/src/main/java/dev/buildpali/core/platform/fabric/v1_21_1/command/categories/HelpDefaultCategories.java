@@ -60,6 +60,8 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("noise <type> [scale] [seed=n] [rng=java|splitmix64]").desc("help.cmd.edit.noise").build())
                 .cmd(CommandHelp.builder("layers <minY..maxY> <pattern> [range pattern ...]").desc("help.cmd.edit.layers").build())
             .cmd(CommandHelp.builder("maze <wallBlock> [roomSize] [wallThickness] [algo=] [shape=rect|circle|half|quarter] [entrances=] [levels=] [up=] [width=] [seed=] [loops=] [goal=] [climb=] [difficulty=] [path=] [materials=] [height=] [at=x,y,z]").desc("help.cmd.edit.maze").build())
+                .cmd(CommandHelp.builder("raise <amount> [edge=] [mask=] [box=]").desc("help.cmd.edit.raise").build())
+                .cmd(CommandHelp.builder("lower <amount> [edge=] [mask=] [box=]").desc("help.cmd.edit.lower").build())
                 .cmd(CommandHelp.builder("generate <pattern> <expression>").desc("help.cmd.edit.generate").build())
                 .cmd(CommandHelp.builder("ore <pattern> <size> [count]").desc("help.cmd.edit.ore").build())
                 .cmd(CommandHelp.builder("ores [ground=<mask>]").desc("help.cmd.edit.ores").build())

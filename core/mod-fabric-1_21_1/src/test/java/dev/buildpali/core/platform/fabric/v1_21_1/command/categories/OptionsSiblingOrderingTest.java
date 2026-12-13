@@ -68,6 +68,9 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "morph", "radius", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
             parsedNodeNames("bp near morph 5 3 1 3 1"));
         assertCannotExecute("bp near scatter stone 4");
+        assertEquals(List.of("bp", "edit", "raise", "amount", "opts"), parsedNodeNames("bp edit raise 3 edge=2 mask=grass_block"));
+        assertEquals(List.of("bp", "edit", "lower", "amount"), parsedNodeNames("bp edit lower 2"));
+        assertCannotExecute("bp edit raise 0");
         assertCannotExecute("bp near raise 0");
     }
 

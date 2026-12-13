@@ -343,6 +343,8 @@
   "help.cmd.gen.image": "Picture in blocks",
   "help.cmd.edit.layers": "Fill height bands in the selection",
   "help.cmd.edit.maze": "Generate a maze in the selection: a box (in a cylinder, ellipsoid or polygon selection, that shape), or round, half or quarter round (shape=; a half or quarter faces the point you aim at). levels= stacks levels joined by scaffolding (3 blocks of height each), up= sets the share of rooms with a way up (10). width= sets the doorway width (2), seed= a seed to build the same maze again. loops= opens dead ends into loops, goal= puts a block in the room farthest from the way in, climb= ladder climbs by ladders, difficulty= easy|normal|hard sets the rest, path= lays a block (a carpet, say) along the way from that room to the nearest way out (path= block,first: to the first way in). materials= a/b/c gives each level its own wall material. A round maze the selection's shape or a mask cuts leaves those rooms out. entrances= sets the ways in: a count (3, 0 = closed) or places n, ne, ..., 45d, a block X/Z, and in (a half or quarter's flat side or corner)",
+  "help.cmd.edit.raise": "Raise the ground in every column of the selection; edge= fades it at the border",
+  "help.cmd.edit.lower": "Lower the ground in every column of the selection; edge= fades it at the border",
   "help.cmd.edit.noise": "Raise and lower the selected terrain with noise",
   "help.cmd.edit.ore": "Scatter veins of a pattern through solid blocks: pattern, size, count",
   "help.cmd.edit.ores": "Overworld ores through the selection, in ground= (stone and its kin by default)",

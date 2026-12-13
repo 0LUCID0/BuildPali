@@ -43,6 +43,7 @@
 | `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
 | `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
+| `/bp edit lower` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 내리기. edge=로 경계를 부드럽게 |
 | `/bp edit maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
 | `/bp edit move` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 블록 이동 |
 | `/bp edit naturalize` | `<opts>` | 지형 자연화 |
@@ -50,6 +51,7 @@
 | `/bp edit ore` | `<pattern> <size> <count> <opts>`<br>`<pattern> <size> <opts>` | 고체 블록 속에 패턴으로 광맥 흩기 (패턴·크기·개수) |
 | `/bp edit ores` | `<opts>` | 선택 영역에 오버월드 광석을 자연 분포대로 배치 (ground=, 기본 돌 종류) |
 | `/bp edit overlay` | `<pattern> <opts>` | 표면 덮기 |
+| `/bp edit raise` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 올리기. edge=로 경계를 부드럽게 |
 | `/bp edit regen` | `<opts>` | 지형 재생성 |
 | `/bp edit relight` | `<opts>` | 선택 영역 조명 다시 계산 |
 | `/bp edit remap` | `<from> <opts>`<br>`<from> <to> <opts>` | 원래 블록에 대응하는 재질이나 형태로 변환 |

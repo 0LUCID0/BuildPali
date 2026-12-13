@@ -51,6 +51,24 @@ import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.Edit
 public final class EditCommands {
     private EditCommands() {}
 
+    /** Options of the terrain operations over the selection: the edit options and {@code edge=} (border fade). */
+    private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> TERRAIN_OPTIONS =
+        OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
+            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
+            "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+
+    /** {@code edge=<0..32>} (0 when absent), or -1 after saying the value is wrong. */
+    private static int edge(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
+                            dev.buildpali.core.logic.command.syntax.CommandOptions o) {
+        String raw = o.value("edge", "0");
+        try {
+            int e = Integer.parseInt(raw);
+            if (e >= 0 && e <= 32) return e;
+        } catch (NumberFormatException ignored) {}
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "edge=" + raw, "allowed", "0..32"));
+        return -1;
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.edit", 2))
@@ -327,6 +345,19 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "surface"))
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
                 OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern"), o))));
+        // /bp edit raise|lower <amount> [edge=<n>] [mask=] [box=] - the raise/lower brush's operation over the selection
+        for (String op : new String[]{"raise", "lower"}) {
+            int sign = op.equals("raise") ? 1 : -1;
+            edit.then(CommandManager.literal(op)
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", op))
+                .then(OptionsArgument.attach(CommandManager.argument("amount", IntegerArgumentType.integer(1, 32)),
+                    TERRAIN_OPTIONS, (ctx, o) -> {
+                        int edge = edge(ctx, o);
+                        if (edge < 0) return 0;
+                        return executeWithOptions(ctx,
+                            "terrainraise " + sign * IntegerArgumentType.getInteger(ctx, "amount") + " " + edge, o);
+                    })));
+        }
         // /bp edit fall [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //fall: floating blocks in selection fall
         edit.then(OptionsArgument.attach(CommandManager.literal("fall"),
             OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "fall", o)));

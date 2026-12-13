@@ -172,6 +172,12 @@ bp edit update shapes <opts>
 bp edit walls
 bp edit walls <pattern>
 bp edit walls <pattern> <opts>
+bp edit raise
+bp edit raise <amount>
+bp edit raise <amount> <opts>
+bp edit lower
+bp edit lower <amount>
+bp edit lower <amount> <opts>
 bp gen
 bp gen blob <pattern> <radius>
 bp gen blob <pattern> <radius> <frequency> <amplitude>

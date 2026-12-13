@@ -14,6 +14,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.GenerateSelectionCom
 import dev.buildpali.core.logic.command.worldedit.selection.GreenSelectionCommand;
 import dev.buildpali.core.logic.command.worldedit.selection.HollowSelectionCommand;
 import dev.buildpali.core.logic.command.worldedit.selection.LaySelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.TerrainRaiseSelectionCommand;
 import dev.buildpali.core.logic.command.worldedit.selection.LayersSelectionCommand;
 import dev.buildpali.core.logic.command.worldedit.selection.LightSelectionCommand;
 import dev.buildpali.core.logic.command.worldedit.selection.LineSelectionCommand;
@@ -117,6 +118,7 @@ public final class WorldEditRegistryInitializer {
         registry.register(new DistrSelectionCommand());
         registry.register(new DeformSelectionCommand());
         registry.register(new LaySelectionCommand());
+        registry.register(new TerrainRaiseSelectionCommand());
         registry.register(new OresSelectionCommand());
         registry.register(new FallSelectionCommand());
         registry.register(new FloraSelectionCommand());
