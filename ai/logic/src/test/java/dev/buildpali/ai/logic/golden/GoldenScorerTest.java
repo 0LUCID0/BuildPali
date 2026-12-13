@@ -17,7 +17,7 @@ class GoldenScorerTest {
 
     private static final List<String> REFERENCE = Arrays.asList(
             "/bp edit set [<pattern>] [<opts>]",
-            "/bp shape sphere [<pattern>] [<radius>] [<opts>]",
+            "/bp generate sphere [<pattern>] [<radius>] [<opts>]",
             "/bp history undo [<type>] [<times>]");
 
     private final GoldenScorer scorer = new GoldenScorer(GoldenScorer.pathsFromReference(REFERENCE));
@@ -32,11 +32,11 @@ class GoldenScorerTest {
 
     @Test
     void formNeedsPathPrefixAndArgsInOrderWithGapsAllowed() {
-        GoldenCase.Form f = GoldenSet.parseForm("x", "bp shape sphere : glass 15 -h|hollow=true");
-        assertTrue(GoldenScorer.matches(f, GoldenScorer.normalize("/bp shape sphere glass 15 at=0,64,0 hollow=true")));
-        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp shape sphere glass 15")), "missing hollow");
-        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp shape sphere 15 glass -h")), "wrong order");
-        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp shape dome glass 15 -h")), "wrong path");
+        GoldenCase.Form f = GoldenSet.parseForm("x", "bp generate sphere : glass 15 -h|hollow=true");
+        assertTrue(GoldenScorer.matches(f, GoldenScorer.normalize("/bp generate sphere glass 15 at=0,64,0 hollow=true")));
+        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp generate sphere glass 15")), "missing hollow");
+        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp generate sphere 15 glass -h")), "wrong order");
+        assertFalse(GoldenScorer.matches(f, GoldenScorer.normalize("/bp generate dome glass 15 -h")), "wrong path");
     }
 
     @Test

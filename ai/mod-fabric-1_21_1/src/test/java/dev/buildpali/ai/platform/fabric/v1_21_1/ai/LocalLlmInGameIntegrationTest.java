@@ -88,17 +88,17 @@ class LocalLlmInGameIntegrationTest {
         try {
             // Test 1: @offset with setblock
             String offsetCmd = "@offset 5 10 -2 setblock stone";
-            String translated = AiSpatialAnchorHelper.applyOffsetCommand(offsetCmd, testPlayerId, c -> c.startsWith("bp shape "));
+            String translated = AiSpatialAnchorHelper.applyOffsetCommand(offsetCmd, testPlayerId, c -> c.startsWith("bp generate "));
             assertEquals("setblock 105 74 198 stone", translated);
 
             // Test 2: direct vanilla command passthrough
             String directCmd = "setblock 100 64 200 stone_bricks";
-            assertEquals(directCmd, AiSpatialAnchorHelper.applyOffsetCommand(directCmd, testPlayerId, c -> c.startsWith("bp shape ")));
+            assertEquals(directCmd, AiSpatialAnchorHelper.applyOffsetCommand(directCmd, testPlayerId, c -> c.startsWith("bp generate ")));
 
-            // Test 3: bp shape offset
-            String bpCmd = "@offset 0 0 0 shape cylinder stone 5 10";
-            String bpTranslated = AiSpatialAnchorHelper.applyOffsetCommand(bpCmd, testPlayerId, c -> c.startsWith("bp shape "));
-            assertEquals("bp shape cylinder stone 5 10 at=100,64,200", bpTranslated);
+            // Test 3: bp generate offset
+            String bpCmd = "@offset 0 0 0 generate cylinder stone 5 10";
+            String bpTranslated = AiSpatialAnchorHelper.applyOffsetCommand(bpCmd, testPlayerId, c -> c.startsWith("bp generate "));
+            assertEquals("bp generate cylinder stone 5 10 at=100,64,200", bpTranslated);
         } finally {
             AiSpatialAnchorHelper.initialAnchorStrings.remove(testPlayerId);
         }

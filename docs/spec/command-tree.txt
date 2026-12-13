@@ -637,37 +637,37 @@ bp selection wand mode
 bp selection wand mode <type>
 bp selection wand off
 bp selection wand on
-bp shape
-bp shape circle
-bp shape circle <pattern> <radius>
-bp shape circle <pattern> <radius> <axis>
-bp shape circle <pattern> <radius> <axis> <opts>
-bp shape circle <pattern> <radius> <opts>
-bp shape cone
-bp shape cone <pattern> <radius> <height>
-bp shape cone <pattern> <radius> <height> <opts>
-bp shape cuboid
-bp shape cuboid <pattern> <width> <height> <depth>
-bp shape cuboid <pattern> <width> <height> <depth> <opts>
-bp shape cylinder
-bp shape cylinder <pattern> <radius> <height>
-bp shape cylinder <pattern> <radius> <height> <opts>
-bp shape dome
-bp shape dome <pattern> <radius>
-bp shape dome <pattern> <radius> <opts>
-bp shape ellipsoid
-bp shape ellipsoid <pattern> <rx> <ry> <rz>
-bp shape ellipsoid <pattern> <rx> <ry> <rz> <opts>
-bp shape pyramid
-bp shape pyramid <pattern> <size>
-bp shape pyramid <pattern> <size> <opts>
-bp shape sphere
-bp shape sphere <pattern>
-bp shape sphere <pattern> <radius>
-bp shape sphere <pattern> <radius> <opts>
-bp shape torus
-bp shape torus <pattern> <majorRadius> <minorRadius>
-bp shape torus <pattern> <majorRadius> <minorRadius> <opts>
+bp generate
+bp generate circle
+bp generate circle <pattern> <radius>
+bp generate circle <pattern> <radius> <axis>
+bp generate circle <pattern> <radius> <axis> <opts>
+bp generate circle <pattern> <radius> <opts>
+bp generate cone
+bp generate cone <pattern> <radius> <height>
+bp generate cone <pattern> <radius> <height> <opts>
+bp generate cuboid
+bp generate cuboid <pattern> <width> <height> <depth>
+bp generate cuboid <pattern> <width> <height> <depth> <opts>
+bp generate cylinder
+bp generate cylinder <pattern> <radius> <height>
+bp generate cylinder <pattern> <radius> <height> <opts>
+bp generate dome
+bp generate dome <pattern> <radius>
+bp generate dome <pattern> <radius> <opts>
+bp generate ellipsoid
+bp generate ellipsoid <pattern> <rx> <ry> <rz>
+bp generate ellipsoid <pattern> <rx> <ry> <rz> <opts>
+bp generate pyramid
+bp generate pyramid <pattern> <size>
+bp generate pyramid <pattern> <size> <opts>
+bp generate sphere
+bp generate sphere <pattern>
+bp generate sphere <pattern> <radius>
+bp generate sphere <pattern> <radius> <opts>
+bp generate torus
+bp generate torus <pattern> <majorRadius> <minorRadius>
+bp generate torus <pattern> <majorRadius> <minorRadius> <opts>
 bp system
 bp system alias
 bp system alias add

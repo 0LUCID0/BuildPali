@@ -16,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
  * bush or a cactus, though most sand stays bare. A column's ground is its highest block that
  * isn't air, so a column that already has a plant on top is left alone.
  * {@code flora <radius> <density>} does the same in a cylinder around the player
- * (BuildPali's /bp shape flora); it needs no selection.
+ * (BuildPali's /bp generate flora); it needs no selection.
  */
 public class FloraSelectionCommand implements SelectionCommand {
 

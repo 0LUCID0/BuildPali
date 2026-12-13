@@ -20,7 +20,7 @@ class AiChatEventPayloadTest {
             "t_abc123",
             "reply",
             "Built a stone watchtower near you.",
-            List.of("bp shape cylinder stone_bricks 4 8 hollow", "setblock 0 64 0 oak_door"),
+            List.of("bp generate cylinder stone_bricks 4 8 hollow", "setblock 0 64 0 oak_door"),
             1,
             2,
             true,

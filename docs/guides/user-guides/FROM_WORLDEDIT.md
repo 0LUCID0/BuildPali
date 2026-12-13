@@ -51,7 +51,7 @@ WorldEdit에는 `//cyl`과 `//cylinder`, `/brush s`와 `/brush sphere`처럼 같
 ```bash
 /bp clipboard copy entities=true biomes=true
 /bp clipboard copy -eb            # 같은 뜻. -be, -e -b도 같음
-/bp shape sphere stone 10 -h # = hollow=true (WorldEdit의 //hsphere)
+/bp generate sphere stone 10 -h # = hollow=true (WorldEdit의 //hsphere)
 /bp edit move 5 up -as       # = skipair=true moveselection=true
 ```
 
@@ -165,8 +165,8 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 자기 별칭은 인자 자리를 가질 수 있습니다.
 
 ```bash
-/bp system alias add hs bp shape sphere {block:pattern=stone} {radius:int=8} -h
-/bp hs glass 12           # → /bp shape sphere glass 12 -h
+/bp system alias add hs bp generate sphere {block:pattern=stone} {radius:int=8} -h
+/bp hs glass 12           # → /bp generate sphere glass 12 -h
 ```
 
 별칭·플래그·패턴 프리셋은 프리셋 묶음(`PresetPackCodec`)으로 내보내고 다른 서버에서 가져올 수 있습니다.

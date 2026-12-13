@@ -208,7 +208,8 @@ public final class ActionSequenceStore {
             cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
         } else if (lower.startsWith("selection ")) {
             cat = ActionCategory.SELECTION;
-        } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
+        } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ")
+                || lower.matches("generate (sphere|cuboid|cylinder|pyramid|cone|torus|dome|ellipsoid|circle)\\b.*")) {
             cat = ActionCategory.BRUSH;
         } else if (lower.startsWith("edit ") || lower.startsWith("generate ")) {
             cat = ActionCategory.BLOCK_EDIT;
@@ -243,7 +244,8 @@ public final class ActionSequenceStore {
                 cat = lower.contains("rotate") || lower.contains("flip") ? ActionCategory.TRANSFORM : ActionCategory.CLIPBOARD;
             } else if (lower.startsWith("selection ")) {
                 cat = ActionCategory.SELECTION;
-            } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ") || lower.startsWith("shape ")) {
+            } else if (lower.startsWith("tool brush ") || lower.startsWith("brush ")
+                || lower.matches("generate (sphere|cuboid|cylinder|pyramid|cone|torus|dome|ellipsoid|circle)\\b.*")) {
                 cat = ActionCategory.BRUSH;
             } else if (lower.startsWith("edit ") || lower.startsWith("generate ")) {
                 cat = ActionCategory.BLOCK_EDIT;

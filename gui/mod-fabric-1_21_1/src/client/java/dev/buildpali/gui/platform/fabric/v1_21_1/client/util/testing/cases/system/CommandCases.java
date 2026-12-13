@@ -275,8 +275,8 @@ public final class CommandCases {
                             "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
-                            "generate deform raise 5 3.0 cosine stone at=0,64,0", "shape sphere stone 5 at=0,64,0",
-                            "tool brush sphere stone 5", "shape sphere stone 5"}) {
+                            "generate deform raise 5 3.0 cosine stone at=0,64,0", "generate sphere stone 5 at=0,64,0",
+                            "tool brush sphere stone 5", "generate sphere stone 5"}) {
                         CommandContextHelper.sendCommand(c);
                     }
                     String deformOp = "slope_paint".equals(st.meshDeformOp) ? "slopepaint" : st.meshDeformOp;

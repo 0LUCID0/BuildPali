@@ -17,8 +17,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
 
 /**
- * Shape commands with full argument support for tab-completion.
- * Structure: /bp shape <subcommand> ...
+ * The shapes of /bp generate (sphere, cylinder, pyramid ...), placed at a point, with full argument support.
+ * Structure: /bp generate <subcommand> ...
  * Subcommands: sphere, cylinder, pyramid, cone, torus, dome, ellipsoid, circle, cuboid
  * All shapes accept {@code hollow=true} ({@code -h}), {@code mask=<expr>}, and {@code at=x,y,z}.
  */
@@ -34,24 +34,22 @@ public final class ShapeCommands {
 
     @SuppressWarnings("unused")
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> shape = CommandManager.literal("shape")
-            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.shape", 2))
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "shape"));
+        LiteralArgumentBuilder<ServerCommandSource> shape = parent;
 
         // ========== SPHERE ==========
-        // /bp shape sphere <pattern> <radius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate sphere <pattern> <radius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("sphere")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "sphere"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "sphere"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "sphere"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "sphere"))
                 .then(OptionsArgument.attach(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000)),
                     OptionsArgument.SHAPE, (ctx, o) -> executeSphere(ctx, o)))));
 
         // ========== CUBOID ==========
-        // /bp shape cuboid <pattern> <width> <height> <depth> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate cuboid <pattern> <width> <height> <depth> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("cuboid")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "cuboid"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "cuboid"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
@@ -60,9 +58,9 @@ public final class ShapeCommands {
                             OptionsArgument.SHAPE, (ctx, o) -> executeCuboid(ctx, o)))))));
 
         // ========== CYLINDER ==========
-        // /bp shape cylinder <pattern> <radius> <height> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate cylinder <pattern> <radius> <height> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("cylinder")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "cylinder"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "cylinder"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
@@ -70,18 +68,18 @@ public final class ShapeCommands {
                         OptionsArgument.SHAPE, (ctx, o) -> executeCylinder(ctx, o))))));
 
         // ========== PYRAMID ==========
-        // /bp shape pyramid <pattern> <size> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate pyramid <pattern> <size> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("pyramid")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "pyramid"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "pyramid"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(OptionsArgument.attach(CommandManager.argument("size", IntegerArgumentType.integer(1, 500)),
                     PYRAMID, (ctx, o) -> executePyramid(ctx, o)))));
 
         // ========== CONE ==========
-        // /bp shape cone <pattern> <radius> <height> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate cone <pattern> <radius> <height> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("cone")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "cone"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "cone"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
@@ -89,9 +87,9 @@ public final class ShapeCommands {
                         OptionsArgument.SHAPE, (ctx, o) -> executeCone(ctx, o))))));
 
         // ========== TORUS ==========
-        // /bp shape torus <pattern> <majorRadius> <minorRadius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate torus <pattern> <majorRadius> <minorRadius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("torus")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "torus"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "torus"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("majorRadius", DoubleArgumentType.doubleArg(1, 500))
@@ -99,18 +97,18 @@ public final class ShapeCommands {
                         OptionsArgument.SHAPE, (ctx, o) -> executeTorus(ctx, o))))));
 
         // ========== DOME ==========
-        // /bp shape dome <pattern> <radius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate dome <pattern> <radius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("dome")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "dome"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "dome"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(OptionsArgument.attach(CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000)),
                     OptionsArgument.SHAPE, (ctx, o) -> executeDome(ctx, o)))));
 
         // ========== ELLIPSOID ==========
-        // /bp shape ellipsoid <pattern> <rx> <ry> <rz> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate ellipsoid <pattern> <rx> <ry> <rz> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("ellipsoid")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "ellipsoid"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "ellipsoid"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(CommandManager.argument("rx", DoubleArgumentType.doubleArg(0.1, 500))
@@ -119,19 +117,18 @@ public final class ShapeCommands {
                             OptionsArgument.SHAPE, (ctx, o) -> executeEllipsoid(ctx, o)))))));
 
         // ========== CIRCLE ==========
-        // /bp shape circle <pattern> <radius> [x|y|z] [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate circle <pattern> <radius> [x|y|z] [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         var circleRadius = OptionsArgument.attach(
             CommandManager.argument("radius", DoubleArgumentType.doubleArg(0.1, 1000))
                 .then(OptionsArgument.attach(CommandManager.argument("axis", AxisArgumentType.axis()),
                     OptionsArgument.SHAPE, (ctx, o) -> executeCircle(ctx, AxisArgumentType.getAxis(ctx, "axis"), o))),
             OptionsArgument.SHAPE, (ctx, o) -> executeCircle(ctx, "y", o));
         shape.then(CommandManager.literal("circle")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "circle"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "circle"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
                 .then(circleRadius)));
 
-        parent.then(shape);
     }
 
     // ========== Helper Methods ==========

@@ -653,7 +653,7 @@ public final class UtilCases {
                 BlockPos r = regionMin(137);
                 runCommand("selection pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
                 runCommand("system placement pos1 2 0 0");
-                runCommand("shape sphere gold_block 1");
+                runCommand("generate sphere gold_block 1");
                 runCommand("system placement player");
             },
             () -> {

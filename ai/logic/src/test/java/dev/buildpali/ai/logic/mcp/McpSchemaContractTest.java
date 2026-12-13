@@ -66,7 +66,7 @@ public class McpSchemaContractTest {
                 "sphere",
                 Collections.singletonList("sph"),
                 "Generate a sphere",
-                "buildpali.shape",
+                "buildpali.generate",
                 "//sphere <pattern> <radius> [hollow]");
         CommandSpec spec = new CommandSpec(
                 meta,
@@ -78,7 +78,7 @@ public class McpSchemaContractTest {
 
         JsonObject schema = McpSchemaGenerator.toCommandToolSchema(spec);
         assertEquals("sphere", schema.get("name").getAsString());
-        assertEquals("buildpali.shape", schema.get("permission").getAsString());
+        assertEquals("buildpali.generate", schema.get("permission").getAsString());
 
         JsonObject inputSchema = schema.getAsJsonObject("inputSchema");
         JsonObject props = inputSchema.getAsJsonObject("properties");

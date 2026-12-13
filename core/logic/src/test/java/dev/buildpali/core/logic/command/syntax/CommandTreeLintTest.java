@@ -20,7 +20,7 @@ class CommandTreeLintTest {
 
     private static final List<String> CLEAN = Arrays.asList(
         "bp edit set <pattern>",
-        "bp shape sphere <pattern> <radius>",
+        "bp generate sphere <pattern> <radius>",
         "bp selection cylinder <radius> <height> <opts>",
         "bp navigate jumpto <x> <y> <z>",
         "bp help <path>");
@@ -43,11 +43,11 @@ class CommandTreeLintTest {
     void literalFlagsWordsAfterArgumentsAndFreeTextOptionsAreBreaks() {
         List<String> out = CommandTreeLint.check(Arrays.asList(
             "bp clipboard paste -a -o",
-            "bp shape sphere <pattern> <radius> hollow",
+            "bp generate sphere <pattern> <radius> hollow",
             "bp util butcher <radius> <flags>"), Collections.<String, String>emptyMap());
         assertTrue(out.contains("option: bp clipboard paste -a"), out.toString());
         assertTrue(out.contains("option: bp clipboard paste -a -o"), out.toString());
-        assertTrue(out.contains("option: bp shape sphere <pattern> <radius> hollow"), out.toString());
+        assertTrue(out.contains("option: bp generate sphere <pattern> <radius> hollow"), out.toString());
         assertTrue(out.contains("free-text: bp util butcher <radius> <flags>"), out.toString());
     }
 
@@ -67,8 +67,8 @@ class CommandTreeLintTest {
     @Test
     void shortAndFullNameUnderOneParentIsASynonym() {
         List<String> out = CommandTreeLint.check(Arrays.asList(
-            "bp shape cyl <pattern>",
-            "bp shape cylinder <pattern>",
+            "bp generate cyl <pattern>",
+            "bp generate cylinder <pattern>",
             "bp edit faces <pattern>",
             "bp edit outline <pattern>",
             "bp edit update",
@@ -88,10 +88,10 @@ class CommandTreeLintTest {
         assertEquals(Arrays.asList(
             "synonym: bp edit fixblocks = update",
             "synonym: bp edit outline = faces",
+            "synonym: bp generate cyl = cylinder",
             "synonym: bp history branch = branches",
             "synonym: bp mask gtexture = texture",
             "synonym: bp mask gtransform = transform",
-            "synonym: bp shape cyl = cylinder",
             "synonym: bp tool brush smask = source"), synonymBreaks, "selection cyl alone is not a synonym");
     }
 
@@ -135,12 +135,12 @@ class CommandTreeLintTest {
     @Test
     void aliasesMustReachAPath() {
         Map<String, String> aliases = new HashMap<>();
-        aliases.put("hsphere", "bp shape hsphere");
+        aliases.put("hsphere", "bp generate hsphere");
         aliases.put("count", "bp selection count");
-        aliases.put("sphere", "bp shape sphere");
+        aliases.put("sphere", "bp generate sphere");
         aliases.put("wall", "bp edit set {block:block=stone}");
         aliases.put("other", "say hi");
         List<String> out = CommandTreeLint.check(CLEAN, aliases);
-        assertEquals(Arrays.asList("alias: count -> bp selection count", "alias: hsphere -> bp shape hsphere"), out);
+        assertEquals(Arrays.asList("alias: count -> bp selection count", "alias: hsphere -> bp generate hsphere"), out);
     }
 }

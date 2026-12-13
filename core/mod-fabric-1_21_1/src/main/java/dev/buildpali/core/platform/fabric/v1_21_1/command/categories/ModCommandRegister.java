@@ -29,9 +29,6 @@ public final class ModCommandRegister {
         ClipCommands.register(bp, dispatcher);
         HistoryCommands.register(bp, dispatcher);
 
-        // Shape commands (sphere/cylinder/pyramid/...)
-        ShapeCommands.register(bp, dispatcher);
-
         // World Objectification commands (/bp object scan, analyze, reverse)
         ObjectCommands.register(bp, dispatcher);
 

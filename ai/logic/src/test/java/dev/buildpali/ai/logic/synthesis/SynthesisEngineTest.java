@@ -25,7 +25,7 @@ class SynthesisEngineTest {
         assertFalse(commands.isEmpty());
 
         // Check Spatial commands (Presentation Layer)
-        assertTrue(commands.contains("/bp shape cuboid oak_planks 16 8 16 at=100,64,100"));
+        assertTrue(commands.contains("/bp generate cuboid oak_planks 16 8 16 at=100,64,100"));
         assertTrue(commands.contains("/bp edit set red_wool box=102,65,102..102,65,102"));
         assertTrue(commands.contains("/bp edit set chest box=103,65,102..103,65,102"));
 
@@ -118,7 +118,7 @@ class SynthesisEngineTest {
         }
 
         // Spatial and Quest commands should still exist cleanly
-        assertTrue(commands.contains("/bp shape cuboid oak_planks 16 8 16 at=100,64,100"));
+        assertTrue(commands.contains("/bp generate cuboid oak_planks 16 8 16 at=100,64,100"));
         assertTrue(commands.contains("/quest register quest_town npc=npc_mayor trigger=105,65,105 reward=emerald:5"));
 
         // Check logs for isolation entries

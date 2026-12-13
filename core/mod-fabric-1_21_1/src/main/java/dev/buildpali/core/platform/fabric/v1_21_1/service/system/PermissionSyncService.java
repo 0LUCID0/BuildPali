@@ -29,7 +29,6 @@ public final class PermissionSyncService {
         new NodeSpec("buildpali.editor", 2),
         new NodeSpec("buildpali.selection", 2),
         new NodeSpec("buildpali.edit", 2),
-        new NodeSpec("buildpali.shape", 2),
         new NodeSpec("buildpali.generate", 2),
         new NodeSpec("buildpali.clipboard", 2),
         new NodeSpec("buildpali.schematic", 2),

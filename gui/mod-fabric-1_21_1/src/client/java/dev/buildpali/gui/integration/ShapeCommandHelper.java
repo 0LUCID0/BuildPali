@@ -17,7 +17,7 @@ public final class ShapeCommandHelper {
     /**
      * Places a shape at the crosshair block (or the player, with nothing aimed at) — the shape
      * tool's packet, so it lands in history like a click with the tool. These buttons used to
-     * build /bp shape lines, and got the syntax wrong for hollow shapes and cuboids.
+     * build /bp generate lines, and got the syntax wrong for hollow shapes and cuboids.
      */
     public static void sendShapeCommand(String shapeType, String material, double radius, double height) {
         BlockPos aimed = CommandContextHelper.getCrosshairTarget();

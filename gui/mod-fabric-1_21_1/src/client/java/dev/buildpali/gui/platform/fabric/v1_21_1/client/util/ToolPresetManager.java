@@ -94,7 +94,7 @@ public final class ToolPresetManager {
         } else if (f.shapePreviewActive) {
             block = f.shapePreviewMaterial == null || f.shapePreviewMaterial.isBlank() ? block : f.shapePreviewMaterial;
             radius = Math.max(1, f.shapePreviewRadius);
-            command = "shape " + f.shapePreviewType + " " + block + " " + radius;
+            command = "generate " + f.shapePreviewType + " " + block + " " + radius;
         }
 
         if (command == null || command.isBlank()) {

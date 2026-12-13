@@ -48,7 +48,7 @@ public class OfflineSimulationEngine {
 
     /**
      * AI 명령어 실행 시뮬레이션
-     * 예: "/bp shape sphere stone 20"
+     * 예: "/bp generate sphere stone 20"
      */
     public void executeCommand(String command) {
         if (currentContext == null) {
@@ -58,7 +58,7 @@ public class OfflineSimulationEngine {
         try {
             long startTime = System.currentTimeMillis();
 
-            if (command.startsWith("/bp shape ")) {
+            if (command.startsWith("/bp generate ")) {
                 executeShapeCommand(command);
             } else if (command.startsWith("/bp fill ")) {
                 executeFillCommand(command);
@@ -95,10 +95,10 @@ public class OfflineSimulationEngine {
 
     /**
      * 도형 생성 명령어
-     * /bp shape <type> <material> <param>...
+     * /bp generate <type> <material> <param>...
      */
     private void executeShapeCommand(String command) {
-        // 파싱: /bp shape sphere stone 20
+        // 파싱: /bp generate sphere stone 20
         String[] parts = WHITESPACE_PATTERN.split(command);
         if (parts.length < 4) {
             metrics.recordFailure();

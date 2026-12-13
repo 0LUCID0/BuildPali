@@ -31,7 +31,7 @@ public final class BpCommandReference {
      * small model saved and pasted the clipboard through schematic files instead of clip (golden set 2026-12-12).
      */
     public static final Set<String> BUILD_CATEGORIES = Set.of(
-        "selection", "edit", "shape", "generate", "near", "clipboard", "history", "mask", "terrain");
+        "selection", "edit", "generate", "near", "clipboard", "history", "mask", "terrain");
 
     private static final int MAX_DEPTH = 10;
 

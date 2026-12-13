@@ -197,14 +197,14 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SHAPE-01 | `shape sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 첫 인자로 패턴을 받고 배치 좌표마다 평가한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest`, `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
+| CMD-SHAPE-01 | `generate sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 첫 인자로 패턴을 받고 배치 좌표마다 평가한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest`, `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
 | CMD-SHAPE-02 | 끝에 `-h`나 `hollow=true`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
 | CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp system placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
 | CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되어 있으면 되고, 미지정 점은 오류다. | `BoxOptionTest` | `PosOption`, `BoxOption`, `OptionsArgument` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
 | CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라는 쪽, 원·원환의 법선)을 그쪽으로 돌린다. 기준점은 `at=` 자리이고, 거울상 없이 회전만 한다. `me`는 바라보는 방향이며, `shape circle`의 위치 인자 축(x, y, z)은 예전 표기로 남는다 | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `WorldEditCommands`, `ShapeCommands`, `ShapeCommandExecutor` |
 | CMD-SHAPE-06 | 모든 도형은 `scale=<배율>` 또는 `scale=x,y,z`(각 0.1~8)로 도형 자신의 축을 따라 늘이거나 줄인 뒤 `dir=`로 돌린다. 늘인 껍질에도 빈틈이 없고, 늘린 경계 상자가 64Mi 칸을 넘으면 거절한다 | `ShapeTransformTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `ShapeCommands` |
-| CMD-SHAPE-07 | `shape pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `PyramidShapeCommand`, `ShapeCommands` |
+| CMD-SHAPE-07 | `generate pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `PyramidShapeCommand`, `ShapeCommands` |
 
 ### 좌표와 영역 지정
 

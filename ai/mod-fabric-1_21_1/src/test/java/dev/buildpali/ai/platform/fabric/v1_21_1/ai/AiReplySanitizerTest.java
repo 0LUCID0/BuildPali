@@ -21,7 +21,7 @@ class AiReplySanitizerTest {
         String mixed = """
             따뜻한 참나무와 석재 벽돌로 5x5 감시탑 기초와 지붕을 배치했습니다.
 
-            @offset 0 0 0 bp shape cuboid stone_bricks 5 8 5 hollow
+            @offset 0 0 0 bp generate cuboid stone_bricks 5 8 5 hollow
             /bp edit walls oak_planks
             /setblock 2 1 0 oak_door[facing=north]
             fill 0 8 0 4 8 4 dark_oak_slab
@@ -44,8 +44,8 @@ class AiReplySanitizerTest {
             ```
 
             ```mcfunction
-            @offset 0 0 0 bp shape cylinder stone_bricks 4 10 hollow
-            /bp shape cone dark_oak_planks 5 4
+            @offset 0 0 0 bp generate cylinder stone_bricks 4 10 hollow
+            /bp generate cone dark_oak_planks 5 4
             ```
 
             원형 탑 외벽을 쌓고 짙은 참나무 원뿔 지붕을 얹었습니다.
@@ -60,7 +60,7 @@ class AiReplySanitizerTest {
     @Test
     void returnsEmptyWhenOnlyCommandsPresent() {
         String cmdsOnly = """
-            @offset 0 0 0 /bp shape cuboid stone_bricks 5 5 5 hollow
+            @offset 0 0 0 /bp generate cuboid stone_bricks 5 5 5 hollow
             - /setblock 2 1 0 oak_door
             /bp edit replace cobblestone 50%stone_bricks,50%cobblestone
             noop

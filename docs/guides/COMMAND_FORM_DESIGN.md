@@ -110,7 +110,7 @@ sys alias add wall "edit set $b $..." b=pattern(default=stone)
 
 | 지금 | 정함 |
 |---|---|
-| `shape sphere {b:pattern} {r:int}` | `"shape sphere $b $r" b=pattern r=integer` |
+| `generate sphere {b:pattern} {r:int}` | `"generate sphere $b $r" b=pattern r=integer` |
 | `{h:int=5}` | `h=integer(default=5)` |
 | `{seed:int?}` | 본문 `$seed?`, 선언 `seed=integer` |
 | `{at:xyz?}` | 본문 `$at?`, 선언 `at=xyz` |

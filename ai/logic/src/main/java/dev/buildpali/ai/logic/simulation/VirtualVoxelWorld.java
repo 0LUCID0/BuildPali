@@ -115,7 +115,8 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
             if (bpEdit && "set".equals(verb)) applied = applyBoxSet(tokens, idx);
             else if ("setblock".equals(verb)) applied = applyVanillaBlocks(tokens, idx, false);
             else if ("fill".equals(verb)) applied = applyVanillaBlocks(tokens, idx, true);
-            else applied = "shape".equals(verb) && executeShapeCommand(tokens, idx);
+            else applied = "generate".equals(verb) && idx + 1 < tokens.length
+                && java.util.Arrays.asList("sphere", "cuboid", "cylinder", "pyramid", "cone", "torus", "dome", "ellipsoid", "circle").contains(tokens[idx + 1].toLowerCase(Locale.ROOT)) && executeShapeCommand(tokens, idx);
         } catch (IllegalArgumentException invalid) {
             applied = false;
         }

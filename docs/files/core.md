@@ -1044,7 +1044,7 @@ Registers editor command families with the game dispatcher.
 - `SchemCommands.java` — Schematic commands.
 - `SchemMaterialsExecutor.java` — Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
 - `SelCommands.java` — Registers /bp selection: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
-- `ShapeCommands.java` — Shape commands with full argument support for tab-completion.
+- `ShapeCommands.java` — The shapes of /bp generate (sphere, cylinder, pyramid ...), placed at a point, with full argument support.
 - `SysCommands.java` — Registers the /bp system system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
 - `ToolCommands.java` — Tool commands - manage all WorldEdit-style tools.
 - `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).

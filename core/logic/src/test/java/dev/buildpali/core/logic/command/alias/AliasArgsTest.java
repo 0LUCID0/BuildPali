@@ -165,8 +165,8 @@ class AliasArgsTest {
         assertEquals("bp edit set weight(50,stone),weight(50,dirt)", run(set, "50%stone,50%dirt").command);
         assertEquals("bp edit set weight(50,stone) mask=air", run(set, "50%stone mask=air").command);
 
-        String sphere = "bp shape sphere {pattern:wepattern} {args:rest=}";
-        assertEquals("bp shape sphere weight(50,stone) 5 -h", run(sphere, "50%stone 5 -h").command);
+        String sphere = "bp generate sphere {pattern:wepattern} {args:rest=}";
+        assertEquals("bp generate sphere weight(50,stone) 5 -h", run(sphere, "50%stone 5 -h").command);
 
         String replace = "bp edit replace {from:wemask=!air} {to:wepattern}";
         assertEquals("bp edit replace !air weight(50,dirt)", run(replace, "50%dirt").command);

@@ -24,7 +24,6 @@ public final class TestCommandTree {
         CommandDispatcher<ServerCommandSource> raw = new CommandDispatcher<>();
         LiteralArgumentBuilder<ServerCommandSource> bpRoot = CommandManager.literal("bp");
         EditCommands.register(bpRoot, raw);
-        ShapeCommands.register(bpRoot, raw);
         UtilCommands.register(bpRoot, raw);
         GenCommands.register(bpRoot, raw);
         SelCommands.register(bpRoot, raw);

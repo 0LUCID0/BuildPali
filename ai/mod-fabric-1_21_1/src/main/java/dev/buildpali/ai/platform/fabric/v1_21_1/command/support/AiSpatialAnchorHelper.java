@@ -196,7 +196,7 @@ public final class AiSpatialAnchorHelper {
         String outStr = out.toString();
         if (!declaresAt.test("bp " + outStr)) return "bp " + outStr;   // no at option: the anchor would only make it fail
         String atOpt = " at=" + x + "," + y + "," + z;
-        if ("shape".equals(verb)) {
+        if ("generate".equals(verb)) {
             if (outStr.endsWith(" hollow")) {
                 String prefix = outStr.substring(0, outStr.length() - 7);
                 return "bp " + prefix + atOpt + " hollow=true";

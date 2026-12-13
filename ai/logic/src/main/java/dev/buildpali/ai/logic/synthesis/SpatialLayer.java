@@ -19,7 +19,7 @@ public final class SpatialLayer {
 
         // 1. Build main base cuboid (flatting/foundation)
         // The shape command takes dimensions followed by its center.
-        commands.add(String.format(Locale.ROOT, "/bp shape cuboid %s %d %d %d at=%d,%d,%d",
+        commands.add(String.format(Locale.ROOT, "/bp generate cuboid %s %d %d %d at=%d,%d,%d",
                 schema.getVoxelType(), schema.getWidth(), schema.getHeight(), schema.getLength(), ax, ay, az));
 
         // 2. Build sub-elements (like walls, NPC stands, chests)

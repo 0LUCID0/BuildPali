@@ -292,7 +292,7 @@ public final class ImGuiToolOptionsPanel {
             if (stepperSliderInt("shape_h", tr("gui.panel.gen.maze_height"), h, 1, 128)) {
                 st.shapePreviewHeight = h.get();
             }
-            if (iconButtonSized("##sh_place", GuiIconResources.icon16("place"), 14f, tr("gui.shape.place_crosshair"), "/bp shape " + st.shapePreviewType, false)) {
+            if (iconButtonSized("##sh_place", GuiIconResources.icon16("place"), 14f, tr("gui.shape.place_crosshair"), "/bp generate " + st.shapePreviewType, false)) {
                 ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
             }
             drawSymmetrySection(st);

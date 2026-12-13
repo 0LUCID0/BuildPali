@@ -321,7 +321,7 @@ public final class SculptModeHandler {
             cmd = String.format(Locale.ROOT, "/bp generate deform %s %d 3.0 cosine %s at=%d,%d,%d",
                 cmdOp, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
-            cmd = String.format("/bp shape sphere %s %d at=%d,%d,%d",
+            cmd = String.format("/bp generate sphere %s %d at=%d,%d,%d",
                 material, radius, target.getX(), target.getY(), target.getZ());
         }
         if (mc.getNetworkHandler() != null) GuiEditorPackets.bpCommand(cmd.substring(4));

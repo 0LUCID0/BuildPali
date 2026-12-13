@@ -91,7 +91,7 @@ public final class ClientPermissionStore {
         return switch (cat) {
             case SELECT -> "buildpali.selection";
             case EDIT -> "buildpali.edit";
-            case SHAPE -> "buildpali.shape";
+            case SHAPE -> "buildpali.generate";
             case SCULPT -> "buildpali.sculpt";
             case PAINT -> "buildpali.brush";
             case GEN -> "buildpali.generate";
@@ -132,7 +132,7 @@ public final class ClientPermissionStore {
             if (ti != null) return requiredNodeForTool(ti);
             if ("sculpt".equals(target) || target.contains("sculpt")) return "buildpali.sculpt";
             if (target.contains("sel")) return "buildpali.selection";
-            if (target.contains("shape")) return "buildpali.shape";
+            if (target.contains("shape")) return "buildpali.generate";
             if (target.contains("maze")) return "buildpali.edit"; // edit maze fills the selection
             if (target.contains("biome") || target.contains("tree") || target.contains("structure") || target.contains("text")) {
                 return "buildpali.generate";
@@ -154,7 +154,6 @@ public final class ClientPermissionStore {
             return switch (root) {
                 case "selection", "s" -> "buildpali.selection";
                 case "edit", "e" -> "buildpali.edit";
-                case "shape" -> "buildpali.shape";
                 case "generate", "g" -> "buildpali.generate";
                 case "clipboard", "c" -> "buildpali.clipboard";
                 case "schematic" -> "buildpali.schematic";

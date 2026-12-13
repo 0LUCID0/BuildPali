@@ -134,7 +134,7 @@ public final class GuiEditorPackets {
 
     /** Place a shape primitive at a world position. */
     public static void applyShape(String shapeType, String block, int radius, int height, BlockPos center) {
-        recordExecutedCommand("/bp shape " + (shapeType == null ? "sphere" : shapeType)
+        recordExecutedCommand("/bp generate " + (shapeType == null ? "sphere" : shapeType)
             + " " + (block == null || block.isBlank() ? "stone" : block) + " " + radius);
         send("shape", "apply", shapeType, block, radius, height, center, "");
     }

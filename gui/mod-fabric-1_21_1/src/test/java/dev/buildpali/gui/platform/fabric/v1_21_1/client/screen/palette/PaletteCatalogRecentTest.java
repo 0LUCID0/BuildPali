@@ -76,13 +76,13 @@ class PaletteCatalogRecentTest {
         );
 
         List<PaletteCatalog.RecentItem> resolved = PaletteCatalog.resolveRecent(
-                Arrays.asList(null, "  ", "bp shape sphere stone 5", "/bp edit walls oak", "entry:tool:brush", "bp undo"),
+                Arrays.asList(null, "  ", "bp generate sphere stone 5", "/bp edit walls oak", "entry:tool:brush", "bp undo"),
                 List.of(brush),
                 3
         );
 
         assertEquals(3, resolved.size());
-        assertEquals("/bp shape sphere stone 5", resolved.get(0).command());
+        assertEquals("/bp generate sphere stone 5", resolved.get(0).command());
         assertEquals("/bp edit walls oak", resolved.get(1).command());
         assertEquals(brush, resolved.get(2).entry());
     }

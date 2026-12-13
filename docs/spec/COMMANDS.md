@@ -82,10 +82,14 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp generate blob` | `<pattern> <radius> <frequency> <amplitude> <opts>`<br>`<pattern> <radius> <opts>` | 울퉁불퉁한 덩어리 |
+| `/bp generate circle` | `<pattern> <radius> <axis> <opts>`<br>`<pattern> <radius> <opts>` | 원 (축 선택 가능, 속 빈 원도) |
+| `/bp generate cone` | `<pattern> <radius> <height> <opts>` | 원뿔 만들기 |
+| `/bp generate cuboid` | `<pattern> <width> <height> <depth> <opts>` | 직육면체 (속 빈 것도 가능) |
 | `/bp generate curve clear` |  | 웨이포인트 지우기 |
 | `/bp generate curve list` |  | 웨이포인트 목록 |
 | `/bp generate curve run` | `<pattern> <tension> <thickness>` | 웨이포인트를 잇는 곡선 그리기 |
 | `/bp generate curve waypoint` | `<point>` | 웨이포인트 추가 (서 있는 곳 또는 x y z) |
+| `/bp generate cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 (속 빈 것도 가능) |
 | `/bp generate deform carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
 | `/bp generate deform flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
 | `/bp generate deform inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
@@ -96,11 +100,16 @@
 | `/bp generate deform slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
 | `/bp generate deform smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
 | `/bp generate deform spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
+| `/bp generate dome` | `<pattern> <radius> <opts>` | 돔 만들기 |
+| `/bp generate ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp generate heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
+| `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp generate surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
+| `/bp generate torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
 | `/bp generate tree` | `<type> <opts>` | 나무 한 그루 |
 
 ## help
@@ -303,20 +312,6 @@
 | `/bp selection wand mode` | `<type>` | 클릭으로 만들 선택 모양 (구·원기둥·타원체·상자) |
 | `/bp selection wand off` |  | 선택 완드 끄기 |
 | `/bp selection wand on` |  | 선택 완드 켜기 |
-
-## shape
-
-| 명령 | 형태 | 설명 |
-| --- | --- | --- |
-| `/bp shape circle` | `<pattern> <radius> <axis> <opts>`<br>`<pattern> <radius> <opts>` | 원 (축 선택 가능, 속 빈 원도) |
-| `/bp shape cone` | `<pattern> <radius> <height> <opts>` | 원뿔 만들기 |
-| `/bp shape cuboid` | `<pattern> <width> <height> <depth> <opts>` | 직육면체 (속 빈 것도 가능) |
-| `/bp shape cylinder` | `<pattern> <radius> <height> <opts>` | 원기둥 (속 빈 것도 가능) |
-| `/bp shape dome` | `<pattern> <radius> <opts>` | 돔 만들기 |
-| `/bp shape ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
-| `/bp shape pyramid` | `<pattern> <size> <opts>` | 피라미드 만들기 |
-| `/bp shape sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
-| `/bp shape torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
 
 ## system
 

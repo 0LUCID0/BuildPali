@@ -53,7 +53,7 @@ class ClientPermissionStoreTest {
     void requiredNodesCoverCategoriesAndOverlays() {
         assertEquals("buildpali.selection", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SELECT));
         assertEquals("buildpali.edit", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.EDIT));
-        assertEquals("buildpali.shape", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SHAPE));
+        assertEquals("buildpali.generate", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SHAPE));
         assertEquals("buildpali.sculpt", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.SCULPT));
         assertEquals("buildpali.brush", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.PAINT));
         assertEquals("buildpali.generate", ClientPermissionStore.requiredNodeForCategory(LeftToolCatalog.Category.GEN));

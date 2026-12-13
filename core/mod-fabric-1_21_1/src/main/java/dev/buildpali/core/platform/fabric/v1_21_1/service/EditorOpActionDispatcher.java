@@ -511,7 +511,7 @@ final class EditorOpActionDispatcher {
                  "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clipboard";
-            case "text" -> "buildpali.shape";
+            case "text" -> "buildpali.generate";
             case "path", "surface" -> "buildpali.generate";
             case "magic_select", "lasso", "sel_filter", "sel_paint", "sel_set" -> "buildpali.selection";
             case "history_list" -> "buildpali.history";

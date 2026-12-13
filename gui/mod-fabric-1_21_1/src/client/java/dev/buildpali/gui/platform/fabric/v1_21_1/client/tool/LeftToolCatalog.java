@@ -15,7 +15,7 @@ public final class LeftToolCatalog {
     public enum Category {
         SELECT("sel", "gui.cat.select", "/bp selection", "selection"),
         EDIT("edit", "gui.cat.edit", "/bp edit", "edit"),
-        SHAPE("shape", "gui.cat.shape", "/bp shape", "shapes"),
+        SHAPE("shape", "gui.cat.shape", "/bp generate", "shapes"),
         SCULPT("sculpt", "gui.cat.sculpt", "/bp tool brush", "sculpt"),
         PAINT("paint", "gui.cat.paint", "/bp tool brush", "strokes"),
         GEN("gen", "gui.cat.gen", "/bp generate", "sparkles");
@@ -70,13 +70,13 @@ public final class LeftToolCatalog {
         new ToolItem("section.operations", ItemKind.SECTION, "OPERATIONS", "gui.work.fill", "Fill/Replace", Category.EDIT, "/bp edit replace", "fill"),
         new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp mask set", "filter"),
 
-        // SHAPE (/bp shape)
-        new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp shape sphere", "sphere"),
-        new ToolItem("shape:dome", ItemKind.SHAPE_TYPE, "dome", "gui.shape.dome", "Dome", Category.SHAPE, "/bp shape dome", "dome"),
-        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp shape cylinder", "cylinder"),
-        new ToolItem("shape:cuboid", ItemKind.SHAPE_TYPE, "cuboid", "gui.shape.cuboid", "Cuboid", Category.SHAPE, "/bp shape cuboid", "cube"),
-        new ToolItem("shape:torus", ItemKind.SHAPE_TYPE, "torus", "gui.shape.torus", "Torus", Category.SHAPE, "/bp shape torus", "torus"),
-        new ToolItem("picker:shape", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SHAPE, "/bp shape", "search"),
+        // SHAPE (/bp generate)
+        new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp generate sphere", "sphere"),
+        new ToolItem("shape:dome", ItemKind.SHAPE_TYPE, "dome", "gui.shape.dome", "Dome", Category.SHAPE, "/bp generate dome", "dome"),
+        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp generate cylinder", "cylinder"),
+        new ToolItem("shape:cuboid", ItemKind.SHAPE_TYPE, "cuboid", "gui.shape.cuboid", "Cuboid", Category.SHAPE, "/bp generate cuboid", "cube"),
+        new ToolItem("shape:torus", ItemKind.SHAPE_TYPE, "torus", "gui.shape.torus", "Torus", Category.SHAPE, "/bp generate torus", "torus"),
+        new ToolItem("picker:shape", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SHAPE, "/bp generate", "search"),
 
         // SCULPT (/bp tool brush sculpt & terrain)
         new ToolItem("brush:smooth", ItemKind.BRUSH_TYPE, "smooth", "gui.brush.smooth", "Smooth", Category.SCULPT, "/bp tool brush smooth", "smooth"),

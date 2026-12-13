@@ -91,9 +91,9 @@
 `examples/presets/we_compat.json`의 대상 71개 중 6개가 트리에 없는 경로를 가리킵니다.
 
 - `//count` → `bp selection count`, `//distr` → `bp selection distr` (실제로는 `util count`, `util distr`)
-- `//hsphere`, `//hcyl`, `//hcylinder`, `//hpyramid` → `bp shape h…` (트리에는 `shape sphere … h`만 있음)
+- `//hsphere`, `//hcyl`, `//hcylinder`, `//hpyramid` → `bp generate h…` (트리에는 `shape sphere … h`만 있음)
 
-`WorldEditLegacyHandler`와 `ShapeCommandHandler`가 `hsphere` 같은 문자열을 따로 읽긴 합니다. 하지만 `/bp shape` 아래에는 아무 낱말이나 받는 인자 자리가 없어서, Brigadier가 먼저 거절할 가능성이 큽니다. 1단계에서 게임 안에서 확인합니다.
+`WorldEditLegacyHandler`와 `ShapeCommandHandler`가 `hsphere` 같은 문자열을 따로 읽긴 합니다. 하지만 `/bp generate` 아래에는 아무 낱말이나 받는 인자 자리가 없어서, Brigadier가 먼저 거절할 가능성이 큽니다. 1단계에서 게임 안에서 확인합니다.
 
 ### 1.7 묶기가 두 저장소로 갈림 (확인 필요)
 
@@ -105,7 +105,7 @@
 
 | 확인한 것 | 결과 | 방법 |
 |---|---|---|
-| `we_compat`의 죽은 대상(1.6) | **실패 확인.** `/bp hsphere stone 3`, `/bp hcyl stone 3 2`는 "잘못된 인수, `bp shape`", `/bp count stone`, `/bp distr`는 "잘못된 인수, `bp selection`"로 끝납니다. `/bp shape sphere stone 3 h`는 됩니다 | 게임 |
+| `we_compat`의 죽은 대상(1.6) | **실패 확인.** `/bp hsphere stone 3`, `/bp hcyl stone 3 2`는 "잘못된 인수, `bp generate`", `/bp count stone`, `/bp distr`는 "잘못된 인수, `bp selection`"로 끝납니다. `/bp generate sphere stone 3 h`는 됩니다 | 게임 |
 | 기본 프리셋을 어디서 읽나 | `we_compat`은 모드에 싣지 않고 사용자가 서버의 `config/buildpali/presets/`에 넣을 때만 씁니다(`GS-PRESET-13`, 일부러 정한 것). 이 실행 폴더에 있는 것은 그렇게 넣어 둔 복사본이고 `examples/presets/we_compat.json`과 한 줄(`searchitem`)만 다릅니다. 남은 것: `CommandAliasRegistry.loadDefaultPresets`가 아직 클래스패스의 `presets/we_compat.json`을 읽으려 합니다. 싣지 않기로 한 파일이라 늘 비어 있는 코드입니다. 그리고 D4의 짧은 이름은 `we_compat`을 넣은 서버에서만 쓸 수 있습니다 | 코드, 파일 비교 |
 | 두 묶기 저장소(1.7) | **확인.** 같은 막대기에 `tool superpickaxe single`과 `brush sphere`를 묶으면, `tool list`에는 도구만, `brush list`에는 브러시만 나옵니다. `tool none`은 "both 해제"라고 말하지만 브러시는 남고, `brush none`을 따로 해야 풀립니다 | 게임 |
 | 한 아이템에 둘 다 묶였을 때 | 브러시가 이깁니다. `BrushEventHandler`가 `ToolEventHandler`보다 먼저 등록되고, 브러시가 있으면 클릭을 끝냅니다(`SUCCESS`). 그래서 도구는 조용히 가려집니다 | 코드(클릭은 게임에서 하지 않음) |
@@ -132,7 +132,7 @@
 | D5 | 옵션 표기 | **원래 형태는 `이름=값` 하나**이고, 패턴 함수의 이름 붙인 인자와 같은 표기입니다(`hollow=true`, `entities=true`, `algo=prim`). **한 글자 플래그는 그것을 줄인 별칭**입니다: `-h` = `hollow=true`, `-e` = `entities=true`. 명령은 이름 붙은 옵션만 선언하고, 공통 파서 하나가 플래그를 이름으로 펼친 뒤 넘깁니다. 그래서 순서와 묶음이 자유롭고(`-eb` = `-be` = `-e -b`), 글자의 뜻은 사전(2.3) 한 곳에서 정해져 모든 명령에서 같습니다. 명령에 없는 이름으로 펼쳐지는 플래그는 거절합니다. 효과 없는 옵션(`clipboard paste -n`)은 선언하지 않습니다 | 원칙 1·3. 명령의 원래 경로 하나에 짧은 이름은 별칭 층이 맡는 것과 같은 구조입니다. GUI는 원래 형태를 보내므로 명령 기록이 읽기 쉽고, 도움말은 선언에서 두 표기를 함께 만들 수 있습니다 |
 | D6 | `util` 나누기 | 아래 2.1 표 | 원칙 2 |
 | D7 | 인자 이름 | 패턴을 받으면 `<pattern>`, 블록 하나만 받으면 `<block>`. 브러시의 `<block>` 자리가 실제로 패턴을 받는지 먼저 확인 | 원칙 4 |
-| D8 | 분류가 달라도 이름이 같은 것 | 그대로 둠(`selection sphere`는 선택, `shape sphere`는 짓기, `edit rotate`와 `clipboard rotate`) | 분류가 뜻을 갈라 주므로 원칙 1 위반이 아닙니다 |
+| D8 | 분류가 달라도 이름이 같은 것 | 그대로 둠(`selection sphere`는 선택, `generate sphere`는 짓기, `edit rotate`와 `clipboard rotate`) | 분류가 뜻을 갈라 주므로 원칙 1 위반이 아닙니다 |
 
 ### 2.1 D6: `util` 나누기 (권하는 자리)
 
@@ -231,6 +231,7 @@
 - **`generate deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
 - **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `system menu`(= `system gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `system toggleplace`(= `system placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
 - **범주 이름** [했음] (2026-12-13): `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 기본 별칭 묶음 `short_names`로(원칙 7). 권한 노드(`buildpali.selection` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열도 같이 바꿨습니다. 범주 안의 줄임·합성어 정리는 아직입니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
+- **`shape` → `generate`** [했음] (2026-12-13): 도형 아홉(`sphere` `cuboid` `cylinder` `cone` `pyramid` `dome` `torus` `ellipsoid` `circle`)이 `generate` 바로 아래로 옮겼고 권한 노드도 `buildpali.generate` 하나입니다. 도움말은 `generate` 안에서 도형 묶음(`help generate shape`)을 따로 보여 줍니다.
 - **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
 - **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`navigate jumpto`, `navigate ascend`)으로 맞춥니다.
 

@@ -34,7 +34,7 @@ class AiChatTurnReducerTest {
         var s2 = AiChatTurnReducer.applyStructuredEvent(
                 s1.messages(), "t_1234", "reply",
                 "돌 벽돌로 원형 감시탑을 세우고 참나무 지붕을 추가했습니다.",
-                List.of("bp shape cylinder stone_bricks 4 8 hollow", "setblock 0 65 0 oak_door"),
+                List.of("bp generate cylinder stone_bricks 4 8 hollow", "setblock 0 65 0 oak_door"),
                 0, 2, false, "job_1"
         );
         assertEquals(2, s2.messages().size());
@@ -80,7 +80,7 @@ class AiChatTurnReducerTest {
 
         var reply = AiChatTurnReducer.applyStructuredEvent(
                 initial, "t_app", "reply", "Prepared a 2-step oak cabin plan.",
-                List.of("bp shape cuboid oak_planks 5 4 5 hollow", "bp shape cone spruce_planks 6 3"),
+                List.of("bp generate cuboid oak_planks 5 4 5 hollow", "bp generate cone spruce_planks 6 3"),
                 0, 2, true, "job_2"
         );
         assertEquals(2, reply.messages().size());
@@ -153,8 +153,8 @@ class AiChatTurnReducerTest {
         assertEquals("석재 기반 탑입니다.", dup.messages().get(1).content);
 
         // Extract command with Korean 다음 명령어:
-        var cmdRes = AiChatTurnReducer.applyLegacyServerLine(dup.messages(), "[AI] 다음 명령어: /bp shape cylinder stone 3 5");
+        var cmdRes = AiChatTurnReducer.applyLegacyServerLine(dup.messages(), "[AI] 다음 명령어: /bp generate cylinder stone 3 5");
         assertEquals(2, cmdRes.messages().size());
-        assertEquals(List.of("bp shape cylinder stone 3 5"), cmdRes.messages().get(1).commands);
+        assertEquals(List.of("bp generate cylinder stone 3 5"), cmdRes.messages().get(1).commands);
     }
 }

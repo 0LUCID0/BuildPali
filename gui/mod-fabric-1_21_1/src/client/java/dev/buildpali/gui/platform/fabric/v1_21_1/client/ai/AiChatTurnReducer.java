@@ -258,7 +258,7 @@ public final class AiChatTurnReducer {
             if (colon >= 0) t = t.substring(colon + 1).trim();
         }
         String lower = t.toLowerCase(Locale.ROOT);
-        if (lower.startsWith("@offset ") || lower.startsWith("/bp ") || lower.startsWith("bp shape ")
+        if (lower.startsWith("@offset ") || lower.startsWith("/bp ") || lower.startsWith("bp generate ")
                 || lower.startsWith("bp edit ") || lower.startsWith("bp generate ") || lower.startsWith("/setblock ")
                 || lower.startsWith("/fill ") || lower.startsWith("setblock ") || lower.startsWith("fill ")) {
             return t.startsWith("/") ? t.substring(1).trim() : t;

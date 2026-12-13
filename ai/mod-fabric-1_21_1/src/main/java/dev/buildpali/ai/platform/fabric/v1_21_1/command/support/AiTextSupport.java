@@ -33,7 +33,7 @@ public final class AiTextSupport {
     private static final String ACTION_GENERATING_MAZE = "Generating maze";
     private static final String ACTION_GENERATING_TERRAIN = "Generating terrain";
 
-    private static final String TOKEN_SHAPE = "shape";
+    private static final String TOKEN_SHAPE = "generate ";
     private static final String TOKEN_SPHERE = "sphere";
     private static final String TOKEN_CYLINDER = "cylinder";
     private static final String TOKEN_CONE = "cone";

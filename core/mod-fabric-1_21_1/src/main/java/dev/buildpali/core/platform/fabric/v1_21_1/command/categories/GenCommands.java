@@ -23,6 +23,7 @@ public final class GenCommands {
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.generate", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "generate"));
 
+        ShapeCommands.register(gen, dispatcher);
         GenMazeAndShapeCommandHandler.register(gen);
         GenVanillaStructureCommandHandler.register(gen);
         GenTerrainCommandHandler.register(gen);

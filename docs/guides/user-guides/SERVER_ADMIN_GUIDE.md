@@ -22,8 +22,7 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 |---|---|---|
 | `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`) |
-| `buildpali.shape` | 2 | 도형 (`/bp shape`) |
-| `buildpali.generate` | 2 | 생성 (`/bp generate`) |
+| `buildpali.generate` | 2 | 도형·생성 (`/bp generate`) |
 | `buildpali.clipboard` | 2 | 클립보드 (`/bp clipboard`) |
 | `buildpali.schematic` | 2 | 스키매틱 (`/bp schematic`) |
 | `buildpali.brush` | 2 | 브러시 |

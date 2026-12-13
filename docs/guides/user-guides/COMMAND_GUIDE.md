@@ -285,33 +285,33 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 | 도형 | 명령 | 범위 | 빈 도형 |
 |---|---|---|---|
-| 구 | `/bp shape sphere <패턴> <반지름>` | 반지름 0.1~1000 | 속 빔 |
-| 원기둥 | `/bp shape cylinder <패턴> <반지름> <높이>` (`cyl`) | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
-| 원뿔 | `/bp shape cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
-| 피라미드 | `/bp shape pyramid <패턴> <밑변> [height=<높이>]` | 1~500 (높이 생략 시 밑변과 같음) | 속 빔 |
-| 토러스 | `/bp shape torus <패턴> <주반경> <부반경>` | 1~500, 0.1~100 | 속 빔 |
-| 반구 | `/bp shape dome <패턴> <반지름>` | 0.1~1000 | 속 빔 |
-| 원 | `/bp shape circle <패턴> <반지름> [축]` | 0.1~1000 | 테두리 |
-| 타원체 | `/bp shape ellipsoid <패턴> <rx> <ry> <rz>` | 각 0.1~500 | 속 빔 |
-| 직육면체 | `/bp shape cuboid <패턴> <너비> <높이> <깊이>` | 각 1~256 | 속 빔 |
+| 구 | `/bp generate sphere <패턴> <반지름>` | 반지름 0.1~1000 | 속 빔 |
+| 원기둥 | `/bp generate cylinder <패턴> <반지름> <높이>` (`cyl`) | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
+| 원뿔 | `/bp generate cone <패턴> <반지름> <높이>` | 반지름 0.1~1000, 높이 1~1000 | 속 빔 |
+| 피라미드 | `/bp generate pyramid <패턴> <밑변> [height=<높이>]` | 1~500 (높이 생략 시 밑변과 같음) | 속 빔 |
+| 토러스 | `/bp generate torus <패턴> <주반경> <부반경>` | 1~500, 0.1~100 | 속 빔 |
+| 반구 | `/bp generate dome <패턴> <반지름>` | 0.1~1000 | 속 빔 |
+| 원 | `/bp generate circle <패턴> <반지름> [축]` | 0.1~1000 | 테두리 |
+| 타원체 | `/bp generate ellipsoid <패턴> <rx> <ry> <rz>` | 각 0.1~500 | 속 빔 |
+| 직육면체 | `/bp generate cuboid <패턴> <너비> <높이> <깊이>` | 각 1~256 | 속 빔 |
 
 ```bash
-/bp shape sphere stone 10
-/bp shape sphere stone,dirt 10             # 각 위치에 돌 또는 흙 배치
-/bp shape sphere glass 15 -h               # 속이 빈 유리 구 (= hollow=true)
-/bp shape sphere stone 10 at=100,64,200    # 좌표 지정
-/bp shape sphere stone 10 at=pos2          # 현재 두 번째 선택점을 중심으로 생성
-/bp shape cylinder oak_log 5 20
-/bp shape cone dirt 10 20 -h
-/bp shape torus stone 20 5
-/bp shape circle stone 10 dir=north        # 북쪽을 보고 선 원 (축으로도 씀: circle stone 10 z)
-/bp shape cuboid stone 10 20 15 hollow=true
-/bp shape cylinder oak_log 2 12 dir=east   # 동쪽으로 누운 통나무 기둥
-/bp shape cone stone 6 10 dir=down         # 꼭짓점이 아래를 향한 원뿔
-/bp shape dome glass 8 dir=me -h           # 볼록한 쪽이 바라보는 방향을 향한 유리 반구
-/bp shape pyramid sandstone 21 height=6    # 납작한 피라미드
-/bp shape sphere stone 6 scale=1,2,1       # 세로로 두 배 긴 구
-/bp shape torus stone 10 2 dir=south scale=1,1,0.5   # 남쪽을 보고 서고 위아래로 납작한 고리
+/bp generate sphere stone 10
+/bp generate sphere stone,dirt 10             # 각 위치에 돌 또는 흙 배치
+/bp generate sphere glass 15 -h               # 속이 빈 유리 구 (= hollow=true)
+/bp generate sphere stone 10 at=100,64,200    # 좌표 지정
+/bp generate sphere stone 10 at=pos2          # 현재 두 번째 선택점을 중심으로 생성
+/bp generate cylinder oak_log 5 20
+/bp generate cone dirt 10 20 -h
+/bp generate torus stone 20 5
+/bp generate circle stone 10 dir=north        # 북쪽을 보고 선 원 (축으로도 씀: circle stone 10 z)
+/bp generate cuboid stone 10 20 15 hollow=true
+/bp generate cylinder oak_log 2 12 dir=east   # 동쪽으로 누운 통나무 기둥
+/bp generate cone stone 6 10 dir=down         # 꼭짓점이 아래를 향한 원뿔
+/bp generate dome glass 8 dir=me -h           # 볼록한 쪽이 바라보는 방향을 향한 유리 반구
+/bp generate pyramid sandstone 21 height=6    # 납작한 피라미드
+/bp generate sphere stone 6 scale=1,2,1       # 세로로 두 배 긴 구
+/bp generate torus stone 10 2 dir=south scale=1,1,0.5   # 남쪽을 보고 서고 위아래로 납작한 고리
 ```
 
 - 블록 자리에는 패턴(`stone,glass`, `weight(3,stone),dirt`, `$변수`)을 쓸 수 있습니다.
@@ -321,7 +321,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | 하려는 일 | 입력 예시 |
 |---|---|
 | 선택 영역의 첫 점을 직접 지정 | `/bp selection pos1 100 64 200` |
-| 구의 중심을 기본 배치 위치에서 다른 곳으로 변경 | `/bp shape sphere stone 10 at=100,64,200` |
+| 구의 중심을 기본 배치 위치에서 다른 곳으로 변경 | `/bp generate sphere stone 10 at=100,64,200` |
 | 현재 선택을 유지하고 지정한 박스만 채우기 | `/bp edit set stone box=100,64,200..105,70,205` |
 | 함수식에서 한 지점을 중심으로 반경 5 안쪽만 채우기 | `/bp edit set if(within(position(100,64,200),5),stone)` |
 
@@ -453,12 +453,12 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp system alias clear confirm     # clear만 치면 확인 안내만 나옴
 
 # 예시
-/bp system alias add stone10 bp shape sphere stone 10
+/bp system alias add stone10 bp generate sphere stone 10
 /bp system alias add wall bp edit set stone_bricks
 
 # 인자 자리가 있는 별칭
-/bp system alias add glassball bp shape sphere glass {radius:int=8} hollow
-/bp glassball 20            # → /bp shape sphere glass 20 hollow
+/bp system alias add glassball bp generate sphere glass {radius:int=8} hollow
+/bp glassball 20            # → /bp generate sphere glass 20 hollow
 ```
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
@@ -880,8 +880,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 
 ### 탭 자동완성
 ```bash
-/bp shape sphere [TAB]              # 패턴 인자 자동 완성
-/bp shape sphere minecraft:oa[TAB]  # oak 관련 필터
+/bp generate sphere [TAB]              # 패턴 인자 자동 완성
+/bp generate sphere minecraft:oa[TAB]  # oak 관련 필터
 ```
 
 ### 이동 속도 권장값
@@ -892,8 +892,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 
 ### 중공(Hollow) 옵션
 ```bash
-/bp shape sphere stone 10 -h     # -h 플래그
-/bp shape sphere stone 10 hollow=true # hollow=true 옵션
+/bp generate sphere stone 10 -h     # -h 플래그
+/bp generate sphere stone 10 hollow=true # hollow=true 옵션
 ```
 
 ---
@@ -912,7 +912,7 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 오류 | 해결 |
 |------|------|
 | "No selection" | `/bp tool give selection`으로 완드를 받은 뒤 두 모서리를 클릭 |
-| "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
+| "Unknown block" | `/bp generate sphere [TAB]`으로 확인 |
 | 별칭 안됨 | `/bp system alias list`로 확인 |
 | 비행 느림 | `/bp system speed 3` |
 | surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |

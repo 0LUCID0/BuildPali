@@ -29,7 +29,7 @@ class MultimodalSessionTest {
         assertNotNull(msg.base64Image());
         assertTrue(msg.base64Image().startsWith("iVBORw0"));
 
-        session.addAssistantMessage("/bp shape box stone @0,0,0 5,5,5");
+        session.addAssistantMessage("/bp generate box stone @0,0,0 5,5,5");
         assertEquals(2, session.snapshot().size());
         assertFalse(session.snapshot().get(1).hasImage());
     }

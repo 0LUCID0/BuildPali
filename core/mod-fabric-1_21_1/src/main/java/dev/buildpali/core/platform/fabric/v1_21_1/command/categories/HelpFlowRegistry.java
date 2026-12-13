@@ -117,15 +117,14 @@ final class HelpFlowRegistry {
         flow("history tz").related("history snapshot before", "history snapshot after");
         flow("history distr").related("selection distr");
 
-        // ---- shape: placed where you stand, undone like an edit
-        flow("shape").next("history undo");
-        flow("shape sphere").related("tool brush sphere", "selection sphere");
-        flow("shape cylinder").related("tool brush cylinder", "selection cylinder");
-        flow("shape cuboid").related("edit set");
-        flow("shape circle").related("tool brush circle");
-        flow("shape ellipsoid").related("selection ellipsoid");
-        flow("shape pyramid").related("shape cone");
-        flow("shape dome").related("shape sphere");
+        // ---- shapes: placed where you stand, undone like an edit
+        flow("generate sphere").related("tool brush sphere", "selection sphere");
+        flow("generate cylinder").related("tool brush cylinder", "selection cylinder");
+        flow("generate cuboid").related("edit set");
+        flow("generate circle").related("tool brush circle");
+        flow("generate ellipsoid").related("selection ellipsoid");
+        flow("generate pyramid").related("generate cone");
+        flow("generate dome").related("generate sphere");
         flow("near forest").related("edit forest", "generate tree");
         flow("near flora").related("edit flora", "near pumpkins");
         flow("near pumpkins").related("near flora", "near forest");
@@ -206,8 +205,8 @@ final class HelpFlowRegistry {
         }
         flow("tool brush manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");
         flow("tool brush apply").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility").next("history undo");
-        flow("tool brush sphere").related("shape sphere");
-        flow("tool brush cylinder").related("shape cylinder");
+        flow("tool brush sphere").related("generate sphere");
+        flow("tool brush cylinder").related("generate cylinder");
         flow("tool brush clipboard").prev("clipboard copy", "schematic loadall");
         flow("tool brush sweep").prev("clipboard copy");
         flow("tool brush smooth").related("tool brush erosion", "tool brush snowsmooth", "edit smooth");

@@ -203,7 +203,7 @@
 |---|---|---|---|
 | 선택 | `/bp selection` | 상자, 마술봉, 자유, 올가미, 자 | `quick.tool.select` |
 | 편집 | `/bp edit` | 직선, 현수선, 경로, 그라데이션, 스윕, 채우기/치환 섹션, 마스크 섹션 | `quick.tool.line` |
-| 도형 | `/bp shape` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
+| 도형 | `/bp generate` | 구, 돔, 원기둥, 직육면체, 토러스, 전체 선택기 | `quick.tool.shape` |
 | 조각·지형 | `/bp tool brush` | 부드럽게, 올리기, 내리기, 평평하게, 침식, 노이즈, 높이맵, 표면, 전체 선택기 | `quick.brush.sculpt`, `quick.brush.terrain` |
 | 칠하기 | `/bp tool brush` | 칠하기, 바꾸기, 흩뿌리기, 튀기기, 바이옴, 정화 | `quick.brush.paint`, `quick.brush.scatter`, `quick.tool.biome` |
 | 생성 | `/bp generate` | 글자, 나무·지물, 구조물, 미로 | `quick.tool.text`, `quick.tool.feature`, `quick.tool.structure`, `quick.tool.maze` |

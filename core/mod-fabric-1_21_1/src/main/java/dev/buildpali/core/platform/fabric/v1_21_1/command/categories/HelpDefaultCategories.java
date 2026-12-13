@@ -466,6 +466,19 @@ final class HelpDefaultCategories {
             .example("/bp generate tree oak", "/bp generate blob stone 4")
             .cmd(CommandHelp.builder("heightmap <file> <pattern> [maxHeight]").desc("help.cmd.generate.heightmap").build())
             .cmd(CommandHelp.builder("image <file> [width] [wall=true]").desc("help.cmd.generate.image").build())
+            .sub("shape", CategoryHelp.builder()
+                .desc("help.category.generate.shape.desc")
+                .example("/bp generate sphere stone 5", "/bp generate cylinder glass 4 10 -h")
+                .cmd(CommandHelp.builder("sphere <pattern> <radius> [opts]").desc("help.cmd.generate.sphere").build())
+                .cmd(CommandHelp.builder("cuboid <pattern> <width> <height> <depth> [opts]").desc("help.cmd.generate.cuboid").build())
+                .cmd(CommandHelp.builder("cylinder <pattern> <radius> <height> [opts]").desc("help.cmd.generate.cylinder").build())
+                .cmd(CommandHelp.builder("cone <pattern> <radius> <height> [opts]").desc("help.cmd.generate.cone").build())
+                .cmd(CommandHelp.builder("pyramid <pattern> <size> [opts]").desc("help.cmd.generate.pyramid").build())
+                .cmd(CommandHelp.builder("dome <pattern> <radius> [opts]").desc("help.cmd.generate.dome").build())
+                .cmd(CommandHelp.builder("torus <pattern> <majorRadius> <minorRadius> [opts]").desc("help.cmd.generate.torus").build())
+                .cmd(CommandHelp.builder("ellipsoid <pattern> <rx> <ry> <rz> [opts]").desc("help.cmd.generate.ellipsoid").build())
+                .cmd(CommandHelp.builder("circle <pattern> <radius> [axis] [opts]").desc("help.cmd.generate.circle").build())
+                .build())
             .build());
 
         return registry;

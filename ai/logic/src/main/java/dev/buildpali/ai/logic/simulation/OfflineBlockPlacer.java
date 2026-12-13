@@ -27,7 +27,7 @@ public class OfflineBlockPlacer {
 
     /**
      * 구체(Sphere) 생성
-     * /bp shape sphere <material> <radius>
+     * /bp generate sphere <material> <radius>
      */
     public void placeSphere(VirtualWorldContext.BlockPos center, String material, int radius) {
         long startTime = System.currentTimeMillis();
@@ -66,7 +66,7 @@ public class OfflineBlockPlacer {
 
     /**
      * 원기둥(Cylinder) 생성
-     * /bp shape cylinder <material> <radius> <height>
+     * /bp generate cylinder <material> <radius> <height>
      */
     public void placeCylinder(VirtualWorldContext.BlockPos center, String material, int radius, int height) {
         long startTime = System.currentTimeMillis();
@@ -97,7 +97,7 @@ public class OfflineBlockPlacer {
 
     /**
      * 직육면체(Cuboid) 생성
-     * /bp shape box <material> <width> <height> <depth>
+     * /bp generate box <material> <width> <height> <depth>
      */
     public void placeBox(VirtualWorldContext.BlockPos min, VirtualWorldContext.BlockPos max, String material) {
         long startTime = System.currentTimeMillis();
@@ -129,7 +129,7 @@ public class OfflineBlockPlacer {
 
     /**
      * 벽(Wall) 생성 - 패턴 포함
-     * /bp shape wall <material> <length> <height> [<pattern>]
+     * /bp generate wall <material> <length> <height> [<pattern>]
      */
     public void placeWall(VirtualWorldContext.BlockPos start, String material, int length, int height, String... materials) {
         long startTime = System.currentTimeMillis();

@@ -102,7 +102,7 @@ class OptionsSiblingOrderingTest {
         for (String spec : List.of("sphere 2", "cylinder 2 3", "cone 2 3", "pyramid 3", "torus 3 1",
                 "dome 2", "circle 2", "ellipsoid 2 3 4", "cuboid 2 3 4")) {
             String[] args = spec.split(" ", 2);
-            assertEquals("pattern", parsedNodeNames("bp shape " + args[0] + " stone,dirt " + args[1]).get(3));
+            assertEquals("pattern", parsedNodeNames("bp generate " + args[0] + " stone,dirt " + args[1]).get(3));
         }
     }
 
@@ -196,40 +196,40 @@ class OptionsSiblingOrderingTest {
 
     @Test
     void shapesTakeDirScaleAndPyramidHeight() {
-        assertEquals(List.of("bp", "shape", "cylinder", "pattern", "radius", "height", "opts"),
-            parsedNodeNames("bp shape cylinder stone 3 10 dir=east scale=1,2,1"));
-        assertEquals(List.of("bp", "shape", "pyramid", "pattern", "size", "opts"),
-            parsedNodeNames("bp shape pyramid stone 9 height=4 dir=down -h"));
-        assertEquals(List.of("bp", "shape", "torus", "pattern", "majorRadius", "minorRadius", "opts"),
-            parsedNodeNames("bp shape torus stone 8 2 dir=north"));
+        assertEquals(List.of("bp", "generate", "cylinder", "pattern", "radius", "height", "opts"),
+            parsedNodeNames("bp generate cylinder stone 3 10 dir=east scale=1,2,1"));
+        assertEquals(List.of("bp", "generate", "pyramid", "pattern", "size", "opts"),
+            parsedNodeNames("bp generate pyramid stone 9 height=4 dir=down -h"));
+        assertEquals(List.of("bp", "generate", "torus", "pattern", "majorRadius", "minorRadius", "opts"),
+            parsedNodeNames("bp generate torus stone 8 2 dir=north"));
     }
 
     @Test
     void shapeSphereAndCircleRouteAtOptionWhileKeepingFlagsAndAxis() {
         assertEquals(
-            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
-            parsedNodeNames("bp shape sphere stone 5 at=0,64,0"));
+            List.of("bp", "generate", "sphere", "pattern", "radius", "opts"),
+            parsedNodeNames("bp generate sphere stone 5 at=0,64,0"));
         assertEquals(
-            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
-            parsedNodeNames("bp shape sphere stone 5 -h"));
+            List.of("bp", "generate", "sphere", "pattern", "radius", "opts"),
+            parsedNodeNames("bp generate sphere stone 5 -h"));
         assertEquals(
-            List.of("bp", "shape", "sphere", "pattern", "radius", "opts"),
-            parsedNodeNames("bp shape sphere stone 5 at=0,64,0 -h mask=air"));
-        assertLegacyCoordsRejected("bp shape sphere stone 5 0 64 0", OptionsArgument.SHAPE);
+            List.of("bp", "generate", "sphere", "pattern", "radius", "opts"),
+            parsedNodeNames("bp generate sphere stone 5 at=0,64,0 -h mask=air"));
+        assertLegacyCoordsRejected("bp generate sphere stone 5 0 64 0", OptionsArgument.SHAPE);
 
         assertEquals(
-            List.of("bp", "shape", "circle", "pattern", "radius", "opts"),
-            parsedNodeNames("bp shape circle stone 5 at=0,64,0"));
+            List.of("bp", "generate", "circle", "pattern", "radius", "opts"),
+            parsedNodeNames("bp generate circle stone 5 at=0,64,0"));
         assertEquals(
-            List.of("bp", "shape", "circle", "pattern", "radius", "axis"),
-            parsedNodeNames("bp shape circle stone 5 x"));
+            List.of("bp", "generate", "circle", "pattern", "radius", "axis"),
+            parsedNodeNames("bp generate circle stone 5 x"));
         assertEquals(
-            List.of("bp", "shape", "circle", "pattern", "radius", "axis", "opts"),
-            parsedNodeNames("bp shape circle stone 5 x at=0,64,0 -h"));
+            List.of("bp", "generate", "circle", "pattern", "radius", "axis", "opts"),
+            parsedNodeNames("bp generate circle stone 5 x at=0,64,0 -h"));
         assertEquals(
-            List.of("bp", "shape", "circle", "pattern", "radius", "opts"),
-            parsedNodeNames("bp shape circle stone 5 -h"));
-        assertLegacyCoordsRejected("bp shape circle stone 5 0 64 0", OptionsArgument.SHAPE);
+            List.of("bp", "generate", "circle", "pattern", "radius", "opts"),
+            parsedNodeNames("bp generate circle stone 5 -h"));
+        assertLegacyCoordsRejected("bp generate circle stone 5 0 64 0", OptionsArgument.SHAPE);
     }
 
     @Test

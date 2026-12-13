@@ -125,8 +125,8 @@ public final class EditCases {
             () -> {},
             () -> {
                 BlockPos r = regionMin(295);
-                runCommand("shape cylinder gold_block 1 6 at=" + xyz(r.add(6, 5, 12)) + " dir=east");
-                runCommand("shape sphere emerald_block 1 at=" + xyz(r.add(4, 7, 4)) + " scale=1,3,1");
+                runCommand("generate cylinder gold_block 1 6 at=" + xyz(r.add(6, 5, 12)) + " dir=east");
+                runCommand("generate sphere emerald_block 1 at=" + xyz(r.add(4, 7, 4)) + " scale=1,3,1");
             },
             () -> { },
             // both shapes are jobs: checked once the queue is empty and both have blocks down
@@ -733,7 +733,7 @@ public final class EditCases {
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {
                     BlockPos sAt = r.add(8, 2, 8);
-                    runCommand("shape sphere obsidian 1 at=" + xyz(sAt));
+                    runCommand("generate sphere obsidian 1 at=" + xyz(sAt));
                 });
                 stepUntil(2, 60, () -> bpJobs() == 0);
                 step(2, () -> {

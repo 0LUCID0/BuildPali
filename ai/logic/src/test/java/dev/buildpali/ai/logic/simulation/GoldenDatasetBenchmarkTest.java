@@ -42,8 +42,8 @@ class GoldenDatasetBenchmarkTest {
             for (boolean hollow : Arrays.asList(false, true)) {
                 VirtualVoxelWorld legacy = new VirtualVoxelWorld();
                 VirtualVoxelWorld current = new VirtualVoxelWorld();
-                legacy.executeSingleCommand("bp shape " + shape + " -10 64 20" + (hollow ? " hollow" : ""));
-                current.executeSingleCommand("bp shape " + shape + (hollow ? " hollow=true" : "") + " at=-10,64,20");
+                legacy.executeSingleCommand("bp generate " + shape + " -10 64 20" + (hollow ? " hollow" : ""));
+                current.executeSingleCommand("bp generate " + shape + (hollow ? " hollow=true" : "") + " at=-10,64,20");
                 assertTrue(legacy.countNonAir() > 0);
                 assertEquals(legacy.getRawVoxels(), current.getRawVoxels(), shape);
             }
