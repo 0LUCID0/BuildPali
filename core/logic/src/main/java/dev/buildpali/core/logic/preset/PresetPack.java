@@ -26,6 +26,8 @@ public final class PresetPack {
     private Map<String, Map<String, String>> tools = new LinkedHashMap<>();
     private Map<String, String> aliases = new LinkedHashMap<>();
     private Map<String, List<String>> macros = new LinkedHashMap<>();
+    /** False when the pack's aliases work only under /bp, not as top-level commands of their own. */
+    private boolean rootCommands = true;
 
     public PresetPack() {}
 
@@ -120,6 +122,14 @@ public final class PresetPack {
 
     public void setMacros(Map<String, List<String>> macros) {
         this.macros = macros != null ? new LinkedHashMap<>(macros) : new LinkedHashMap<>();
+    }
+
+    public boolean isRootCommands() {
+        return rootCommands;
+    }
+
+    public void setRootCommands(boolean rootCommands) {
+        this.rootCommands = rootCommands;
     }
 
     public int totalEntries() {

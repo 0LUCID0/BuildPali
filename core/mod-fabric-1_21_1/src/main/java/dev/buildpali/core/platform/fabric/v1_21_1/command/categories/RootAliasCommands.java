@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.PresetPackService;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -74,6 +75,7 @@ public final class RootAliasCommands {
         Map<String, CommandAliasRegistry.AliasWithOwner> out = new LinkedHashMap<>();
         for (var e : all) {
             if (e.aliasName == null) continue;
+            if (PresetPackService.PACK_BP_ONLY_ALIAS_OWNER.equals(e.ownerId)) continue;   // works only under /bp
             String key = (e.aliasName.startsWith("/") ? e.aliasName.substring(1) : e.aliasName).toLowerCase(Locale.ROOT).trim();
             var had = out.get(key);
             if (had == null || e.ownerId.equals(registry.publishedOwner(e.aliasName))) out.put(key, e);

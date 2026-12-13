@@ -33,6 +33,7 @@
   - **폴더 [정함]**: `config/buildpali/presets/`. 지금 따로 있는 `alias_exports/`, 클라이언트의 `palette_presets/*.txt`는 이 형식으로 옮깁니다.
   - **명령 [정함]**: `/bp system preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | enable <묶음> | disable <묶음> | remove <묶음>`. 기존 `/bp system alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
   - **WorldEdit 호환 별칭(`we_compat.json`)도 별도 파일로 뺍니다 [정함]**: 모드에 기본으로 싣지 않고, 다른 프리셋 묶음처럼 받아서 넣을 때만 씁니다.
+  - **기본 묶음 [정함]** (2026-12-13): 범주 줄임 별칭 묶음 `short_names`만 모드에 들어 있고 켜진 채 시작합니다. 목록에 보이고 끌 수 있지만 지울 수는 없으며, 설정 폴더에 같은 이름의 파일을 두면 그 파일이 대신합니다. 규칙은 [CMD-TREE-03](USER_OPERATIONS.md).
   - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp system args` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
 
 | ID | 서술 | 증거 | 관련 코드 |

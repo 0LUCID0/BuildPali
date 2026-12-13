@@ -27,6 +27,43 @@ import static org.junit.jupiter.api.Assertions.*;
 class PresetPackManagerTest {
 
     @Test
+    void builtInShortNamesPackStaysUnderBpAndCanBeDisabledNotRemoved(@TempDir Path dir) throws Exception {
+        PresetPackManager m = new PresetPackManager();
+        assertTrue(m.addBuiltIn(getClass().getClassLoader(), "presets/short_names.json"));
+        m.loadDirectory(dir);
+        PresetPack pack = m.getPack("short_names");
+        assertNotNull(pack, "the built-in pack loads with the folder");
+        assertFalse(pack.isRootCommands(), "short names work only under /bp");
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("sel", "selection");
+        expected.put("gen", "generate");
+        expected.put("clip", "clipboard");
+        expected.put("schem", "schematic");
+        expected.put("sys", "system");
+        expected.put("nav", "navigate");
+        Map<String, String> bpOnly = m.allEnabledAliases(false);
+        for (Map.Entry<String, String> e : expected.entrySet()) {
+            assertEquals("bp " + e.getValue() + " {args:rest=}", bpOnly.get(e.getKey()), e.getKey());
+        }
+        assertTrue(m.allEnabledAliases(true).isEmpty(), "no top-level aliases by default");
+
+        assertFalse(m.removePack("short_names"), "a built-in pack is not removed");
+        assertTrue(m.setEnabled("short_names", false));
+        m.loadDirectory(dir);
+        assertTrue(m.allEnabledAliases(false).isEmpty(), "disabling survives a reload");
+
+        // a folder file of the same name replaces the built-in one
+        Files.write(dir.resolve("short_names.json"),
+            "{\"buildpali_presets\": 1, \"name\": \"short_names\", \"aliases\": {\"g\": \"bp generate {args:rest=}\"}}"
+                .getBytes(StandardCharsets.UTF_8));
+        m.setEnabled("short_names", true);
+        m.loadDirectory(dir);
+        assertFalse(m.isBuiltIn("short_names"));
+        assertEquals("bp generate {args:rest=}", m.allEnabledAliases(true).get("g"));
+        assertTrue(m.removePack("short_names"));
+    }
+
+    @Test
     void stateFileCannotBeUsedAsPackName(@TempDir Path dir) {
         PresetPackManager manager = new PresetPackManager();
         manager.loadDirectory(dir);

@@ -665,6 +665,10 @@ Provides supporting operations shared across this module.
 - `legacy_1_7.json` — Maps block ids of an old Minecraft version (in the file name) to 1.21.1 block states, for importing old schematics.
 - `placeholder_0_255.json` — Fallback mapping of numeric block ids 0-255 used when no versioned legacy mapping matches.
 
+## core/logic/src/main/resources/presets
+
+- `short_names.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
+
 ## core/logic/src/packedTest/java/dev/buildpali/core/logic/clipboard/schematic
 
 Regression tests for core logic clipboard schematic behavior.
@@ -1018,7 +1022,6 @@ Registers editor command families with the game dispatcher.
 - `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
 - `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
-- `CategoryShortcuts.java` — The one list of short category names typed often inside /bp (gen for generate, ...), each a redirect to the full-named node with no command or arguments of its own (COMMAND_STRUCTURE_DESIGN rule 7).
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.

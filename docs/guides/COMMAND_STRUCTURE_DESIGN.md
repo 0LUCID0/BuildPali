@@ -10,7 +10,7 @@
 4. **같은 것에는 같은 인자 이름.** 패턴을 받는 자리는 `<pattern>`, 블록 하나만 받는 자리는 `<block>`입니다(패턴 문법은 `PATTERN_GRAMMAR_DESIGN.md`).
 5. **아직 출시 전입니다**(태그 없음). 그래서 옛 경로를 오래 남겨 둘 이유가 없습니다. 옮긴 경로는 한 번에 바꾸고, 옛 이름을 쓰던 습관은 별칭 층이 받습니다.
 6. **좌표는 역할에 따라 표기합니다.** 점을 직접 지정하는 명령은 `<x> <y> <z>`를 받습니다. 기본 배치 위치를 바꾸는 옵션은 `at=x,y,z`, 이번 편집의 대상 범위를 지정하는 옵션은 `box=x1,y1,z1..x2,y2,z2`입니다. 옵션 안에서 쉼표는 한 지점의 세 성분을, `..`는 범위의 두 끝점을 구분합니다. 함수식에서 위치 값을 만들 때는 `position(x,y,z)`를 씁니다.
-7. **정식 이름은 줄이지 않은 영어 단어입니다** [정함] (2026-12-09). 분류·동작·옵션 모두 해당합니다(`selection`, `generate`, `clipboard`, `schematic`, `system`, `navigate`). 도움말·가이드·GUI·명세, 프리셋·매크로·레시피에 저장하는 형태, 변환 안내에는 정식 이름만 씁니다. 줄임말은 출처에 따라 두 곳 중 하나에 둡니다. WorldEdit 습관(`//cyl`, `//schem`, `//pos1`)은 별칭 층(`we_compat`)이 맡아 끌 수 있고 사용자가 고칠 수 있습니다. `/bp` 안에서 자주 치는데 정식 이름이 긴 것(`/bp sel`, `/bp near ex`)은 별칭 층이 경로 중간에 닿지 못하므로 트리에 Brigadier `redirect`로 둡니다. redirect는 정식 노드로만 이어지고 자기 실행·인자를 갖지 않으며, 줄임말 목록은 한 곳에 모아 둡니다. 저장하는 형태는 정식 이름으로 정규화해 씁니다. 도움말에는 줄임말이 "X의 줄임" 한 줄로만 보입니다. 정식 이름이 6자 이하면(`edit`, `shape`, `tool`, `help`) 줄임말을 두지 않습니다. 지금 줄임말이 정식 경로인 분류(`gen`, `clip`, `schem`, `sys`, `nav`)는 원칙 5대로 한 번에 옮기고, `util`은 이름을 바꾸지 않고 나눕니다(D6). 정식 경로와 명세에 줄임말이 남았는지는 `staticAudit`으로 확인할 예정입니다.
+7. **정식 이름은 줄이지 않은 영어 단어입니다** [정함] (2026-12-09). 분류·동작·옵션 모두 해당합니다(`selection`, `generate`, `clipboard`, `schematic`, `system`, `navigate`). 도움말·가이드·GUI·명세, 프리셋·매크로·레시피에 저장하는 형태, 변환 안내에는 정식 이름만 씁니다. 줄임말은 트리에 두지 않고 별칭 층에만 둡니다(2026-12-13 고침: 트리의 줄임 노드는 Tab 목록에 정식 이름과 나란히 떠 한 명령이 두 번 보였습니다). WorldEdit 습관(`//cyl`, `//schem`, `//pos1`)은 받아서 넣는 `we_compat` 묶음이, `/bp` 범주의 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 모드에 들어 있는 기본 묶음 `short_names`가 맡습니다. 기본 묶음은 `/bp` 아래에서만 통하고(최상위 명령이 되지 않음) 끌 수 있으며, 설정 폴더에 같은 이름의 파일을 두면 그 파일로 바뀝니다. 별칭은 경로 중간에 닿지 못하므로 범주 아래 낱말의 줄임(`near ex`)은 두지 않습니다. 저장하는 형태는 정식 이름으로 정규화해 씁니다. 정식 이름이 6자 이하면(`edit`, `shape`, `tool`, `help`) 줄임말을 두지 않습니다. 지금 줄임말이 정식 경로인 분류(`gen`, `clip`, `schem`, `sys`, `nav`)는 원칙 5대로 한 번에 옮기고, `util`은 이름을 바꾸지 않고 나눕니다(D6). 정식 경로와 명세에 줄임말이 남았는지는 `staticAudit`으로 확인할 예정입니다.
 
 ## 1. 지금 상태 (2026-12-05 실측)
 
@@ -211,7 +211,7 @@
 | `ai` | AI(ai 모듈) | 그대로 |
 
 - **모듈의 몫** [정함] (2026-12-12): 모듈은 쓰는 사람층이 따로이고 그 몫이 크거나 무거운 의존·데이터를 가져올 때만 나눕니다. 작은 지형 고치기(`smooth`·`raise`·`erosion`·`flatten` …)는 모든 층이 쓰므로 core에 두고, 브러시로만 있는 연산(`erosion` `raise` `lower` `flatten` `dilate` `cliff` `gravity` `splatter` `scatter` `morph` `pull` `sweep` `layer`)은 대상을 적는 명령(`edit`의 선택·`box=`, `near`의 `at=`+반경)으로도 부를 수 있게 하고 브러시는 같은 연산을 부릅니다(AI는 클릭할 수 없음). terrain 모듈은 풍경을 만드는 사람층의 몫: 지역 지형 생성(`generate terrain`, 스타일·높이·시드를 적는 한 번의 호출), 침식 시뮬레이션, 이미지·실제 고도 데이터의 높이, 기존 지형의 모양 따라 하기(`InverseNoiseEstimator`), 바이옴에 따른 지역 꾸미기. 지금 모듈에 있는 core 사본(브러시 넷과 `terrain generate`의 노이즈)은 지웁니다. AI 지형 도구(`SculptTerrainTool`)는 한 칸씩 `set` 명령을 늘어놓는 대신 모듈이 있을 때 `generate terrain`을 부릅니다.
-- 루트에서 없어지는 범주: `gen`, `shape`, `clip`, `schem`, `sys`, `nav`, `terrain`. 자주 치는 줄임은 redirect로 둡니다(원칙 7).
+- 루트에서 없어지는 범주: `gen`, `shape`, `clip`, `schem`, `sys`, `nav`, `terrain`. 자주 치는 줄임은 기본 별칭 묶음이 맡습니다(원칙 7).
 - `generate` 안에서 도움말은 도형과 생성기를 따로 묶어 보여 줍니다. 이름이 겹치는 하위 낱말은 없습니다(2026-12-12 트리에서 확인).
 - 정확한 인자 모양(`schematic save`가 오브젝트를 저장하는 형태, 클립보드 슬롯이 없어진 뒤의 `clipboard` 기록)은 3단계(구현)에서 [ROADMAP](../ROADMAP.md) 3번의 인자 규칙과 함께 정합니다.
 - 권한 노드는 범주를 따르므로(`CMD-PERM-01`) 새 범주(`generate`, `schematic`, `custom` …)의 노드를 새로 줍니다. 출시 전이라 옛 노드를 이어 주지 않습니다.
@@ -230,7 +230,7 @@
 - **history**: 종류는 block·selection·clip(brush 설정 기록은 지우는 후보). 실행 취소는 `history undo|redo [kind] [times]` 한 길로 두고(`kind`는 auto·block·selection·clip·all, 줄임말 `sel` 없음) 종류별 하위 명령은 `clear`·`list`만 남깁니다. GUI는 모든 종류를 시간순 타임라인 하나로 보여 주고 Ctrl+Z는 가장 최근 동작을 되돌리며, 한 동작이 여러 종류를 바꾸면(`edit move -s`) 기록 하나로 남겨 한 번에 되돌립니다.
 - **`generate deform`**: 한 점 둘레의 기존 지형을 고치므로 `near`로 옮기고, `edit deform`(수식)·`tool brush deform`과 겹치지 않는 이름(`sculpt` 후보)을 씁니다.
 - **남는 두 경로 없애기**: `selection undo|redo`(→ `history undo|redo selection`), `tool brush history undo|redo|clear`(→ `history`), `tool inspect`(= `tool blockinfo`), `system menu`(= `system gui`), 선택 완드를 주는 세 길(`tool give selection`·`tool bind selection`·`selection wand on`), `system toggleplace`(= `system placement`). `CommandTreeLint`의 같은 실행기 검사가 다시 생기는 것을 막습니다.
-- **범주 이름** [했음] (2026-12-13): `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 `CategoryShortcuts` 한 곳의 redirect로. 권한 노드(`buildpali.selection` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열도 같이 바꿨습니다. 범주 안의 줄임·합성어 정리는 아직입니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
+- **범주 이름** [했음] (2026-12-13): `COMMAND_STRUCTURE_DESIGN` 원칙 7대로 `gen`·`clip`·`schem`·`sys`·`nav` → `generate`·`clipboard`·`schematic`·`system`·`navigate`, 자주 치는 줄임(`sel` `gen` `clip` `schem` `sys` `nav`)은 기본 별칭 묶음 `short_names`로(원칙 7). 권한 노드(`buildpali.selection` 등), `AiCommandRunner`의 명령 앞글자 판정, GUI가 보내는 명령 문자열도 같이 바꿨습니다. 범주 안의 줄임·합성어 정리는 아직입니다. [AUDITS](../AUDITS.md)의 2026-12-09 점검 기록에 있는 줄임·합성어 표(`edit regen`, `tool lrbuild`, `nav thru` 등)도 이때 정리합니다.
 - **범주 오타**: 루트 별칭 자리가 모든 낱말을 받아 `/bp edti set stone`이 "별칭이 없습니다"로 끝납니다. 별칭도 없으면 "명령이나 별칭이 없습니다"와 가까운 범주·별칭을 권합니다.
 - **도움말**: 한국어 도움말은 문체 하나(명사구), 한 개념 한 말(스키매틱·블루프린트 → 하나), 인자와 맞는 설명(`navigate jumpto`, `navigate ascend`)으로 맞춥니다.
 

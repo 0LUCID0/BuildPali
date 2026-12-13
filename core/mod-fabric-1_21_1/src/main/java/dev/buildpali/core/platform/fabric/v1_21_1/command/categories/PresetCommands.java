@@ -102,7 +102,7 @@ public final class PresetCommands {
             src.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 enabled ? "msg.preset.list_entry_on" : "msg.preset.list_entry_off",
                 "name", pack.getName(),
-                "file", pack.getSourceFile(),
+                "file", packSource(pack),
                 "summary", pack.sectionSummary()), false);
         }
         return 1;
@@ -121,7 +121,7 @@ public final class PresetCommands {
         src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.preset.info",
             "name", pack.getName(),
             "state", enabled ? "ON" : "OFF",
-            "file", pack.getSourceFile(),
+            "file", packSource(pack),
             "summary", pack.sectionSummary()), false);
         return 1;
     }
@@ -220,6 +220,10 @@ public final class PresetCommands {
     private static int executeRemove(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
         String name = StringArgumentType.getString(ctx, "pack");
+        if (PresetPackService.getInstance().isBuiltIn(name)) {
+            src.sendError(BuildPaliCoreFabricMod.msg("msg.preset.built_in", "name", name));
+            return 0;
+        }
         if (!PresetPackService.getInstance().removePack(name)) {
             src.sendError(BuildPaliCoreFabricMod.msg("msg.preset.not_found", "name", name));
             return 0;
@@ -231,5 +235,11 @@ public final class PresetCommands {
     private static String stripExt(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    /** Where a pack comes from: its file in the presets folder, or the mod itself. */
+    private static String packSource(dev.buildpali.core.logic.preset.PresetPack pack) {
+        String file = pack.getSourceFile();
+        return file == null || file.isEmpty() ? BuildPaliCoreFabricMod.msg("msg.preset.source_built_in").getString() : file;
     }
 }

@@ -37,6 +37,8 @@ public final class PresetPackManager {
     private Path presetsDir;
     private final Map<String, PresetPack> packs = new LinkedHashMap<>();
     private final Set<String> disabledPacks = new LinkedHashSet<>();
+    /** Packs that come inside the mod; a file of the same name in the folder replaces one. */
+    private final Map<String, PresetPack> builtIns = new LinkedHashMap<>();
 
     public static final class ImportResult {
         public final boolean imported;
@@ -58,6 +60,7 @@ public final class PresetPackManager {
         this.presetsDir = dir;
         this.packs.clear();
         this.disabledPacks.clear();
+        this.packs.putAll(builtIns);
         if (dir == null) return;
         try {
             if (!Files.exists(dir)) {
@@ -92,6 +95,35 @@ public final class PresetPackManager {
         } catch (IOException e) {
             LOG.warn("Failed to scan preset packs directory {}", dir, e);
         }
+    }
+
+    /** Adds a pack that comes inside the mod, read from {@code resource} on the class path; false when it is missing. */
+    public synchronized boolean addBuiltIn(ClassLoader loader, String resource) {
+        try (java.io.InputStream in = loader.getResourceAsStream(resource)) {
+            if (in == null) return false;
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            for (int n; (n = in.read(chunk)) > 0; ) buf.write(chunk, 0, n);
+            String base = stripExtension(resource.substring(resource.lastIndexOf('/') + 1));
+            PresetPack pack = PresetPackCodec.decode(new String(buf.toByteArray(), StandardCharsets.UTF_8), base);
+            if (pack == null) return false;
+            String id = sanitizePackId(pack.getName().isEmpty() ? base : pack.getName());
+            pack.setName(id);
+            pack.setSourceFile("");
+            builtIns.put(id, pack);
+            if (!packs.containsKey(id)) packs.put(id, pack);
+            return true;
+        } catch (IOException e) {
+            LOG.warn("Failed to read built-in preset pack {}", resource, e);
+            return false;
+        }
+    }
+
+    /** True when {@code name} is the pack that comes inside the mod (no folder file replaces it): it can be disabled, not removed. */
+    public synchronized boolean isBuiltIn(String name) {
+        if (name == null) return false;
+        String id = sanitizePackId(name);
+        return builtIns.containsKey(id) && packs.get(id) == builtIns.get(id);
     }
 
     public synchronized Path getPresetsDir() {
@@ -163,6 +195,7 @@ public final class PresetPackManager {
     /** Converts legacy pattern entries in memory on load/import without overwriting the source file on disk. */
     public synchronized boolean removePack(String name) {
         String id = sanitizePackId(name);
+        if (isBuiltIn(id)) return false;
         PresetPack removed = packs.remove(id);
         if (removed == null) return false;
         disabledPacks.remove(id);
@@ -208,10 +241,11 @@ public final class PresetPackManager {
         return out;
     }
 
-    public synchronized Map<String, String> allEnabledAliases() {
+    /** The enabled packs' aliases that also become top-level commands ({@code rootCommands}) or work only under /bp. */
+    public synchronized Map<String, String> allEnabledAliases(boolean rootCommands) {
         Map<String, String> out = new LinkedHashMap<>();
         for (PresetPack pack : packs.values()) {
-            if (isEnabled(pack.getName())) {
+            if (isEnabled(pack.getName()) && pack.isRootCommands() == rootCommands) {
                 out.putAll(pack.getAliases());
             }
         }

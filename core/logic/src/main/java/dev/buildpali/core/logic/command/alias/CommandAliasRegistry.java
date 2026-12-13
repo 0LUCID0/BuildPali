@@ -22,21 +22,7 @@ public class CommandAliasRegistry {
         return flags;
     }
 
-    public CommandAliasRegistry() {
-        this(false);
-    }
-
-    public CommandAliasRegistry(boolean loadDefaultPresets) {
-        if (loadDefaultPresets) {
-            loadDefaultPresets();
-        }
-    }
-
-    public void loadDefaultPresets() {
-        Map<String, String> presets = PresetAliasLoader.loadFromResource(
-            CommandAliasRegistry.class.getClassLoader(), "presets/we_compat.json");
-        PresetAliasLoader.registerIntoRegistry(presets, PresetAliasLoader.DEFAULT_PRESET_OWNER, "Presets", this);
-    }
+    public CommandAliasRegistry() {}
 
     public enum ParamType {
         STRING, INT, DOUBLE, BOOLEAN, PATTERN, PLAYER, WORD,

@@ -1,0 +1,14 @@
+{
+  "buildpali_presets": 1,
+  "name": "short_names",
+  "description": "Short category names under /bp: sel, gen, clip, schem, sys, nav",
+  "root_commands": false,
+  "aliases": {
+    "sel": "bp selection {args:rest=}",
+    "gen": "bp generate {args:rest=}",
+    "clip": "bp clipboard {args:rest=}",
+    "schem": "bp schematic {args:rest=}",
+    "sys": "bp system {args:rest=}",
+    "nav": "bp navigate {args:rest=}"
+  }
+}

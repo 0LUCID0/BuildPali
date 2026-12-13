@@ -206,12 +206,6 @@ final class HelpPageFormatter {
             CategoryHelp ch = CATEGORY_HELP.get(cat);
             say(source, categoryLine(source, cat, ch != null ? ch.description() : HelpTreeResolver.categoryDesc(cat)));
         }
-        StringBuilder shortcuts = new StringBuilder();
-        for (java.util.Map.Entry<String, String> e : CategoryShortcuts.SHORT_TO_FULL.entrySet()) {
-            if (shortcuts.length() > 0) shortcuts.append(", ");
-            shortcuts.append(e.getKey()).append(" = ").append(e.getValue());
-        }
-        say(source, BuildPaliCoreFabricMod.msg("help.shortcuts", "list", shortcuts.toString()));
         blank(source);
         say(source, BuildPaliCoreFabricMod.msg("help.syntax.header"));
         for (String kind : new String[]{"mask syntax", "pattern"}) say(source, categoryLine(source, kind, "help.syntax." + kind.split(" ")[0] + ".desc"));

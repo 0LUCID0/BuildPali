@@ -67,7 +67,6 @@ public final class ModCommandRegister {
 
         // Finally attach /bp to dispatcher
         dispatcher.register(bp);
-        CategoryShortcuts.mount(dispatcher);
 
         // root-level aliases (/alias): mounted in a later phase, after every mod's commands (CoreLifecycleBootstrap)
 

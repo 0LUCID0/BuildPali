@@ -32,7 +32,7 @@ class AliasStoreTest {
 
     @Test
     void removingAPublishedAliasUnpublishesIt() {
-        CommandAliasRegistry reg = new CommandAliasRegistry(false);
+        CommandAliasRegistry reg = new CommandAliasRegistry();
         reg.registerAlias(A, "a", "wall", "bp edit walls stone");
         reg.publishAliasGlobally(A, "wall");
         assertEquals("bp edit walls stone", reg.getGlobalAliases().get("wall"));
@@ -43,7 +43,7 @@ class AliasStoreTest {
 
     @Test
     void oneLookupOrder() {
-        CommandAliasRegistry reg = new CommandAliasRegistry(false);
+        CommandAliasRegistry reg = new CommandAliasRegistry();
         reg.registerAlias(A, "a", "x", "own");
         reg.registerAlias(B, "b", "x", "shared");
         reg.registerAlias(C, "c", "x", "published");

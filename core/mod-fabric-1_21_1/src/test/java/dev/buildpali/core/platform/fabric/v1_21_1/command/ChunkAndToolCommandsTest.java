@@ -2,7 +2,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.CategoryShortcuts;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilSearchItemHandler.SearchEntry;
@@ -19,7 +18,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -50,13 +48,10 @@ class ChunkAndToolCommandsTest {
     }
 
     @Test
-    void shortCategoryNamesRedirectToTheirFullCategory() {
-        for (java.util.Map.Entry<String, String> e : CategoryShortcuts.SHORT_TO_FULL.entrySet()) {
-            CommandNode<ServerCommandSource> full = node(e.getValue());
-            CommandNode<ServerCommandSource> shortcut = node(e.getKey());
-            assertSame(full, shortcut.getRedirect(), "/bp " + e.getKey() + " must redirect to /bp " + e.getValue());
-            assertNull(shortcut.getCommand(), "/bp " + e.getKey() + " must not run anything of its own");
-            assertTrue(shortcut.getChildren().isEmpty(), "/bp " + e.getKey() + " must not have arguments of its own");
+    void shortCategoryNamesAreNotTreeNodes() {
+        // short names are aliases from the built-in short_names pack, not tree nodes
+        for (String shortName : new String[]{"sel", "gen", "clip", "schem", "sys", "nav"}) {
+            assertNull(bp.getChild(shortName), "/bp " + shortName + " must not be a command node");
         }
     }
 
