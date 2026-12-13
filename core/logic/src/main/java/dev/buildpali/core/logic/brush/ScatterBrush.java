@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainScatter;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -36,44 +38,28 @@ public class ScatterBrush extends AbstractBrush implements BrushTool {
     @Override
     public void apply(BrushContext ctx) {
         if (material == null) return;
-        BlockPos3i center = ctx.getTargetPos();
-        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        int radiusSq = size * size;
-
-        for (int x = -size; x <= size; x++) {
-            int px = cx + x;
-            int xSq = x * x;
-            for (int z = -size; z <= size; z++) {
-                if (xSq + z * z > radiusSq) continue;
-                if (ThreadLocalRandom.current().nextDouble() > density) continue;
-                int pz = cz + z;
-                // Find top of surface in this column
-                for (int dy = size; dy >= -size - 1; dy--) {
-                    BlockPos3i pos = BlockPos3i.of(px, cy + dy, pz);
-                    Block cur = ctx.getBlock(pos);
-                    if (cur != null && !isAir(cur)) {
-                        // Place material one block above this
-                        BlockPos3i above = BlockPos3i.of(px, cy + dy + 1, pz);
-                        if (ctx.isWithinBounds(above)) {
-                            Block aboveBlock = ctx.getBlock(above);
-                            if (aboveBlock == null || isAir(aboveBlock)) {
-                                ctx.setBlock(above, material);
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-        }
+        BlockPos3i c = ctx.getTargetPos();
+        // each column's top searched size above to size + 1 below the click
+        TerrainArea area = TerrainArea.circle(c.getX(), c.getZ(), size, c.getY() + size, c.getY() - size - 1);
+        TerrainScatter.apply(area, cells(ctx), paint(ctx, material), density, rnd());
     }
 
-    private static boolean isAir(Block b) {
-        if (b == null) return true;
-        String id = b.getId();
-        return id == null || Block.isAirId(id);
-    }
 
     @Override public int getEstimatedBlockCount() { return (int)(Math.PI * size * size * density); }
     @Override public BrushTool copy() { return new ScatterBrush(size, material, density); }
+
+    /** A fixed random source for tests; null uses the thread's own. */
+    private java.util.Random random;
+
+    /** Uses {@code random} for the brush's chances (tests pin a stroke with a seed). */
+    ScatterBrush withRandom(java.util.Random random) {
+        this.random = random;
+        return this;
+    }
+
+    private java.util.Random rnd() {
+        return random != null ? random : ThreadLocalRandom.current();
+    }
+
 }
 

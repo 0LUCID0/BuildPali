@@ -218,7 +218,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
 - `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
 - `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
-- `TerrainRaiseSelectionCommand.java` — edit raise|lower over the selection: every column's ground goes up or down by the amount, the same operation the raise and lower brushes run (TerrainRaise), fading over edge border columns.
+- `TerrainSelectionCommand.java` — The terrain brushes' operations over the selection (edit raise|lower|flatten|erosion|scatter|splatter|layer| morph|dilate): the same operations the brushes run, on the selection's columns at full height (COMMAND_STRUC...
 - `ThawSelectionCommand.java` — Thaw selection command (melts snow and ice).
 - `WallsSelectionCommand.java` — Walls command - creates walls around selection boundaries.
 
@@ -407,9 +407,18 @@ Replaces material identifiers and reports unmapped blocks.
 
 Terrain operations written once over an area (which columns, how strongly): a brush passes its circle, an edit command passes the selection (COMMAND_STRUCTURE_DESIGN 2.9), so the brush and the command cannot drift apart.
 
-- `TerrainArea.java` — The columns a terrain operation works on and how strongly in each: a brush's circle (full strength) or a selection's box (full strength, fading over edge columns at its border), with the heights to search.
+- `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff), or a selection's box (even, fading over edge border columns).
 - `TerrainCells.java` — The blocks a terrain operation reads and writes: a brush's context or an edit session over the world.
+- `TerrainErosion.java` — Wears the ground away: each pass, a column's top block may be cleared, more likely the more of its faces are open and the stronger the column.
+- `TerrainFaces.java` — What the terrain operations and sculpt brushes count as air and as solid, and the face counts built on it, so every shaping tool agrees on which blocks are open ground.
+- `TerrainFlatten.java` — Brings each column's ground to one height: above it is cleared, below it is filled with the column's top block.
+- `TerrainGravity.java` — Lets blocks fall: in each column, every block that isn't air drops to the lowest free cell, keeping its order.
+- `TerrainLayer.java` — Repaints the ground from its top down: the top block, then midDepth blocks of the middle material, then the base material, to depth blocks in all; air in between is left alone.
+- `TerrainMorph.java` — Erodes then grows the cells: an erode pass clears solid blocks with at least erodeFaces open faces, a dilate pass fills air with at least dilateFaces solid neighbours with the commonest of them.
+- `TerrainPaint.java` — Puts a terrain operation's material at a position: a brush's one block, or an edit command's pattern.
 - `TerrainRaise.java` — Raises or lowers the ground: each column's top block is copied amount blocks upward, or that many blocks are cleared from the top, scaled by the column's strength.
+- `TerrainScatter.java` — Scatters a material on the ground: each column, with chance density times its strength, gets the material on the free cell above its top block.
+- `TerrainSplatter.java` — Splatters a material through the cells: each cell gets it with chance intensity times its strength, jittered by half either way.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/examples/command
 
@@ -697,6 +706,7 @@ Regression tests for core logic brush behavior.
 - `SplineBrushTest.java` — FastAsyncWorldEdit's spline brush: shapes traced from a click, joined by curves through matching points.
 - `SurfaceSplineBrushTest.java` — FastAsyncWorldEdit's surfacespline brush: a path that lies on the ground.
 - `SweepPathTest.java` — The sweep brush's copies: places along the curve and its heading there.
+- `TerrainBrushPinTest.java` — Pins what the terrain brushes do to rough ground (random ones with a fixed seed), so moving them onto the shared terrain operations (COMMAND_STRUCTURE_DESIGN 2.9) cannot change a brush stroke.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/clipboard
 
@@ -798,6 +808,7 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
+- `TerrainOperationsTest.java` — Checks the terrain operations over a selection's box: the whole height searched, the edge fade, and each result.
 - `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression

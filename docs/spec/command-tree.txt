@@ -270,6 +270,27 @@ bp edit maze <wallBlock>
 bp edit maze <wallBlock> <roomSize>
 bp edit maze <wallBlock> <roomSize> <wallThickness>
 bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
+bp edit dilate
+bp edit dilate <opts>
+bp edit erosion
+bp edit erosion <opts>
+bp edit erosion <passes>
+bp edit erosion <passes> <opts>
+bp edit flatten
+bp edit flatten <y>
+bp edit flatten <y> <opts>
+bp edit layer
+bp edit layer <pattern> <depth>
+bp edit layer <pattern> <depth> <opts>
+bp edit morph
+bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
+bp edit scatter
+bp edit scatter <pattern> <density>
+bp edit scatter <pattern> <density> <opts>
+bp edit splatter
+bp edit splatter <pattern> <density>
+bp edit splatter <pattern> <density> <opts>
 bp gen recipe
 bp gen recipe arch <span> <pattern>
 bp gen recipe arch <span> <pattern> <opts>

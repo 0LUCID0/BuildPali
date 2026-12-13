@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainFaces;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -33,10 +34,7 @@ public class BlendBrush extends AbstractBrush implements BrushTool {
     }
 
     static boolean solid(Block b) {
-        if (b == null) return false;
-        String id = b.getId();
-        return !(id.endsWith(":air") || id.endsWith(":cave_air") || id.endsWith(":void_air")
-            || id.endsWith(":water") || id.endsWith(":lava") || "air".equals(id));
+        return TerrainFaces.solid(b);
     }
 
     @Override

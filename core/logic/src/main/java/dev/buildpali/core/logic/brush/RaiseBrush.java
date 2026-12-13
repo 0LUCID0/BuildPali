@@ -1,7 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.core.logic.edit.terrain.TerrainArea;
-import dev.buildpali.core.logic.edit.terrain.TerrainCells;
 import dev.buildpali.core.logic.edit.terrain.TerrainRaise;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -35,11 +34,7 @@ public class RaiseBrush extends AbstractBrush implements BrushTool {
         BlockPos3i center = context.getTargetPos();
         // the brush's circle, searching from 5 above to 10 below the click (as the brush always did)
         TerrainArea area = TerrainArea.circle(center.getX(), center.getZ(), size, center.getY() + 5, center.getY() - 10);
-        int changed = TerrainRaise.apply(area, new TerrainCells() {
-            @Override public Block get(BlockPos3i pos) { return context.getBlock(pos); }
-            @Override public void set(BlockPos3i pos, Block block) { context.setBlock(pos, block); }
-            @Override public boolean inBounds(BlockPos3i pos) { return context.isWithinBounds(pos); }
-        }, amount);
+        int changed = TerrainRaise.apply(area, cells(context), amount);
         String action = amount > 0 ? "Raised" : "Lowered";
         context.sendMessage(action + " " + changed + " blocks");
     }

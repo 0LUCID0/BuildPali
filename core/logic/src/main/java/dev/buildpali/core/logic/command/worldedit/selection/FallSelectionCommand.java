@@ -1,14 +1,11 @@
 package dev.buildpali.core.logic.command.worldedit.selection;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainGravity;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
-import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
 
-import dev.buildpali.api.world.Block;
-import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -34,31 +31,10 @@ public class FallSelectionCommand implements SelectionCommand {
         if (!context.hasSelection()) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.no_selection"));
         }
+        // the same operation as the gravity brush, over the selection's columns
         SelectionBounds b = context.getBounds();
-        Block air = context.getBlockProvider().getBlock("minecraft:air");
-        int moved = 0;
-        for (int x = b.minX(); x <= b.maxX(); x++) {
-            for (int z = b.minZ(); z <= b.maxZ(); z++) {
-                List<Block> column = new ArrayList<Block>();
-                List<Block> before = new ArrayList<Block>();
-                for (int y = b.minY(); y <= b.maxY(); y++) {
-                    Block cur = context.getWorldAccess().getBlock(BlockPos3i.of(x, y, z));
-                    before.add(cur);
-                    if (cur != null && !WorldEditCommandsHelper.isAir(cur)) column.add(cur);
-                }
-                for (int i = 0; i < before.size(); i++) {
-                    Block now = i < column.size() ? column.get(i) : air;
-                    Block was = before.get(i);
-                    boolean wasAir = was == null || WorldEditCommandsHelper.isAir(was);
-                    boolean nowAir = now == null || WorldEditCommandsHelper.isAir(now);
-                    if (wasAir && nowAir) continue;
-                    if (!wasAir && !nowAir && was.getId().equals(now.getId()) && was.getProperties().equals(now.getProperties())) continue;
-                    WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
-                        context.getActiveMask(), context.getGlobalMask(), BlockPos3i.of(x, b.minY() + i, z), now);
-                    moved++;
-                }
-            }
-        }
+        int moved = TerrainGravity.apply(TerrainArea.box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), 0),
+            TerrainSelectionCommand.cells(context));
         final int count = moved;
         return context.getSession().commit().thenApply(r ->
             new CommandResult(true, String.format("Fall: %d blocks settled", count)));

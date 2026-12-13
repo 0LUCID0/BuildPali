@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainFaces;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -15,7 +16,7 @@ import java.util.Map;
  */
 final class SculptSnapshot {
 
-    static final int[][] FACES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    static final int[][] FACES = TerrainFaces.FACES;
 
     final BlockPos3i center;
     final int radius;
@@ -41,45 +42,22 @@ final class SculptSnapshot {
     }
 
     static boolean isAir(Block b) {
-        if (b == null) return true;
-        String id = b.getId();
-        return id.endsWith(":air") || id.endsWith(":cave_air") || id.endsWith(":void_air") || "air".equals(id);
+        return TerrainFaces.isAir(b);
     }
 
     /** Faces of {@code p} open to air in {@code state}. */
     static int airFaces(Map<BlockPos3i, Block> state, BlockPos3i p) {
-        int n = 0;
-        for (int[] f : FACES) {
-            if (isAir(state.get(BlockPos3i.of(p.getX() + f[0], p.getY() + f[1], p.getZ() + f[2])))) n++;
-        }
-        return n;
+        return TerrainFaces.airFaces(state, p);
     }
 
     /** Faces of {@code p} against a solid block in {@code state}. */
     static int solidFaces(Map<BlockPos3i, Block> state, BlockPos3i p) {
-        int n = 0;
-        for (int[] f : FACES) {
-            if (BlendBrush.solid(state.get(BlockPos3i.of(p.getX() + f[0], p.getY() + f[1], p.getZ() + f[2])))) n++;
-        }
-        return n;
+        return TerrainFaces.solidFaces(state, p);
     }
 
     /** The commonest solid block on {@code p}'s faces in {@code state}, or null. */
     static Block commonestSolidNeighbour(Map<BlockPos3i, Block> state, BlockPos3i p) {
-        Map<String, Integer> count = new HashMap<String, Integer>();
-        Map<String, Block> sample = new HashMap<String, Block>();
-        String best = null;
-        int bestCount = 0;
-        for (int[] f : FACES) {
-            Block n = state.get(BlockPos3i.of(p.getX() + f[0], p.getY() + f[1], p.getZ() + f[2]));
-            if (!BlendBrush.solid(n)) continue;
-            Integer k = count.get(n.getId());
-            int c = k == null ? 1 : k + 1;
-            count.put(n.getId(), c);
-            if (!sample.containsKey(n.getId())) sample.put(n.getId(), n);
-            if (c > bestCount) { best = n.getId(); bestCount = c; }
-        }
-        return best == null ? null : sample.get(best);
+        return TerrainFaces.commonestSolidNeighbour(state, p);
     }
 
     /** Writes every sphere position whose block in {@code after} differs from before (null = air). */
@@ -95,8 +73,6 @@ final class SculptSnapshot {
     }
 
     static boolean same(Block a, Block b) {
-        if (isAir(a) && isAir(b)) return true;
-        if (a == null || b == null) return false;
-        return a.getId().equals(b.getId()) && a.getProperties().equals(b.getProperties());
+        return TerrainFaces.same(a, b);
     }
 }

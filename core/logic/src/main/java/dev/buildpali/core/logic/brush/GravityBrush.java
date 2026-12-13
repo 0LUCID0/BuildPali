@@ -1,9 +1,9 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainGravity;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Gravity brush - simulates gravity by moving floating blocks down
@@ -29,29 +29,9 @@ public class GravityBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext context) {
-        // WorldEdit's gravity brush: in each column of the square under the brush, from the
-        // brush's bottom up, every block that isn't air drops to the lowest free cell. This only
-        // said "Gravity brush applied" and changed nothing.
+        // WorldEdit's gravity brush: the square under the brush, from size below to size above the click
         BlockPos3i c = context.getTargetPos();
-        int bottom = c.getY() - size, top = c.getY() + size;
-        for (int x = c.getX() - size; x <= c.getX() + size; x++) {
-            for (int z = c.getZ() - size; z <= c.getZ() + size; z++) {
-                List<Block> column = new ArrayList<Block>();
-                List<Block> before = new ArrayList<Block>();
-                for (int y = bottom; y <= top; y++) {
-                    BlockPos3i p = BlockPos3i.of(x, y, z);
-                    Block b = context.isWithinBounds(p) ? context.getBlock(p) : null;
-                    before.add(b);
-                    if (!SculptSnapshot.isAir(b)) column.add(b);
-                }
-                for (int i = 0; i < before.size(); i++) {
-                    Block now = i < column.size() ? column.get(i) : null;
-                    if (SculptSnapshot.same(before.get(i), now)) continue;
-                    BlockPos3i p = BlockPos3i.of(x, bottom + i, z);
-                    if (context.isWithinBounds(p)) context.setBlock(p, now);
-                }
-            }
-        }
+        TerrainGravity.apply(TerrainArea.square(c.getX(), c.getZ(), size, c.getY() + size, c.getY() - size), cells(context));
     }
 
     @Override

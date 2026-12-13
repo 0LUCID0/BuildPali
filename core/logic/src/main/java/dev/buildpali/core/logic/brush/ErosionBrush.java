@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainErosion;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -36,74 +38,16 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
         return "Erosion Brush";
     }
 
-    private static final int[] NX = {1, -1, 0, 0, 0, 0};
-    private static final int[] NY = {0, 0, 1, -1, 0, 0};
-    private static final int[] NZ = {0, 0, 0, 0, 1, -1};
 
     @Override
     public void apply(BrushContext context) {
-        BlockPos3i center = context.getTargetPos();
-        int cx = center.getX();
-        int cy = center.getY();
-        int cz = center.getZ();
-
-        int changed = 0;
-        double radiusSq = size * size;
-        double invSizeHalf = 0.5 / size;
-
-        for (int iter = 0; iter < iterations; iter++) {
-            for (int dx = -size; dx <= size; dx++) {
-                int worldX = cx + dx;
-                double dxSq = dx * dx;
-                for (int dz = -size; dz <= size; dz++) {
-                    double distSq = dxSq + dz * dz;
-                    // Circular check
-                    if (distSq > radiusSq) continue;
-
-                    int worldZ = cz + dz;
-
-                    // Distance from center factor (calculated once per column)
-                    double dist = Math.sqrt(distSq);
-                    double distFactor = 1.0 - (dist * invSizeHalf);
-
-                    // Find the top block at this column
-                    for (int dy = 5; dy >= -5; dy--) {
-                        BlockPos3i pos = BlockPos3i.of(worldX, cy + dy, worldZ);
-                        if (!context.isWithinBounds(pos)) continue;
-
-                        Block block = context.getBlock(pos);
-                        if (block != null && !Block.isAirId(block.getId())) {
-                            // Check neighbors - erode if exposed
-                            int exposedFaces = countExposedFaces(context, worldX, cy + dy, worldZ);
-
-                            // More exposed = more likely to erode
-                            double erodeChance = exposedFaces * 0.15 * distFactor;
-
-                            if (ThreadLocalRandom.current().nextDouble() < erodeChance) {
-                                context.setBlock(pos, null); // Set to air
-                                changed++;
-                            }
-                            break; // Only process top block
-                        }
-                    }
-                }
-            }
-        }
-
+        BlockPos3i c = context.getTargetPos();
+        // the circle weakening to half at its rim, each column's top searched 5 above to 5 below the click
+        TerrainArea area = TerrainArea.circle(c.getX(), c.getZ(), size, 0.5, c.getY() + 5, c.getY() - 5);
+        int changed = TerrainErosion.apply(area, cells(context), iterations, rnd());
         context.sendKey("msg.brush.erosion.done", "count", changed);
     }
 
-    private static int countExposedFaces(BrushContext context, int x, int y, int z) {
-        int exposed = 0;
-        for (int i = 0; i < 6; i++) {
-            BlockPos3i neighbor = BlockPos3i.of(x + NX[i], y + NY[i], z + NZ[i]);
-            Block block = context.getBlock(neighbor);
-            if (block == null || Block.isAirId(block.getId())) {
-                exposed++;
-            }
-        }
-        return exposed;
-    }
 
     @Override
     public int getEstimatedBlockCount() {
@@ -132,5 +76,19 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
     public BrushTool copy() {
         return new ErosionBrush(size, iterations);
     }
+
+    /** A fixed random source for tests; null uses the thread's own. */
+    private java.util.Random random;
+
+    /** Uses {@code random} for the brush's chances (tests pin a stroke with a seed). */
+    ErosionBrush withRandom(java.util.Random random) {
+        this.random = random;
+        return this;
+    }
+
+    private java.util.Random rnd() {
+        return random != null ? random : ThreadLocalRandom.current();
+    }
+
 }
 

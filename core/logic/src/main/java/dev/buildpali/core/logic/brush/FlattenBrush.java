@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainFlatten;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -37,58 +39,10 @@ public class FlattenBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext context) {
-        BlockPos3i center = context.getTargetPos();
-        int cx = center.getX();
-        int targetY = center.getY();
-        int cz = center.getZ();
-
-        int changed = 0;
-        double radiusSq = (double) size * size;
-
-        for (int dx = -size; dx <= size; dx++) {
-            for (int dz = -size; dz <= size; dz++) {
-                if (dx * dx + dz * dz > radiusSq) continue;
-
-                int worldX = cx + dx;
-                int worldZ = cz + dz;
-
-                // Find this column's surface, searching from depth above the target down.
-                int topY = Integer.MIN_VALUE;
-                Block topBlock = null;
-                for (int y = targetY + depth; y >= targetY - depth; y--) {
-                    BlockPos3i checkPos = BlockPos3i.of(worldX, y, worldZ);
-                    if (!context.isWithinBounds(checkPos)) continue;
-                    Block block = context.getBlock(checkPos);
-                    if (block != null && !Block.isAirId(block.getId())) {
-                        topY = y;
-                        topBlock = block;
-                        break;
-                    }
-                }
-                if (topBlock == null) continue; // nothing to work with in this column
-
-                if (topY > targetY) {
-                    // Cut everything above the target level away.
-                    for (int y = topY; y > targetY; y--) {
-                        BlockPos3i pos = BlockPos3i.of(worldX, y, worldZ);
-                        if (context.isWithinBounds(pos)) {
-                            context.setBlock(pos, null); // air
-                            changed++;
-                        }
-                    }
-                } else if (topY < targetY) {
-                    // Fill up to the target level using the column's own surface block.
-                    for (int y = topY + 1; y <= targetY; y++) {
-                        BlockPos3i pos = BlockPos3i.of(worldX, y, worldZ);
-                        if (context.isWithinBounds(pos)) {
-                            context.setBlock(pos, topBlock);
-                            changed++;
-                        }
-                    }
-                }
-            }
-        }
-
+        BlockPos3i c = context.getTargetPos();
+        // each column's top searched depth above to depth below the click, brought to the click's height
+        TerrainArea area = TerrainArea.circle(c.getX(), c.getZ(), size, c.getY() + depth, c.getY() - depth);
+        int changed = TerrainFlatten.apply(area, cells(context), c.getY());
         context.sendKey("msg.brush.flatten.done", "count", changed);
     }
 

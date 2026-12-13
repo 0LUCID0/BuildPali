@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.edit.terrain;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
-import dev.buildpali.core.logic.command.worldedit.selection.TerrainRaiseSelectionCommand;
+import dev.buildpali.core.logic.command.worldedit.selection.TerrainSelectionCommand;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class TerrainRaiseTest {
     @Test
     void raiseOverABoxIsEvenWithoutAnEdge() {
         flat();
-        int changed = TerrainRaise.apply(TerrainArea.box(0, 8, 0, 8, 100, 50, 0), cells, 4);
+        int changed = TerrainRaise.apply(TerrainArea.box(0, 50, 0, 8, 100, 8, 0), cells, 4);
         assertEquals(81 * 4, changed);
         for (int x = 0; x <= 8; x++) for (int z = 0; z <= 8; z++) assertEquals(64, top(x, z));
     }
@@ -52,7 +52,7 @@ class TerrainRaiseTest {
     @Test
     void anEdgeRampsTheGroundUpFromTheBorder() {
         flat();
-        TerrainRaise.apply(TerrainArea.box(0, 8, 0, 8, 100, 50, 2), cells, 6);
+        TerrainRaise.apply(TerrainArea.box(0, 50, 0, 8, 100, 8, 2), cells, 6);
         assertEquals(62, top(0, 4), "border column: a third of 6");
         assertEquals(64, top(1, 4), "next column: two thirds");
         assertEquals(66, top(4, 4), "inside: full");
@@ -63,16 +63,20 @@ class TerrainRaiseTest {
     void theSelectionSearchesItsWholeHeight() {
         flat();
         for (int y = 61; y <= 90; y++) world.put(BlockPos3i.of(3, y, 3), new SimpleBlock("minecraft:dirt"));   // a tall pillar
-        TerrainRaise.apply(TerrainArea.box(3, 3, 3, 3, 100, 50, 0), cells, -5);
+        TerrainRaise.apply(TerrainArea.box(3, 50, 3, 3, 100, 3, 0), cells, -5);
         assertEquals(85, top(3, 3), "the pillar's top, 30 blocks above the ground, was found and lowered");
     }
 
     @Test
-    void theEngineLineTakesAnAmountAndAnEdge() {
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile(new TerrainRaiseSelectionCommand().getPatternString());
-        assertTrue(p.matcher("terrainraise 4").matches());
-        assertTrue(p.matcher("terrainraise -2 3").matches());
-        assertFalse(p.matcher("terrainraise").matches());
-        assertFalse(p.matcher("terrainraise 2 -1").matches());
+    void theEngineLineTakesNumbersThenAPattern() {
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(new TerrainSelectionCommand().getPatternString());
+        assertTrue(p.matcher("terrain raise -2 3").matches());
+        assertTrue(p.matcher("terrain scatter 12.5 0 50%poppy,50%dandelion").matches());
+        assertTrue(p.matcher("terrain dilate").matches());
+        java.util.regex.Matcher m = p.matcher("terrain layer 4 50%stone");
+        assertTrue(m.matches());
+        assertEquals(" 4", m.group(2));
+        assertEquals("50%stone", m.group(3));
+        assertFalse(p.matcher("terrain smooth 2").matches());
     }
 }

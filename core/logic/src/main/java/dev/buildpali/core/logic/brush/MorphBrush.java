@@ -1,10 +1,10 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainMorph;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * WorldEdit's morph brush, and its erode and dilate presets: {@code erodeIterations} passes in
@@ -53,27 +53,9 @@ public class MorphBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext context) {
-        SculptSnapshot snap = new SculptSnapshot(context, size);
-        Map<BlockPos3i, Block> state = new HashMap<BlockPos3i, Block>(snap.blocks);
-        for (int i = 0; i < erodeIterations; i++) {
-            Map<BlockPos3i, Block> next = new HashMap<BlockPos3i, Block>(state);
-            for (BlockPos3i p : snap.sphere) {
-                if (BlendBrush.solid(state.get(p)) && SculptSnapshot.airFaces(state, p) >= erodeFaces) next.put(p, null);
-            }
-            state = next;
-        }
-        for (int i = 0; i < dilateIterations; i++) {
-            Map<BlockPos3i, Block> next = new HashMap<BlockPos3i, Block>(state);
-            for (BlockPos3i p : snap.sphere) {
-                if (!SculptSnapshot.isAir(state.get(p))) continue;
-                if (SculptSnapshot.solidFaces(state, p) >= dilateFaces) {
-                    Block fill = SculptSnapshot.commonestSolidNeighbour(state, p);
-                    if (fill != null) next.put(p, fill);
-                }
-            }
-            state = next;
-        }
-        snap.writeChanges(context, state);
+        BlockPos3i c = context.getTargetPos();
+        TerrainMorph.apply(TerrainArea.sphere(c.getX(), c.getY(), c.getZ(), size, 0), cells(context),
+            erodeFaces, erodeIterations, dilateFaces, dilateIterations);
     }
 
     @Override

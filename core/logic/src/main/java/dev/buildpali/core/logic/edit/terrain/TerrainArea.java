@@ -1,8 +1,8 @@
 package dev.buildpali.core.logic.edit.terrain;
 
 /**
- * The columns a terrain operation works on and how strongly in each: a brush's circle (full strength) or a
- * selection's box (full strength, fading over {@code edge} columns at its border), with the heights to search.
+ * Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere
+ * (weakening toward its rim by a falloff), or a selection's box (even, fading over {@code edge} border columns).
  */
 public final class TerrainArea {
 
@@ -11,42 +11,106 @@ public final class TerrainArea {
         void visit(int x, int z, double weight);
     }
 
-    private final boolean circle;
-    private final int minX, maxX, minZ, maxZ, cx, cz, radius, topY, bottomY, edge;
-
-    private TerrainArea(boolean circle, int minX, int maxX, int minZ, int maxZ, int cx, int cz, int radius,
-                        int topY, int bottomY, int edge) {
-        this.circle = circle;
-        this.minX = minX; this.maxX = maxX; this.minZ = minZ; this.maxZ = maxZ;
-        this.cx = cx; this.cz = cz; this.radius = radius;
-        this.topY = topY; this.bottomY = bottomY; this.edge = edge;
+    /** Visits one cell with its strength, 0 to 1. */
+    public interface Cell {
+        void visit(int x, int y, int z, double weight);
     }
 
-    /** A brush's circle of {@code radius} around a column, searching from {@code topY} down to {@code bottomY}. */
+    private enum Shape { CIRCLE, SQUARE, SPHERE, BOX }
+
+    private final Shape shape;
+    private final int cx, cy, cz, radius, edge;
+    private final double falloff;
+    private final int minX, minY, minZ, maxX, maxY, maxZ;
+
+    private TerrainArea(Shape shape, int cx, int cy, int cz, int radius, double falloff,
+                        int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int edge) {
+        this.shape = shape;
+        this.cx = cx; this.cy = cy; this.cz = cz; this.radius = radius; this.falloff = falloff;
+        this.minX = minX; this.minY = minY; this.minZ = minZ;
+        this.maxX = maxX; this.maxY = maxY; this.maxZ = maxZ;
+        this.edge = Math.max(0, edge);
+    }
+
+    /** A brush's circle of columns at full strength, searched from {@code topY} down to {@code bottomY}. */
     public static TerrainArea circle(int cx, int cz, int radius, int topY, int bottomY) {
-        return new TerrainArea(true, cx - radius, cx + radius, cz - radius, cz + radius, cx, cz, radius, topY, bottomY, 0);
+        return circle(cx, cz, radius, 0, topY, bottomY);
     }
 
-    /** A box of columns at full height range; {@code edge} &gt; 0 fades the strength over that many border columns. */
-    public static TerrainArea box(int minX, int maxX, int minZ, int maxZ, int topY, int bottomY, int edge) {
-        return new TerrainArea(false, minX, maxX, minZ, maxZ, 0, 0, 0, topY, bottomY, Math.max(0, edge));
+    /** A brush's circle of columns whose strength is {@code 1 - falloff * distance / radius}. */
+    public static TerrainArea circle(int cx, int cz, int radius, double falloff, int topY, int bottomY) {
+        return new TerrainArea(Shape.CIRCLE, cx, 0, cz, radius, falloff,
+            cx - radius, bottomY, cz - radius, cx + radius, topY, cz + radius, 0);
+    }
+
+    /** A brush's square of columns at full strength. */
+    public static TerrainArea square(int cx, int cz, int radius, int topY, int bottomY) {
+        return new TerrainArea(Shape.SQUARE, cx, 0, cz, radius, 0,
+            cx - radius, bottomY, cz - radius, cx + radius, topY, cz + radius, 0);
+    }
+
+    /** A brush's sphere of cells whose strength is {@code 1 - falloff * distance / radius}. */
+    public static TerrainArea sphere(int cx, int cy, int cz, int radius, double falloff) {
+        return new TerrainArea(Shape.SPHERE, cx, cy, cz, radius, falloff,
+            cx - radius, cy - radius, cz - radius, cx + radius, cy + radius, cz + radius, 0);
+    }
+
+    /** A selection's box: full strength, or fading over {@code edge} columns at its border. */
+    public static TerrainArea box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int edge) {
+        return new TerrainArea(Shape.BOX, 0, 0, 0, 0, 0, minX, minY, minZ, maxX, maxY, maxZ, edge);
     }
 
     /** Visits the columns x by x, z within x. */
     public void forEachColumn(Column c) {
+        if (shape == Shape.SPHERE) throw new IllegalStateException("a sphere has cells, not columns");
         double radiusSq = (double) radius * radius;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (circle) {
-                    int dx = x - cx, dz = z - cz;
-                    if (dx * dx + dz * dz > radiusSq) continue;
+                if (shape == Shape.CIRCLE) {
+                    double distSq = (double) (x - cx) * (x - cx) + (double) (z - cz) * (z - cz);
+                    if (distSq > radiusSq) continue;
+                    c.visit(x, z, rim(distSq));
+                } else if (shape == Shape.SQUARE) {
                     c.visit(x, z, 1.0);
                 } else {
-                    int fromBorder = Math.min(Math.min(x - minX, maxX - x), Math.min(z - minZ, maxZ - z));
-                    c.visit(x, z, edgeWeight(fromBorder, edge));
+                    c.visit(x, z, edgeWeight(fromBorder(x, z), edge));
                 }
             }
         }
+    }
+
+    /** Visits the cells x by x, z within x, y within z. */
+    public void forEachCell(Cell c) {
+        if (shape == Shape.SPHERE) {
+            double radiusSq = (double) radius * radius;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    double xzSq = (double) dx * dx + (double) dz * dz;
+                    if (xzSq > radiusSq) continue;
+                    int maxDy = (int) Math.sqrt(radiusSq - xzSq);
+                    for (int dy = -maxDy; dy <= maxDy; dy++) {
+                        c.visit(cx + dx, cy + dy, cz + dz, rim(xzSq + (double) dy * dy));
+                    }
+                }
+            }
+        } else if (shape == Shape.BOX) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    double w = edgeWeight(fromBorder(x, z), edge);
+                    for (int y = minY; y <= maxY; y++) c.visit(x, y, z, w);
+                }
+            }
+        } else {
+            throw new IllegalStateException("a " + shape + " has columns, not cells");
+        }
+    }
+
+    private double rim(double distSq) {
+        return falloff == 0 ? 1.0 : 1.0 - Math.sqrt(distSq) * (falloff / radius);
+    }
+
+    private int fromBorder(int x, int z) {
+        return Math.min(Math.min(x - minX, maxX - x), Math.min(z - minZ, maxZ - z));
     }
 
     /** Full strength, or {@code (fromBorder + 1) / (edge + 1)} within {@code edge} columns of the border. */
@@ -56,8 +120,8 @@ public final class TerrainArea {
     }
 
     /** The highest y searched for a column's top. */
-    public int topY() { return topY; }
+    public int topY() { return maxY; }
 
     /** The lowest y searched for a column's top. */
-    public int bottomY() { return bottomY; }
+    public int bottomY() { return minY; }
 }

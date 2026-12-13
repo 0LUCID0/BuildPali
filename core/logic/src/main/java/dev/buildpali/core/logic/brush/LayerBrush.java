@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
+import dev.buildpali.core.logic.edit.terrain.TerrainLayer;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -39,42 +41,13 @@ public class LayerBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext ctx) {
-        BlockPos3i center = ctx.getTargetPos();
-        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-
-        int radiusSq = size * size;
-        int maxDepth = size + midDepth + 2;
-
-        for (int x = -size; x <= size; x++) {
-            int px = cx + x;
-            int xSq = x * x;
-            for (int z = -size; z <= size; z++) {
-                if (xSq + z * z > radiusSq) continue;
-                int pz = cz + z;
-                // Find surface Y in this column
-                int topY = cy;
-                for (int dy = size; dy >= -size; dy--) {
-                    Block b = ctx.getBlock(BlockPos3i.of(px, cy + dy, pz));
-                    if (b != null && !isAir(b)) { topY = cy + dy; break; }
-                }
-                // Apply layers downward from surface
-                for (int depth = 0; depth < maxDepth; depth++) {
-                    BlockPos3i pos = BlockPos3i.of(px, topY - depth, pz);
-                    if (!ctx.isWithinBounds(pos)) continue;
-                    Block cur = ctx.getBlock(pos);
-                    if (cur == null || isAir(cur)) continue;
-                    Block place = depth == 0 ? topBlock : depth <= midDepth ? midBlock : baseBlock;
-                    if (place != null) ctx.setBlock(pos, place);
-                }
-            }
-        }
+        BlockPos3i c = ctx.getTargetPos();
+        // each column's top searched size above to size below the click (the click's height when none is found)
+        TerrainArea area = TerrainArea.circle(c.getX(), c.getZ(), size, c.getY() + size, c.getY() - size);
+        TerrainLayer.apply(area, cells(ctx), paint(ctx, topBlock), paint(ctx, midBlock), paint(ctx, baseBlock),
+            midDepth, size + midDepth + 2, c.getY());
     }
 
-    private static boolean isAir(Block b) {
-        if (b == null) return true;
-        String id = b.getId();
-        return id == null || Block.isAirId(id);
-    }
 
     @Override public int getEstimatedBlockCount() { return (int)(Math.PI * size * size * (topDepth + midDepth + 2)); }
     @Override public BrushTool copy() { return new LayerBrush(size, topBlock, midBlock, baseBlock); }
