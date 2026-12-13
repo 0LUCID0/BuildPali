@@ -109,9 +109,6 @@ public final class GenCases {
         }, -1);
     }
 
-    /** The way the player looked when gen.recipe_arch_wall built (arches and walls follow it). */
-    public static String recipeFacing = "north";
-
     /** biome.panel_picks_biome: ticks since it opened the panel. */
     public static int biomeStep;
 
@@ -904,70 +901,6 @@ public final class GenCases {
                     ? "PASS gen heightmap built columns 1,2,3,4 from the grey steps; the brush raised the floor 2 at its centre, 4 at the white edge"
                     : "FAIL columns " + heightmapColumns + " (want 1234), brush centre +2 " + centre + ", east +4 " + east;
             }, 3));
-
-        // 레시피 구조물 — Gemini 의 버튼은 없는 gen cylinder / torus / spiral / wall -p 를 보냈다. 이제 /bp gen
-        //     recipe: 조준한 블록 위에 3x3 받침·머리와 한 칸 기둥몸의 기둥, 가운데 기둥을 돌며 재료의 계단(참나무
-        //     판자 → 참나무 계단)이 네 방향을 보는 나선 계단.
-        CASES.add(new Case("gen.recipe_pillar_spiral", 198,
-            () -> {},
-            () -> {
-                BlockPos r = regionMin(198);
-                GenCommandHelper.sendRecipeCommand("pillar", 6, 0, "minecraft:stone_bricks", r.add(2, 0, 2));
-                GenCommandHelper.sendRecipeCommand("spiral", 2, 6, "minecraft:oak_planks", r.add(8, 0, 3));
-            },
-            () -> {
-                BlockPos r = regionMin(198);
-                boolean base = serverHas(r.add(1, 1, 1), "minecraft:stone_bricks") && serverHas(r.add(3, 1, 3), "minecraft:stone_bricks");
-                boolean shaft = serverHas(r.add(2, 3, 2), "minecraft:stone_bricks") && !serverHas(r.add(3, 3, 2), "minecraft:stone_bricks");
-                boolean capital = serverHas(r.add(1, 6, 3), "minecraft:stone_bricks");
-                boolean column = serverHas(r.add(8, 1, 3), "minecraft:oak_planks") && serverHas(r.add(8, 6, 3), "minecraft:oak_planks");
-                String facings = onServer(server -> {
-                    var w = server.getOverworld();
-                    Set<String> out = new TreeSet<>();
-                    for (BlockPos q : BlockPos.iterate(r.add(6, 1, 1), r.add(10, 6, 5))) {
-                        var st = w.getBlockState(q);
-                        if (st.isOf(Blocks.OAK_STAIRS)) {
-                            out.add(st.get(Properties.HORIZONTAL_FACING).asString());
-                        }
-                    }
-                    return String.join(",", out);
-                }, "");
-                boolean turns = facings.split(",").length == 4;
-                return (base && shaft && capital && column && turns)
-                    ? "PASS a pillar with its 3x3 base and capital on a one-block shaft; a spiral round an oak column whose"
-                        + " oak stairs face " + facings
-                    : "FAIL base=" + base + " shaft=" + shaft + " capital=" + capital + " column=" + column + " stairs=" + facings;
-            }, 2));
-
-        // 아치와 성벽은 보는 방향을 따른다: 아치는 가로질러(다리 둘, 아래는 비어 있고, 꼭대기 쐐기돌), 성벽은
-        //     앞으로 다섯 칸, 한 칸 걸러 총안.
-        CASES.add(new Case("gen.recipe_arch_wall", 199,
-            () -> {},
-            () -> {
-                BlockPos r = regionMin(199);
-                recipeFacing = MC.player.getHorizontalFacing().asString();
-                GenCommandHelper.sendRecipeCommand("arch", 7, 0, "minecraft:stone_bricks", r.add(6, 0, 6));
-                GenCommandHelper.sendRecipeCommand("wall", 5, 0, "minecraft:cobblestone", r.add(6, 0, 6));
-            },
-            () -> {
-                BlockPos c = regionMin(199).add(6, 1, 6);
-                Direction f = Direction.byName(recipeFacing);
-                if (f == null) return "FAIL facing " + recipeFacing;
-                Direction right = f.rotateYClockwise();
-                boolean legs = serverHas(c.offset(right, 3), "minecraft:stone_bricks")
-                    && serverHas(c.offset(right, -3).up(2), "minecraft:stone_bricks");
-                boolean open = serverHas(c.offset(right, 1).up(2), "minecraft:air") && serverHas(c.offset(right, -1), "minecraft:air");
-                boolean keystone = serverHas(c.up(6), "minecraft:stone_bricks");
-                boolean wall = serverHas(c.offset(f, 4).up(3), "minecraft:cobblestone") && serverHas(c.offset(f, 1), "minecraft:cobblestone");
-                boolean merlons = serverHas(c.offset(f, 2).up(4), "minecraft:cobblestone")
-                    && serverHas(c.offset(f, 1).up(4), "minecraft:air") && serverHas(c.offset(f, 4).up(4), "minecraft:cobblestone");
-                boolean notBehind = serverHas(c.offset(f, -1), "minecraft:air");
-                return (legs && open && keystone && wall && merlons && notBehind)
-                    ? "PASS facing " + recipeFacing + ": an arch across it on two legs, open underneath, keystone on top; a wall"
-                        + " five blocks ahead with merlons on every other block"
-                    : "FAIL facing=" + recipeFacing + " legs=" + legs + " open=" + open + " keystone=" + keystone
-                        + " wall=" + wall + " merlons=" + merlons + " notBehind=" + notBehind;
-            }, 2));
 
         GenMazeCases.add(CASES);
         CASES.add(new Case("gen.ai_llm_watchtower", 365,

@@ -64,19 +64,13 @@ public class MenuServiceModule {
                     DockablePanel.PanelType.NBT_EDITOR.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
-            case 2: // 레시피 뷰어
-                TabPanelManager.activateOrCreateToolTab(rightTabManager,
-                    DockablePanel.PanelType.RECIPE_VIEWER,
-                    DockablePanel.PanelType.RECIPE_VIEWER.getDisplayName(),
-                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
-                break;
-            case 3: // 엔티티 관리
+            case 2: // 엔티티 관리
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
                     DockablePanel.PanelType.ENTITY_MANAGER,
                     DockablePanel.PanelType.ENTITY_MANAGER.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
-            case 4: // 모니터링
+            case 3: // 모니터링
                 if (!isDebugConsoleEnabled()) {
                     return;
                 }

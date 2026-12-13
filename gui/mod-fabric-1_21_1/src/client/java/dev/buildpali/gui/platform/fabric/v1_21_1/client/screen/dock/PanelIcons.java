@@ -36,7 +36,6 @@ public final class PanelIcons {
         put(PanelType.NBT_EDITOR, "code");
         put(PanelType.OBJECT, "move");
         put(PanelType.GENERATE, "place");          // the tool row's place group: the same thing
-        put(PanelType.RECIPE_VIEWER, "package");
         put(PanelType.SELECTION, "marquee");       // the tool row's select group
         put(PanelType.SHAPE, "shape");
         put(PanelType.OPERATIONS, "fill");

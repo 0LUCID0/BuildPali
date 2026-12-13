@@ -291,15 +291,6 @@ bp edit scatter <pattern> <density> <opts>
 bp edit splatter
 bp edit splatter <pattern> <density>
 bp edit splatter <pattern> <density> <opts>
-bp gen recipe
-bp gen recipe arch <span> <pattern>
-bp gen recipe arch <span> <pattern> <opts>
-bp gen recipe pillar <height> <pattern>
-bp gen recipe pillar <height> <pattern> <opts>
-bp gen recipe spiral <radius> <height> <pattern>
-bp gen recipe spiral <radius> <height> <pattern> <opts>
-bp gen recipe wall <length> <pattern>
-bp gen recipe wall <length> <pattern> <opts>
 bp gen structure
 bp gen structure <id>
 bp gen structure <id> <opts>

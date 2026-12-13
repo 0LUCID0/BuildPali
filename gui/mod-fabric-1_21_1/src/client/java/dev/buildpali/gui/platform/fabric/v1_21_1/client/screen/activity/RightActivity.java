@@ -22,7 +22,7 @@ public enum RightActivity {
         DockablePanel.PanelType.ENTITY_MANAGER),
     LIBRARY("gui.activity.library", PanelIcons.of(DockablePanel.PanelType.IO), DockablePanel.PanelType.IO,
         DockablePanel.PanelType.IO, DockablePanel.PanelType.CLIPBOARD,
-        DockablePanel.PanelType.HISTORY, DockablePanel.PanelType.RECIPE_VIEWER),
+        DockablePanel.PanelType.HISTORY),
     WORLD_JOBS("gui.activity.world_jobs", PanelIcons.of(DockablePanel.PanelType.WORLD), DockablePanel.PanelType.WORLD,
         DockablePanel.PanelType.WORLD, DockablePanel.PanelType.MONITORING),
     AI("gui.activity.ai", PanelIcons.of(DockablePanel.PanelType.AI), DockablePanel.PanelType.AI,

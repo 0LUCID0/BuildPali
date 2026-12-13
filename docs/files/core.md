@@ -575,7 +575,6 @@ Describes and generates block geometry.
 - `ShapeRegistryImpl.java` — Implementation of ShapeRegistry with built-in shape generators.
 - `ShapeTransform.java` — Turns and stretches a shape's blocks around its anchor (dir=, scale=), so every shape gets both from one place instead of each generator taking its own axis and size arguments.
 - `SphereShape.java` — Sphere shape generator.
-- `StructureRecipes.java` — Small ready-made structures ("recipes"): the blocks of a pillar, an arch, a spiral staircase or a fortress wall, as positions with a role.
 - `SurfaceGenerator.java` — Axiom's modelling surfaces, through clicked control points: flat — the plane that fits the points best, filled over their outline (convex hull); smart — a smooth sheet through every point: a thin-plate spline height o...
 - `TorusShape.java` — Torus (donut) shape generator.
 
@@ -871,7 +870,6 @@ Regression tests for core logic pos behavior.
 - `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
 - `ShapeTransformTest.java` — Checks that dir= turns a shape's top to the named side without mirroring, and that scale= stretches it without gaps.
-- `StructureRecipesTest.java` — The recipe structures' shapes.
 - `SurfaceGeneratorTest.java` — Axiom's modelling surfaces through control points.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape/maze
@@ -1071,7 +1069,6 @@ Runs procedural geometry generation commands.
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
 - `MeshDeformCommandHandler.java` — Handles smooth falloff-weighted mesh deformation commands.
-- `RecipeCommandHandler.java` — /bp gen recipe pillar|arch|spiral|wall: the ready-made structures of StructureRecipes in a material.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/history
 

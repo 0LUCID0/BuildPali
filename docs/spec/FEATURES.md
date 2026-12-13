@@ -4,6 +4,15 @@
 
 이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작의 원본 문서와 마지막 검증 결과는 [전체 명세 원본과 검증 상태](STATUS.md#명세-원본별-검증-상태)에서 확인할 수 있습니다.
 
+## 제품 원칙 [정함]
+
+화면과 명령의 모든 결정은 이 네 가지에 비춰 정합니다. 2026-12-01 사용자 지시(처음에는 GUI 화면 명세에 적었고, 명령에도 같이 적용되므로 2026-12-13 이리로 옮겼습니다).
+
+1. **기본은 미니멀, 커스텀 자유도는 최대.** 처음 보이는 것은 적게, 펼치기·설정·키 바꾸기·별칭으로 바꿀 수 있는 것은 최대로 둡니다.
+2. **제작자의 취향이 들어간 결과물은 두지 않고, 편의를 위한 프리셋은 둡니다.** 기준은 "BP 제작자의 자아가 사용자의 작품에 들어가는가"입니다. 제작자가 디자인한 건축물(미리 만든 아치·기둥·성벽 등)은 넣지 않습니다. 게임에 원래 있는 것(바닐라 나무·지물·구조물)은 제작자의 취향이 아니므로 괜찮습니다. 사용자가 만들어 저장하고 다시 부르는 것(패턴 프리셋, 도구 프리셋, 매크로, 별칭)과, 모양이 아니라 동작을 정하는 기능 프리셋(부드럽게·올리기 같은 브러시)은 둡니다.
+3. **명령어와 GUI의 경계가 없습니다.** 서버 편집 동작은 GUI와 명령에서 같은 결과를 제공하도록 설계하며, 명령어로 할 수 있는 일은 GUI에서도 닿습니다(최소한 명령 팔레트로). GUI에서 실행한 동작은 그 명령을 볼 수 있고 복사할 수 있어야 합니다. GUI에서 만든 프리셋은 명령어에서도 이름으로 부를 수 있어야 합니다.
+4. **명령어는 구조적이되, 별칭·매크로 인자·패턴 프리셋을 지원합니다.** 명령은 `/bp <분류> <동작> <인자>` 구조를 지키고, 그 위에 사용자가 별칭(타입 있는 인자 자리 `{radius:int=8}`), 매크로 인자, 이름 붙은 패턴 프리셋을 얹어 짧게 씁니다. GUI의 입력 칸은 이것들을 그대로 받습니다(재료 칸에 패턴 프리셋 이름, 명령 팔레트에 별칭).
+
 ## 읽는 법
 
 | 열 | 값 |
@@ -89,7 +98,6 @@
 | GEN-07 | 나무 모양 생성 | (BP) 절차적 나무 | 완료 | 단위 | `TreeShapeGeneratorTest` | `TreeShapeGenerator`, `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
 | GEN-08 | 미로 | (BP) `/bp edit maze` | 완료 | 통합 | `gen.maze_three_levels`, `MazeLevelsTest`, `RegionMazeTest` | `RegionMaze`, `MazeLevels`, `MazeSelectionCommand`, `GenExecutionHelper` |
 | GEN-09 | 바닐라 지형지물·구조물 | (BP) `/bp gen feature` `/bp gen structure` | 완료 | 통합 | `gen.vanilla_feature`, `gen.vanilla_structure` | `VanillaGeneration`, `GenVanillaStructureCommandHandler`, `ServerEditorActionHandler` |
-| GEN-10 | 구조 레시피(기둥·아치·나선) | (BP) `/bp gen recipe` | 완료 | 단위 | `StructureRecipesTest` | `StructureRecipes`, `RecipeCommandHandler` |
 
 ## 4. 클립보드
 
@@ -294,5 +302,6 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp sys macro`)와 별칭이 맡고, 명령 묶음은 로드맵의 표준 형태로 갑니다 |
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
+| 제작자가 디자인한 건축물 | (BP) 구조 레시피(기둥·아치·나선 계단·성벽) | [제품 원칙](#제품-원칙-정함) 2. 모양은 도형·편집 명령을 조합해 사용자가 정합니다 |
 | FAWE 식 패턴·전체 복사 패턴 | `=expr`, `#fullcopy` | 블록 단위 패턴 구조 밖 |
 | 다른 로더·버전 | Forge, 1.21.1 밖 | [ROADMAP](../ROADMAP.md) 4단계에서 다룸 |

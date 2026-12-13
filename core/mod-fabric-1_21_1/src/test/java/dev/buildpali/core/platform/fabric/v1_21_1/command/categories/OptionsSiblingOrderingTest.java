@@ -251,9 +251,6 @@ class OptionsSiblingOrderingTest {
         assertEquals(
             List.of("bp", "gen", "heightmap", "file", "pattern", "opts"),
             parsedNodeNames("bp gen heightmap test stone at=0,64,0"));
-        assertEquals(
-            List.of("bp", "gen", "recipe", "arch", "span", "pattern", "opts"),
-            parsedNodeNames("bp gen recipe arch 5 stone dir=east at=0,64,0"));
         assertLegacyCoordsRejected("bp gen tree oak 0 64 0",
             OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE));
     }

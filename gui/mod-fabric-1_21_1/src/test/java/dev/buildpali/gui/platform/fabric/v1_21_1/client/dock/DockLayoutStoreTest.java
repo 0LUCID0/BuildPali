@@ -37,7 +37,6 @@ class DockLayoutStoreTest {
         assertEquals(DockablePanel.PanelType.REGION_INFO, DockLayoutStore.parsePanelType("REGIONINFO"));
         assertEquals(DockablePanel.PanelType.REGION_INFO, DockLayoutStore.parsePanelType("region_information"));
         assertEquals(DockablePanel.PanelType.NBT_EDITOR, DockLayoutStore.parsePanelType("NBT"));
-        assertEquals(DockablePanel.PanelType.RECIPE_VIEWER, DockLayoutStore.parsePanelType("RECIPE"));
         assertEquals(DockablePanel.PanelType.ENTITY_MANAGER, DockLayoutStore.parsePanelType("ENTITY"));
 
         // 무효/알 수 없는 문자열 및 빈 값에 대한 null 안전 반환

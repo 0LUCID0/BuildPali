@@ -135,13 +135,4 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand("edit layers " + layers);
     }
 
-    public static void sendRecipeCommand(String kind, int a, int b, String material, BlockPos at) {
-        var player = MinecraftClient.getInstance().player;
-        String facing = player == null ? "north" : player.getHorizontalFacing().asString();
-        String block = material == null || material.isBlank() ? "stone" : CommandContextHelper.patternToken(material);
-        BlockPos base = at.up();
-        CommandContextHelper.sendCommand("gen recipe " + kind + " " + a + ("spiral".equals(kind) ? " " + b : "") + " " + block
-            + " at=" + base.getX() + "," + base.getY() + "," + base.getZ()
-            + ("arch".equals(kind) || "wall".equals(kind) ? " dir=" + facing : ""));
-    }
 }

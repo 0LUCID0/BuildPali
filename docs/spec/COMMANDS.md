@@ -101,10 +101,6 @@
 | `/bp gen feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp gen heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp gen image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
-| `/bp gen recipe arch` | `<span> <pattern> <opts>` | 두 다리 위의 둥근 아치, 보는 방향을 가로질러 (폭, 재료) |
-| `/bp gen recipe pillar` | `<height> <pattern> <opts>` | 기둥: 3x3 받침과 머리, 한 칸 기둥몸 (높이, 재료) |
-| `/bp gen recipe spiral` | `<radius> <height> <pattern> <opts>` | 가운데 기둥을 도는 나선 계단. 재료에 계단이 있으면 그 계단으로 |
-| `/bp gen recipe wall` | `<length> <pattern> <opts>` | 총안이 있는 성벽, 보는 방향으로 (길이, 재료) |
 | `/bp gen structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp gen surface` | `<type> <pattern> <thickness>` | 웨이포인트를 지나는 곡면 만들기 |
 | `/bp gen tree` | `<type> <opts>` | 나무 한 그루 |

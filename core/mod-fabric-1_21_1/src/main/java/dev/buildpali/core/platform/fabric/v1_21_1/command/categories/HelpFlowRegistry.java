@@ -149,7 +149,7 @@ final class HelpFlowRegistry {
         // ---- gen
         for (String g : new String[]{"heightmap"}) flow("gen " + g).prev("selection");
         for (String g : new String[]{"heightmap", "image", "feature", "structure",
-                "surface", "blob", "tree", "recipe"}) {
+                "surface", "blob", "tree"}) {
             flow("gen " + g).next("history undo");
         }
         flow("near biome").related("edit biome set");

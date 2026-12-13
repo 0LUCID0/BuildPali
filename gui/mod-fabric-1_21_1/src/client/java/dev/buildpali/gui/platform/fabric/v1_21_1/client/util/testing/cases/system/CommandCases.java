@@ -333,10 +333,6 @@ public final class CommandCases {
                         ClipboardCommandHelper.sendHistoryRestoreCommand(rerun, 60, 0, new BlockPos(0, 64, 0));
                         ClipboardCommandHelper.sendHistoryRestoreCommand(rerun, 60, 0, null);
                     }
-                    // the recipe structures
-                    for (String kind : new String[]{"pillar", "arch", "spiral", "wall"}) {
-                        GenCommandHelper.sendRecipeCommand(kind, 5, 8, "minecraft:stone_bricks", new BlockPos(0, 64, 0));
-                    }
                     // the /bp text panels, modals and key handlers send themselves, outside the helpers
                     // above (GuiEventHandler, SelectionSectionRenderer, AiSectionRenderer, the clipboard
                     // history modal, the selection / operations / clipboard panels), with sample arguments

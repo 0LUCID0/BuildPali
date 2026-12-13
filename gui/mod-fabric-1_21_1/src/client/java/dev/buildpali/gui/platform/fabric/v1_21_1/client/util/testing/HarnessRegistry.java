@@ -323,8 +323,6 @@ final class HarnessRegistry {
         "nbt.editor_roundtrip",
         "clip.history_modal",
         "history.block_rollback_rerun",
-        "gen.recipe_pillar_spiral",
-        "gen.recipe_arch_wall",
         "gen.maze_quarters_round_pond",
         "gen.maze_in_cylinder_selection",
         "gen.maze_three_levels",

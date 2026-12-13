@@ -33,8 +33,6 @@ public class DockablePanel {
     static final int CREATIVE_CONTENT_WIDTH = 360;
     static final int NBT_EDITOR_CONTENT_HEIGHT = 450;
     static final int NBT_EDITOR_CONTENT_WIDTH = 280;
-    static final int RECIPE_VIEWER_CONTENT_HEIGHT = 550;
-    static final int RECIPE_VIEWER_CONTENT_WIDTH = 330;
     static final int ENTITY_MANAGER_CONTENT_HEIGHT = 650;
     static final int ENTITY_MANAGER_CONTENT_WIDTH = 280;
     static final int MONITORING_CONTENT_HEIGHT = 350;
@@ -47,7 +45,6 @@ public class DockablePanel {
         CREATIVE("gui.panel.type.creative"),
         PROPERTIES("gui.panel.type.properties"),
         NBT_EDITOR("gui.panel.type.nbt_editor"),
-        RECIPE_VIEWER("gui.panel.type.recipe_viewer"),
         ENTITY_MANAGER("gui.panel.type.entity_manager"),
         MONITORING("gui.panel.type.monitoring"),
         BLOCK_HISTORY("gui.panel.type.block_history"),
@@ -405,7 +402,6 @@ public class DockablePanel {
             case INVENTORY: return INVENTORY_CONTENT_WIDTH;
             case CREATIVE: return CREATIVE_CONTENT_WIDTH;
             case NBT_EDITOR: return NBT_EDITOR_CONTENT_WIDTH;
-            case RECIPE_VIEWER: return RECIPE_VIEWER_CONTENT_WIDTH;
             case ENTITY_MANAGER: return ENTITY_MANAGER_CONTENT_WIDTH;
             case MONITORING: return MONITORING_CONTENT_WIDTH;
             case PROPERTIES: return 280;
@@ -421,7 +417,6 @@ public class DockablePanel {
             case INVENTORY: return INVENTORY_CONTENT_HEIGHT;
             case CREATIVE: return CREATIVE_CONTENT_HEIGHT;
             case NBT_EDITOR: return NBT_EDITOR_CONTENT_HEIGHT;
-            case RECIPE_VIEWER: return RECIPE_VIEWER_CONTENT_HEIGHT;
             case ENTITY_MANAGER: return ENTITY_MANAGER_CONTENT_HEIGHT;
             case MONITORING: return MONITORING_CONTENT_HEIGHT;
             case PROPERTIES: return 500;

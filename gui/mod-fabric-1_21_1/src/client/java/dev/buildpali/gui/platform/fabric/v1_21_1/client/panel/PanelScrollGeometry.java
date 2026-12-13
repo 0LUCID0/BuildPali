@@ -30,8 +30,6 @@ public final class PanelScrollGeometry {
                 return Math.max(0, DockablePanel.CREATIVE_CONTENT_WIDTH - viewportWidth);
             case NBT_EDITOR:
                 return Math.max(0, DockablePanel.NBT_EDITOR_CONTENT_WIDTH - viewportWidth);
-            case RECIPE_VIEWER:
-                return Math.max(0, DockablePanel.RECIPE_VIEWER_CONTENT_WIDTH - viewportWidth);
             case ENTITY_MANAGER:
                 return Math.max(0, DockablePanel.ENTITY_MANAGER_CONTENT_WIDTH - viewportWidth);
             case MONITORING:
@@ -51,8 +49,6 @@ public final class PanelScrollGeometry {
                 return Math.max(0, DockablePanel.CREATIVE_CONTENT_HEIGHT - viewportHeight);
             case NBT_EDITOR:
                 return Math.max(0, DockablePanel.NBT_EDITOR_CONTENT_HEIGHT - viewportHeight);
-            case RECIPE_VIEWER:
-                return Math.max(0, DockablePanel.RECIPE_VIEWER_CONTENT_HEIGHT - viewportHeight);
             case ENTITY_MANAGER:
                 return Math.max(0, DockablePanel.ENTITY_MANAGER_CONTENT_HEIGHT - viewportHeight);
             case MONITORING:

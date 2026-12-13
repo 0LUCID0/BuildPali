@@ -161,7 +161,6 @@ public final class DockLayoutStore {
             case "PROPERTY", "PROPS" -> "PROPERTIES";
             case "REGIONINFO", "REGION_INFORMATION" -> "REGION_INFO";
             case "NBT" -> "NBT_EDITOR";
-            case "RECIPE" -> "RECIPE_VIEWER";
             case "ENTITY" -> "ENTITY_MANAGER";
             default -> normalized;
         };

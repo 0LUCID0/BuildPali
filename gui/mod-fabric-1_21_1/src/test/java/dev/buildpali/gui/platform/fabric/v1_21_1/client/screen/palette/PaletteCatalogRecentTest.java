@@ -15,8 +15,8 @@ class PaletteCatalogRecentTest {
 
     @Test
     void dropsUnresolvedCrossLocaleLegacyEntriesWithoutCountingThem() {
-        PaletteEntry recipeViewer = new PaletteEntry(
-                PaletteEntry.Kind.PANEL, "panel:RECIPE_VIEWER", "Recipe Viewer",
+        PaletteEntry nbtEditor = new PaletteEntry(
+                PaletteEntry.Kind.PANEL, "panel:NBT_EDITOR", "NBT Editor",
                 "recipe viewer", "Generate", null, null, null
         );
         PaletteEntry replaceSection = new PaletteEntry(
@@ -25,13 +25,13 @@ class PaletteCatalogRecentTest {
         );
 
         List<PaletteCatalog.RecentItem> resolved = PaletteCatalog.resolveRecent(
-                List.of("entry:section:교체", "entry:section:바꾸기", "entry:panel:RECIPE_VIEWER"),
-                List.of(recipeViewer, replaceSection),
+                List.of("entry:section:교체", "entry:section:바꾸기", "entry:panel:NBT_EDITOR"),
+                List.of(nbtEditor, replaceSection),
                 5
         );
 
         assertEquals(1, resolved.size());
-        assertEquals(recipeViewer, resolved.get(0).entry());
+        assertEquals(nbtEditor, resolved.get(0).entry());
         assertNull(resolved.get(0).command());
     }
 

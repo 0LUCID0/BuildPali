@@ -24,8 +24,6 @@ public final class PanelScrollManager {
     public int creativeScrollY = 0;
     public int nbtEditorScrollX = 0;
     public int nbtEditorScrollY = 0;
-    public int recipeViewerScrollX = 0;
-    public int recipeViewerScrollY = 0;
     public int entityManagerScrollX = 0;
     public int entityManagerScrollY = 0;
     public int monitoringScrollX = 0;
@@ -128,7 +126,6 @@ public final class PanelScrollManager {
             case INVENTORY -> inventoryScrollY;
             case CREATIVE -> creativeScrollY;
             case NBT_EDITOR -> nbtEditorScrollY;
-            case RECIPE_VIEWER -> recipeViewerScrollY;
             case ENTITY_MANAGER -> entityManagerScrollY;
             case MONITORING -> monitoringScrollY;
             case BLOCK_HISTORY, BLOCK_STATE_INSPECTOR, BLOCK_VIEWPORT_3D, GRADIENT_BUILDER,
@@ -143,7 +140,6 @@ public final class PanelScrollManager {
             case INVENTORY -> inventoryScrollX;
             case CREATIVE -> creativeScrollX;
             case NBT_EDITOR -> nbtEditorScrollX;
-            case RECIPE_VIEWER -> recipeViewerScrollX;
             case ENTITY_MANAGER -> entityManagerScrollX;
             case MONITORING -> monitoringScrollX;
             default -> 0;
@@ -164,10 +160,6 @@ public final class PanelScrollManager {
             case NBT_EDITOR -> {
                 nbtEditorScrollY = scrollY;
                 nbtEditorScrollX = scrollX;
-            }
-            case RECIPE_VIEWER -> {
-                recipeViewerScrollY = scrollY;
-                recipeViewerScrollX = scrollX;
             }
             case ENTITY_MANAGER -> {
                 entityManagerScrollY = scrollY;

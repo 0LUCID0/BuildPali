@@ -89,14 +89,12 @@ public class MenuBarClickHandler {
                 ? new String[]{
                     Text.translatable("gui.menu.item.property_editor").getString(),
                     Text.translatable("gui.menu.item.nbt_editor").getString(),
-                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
                     Text.translatable("gui.menu.item.entity_manager").getString(),
                     Text.translatable("gui.menu.item.monitoring").getString()
                 }
                 : new String[]{
                     Text.translatable("gui.menu.item.property_editor").getString(),
                     Text.translatable("gui.menu.item.nbt_editor").getString(),
-                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
                     Text.translatable("gui.menu.item.entity_manager").getString()
                 };
             case 1 -> new String[]{

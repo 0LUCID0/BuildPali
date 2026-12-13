@@ -8,7 +8,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMaze
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenMeshDeformCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenVanillaStructureCommandHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.RecipeCommandHandler;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -27,7 +26,6 @@ public final class GenCommands {
         GenMazeAndShapeCommandHandler.register(gen);
         GenVanillaStructureCommandHandler.register(gen);
         GenTerrainCommandHandler.register(gen);
-        RecipeCommandHandler.register(gen);
         GenCurveCommandHandler.register(gen);
         GenMeshDeformCommandHandler.register(gen);
 

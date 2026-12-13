@@ -36,7 +36,6 @@ public final class DockZoneManager {
         DockablePanel.PanelType.INVENTORY,
         DockablePanel.PanelType.MONITORING,
         DockablePanel.PanelType.NBT_EDITOR,
-        DockablePanel.PanelType.RECIPE_VIEWER,
         DockablePanel.PanelType.ENTITY_MANAGER
     );
 
