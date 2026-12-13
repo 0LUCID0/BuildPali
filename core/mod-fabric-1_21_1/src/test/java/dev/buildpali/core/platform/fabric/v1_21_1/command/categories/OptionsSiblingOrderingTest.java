@@ -45,10 +45,11 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "noise", "type", "scale", "opts"), parsedNodeNames("bp edit noise value 0.25 seed=0 at=pos2"));
         assertCannotExecute("bp generate noise simplex seed=42");
         assertCannotExecute("bp generate layers 0..1 stone");
-        assertCannotExecute("bp edit layers 0-1:stone");
-        assertCannotExecute("bp edit layers -4..-1 box=0,0,0..1,1,1");
-        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
-            parsedNodeNames("bp edit layers -4..-1 minecraft:stone 0..2 scatter(0.5, dirt) mask=air box=pos1..pos2"));
+        assertNull(dispatcher.getRoot().getChild("bp").getChild("edit").getChild("layers"), "edit layers became the height() pattern");
+        assertEquals(List.of("bp", "edit", "set", "pattern", "opts"),
+            parsedNodeNames("bp edit set height(-4..-1,minecraft:stone,0..2,scatter(0.5,dirt)) mask=air box=pos1..pos2"));
+        assertEquals(List.of("bp", "edit", "surface", "pattern", "opts"), parsedNodeNames("bp edit surface grass_block depth=3"));
+        assertNull(dispatcher.getRoot().getChild("bp").getChild("edit").getChild("layer"), "edit layer became edit surface depth=");
         assertCannotExecute("bp world biome set plains");
         assertEquals(List.of("bp", "edit", "biome", "set", "biome"), parsedNodeNames("bp edit biome set plains"));
         assertEquals(List.of("bp", "world", "biome", "info"), parsedNodeNames("bp world biome info"));
@@ -75,11 +76,10 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "erosion", "opts"), parsedNodeNames("bp edit erosion edge=2"));
         assertEquals(List.of("bp", "edit", "erosion", "passes"), parsedNodeNames("bp edit erosion 3"));
         assertEquals(List.of("bp", "edit", "scatter", "pattern", "density", "opts"), parsedNodeNames("bp edit scatter poppy 20 edge=4"));
-        assertEquals(List.of("bp", "edit", "layer", "pattern", "depth"), parsedNodeNames("bp edit layer sand 3"));
+        assertEquals(List.of("bp", "edit", "surface", "pattern", "opts"), parsedNodeNames("bp edit surface sand depth=3 mask=grass_block"));
         assertEquals(List.of("bp", "edit", "morph", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
             parsedNodeNames("bp edit morph 4 1 3 1"));
         assertEquals(List.of("bp", "edit", "dilate", "opts"), parsedNodeNames("bp edit dilate mask=stone"));
-        assertCannotExecute("bp edit layer sand");
         assertCannotExecute("bp near raise 0");
     }
 
@@ -278,10 +278,6 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "clipboard", "rotate", "angle", "axis"), parsedNodeNames("bp clipboard rotate 90 x"));
         assertEquals(List.of("bp", "edit", "generate", "pattern", "expression", "opts"),
             parsedNodeNames("bp edit generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
-            parsedNodeNames("bp edit layers -64..-1 stone 0..4 dirt box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "layers", "layers", "opts"),
-            parsedNodeNames("bp edit layers 0..10 stone 11..20 dirt box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "tool", "brush", "deform", "radius", "expression"),
             parsedNodeNames("bp tool brush deform 5 y-=1"));
         assertEquals(List.of("bp", "tool", "replace", "pattern"), parsedNodeNames("bp tool replace stone"));

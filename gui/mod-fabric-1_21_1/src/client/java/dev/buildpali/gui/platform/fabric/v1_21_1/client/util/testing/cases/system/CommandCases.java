@@ -244,7 +244,6 @@ public final class CommandCases {
                     extras.put('e', "s,top:n"); extras.put('b', "20");
                     GenCommandHelper.sendGenMazeCommand("stone", 2, 1, extras);
                     GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
-                    GenCommandHelper.sendGenLayersCommand("-64..-1 stone 0..63 dirt 64..64 grass_block");
                     SystemCommandHelper.sendSchematicSaveCommand("audit");
                     SystemCommandHelper.sendSchematicLoadCommand("audit");
                     SystemCommandHelper.sendSchematicListCommand();

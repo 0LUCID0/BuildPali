@@ -1,7 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.LayerBandsArgument;
 
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -57,16 +56,27 @@ public final class EditCommands {
         OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
             "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
             "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+    /** edit surface's options: the usual mask and box, and depth= (how many blocks down from the top). */
+    private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> SURFACE_OPTIONS =
+        OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
+            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
+            "depth", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
 
     /** {@code edge=<0..32>} (0 when absent), or -1 after saying the value is wrong. */
     private static int edge(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
                             dev.buildpali.core.logic.command.syntax.CommandOptions o) {
-        String raw = o.value("edge", "0");
+        return intOption(ctx, o, "edge", 0, 0, 32);
+    }
+
+    /** A whole-number option between min and max (def when not given); -1 after telling the player when it is not. */
+    private static int intOption(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
+                                 dev.buildpali.core.logic.command.syntax.CommandOptions o, String name, int def, int min, int max) {
+        String raw = o.value(name, String.valueOf(def));
         try {
-            int e = Integer.parseInt(raw);
-            if (e >= 0 && e <= 32) return e;
+            int v = Integer.parseInt(raw);
+            if (v >= min && v <= max) return v;
         } catch (NumberFormatException ignored) {}
-        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "edge=" + raw, "allowed", "0..32"));
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", name + "=" + raw, "allowed", min + ".." + max));
         return -1;
     }
 
@@ -100,12 +110,6 @@ public final class EditCommands {
                 .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx, null))));
         edit.then(biome);
 
-        // /bp edit layers <layers> [mask=...] [box=...]
-        edit.then(CommandManager.literal("layers")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "layers"))
-            .then(OptionsArgument.attach(
-                CommandManager.argument("layers", new LayerBandsArgument()),
-                OptionsArgument.EDIT, EditCommandExecutors::executeLayers)));
 
         // /bp edit noise <type> [scale] [at=x,y,z]
         var noiseOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE,
@@ -349,11 +353,16 @@ public final class EditCommands {
         edit.then(OptionsArgument.attach(CommandManager.literal("regen"),
             OptionsArgument.BOX, EditCommandExecutors::executeRegen));
 
-        // /bp edit surface <pattern> [mask=<mask>] [box=<...>] — FastAsyncWorldEdit's //lay: column top becomes pattern
+        // /bp edit surface <pattern> [depth=<n>] [mask=] [box=] - the top depth blocks (1 by default) of each column's
+        // ground repainted, as the layer brush does
         edit.then(CommandManager.literal("surface")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "surface"))
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern"), o))));
+                SURFACE_OPTIONS, (ctx, o) -> {
+                    int depth = intOption(ctx, o, "depth", 1, 1, 32);
+                    if (depth < 0) return 0;
+                    return executeWithOptions(ctx, "terrain layer " + depth + " " + PatternArgumentType.getPattern(ctx, "pattern"), o);
+                })));
         // The terrain brushes' operations over the selection (COMMAND_STRUCTURE_DESIGN 2.9); edge=<n> fades the
         // strength over the last n border columns. gravity is edit fall; pull has no selection form.
         // /bp edit raise|lower <amount> [edge=] [mask=] [box=]
@@ -385,13 +394,6 @@ public final class EditCommands {
                         TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, op, String.valueOf(NumberArguments.density(ctx, "density")),
                             PatternArgumentType.getPattern(ctx, "pattern"))))));
         }
-        // /bp edit layer <pattern> <depth> [mask=] [box=] - the top depth blocks of each column's ground repainted
-        edit.then(CommandManager.literal("layer")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "layer"))
-            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(CommandManager.argument("depth", IntegerArgumentType.integer(1, 32)),
-                    OptionsArgument.EDIT, (ctx, o) -> executeWithOptions(ctx, "terrain layer "
-                        + IntegerArgumentType.getInteger(ctx, "depth") + " " + PatternArgumentType.getPattern(ctx, "pattern"), o)))));
         // /bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> [mask=] [box=]
         edit.then(CommandManager.literal("morph")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "morph"))

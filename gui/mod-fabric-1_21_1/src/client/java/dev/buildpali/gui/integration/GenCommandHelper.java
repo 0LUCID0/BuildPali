@@ -131,8 +131,5 @@ public final class GenCommandHelper {
         CommandContextHelper.sendCommand(cmd);
     }
 
-    public static void sendGenLayersCommand(String layers) {
-        CommandContextHelper.sendCommand("edit layers " + layers);
-    }
 
 }

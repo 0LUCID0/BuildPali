@@ -89,6 +89,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 비율 | `weight(n, p)` | 상대 비율로 섞기(기본 1) | `50%stone`, `stone:3` | ✓ (정규형) |
 | 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
 | 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 높이 | `height(범위, 패턴, ...)` | 높이 구간마다 다른 패턴(양 끝 포함, 구간 밖은 그대로) | 없음(`edit layers`를 대신함) | ✓ (BP 추가) |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표로 돌아가며(`linear`는 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |

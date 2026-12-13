@@ -32,13 +32,6 @@ final class EditCommandExecutors {
         Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", Pattern.CASE_INSENSITIVE);
 
 
-    static int executeLayers(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        BlockPos3i[] box = OptionsArgument.box(ctx, options);
-        if (box == OptionsArgument.INVALID_BOX) return 0;
-        String layers = StringArgumentType.getString(ctx, "layers");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers, options.value("mask", null), box);
-    }
-
     /** Runs a selection generator ({@code generate}, {@code ore}, {@code ores}, {@code caves}) with mask= and box=. */
     static int executeInSelection(CommandContext<ServerCommandSource> ctx, String engineLine, CommandOptions options) {
         BlockPos3i[] box = OptionsArgument.box(ctx, options);

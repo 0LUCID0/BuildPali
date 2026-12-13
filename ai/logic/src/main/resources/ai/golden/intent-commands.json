@@ -84,7 +84,7 @@
     {"id": "terrain-10", "category": "terrain", "intent": "Plant a spruce forest on the ground in my selection.", "accept": ["bp edit forest : spruce"]},
     {"id": "terrain-11", "category": "terrain", "intent": "Turn the exposed dirt into grass blocks.", "accept": ["bp edit green", "bp edit replace : dirt grass_block"]},
     {"id": "terrain-12", "category": "terrain", "intent": "Make rolling hills with perlin noise.", "accept": ["bp edit noise : perlin"]},
-    {"id": "terrain-13", "category": "terrain", "intent": "Fill the selection in layers: bedrock at the bottom from 64 to 64, stone from 65 to 68 and dirt from 69 to 70.", "accept": ["bp edit layers : ~64 bedrock"]},
+    {"id": "terrain-13", "category": "terrain", "intent": "Fill the selection in layers: bedrock at the bottom from 64 to 64, stone from 65 to 68 and dirt from 69 to 70.", "accept": ["bp edit set : height(64..64,bedrock,65..68,stone,69..70,dirt)"]},
     {"id": "terrain-14", "category": "terrain", "intent": "Make the floating sand and gravel fall down.", "accept": ["bp edit fall"]},
 
     {"id": "gen-01", "category": "generation", "intent": "Grow an oak tree here.", "accept": ["bp generate tree : oak"]},

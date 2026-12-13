@@ -44,6 +44,7 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+- 이름이 모호한 `edit layer`와 `edit layers`를 없앴습니다. 땅 위쪽 몇 칸 칠하기는 `edit surface <패턴> depth=<n>`이 하고(기본 1칸), 높이 구간마다 채우기는 어디서나 쓰는 패턴 `height(-64..-1,deepslate,0..10,stone)`이 합니다(`/bp edit set height(...)`).
 - 범주 이름을 줄이지 않은 낱말로 바꿨습니다: `/bp generate`, `/bp clipboard`, `/bp schematic`, `/bp system`, `/bp navigate`. 자주 치는 줄임 `sel` `gen` `clip` `schem` `sys` `nav`는 모드에 들어 있는 기본 별칭 묶음 `short_names`가 맡아 `/bp` 아래에서 그대로 칠 수 있고, `/bp system preset disable short_names`로 끌 수 있습니다. Tab 목록에는 정식 이름만 나옵니다. 권한 노드도 새 이름을 따릅니다(`buildpali.selection`, `buildpali.generate`, `buildpali.clipboard`, `buildpali.schematic`).
 - MCP `command.list`의 명령마다 인자 이름·종류(정수·실수·패턴·마스크·점 …)와 필수 여부가 실립니다.
 - `edit lay`는 `edit surface`(같은 일을 하는 브러시 `tool brush surface`와 같은 이름)가 됩니다. 미로는 선택 영역을 채우므로 `gen maze`에서 `edit maze`로 옮깁니다(옵션은 그대로). `gen generatebiome`은 없어집니다: 선택 영역은 `edit biome set`, 한 점 둘레는 새 `near biome <바이옴> <반경> [at=]`입니다.

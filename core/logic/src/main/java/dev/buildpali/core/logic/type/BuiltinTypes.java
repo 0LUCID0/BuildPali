@@ -21,7 +21,6 @@ public final class BuiltinTypes {
     private static final Pattern SELECTOR = Pattern.compile("@[aeprs](\\[.*])?");
     private static final Pattern POINT_WORD = Pattern.compile("me|aim|pos1|pos2");
     private static final Pattern COORDS = Pattern.compile("([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)");
-    private static final Pattern LAYER_PAIRS = Pattern.compile("\\S+\\s+\\S+(\\s+\\S+\\s+\\S+)*");
     private static final Pattern ID_TEXT = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
 
     /** What to place: a block, a mix or a pattern function ({@code stone}, {@code stone,dirt}, {@code noise(...)}). */
@@ -64,12 +63,6 @@ public final class BuiltinTypes {
         @Override protected Object read(String text) { return text; }
     };
 
-    /** Height bands and their patterns, in pairs ({@code 0..1 stone 2..5 dirt}). */
-    public static final ValueType LAYERS = new BasicTypes.Simple("layers", BasicTypes.STRING) {
-        @Override public boolean accepts(String text) { return text != null && LAYER_PAIRS.matcher(text.trim()).matches(); }
-        @Override protected Object read(String text) { return text.trim(); }
-    };
-
     private static volatile TypeRegistry shared;
 
     /** The registry with the basic and built-in types; built on first use and shared. */
@@ -87,7 +80,6 @@ public final class BuiltinTypes {
                     r.register(ID);
                     r.register(EXPRESSION);
                     r.register(OPTIONS);
-                    r.register(LAYERS);
                     r.register(Direction.SET);
                     r.register(Axis.SET);
                     r.register(dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.SET);

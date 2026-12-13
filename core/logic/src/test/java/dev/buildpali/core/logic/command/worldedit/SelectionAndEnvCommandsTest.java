@@ -77,8 +77,8 @@ class SelectionAndEnvCommandsTest {
     }
 
     @Test
-    void layersRequireBoundsAndAcceptSignedInclusiveBands() throws Exception {
-        String cmd = "layers -4..-2 minecraft:stone -1..0 minecraft:dirt";
+    void heightPatternFillsSignedInclusiveBandsAndLeavesOtherHeights() throws Exception {
+        String cmd = "set height(-4..-2,minecraft:stone,-1..0,minecraft:dirt)";
         org.junit.jupiter.api.Assertions.assertFalse(run(cmd).isSuccess());
         commands.setSelection(BlockPos3i.of(0, -5, 0), BlockPos3i.of(0, 1, 0));
         assertTrue(run(cmd).isSuccess());
@@ -86,7 +86,7 @@ class SelectionAndEnvCommandsTest {
         assertEquals("minecraft:stone", world.id(0, -2, 0));
         assertEquals("minecraft:dirt", world.id(0, 0, 0));
         assertEquals("minecraft:air", world.id(0, 1, 0));
-        org.junit.jupiter.api.Assertions.assertFalse(run("layers 0..-1 stone").isSuccess());
+        org.junit.jupiter.api.Assertions.assertFalse(run("set height(0..-1,stone)").isSuccess());
     }
 
     @Test

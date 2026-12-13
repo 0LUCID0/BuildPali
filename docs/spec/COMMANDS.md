@@ -44,8 +44,6 @@
 | `/bp edit generate` | `<pattern> <expression> <opts>` | 선택 영역에서 식이 참인 칸을 채움 |
 | `/bp edit green` | `<opts>` | 잔디로 바꾸기 |
 | `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
-| `/bp edit layer` | `<pattern> <depth> <opts>` | 모든 기둥에서 땅의 위쪽 depth칸을 다시 칠하기 |
-| `/bp edit layers` | `<layers> <opts>` | 선택 영역을 높이 구간별로 채우기 |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
 | `/bp edit lower` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 내리기. edge=로 경계를 부드럽게 |
 | `/bp edit maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
@@ -71,7 +69,7 @@
 | `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
 | `/bp edit splatter` | `<pattern> <density> <opts>` | 선택 영역 안에 패턴을 무작위로 튀기기 |
 | `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
-| `/bp edit surface` | `<pattern> <opts>` | 기둥마다 맨 위 블록을 패턴으로 바꾸기 |
+| `/bp edit surface` | `<pattern> <opts>` | 기둥마다 땅의 맨 위부터 depth칸(기본 1)을 패턴으로 다시 칠하기 |
 | `/bp edit swap` | `<block1> <block2> <opts>` | 두 블록 종류 교환 |
 | `/bp edit thaw` | `<opts>` | 눈/얼음 제거 |
 | `/bp edit update` | `<opts>` | 선택 영역 블록 갱신 (모양 또는 물리) |

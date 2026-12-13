@@ -109,8 +109,6 @@ public final class CommandGrammar {
             rules.put("coord", "[~^]? num?");
         } else if ("options".equals(base)) {
             body = "tok (\" \" tok)*";
-        } else if ("layers".equals(base)) {
-            body = "tok \" \" tok (\" \" tok \" \" tok)*";
         } else if (!type.isA(BasicTypes.WORD)) {
             body = "[^\\n]+";   // text with spaces: only ever the last argument (greedy)
         } else {

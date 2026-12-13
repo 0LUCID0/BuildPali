@@ -116,7 +116,7 @@ public final class BpCommandReference {
             case "mask" -> ArgType.MASK;
             case "player" -> ArgType.PLAYER;
             case "point" -> ArgType.POSITION;
-            case "options", "string", "layers", "expression" -> ArgType.RAW_REST;
+            case "options", "string", "expression" -> ArgType.RAW_REST;
             default -> ArgType.STRING;
         };
     }

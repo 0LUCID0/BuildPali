@@ -85,9 +85,6 @@ bp edit hollow <thickness> <opts>
 bp edit surface
 bp edit surface <pattern>
 bp edit surface <pattern> <opts>
-bp edit layers
-bp edit layers <layers>
-bp edit layers <layers> <opts>
 bp edit line
 bp edit line <pattern>
 bp edit line <pattern> <opts>
@@ -279,9 +276,6 @@ bp edit erosion <passes> <opts>
 bp edit flatten
 bp edit flatten <y>
 bp edit flatten <y> <opts>
-bp edit layer
-bp edit layer <pattern> <depth>
-bp edit layer <pattern> <depth> <opts>
 bp edit morph
 bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
 bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>

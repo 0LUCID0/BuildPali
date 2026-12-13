@@ -25,10 +25,6 @@ public final class ArgumentTypeRegistration {
         registered = true;
 
         try {
-            ArgumentTypeRegistry.registerArgumentType(
-                Identifier.of("buildpali", "layer_bands"), LayerBandsArgument.class,
-                ConstantArgumentSerializer.of(LayerBandsArgument::new)
-            );
 
             // Register PatternArgumentType
             ArgumentTypeRegistry.registerArgumentType(

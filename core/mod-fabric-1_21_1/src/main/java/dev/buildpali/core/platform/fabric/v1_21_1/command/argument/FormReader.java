@@ -56,7 +56,6 @@ public final class FormReader {
         if (t instanceof AxisArgumentType) return "axis";
         if (t instanceof ExpressionArgumentType) return "expression";
         if (t instanceof IdentifierArgumentType) return "id";
-        if (t instanceof dev.buildpali.core.platform.fabric.v1_21_1.command.argument.LayerBandsArgument) return "layers";
         return null;
     }
 

@@ -195,9 +195,6 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `GenerateSelectionCommand.java` — Fills the cells of the selection where a math expression holds with a pattern, to build shapes from formulas.
 - `GreenSelectionCommand.java` — Turns exposed dirt on the surface of the selection into grass.
 - `HollowSelectionCommand.java` — Hollow command - removes interior blocks from selection.
-- `LaySelectionCommand.java` — FastAsyncWorldEdit's //lay: in every column of the selection, the top block (the highest that isn't air) becomes the pattern — a new surface on terrain as it lies, where overlay would put one on top of it.
-- `LayerBands.java` — Reads inclusive Y ranges paired with block patterns, stopping before trailing command options.
-- `LayersSelectionCommand.java` — Fills height bands of the selection with given blocks, one block per y range, for strata and layered terrain.
 - `LightSelectionCommand.java` — Answers the light command with the selection size; it only reports and does not recompute light itself.
 - `LineSelectionCommand.java` — Line command - a straight line from the selection's first corner to its second.
 - `MazeSelectionCommand.java` — Builds a maze of walls in the selection, with options for algorithm, shape, levels, doors, goal and difficulty.
@@ -370,6 +367,7 @@ Selects which block an edit places at a position.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
 - `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
 - `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
+- `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
 - `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
@@ -798,6 +796,7 @@ Regression tests for core logic edit pattern behavior.
 - `ColorPatternTest.java` — FastAsyncWorldEdit's #color pattern, and //gtexture narrowing what it picks from.
 - `FawePatternSyntaxTest.java` — FastAsyncWorldEdit's extra patterns, on a small made-up world.
 - `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
+- `HeightPatternTest.java` — height(): each band's pattern at the Y it covers, ends included, first band wins, other heights left alone.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
@@ -1006,7 +1005,6 @@ Adapts typed editing arguments to the game command dispatcher.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) comes from the same naming.
-- `LayerBandsArgument.java` — Reads layer pairs as one argument so the normal mask and box options can follow them.
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
 - `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and density as one percentage.
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.

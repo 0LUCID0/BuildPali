@@ -43,6 +43,9 @@ public final class PatternFunctions {
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
 
+    /** A height() band's inclusive Y range, min..max. */
+    private static final java.util.regex.Pattern HEIGHT_RANGE = java.util.regex.Pattern.compile("(-?\\d+)\\.\\.(-?\\d+)");
+
     /** Planned pattern functions rejected explicitly as not supported yet. */
     private static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
         "offhand", "slot", "pos1", "fullcopy", "expr"
@@ -77,6 +80,7 @@ public final class PatternFunctions {
         u.put("buffer2d", "buffer2d(pattern)");
         u.put("noaxis", "noaxis(x|y|z,pattern)");
         u.put("if", "if(mask,then[,else])");
+        u.put("height", "height(min..max,pattern,...)");
         u.put("biome", "biome(name)");
         u.put("biomesurface", "biomesurface()");
         u.put("color", "color(hex|name|r,g,b)");
@@ -250,6 +254,19 @@ public final class PatternFunctions {
                     : "z".equals(ax) ? ShiftedPattern.Mode.NO_Z : null;
                 if (mode == null) throw usage(fn, token);
                 return new ShiftedPattern(PatternParser.parse(a.get(1), r), mode, 0, 0, 0);
+            }
+            case "height": {
+                if (a.isEmpty() || a.size() % 2 != 0) throw usage(fn, token);
+                List<HeightPattern.Band> bands = new ArrayList<>();
+                for (int i = 0; i < a.size(); i += 2) {
+                    java.util.regex.Matcher m = HEIGHT_RANGE.matcher(a.get(i));
+                    if (!m.matches()) throw usage(fn, token);
+                    int low = Integer.parseInt(m.group(1));
+                    int high = Integer.parseInt(m.group(2));
+                    if (high < low) throw usage(fn, token);
+                    bands.add(new HeightPattern.Band(low, high, PatternParser.parse(a.get(i + 1), r)));
+                }
+                return new HeightPattern(bands);
             }
             case "if": {
                 requireCount(fn, a, 2, 3, token);
