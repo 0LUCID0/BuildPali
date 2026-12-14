@@ -16,7 +16,6 @@ final class SectionLightPlan {
 
     enum Mode {
         NONE,
-        SHELL_PLUS_EMITTERS,
         SHELL_ONLY,
         ALL_DIRTY
     }
@@ -38,12 +37,16 @@ final class SectionLightPlan {
         return lx == 0 || lx == 15 || ly == 0 || ly == 15 || lz == 0 || lz == 15;
     }
 
-    static Mode planUniformTarget(LightKind targetKind, boolean uniformOld, LightKind uniformOldKind, boolean anyOldLightDiff) {
+    static Mode planUniformTarget(LightKind targetKind, boolean uniformOld, LightKind uniformOldKind,
+                                boolean anyOldLightDiff, boolean sectionHasInternalLight) {
         if (!anyOldLightDiff) {
             return Mode.NONE;
         }
+        if (sectionHasInternalLight) {
+            return Mode.ALL_DIRTY;
+        }
         if (targetKind == LightKind.OPAQUE_DARK) {
-            return Mode.SHELL_PLUS_EMITTERS;
+            return Mode.SHELL_ONLY;
         }
         if (targetKind == LightKind.CLEAR_DARK && uniformOld && uniformOldKind == LightKind.OPAQUE_DARK) {
             return Mode.SHELL_ONLY;
@@ -51,11 +54,10 @@ final class SectionLightPlan {
         return Mode.ALL_DIRTY;
     }
 
-    static boolean shouldCheckCell(Mode mode, int lx, int ly, int lz, boolean cellLightDirty, int oldLuminance) {
+    static boolean shouldCheckCell(Mode mode, int lx, int ly, int lz, boolean cellLightDirty) {
         return switch (mode) {
             case NONE -> false;
-            case SHELL_ONLY -> isShellCell(lx, ly, lz);
-            case SHELL_PLUS_EMITTERS -> (cellLightDirty && isShellCell(lx, ly, lz)) || oldLuminance > 0;
+            case SHELL_ONLY -> cellLightDirty && isShellCell(lx, ly, lz);
             case ALL_DIRTY -> cellLightDirty;
         };
     }

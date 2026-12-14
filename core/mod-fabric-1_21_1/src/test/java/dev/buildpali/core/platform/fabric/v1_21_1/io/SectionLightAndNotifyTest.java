@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies {@link FullSectionShortSet} 4096-cell iteration/dedup behavior and {@link SectionLightPlan} boundary-shell
- * and emitter pruning rules across whole-section transitions.
+ * pruning and internal-light safety fallback across whole-section transitions.
  */
 class SectionLightAndNotifyTest {
 
@@ -47,45 +47,38 @@ class SectionLightAndNotifyTest {
         SectionLightPlan.LightKind stone = SectionLightPlan.classify(15, 0, false);
         assertEquals(SectionLightPlan.LightKind.OPAQUE_DARK, stone);
 
-        // Uniform opaque-dark -> uniform opaque-dark (e.g. stone -> granite)
-        SectionLightPlan.Mode uniformMode = SectionLightPlan.planUniformTarget(stone, true, stone, false);
+        SectionLightPlan.Mode uniformMode = SectionLightPlan.planUniformTarget(stone, true, stone, false, false);
         assertEquals(SectionLightPlan.Mode.NONE, uniformMode);
-        assertEquals(0, countChecked(uniformMode, (lx, ly, lz) -> false, (lx, ly, lz) -> 0));
+        assertEquals(0, countChecked(uniformMode, (lx, ly, lz) -> false));
 
-        // Mixed opaque-dark palette -> uniform opaque-dark
         SectionLightPlan.Mode mixedMode = SectionLightPlan.planUniformTarget(
-            stone, false, SectionLightPlan.LightKind.OTHER, false);
+            stone, false, SectionLightPlan.LightKind.OTHER, false, true);
         assertEquals(SectionLightPlan.Mode.NONE, mixedMode);
-        assertEquals(0, countChecked(mixedMode, (lx, ly, lz) -> false, (lx, ly, lz) -> 0));
+        assertEquals(0, countChecked(mixedMode, (lx, ly, lz) -> false));
     }
 
     @Test
-    void sectionLightPlanPrunesInteriorTo1352ShellCellsForOpaqueAndClearUniformTransitions() {
+    void sectionLightPlanPrunesInteriorTo1352ShellCellsOnlyWithoutInternalLight() {
         SectionLightPlan.LightKind air = SectionLightPlan.classify(0, 0, false);
         SectionLightPlan.LightKind stone = SectionLightPlan.classify(15, 0, false);
         assertEquals(SectionLightPlan.LightKind.CLEAR_DARK, air);
 
-        // Uniform air -> uniform stone: only the 1352 outer shell cells can border external light.
-        SectionLightPlan.Mode fillOpaque = SectionLightPlan.planUniformTarget(stone, true, air, true);
-        assertEquals(SectionLightPlan.Mode.SHELL_PLUS_EMITTERS, fillOpaque);
-        assertEquals(1352, countChecked(fillOpaque, (lx, ly, lz) -> true, (lx, ly, lz) -> 0));
+        // No internal block/sky light: uniform air -> stone checks only the 1352 outer shell cells.
+        SectionLightPlan.Mode fillOpaque = SectionLightPlan.planUniformTarget(stone, true, air, true, false);
+        assertEquals(SectionLightPlan.Mode.SHELL_ONLY, fillOpaque);
+        assertEquals(1352, countChecked(fillOpaque, (lx, ly, lz) -> true));
 
-        // Mixed old containing air + 1 interior glowstone at (8,8,8) -> uniform stone: 1352 shell + 1 emitter = 1353.
-        SectionLightPlan.Mode mixedWithEmitter = SectionLightPlan.planUniformTarget(
-            stone, false, SectionLightPlan.LightKind.OTHER, true);
-        assertEquals(SectionLightPlan.Mode.SHELL_PLUS_EMITTERS, mixedWithEmitter);
-        int checkedWithEmitter = countChecked(
-            mixedWithEmitter,
-            (lx, ly, lz) -> true,
-            (lx, ly, lz) -> (lx == 8 && ly == 8 && lz == 8) ? 15 : 0);
-        assertEquals(1353, checkedWithEmitter);
-        assertTrue(SectionLightPlan.shouldCheckCell(mixedWithEmitter, 8, 8, 8, true, 15));
-        assertFalse(SectionLightPlan.shouldCheckCell(mixedWithEmitter, 7, 8, 8, true, 0));
-
-        // Uniform stone -> uniform air: dark interior receives sky/block propagation only through the 1352 shell cells.
-        SectionLightPlan.Mode clearOpaque = SectionLightPlan.planUniformTarget(air, true, stone, true);
+        // No internal light: uniform stone -> uniform air checks only the 1352 shell cells.
+        SectionLightPlan.Mode clearOpaque = SectionLightPlan.planUniformTarget(air, true, stone, true, false);
         assertEquals(SectionLightPlan.Mode.SHELL_ONLY, clearOpaque);
-        assertEquals(1352, countChecked(clearOpaque, (lx, ly, lz) -> true, (lx, ly, lz) -> 0));
+        assertEquals(1352, countChecked(clearOpaque, (lx, ly, lz) -> true));
+
+        // Internal block light (e.g. glowstone inside section) or indirect sky light forces ALL_DIRTY.
+        assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
+            SectionLightPlan.planUniformTarget(stone, true, air, true, true));
+        assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
+            SectionLightPlan.planUniformTarget(stone, false, SectionLightPlan.LightKind.OTHER, true, true));
+        assertEquals(4096, countChecked(SectionLightPlan.Mode.ALL_DIRTY, (lx, ly, lz) -> true));
     }
 
     @Test
@@ -101,15 +94,15 @@ class SectionLightAndNotifyTest {
         assertEquals(SectionLightPlan.LightKind.OTHER, slab);
 
         assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
-            SectionLightPlan.planUniformTarget(air, false, SectionLightPlan.LightKind.OTHER, true));
+            SectionLightPlan.planUniformTarget(air, false, SectionLightPlan.LightKind.OTHER, true, false));
         assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
-            SectionLightPlan.planUniformTarget(glowstone, true, air, true));
+            SectionLightPlan.planUniformTarget(glowstone, true, air, true, false));
         assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
-            SectionLightPlan.planUniformTarget(water, true, air, true));
+            SectionLightPlan.planUniformTarget(water, true, air, true, false));
         assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
-            SectionLightPlan.planUniformTarget(slab, true, stone, true));
+            SectionLightPlan.planUniformTarget(slab, true, stone, true, false));
 
-        assertEquals(4096, countChecked(SectionLightPlan.Mode.ALL_DIRTY, (lx, ly, lz) -> true, (lx, ly, lz) -> 0));
+        assertEquals(4096, countChecked(SectionLightPlan.Mode.ALL_DIRTY, (lx, ly, lz) -> true));
     }
 
     @FunctionalInterface
@@ -117,17 +110,12 @@ class SectionLightAndNotifyTest {
         boolean test(int lx, int ly, int lz);
     }
 
-    @FunctionalInterface
-    private interface CellLuminance {
-        int luminance(int lx, int ly, int lz);
-    }
-
-    private static int countChecked(SectionLightPlan.Mode mode, CellPredicate dirty, CellLuminance lum) {
+    private static int countChecked(SectionLightPlan.Mode mode, CellPredicate dirty) {
         int count = 0;
         for (int ly = 0; ly < 16; ly++) {
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
-                    if (SectionLightPlan.shouldCheckCell(mode, lx, ly, lz, dirty.test(lx, ly, lz), lum.luminance(lx, ly, lz))) {
+                    if (SectionLightPlan.shouldCheckCell(mode, lx, ly, lz, dirty.test(lx, ly, lz))) {
                         count++;
                     }
                 }

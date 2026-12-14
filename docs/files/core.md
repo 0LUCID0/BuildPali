@@ -1517,7 +1517,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/io
 
 - `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
-- `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell and emitter pruning rules across whole-section transitions.
+- `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell pruning and internal-light safety fallback across whole-section transitions.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 
