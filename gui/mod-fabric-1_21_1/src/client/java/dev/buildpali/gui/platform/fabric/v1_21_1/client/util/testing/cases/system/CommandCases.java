@@ -713,10 +713,9 @@ public final class CommandCases {
                     if (help.isEmpty() || bare.size() != help.size() + 1 || !bare.subList(1, bare.size()).equals(help)
                             || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
                 }
-                // the group once named fill: still there under its new name, both its commands opening their pages
+                // the group once named fill: still there under its new name, its command opening its page
                 List<ChatLink> filling = pageLinks.getOrDefault("help near filling", List.of());
-                boolean groupOk = filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help near fill"))
-                    && filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help near fillr"));
+                boolean groupOk = filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help near fill"));
                 // the root list: every category and the two syntax pages, a click that opens it, a hover that says what it is
                 List<String> unlisted = new ArrayList<>();
                 List<String> names = new ArrayList<>(cats);

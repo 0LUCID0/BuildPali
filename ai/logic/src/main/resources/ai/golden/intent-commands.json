@@ -109,8 +109,8 @@
 
     {"id": "near-01", "category": "near", "intent": "Drain all the water within 10 blocks of me.", "accept": ["bp near drain : 10"]},
     {"id": "near-02", "category": "near", "intent": "Put out the fires around me.", "accept": ["bp near extinguish"]},
-    {"id": "near-03", "category": "near", "intent": "Kill all the mobs near me.", "accept": ["bp near butcher"]},
-    {"id": "near-04", "category": "near", "intent": "Clear the blocks above my head.", "accept": ["bp near removeabove"]},
+    {"id": "near-03", "category": "near", "intent": "Kill all the mobs near me.", "accept": ["bp near remove mobs"]},
+    {"id": "near-04", "category": "near", "intent": "Clear the blocks above my head.", "accept": ["bp near remove above"]},
     {"id": "near-05", "category": "near", "intent": "Replace the grass blocks near me with dirt, radius 5.", "accept": ["bp near replace : 5 grass_block dirt"]},
     {"id": "near-06", "category": "near", "intent": "Fill the hole I'm standing next to with dirt.", "accept": ["bp near fill : dirt"]}
   ]

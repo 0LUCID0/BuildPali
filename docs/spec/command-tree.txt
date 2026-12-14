@@ -394,10 +394,6 @@ bp near
 bp near biome
 bp near biome <biome> <radius>
 bp near biome <biome> <radius> <opts>
-bp near butcher
-bp near butcher <opts>
-bp near butcher <radius>
-bp near butcher <radius> <opts>
 bp near dilate
 bp near dilate <radius>
 bp near dilate <radius> <opts>
@@ -429,12 +425,16 @@ bp near fill <pattern> <radius>
 bp near fill <pattern> <radius> <depth>
 bp near fill <pattern> <radius> <depth> <opts>
 bp near fill <pattern> <radius> <opts>
-bp near fixlava
-bp near fixlava <radius>
-bp near fixlava <radius> <opts>
-bp near fixwater
-bp near fixwater <radius>
-bp near fixwater <radius> <opts>
+bp near fix
+bp near fix lava
+bp near fix lava <radius>
+bp near fix lava <radius> <opts>
+bp near fix liquid
+bp near fix liquid <radius>
+bp near fix liquid <radius> <opts>
+bp near fix water
+bp near fix water <radius>
+bp near fix water <radius> <opts>
 bp near flatten
 bp near flatten <radius>
 bp near flatten <radius> <depth>
@@ -480,22 +480,28 @@ bp near raise <radius> <amount>
 bp near raise <radius> <amount> <opts>
 bp near raise <radius> <opts>
 bp near remove
+bp near remove above
+bp near remove above <radius>
+bp near remove above <radius> <height>
+bp near remove above <radius> <height> <opts>
+bp near remove above <radius> <opts>
+bp near remove below
+bp near remove below <radius>
+bp near remove below <radius> <height>
+bp near remove below <radius> <height> <opts>
+bp near remove below <radius> <opts>
 bp near remove block
-bp near remove block <block> <radius>
-bp near remove block <block> <radius> <opts>
+bp near remove block <mask> <radius>
+bp near remove block <mask> <radius> <opts>
 bp near remove entity
+bp near remove entity <type>
+bp near remove entity <type> <opts>
 bp near remove entity <type> <radius>
 bp near remove entity <type> <radius> <opts>
-bp near removeabove
-bp near removeabove <radius>
-bp near removeabove <radius> <height>
-bp near removeabove <radius> <height> <opts>
-bp near removeabove <radius> <opts>
-bp near removebelow
-bp near removebelow <radius>
-bp near removebelow <radius> <height>
-bp near removebelow <radius> <height> <opts>
-bp near removebelow <radius> <opts>
+bp near remove mobs
+bp near remove mobs <opts>
+bp near remove mobs <radius>
+bp near remove mobs <radius> <opts>
 bp near replace
 bp near replace <from> <to> <radius>
 bp near replace <from> <to> <radius> <opts>
@@ -504,65 +510,105 @@ bp near scatter <pattern> <radius> <density>
 bp near scatter <pattern> <radius> <density> <opts>
 bp near sculpt
 bp near sculpt carve
+bp near sculpt carve <opts>
 bp near sculpt carve <radius>
+bp near sculpt carve <radius> <opts>
 bp near sculpt carve <radius> <strength>
 bp near sculpt carve <radius> <strength> <falloff>
+bp near sculpt carve <radius> <strength> <falloff> <opts>
 bp near sculpt carve <radius> <strength> <falloff> <pattern>
 bp near sculpt carve <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt carve <radius> <strength> <opts>
 bp near sculpt flatten
+bp near sculpt flatten <opts>
 bp near sculpt flatten <radius>
+bp near sculpt flatten <radius> <opts>
 bp near sculpt flatten <radius> <strength>
 bp near sculpt flatten <radius> <strength> <falloff>
+bp near sculpt flatten <radius> <strength> <falloff> <opts>
 bp near sculpt flatten <radius> <strength> <falloff> <pattern>
 bp near sculpt flatten <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt flatten <radius> <strength> <opts>
 bp near sculpt inflate
+bp near sculpt inflate <opts>
 bp near sculpt inflate <radius>
+bp near sculpt inflate <radius> <opts>
 bp near sculpt inflate <radius> <strength>
 bp near sculpt inflate <radius> <strength> <falloff>
+bp near sculpt inflate <radius> <strength> <falloff> <opts>
 bp near sculpt inflate <radius> <strength> <falloff> <pattern>
 bp near sculpt inflate <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt inflate <radius> <strength> <opts>
 bp near sculpt lower
+bp near sculpt lower <opts>
 bp near sculpt lower <radius>
+bp near sculpt lower <radius> <opts>
 bp near sculpt lower <radius> <strength>
 bp near sculpt lower <radius> <strength> <falloff>
+bp near sculpt lower <radius> <strength> <falloff> <opts>
 bp near sculpt lower <radius> <strength> <falloff> <pattern>
 bp near sculpt lower <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt lower <radius> <strength> <opts>
 bp near sculpt pinch
+bp near sculpt pinch <opts>
 bp near sculpt pinch <radius>
+bp near sculpt pinch <radius> <opts>
 bp near sculpt pinch <radius> <strength>
 bp near sculpt pinch <radius> <strength> <falloff>
+bp near sculpt pinch <radius> <strength> <falloff> <opts>
 bp near sculpt pinch <radius> <strength> <falloff> <pattern>
 bp near sculpt pinch <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt pinch <radius> <strength> <opts>
 bp near sculpt raise
+bp near sculpt raise <opts>
 bp near sculpt raise <radius>
+bp near sculpt raise <radius> <opts>
 bp near sculpt raise <radius> <strength>
 bp near sculpt raise <radius> <strength> <falloff>
+bp near sculpt raise <radius> <strength> <falloff> <opts>
 bp near sculpt raise <radius> <strength> <falloff> <pattern>
 bp near sculpt raise <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt raise <radius> <strength> <opts>
 bp near sculpt rock
+bp near sculpt rock <opts>
 bp near sculpt rock <radius>
+bp near sculpt rock <radius> <opts>
 bp near sculpt rock <radius> <strength>
 bp near sculpt rock <radius> <strength> <falloff>
+bp near sculpt rock <radius> <strength> <falloff> <opts>
 bp near sculpt rock <radius> <strength> <falloff> <pattern>
 bp near sculpt rock <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt rock <radius> <strength> <opts>
 bp near sculpt slopepaint
+bp near sculpt slopepaint <opts>
 bp near sculpt slopepaint <radius>
+bp near sculpt slopepaint <radius> <opts>
 bp near sculpt slopepaint <radius> <strength>
 bp near sculpt slopepaint <radius> <strength> <falloff>
+bp near sculpt slopepaint <radius> <strength> <falloff> <opts>
 bp near sculpt slopepaint <radius> <strength> <falloff> <pattern>
 bp near sculpt slopepaint <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt slopepaint <radius> <strength> <opts>
 bp near sculpt smooth
+bp near sculpt smooth <opts>
 bp near sculpt smooth <radius>
+bp near sculpt smooth <radius> <opts>
 bp near sculpt smooth <radius> <strength>
 bp near sculpt smooth <radius> <strength> <falloff>
+bp near sculpt smooth <radius> <strength> <falloff> <opts>
 bp near sculpt smooth <radius> <strength> <falloff> <pattern>
 bp near sculpt smooth <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt smooth <radius> <strength> <opts>
 bp near sculpt spike
+bp near sculpt spike <opts>
 bp near sculpt spike <radius>
+bp near sculpt spike <radius> <opts>
 bp near sculpt spike <radius> <strength>
 bp near sculpt spike <radius> <strength> <falloff>
+bp near sculpt spike <radius> <strength> <falloff> <opts>
 bp near sculpt spike <radius> <strength> <falloff> <pattern>
 bp near sculpt spike <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt spike <radius> <strength> <opts>
 bp near sign
 bp near sign <line1>
 bp near sign <line1> <line2>

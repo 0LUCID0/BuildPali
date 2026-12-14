@@ -2,9 +2,14 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.OverlayStructureWorld;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -38,6 +43,7 @@ public final class FeatureScatter {
     public static final int ERR_NO_SELECTION = -1;
     public static final int ERR_UNKNOWN = -2;
     public static final int ERR_TOO_LARGE = -3;
+    public static final int ERR_BAD_MASK = -4;
 
     /** Columns one run covers: it runs on the server thread. */
     public static final long MAX_COLUMNS = 200L * 200L;
@@ -93,6 +99,7 @@ public final class FeatureScatter {
     /** Tells the player why {@code result} (a negative {@code ERR_*}) did nothing; returns the command's result. */
     public static int report(ServerCommandSource source, int result, String type) {
         if (result >= 0) return 1;
+        if (result == ERR_BAD_MASK) return 0;
         source.sendError(switch (result) {
             case ERR_NO_SELECTION -> BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection");
             case ERR_TOO_LARGE -> BuildPaliCoreFabricMod.msg("msg.gen.forest.too_large", "max", String.valueOf(MAX_COLUMNS));
@@ -141,33 +148,45 @@ public final class FeatureScatter {
         }
         return scatter(player, type, densityPercent / 100.0,
             min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(),
-            columns, "forest");
+            columns, "forest", null, null);
     }
 
     /** /forestgen [size] [type] [density%]: a cube of ±size around where you place. */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent) {
-        return forestGen(player, size, type, densityPercent, null);
+        return forestGen(player, size, type, densityPercent, null, null);
     }
 
     /** /bp near forest around {@code center} (or placement/player when null). */
     public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent, BlockPos3i center) {
+        return forestGen(player, size, type, densityPercent, center, null);
+    }
+
+    /** /bp near forest around {@code center}, filtered by {@code maskExpr} and global mask. */
+    public static int forestGen(ServerPlayerEntity player, int size, String type, double densityPercent,
+                                BlockPos3i center, String maskExpr) {
         BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, type, densityPercent / 100.0,
             c.getX() - size, c.getY() - size, c.getZ() - size, c.getX() + size, c.getY() + size, c.getZ() + size,
-            (x, z) -> true, "forest");
+            (x, z) -> true, "forest", c, maskExpr);
     }
 
     /** /pumpkins [size] [density%]: WorldEdit's box, ±size across, 5 below to 10 above you. */
     public static int pumpkins(ServerPlayerEntity player, int size, double densityPercent) {
-        return pumpkins(player, size, densityPercent, null);
+        return pumpkins(player, size, densityPercent, null, null);
     }
 
     /** /bp near pumpkins around {@code center} (or placement/player when null). */
     public static int pumpkins(ServerPlayerEntity player, int size, double densityPercent, BlockPos3i center) {
+        return pumpkins(player, size, densityPercent, center, null);
+    }
+
+    /** /bp near pumpkins around {@code center}, filtered by {@code maskExpr} and global mask. */
+    public static int pumpkins(ServerPlayerEntity player, int size, double densityPercent,
+                               BlockPos3i center, String maskExpr) {
         BlockPos3i c = center != null ? center : Placement.resolve(player);
         return scatter(player, PUMPKIN_PATCH, densityPercent / 100.0,
             c.getX() - size, c.getY() - 5, c.getZ() - size, c.getX() + size, c.getY() + 10, c.getZ() + size,
-            (x, z) -> true, "pumpkins");
+            (x, z) -> true, "pumpkins", c, maskExpr);
     }
 
     interface Columns {
@@ -175,7 +194,8 @@ public final class FeatureScatter {
     }
 
     private static int scatter(ServerPlayerEntity player, String type, double density,
-                               int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Columns columns, String what) {
+                               int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                               Columns columns, String what, BlockPos3i maskCenter, String maskExpr) {
         ServerWorld world = player.getServerWorld();
         List<ConfiguredFeature<?, ?>> features = new ArrayList<>();
         String name = type == null || type.isBlank() ? "tree" : type.trim().toLowerCase(Locale.ROOT);
@@ -187,6 +207,19 @@ public final class FeatureScatter {
         if (features.isEmpty()) return ERR_UNKNOWN;
         long columnCount = (long) (maxX - minX + 1) * (maxZ - minZ + 1);
         if (columnCount > MAX_COLUMNS) return ERR_TOO_LARGE;
+        String playerId = player.getUuidAsString();
+        long seed = SessionEditRunner.seedFor(playerId);
+        BlockPos3i centre = maskCenter != null ? maskCenter
+            : BlockPos3i.of((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
+        final FabricWorldAccess access = new FabricWorldAccess(world);
+        final Mask mask;
+        try {
+            mask = UtilEditEngine.resolvePlayerMask(player, access, centre, maskExpr, seed);
+        } catch (Exception e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), false);
+            return ERR_BAD_MASK;
+        }
         int bottom = Math.max(minY, world.getBottomY()), top = Math.min(maxY, world.getTopY() - 2);
         Predicate<BlockState> ground = groundFor(name.equals("random") ? "oak" : TREES.getOrDefault(name, name));
         SessionEditRunner.apply(player, session -> {
@@ -213,7 +246,20 @@ public final class FeatureScatter {
                     else if (!plant.isAir()) overlay.setBlockState(spot, plant, 0);
                 }
             }
-            int written = VanillaGeneration.writeChanges(overlay, world, session::setBlock);
+            if (mask != null) {
+                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                MaskBinding.bind(mask, access, hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null,
+                    centre, playerId, seed);
+                session.declareReads(ReadDistance.of(mask));
+            }
+            int written = VanillaGeneration.writeChanges(overlay, world, mask == null
+                ? session::setBlock
+                : (pos, block) -> {
+                    Block cur = access.getBlock(pos);
+                    String curId = cur == null || cur.getId() == null ? "minecraft:air" : cur.getId();
+                    if (mask.test(pos, curId)) session.setBlock(pos, block);
+                });
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen." + what + ".done",
                 "trees", String.valueOf(grown), "count", String.valueOf(written)), false);
         });

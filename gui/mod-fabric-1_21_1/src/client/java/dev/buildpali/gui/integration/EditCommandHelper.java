@@ -267,7 +267,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendButcherCommand(int radius) {
-        GuiEditorPackets.bpCommand("near butcher " + radius);
+        GuiEditorPackets.bpCommand("near remove mobs " + radius);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.butcher", radius).getString(), false);
     }
 

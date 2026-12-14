@@ -1,9 +1,14 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
@@ -42,7 +47,6 @@ import java.util.Map;
  */
 public final class Clentaminator {
 
-    public static final int MAX_RADIUS = 24;
     public static final Set<String> MODES = Set.of("terrain", "decorations", "crops", "clear");
     private static final Set<String> GROUNDS = Set.of("grass_block", "dirt", "stone", "sand", "gravel", "ocean_floor");
     private static final Block[] FLOWERS = {
@@ -66,6 +70,12 @@ public final class Clentaminator {
      * @param density percent of spots touched (1–100)
      */
     public static void apply(ServerPlayerEntity player, String mode, String option, int radius, int density, BlockPos center) {
+        apply(player, mode, option, radius, density, center, null);
+    }
+
+    /** As {@link #apply(ServerPlayerEntity, String, String, int, int, BlockPos)}, restricted by {@code maskExpr} and global mask. */
+    public static void apply(ServerPlayerEntity player, String mode, String option, int radius, int density,
+                             BlockPos center, String maskExpr) {
         String m = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
         if (!MODES.contains(m) || center == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clent.unknown_mode", "mode", m), false);
@@ -80,8 +90,20 @@ public final class Clentaminator {
         String ground = (opt.isEmpty() || opt.contains("tall") || opt.contains(":grown")) ? "grass_block" : opt;
         boolean tall = opt.contains("tall");
         boolean grown = opt.endsWith(":grown");
-        int r = Math.max(1, Math.min(MAX_RADIUS, radius));
+        int r = Math.max(1, Math.min(EditLimits.brushRadius(), radius));
         int chance = Math.max(1, Math.min(100, density));
+        String playerId = player.getUuidAsString();
+        long seed = SessionEditRunner.seedFor(playerId);
+        BlockPos3i centreBp = BlockPos3i.of(center.getX(), center.getY(), center.getZ());
+        WorldAccess preCheckAccess = new FabricWorldAccess(player.getServerWorld());
+        final Mask mask;
+        try {
+            mask = UtilEditEngine.resolvePlayerMask(player, preCheckAccess, centreBp, maskExpr, seed);
+        } catch (Exception e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), false);
+            return;
+        }
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld world = player.getServerWorld();
             Map<BlockPos, BlockState> out = new LinkedHashMap<>();   // one write per spot
@@ -130,9 +152,28 @@ public final class Clentaminator {
                 }
             }
             if (out.isEmpty()) return null;   // nothing to dress: no empty undo step
-            AsyncEditSession session = SessionEditRunner.newSession(player);
-            out.forEach((pos, state) -> session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()),
-                new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state), null)));
+            AsyncEditSession session = SessionEditRunner.newSession(player, seed);
+            if (mask != null) {
+                WorldAccess access = FabricWorldAccess.forPlayer(world, playerId);
+                WorldAccess reads = session.preEditView(access);
+                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                MaskBinding.bind(mask, reads, hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null,
+                    centreBp, playerId, seed);
+                session.declareReads(ReadDistance.of(mask));
+                out.forEach((pos, state) -> {
+                    BlockPos3i bp3 = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
+                    dev.buildpali.api.world.Block cur = reads.getBlock(bp3);
+                    String curId = cur == null || cur.getId() == null ? "minecraft:air" : cur.getId();
+                    if (mask.test(bp3, curId)) {
+                        session.setBlock(bp3, new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(),
+                            FabricBlockStates.propertiesOf(state), null));
+                    }
+                });
+            } else {
+                out.forEach((pos, state) -> session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()),
+                    new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state), null)));
+            }
             return session.commit();
         });
     }

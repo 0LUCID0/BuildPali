@@ -152,7 +152,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
 | 도구 | `brush` → `tool brush`, `none` → `tool unbind`, `sp` `superpickaxe` → `tool bind superpickaxe` |
-| 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
+| 주변·월드 | `drain` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
 | 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `navigate …` |
 | 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …` |
 

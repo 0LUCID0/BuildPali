@@ -67,6 +67,19 @@ public final class NumberArguments {
         return r;
     }
 
+    /** An integer brush radius allowing 0 (0..{@value #MAX_BRUSH_RADIUS}); runtime checked against {@link EditLimits#brushRadius()}. */
+    public static IntegerArgumentType brushRadiusZeroable() {
+        return IntegerArgumentType.integer(0, MAX_BRUSH_RADIUS);
+    }
+
+    /** Reads a 0-allowed brush radius and refuses values above {@link EditLimits#brushRadius()}. */
+    public static int brushRadiusZeroable(CommandContext<ServerCommandSource> ctx, String name) throws CommandSyntaxException {
+        int r = IntegerArgumentType.getInteger(ctx, name);
+        int max = EditLimits.brushRadius();
+        if (r > max) throw RADIUS_OVER_LIMIT.create(r, max);
+        return r;
+    }
+
     /** A decimal brush radius (1..{@value #MAX_BRUSH_RADIUS}); runtime checked against {@link EditLimits#brushRadius()}. */
     public static DoubleArgumentType brushRadiusDouble() {
         return DoubleArgumentType.doubleArg(1, MAX_BRUSH_RADIUS);

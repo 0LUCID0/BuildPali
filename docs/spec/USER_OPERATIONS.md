@@ -14,7 +14,7 @@
 | CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
 | CMD-OPT-02 | 플레이어는 `system flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
 | CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`edit maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
-| CMD-NUM-01 | 높이 인자(`near removeabove`·`removebelow`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
+| CMD-NUM-01 | 높이 인자(`near remove above`/`below`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
 | CMD-FORM-02 | GUI 편집기의 작업 단추(채우기·바꾸기·쌓기·선택 변형·클립보드·되돌리기, 손잡이로 하는 제자리 회전·반전·밀어내기)는 서버에서 `/bp` 줄을 만들어 플레이어로 명령 해석기에 넘기므로 채팅에 친 명령과 같은 타입·범위·권한 검사를 받는다. 보내는 줄은 모두 명령 트리에서 해석된다 | `EditorOpCommandTest` | `EditorOpActionDispatcher`, `GuiEditorPackets` |
 | CMD-FORM-03 | 편집기의 점 도구와 선택 편집(일그러뜨리기·깨뜨리기·팔레트 바꾸기·자동 음영·표시 엔티티로 회전, 땅 꾸미기·글자·블록 상태·표지판·대칭·클릭한 곳에 붙여넣기)도 서버가 그 범주의 `/bp` 줄(`edit distort`·`shatter`·`replace pairs`·`autoshade`·`rotate … displays`, `near dress`·`state`·`sign`, `generate text`, `tool symmetry`, `clipboard paste`; 클릭한 블록은 `at=`)로 바꿔 명령 해석기에 넘기고, 같은 줄을 채팅에 쳐도 같은 일을 한다. 선택 붓·올가미·마법봉·영역 결합 획, UUID로 고른 표시·엔티티 편집, 능력 켜기, 패널 목록은 화면에서 고른 것이나 드래그 상태에 묶여 GUI 전용으로 남는다. | `EditorOpCommandTest` | `EditorOpActionDispatcher`, `GuiEditorPackets`, `EditCommands`, `UtilCommands`, `GenMazeAndShapeCommandHandler`, `ToolCommands`, `ClipCommands`, `BlockTextPlacer` |
@@ -363,14 +363,14 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-NEAR-01 | `near drain <1~256> [at=x,y,z]`은 주변의 물과 용암을 없앤다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-02 | `near fill <패턴> <반경> [깊이] [at=x,y,z]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
-| CMD-NEAR-03 | `near removeabove`/`removebelow <크기> [높이] [at=x,y,z]`는 위·아래 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-04 | `near extinguish`(`ex`) `[1~200, 기본 40] [at=x,y,z]`은 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
-| CMD-NEAR-05 | `near butcher [반경] [-r] [at=x,y,z]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 (`near remove entity <종류> <반경> [at=x,y,z]`는 지정 엔티티) | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
-| CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z` 지원) 주변 반경 1~100 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
+| CMD-NEAR-01 | `near drain`/`fix water`/`fix lava`/`fix liquid <반경> [at=x,y,z] [mask=]`는 작업량 반경 한도 안에서 물·용암을 없애거나 근원 블록으로 되돌린다 | `util.drain` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-NEAR-02 | `near fill <패턴> <반경> [깊이] [recursive=true] [at=x,y,z] [mask=]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
+| CMD-NEAR-03 | `near remove above`/`below <크기> [높이] [at=x,y,z] [mask=]`는 위·아래 블록을 없애고, `near remove block <마스크> <반경> [at=] [mask=]`는 마스크에 맞는 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
+| CMD-NEAR-04 | `near extinguish` `[반경, 기본 40] [at=x,y,z] [mask=]`는 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
+| CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
+| CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 | CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고, 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `EditLimits` |
+| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
 
 ### 월드 (`world`)
 

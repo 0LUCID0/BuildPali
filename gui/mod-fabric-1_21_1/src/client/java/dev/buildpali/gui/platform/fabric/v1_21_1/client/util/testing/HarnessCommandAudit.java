@@ -33,8 +33,8 @@ public final class HarnessCommandAudit {
         "clipboard copy", "clipboard cut", "clipboard paste", "clipboard clear", "clipboard info",
         "clipboard rotate 90", "clipboard flip x",
         // util / fluid
-        "near drain 4", "near fixwater 4", "near fixlava 4",
-        "near removeabove 4", "near removebelow 4", "near remove block stone 4",
+        "near drain 4", "near fix water 4", "near fix lava 4", "near fix liquid 4",
+        "near remove above 4", "near remove below 4", "near remove block stone 4",
         "near fill stone 4 recursive", "edit biome set plains",
         // edit
         "edit regenerate", "edit relight", "edit naturalize", "edit smooth 1", "edit update",

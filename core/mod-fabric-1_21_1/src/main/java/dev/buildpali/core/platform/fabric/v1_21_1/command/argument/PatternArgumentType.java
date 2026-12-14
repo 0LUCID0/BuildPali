@@ -45,7 +45,14 @@ public class PatternArgumentType implements ArgumentType<String> {
 
     @Override
     public String parse(final StringReader reader) throws CommandSyntaxException {
-        return readToken(reader);
+        int start = reader.getCursor();
+        String token = readToken(reader);
+        // Let sibling <opts> slots take "name=value" options without <pattern> swallowing them.
+        if (MaskParser.splitTop(token, '=', false).size() > 1) {
+            reader.setCursor(start);
+            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(reader);
+        }
+        return token;
     }
 
     /** One pattern or mask: up to a space outside brackets (the one splitting rule both argument types use). */

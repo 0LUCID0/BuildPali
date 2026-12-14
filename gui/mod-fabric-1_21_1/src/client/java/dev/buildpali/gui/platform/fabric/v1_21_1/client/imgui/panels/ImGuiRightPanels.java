@@ -534,8 +534,8 @@ public final class ImGuiRightPanels {
         }
         ImGui.sameLine(0, 4f);
         if (iconTile("##ent_butcher", GuiIconResources.icon16("butcher"), 22f,
-            tr("gui.entity.butcher_items"), "/bp near butcher items", false)) {
-            GuiEditorPackets.bpCommand("/bp near butcher items");
+            tr("gui.entity.butcher_items"), "/bp near remove entity items", false)) {
+            GuiEditorPackets.bpCommand("/bp near remove entity items");
         }
 
         ImGui.spacing();

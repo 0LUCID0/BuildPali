@@ -3,9 +3,12 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.util.ExpressionEvaluator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
@@ -14,6 +17,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnal
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilBiomeHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilEntityCleanupHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
@@ -115,50 +119,65 @@ public final class UtilCommandExecutor {
         return runUtil(ctx, msgKey, p -> op.run(p, center), extra);
     }
 
-    public static int executeDrain(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+    public static int executeDrain(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int radius = NumberArguments.workloadRadius(ctx, "radius");
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.drain.success",
-            (p, center) -> UtilEditEngine.drain(p, radius, center));
+            (p, center) -> UtilEditEngine.drain(p, radius, center, mask));
     }
 
-    public static int executeFixWater(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+    public static int executeFixWater(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int radius = NumberArguments.workloadRadius(ctx, "radius");
+        String mask = options.value("mask", null);
         // the text names the fluid: without it chat read "Fixed 0 {fluid}"
         return runUtilAt(ctx, options, "msg.fixfluid.success",
-            (p, center) -> UtilEditEngine.fixWater(p, radius, center),
+            (p, center) -> UtilEditEngine.fixWater(p, radius, center, mask),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.water"));
     }
 
-    public static int executeFixLava(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+    public static int executeFixLava(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int radius = NumberArguments.workloadRadius(ctx, "radius");
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.fixfluid.success",
-            (p, center) -> UtilEditEngine.fixLava(p, radius, center),
+            (p, center) -> UtilEditEngine.fixLava(p, radius, center, mask),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.lava"));
     }
 
+    public static int executeFixLiquid(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int radius = NumberArguments.workloadRadius(ctx, "radius");
+        String mask = options.value("mask", null);
+        return runUtilAt(ctx, options, "msg.fixfluid.success",
+            (p, center) -> UtilEditEngine.fixLiquid(p, radius, center, mask),
+            "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.liquid"));
+    }
+
     public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height, CommandOptions options) {
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.removeAbove(p, size, height, center));
+            (p, center) -> UtilEditEngine.removeAbove(p, size, height, center, mask));
     }
 
     public static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx, int size, int depth, CommandOptions options) {
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.removeBelow(p, size, depth, center));
+            (p, center) -> UtilEditEngine.removeBelow(p, size, depth, center, mask));
     }
 
-    public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        String block = PatternArgumentType.getPattern(ctx, "block");
-        int size = IntegerArgumentType.getInteger(ctx, "radius");
+    public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        String targetMask = MaskArgumentType.getMask(ctx, "mask");
+        int size = NumberArguments.workloadRadius(ctx, "radius");
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.removeNear(p, block, size, center));
+            (p, center) -> UtilEditEngine.removeNear(p, targetMask, size, center, mask));
     }
 
-    public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        int size = IntegerArgumentType.getInteger(ctx, "radius");
-        String from = PatternArgumentType.getPattern(ctx, "from");
+    public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int size = NumberArguments.workloadRadius(ctx, "radius");
+        String from = MaskArgumentType.getMask(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
+        String mask = options.value("mask", null);
         return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.replaceNear(p, from, to, size, center));
+            (p, center) -> UtilEditEngine.replaceNear(p, from, to, size, center, mask));
     }
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
@@ -167,13 +186,14 @@ public final class UtilCommandExecutor {
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        String mask = options.value("mask", null);
         if (options.flag("recursive")) {
             // fills every connected air block below the start down to the bottom, so depth does not apply
             return runUtilAt(ctx, options, "msg.count.result",
-                (p, center) -> UtilEditEngine.fillRecursive(p, pattern, radius, center));
+                (p, center) -> UtilEditEngine.fillRecursive(p, pattern, radius, center, mask));
         }
         return runUtilAt(ctx, options, "msg.count.result",
-            (p, center) -> UtilEditEngine.fill(p, pattern, radius, depth, center));
+            (p, center) -> UtilEditEngine.fill(p, pattern, radius, depth, center, mask));
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {
@@ -211,11 +231,19 @@ public final class UtilCommandExecutor {
         return UtilEntityCleanupHandler.executeRemove(ctx);
     }
 
-    public static int executeRemove(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+    public static int executeRemove(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws CommandSyntaxException {
+        int radius = NumberArguments.searchRadius(ctx, "radius");
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
-        return UtilEntityCleanupHandler.executeRemove(ctx, center);
+        return UtilEntityCleanupHandler.executeRemove(ctx, radius, center);
+    }
+
+    public static int executeRemoveDefault(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        int[] at = OptionsArgument.at(ctx, options);
+        if (at == OptionsArgument.INVALID_POS) return 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
+        return UtilEntityCleanupHandler.executeRemove(ctx, EditLimits.searchRadius(), center);
     }
 
     public static int executeCalc(CommandContext<ServerCommandSource> ctx) {

@@ -6,17 +6,24 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTransform;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.edit.ImagePalette;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.ClickEvent;
@@ -129,6 +136,7 @@ final class UtilSubcommandExecutors {
     static int dress(CommandContext<ServerCommandSource> ctx, String mode, String option, CommandOptions options)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = ctx.getSource().getPlayerOrThrow();
+        int radius = NumberArguments.brushRadius(ctx, "radius");
         BlockPos centre = point(ctx, options, "me");
         if (centre == null) return 0;
         String d = options.value("density", "100");
@@ -144,7 +152,7 @@ final class UtilSubcommandExecutors {
             return 0;
         }
         dev.buildpali.core.platform.fabric.v1_21_1.service.Clentaminator.apply(player, mode, option,
-            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"), density, centre);
+            radius, density, centre, options.value("mask", null));
         return 1;
     }
 
@@ -185,15 +193,37 @@ final class UtilSubcommandExecutors {
         if (at == OptionsArgument.INVALID_POS) return 0;
         var world = player.getServerWorld();
         var centre = at != null ? new BlockPos(at[0], at[1], at[2]) : player.getBlockPos();
+        BlockPos3i centreBp = BlockPos3i.of(centre.getX(), centre.getY(), centre.getZ());
+        String playerId = player.getUuidAsString();
+        long seed = SessionEditRunner.seedFor(playerId);
+        final Mask mask;
+        try {
+            mask = UtilEditEngine.resolvePlayerMask(player, new FabricWorldAccess(world), centreBp,
+                options.value("mask", null), seed);
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)));
+            return 0;
+        }
         SessionEditRunner.apply(player, session -> {
+            if (mask != null) {
+                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                MaskBinding.bind(mask, new FabricWorldAccess(world), hasSel ? sel.getMin() : null,
+                    hasSel ? sel.getMax() : null, centreBp, playerId, seed);
+                session.declareReads(ReadDistance.of(mask));
+            }
             var air = new FabricBlockImpl("minecraft:air");
             long r2 = (long) radius * radius;
             int n = 0;
             for (BlockPos p : BlockPos.iterate(
                     centre.add(-radius, -radius, -radius), centre.add(radius, radius, radius))) {
                 if (p.getSquaredDistance(centre) > r2 || world.isOutOfHeightLimit(p)) continue;
-                if (!world.getBlockState(p).isIn(BlockTags.FIRE)) continue;
-                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()), air);
+                var state = world.getBlockState(p);
+                if (!state.isIn(BlockTags.FIRE)) continue;
+                BlockPos3i pos = BlockPos3i.of(p.getX(), p.getY(), p.getZ());
+                if (mask != null && !mask.test(pos, Registries.BLOCK.getId(state.getBlock()).toString())) continue;
+                session.setBlock(pos, air);
                 n++;
             }
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.extinguished",

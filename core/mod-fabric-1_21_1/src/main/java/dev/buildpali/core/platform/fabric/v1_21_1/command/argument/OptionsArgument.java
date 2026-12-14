@@ -156,6 +156,10 @@ public final class OptionsArgument {
     /** Per-command {@code at=x,y,z} option on position-overridable commands. */
     public static final Map<String, CommandOptions.Kind> AT = declare("at", CommandOptions.Kind.VALUE);
 
+    /** Per-command {@code at=x,y,z} and {@code mask=<expr>} options on near commands. */
+    public static final Map<String, CommandOptions.Kind> AT_MASK =
+        declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
+
     /** {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points) and {@code scale=} on shapes, {@code seed=} for random patterns. */
     public static final Map<String, CommandOptions.Kind> SHAPE =
         declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.VALUE,

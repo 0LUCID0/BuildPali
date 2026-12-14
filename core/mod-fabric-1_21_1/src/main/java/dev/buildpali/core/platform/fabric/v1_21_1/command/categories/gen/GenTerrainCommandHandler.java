@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -36,8 +37,9 @@ public final class GenTerrainCommandHandler {
                     } catch (Exception ignored) {}
                     return builder.buildFuture();
                 })
-                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64)),
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.brushRadiusZeroable()),
                     OptionsArgument.AT, (ctx, o) -> {
+                        int radius = NumberArguments.brushRadiusZeroable(ctx, "radius");
                         int[] pos = OptionsArgument.at(ctx, o);
                         if (pos == OptionsArgument.INVALID_POS) return 0;
                         if (pos == null) {
@@ -45,7 +47,7 @@ public final class GenTerrainCommandHandler {
                             if (p == null) return 0;
                             pos = new int[]{p.getX(), p.getY(), p.getZ()};
                         }
-                        return GenExecutionHelper.executeGenerateBiome(ctx, pos, IntegerArgumentType.getInteger(ctx, "radius"));
+                        return GenExecutionHelper.executeGenerateBiome(ctx, pos, radius);
                     }))));
     }
 

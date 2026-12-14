@@ -41,8 +41,12 @@ public final class NearBrushCommands {
 
     private NearBrushCommands() {}
 
-    private static final Map<String, CommandOptions.Kind> DECLARED =
-        OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
+    private static final Map<String, CommandOptions.Kind> DECLARED = OptionsArgument.AT_MASK;
+    private static final Map<String, CommandOptions.Kind> LAYER_OPTS = OptionsArgument.declare(
+        "at", CommandOptions.Kind.VALUE,
+        "mask", CommandOptions.Kind.VALUE,
+        "mid", CommandOptions.Kind.VALUE,
+        "base", CommandOptions.Kind.VALUE);
 
     /** Registers {@code near erode|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
     public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
@@ -85,14 +89,20 @@ public final class NearBrushCommands {
             .then(run(CommandManager.argument("density", NumberArguments.density()), "splatter",
                 ctx -> new SplatterBrush(r(ctx), block(ctx, "pattern"), NumberArguments.density(ctx, "density") / 100))))));
 
-        // /bp near layer <top> <radius> [<mid> <base>]
+        // /bp near layer <top> <radius> [mid=] [base=] [at=] [mask=]
         near.then(literal("layer").then(CommandManager.argument("top", PatternArgumentType.pattern()).then(
-            run(radius(), "layer", ctx -> new LayerBrush(r(ctx), block(ctx, "top"))))));
+            run(radius(), "layer", LAYER_OPTS, (ctx, o) -> {
+                String mid = o.value("mid", null);
+                String base = o.value("base", null);
+                return new LayerBrush(r(ctx), block(ctx, "top"),
+                    mid != null && !mid.isBlank() ? new FabricBlockImpl(mid.trim()) : null,
+                    base != null && !base.isBlank() ? new FabricBlockImpl(base.trim()) : null);
+            }))));
     }
 
     @FunctionalInterface
     private interface Make {
-        BrushTool make(CommandContext<ServerCommandSource> ctx) throws Exception;
+        BrushTool make(CommandContext<ServerCommandSource> ctx, CommandOptions o) throws Exception;
     }
 
     private static LiteralArgumentBuilder<ServerCommandSource> literal(String op) {
@@ -109,11 +119,17 @@ public final class NearBrushCommands {
     }
 
     /** {@code node} runs the brush, plain or with {@code at=}/{@code mask=} options. */
-    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(T node, String op, Make make) {
-        return OptionsArgument.attach(node, DECLARED, (ctx, o) -> {
+    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(
+            T node, String op, java.util.function.Function<CommandContext<ServerCommandSource>, BrushTool> make) {
+        return run(node, op, DECLARED, (ctx, o) -> make.apply(ctx));
+    }
+
+    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T run(
+            T node, String op, Map<String, CommandOptions.Kind> declared, Make make) {
+        return OptionsArgument.attach(node, declared, (ctx, o) -> {
             BrushTool brush;
             try {
-                brush = make.make(ctx);
+                brush = make.make(ctx, o);
             } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
                 throw e;
             } catch (Exception e) {

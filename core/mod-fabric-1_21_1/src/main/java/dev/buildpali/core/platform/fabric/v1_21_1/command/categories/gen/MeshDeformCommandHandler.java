@@ -2,8 +2,12 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
@@ -35,10 +39,23 @@ public final class MeshDeformCommandHandler {
             CommandContext<ServerCommandSource> ctx,
             String opName, int radius, double strength,
             String falloffName, int[] coords, String material) {
+        return executeDeform(ctx, opName, radius, strength, falloffName, coords, material, null);
+    }
+
+    public static int executeDeform(
+            CommandContext<ServerCommandSource> ctx,
+            String opName, int radius, double strength,
+            String falloffName, int[] coords, String material, String maskExpr) {
 
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        int max = EditLimits.brushRadius();
+        if (radius > max) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("arg.number.radius_over_limit",
+                "radius", String.valueOf(radius), "max", String.valueOf(max)));
             return 0;
         }
 
@@ -104,6 +121,16 @@ public final class MeshDeformCommandHandler {
             return Registries.BLOCK.getId(bs.getBlock()).toString();
         };
 
+        final Mask mask;
+        try {
+            mask = UtilEditEngine.resolvePlayerMask(player, new FabricWorldAccess(world), centerBp,
+                maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)));
+            return 0;
+        }
+
         List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
             surfaceFinder, accessor, centerBp,
             radius, strength, op, falloff, mat,
@@ -118,6 +145,7 @@ public final class MeshDeformCommandHandler {
             BlockPos3i p = c.pos();
             mcPos.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(mcPos)) continue;
+            if (mask != null && !mask.test(p, Registries.BLOCK.getId(world.getBlockState(mcPos).getBlock()).toString())) continue;
             edits.add(new SessionEditRunner.Change(
                 BlockPos3i.of(p.getX(), p.getY(), p.getZ()), c.blockId()));
         }

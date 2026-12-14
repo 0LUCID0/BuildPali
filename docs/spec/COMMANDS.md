@@ -186,7 +186,6 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp near biome` | `<biome> <radius> <opts>` | 내 둘레(또는 at=)의 원 안을 바이옴으로 칠하기 |
-| `/bp near butcher` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
 | `/bp near dilate` | `<radius> <opts>` | 내 둘레 표면을 한 칸 키우기 |
 | `/bp near drain` | `<radius> <opts>` | 물·용암 제거 |
 | `/bp near dress clear` | `<radius> <opts>` | 식물, 꽃, 작물 걷어내기 |
@@ -195,9 +194,10 @@
 | `/bp near dress terrain` | `<radius> <opts>` | 땅 윗면을 잔디, 흙, 돌 같은 땅으로 바꾸기 |
 | `/bp near erode` | `<radius> <opts>` | 내 둘레 지형을 깎아 닳게 하기(침식 브러시와 같음) |
 | `/bp near extinguish` | `<opts>`<br>`<radius> <opts>` | 주변 불 끄기 |
-| `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 (recursive: 바닥까지) |
-| `/bp near fixlava` | `<radius> <opts>` | 흐르는 용암 고정 |
-| `/bp near fixwater` | `<radius> <opts>` | 흐르는 물 고정 |
+| `/bp near fill` | `<pattern> <radius> <depth> <opts>`<br>`<pattern> <radius> <opts>` | 구멍 채우기 (recursive=true: 바닥까지) |
+| `/bp near fix lava` | `<radius> <opts>` | 흐르는 용암 고정 |
+| `/bp near fix liquid` | `<radius> <opts>` | 흐르는 물과 용암 고정 |
+| `/bp near fix water` | `<radius> <opts>` | 흐르는 물 고정 |
 | `/bp near flatten` | `<radius> <depth> <opts>`<br>`<radius> <opts>` | 내 둘레 땅을 평평하게 |
 | `/bp near flora` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 풀과 꽃 심기 |
 | `/bp near forest` | `<type> <radius> <density> <opts>`<br>`<type> <radius> <opts>` | 주변에 숲 생성 |
@@ -208,22 +208,23 @@
 | `/bp near pull` | `<radius> <opts>` | 내 둘레 지형을 가운데로 당기기 |
 | `/bp near pumpkins` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 호박 밭 생성 |
 | `/bp near raise` | `<radius> <amount> <opts>`<br>`<radius> <opts>` | 내 둘레 땅을 올리기 |
-| `/bp near remove block` | `<block> <radius> <opts>` | 주변 블록 제거 |
-| `/bp near remove entity` | `<type> <radius> <opts>` | 종류별 엔티티 제거 |
-| `/bp near removeabove` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 위쪽 블록 제거 |
-| `/bp near removebelow` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 아래쪽 블록 제거 |
+| `/bp near remove above` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 위쪽 블록 제거 |
+| `/bp near remove below` | `<radius> <height> <opts>`<br>`<radius> <opts>` | 아래쪽 블록 제거 |
+| `/bp near remove block` | `<mask> <radius> <opts>` | 주변 블록 제거 |
+| `/bp near remove entity` | `<type> <opts>`<br>`<type> <radius> <opts>` | 종류별 엔티티 제거 |
+| `/bp near remove mobs` | `<opts>`<br>`<radius> <opts>` | 적대적 몹 제거 |
 | `/bp near replace` | `<from> <to> <radius> <opts>` | 주변 블록 교체 |
 | `/bp near scatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 흩뿌리기 |
-| `/bp near sculpt carve` | `<radius> <strength> <falloff> <pattern> <opts>` | 파내기 |
-| `/bp near sculpt flatten` | `<radius> <strength> <falloff> <pattern> <opts>` | 평탄화 |
-| `/bp near sculpt inflate` | `<radius> <strength> <falloff> <pattern> <opts>` | 부풀리기 |
-| `/bp near sculpt lower` | `<radius> <strength> <falloff> <pattern> <opts>` | 내리기 |
-| `/bp near sculpt pinch` | `<radius> <strength> <falloff> <pattern> <opts>` | 가운데로 모으기 |
-| `/bp near sculpt raise` | `<radius> <strength> <falloff> <pattern> <opts>` | 올리기 |
-| `/bp near sculpt rock` | `<radius> <strength> <falloff> <pattern> <opts>` | 바위처럼 거칠게 |
-| `/bp near sculpt slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
-| `/bp near sculpt smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
-| `/bp near sculpt spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
+| `/bp near sculpt carve` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 파내기 |
+| `/bp near sculpt flatten` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 평탄화 |
+| `/bp near sculpt inflate` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 부풀리기 |
+| `/bp near sculpt lower` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 내리기 |
+| `/bp near sculpt pinch` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 가운데로 모으기 |
+| `/bp near sculpt raise` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 올리기 |
+| `/bp near sculpt rock` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 바위처럼 거칠게 |
+| `/bp near sculpt slopepaint` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 경사에 따라 칠하기 |
+| `/bp near sculpt smooth` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 다듬기 |
+| `/bp near sculpt spike` | `<opts>`<br>`<radius> <opts>`<br>`<radius> <strength> <falloff> <opts>`<br>`<radius> <strength> <falloff> <pattern> <opts>`<br>`<radius> <strength> <opts>` | 뾰족하게 솟기 |
 | `/bp near sign` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | 바라보는 표지판 글 쓰기 (따옴표로 묶은 줄 최대 넷) |
 | `/bp near splatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 뿌려 칠하기 |
 | `/bp near state` | `<property> <opts>` | 바라보는 블록의 상태 하나 바꾸기 (facing, half, open...) |

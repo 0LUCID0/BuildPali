@@ -230,11 +230,11 @@ public final class UtilCases {
                     : "FAIL stone=" + stone + " dirt=" + dirt;
             }, 2));
 
-        // 9o) near removeabove — 머리 위 블록을 실제로 걷어내는지
+        // 9o) near remove above — 머리 위 블록을 실제로 걷어내는지
         CASES.add(new Case("util.removeabove", 25,
             () -> { selRegion(25, 4, 2); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(25).add(5, 1, 5)),
-            () -> runCommand("near removeabove 4 12"),
+            () -> runCommand("near remove above 4 12"),
             () -> {
                 int stone = countOf(MC, 25, "minecraft:stone");
                 return (stone == 0) ? "PASS ceiling removed"

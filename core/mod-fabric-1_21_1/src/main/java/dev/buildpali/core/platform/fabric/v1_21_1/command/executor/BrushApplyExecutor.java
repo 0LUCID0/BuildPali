@@ -21,6 +21,7 @@ import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
@@ -99,18 +100,12 @@ public final class BrushApplyExecutor {
             final long seed = SessionEditRunner.seedFor(playerId);
             String expr = (maskExpr != null && !maskExpr.isBlank()) ? maskExpr.trim() : brush.getMask();
             Mask mask = null;
-            if (expr != null && !expr.isBlank()) {
-                try {
-                    mask = MaskParser.parse(expr);
-                } catch (Exception e) {
-                    // a bad mask used to mean "no filter" — the brush then painted everything
-                    player.sendMessage(BuildPaliCoreFabricMod.msg( "msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), true);
-                    return -1;
-                }
-                var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-                boolean hasSel = sel != null && sel.isComplete();
-                MaskBinding.bind(mask, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target, playerId, seed);   // #xaxis: through the click
+            try {
+                mask = UtilEditEngine.resolvePlayerMask(player, worldAccess, target, expr, seed);
+            } catch (Exception e) {
+                // a bad mask used to mean "no filter" — the brush then painted everything
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_mask", "detail", e)), true);
+                return -1;
             }
 
             // FastAsyncWorldEdit's source mask and transform: the brush's own, or the player's global ones

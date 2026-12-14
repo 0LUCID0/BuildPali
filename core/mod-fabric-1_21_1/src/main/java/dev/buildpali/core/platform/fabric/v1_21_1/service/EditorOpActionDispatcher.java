@@ -549,7 +549,7 @@ final class EditorOpActionDispatcher {
 
     /** The Clentaminator's mode and option (ground, "tall", crop[:grown]) as {@code near dress}. */
     private static String dressCommand(String mode, String option, int radius, int density) {
-        String r = " " + Math.clamp(radius, 1, Clentaminator.MAX_RADIUS) + " density=" + Math.clamp(density, 1, 100);
+        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + Math.clamp(density, 1, 100);
         String opt = noSpaces(option).toLowerCase(Locale.ROOT);
         return switch (mode) {
             case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);

@@ -540,16 +540,17 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 주변 작업과 월드 (/bp near, /bp world)
 ```bash
-/bp near drain <radius> [at=x,y,z]              # 물/용암 제거 (반경 1~256)
-/bp near fixwater <radius> [at=x,y,z]           # 물 근원 블록 복원
-/bp near fixlava <radius> [at=x,y,z]            # 용암 근원 블록 복원
-/bp near removeabove <radius> [height] [at=x,y,z] # 위쪽 블록 제거 (radius 1~256, height는 월드 높이까지, 기본 256)
-/bp near removebelow <radius> [height] [at=x,y,z] # 아래쪽 블록 제거
-/bp near remove block <block> <radius> [at=x,y,z]   # 주변 특정 블록 제거
-/bp near replace <from> <to> <radius> [at=x,y,z] # 주변 블록 치환
-/bp near replace existing() stone 5          # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
-/bp near fill <pattern> <r> [depth] [at=x,y,z] # 구멍 채우기
-/bp near fill <pattern> <r> recursive [at=x,y,z] # 구멍을 바닥까지 채우기 (depth 무시)
+/bp near drain <radius> [at=x,y,z] [mask=]             # 물/용암 제거 (작업량 반경 한도)
+/bp near fix water <radius> [at=x,y,z] [mask=]         # 물 근원 블록 복원
+/bp near fix lava <radius> [at=x,y,z] [mask=]          # 용암 근원 블록 복원
+/bp near fix liquid <radius> [at=x,y,z] [mask=]        # 물·용암 근원 블록 동시 복원
+/bp near remove above <radius> [height] [at=] [mask=]  # 위쪽 블록 제거 (height는 월드 높이까지, 기본 256)
+/bp near remove below <radius> [height] [at=] [mask=]  # 아래쪽 블록 제거
+/bp near remove block <mask> <radius> [at=] [mask=]   # 주변 마스크에 맞는 블록 제거
+/bp near replace <from> <to> <radius> [at=] [mask=]    # 주변 블록 치환
+/bp near replace existing() stone 5                    # 반경 5 안에서 공기가 아닌 블록만 돌로 치환
+/bp near fill <pattern> <r> [depth] [at=] [mask=]      # 구멍 채우기
+/bp near fill <pattern> <r> recursive [at=] [mask=]    # 구멍을 바닥까지 채우기 (depth 무시)
 
 # 브러시와 같은 지형 연산을 한 번, 내 둘레(또는 at=)에서. 모두 [at=] [mask=]를 받음
 /bp near raise 6 2                            # 반경 6 땅을 2칸 올리기 (lower는 내리기)
@@ -557,14 +558,15 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near erode 5                              # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
 /bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
 /bp near scatter stone 6 20                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
-/bp near layer grass_block 8 at=aim           # 바라보는 곳 둘레 표면에 풀 층
-/bp near extinguish [radius] [at=x,y,z]          # 불 끄기 (ex, 반경 1~200, 기본 40)
-/bp near flora [반경] [밀도] [at=x,y,z]          # 주변 식물 뿌리기
-/bp near forest <종류> <반경> [밀도] [at=x,y,z]  # 주변 나무 심기
-/bp near pumpkins [반경] [밀도] [at=x,y,z]       # 주변 호박 밭 생성
-/bp edit fall                                   # 중력 시뮬레이션 (선택 영역)
-/bp near butcher [radius] [-r] [at=x,y,z]       # 적대적 몹 제거 (반경 생략·0 이하는 128, -r은 갑옷 거치대까지)
-/bp near remove entity <type> <radius> [at=x,y,z]       # 지정 엔티티 종류 제거
+/bp near layer grass_block 8 mid=dirt base=stone at=aim # 바라보는 곳 둘레 표면에 층 깔기
+/bp near sculpt raise 8 5.0 cosine stone at=aim mask=dirt # 지형 조각 (각 단계마다 at=, mask= 지원)
+/bp near extinguish [radius] [at=] [mask=]    # 불 끄기 (기본 40)
+/bp near flora [반경] [밀도] [at=] [mask=]    # 주변 식물 뿌리기
+/bp near forest <종류> <반경> [밀도] [at=] [mask=] # 주변 나무 심기
+/bp near pumpkins [반경] [밀도] [at=] [mask=] # 주변 호박 밭 생성
+/bp edit fall                                 # 중력 시뮬레이션 (선택 영역)
+/bp near remove mobs [radius] [-r] [at=x,y,z]          # 적대적 몹 제거 (반경 생략 시 탐색 한도, -r은 갑옷 거치대까지)
+/bp near remove entity <type> [radius] [at=x,y,z]      # 지정 엔티티 종류 제거 (반경 생략 시 탐색 한도)
 /bp world relight                           # 현재 차원에서 이미 로드된 청크의 빛 다시 계산
 /bp world chunkinfo                             # 서 있는 청크의 좌표와 리전 파일
 /bp world biome info                            # 현재 위치의 바이옴 확인

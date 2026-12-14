@@ -5,6 +5,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -23,6 +24,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
@@ -47,12 +49,17 @@ public final class UtilEditEngine {
 
     /** Removes every water/lava block within {@code radius} of the player. */
     public static int drain(ServerPlayerEntity player, int radius) {
-        return drain(player, radius, null);
+        return drain(player, radius, null, null);
     }
 
     /** Removes every water/lava block within {@code radius} of {@code center} (or player if null). */
     public static int drain(ServerPlayerEntity player, int radius, BlockPos3i center) {
-        return replaceSphere(player, radius, center, (p, id) -> id.contains("water") || id.contains("lava"), AIR);
+        return drain(player, radius, center, null);
+    }
+
+    /** Removes every water/lava block within {@code radius} of {@code center}, respecting {@code maskExpr} and global mask. */
+    public static int drain(ServerPlayerEntity player, int radius, BlockPos3i center, String maskExpr) {
+        return replaceSphere(player, radius, center, (p, id) -> id.contains("water") || id.contains("lava"), id -> AIR, maskExpr);
     }
 
     /**
@@ -61,67 +68,103 @@ public final class UtilEditEngine {
      * that property leaves a source block.
      */
     public static int fixWater(ServerPlayerEntity player, int radius) {
-        return fixWater(player, radius, null);
+        return fixWater(player, radius, null, null);
     }
 
     /** Same as {@link #fixWater(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
     public static int fixWater(ServerPlayerEntity player, int radius, BlockPos3i center) {
-        return replaceSphere(player, radius, center,
-            (p, id) -> id.contains("water"), "minecraft:water");
+        return fixWater(player, radius, center, null);
+    }
+
+    /** Same as {@link #fixWater(ServerPlayerEntity, int, BlockPos3i)}, respecting {@code maskExpr} and global mask. */
+    public static int fixWater(ServerPlayerEntity player, int radius, BlockPos3i center, String maskExpr) {
+        return replaceSphere(player, radius, center, (p, id) -> id.contains("water"), id -> "minecraft:water", maskExpr);
     }
 
     /** Same as {@link #fixWater} for lava. */
     public static int fixLava(ServerPlayerEntity player, int radius) {
-        return fixLava(player, radius, null);
+        return fixLava(player, radius, null, null);
     }
 
     /** Same as {@link #fixLava(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
     public static int fixLava(ServerPlayerEntity player, int radius, BlockPos3i center) {
+        return fixLava(player, radius, center, null);
+    }
+
+    /** Same as {@link #fixLava(ServerPlayerEntity, int, BlockPos3i)}, respecting {@code maskExpr} and global mask. */
+    public static int fixLava(ServerPlayerEntity player, int radius, BlockPos3i center, String maskExpr) {
+        return replaceSphere(player, radius, center, (p, id) -> id.contains("lava"), id -> "minecraft:lava", maskExpr);
+    }
+
+    /** Turns flowing water and lava back into still source blocks within {@code radius}. */
+    public static int fixLiquid(ServerPlayerEntity player, int radius, BlockPos3i center, String maskExpr) {
         return replaceSphere(player, radius, center,
-            (p, id) -> id.contains("lava"), "minecraft:lava");
+            (p, id) -> id.contains("water") || id.contains("lava"),
+            id -> id.contains("lava") ? "minecraft:lava" : "minecraft:water",
+            maskExpr);
     }
 
     // --------------------------------------------------------------- removal
 
     /** Clears a {@code size}-wide column above the player, up to {@code height}. */
     public static int removeAbove(ServerPlayerEntity player, int size, int height) {
-        return removeAbove(player, size, height, null);
+        return removeAbove(player, size, height, null, null);
     }
 
     /** Clears a {@code size}-wide column above {@code center} (or player if null), up to {@code height}. */
     public static int removeAbove(ServerPlayerEntity player, int size, int height, BlockPos3i center) {
-        return removeColumn(player, size, height, true, center);
+        return removeAbove(player, size, height, center, null);
+    }
+
+    /** Clears a {@code size}-wide column above {@code center}, respecting {@code maskExpr} and global mask. */
+    public static int removeAbove(ServerPlayerEntity player, int size, int height, BlockPos3i center, String maskExpr) {
+        return removeColumn(player, size, height, true, center, maskExpr);
     }
 
     /** Clears a {@code size}-wide column below the player, down to {@code depth}. */
     public static int removeBelow(ServerPlayerEntity player, int size, int depth) {
-        return removeBelow(player, size, depth, null);
+        return removeBelow(player, size, depth, null, null);
     }
 
     /** Clears a {@code size}-wide column below {@code center} (or player if null), down to {@code depth}. */
     public static int removeBelow(ServerPlayerEntity player, int size, int depth, BlockPos3i center) {
-        return removeColumn(player, size, depth, false, center);
+        return removeBelow(player, size, depth, center, null);
     }
 
-    /** Removes blocks matching {@code blockId} within {@code radius} of the player. */
-    public static int removeNear(ServerPlayerEntity player, String blockId, int radius) {
-        return removeNear(player, blockId, radius, null);
+    /** Clears a {@code size}-wide column below {@code center}, respecting {@code maskExpr} and global mask. */
+    public static int removeBelow(ServerPlayerEntity player, int size, int depth, BlockPos3i center, String maskExpr) {
+        return removeColumn(player, size, depth, false, center, maskExpr);
     }
 
-    /** Removes blocks matching {@code blockId} within {@code radius} of {@code center} (or player if null). */
-    public static int removeNear(ServerPlayerEntity player, String blockId, int radius, BlockPos3i center) {
-        final String want = normalise(blockId);
-        return replaceSphere(player, radius, center, (p, id) -> id.equals(want), AIR);
+    /** Removes blocks matching {@code maskExprArg} within {@code radius} of the player. */
+    public static int removeNear(ServerPlayerEntity player, String maskExprArg, int radius) {
+        return removeNear(player, maskExprArg, radius, null, null);
+    }
+
+    /** Removes blocks matching {@code maskExprArg} within {@code radius} of {@code center} (or player if null). */
+    public static int removeNear(ServerPlayerEntity player, String maskExprArg, int radius, BlockPos3i center) {
+        return removeNear(player, maskExprArg, radius, center, null);
+    }
+
+    /** Removes blocks matching {@code maskExprArg} within {@code radius} of {@code center}, respecting {@code maskExpr} and global mask. */
+    public static int removeNear(ServerPlayerEntity player, String maskExprArg, int radius, BlockPos3i center, String maskExpr) {
+        return replaceSphere(player, radius, center, fromFilter(maskExprArg), id -> AIR, maskExpr);
     }
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius}. */
     public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius) {
-        return replaceNear(player, fromId, toId, radius, null);
+        return replaceNear(player, fromId, toId, radius, null, null);
     }
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius} of {@code center} (or player if null). */
     public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius, BlockPos3i center) {
-        return replaceSphere(player, radius, center, fromFilter(fromId), normalise(toId));
+        return replaceNear(player, fromId, toId, radius, center, null);
+    }
+
+    /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius} of {@code center}, respecting {@code maskExpr} and global mask. */
+    public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius, BlockPos3i center, String maskExpr) {
+        final String targetId = normalise(toId);
+        return replaceSphere(player, radius, center, fromFilter(fromId), id -> targetId, maskExpr);
     }
 
     /** Compiles the source mask before visiting any blocks, including every alternative in a list. */
@@ -153,18 +196,26 @@ public final class UtilEditEngine {
      * Flood-fills horizontally and downward up to {@code depth} layers from the player through air, bounded by {@code radius}.
      */
     public static int fill(ServerPlayerEntity player, String blockId, int radius, int depth) {
-        return fill(player, blockId, radius, depth, null);
+        return fill(player, blockId, radius, depth, null, null);
     }
 
     /**
      * Flood-fills horizontally and downward up to {@code depth} layers from {@code center} (or player when null) through air.
      */
     public static int fill(ServerPlayerEntity player, String patternExpr, int radius, int depth, BlockPos3i center) {
+        return fill(player, patternExpr, radius, depth, center, null);
+    }
+
+    /**
+     * Flood-fills horizontally and downward up to {@code depth} layers from {@code center}, respecting {@code maskExpr} and global mask.
+     */
+    public static int fill(ServerPlayerEntity player, String patternExpr, int radius, int depth, BlockPos3i center, String maskExpr) {
         if (player == null || radius < 1 || depth < 1) return 0;
         Pattern pattern = PatternParser.parse(patternExpr, ShapeBlockResolver::resolveBlock);
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i start = center != null ? center : playerPos(player);
+        Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
         int minY = Math.max(world.getBottomY(), start.getY() - depth + 1);
 
         Set<BlockPos3i> filled = new HashSet<>();
@@ -190,6 +241,7 @@ public final class UtilEditEngine {
             queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
             queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
         }
+        if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
         if (filled.isEmpty()) return 0;
 
         SessionEditRunner.apply(player, session -> {
@@ -204,17 +256,26 @@ public final class UtilEditEngine {
      * this useful for filling a cave or a room without touching its walls.
      */
     public static int fillRecursive(ServerPlayerEntity player, String blockId, int radius) {
-        return fillRecursive(player, blockId, radius, null);
+        return fillRecursive(player, blockId, radius, null, null);
     }
 
     /**
      * Flood-fills outward from {@code center} (or player when null) through air, bounded by {@code radius}.
      */
     public static int fillRecursive(ServerPlayerEntity player, String blockId, int radius, BlockPos3i center) {
+        return fillRecursive(player, blockId, radius, center, null);
+    }
+
+    /**
+     * Flood-fills outward from {@code center} through air, bounded by {@code radius} and respecting {@code maskExpr} and global mask.
+     */
+    public static int fillRecursive(ServerPlayerEntity player, String patternExpr, int radius, BlockPos3i center, String maskExpr) {
         if (player == null || radius < 1) return 0;
+        Pattern pattern = PatternParser.parse(patternExpr, ShapeBlockResolver::resolveBlock);
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i start = center != null ? center : playerPos(player);
+        Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
 
         Set<BlockPos3i> filled = new HashSet<>();
         Deque<BlockPos3i> queue = new ArrayDeque<>();
@@ -237,34 +298,58 @@ public final class UtilEditEngine {
             queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
             queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
         }
+        if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
         if (filled.isEmpty()) return 0;
 
-        final String id = normalise(blockId);
         SessionEditRunner.apply(player, session -> {
-            Block block = new FabricBlockImpl(id);
-            for (BlockPos3i p : filled) session.setBlock(p, block);
+            for (BlockPos3i p : filled) session.setBlockWithPattern(p, pattern);
         });
         return filled.size();
     }
 
     // --------------------------------------------------------------- helpers
 
-    /** Rewrites every matching block in a sphere around the player. */
-    private static int replaceSphere(ServerPlayerEntity player, int radius,
-                                     Mask matcher, String replacementId) {
-        return replaceSphere(player, radius, null, matcher, replacementId);
+    /**
+     * Resolves and binds the intersection of a per-command {@code maskExpr} and the player's global mask, or
+     * returns {@code null} when neither is set.
+     */
+    public static Mask resolvePlayerMask(ServerPlayerEntity player, WorldAccess world, BlockPos3i centre,
+                                         String maskExpr, long seed) {
+        if (player == null) return null;
+        String playerId = player.getUuidAsString();
+        String localExpr = (maskExpr != null && !maskExpr.isBlank()) ? maskExpr.trim() : null;
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        String gmaskExpr = sel != null ? sel.getGlobalMaskExpression() : null;
+        if (gmaskExpr != null && gmaskExpr.isBlank()) gmaskExpr = null;
+        if (localExpr == null && gmaskExpr == null) return null;
+
+        Mask m1 = localExpr != null ? MaskParser.parse(localExpr) : null;
+        Mask m2 = gmaskExpr != null ? MaskParser.parse(gmaskExpr) : null;
+        Mask combined = (m1 != null && m2 != null) ? CompositeMask.and(m1, m2) : (m1 != null ? m1 : m2);
+        boolean hasSel = sel != null && sel.isComplete();
+        return MaskBinding.bind(combined, world,
+            hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centre, playerId, seed);
     }
+
+    private record PendingWrite(BlockPos3i pos, String blockId) {}
 
     /** Rewrites every matching block in a sphere around {@code customCentre} (or player if null). */
     private static int replaceSphere(ServerPlayerEntity player, int radius, BlockPos3i customCentre,
-                                     Mask matcher, String replacementId) {
+                                     Mask matcher, Function<String, String> replacer, String maskExpr) {
         if (player == null || radius < 1) return 0;
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
+        String playerId = player.getUuidAsString();
+        long seed = SessionEditRunner.seedFor(playerId);
 
-        Mask bound = MaskBinding.bind(matcher, access, null, null, centre);
-        List<BlockPos3i> hits = new ArrayList<>();
+        Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, seed);
+        Mask combined = playerMask != null ? CompositeMask.and(matcher, playerMask) : matcher;
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        boolean hasSel = sel != null && sel.isComplete();
+        Mask bound = MaskBinding.bind(combined, access,
+            hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centre, playerId, seed);
+        List<PendingWrite> hits = new ArrayList<>();
         int r2 = radius * radius;
         int bottom = world.getBottomY();
         int top = world.getTopY() - 1;
@@ -277,24 +362,27 @@ public final class UtilEditEngine {
                     if (dx * dx + dy * dy + dz * dz > r2) continue;
                     BlockPos3i p = BlockPos3i.of(centre.getX() + dx, y, centre.getZ() + dz);
                     Block b = access.getBlock(p);
-                    if (b != null && bound.test(p, idOf(b))) hits.add(p);
+                    if (b == null) continue;
+                    String id = idOf(b);
+                    if (bound.test(p, id)) hits.add(new PendingWrite(p, replacer.apply(id)));
                 }
             }
         }
         if (hits.isEmpty()) return 0;
 
         SessionEditRunner.apply(player, session -> {
-            Block replacement = new FabricBlockImpl(replacementId);
-            for (BlockPos3i p : hits) session.setBlock(p, replacement);
+            for (PendingWrite w : hits) session.setBlock(w.pos(), new FabricBlockImpl(w.blockId()));
         });
         return hits.size();
     }
 
-    private static int removeColumn(ServerPlayerEntity player, int size, int extent, boolean above, BlockPos3i customCentre) {
+    private static int removeColumn(ServerPlayerEntity player, int size, int extent, boolean above,
+                                    BlockPos3i customCentre, String maskExpr) {
         if (player == null || size < 1) return 0;
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
+        Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
 
         // WorldEdit's convention: size is a radius-ish half-width around the player.
         int half = Math.max(0, size - 1);
@@ -308,7 +396,11 @@ public final class UtilEditEngine {
             for (int z = centre.getZ() - half; z <= centre.getZ() + half; z++) {
                 for (int y = from; y <= to; y++) {
                     BlockPos3i p = BlockPos3i.of(x, y, z);
-                    if (!isAirAt(access, p)) hits.add(p);
+                    Block b = access.getBlock(p);
+                    String id = idOf(b);
+                    if (Block.isAirId(id)) continue;
+                    if (playerMask != null && !playerMask.test(p, id)) continue;
+                    hits.add(p);
                 }
             }
         }

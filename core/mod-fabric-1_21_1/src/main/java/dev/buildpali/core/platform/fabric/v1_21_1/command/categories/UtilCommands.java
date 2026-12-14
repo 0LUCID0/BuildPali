@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
@@ -11,6 +12,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -101,80 +103,90 @@ public final class UtilCommands {
         // ========== WATER/LAVA COMMANDS (player position or at=x,y,z) ==========
         near.then(CommandManager.literal("drain")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "drain"))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                OptionsArgument.AT, UtilCommandExecutor::executeDrain)));
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                OptionsArgument.AT_MASK, UtilCommandExecutor::executeDrain)));
 
-        near.then(CommandManager.literal("fixwater")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixwater"))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                OptionsArgument.AT, UtilCommandExecutor::executeFixWater)));
-
-        near.then(CommandManager.literal("fixlava")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fixlava"))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                OptionsArgument.AT, UtilCommandExecutor::executeFixLava)));
+        var fix = CommandManager.literal("fix")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fix"));
+        fix.then(CommandManager.literal("water")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fix water"))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                OptionsArgument.AT_MASK, UtilCommandExecutor::executeFixWater)));
+        fix.then(CommandManager.literal("lava")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fix lava"))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                OptionsArgument.AT_MASK, UtilCommandExecutor::executeFixLava)));
+        fix.then(CommandManager.literal("liquid")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fix liquid"))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                OptionsArgument.AT_MASK, UtilCommandExecutor::executeFixLiquid)));
+        near.then(fix);
 
         // ========== REMOVE COMMANDS (player position or at=x,y,z) ==========
-        near.then(CommandManager.literal("removeabove")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removeabove"))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
-                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"),
-                        dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"), o))),
-                OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
-                    IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
-
-        near.then(CommandManager.literal("removebelow")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "removebelow"))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                .then(OptionsArgument.attach(CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()), // matches "depth" argument in register
-                    OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"),
-                        dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"), o))),
-                OptionsArgument.AT, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
-                    IntegerArgumentType.getInteger(ctx, "radius"), 256, o))));
-
         var remove = CommandManager.literal("remove")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove"));
+        remove.then(CommandManager.literal("above")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove above"))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius())
+                .then(OptionsArgument.attach(CommandManager.argument("height", NumberArguments.height()),
+                    OptionsArgument.AT_MASK, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
+                        NumberArguments.workloadRadius(ctx, "radius"),
+                        NumberArguments.height(ctx, "height"), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> UtilCommandExecutor.executeRemoveAbove(ctx,
+                    NumberArguments.workloadRadius(ctx, "radius"), 256, o))));
+
+        remove.then(CommandManager.literal("below")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove below"))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius())
+                .then(OptionsArgument.attach(CommandManager.argument("height", NumberArguments.height()), // matches "depth" argument in register
+                    OptionsArgument.AT_MASK, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
+                        NumberArguments.workloadRadius(ctx, "radius"),
+                        NumberArguments.height(ctx, "height"), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> UtilCommandExecutor.executeRemoveBelow(ctx,
+                    NumberArguments.workloadRadius(ctx, "radius"), 256, o))));
+
         remove.then(CommandManager.literal("block")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove block"))
-            .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                    OptionsArgument.AT, UtilCommandExecutor::executeRemoveNear))));
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                    OptionsArgument.AT_MASK, UtilCommandExecutor::executeRemoveNear))));
 
         near.then(CommandManager.literal("replace")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "replace"))
             .then(CommandManager.argument("from", MaskArgumentType.mask())
                 .then(CommandManager.argument("to", PatternArgumentType.pattern())
-                    .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256)),
-                        OptionsArgument.AT, UtilCommandExecutor::executeReplaceNear)))));
+                    .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                        OptionsArgument.AT_MASK, UtilCommandExecutor::executeReplaceNear)))));
 
         // ========== FILL COMMANDS (player position or at=x,y,z; recursive fills down to the bottom) ==========
-        var fillOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "recursive", CommandOptions.Kind.BOOLEAN);
+        var fillOptions = OptionsArgument.declare(
+            "at", CommandOptions.Kind.VALUE,
+            "recursive", CommandOptions.Kind.BOOLEAN,
+            "mask", CommandOptions.Kind.VALUE);
         near.then(CommandManager.literal("fill")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "fill"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(OptionsArgument.attach(
-                    CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                    CommandManager.argument("radius", NumberArguments.workloadRadius())
                         .then(OptionsArgument.attach(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)),
                             fillOptions, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
-                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                NumberArguments.workloadRadius(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "depth"), o))),
                     fillOptions, (ctx, o) -> UtilCommandExecutor.executeFill(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"), 1, o)))));
+                        NumberArguments.workloadRadius(ctx, "radius"), 1, o)))));
 
         // ========== DRESSING AND SINGLE BLOCKS (the editor's point tools) ==========
         // /bp near dress <terrain|decorations|crops|clear> ... <radius>: terrain dressing sprayed in a ball
         var dress = CommandManager.literal("dress")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress"));
         var dressTerrain = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
-            "ground", CommandOptions.Kind.VALUE);
+            "ground", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
         var dressDecor = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
-            "tall", CommandOptions.Kind.BOOLEAN);
+            "tall", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
         var dressCrops = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
-            "grown", CommandOptions.Kind.BOOLEAN);
-        var dressClear = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE);
+            "grown", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
+        var dressClear = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+            "mask", CommandOptions.Kind.VALUE);
         dress.then(CommandManager.literal("terrain")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress terrain"))
             .then(OptionsArgument.attach(dressRadius(), dressTerrain,
@@ -239,27 +251,28 @@ public final class UtilCommands {
         worldCat.then(biome);
 
         // ========== ENTITY COMMANDS ==========
-        var butcherOpts = OptionsArgument.declare(
+        var mobsOpts = OptionsArgument.declare(
             "armorstands", CommandOptions.Kind.BOOLEAN,
             "at", CommandOptions.Kind.VALUE);
-        near.then(CommandManager.literal("butcher")
-            .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, -1, ""))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256)),
-                butcherOpts, (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
-                    IntegerArgumentType.getInteger(ctx, "radius"), o)))
-            .then(OptionsArgument.slot(butcherOpts,
-                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, -1, o))));
+        remove.then(CommandManager.literal("mobs")
+            .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, EditLimits.searchRadius(), ""))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
+                mobsOpts, (ctx, o) -> UtilCommandExecutor.executeButcher(ctx,
+                    NumberArguments.searchRadius(ctx, "radius"), o)))
+            .then(OptionsArgument.slot(mobsOpts,
+                (ctx, o) -> UtilCommandExecutor.executeButcher(ctx, EditLimits.searchRadius(), o))));
 
         remove.then(CommandManager.literal("entity")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "remove entity"))
-            .then(CommandManager.argument("type", StringArgumentType.word())
+            .then(OptionsArgument.attach(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     String[] types = {"all", "items", "arrows", "boats", "minecarts", "xp", "paintings", "itemframes", "projectiles"};
                     for (String t : types) builder.suggest(t);
                     return builder.buildFuture();
                 })
-                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(-1, 256)),
-                    OptionsArgument.AT, UtilCommandExecutor::executeRemove))));
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
+                    OptionsArgument.AT, UtilCommandExecutor::executeRemove)),
+                OptionsArgument.AT, UtilCommandExecutor::executeRemoveDefault)));
 
         near.then(remove);
 
@@ -381,12 +394,12 @@ public final class UtilCommands {
 
         // ========== EXTINGUISH (WorldEdit's /ex [radius] [at=x,y,z]) ==========
         near.then(CommandManager.literal("extinguish")
-            .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, 40))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200)),
-                OptionsArgument.AT, (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx,
-                    IntegerArgumentType.getInteger(ctx, "radius"), o)))
-            .then(OptionsArgument.slot(OptionsArgument.AT,
-                (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, 40, o))));
+            .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.workloadRadius())))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.workloadRadius()),
+                OptionsArgument.AT_MASK, (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx,
+                    NumberArguments.workloadRadius(ctx, "radius"), o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
+                (ctx, o) -> UtilSubcommandExecutors.extinguish(ctx, Math.min(40, EditLimits.workloadRadius()), o))));
 
         // ========== NATURE AROUND PLAYER ==========
         near.then(CommandManager.literal("forest")
@@ -395,34 +408,34 @@ public final class UtilCommands {
                 .suggests((ctx, builder) -> CommandSource.suggestMatching(
                     FeatureScatter.treeTypes(), builder))
                 .then(OptionsArgument.attach(
-                    CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                        .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
-                            OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"), o))),
-                    OptionsArgument.AT, (ctx, o) -> executeNearForest(ctx, 5, o)))));
+                    CommandManager.argument("radius", NumberArguments.workloadRadius())
+                        .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
+                            OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, NumberArguments.density(ctx, "density"), o))),
+                    OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, 5, o)))));
 
         near.then(CommandManager.literal("pumpkins")
-            .executes(ctx -> executeNearPumpkins(ctx, 10, 2, CommandOptions.none()))
+            .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 2, CommandOptions.none()))
             .then(OptionsArgument.attach(
-                CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
-                        OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx,
-                            IntegerArgumentType.getInteger(ctx, "radius"),
-                            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density"), o))),
-                OptionsArgument.AT, (ctx, o) -> executeNearPumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2, o)))
-            .then(OptionsArgument.slot(OptionsArgument.AT,
-                (ctx, o) -> executeNearPumpkins(ctx, 10, 2, o))));
+                CommandManager.argument("radius", NumberArguments.workloadRadius())
+                    .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
+                        OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx,
+                            NumberArguments.workloadRadius(ctx, "radius"),
+                            NumberArguments.density(ctx, "density"), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx, NumberArguments.workloadRadius(ctx, "radius"), 2, o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
+                (ctx, o) -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 2, o))));
 
         near.then(CommandManager.literal("flora")
-            .executes(ctx -> executeNearFlora(ctx, 10, 20, CommandOptions.none()))
+            .executes(ctx -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 20, CommandOptions.none()))
             .then(OptionsArgument.attach(
-                CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .then(OptionsArgument.attach(CommandManager.argument("density", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density()),
-                        OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx,
-                            IntegerArgumentType.getInteger(ctx, "radius"),
-                            (int) Math.round(dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.density(ctx, "density")), o))),
-                OptionsArgument.AT, (ctx, o) -> executeNearFlora(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 20, o)))
-            .then(OptionsArgument.slot(OptionsArgument.AT,
-                (ctx, o) -> executeNearFlora(ctx, 10, 20, o))));
+                CommandManager.argument("radius", NumberArguments.workloadRadius())
+                    .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
+                        OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx,
+                            NumberArguments.workloadRadius(ctx, "radius"),
+                            (int) Math.round(NumberArguments.density(ctx, "density")), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx, NumberArguments.workloadRadius(ctx, "radius"), 20, o)))
+            .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
+                (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 20, o))));
 
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
         sys.then(CommandManager.literal("placement")
@@ -481,16 +494,17 @@ public final class UtilCommands {
         return UtilCommandExecutor.getPlayerLimit(playerId);
     }
 
-    private static int executeNearForest(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options) {
+    private static int executeNearForest(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
         BlockPos3i center = at == null ? null : BlockPos3i.of(at[0], at[1], at[2]);
         String type = StringArgumentType.getString(ctx, "type");
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        int radius = NumberArguments.workloadRadius(ctx, "radius");
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forestGen(player, radius, type, density, center), type);
+            FeatureScatter.forestGen(player, radius, type, density, center, options.value("mask", null)), type);
     }
 
     private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density, CommandOptions options) {
@@ -500,17 +514,16 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.pumpkins(player, radius, density, center), "pumpkins");
+            FeatureScatter.pumpkins(player, radius, density, center, options.value("mask", null)), "pumpkins");
     }
 
     private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, int density, CommandOptions options) {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
-        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density, at);
+        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density, at, options.value("mask", null), null);
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> dressRadius() {
-        return CommandManager.argument("radius", IntegerArgumentType.integer(1,
-            dev.buildpali.core.platform.fabric.v1_21_1.service.Clentaminator.MAX_RADIUS));
+        return CommandManager.argument("radius", NumberArguments.brushRadius());
     }
 }
