@@ -77,6 +77,30 @@ public class ChangeSetImpl implements ChangeSet {
         blockChanges.record(packedPos, before, after);
     }
 
+    /** Records a whole 16x16x16 section transition into compressed history when the edit replaced the section to one block. */
+    public void recordSectionUniform(int sectionX, int sectionY, int sectionZ,
+                                     Block[] beforePalette, short[] beforeIndicesOrNull,
+                                     Block afterBlock) {
+        blockChanges.recordSection(sectionX, sectionY, sectionZ,
+                beforePalette, beforeIndicesOrNull, new Block[]{ afterBlock }, null);
+    }
+
+    /** Records a whole 16x16x16 section transition between two section snapshots into compressed history. */
+    public void recordSection(int sectionX, int sectionY, int sectionZ,
+                              Block[] beforePalette, short[] beforeIndicesOrNull,
+                              Block[] afterPalette, short[] afterIndicesOrNull) {
+        blockChanges.recordSection(sectionX, sectionY, sectionZ,
+                beforePalette, beforeIndicesOrNull, afterPalette, afterIndicesOrNull);
+    }
+
+    int recordedSectionCount() {
+        return blockChanges.sectionCount();
+    }
+
+    int estimatedSectionBytes() {
+        return blockChanges.estimatedSectionBytes();
+    }
+
     public void recordEntityChange(EntityChange change) {
         entityChanges.add(change);
     }
@@ -120,32 +144,110 @@ public class ChangeSetImpl implements ChangeSet {
      */
     private void write(WorldAccess world, boolean back) {
         BlockChangeTable.Snapshot s = blockChanges.snapshot();
-        int[] ids = back ? s.before : s.after;
-        if (world instanceof BulkBlockWriter && ((BulkBlockWriter) world).writesInBulk()) {
-            BulkBlockWriter bulk = (BulkBlockWriter) world;
-            if (!back) {
-                for (int from = 0, to; from < s.size; from = to) {
-                    to = PackedPos.runEnd(s.keys, from, s.size, BULK_RUN);
-                    bulk.writeBulk(s.keys, ids, s.palette, from, to, null);
+        List<BlockChangeTable.SectionEntry> sections = blockChanges.sectionSnapshots();
+        boolean useBulk = world instanceof BulkBlockWriter && ((BulkBlockWriter) world).writesInBulk();
+        BulkBlockWriter bulk = useBulk ? (BulkBlockWriter) world : null;
+
+        if (s.size > 0) {
+            int[] ids = back ? s.before : s.after;
+            if (useBulk) {
+                if (!back) {
+                    for (int from = 0, to; from < s.size; from = to) {
+                        to = PackedPos.runEnd(s.keys, from, s.size, BULK_RUN);
+                        bulk.writeBulk(s.keys, ids, s.palette, from, to, null);
+                    }
+                } else {
+                    for (int end = s.size, from; end > 0; end = from) {
+                        from = PackedPos.runStart(s.keys, 0, end, BULK_RUN);
+                        long[] runKeys = new long[end - from];
+                        int[] runIds = new int[end - from];
+                        for (int i = 0; i < runKeys.length; i++) {
+                            runKeys[i] = s.keys[end - 1 - i];
+                            runIds[i] = ids[end - 1 - i];
+                        }
+                        bulk.writeBulk(runKeys, runIds, s.palette, 0, runKeys.length, null);
+                    }
                 }
-                return;
+            } else if (back) {
+                for (int e = s.size - 1; e >= 0; e--) world.setBlock(s.pos(e), s.palette[ids[e]]);
+            } else {
+                for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
             }
-            for (int end = s.size, from; end > 0; end = from) {
-                from = PackedPos.runStart(s.keys, 0, end, BULK_RUN);
-                long[] runKeys = new long[end - from];
-                int[] runIds = new int[end - from];
-                for (int i = 0; i < runKeys.length; i++) {
-                    runKeys[i] = s.keys[end - 1 - i];
-                    runIds[i] = ids[end - 1 - i];
+        }
+
+        if (!sections.isEmpty()) {
+            writeSections(world, bulk, sections, back);
+        }
+    }
+
+    private void writeSections(WorldAccess world, BulkBlockWriter bulk,
+                               List<BlockChangeTable.SectionEntry> sections, boolean back) {
+        if (back) {
+            for (int i = sections.size() - 1; i >= 0; i--) {
+                BlockChangeTable.SectionEntry sec = sections.get(i);
+                Block[] bPal = sec.before.palette();
+                short[] bIdx = sec.before.unpackIndicesOrNull();
+                Block[] aPal = sec.after.palette();
+                short[] aIdx = sec.after.unpackIndicesOrNull();
+                if (bulk != null && bulk.revertSection(sec.sectionX, sec.sectionY, sec.sectionZ, bPal, bIdx, aPal, aIdx)) {
+                    continue;
                 }
-                bulk.writeBulk(runKeys, runIds, s.palette, 0, runKeys.length, null);
+                revertSectionCellByCell(world, sec, bPal, bIdx, aPal, aIdx);
             }
             return;
         }
-        if (back) {
-            for (int e = s.size - 1; e >= 0; e--) world.setBlock(s.pos(e), s.palette[ids[e]]);
-        } else {
-            for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
+        for (int i = 0; i < sections.size(); i++) {
+            BlockChangeTable.SectionEntry sec = sections.get(i);
+            Block[] bPal = sec.before.palette();
+            short[] bIdx = sec.before.unpackIndicesOrNull();
+            Block[] aPal = sec.after.palette();
+            short[] aIdx = sec.after.unpackIndicesOrNull();
+            if (bulk != null && bulk.applySection(sec.sectionX, sec.sectionY, sec.sectionZ, bPal, bIdx, aPal, aIdx)) {
+                continue;
+            }
+            applySectionCellByCell(world, sec, bPal, bIdx, aPal, aIdx);
+        }
+    }
+
+    private static void revertSectionCellByCell(WorldAccess world, BlockChangeTable.SectionEntry sec,
+                                                Block[] bPal, short[] bIdx, Block[] aPal, short[] aIdx) {
+        int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
+        // Walk top-down so removed columns update heightmaps sequentially down to the surface below.
+        for (int ly = 15; ly >= 0; ly--) {
+            int rowBase = ly << 8;
+            for (int lz = 0; lz < 16; lz++) {
+                int colBase = rowBase | (lz << 4);
+                for (int lx = 0; lx < 16; lx++) {
+                    int idx = colBase | lx;
+                    Block before = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                    Block after = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                    if (BlockChangeTable.sameBlock(before, after)) continue;
+                    BlockPos3i pos = new BlockPos3i(bx + lx, by + ly, bz + lz);
+                    Block live = world.getBlock(pos);
+                    if (live == null || BlockChangeTable.sameBlock(live, after)) {
+                        world.setBlock(pos, before);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void applySectionCellByCell(WorldAccess world, BlockChangeTable.SectionEntry sec,
+                                               Block[] bPal, short[] bIdx, Block[] aPal, short[] aIdx) {
+        int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
+        for (int ly = 0; ly < 16; ly++) {
+            int rowBase = ly << 8;
+            for (int lz = 0; lz < 16; lz++) {
+                int colBase = rowBase | (lz << 4);
+                for (int lx = 0; lx < 16; lx++) {
+                    int idx = colBase | lx;
+                    Block before = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                    Block after = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                    if (!BlockChangeTable.sameBlock(before, after)) {
+                        world.setBlock(new BlockPos3i(bx + lx, by + ly, bz + lz), after);
+                    }
+                }
+            }
         }
     }
 

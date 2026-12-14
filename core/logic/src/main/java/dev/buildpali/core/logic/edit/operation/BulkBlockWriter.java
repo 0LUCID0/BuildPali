@@ -1,6 +1,9 @@
 package dev.buildpali.core.logic.edit.operation;
 
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.pos.PackedPos;
+
+import java.util.Objects;
 
 /**
  * A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going
@@ -32,6 +35,28 @@ public interface BulkBlockWriter {
     }
 
     /**
+     * Optimistically reverts one 16x16x16 section from {@code after*} back to {@code before*} when the live section
+     * still matches {@code after*} and has no block entities or protection restrictions, falling back to per-cell
+     * restoration of matching cells otherwise. Returns {@code false} if unsupported or disabled.
+     */
+    default boolean revertSection(int sectionX, int sectionY, int sectionZ,
+                                  Block[] beforePalette, short[] beforeIndicesOrNull,
+                                  Block[] afterPalette, short[] afterIndicesOrNull) {
+        return false;
+    }
+
+    /**
+     * Optimistically re-applies one 16x16x16 section from {@code before*} to {@code after*} when the live section
+     * still matches {@code before*} and has no block entities or protection restrictions, falling back to per-cell
+     * writes otherwise. Returns {@code false} if unsupported or disabled.
+     */
+    default boolean applySection(int sectionX, int sectionY, int sectionZ,
+                                 Block[] beforePalette, short[] beforeIndicesOrNull,
+                                 Block[] afterPalette, short[] afterIndicesOrNull) {
+        return false;
+    }
+
+    /**
      * Whether the chunks covered by {@code [minX..maxX] x [minZ..maxZ]} are loaded, triggering background loads for
      * missing ones.
      */
@@ -48,8 +73,51 @@ public interface BulkBlockWriter {
         return true;
     }
 
+    /** Exact block state equality including id, properties, and block-entity data key. */
+    static boolean sameBlock(Block a, Block b) {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        return Objects.equals(a.getId(), b.getId())
+            && Objects.equals(a.getProperties(), b.getProperties())
+            && Objects.equals(a.getDataKey(), b.getDataKey());
+    }
+
     /** Where a bulk write says what it changed. */
     interface ChangeSink {
         void changed(long packedPos, Block before, Block after);
+
+        /**
+         * Records a whole-section transition to {@code afterUniform}. Default expands changed cells to
+         * {@link #changed(long, Block, Block)} so simple sinks keep working unchanged.
+         */
+        default void sectionChanged(int sectionX, int sectionY, int sectionZ,
+                                    Block[] beforePalette, short[] beforeIndicesOrNull,
+                                    Block afterUniform, int changedCount) {
+            if (beforePalette == null || beforePalette.length == 0) return;
+            int bx = sectionX << 4, by = sectionY << 4, bz = sectionZ << 4;
+            if (beforeIndicesOrNull == null) {
+                Block before = beforePalette[0];
+                if (sameBlock(before, afterUniform)) return;
+                for (int ly = 0; ly < 16; ly++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        for (int lx = 0; lx < 16; lx++) {
+                            changed(PackedPos.pack(bx + lx, by + ly, bz + lz), before, afterUniform);
+                        }
+                    }
+                }
+                return;
+            }
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        Block before = beforePalette[beforeIndicesOrNull[idx++] & 0xFFFF];
+                        if (!sameBlock(before, afterUniform)) {
+                            changed(PackedPos.pack(bx + lx, by + ly, bz + lz), before, afterUniform);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

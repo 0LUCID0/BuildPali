@@ -475,10 +475,11 @@ Generates trunks and foliage for procedural trees.
 
 Tracks changes for undo, redo and branching.
 
-- `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with the block before and after as numbers in the table's own palette, in plain arrays, in the order they came (an edit's batches go chunk by chunk...
+- `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with per-cell palette indices alongside compressed whole-section snapshots when an entire 16³ section changes without block entities.
 - `ChangeSetImpl.java` — One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
 - `ChangeSetSerializer.java` — Writes undo or redo steps that overflow memory to a per-source file and reads the latest one back, for HistoryStore.
 - `CompoundChangeSet.java` — Groups multiple ChangeSets into a single compound unit.
+- `CompressedSection.java` — Adaptive compressed snapshot of one 16x16x16 world section in Y-Z-X order for section-level edit history.
 - `CoreHistoryModule.java` — Main facade for the history system in core:logic.
 - `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
 - `HistoryServiceImpl.java` — Tree-based undo/redo history that supports branching.
@@ -841,6 +842,7 @@ Regression tests for core logic history behavior.
 - `ChangeSetImplTest.java` — Pins that a change set grows its affected region to every recorded block and keeps entity changes beside block changes.
 - `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
+- `SectionHistoryTest.java` — Pins compressed section snapshots, hybrid per-cell/section history tracking, and optimistic whole-section undo/redo with automatic per-cell fallback when a section changes externally.
 - `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/materials
@@ -1226,7 +1228,7 @@ Provides access to block data and lighting for edits.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
 - `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
-- `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds.
+- `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
 - `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.
 

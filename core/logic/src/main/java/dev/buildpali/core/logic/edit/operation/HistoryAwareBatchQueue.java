@@ -148,7 +148,20 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         for (SourceChangeTracker tracker : sourceTrackers.values()) {
             if (tracker.containsBatch(batchId)) {
                 final ChangeSetImpl changes = tracker.changeSet;
-                return changes::recordPacked;
+                return new BulkBlockWriter.ChangeSink() {
+                    @Override
+                    public void changed(long packedPos, Block before, Block after) {
+                        changes.recordPacked(packedPos, before, after);
+                    }
+
+                    @Override
+                    public void sectionChanged(int sectionX, int sectionY, int sectionZ,
+                                               Block[] beforePalette, short[] beforeIndicesOrNull,
+                                               Block afterUniform, int changedCount) {
+                        changes.recordSectionUniform(sectionX, sectionY, sectionZ,
+                            beforePalette, beforeIndicesOrNull, afterUniform);
+                    }
+                };
             }
         }
         return null;

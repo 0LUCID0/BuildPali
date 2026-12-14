@@ -3,33 +3,32 @@ package dev.buildpali.core.logic.history;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.AbstractMap;
 import java.util.AbstractSet;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
- * An edit's block changes, packed: a log of positions (PackedPos longs) with the block before and after as numbers in
- * the table's own palette, in plain arrays, in the order they came (an edit's batches go chunk by chunk, so an undo walks
- * the world the same way). Read as a {@code Map<BlockPos3i, BlockChange>}: one entry per position, its first before and
- * its last after.
+ * An edit's block changes, packed: a log of positions (PackedPos longs) with per-cell palette indices alongside
+ * compressed whole-section snapshots when an entire 16³ section changes without block entities.
  * <p>
- * It was a ConcurrentHashMap of a position, a BlockChange and a node per block: three objects and a hash-table insert
- * for every block an edit wrote. Then a hash index over the arrays, which still cost a cache miss per block on a table of
- * millions (a fifth of the server thread for a 4M set). Now recording is an append, and whether a position is new is one
- * bit in a 4096-bit set per 16³ section, the section looked up only when the log moves to another one. A position
- * written twice (overlapping shapes, a brush going over a spot again) stays twice in the log; the one-per-position form
- * is made only when something asks for it, and an undo or redo of a log without repeats writes the log as it is.
- * <p>
- * The palette keeps the very block objects it was given (by their equals: blocks carrying block-entity data compare by
- * identity), so an undo writes back exactly what was read. Thread-safe: every method takes the table's lock.
+ * Sparse edits use the append-only packed log and a 4096-bit seen bitmap per section; high-density section fills
+ * store a {@link SectionEntry} with compressed before/after snapshots instead of 4096 individual records. A section
+ * lives in either the per-cell log or {@link #sections}, never both: mixed edits demote gracefully to the per-cell log.
+ * Thread-safe: every mutator and reader takes the table's lock.
  */
 final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.BlockChange> {
 
@@ -40,11 +39,15 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
     private int size;
 
     // the positions the log has, a bit each: section (PackedPos with each coordinate's low 4 bits cleared) -> 64 longs
-    private static final long SECTION_MASK = ~((0xFL << 38) | (0xFL << 12) | 0xFL);
+    private static final long SECTION_MASK = PackedPos.SECTION_MASK;
     private final HashMap<Long, long[]> seen = new HashMap<Long, long[]>();
     private long seenSection = Long.MIN_VALUE;
     private long[] seenBits;
     private int distinct;
+
+    // whole-section compressed entries, disjoint from `seen`
+    private final LinkedHashMap<Long, SectionEntry> sections = new LinkedHashMap<Long, SectionEntry>();
+    private int sectionChangedTotal;
 
     // one entry per position, made on demand when the log has repeats (null: not made, or out of date)
     private Snapshot folded;
@@ -59,8 +62,97 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
     private Block recent1, recent2;   // runs of one block: a set's stone, a box's air
     private int recentId1 = -1, recentId2 = -1;
 
+    static boolean sameBlock(Block a, Block b) {
+        return BulkBlockWriter.sameBlock(a, b);
+    }
+
     /** A change at {@code packed}; for a position already recorded the map keeps its first before and takes this after. */
     synchronized void record(long packed, Block was, Block now) {
+        if (!sections.isEmpty()) {
+            long sectionKey = packed & SECTION_MASK;
+            SectionEntry prev = sections.remove(sectionKey);
+            if (prev != null) {
+                sectionChangedTotal -= prev.changedCount;
+                expandSectionToLog(prev);
+            }
+        }
+        appendCell(packed, was, now);
+    }
+
+    /**
+     * Records a whole 16x16x16 section transition into compressed before/after snapshots when disjoint from sparse
+     * per-cell records; expands into the existing cell log if that section was already tracked cell-by-cell.
+     */
+    synchronized void recordSection(int sx, int sy, int sz,
+                                    Block[] beforePalette, short[] beforeIndicesOrNull,
+                                    Block[] afterPalette, short[] afterIndicesOrNull) {
+        CompressedSection beforeSec = CompressedSection.encode(beforePalette, beforeIndicesOrNull);
+        CompressedSection afterSec = CompressedSection.encode(afterPalette, afterIndicesOrNull);
+        long sectionKey = PackedPos.pack(sx << 4, sy << 4, sz << 4);
+
+        if (seen.containsKey(sectionKey)) {
+            int bx = sx << 4, by = sy << 4, bz = sz << 4;
+            short[] bIdx = beforeSec.unpackIndicesOrNull();
+            Block[] bPal = beforeSec.palette();
+            short[] aIdx = afterSec.unpackIndicesOrNull();
+            Block[] aPal = afterSec.palette();
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        Block b = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                        Block a = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                        idx++;
+                        if (!sameBlock(b, a)) {
+                            appendCell(PackedPos.pack(bx + lx, by + ly, bz + lz), b, a);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
+        SectionEntry existing = sections.get(sectionKey);
+        CompressedSection trueBefore = existing != null ? existing.before : beforeSec;
+        SectionEntry next = SectionEntry.create(sx, sy, sz, trueBefore, afterSec);
+        if (existing != null) {
+            sectionChangedTotal -= existing.changedCount;
+            if (next == null) {
+                sections.remove(sectionKey);
+                return;
+            }
+            sections.put(sectionKey, next);
+            sectionChangedTotal += next.changedCount;
+            return;
+        }
+        if (next != null) {
+            sections.put(sectionKey, next);
+            sectionChangedTotal += next.changedCount;
+        }
+    }
+
+    private void expandSectionToLog(SectionEntry entry) {
+        int bx = entry.sectionX << 4, by = entry.sectionY << 4, bz = entry.sectionZ << 4;
+        short[] bIdx = entry.before.unpackIndicesOrNull();
+        Block[] bPal = entry.before.palette();
+        short[] aIdx = entry.after.unpackIndicesOrNull();
+        Block[] aPal = entry.after.palette();
+        int idx = 0;
+        for (int ly = 0; ly < 16; ly++) {
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
+                    Block b = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                    Block a = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                    idx++;
+                    if (!sameBlock(b, a)) {
+                        appendCell(PackedPos.pack(bx + lx, by + ly, bz + lz), b, a);
+                    }
+                }
+            }
+        }
+    }
+
+    private void appendCell(long packed, Block was, Block now) {
         int b = idOf(was);
         int a = idOf(now);
         if (size == keys.length) {
@@ -103,6 +195,23 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
         return fold(pal);
     }
 
+    synchronized List<SectionEntry> sectionSnapshots() {
+        if (sections.isEmpty()) return Collections.emptyList();
+        return new ArrayList<SectionEntry>(sections.values());
+    }
+
+    synchronized int sectionCount() {
+        return sections.size();
+    }
+
+    synchronized int estimatedSectionBytes() {
+        int total = 0;
+        for (SectionEntry e : sections.values()) {
+            total += e.before.estimatedBytes() + e.after.estimatedBytes() + 48;
+        }
+        return total;
+    }
+
     /** What {@link #snapshot()} returns. */
     static final class Snapshot {
         final long[] keys;
@@ -122,6 +231,76 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
         BlockPos3i pos(int e) {
             long p = keys[e];
             return new BlockPos3i(PackedPos.unpackX(p), PackedPos.unpackY(p), PackedPos.unpackZ(p));
+        }
+    }
+
+    /** One recorded whole-section transition together with its changed count and local bounding box. */
+    static final class SectionEntry {
+        final int sectionX;
+        final int sectionY;
+        final int sectionZ;
+        final CompressedSection before;
+        final CompressedSection after;
+        final int changedCount;
+        final int minLx, minLy, minLz;
+        final int maxLx, maxLy, maxLz;
+
+        private SectionEntry(int sectionX, int sectionY, int sectionZ,
+                             CompressedSection before, CompressedSection after,
+                             int changedCount,
+                             int minLx, int minLy, int minLz,
+                             int maxLx, int maxLy, int maxLz) {
+            this.sectionX = sectionX;
+            this.sectionY = sectionY;
+            this.sectionZ = sectionZ;
+            this.before = before;
+            this.after = after;
+            this.changedCount = changedCount;
+            this.minLx = minLx;
+            this.minLy = minLy;
+            this.minLz = minLz;
+            this.maxLx = maxLx;
+            this.maxLy = maxLy;
+            this.maxLz = maxLz;
+        }
+
+        static SectionEntry create(int sx, int sy, int sz, CompressedSection before, CompressedSection after) {
+            if (before.isUniform() && after.isUniform()) {
+                if (sameBlock(before.blockAtIndex(0), after.blockAtIndex(0))) {
+                    return null;
+                }
+                return new SectionEntry(sx, sy, sz, before, after, 4096, 0, 0, 0, 15, 15, 15);
+            }
+            short[] bIdx = before.unpackIndicesOrNull();
+            Block[] bPal = before.palette();
+            short[] aIdx = after.unpackIndicesOrNull();
+            Block[] aPal = after.palette();
+            int count = 0;
+            int minX = 16, minY = 16, minZ = 16;
+            int maxX = -1, maxY = -1, maxZ = -1;
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        Block b = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                        Block a = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                        idx++;
+                        if (!sameBlock(b, a)) {
+                            count++;
+                            if (lx < minX) minX = lx;
+                            if (ly < minY) minY = ly;
+                            if (lz < minZ) minZ = lz;
+                            if (lx > maxX) maxX = lx;
+                            if (ly > maxY) maxY = ly;
+                            if (lz > maxZ) maxZ = lz;
+                        }
+                    }
+                }
+            }
+            if (count == 0) {
+                return null;
+            }
+            return new SectionEntry(sx, sy, sz, before, after, count, minX, minY, minZ, maxX, maxY, maxZ);
         }
     }
 
@@ -154,21 +333,71 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
 
     @Override
     public synchronized int size() {
-        return distinct;
+        return distinct + sectionChangedTotal;
+    }
+
+    @Override
+    public synchronized boolean isEmpty() {
+        return distinct == 0 && sectionChangedTotal == 0;
     }
 
     @Override
     public synchronized ChangeSetImpl.BlockChange get(Object key) {
         if (!(key instanceof BlockPos3i)) return null;
         BlockPos3i p = (BlockPos3i) key;
+        long packed = PackedPos.pack(p.getX(), p.getY(), p.getZ());
+        if (!sections.isEmpty()) {
+            SectionEntry sec = sections.get(packed & SECTION_MASK);
+            if (sec != null) {
+                int lx = p.getX() & 15, ly = p.getY() & 15, lz = p.getZ() & 15;
+                Block b = sec.before.blockAt(lx, ly, lz);
+                Block a = sec.after.blockAt(lx, ly, lz);
+                return sameBlock(b, a) ? null : new ChangeSetImpl.BlockChange(b, a);
+            }
+        }
+        if (distinct == 0) return null;
         fold(palette);
-        int u = find(foldedIndex, folded.keys, PackedPos.pack(p.getX(), p.getY(), p.getZ()), foldedIndex.length - 1);
+        int u = find(foldedIndex, folded.keys, packed, foldedIndex.length - 1);
         return u < 0 ? null : new ChangeSetImpl.BlockChange(palette[folded.before[u]], palette[folded.after[u]]);
     }
 
     @Override
     public boolean containsKey(Object key) {
         return get(key) != null;
+    }
+
+    @Override
+    public void forEach(BiConsumer<? super BlockPos3i, ? super ChangeSetImpl.BlockChange> action) {
+        if (action == null) throw new NullPointerException("action");
+        Snapshot s;
+        List<SectionEntry> secList;
+        synchronized (this) {
+            s = snapshot();
+            secList = sectionSnapshots();
+        }
+        for (int e = 0; e < s.size; e++) {
+            action.accept(s.pos(e), new ChangeSetImpl.BlockChange(s.palette[s.before[e]], s.palette[s.after[e]]));
+        }
+        for (SectionEntry sec : secList) {
+            int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
+            short[] bIdx = sec.before.unpackIndicesOrNull();
+            Block[] bPal = sec.before.palette();
+            short[] aIdx = sec.after.unpackIndicesOrNull();
+            Block[] aPal = sec.after.palette();
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        Block b = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                        Block a = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                        idx++;
+                        if (!sameBlock(b, a)) {
+                            action.accept(new BlockPos3i(bx + lx, by + ly, bz + lz), new ChangeSetImpl.BlockChange(b, a));
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -181,26 +410,91 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
 
             @Override
             public Iterator<Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange>> iterator() {
-                final Snapshot s = snapshot();
-                return new Iterator<Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange>>() {
-                    int e = 0;
-
-                    @Override
-                    public boolean hasNext() {
-                        return e < s.size;
-                    }
-
-                    @Override
-                    public Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> next() {
-                        if (e >= s.size) throw new NoSuchElementException();
-                        Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> out = new SimpleImmutableEntry<BlockPos3i, ChangeSetImpl.BlockChange>(
-                            s.pos(e), new ChangeSetImpl.BlockChange(s.palette[s.before[e]], s.palette[s.after[e]]));
-                        e++;
-                        return out;
-                    }
-                };
+                final Snapshot s;
+                final List<SectionEntry> secList;
+                synchronized (BlockChangeTable.this) {
+                    s = snapshot();
+                    secList = sectionSnapshots();
+                }
+                return new SectionHybridIterator(s, secList);
             }
         };
+    }
+
+    private static final class SectionHybridIterator implements Iterator<Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange>> {
+        private final Snapshot snapshot;
+        private final List<SectionEntry> secList;
+        private int cellIndex = 0;
+        private int secIndex = -1;
+        private int localIndex = CompressedSection.SECTION_SIZE;
+        private short[] bIdx;
+        private Block[] bPal;
+        private short[] aIdx;
+        private Block[] aPal;
+        private Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> nextSectionEntry;
+
+        SectionHybridIterator(Snapshot snapshot, List<SectionEntry> secList) {
+            this.snapshot = snapshot;
+            this.secList = secList;
+            if (cellIndex >= snapshot.size) {
+                advanceSectionEntry();
+            }
+        }
+
+        @Override
+        public boolean hasNext() {
+            return cellIndex < snapshot.size || nextSectionEntry != null;
+        }
+
+        @Override
+        public Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> next() {
+            if (cellIndex < snapshot.size) {
+                int e = cellIndex++;
+                Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> out = new SimpleImmutableEntry<BlockPos3i, ChangeSetImpl.BlockChange>(
+                    snapshot.pos(e), new ChangeSetImpl.BlockChange(snapshot.palette[snapshot.before[e]], snapshot.palette[snapshot.after[e]]));
+                if (cellIndex >= snapshot.size) {
+                    advanceSectionEntry();
+                }
+                return out;
+            }
+            if (nextSectionEntry == null) {
+                throw new NoSuchElementException();
+            }
+            Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> out = nextSectionEntry;
+            advanceSectionEntry();
+            return out;
+        }
+
+        private void advanceSectionEntry() {
+            nextSectionEntry = null;
+            while (true) {
+                if (localIndex >= CompressedSection.SECTION_SIZE) {
+                    secIndex++;
+                    if (secIndex >= secList.size()) {
+                        return;
+                    }
+                    SectionEntry sec = secList.get(secIndex);
+                    bIdx = sec.before.unpackIndicesOrNull();
+                    bPal = sec.before.palette();
+                    aIdx = sec.after.unpackIndicesOrNull();
+                    aPal = sec.after.palette();
+                    localIndex = 0;
+                }
+                int idx = localIndex++;
+                Block b = bIdx == null ? bPal[0] : bPal[bIdx[idx] & 0xFFFF];
+                Block a = aIdx == null ? aPal[0] : aPal[aIdx[idx] & 0xFFFF];
+                if (!sameBlock(b, a)) {
+                    SectionEntry sec = secList.get(secIndex);
+                    int ly = (idx >>> 8) & 15;
+                    int lz = (idx >>> 4) & 15;
+                    int lx = idx & 15;
+                    BlockPos3i pos = new BlockPos3i((sec.sectionX << 4) + lx, (sec.sectionY << 4) + ly, (sec.sectionZ << 4) + lz);
+                    nextSectionEntry = new SimpleImmutableEntry<BlockPos3i, ChangeSetImpl.BlockChange>(
+                        pos, new ChangeSetImpl.BlockChange(b, a));
+                    return;
+                }
+            }
+        }
     }
 
     private int idOf(Block b) {
@@ -257,7 +551,7 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
 
     /** The table's lowest and highest corners, or null when empty. */
     synchronized int[] bounds() {
-        if (size == 0) return null;
+        if (size == 0 && sections.isEmpty()) return null;
         int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         for (int e = 0; e < size; e++) {
             long p = keys[e];
@@ -268,6 +562,15 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             if (x > b[3]) b[3] = x;
             if (y > b[4]) b[4] = y;
             if (z > b[5]) b[5] = z;
+        }
+        for (SectionEntry sec : sections.values()) {
+            int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
+            if (bx + sec.minLx < b[0]) b[0] = bx + sec.minLx;
+            if (by + sec.minLy < b[1]) b[1] = by + sec.minLy;
+            if (bz + sec.minLz < b[2]) b[2] = bz + sec.minLz;
+            if (bx + sec.maxLx > b[3]) b[3] = bx + sec.maxLx;
+            if (by + sec.maxLy > b[4]) b[4] = by + sec.maxLy;
+            if (bz + sec.maxLz > b[5]) b[5] = bz + sec.maxLz;
         }
         return b;
     }

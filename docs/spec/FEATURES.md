@@ -82,7 +82,7 @@
 | REG-08 | 속 비우기 | `//hollow` | 완료 | 통합 | `clipboard.apply_hollow` | `HollowSelectionCommand`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | REG-09 | 선·곡선 | `//line` `//curve` | 완료 | 통합 | `tool.path_curve` | `LineSelectionCommand`, `CurveCommandHandler`, `CurveGenerator`, `GenPathCommandHandler` |
 | REG-10 | 숲·식물 | `//forest` `//flora` | 완료 | 통합 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `FeatureScatter`, `EditCommandExecutors` |
-| REG-11 | 큰 편집의 섹션 단위 쓰기 | (BP) 속도 | 완료 | 통합 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest`, `BoxFillFastPathTest` | `WorldAccess`, `BoxFillBatchOperation`, `EditSessionSectionFlusher`, `BulkBlockWriter`, `BatchBlockWriter`, `AsyncEditSession`, `FabricBulkPlacementHelper` |
+| REG-11 | 큰 편집의 섹션 단위 쓰기 | (BP) 속도 | 완료 | 통합 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest`, `BoxFillFastPathTest`, `SectionHistoryTest` | `WorldAccess`, `BoxFillBatchOperation`, `EditSessionSectionFlusher`, `BulkBlockWriter`, `BatchBlockWriter`, `AsyncEditSession`, `FabricBulkPlacementHelper` |
 | REG-12 | 편집 작업 순서와 대기 | (BP) 비동기 작업 | 완료 | 단위 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | `BatchQueueImpl`, `HistoryAwareBatchQueue`, `PlayerWorkQueue` |
 
 ## 3. 생성
@@ -134,7 +134,7 @@ SCH-04의 `BlockEntityTransformer` 회전(상자 180° 슬롯 반전, 표지판 
 | HIS-03 | 기록 목록·찾기·시점 이동 | FAWE `/history`, Axiom 타임라인 | 완료 | 통합 | `history.list_find`, `history.timeline_jump` | `HistoryBrowse`, `HistoryCommands`, `HistoryListStore`, `EditorOpActionDispatcher` |
 | HIS-04 | 반경 되돌리기(블록 기록) | FAWE `//rollback` | 완료 | 통합 | `history.rollback_radius`, `BlockHistoryManagerTest` | `HistoryRollback`, `HistoryCommands` |
 | HIS-05 | 스냅샷 | `/snapshot list/use/sel/before/after` `/restore` | 완료 | 통합 | `history.snap_select_restore`, `SnapshotSelectionTest` | `SnapshotManager`, `HistorySnapshotHandler`, `HistoryCommands` |
-| HIS-06 | 변경 묶음 저장 | (BP) | 완료 | 단위 | `ChangeSetImplTest`, `BlockChangeTableTest` | `ChangeSetImpl`, `BlockChangeTable`, `HistoryServiceImpl` |
+| HIS-06 | 변경 묶음 저장 | (BP) | 완료 | 단위 | `ChangeSetImplTest`, `BlockChangeTableTest`, `SectionHistoryTest` | `ChangeSetImpl`, `BlockChangeTable`, `CompressedSection`, `HistoryServiceImpl`, `FabricWorldAccess`, `FabricBulkPlacementHelper` |
 
 ## 7. 마스크·패턴
 

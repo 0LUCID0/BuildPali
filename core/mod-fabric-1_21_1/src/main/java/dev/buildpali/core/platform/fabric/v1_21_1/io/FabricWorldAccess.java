@@ -41,8 +41,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Minimal WorldAccess adapter for Fabric server worlds.
- * Provides get/set using block resource IDs and preserves state properties where possible.
+ * Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
+ *
+ * <p>Parts: factory and protection/actor bindings ({@link #forPlayer}), off-thread write queue drain ({@link #flush}),
+ * chunk preloading and single-block read/write ({@link #getBlock}, {@link #setBlock}), bulk box/array/section
+ * operations ({@link #fillBoxBulk}, {@link #writeBulk}, {@link #revertSection}, {@link #applySection}), and state caches.
  */
 public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, ProtectedWorldAccess {
     private final ServerWorld world;
@@ -407,6 +410,60 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             return written[0];
         }
         return bulkHelper.fillBoxNow(loX, loY, loZ, hiX, hiY, hiZ, block, changes, actor);
+    }
+
+    @Override
+    public boolean revertSection(int sectionX, int sectionY, int sectionZ,
+                                 Block[] beforePalette, short[] beforeIndicesOrNull,
+                                 Block[] afterPalette, short[] afterIndicesOrNull) {
+        if (!fast || beforePalette == null || beforePalette.length == 0
+                || afterPalette == null || afterPalette.length == 0) {
+            return false;
+        }
+        final BlockEntityActor actor = writeActor();
+        runSectionOp(sectionX, sectionY, sectionZ,
+            () -> bulkHelper.revertSectionNow(sectionX, sectionY, sectionZ,
+                beforePalette, beforeIndicesOrNull, afterPalette, afterIndicesOrNull, actor));
+        return true;
+    }
+
+    @Override
+    public boolean applySection(int sectionX, int sectionY, int sectionZ,
+                                Block[] beforePalette, short[] beforeIndicesOrNull,
+                                Block[] afterPalette, short[] afterIndicesOrNull) {
+        if (!fast || beforePalette == null || beforePalette.length == 0
+                || afterPalette == null || afterPalette.length == 0) {
+            return false;
+        }
+        final BlockEntityActor actor = writeActor();
+        runSectionOp(sectionX, sectionY, sectionZ,
+            () -> bulkHelper.applySectionNow(sectionX, sectionY, sectionZ,
+                beforePalette, beforeIndicesOrNull, afterPalette, afterIndicesOrNull, actor));
+        return true;
+    }
+
+    private void runSectionOp(int sectionX, int sectionY, int sectionZ, Runnable action) {
+        int bx = sectionX << 4, bz = sectionZ << 4;
+        var srv = world.getServer();
+        if (srv != null && !srv.isOnThread()) {
+            boolean first = pending.getAndAdd(4096) == 0;
+            chunksLoadedBox(bx, bz, bx + 15, bz + 15);
+            writes.add(new ChunkWait(() -> chunksLoadedBox(bx, bz, bx + 15, bz + 15), () -> {
+                try {
+                    action.run();
+                } finally {
+                    pending.addAndGet(-4096);
+                }
+            }));
+            WITH_WRITES.add(this);
+            if (first) srv.execute(() -> drain(budgetNanos()));
+            return;
+        }
+        if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
+            PlacementPhysics.withoutPhysics(action);
+            return;
+        }
+        action.run();
     }
 
     @Override
