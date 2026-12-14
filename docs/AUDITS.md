@@ -6,6 +6,47 @@
 
 ---
 
+## 2026-12-15 전용 서버 4종 조명·엔진 3회 중앙값 비교 (Vanilla · Moonrise · ScalableLux · FAWE)
+
+**범위**: [dedicated_ab_bench.py](../tools/bench/dedicated_ab_bench.py)에 `--moonrise` 옵션을 추가하고, 순수 바닐라(`--no-scalablelux`)와 Moonrise(`--moonrise`)를 각각 `DISK` 모드 `--suite small` **3회 반복**으로 실측해 ScalableLux · FAWE 3회 중앙값과 동일 기준으로 대조.
+
+**결과 — `--suite small` 4,096,000칸 `DISK` 모드 3회 중앙값 비교 (전 단계 `wrong = 0`, `GC` 0~14 ms)**
+
+| 단계 | 엔진 / 조명 | Sample ms | Settled ms | Ticks | Max gap | P99 MSPT | Wire bytes (pkts) | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | **BuildPali + Moonrise** | **83** | **261** | 2 | **53 ms** | **5.1 ms** | 1,700 B (0) | 0 |
+| `set 4M aligned` | BuildPali + Vanilla | 102 | 336 | 2 | 73 ms | 33.2 ms | 150 B (0) | 0 |
+| `set 4M aligned` | BuildPali + ScalableLux | 102 | 849 | 2 | 93 ms | 47.9 ms | 183 B (0) | 0 |
+| `set 4M aligned` | FAWE (Paper) | 118 | 217 | 3 | 62 ms | 14.3 ms | 169 B (0) | 0 |
+| `undo 4M aligned` | **BuildPali + Moonrise** | **140** | 313 | 3 | **54 ms** | **5.6 ms** | 2,198 B (0) | 0 |
+| `undo 4M aligned` | BuildPali + Vanilla | 194 | **281** | 4 | 60 ms | 14.3 ms | 357 B (0) | 0 |
+| `undo 4M aligned` | BuildPali + ScalableLux | 165 | 921 | 3 | 79 ms | 38.8 ms | 342 B (0) | 0 |
+| `undo 4M aligned` | FAWE (Paper) | 296 | 296 | 6 | 60 ms | 11.9 ms | 162 B (0) | 0 |
+| `set 4M, neighbour mask` | **BuildPali + Moonrise** | 155 | **305** | 4 | **53 ms** | **4.7 ms** | 1,793 B (0) | 0 |
+| `set 4M, neighbour mask` | **BuildPali + Vanilla** | **148** | 336 | 3 | 60 ms | 14.3 ms | 150 B (0) | 0 |
+| `set 4M, neighbour mask` | BuildPali + ScalableLux | 180 | 938 | 3 | 78 ms | 36.3 ms | 227 B (0) | 0 |
+| `set 4M, neighbour mask` | FAWE (Paper) | 146 | 276 | 3 | 61 ms | 13.7 ms | 199 B (0) | 0 |
+| `undo 4M, neighbour mask` | **BuildPali + Moonrise** | **81** | 280 | 2 | **52 ms** | **3.9 ms** | 1,838 B (0) | 0 |
+| `undo 4M, neighbour mask` | BuildPali + Vanilla | 160 | **249** | 3 | 59 ms | 13.1 ms | 339 B (0) | 0 |
+| `undo 4M, neighbour mask` | BuildPali + ScalableLux | 163 | 918 | 3 | 78 ms | 42.5 ms | 309 B (0) | 0 |
+| `undo 4M, neighbour mask` | FAWE (Paper) | 305 | 305 | 7 | 61 ms | 12.7 ms | 181 B (0) | 0 |
+| `set 4M, watched` | **BuildPali + Moonrise** | 80 | **579** | 2 | **55 ms** | **6.8 ms** | 757,882 B (247) | 0 |
+| `set 4M, watched` | **BuildPali + Vanilla** | **69** | **572** | 2 | 57 ms | 10.8 ms | **674,711 B (102)** | 0 |
+| `set 4M, watched` | BuildPali + ScalableLux | 124 | 878 | 2 | 83 ms | 47.4 ms | **654,363 B (101)** | 0 |
+| `set 4M, watched` | FAWE (Paper) | 48 | 152 | 1 | 59 ms | 13.2 ms | 1,079,936 B (288) | 0 |
+| `undo 4M, watched` | **BuildPali + Moonrise** | **85** | 609 | 2 | **52 ms** | **4.2 ms** | 848,117 B (245) | 0 |
+| `undo 4M, watched` | BuildPali + Vanilla | 136 | **577** | 3 | 58 ms | 14.3 ms | **699,156 B (100)** | 0 |
+| `undo 4M, watched` | BuildPali + ScalableLux | 160 | 914 | 3 | 79 ms | 38.8 ms | **676,702 B (100)** | 0 |
+| `undo 4M, watched` | FAWE (Paper) | 271 | 271 | 6 | 58 ms | 12.8 ms | 1,136,835 B (288) | 0 |
+
+**알게 된 것**:
+- **Moonrise 비동기(`starlight$serverRelightChunks`)**: 3회 중앙값 `P99 MSPT 3.9~6.8 ms`, `Max gap 52~55 ms`로 FAWE(Paper `11.9~14.3 ms`, `58~62 ms`)보다 서버 스레드 흔들림이 2~3배 낮고 `set 4M aligned`(`83 ms`)·`undo 4M`(`81~140 ms`) 모두 FAWE(`118 ms` / `271~305 ms`)를 앞섰다.
+- **순수 바닐라(`VanillaBulkRelighter`) 3회 실측 안정성 확인**: 조명 모드 없이도 `Settled 249~336 ms`(watched `572~577 ms`), `P99 MSPT 10.8~33.2 ms`, `Max gap 57~73 ms`로 안정 재현되며 1회 실측의 우연이 아님을 확인했다.
+
+**확인하지 않은 것**: `--suite large`(16M+ 블록) A/B 실측, 다중 플레이어 `watched` 팬아웃, Forge 런타임 실측.
+
+---
+
 ## 2026-12-15 순수 바닐라 섹션 빛 일괄 갱신(`VanillaBulkRelighter`) + `set` 1틱 열 분할·프리페치 가속 점검
 
 **범위**:

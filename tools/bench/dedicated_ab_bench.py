@@ -1,4 +1,4 @@
-"""Dedicated-server A/B benchmark runner for native BuildPali (Fabric+ScalableLux) vs FAWE (Paper) under identical JVM, world, and client packet accounting."""
+"""Dedicated-server A/B benchmark runner for native BuildPali (Fabric: Vanilla/Moonrise/ScalableLux) vs FAWE (Paper) under identical JVM, world, and client packet accounting."""
 import argparse
 import glob
 import hashlib
@@ -253,7 +253,7 @@ def ensure_paper_probe(java_exe: str, paper_dir: str):
     print(f"[setup] built Paper probe -> {probe_jar}", flush=True)
 
 
-def ensure_fabric_mods(fabric_dir: str, use_scalablelux: bool = True):
+def ensure_fabric_mods(fabric_dir: str, light_engine: str = "scalablelux"):
     os.makedirs(fabric_dir, exist_ok=True)
     launcher_jar = os.path.join(fabric_dir, "fabric-server-launch.jar")
     download_file(FABRIC_LAUNCHER_URL, launcher_jar)
@@ -279,11 +279,16 @@ def ensure_fabric_mods(fabric_dir: str, use_scalablelux: bool = True):
         raise FileNotFoundError("Cached fabric-api-0.115.6+1.21.1.jar not found in ~/.gradle")
 
     staged = [core_jar, fapi_jar]
-    if use_scalablelux:
+    if light_engine == "scalablelux":
         lux_jar = os.path.join(REPO_ROOT, "libs", "ScalableLux-0.1.0.1+fabric.d0d58ab-all.jar")
         if not os.path.isfile(lux_jar):
             raise FileNotFoundError(lux_jar)
         staged.append(lux_jar)
+    elif light_engine == "moonrise":
+        moon_jar = find_single_jar([os.path.join(REPO_ROOT, "libs", "Moonrise-Fabric-*.jar")])
+        if not moon_jar:
+            raise FileNotFoundError("libs/Moonrise-Fabric-*.jar not found")
+        staged.append(moon_jar)
 
     for src in staged:
         shutil.copy2(src, os.path.join(mods_dir, os.path.basename(src)))
@@ -568,11 +573,21 @@ def main():
     p.add_argument("--java", default="")
     p.add_argument("--fresh-world", action="store_true")
     p.add_argument("--no-scalablelux", action="store_true")
+    p.add_argument("--moonrise", action="store_true")
     p.add_argument("--history-mode", choices=("hybrid", "disk", "memory"), default="hybrid")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
         sys.exit("Pass --accept-eula to acknowledge the Minecraft EULA (https://aka.ms/MinecraftEULA).")
+    if args.moonrise and args.no_scalablelux:
+        sys.exit("Pass at most one of --moonrise and --no-scalablelux.")
+
+    light_engine = "moonrise" if args.moonrise else ("vanilla" if args.no_scalablelux else "scalablelux")
+    platform_label = {
+        "moonrise": "Fabric 1.21.1 (Moonrise)",
+        "vanilla": "Fabric 1.21.1 (Vanilla)",
+        "scalablelux": "Fabric 1.21.1 (ScalableLux)",
+    }[light_engine]
 
     java_exe = resolve_java21(args.java)
     engines = [e.strip().lower() for e in args.engines.split(",") if e.strip()]
@@ -581,7 +596,7 @@ def main():
     if "paper" in engines:
         ensure_paper_probe(java_exe, os.path.join(args.work_dir, "paper"))
     if "fabric" in engines:
-        ensure_fabric_mods(os.path.join(args.work_dir, "fabric"), use_scalablelux=not args.no_scalablelux)
+        ensure_fabric_mods(os.path.join(args.work_dir, "fabric"), light_engine=light_engine)
 
     if args.fresh_world:
         for eng in engines:
@@ -595,7 +610,7 @@ def main():
         for eng in engines:
             info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r, history_mode=args.history_mode)
             if eng == "fabric":
-                info["platform"] = "Fabric 1.21.1 (Vanilla)" if args.no_scalablelux else "Fabric 1.21.1 (ScalableLux)"
+                info["platform"] = platform_label
             infos["BuildPali" if eng == "fabric" else "FAWE"] = info
             all_rows.extend(rows)
             time.sleep(3.0)
