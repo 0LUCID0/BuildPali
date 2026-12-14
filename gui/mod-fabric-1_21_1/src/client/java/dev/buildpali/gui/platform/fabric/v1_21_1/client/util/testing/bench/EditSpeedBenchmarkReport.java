@@ -58,8 +58,8 @@ public final class EditSpeedBenchmarkReport {
         sb.append("==================================================\n");
         for (String n : notes) sb.append("  ").append(n).append('\n');
 
-        sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %8s %8s %10s  %s%n", "engine", "step", "blocks", "runs",
-            "median", "min", "max", "spread", "ticks", "longest gap", "live MB", "chunks", "wrong", "done"));
+        sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %11s %8s %8s %10s  %s%n", "engine", "step", "blocks", "runs",
+            "median", "min", "max", "spread", "ticks", "longest gap", "max frame", "live MB", "chunks", "wrong", "done"));
 
         Map<String, List<EditSpeedBenchmark.Timing>> bySteps = new LinkedHashMap<>();
         for (EditSpeedBenchmark.Timing t : results) bySteps.computeIfAbsent(t.engine() + "|" + t.name(), k -> new ArrayList<>()).add(t);
@@ -68,9 +68,10 @@ public final class EditSpeedBenchmarkReport {
             double[] ms = runs.stream().mapToDouble(EditSpeedBenchmark.Timing::ms).sorted().toArray();
             double[] tk = runs.stream().mapToDouble(EditSpeedBenchmark.Timing::ticks).sorted().toArray();
             double med = median(ms);
-            sb.append(String.format("  %-10s %-16s %,10d %4d %,8.0f %,8.0f %,8.0f %6.0f%% %6.0f %9.0f ms %,8d %,8d %,10d  %s%n", first.engine(),
+            sb.append(String.format("  %-10s %-16s %,10d %4d %,8.0f %,8.0f %,8.0f %6.0f%% %6.0f %9.0f ms %8.0f ms %,8d %,8d %,10d  %s%n", first.engine(),
                 first.name(), first.blocks(), runs.size(), med, ms[0], ms[ms.length - 1], med > 0 ? 100 * (ms[ms.length - 1] - ms[0]) / med : 0,
                 median(tk), runs.stream().mapToDouble(EditSpeedBenchmark.Timing::longestGapMs).max().orElse(0),
+                runs.stream().mapToDouble(EditSpeedBenchmark.Timing::longestFrameMs).max().orElse(0),
                 runs.stream().mapToLong(EditSpeedBenchmark.Timing::liveMb).max().orElse(0), runs.stream().mapToInt(EditSpeedBenchmark.Timing::chunks).max().orElse(0),
                 runs.stream().mapToLong(EditSpeedBenchmark.Timing::wrong).sum(), runs.stream().allMatch(EditSpeedBenchmark.Timing::ok) ? "yes" : "TIMED OUT"));
         }
@@ -83,7 +84,8 @@ public final class EditSpeedBenchmarkReport {
             sb.append(String.format("  %-10s %-16s %3d %,10d %,10.0f %10s %9.0f ms %6d %,8d %,8d %5d %,7d %,10d %,10d  %s%n", t.engine(), t.name(), t.run(),
                 t.blocks(), t.ms(), t.settledMs() < 0 ? "-" : String.format("%,.0f", t.settledMs()), t.longestGapMs(), t.ticks(),
                 t.liveMb(), t.chunks(), t.gcCount(), t.gcMs(), t.historyBlocks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
-            sb.append(String.format("      sent %,d bytes in %,d packets%n", t.sentBytes(), t.sentPackets()));
+            sb.append(String.format("      sent %,d bytes in %,d packets (max client frame %.0f ms)%n",
+                t.sentBytes(), t.sentPackets(), t.longestFrameMs()));
         }
         if (!etaRows.isEmpty()) {
             sb.append("  BuildPali's action bar (first run of each step): its ETA against what was really left, a quarter / half / three quarters in\n");

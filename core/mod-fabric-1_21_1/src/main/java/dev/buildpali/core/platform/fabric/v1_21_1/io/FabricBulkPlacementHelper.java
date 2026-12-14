@@ -5,17 +5,15 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.edit.operation.ChunkUpdatePacer;
 import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
-import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderUpdatesAccessor;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
-import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
-import it.unimi.dsi.fastutil.shorts.ShortSet;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerChunkManager;
@@ -1150,32 +1148,12 @@ class FabricBulkPlacementHelper {
         return acc;
     }
 
-    private ShortSet tryAcquireSectionUpdateSet(ChunkHolder holder, int si) {
-        if (holder instanceof ChunkHolderUpdatesAccessor acc) {
-            ShortSet[] bySection = acc.buildpali$getBlockUpdatesBySection();
-            if (bySection != null && si >= 0 && si < bySection.length) {
-                ShortSet set = bySection[si];
-                if (set == null) {
-                    set = new ShortOpenHashSet();
-                    bySection[si] = set;
-                }
-                acc.buildpali$setPendingBlockUpdates(true);
-                return set;
-            }
-        }
-        return null;
+    private ChunkUpdatePacer.SectionDelta tryAcquireSectionUpdateSet(WorldChunk chunk, int si) {
+        return FabricChunkUpdatePacer.acquireSectionDelta(world, chunk.getPos().x, chunk.getPos().z, si);
     }
 
-    private void markLocalUpdate(ShortSet sectionUpdates, ChunkHolder holder, ServerChunkManager chunks,
-                                 int lx, int ly, int lz, BlockPos.Mutable bp, int x, int y, int z) {
-        if (sectionUpdates != null) {
-            if (sectionUpdates != FullSectionShortSet.INSTANCE) {
-                sectionUpdates.add(packLocal(lx, ly, lz));
-            }
-            return;
-        }
-        bp.set(x, y, z);
-        if (holder != null) holder.markForBlockUpdate(bp); else chunks.markForUpdate(bp);
+    private void markLocalUpdate(ChunkUpdatePacer.SectionDelta sectionUpdates, int lx, int ly, int lz) {
+        sectionUpdates.addLocal(packLocal(lx, ly, lz));
     }
 
     private long fillPartialSectionBox(WorldChunk chunk, ChunkSection section, int si, ChunkHolder holder,
@@ -1224,7 +1202,7 @@ class FabricBulkPlacementHelper {
         boolean wasEmpty = section.isEmpty();
         boolean needsLight = lighting != SideEffects.State.OFF
             && ChunkLightProvider.needsLightUpdate(chunk, bp.set(cxLo, syLo, czLo), first, st);
-        ShortSet sectionUpdates = tryAcquireSectionUpdateSet(holder, si);
+        ChunkUpdatePacer.SectionDelta sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
         if (!sectionHasPoi) {
             section.lock();
             try {
@@ -1236,7 +1214,7 @@ class FabricBulkPlacementHelper {
                             int lx = x & 15;
                             section.setBlockState(lx, ly, lz, st, false);
                             if (needsLight) queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting);
-                            markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+                            markLocalUpdate(sectionUpdates, lx, ly, lz);
                         }
                     }
                 }
@@ -1252,7 +1230,7 @@ class FabricBulkPlacementHelper {
                         int lx = x & 15;
                         section.setBlockState(lx, ly, lz, st, true);
                         if (needsLight) queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting);
-                        markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+                        markLocalUpdate(sectionUpdates, lx, ly, lz);
                         world.onBlockChanged(bp.set(x, y, z).toImmutable(), first, st);
                     }
                 }
@@ -1298,7 +1276,7 @@ class FabricBulkPlacementHelper {
                                       int czLo, int czHi, BulkBlockWriter.ChangeSink changes,
                                       BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
-        ShortSet sectionUpdates = null;
+        ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastLightOld = null, lastOld = null;
         boolean lastLightDirty = false;
         Block lastOldBlock = null;
@@ -1336,9 +1314,9 @@ class FabricBulkPlacementHelper {
                             }
                         }
                         if (sectionUpdates == null) {
-                            sectionUpdates = tryAcquireSectionUpdateSet(holder, si);
+                            sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
                         }
-                        markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+                        markLocalUpdate(sectionUpdates, lx, ly, lz);
                         if (changes != null) {
                             if (old != lastOld) {
                                 lastOld = old;
@@ -1397,7 +1375,7 @@ class FabricBulkPlacementHelper {
                                      int czLo, int czHi, BulkBlockWriter.ChangeSink changes, BlockEntityActor actor,
                                      BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
-        ShortSet sectionUpdates = null;
+        ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastOldPoi = null, lastOld = null;
         boolean oldIsPoi = false;
         Block lastOldBlock = null;
@@ -1440,9 +1418,9 @@ class FabricBulkPlacementHelper {
                         queueLightCheck(bp.asLong(), lightChecks, lighting);
                     }
                     if (sectionUpdates == null) {
-                        sectionUpdates = tryAcquireSectionUpdateSet(holder, si);
+                        sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
                     }
-                    markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+                    markLocalUpdate(sectionUpdates, lx, ly, lz);
                     if (old != lastOldPoi) {
                         lastOldPoi = old;
                         oldIsPoi = PointOfInterestTypes.isPointOfInterest(old);
@@ -1558,7 +1536,7 @@ class FabricBulkPlacementHelper {
             }
         }
 
-        ShortSet sectionUpdates = null;
+        ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastLightOld = null, lastLightNew = null, lastOld = null;
         boolean lastLightDirty = false;
         Block lastOldBlock = null;
@@ -1606,9 +1584,9 @@ class FabricBulkPlacementHelper {
                     }
                 }
                 if (sectionUpdates == null) {
-                    sectionUpdates = tryAcquireSectionUpdateSet(holder, si);
+                    sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
                 }
-                markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+                markLocalUpdate(sectionUpdates, lx, ly, lz);
                 if (trackDenseHistory) {
                     int slot = (ly << 8) | (lz << 4) | lx;
                     int prevIdx = sectionIndexScratch[slot] & 0xFFFF;
@@ -1700,7 +1678,7 @@ class FabricBulkPlacementHelper {
                                        BulkBlockWriter.ChangeSink changes, BlockEntityActor actor,
                                        BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
-        ShortSet sectionUpdates = null;
+        ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastOldPoi = null, lastOld = null;
         boolean oldIsPoi = false;
         Block lastOldBlock = null;
@@ -1752,9 +1730,9 @@ class FabricBulkPlacementHelper {
                 queueLightCheck(bp.asLong(), lightChecks, lighting);
             }
             if (sectionUpdates == null) {
-                sectionUpdates = tryAcquireSectionUpdateSet(holder, si);
+                sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
             }
-            markLocalUpdate(sectionUpdates, holder, chunks, lx, ly, lz, bp, x, y, z);
+            markLocalUpdate(sectionUpdates, lx, ly, lz);
             if (old != lastOldPoi) {
                 lastOldPoi = old;
                 oldIsPoi = PointOfInterestTypes.isPointOfInterest(old);
@@ -1784,24 +1762,7 @@ class FabricBulkPlacementHelper {
 
     private void markSectionForUpdate(ChunkHolder holder, ServerChunkManager chunks, int si,
                                       int baseX, int baseY, int baseZ, BlockPos.Mutable bp) {
-        if (holder instanceof ChunkHolderUpdatesAccessor acc) {
-            ShortSet[] bySection = acc.buildpali$getBlockUpdatesBySection();
-            if (bySection != null && si >= 0 && si < bySection.length) {
-                bySection[si] = FullSectionShortSet.INSTANCE;
-                acc.buildpali$setPendingBlockUpdates(true);
-                return;
-            }
-        }
-        for (int ly = 0; ly < 16; ly++) {
-            int y = baseY + ly;
-            for (int lz = 0; lz < 16; lz++) {
-                int z = baseZ + lz;
-                for (int lx = 0; lx < 16; lx++) {
-                    bp.set(baseX + lx, y, z);
-                    if (holder != null) holder.markForBlockUpdate(bp); else chunks.markForUpdate(bp);
-                }
-            }
-        }
+        FabricChunkUpdatePacer.markSectionFull(world, baseX >> 4, baseZ >> 4, si);
     }
 
     private void mutateCellInSection(WorldChunk chunk, ChunkSection section, int si, ChunkHolder holder,
@@ -1835,7 +1796,7 @@ class FabricBulkPlacementHelper {
             }
             queueLightCheck(bp.asLong(), lightChecks, lighting);
         }
-        if (holder != null) holder.markForBlockUpdate(bp); else chunks.markForUpdate(bp);
+        FabricChunkUpdatePacer.markLocalBlock(world, chunk.getPos().x, chunk.getPos().z, si, packLocal(lx, y & 15, lz));
         if (poi) world.onBlockChanged(bp.toImmutable(), old, st);
     }
 

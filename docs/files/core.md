@@ -333,7 +333,9 @@ Batches block changes and coordinates edit execution.
 - `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
+- `ChunkUpdatePacer.java` — Queues edited chunk section deltas and dispatches watched chunks closest-first after lighting settles within per-tick chunk and byte caps.
 - `ChunkedBatchOperation.java` — Sub-slice representation of a larger BatchOperation.
+- `ClientUpdateBudget.java` — Single source of truth for per-tick client chunk/byte update caps and packet size estimation during large edits.
 - `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.
 - `EditResult.java` — Result of an edit session commit.
 - `EditSessionBatchCollector.java` — Collects execution metrics and aggregates batch results for AsyncEditSession.
@@ -793,6 +795,7 @@ Regression tests for core logic edit operation behavior.
 
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path (ROADMAP 3 step 2a): chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
+- `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
@@ -1230,6 +1233,7 @@ Provides access to block data and lighting for edits.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
 - `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
+- `FabricChunkUpdatePacer.java` — Per-world coordinator that drains queued section deltas to watching players closest-first within per-tick caps.
 - `FabricMixedSectionBuilder.java` — Builds mixed-pattern 16x16x16 PalettedContainer sections off the server thread and validates section runs for atomic server-thread swapping.
 - `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
 - `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.

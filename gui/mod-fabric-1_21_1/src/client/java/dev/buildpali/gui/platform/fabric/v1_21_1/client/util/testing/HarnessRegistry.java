@@ -356,6 +356,7 @@ final class HarnessRegistry {
         "util.pregen",
         "jobs.monitor_live",
         "edit.busy_tick_budget",
+        "edit.client_update_pacing",
     };
 
     static void buildCases() {

@@ -6,6 +6,36 @@
 
 ---
 
+## 2026-12-14 클라이언트 전송 분할 · 최장 프레임 측정: 로드맵 3번 6단계
+
+**범위**: [ROADMAP](ROADMAP.md) 3번 **6단계**(`ClientUpdateBudget`·`ChunkUpdatePacer`·`FabricChunkUpdatePacer`·`maxClientChunksPerTick`/`maxClientBytesPerTick` 틱당 전송 상한, 가까운 청크 우선, 조명 안정 후 최대 6틱 내 송출, `EditSpeedBenchmark` 최장 클라이언트 프레임 `max frame` 측정) 적용 뒤 단위 테스트, 인게임 회귀 7건, `-PbenchSuite=small`(3회)로 효과를 검증했다.
+
+**방법**
+- **단위 테스트**: 6개 JUnit 모음 전체(`ChunkUpdatePacerTest`의 거리 우선 정렬, 청크·바이트 상한, 다중 감시자 바이트 계산, 조명 대기 상한, 감시자 0 청크 제거 검증 포함) **전원 통과**.
+- 인게임 회귀 하네스(7건): `shape.sphere`, `edit.paste_waits_for_set`, `util.perf_side_effects`, `light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`(`maxClientChunksPerTick=4`로 `64×16×64` 16청크 전송 확산 측정).
+- 소규모 벤치: `./gradlew :gui:mod-fabric-1_21_1:runClient -PeditorTest -PeditorTestFlag=bench -PbenchEngines=BuildPali -PbenchSuite=small` (ScalableLux, 8 GB 힙, 3회 반복). 주의: 일반 하네스 보고서 부재로 마지막 `:specVerify` 태스크만 실패(exit 1)하나 벤치 실행과 `wrong == 0` 검증은 3회 전부 정상 완료.
+
+**결과 — `-PbenchSuite=small` (BuildPali, 4,096,000칸, 3회)**
+
+| 단계 | 표본 반영 중앙 | 끝남 / settled | 최장 틱 간격 (전 → 후) | 최장 클라이언트 프레임 (`max frame`) | 전송량 · 패킷 (`watched`) | 틀린 칸 |
+|---|---|---|---|---|---|---|
+| `set 4M aligned` | 143 ms (100~312) | 3,548~3,551 ms | 50~62 ms | **10~11 ms** (최대 11 ms) | 3,912~5,023 B (522~575) | 0 |
+| `undo 4M aligned` | 246 ms (234~277) | 3,750~3,851 ms | 54~57 ms | **7~18 ms** (최대 18 ms) | 4,767~5,246 B (559~616) | 0 |
+| `set 4M, neighbour mask` | 2,235 ms (2,083~2,735) | 4,349~4,850 ms | 64~66 ms | **10~13 ms** (최대 13 ms) | 7,135~8,103 B (764~847) | 0 |
+| `undo 4M, neighbour mask` | 301 ms (277~302) | 3,600~3,749 ms | 57~61 ms | **6~14 ms** (최대 14 ms) | 4,255~5,401 B (488~575) | 0 |
+| `set 4M, watched` | 101 ms (83~154) | 3,782~3,946 ms | 173~338 ms → **51~53 ms** | **1,654~2,127 ms** (최대 2,127 ms) | 10.35~10.64 MB (3,752~3,788) | 0 |
+| `undo 4M, watched` | 326 ms (190~382) | 5,778~5,850 ms | 151~179 ms → **61~79 ms** | **4,725~4,765 ms** (최대 4,765 ms) | 15.41~16.08 MB (5,478~5,842) | 0 |
+
+- **인게임 회귀**: 7건 전원 PASS(`applied 7/7`, `restored 7/7`), `edit.client_update_pacing` `nearTick=6, farTick=11, spread=5, maxFrame=38.5ms, placed=true`.
+
+**알게 된 것**
+- **시야 내(`watched`) 서버 틱 튐 해소**: 패킷 플러시를 가까운 청크부터 틱당 16청크·256 KiB 안으로 나누자 `set 4M, watched` 최장 틱 간격이 `173~338 ms → 51~53 ms`, `undo 4M, watched`가 `151~179 ms → 61~79 ms`로 줄었고 정착 시간도 소폭 단축됐다(`4.29~4.35 s → 3.78~3.95 s`, `6.05~6.55 s → 5.78~5.85 s`).
+- **최장 클라이언트 프레임 기준선**: 시야 밖 편집은 `6~18 ms`로 매끄럽지만, 플레이어 바로 아래 10×10 청크(100청크)를 통째 공기/돌로 바꾸는 극단적 `watched` 사례는 클라이언트 청크 메쉬 재빌드가 몰려 `max frame` 1.65~2.13초(`set`)·4.73~4.77초(`undo`, 하늘빛 노출 동반)가 걸렸다. 16청크(`64×16×64`) 중간 편집(`edit.client_update_pacing`)은 `maxFrame=38.5 ms`를 기록했다.
+
+**확인하지 않은 것**: 전용 서버와 실제 다중 플레이어 네트워크 환경에서의 압축 패킷 크기·클라이언트 프레임, `maxClientChunksPerTick`을 더 낮춘(예: 4~8) 상태에서의 `watched` `max frame` 트레이드오프, 7단계(이웃 읽기 테두리 복사·기둥 단위 처리).
+
+---
+
 ## 2026-12-14 대규모 성능 재측정: 로드맵 3번 4단계 (섹션 묶음 쓰기 · 혼합 조명 일반화)
 
 **범위**: 바로 아래 측정에서 드러난 병목 가운데 [ROADMAP](ROADMAP.md) 3번 **4단계**(경계·혼합 칸 단위 경로의 섹션 묶음 쓰기 및 단일 섹션 락)와 **혼합 팔레트 전체의 조명 가지치기 일반화**(`SectionLightPlan.planSection`)를 적용한 뒤, 같은 `-PbenchSuite=large`(2회)와 인게임 회귀 하네스(ScalableLux·바닐라 빛)로 효과를 검증했다.

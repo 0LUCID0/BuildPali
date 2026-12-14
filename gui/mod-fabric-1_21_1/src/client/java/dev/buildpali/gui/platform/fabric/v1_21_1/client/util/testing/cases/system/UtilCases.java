@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
@@ -134,6 +135,42 @@ public final class UtilCases {
             double ms = (System.nanoTime() - busyTickStartNs) / 1_000_000.0;
             synchronized (BUSY_TICK_MS) {
                 BUSY_TICK_MS.add(ms);
+            }
+        });
+    }
+
+    private static boolean pacingFrameHookRegistered;
+    private static volatile boolean pacingFrameActive;
+    private static long pacingLastFrameNs;
+    private static volatile long pacingMaxFrameNs;
+    private static volatile BlockPos pacingNearCorner;
+    private static volatile BlockPos pacingFarCorner;
+    private static volatile int pacingTicks;
+    private static volatile int nearArrivedTick;
+    private static volatile int farArrivedTick;
+    private static int pacingPollWait;
+
+    private static void ensurePacingFrameHook() {
+        if (pacingFrameHookRegistered) return;
+        pacingFrameHookRegistered = true;
+        WorldRenderEvents.END.register(ctx -> {
+            if (!pacingFrameActive) return;
+            long now = System.nanoTime();
+            if (pacingLastFrameNs > 0L) {
+                pacingMaxFrameNs = Math.max(pacingMaxFrameNs, now - pacingLastFrameNs);
+            }
+            pacingLastFrameNs = now;
+        });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!pacingFrameActive || client.world == null) return;
+            int tick = ++pacingTicks;
+            if (nearArrivedTick == 0 && pacingNearCorner != null
+                    && client.world.getBlockState(pacingNearCorner).isOf(Blocks.STONE)) {
+                nearArrivedTick = tick;
+            }
+            if (farArrivedTick == 0 && pacingFarCorner != null
+                    && client.world.getBlockState(pacingFarCorner).isOf(Blocks.STONE)) {
+                farArrivedTick = tick;
             }
         });
     }
@@ -845,6 +882,62 @@ public final class UtilCases {
                 return (ok ? "PASS " : "FAIL ") + "ticks=" + samples.size()
                     + ", median=" + String.format(Locale.ROOT, "%.1f", median) + "ms"
                     + " (limit " + String.format(Locale.ROOT, "%.1f", limitMs) + "ms), placed=" + placedOk;
+            }, 1));
+
+        HarnessChunks.alsoHold("edit.client_update_pacing",
+            () -> {
+                BlockPos r = regionMin(199);
+                int x0 = (r.getX() >> 4) << 4, z0 = (r.getZ() >> 4) << 4;
+                return new BlockPos[]{new BlockPos(x0, 224, z0), new BlockPos(x0 + 63, 224, z0 + 63)};
+            });
+        CASES.add(new Case("edit.client_update_pacing", 199,
+            () -> {
+                ensurePacingFrameHook();
+                pacingFrameActive = false;
+                pacingMaxFrameNs = 0L;
+                pacingLastFrameNs = 0L;
+                pacingTicks = 0;
+                pacingPollWait = 0;
+                nearArrivedTick = 0;
+                farArrivedTick = 0;
+                BlockPos r = regionMin(199);
+                int x0 = (r.getX() >> 4) << 4, z0 = (r.getZ() >> 4) << 4;
+                pacingNearCorner = new BlockPos(x0 + 1, 225, z0 + 1);
+                pacingFarCorner = new BlockPos(x0 + 62, 225, z0 + 62);
+                runCommand("system configuration fast on");
+                runCommand("system configuration maxClientChunksPerTick 4");
+                teleportLooking(new BlockPos(x0 + 2, 244, z0 + 2), -45f, 35f);
+            },
+            () -> {
+                BlockPos r = regionMin(199);
+                int x0 = (r.getX() >> 4) << 4, z0 = (r.getZ() >> 4) << 4;
+                GuiEditorPackets.selectPos(1, new BlockPos(x0, 224, z0));
+                GuiEditorPackets.selectPos(2, new BlockPos(x0 + 63, 239, z0 + 63));
+                pacingTicks = 0;
+                nearArrivedTick = 0;
+                farArrivedTick = 0;
+                pacingPollWait = 0;
+                pacingLastFrameNs = System.nanoTime();
+                pacingFrameActive = true;
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> pacingFrameActive = false,
+            () -> farArrivedTick > 0 || ++pacingPollWait > 300,
+            () -> {
+                pacingFrameActive = false;
+                runCommand("system configuration maxClientChunksPerTick 16");
+                BlockPos r = regionMin(199);
+                int x0 = (r.getX() >> 4) << 4, z0 = (r.getZ() >> 4) << 4;
+                boolean placedOk = countIn(
+                    new BlockPos[]{new BlockPos(x0, 224, z0), new BlockPos(x0 + 63, 239, z0 + 63)},
+                    "minecraft:stone") == 65_536;
+                int spread = farArrivedTick - nearArrivedTick;
+                double maxFrameMs = pacingMaxFrameNs / 1_000_000.0;
+                boolean ok = placedOk && nearArrivedTick > 0 && farArrivedTick > 0
+                    && nearArrivedTick < farArrivedTick && spread >= 2;
+                return (ok ? "PASS " : "FAIL ") + "nearTick=" + nearArrivedTick
+                    + ", farTick=" + farArrivedTick + ", spread=" + spread
+                    + ", maxFrame=" + String.format(Locale.ROOT, "%.1f", maxFrameMs) + "ms, placed=" + placedOk;
             }, 1));
     }
 }

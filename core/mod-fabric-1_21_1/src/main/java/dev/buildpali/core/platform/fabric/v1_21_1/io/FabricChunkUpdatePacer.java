@@ -1,0 +1,184 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.io;
+
+import dev.buildpali.core.logic.edit.operation.ChunkUpdatePacer;
+import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
+import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
+import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderUpdatesAccessor;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
+import it.unimi.dsi.fastutil.shorts.ShortSet;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.WorldChunk;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Per-world coordinator that drains queued section deltas to watching players closest-first within per-tick caps.
+ */
+public final class FabricChunkUpdatePacer {
+
+    private static final Map<ServerWorld, ChunkUpdatePacer> PACERS = new WeakHashMap<>();
+
+    private FabricChunkUpdatePacer() {}
+
+    public static void register() {
+        ServerTickEvents.START_WORLD_TICK.register(FabricChunkUpdatePacer::onWorldTick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAll());
+    }
+
+    private static synchronized ChunkUpdatePacer pacerFor(ServerWorld world) {
+        return PACERS.computeIfAbsent(world, w -> new ChunkUpdatePacer());
+    }
+
+    private static long currentTick(ServerWorld world) {
+        return world.getServer() != null ? world.getServer().getTicks() : world.getTime();
+    }
+
+    public static void markSectionFull(ServerWorld world, int cx, int cz, int sectionIndex) {
+        pacerFor(world).markSectionFull(cx, cz, sectionIndex, currentTick(world));
+    }
+
+    public static ChunkUpdatePacer.SectionDelta acquireSectionDelta(ServerWorld world, int cx, int cz, int sectionIndex) {
+        return pacerFor(world).acquireSectionDelta(cx, cz, sectionIndex, currentTick(world));
+    }
+
+    public static void markLocalBlock(ServerWorld world, int cx, int cz, int sectionIndex, short packedLocal) {
+        pacerFor(world).markLocalBlock(cx, cz, sectionIndex, packedLocal, currentTick(world));
+    }
+
+    public static synchronized int pendingChunks(ServerWorld world) {
+        ChunkUpdatePacer pacer = PACERS.get(world);
+        return pacer == null ? 0 : pacer.pendingChunkCount();
+    }
+
+    public static synchronized void clearAll() {
+        for (ChunkUpdatePacer pacer : PACERS.values()) {
+            pacer.clear();
+        }
+        PACERS.clear();
+    }
+
+    private static void onWorldTick(ServerWorld world) {
+        ChunkUpdatePacer pacer;
+        synchronized (FabricChunkUpdatePacer.class) {
+            pacer = PACERS.get(world);
+        }
+        if (pacer == null || pacer.pendingChunkCount() == 0) {
+            return;
+        }
+        BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
+        int maxChunks = cfg != null ? cfg.getMaxClientChunksPerTick() : ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
+        int maxBytes = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
+        boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates()
+            || DeferredLighting.pending(world) > 0;
+        long tick = currentTick(world);
+        var clm = world.getChunkManager().chunkLoadingManager;
+        Map<Long, List<ServerPlayerEntity>> watcherCache = new HashMap<>();
+
+        ChunkUpdatePacer.WatcherQuery query = new ChunkUpdatePacer.WatcherQuery() {
+            private List<ServerPlayerEntity> watchers(int cx, int cz) {
+                long key = ChunkPos.toLong(cx, cz);
+                return watcherCache.computeIfAbsent(key, k -> clm.getPlayersWatchingChunk(new ChunkPos(cx, cz), false));
+            }
+
+            @Override
+            public int watcherCount(int cx, int cz) {
+                return watchers(cx, cz).size();
+            }
+
+            @Override
+            public long minSquaredChunkDistance(int cx, int cz) {
+                long best = Long.MAX_VALUE;
+                for (ServerPlayerEntity player : watchers(cx, cz)) {
+                    ChunkPos pc = player.getChunkPos();
+                    long dx = (long) cx - pc.x;
+                    long dz = (long) cz - pc.z;
+                    long d2 = dx * dx + dz * dz;
+                    if (d2 < best) {
+                        best = d2;
+                    }
+                }
+                return best;
+            }
+        };
+
+        pacer.drainTick(tick, lightBusy, maxChunks, maxBytes, ClientUpdateBudget.DEFAULT_LIGHT_WAIT_TICKS,
+            query, pending -> flushChunk(world, pending));
+    }
+
+    private static void flushChunk(ServerWorld world, ChunkUpdatePacer.PendingChunk pending) {
+        WorldChunk chunk = world.getChunkManager().getWorldChunk(pending.cx(), pending.cz());
+        if (chunk == null) {
+            return;
+        }
+        ChunkHolder holder = ((ChunkHolderLookupInvoker) world.getChunkManager())
+            .buildpali$getChunkHolder(ChunkPos.toLong(pending.cx(), pending.cz()));
+        if (holder == null) {
+            return;
+        }
+
+        int bottomY = world.getBottomY();
+        int topY = world.getTopY();
+        int baseX = pending.cx() << 4;
+        int baseZ = pending.cz() << 4;
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+
+        if (holder instanceof ChunkHolderUpdatesAccessor acc) {
+            ShortSet[] bySection = acc.buildpali$getBlockUpdatesBySection();
+            if (bySection != null) {
+                boolean any = false;
+                for (Map.Entry<Integer, ChunkUpdatePacer.SectionDelta> entry : pending.sections().entrySet()) {
+                    int si = entry.getKey();
+                    if (si < 0 || si >= bySection.length) {
+                        continue;
+                    }
+                    ChunkUpdatePacer.SectionDelta delta = entry.getValue();
+                    if (delta.isFull()) {
+                        bySection[si] = FullSectionShortSet.INSTANCE;
+                    } else if (bySection[si] != FullSectionShortSet.INSTANCE) {
+                        ShortSet set = bySection[si];
+                        if (set == null) {
+                            set = new ShortOpenHashSet();
+                            bySection[si] = set;
+                        }
+                        final ShortSet target = set;
+                        delta.forEachLocal(target::add);
+                    }
+                    any = true;
+                }
+                if (any) {
+                    acc.buildpali$setPendingBlockUpdates(true);
+                    holder.flushUpdates(chunk);
+                }
+                return;
+            }
+        }
+
+        for (Map.Entry<Integer, ChunkUpdatePacer.SectionDelta> entry : pending.sections().entrySet()) {
+            int si = entry.getKey();
+            int baseY = chunk.sectionIndexToCoord(si) << 4;
+            if (baseY + 15 < bottomY || baseY >= topY) {
+                continue;
+            }
+            entry.getValue().forEachLocal(p -> {
+                int lx = (p >>> 8) & 15;
+                int lz = (p >>> 4) & 15;
+                int ly = p & 15;
+                bp.set(baseX + lx, baseY + ly, baseZ + lz);
+                holder.markForBlockUpdate(bp);
+            });
+        }
+        holder.flushUpdates(chunk);
+    }
+}

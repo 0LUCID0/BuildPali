@@ -39,7 +39,7 @@ public final class EditSpeedBenchmark {
      */
     public record Timing(String engine, String name, int run, long blocks, double ms, double longestGapMs, int ticks, boolean ok,
                          long wrong, long liveMb, int chunks, double settledMs, long gcCount, long gcMs, long historyBlocks,
-                         long sentBytes, long sentPackets) {}
+                         long sentBytes, long sentPackets, double longestFrameMs) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -64,6 +64,8 @@ public final class EditSpeedBenchmark {
     private static volatile long opEnd;
     private static volatile long lastTickEnd;
     private static volatile long longestGap;
+    private static volatile long lastFrameEnd;
+    private static volatile long longestFrameNs;
     private static volatile int ticks;
     private static volatile int peakChunks;
     private static final List<String> ETA_ROWS = new ArrayList<>();
@@ -89,6 +91,7 @@ public final class EditSpeedBenchmark {
         switch (stage) {
             case -1 -> {
                 ServerTickEvents.END_SERVER_TICK.register(EditSpeedBenchmark::onTickEnd);
+                net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(ctx -> onClientFrame());
                 if (!editEventsHooked) {
                     editEventsHooked = true;
                     String pid = client.player.getUuidAsString();
@@ -163,6 +166,7 @@ public final class EditSpeedBenchmark {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
                     ticks = 0;
                     longestGap = 0;
+                    longestFrameNs = 0;
                     recordedBlocks = 0;
                     recorded = false;
                     long[] gc = gcTotals();
@@ -173,6 +177,7 @@ public final class EditSpeedBenchmark {
                     opStart = System.nanoTime();
                     BenchLightProbe.start(opStart);
                     lastTickEnd = opStart;
+                    lastFrameEnd = opStart;
                     running = true;
                     try {
                         server.getCommandManager().executeWithPrefix(sp != null ? sp.getCommandSource() : server.getCommandSource(), s.command());
@@ -194,16 +199,18 @@ public final class EditSpeedBenchmark {
                 if (finished) {
                     boolean[] light = {false};
                     int[] jobs = {0};
+                    int[] paced = {0};
                     EditSpeedBenchmarkReport.onServer(server, () -> {
                         light[0] = !server.getOverworld().getChunkManager().getLightingProvider().hasUpdates();
                         jobs[0] = activeJobs(client);
+                        paced[0] = pacerPending(server.getOverworld());
                     });
                     double now = (System.nanoTime() - opStart) / 1e6;
                     if (light[0] && lightQuietMs < 0) lightQuietMs = now;
                     if (!light[0]) lightQuietMs = -1;
                     if (jobs[0] == 0 && jobQuietMs < 0) jobQuietMs = now;
                     if (recorded && recordedMs < 0) recordedMs = now;
-                    boolean[] quiet = {light[0] && jobs[0] == 0};
+                    boolean[] quiet = {light[0] && jobs[0] == 0 && paced[0] == 0};
                     boolean needRecord = !s.command().contains("undo");
                     settleQuiet = quiet[0] && (recorded || !needRecord) ? settleQuiet + 1 : 0;
                     if (settleQuiet < 2 && System.nanoTime() - opStart < SETTLE_TIMEOUT_NS) {
@@ -230,12 +237,12 @@ public final class EditSpeedBenchmark {
                 EditSpeedBenchmarkReport.onServer(server, () -> wrong[0] = BenchmarkWorldSampler.wrongBlocks(server.getOverworld(), s, BEFORE));
                 Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0],
                     EditSpeedBenchmarkReport.liveHeapMb(), peakChunks, settledMs, gc[0] - gcCountAtStart, gc[1] - gcMsAtStart,
-                    recordedBlocks, sent[0], sent[1]);
+                    recordedBlocks, sent[0], sent[1], longestFrameNs / 1e6);
                 if (!s.warmup()) RESULTS.add(t);
                 if (!s.warmup() && s.run() == 1 && !s.engine().equals("WorldEdit")) ETA_ROWS.add(BenchmarkEtaTracker.etaRow(s, ms));
-                LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
-                    s.run(), s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
-                    finished ? "" : " — TIMED OUT");
+                LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, max frame {} ms, {} wrong{}", s.engine(), s.name(),
+                    s.run(), s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks,
+                    String.format("%.0f", longestFrameNs / 1e6), wrong[0], finished ? "" : " — TIMED OUT");
                 stepIdx++;
                 stage = 1;
                 wait = 60;
@@ -264,6 +271,26 @@ public final class EditSpeedBenchmark {
         } catch (ReflectiveOperationException e) {
             return 0;
         }
+    }
+
+    /** Chunks still queued in FabricChunkUpdatePacer for client delivery (core by reflection). */
+    private static int pacerPending(ServerWorld world) {
+        try {
+            return ((Number) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer")
+                .getMethod("pendingChunks", ServerWorld.class).invoke(null, world)).intValue();
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
+    private static void onClientFrame() {
+        if (!running) return;
+        long now = System.nanoTime();
+        long prev = lastFrameEnd;
+        if (prev > 0L) {
+            longestFrameNs = Math.max(longestFrameNs, now - prev);
+        }
+        lastFrameEnd = now;
     }
 
     private static int[] chunkCounts(MinecraftServer server) {

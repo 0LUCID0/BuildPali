@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.config;
 import dev.buildpali.api.materials.UnknownMappingPolicy;
+import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.core.logic.edit.operation.EditTickBudget;
 import java.util.function.Supplier;
 
@@ -41,6 +42,9 @@ public class BuildPaliConfig {
 
     // Performance settings - Time budget based (no more blocksPerTick)
     private int tickTimeBudgetMs = EditTickBudget.DEFAULT_MS;  // server-thread time per tick for edits, in ms
+    // Per-tick client chunk/byte cap for paced update packet delivery (closest watched chunks first, after light settles).
+    private int maxClientChunksPerTick = ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
+    private int maxClientBytesPerTick = ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
     // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
     // Everyone's default; /bp system fast on|off sets it per player.
     private boolean fastEdits = true;
@@ -191,6 +195,24 @@ public class BuildPaliConfig {
      */
     public void setTickTimeBudgetMs(int ms) {
         this.tickTimeBudgetMs = EditTickBudget.clamp(ms);
+    }
+
+    /** Maximum number of edited chunks flushed to watching clients per tick. */
+    public int getMaxClientChunksPerTick() {
+        return ClientUpdateBudget.clampChunks(maxClientChunksPerTick);
+    }
+
+    public void setMaxClientChunksPerTick(int chunksPerTick) {
+        this.maxClientChunksPerTick = ClientUpdateBudget.clampChunks(chunksPerTick);
+    }
+
+    /** Maximum estimated bytes of edited section updates flushed to watching clients per tick. */
+    public int getMaxClientBytesPerTick() {
+        return ClientUpdateBudget.clampBytes(maxClientBytesPerTick);
+    }
+
+    public void setMaxClientBytesPerTick(int bytesPerTick) {
+        this.maxClientBytesPerTick = ClientUpdateBudget.clampBytes(bytesPerTick);
     }
 
     /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp system fast). */
