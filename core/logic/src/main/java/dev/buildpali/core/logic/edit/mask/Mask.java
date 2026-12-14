@@ -61,6 +61,14 @@ public interface Mask {
     }
 
     /**
+     * Whether {@link #test} depends only on block types/states (never on absolute coordinates), allowing an entire
+     * uniform section region to be evaluated with a single test.
+     */
+    default boolean isPositionIndependent() {
+        return false;
+    }
+
+    /**
      * Creates a mask that passes if BOTH this mask AND the other mask pass.
      *
      * @param other the other mask

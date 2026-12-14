@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.SectionHaloReader;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
+import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
 
@@ -92,6 +93,11 @@ final class SectionHaloExecutor {
         Block lastBlock = null;
         int lastPaletteId = 0;
         int totalMatched = 0;
+        boolean canUniformShortCircuit = region == null
+            && pattern instanceof SingleBlockPattern
+            && isPosIndependent(fromMask)
+            && isPosIndependent(activeMask)
+            && isPosIndependent(globalMask);
 
         try {
             int minCx = minX >> 4;
@@ -119,6 +125,43 @@ final class SectionHaloExecutor {
                         int sy0 = Math.max(minY, sy << 4);
                         int sy1 = Math.min(maxY, (sy << 4) + 15);
                         int sectionVolume = (sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1);
+                        if (canUniformShortCircuit) {
+                            int minTsx = (sx0 - hRadius) >> 4, maxTsx = (sx1 + hRadius) >> 4;
+                            int minTsy = (sy0 - vRadius) >> 4, maxTsy = (sy1 + vRadius) >> 4;
+                            int minTsz = (sz0 - hRadius) >> 4, maxTsz = (sz1 + hRadius) >> 4;
+                            Block worldBlock = uniformTouchedBlock(
+                                haloReader, minTsx, maxTsx, minTsy, maxTsy, minTsz, maxTsz);
+                            if (worldBlock != null) {
+                                mpos.set(sx0, sy0, sz0);
+                                String id = worldBlock.getId();
+                                boolean matched = (fromMask == null || fromMask.test(mpos, id))
+                                    && (activeMask == null || activeMask.test(mpos, id))
+                                    && (globalMask == null || globalMask.test(mpos, id));
+                                if (!matched) {
+                                    continue;
+                                }
+                                Block out = ((SingleBlockPattern) pattern).getBlock();
+                                if (out == null || (passCurrentToPattern && out.equals(worldBlock))) {
+                                    continue;
+                                }
+                                totalMatched += sectionVolume;
+                                boolean sameBoxBlock = hasPendingBox
+                                    && (boxBlock == out || boxBlock.equals(out));
+                                if (sameBoxBlock && boxMaxY + 1 == sy0 && (sy1 - boxMinY + 1) <= 32) {
+                                    boxMaxY = sy1;
+                                } else {
+                                    if (hasPendingBox) {
+                                        colBatches.add(session.createBoxBatch(
+                                            sx0, boxMinY, sz0, sx1, boxMaxY, sz1, boxBlock));
+                                    }
+                                    hasPendingBox = true;
+                                    boxMinY = sy0;
+                                    boxMaxY = sy1;
+                                    boxBlock = out;
+                                }
+                                continue;
+                            }
+                        }
                         int secCount = 0;
                         Block uniformBlock = null;
                         boolean allUniform = true;
@@ -217,6 +260,31 @@ final class SectionHaloExecutor {
         }
 
         return totalMatched;
+    }
+
+    private static boolean isPosIndependent(Mask mask) {
+        return mask == null || mask.isPositionIndependent();
+    }
+
+    private static Block uniformTouchedBlock(SectionHaloReader haloReader,
+                                             int minTsx, int maxTsx, int minTsy, int maxTsy, int minTsz, int maxTsz) {
+        Block uniform = null;
+        for (int tsx = minTsx; tsx <= maxTsx; tsx++) {
+            for (int tsy = minTsy; tsy <= maxTsy; tsy++) {
+                for (int tsz = minTsz; tsz <= maxTsz; tsz++) {
+                    Block b = haloReader.uniformSectionSnapshot(tsx, tsy, tsz);
+                    if (b == null) {
+                        return null;
+                    }
+                    if (uniform == null) {
+                        uniform = b;
+                    } else if (!uniform.equals(b)) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return uniform;
     }
 
     private static int maxReadDistance(Mask activeMask, Mask globalMask, Mask fromMask, Pattern pattern) {

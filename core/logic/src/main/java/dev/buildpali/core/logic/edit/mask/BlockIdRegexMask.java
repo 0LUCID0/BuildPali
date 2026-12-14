@@ -56,6 +56,11 @@ public final class BlockIdRegexMask implements Mask {
         return end < 0 ? text.length() : end;
     }
 
+    @Override
+    public boolean isPositionIndependent() {
+        return true;
+    }
+
     @Override public boolean test(BlockPos3i pos, String blockId) {
         return blockId != null && matches.computeIfAbsent(blockId,
                 id -> pattern.matcher(PlatformBlockInfo.namespaced(id)).matches());

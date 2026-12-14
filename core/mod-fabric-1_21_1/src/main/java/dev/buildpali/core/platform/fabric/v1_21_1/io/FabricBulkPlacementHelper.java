@@ -168,7 +168,7 @@ class FabricBulkPlacementHelper {
                             states, carriesData, poi, counts);
                         if (!carriesData[firstId] && !firstSt.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
                             int changed = fillWholeSection(chunk, si, firstSt, firstBlock, bx, by, bz,
-                                heightmaps, lightChecks, lighting, changes);
+                                heightmaps, lightChecks, lighting, changes, true);
                             if (changed >= 0) {
                                 if (changed > 0) {
                                     chunkChanged = true;
@@ -261,6 +261,9 @@ class FabricBulkPlacementHelper {
                 WorldChunk chunk = world.getChunk(cx, cz);
                 ChunkHolder holder = holderOf(ck);
                 boolean chunkChanged = false;
+                boolean fullColFilled = false;
+                int fullColMinY = Integer.MAX_VALUE;
+                int fullColMaxY = Integer.MIN_VALUE;
                 for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
 
                 for (int sy = minSy; sy <= maxSy; sy++) {
@@ -273,12 +276,15 @@ class FabricBulkPlacementHelper {
                                 (cx << 4) + 15, (sy << 4) + 15, (cz << 4) + 15);
                         if (!sectionProtected) {
                             int changed = fillWholeSection(chunk, si, st, block, cx << 4, sy << 4, cz << 4,
-                                heightmaps, lightChecks, lighting, changes);
+                                heightmaps, lightChecks, lighting, changes, false);
                             if (changed >= 0) {
                                 if (changed > 0) {
                                     chunkChanged = true;
                                     int bx = cx << 4, by = sy << 4, bz = cz << 4;
                                     expandBounds(bounds, bx, by, bz, bx + 15, by + 15, bz + 15);
+                                    fullColFilled = true;
+                                    if (by < fullColMinY) fullColMinY = by;
+                                    if (by + 15 > fullColMaxY) fullColMaxY = by + 15;
                                 }
                                 placedCount += 4096;
                                 continue;
@@ -293,6 +299,9 @@ class FabricBulkPlacementHelper {
                     int placedHere = (int) partialResult;
                     placedCount += placedHere;
                     if (changedHere > 0) chunkChanged = true;
+                }
+                if (fullColFilled) {
+                    updateColumnHeightmapsAndSky(chunk, heightmaps, st, fullColMinY, fullColMaxY, bp);
                 }
                 if (chunkChanged) chunkHelper.recordChunkWritten(chunk, ck);
                 rebuildHeightmaps(chunk);
@@ -450,7 +459,7 @@ class FabricBulkPlacementHelper {
     private int fillWholeSection(WorldChunk chunk, int si, BlockState st, Block block,
                                  int baseX, int baseY, int baseZ, Heightmap[] heightmaps,
                                  LightChecks lightChecks, SideEffects.State lighting,
-                                 BulkBlockWriter.ChangeSink changes) {
+                                 BulkBlockWriter.ChangeSink changes, boolean updateHeightmaps) {
         ChunkSection old = chunk.getSection(si);
         if (old.hasAny(BlockState::hasBlockEntity)) return -1;
         if (old.isEmpty() && st.isAir()) return 0;
@@ -484,7 +493,7 @@ class FabricBulkPlacementHelper {
                 changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
                     new Block[]{ oldBlock }, null, block, 4096);
             }
-            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp);
+            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps);
             EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, 4096);
             return 4096;
         }
@@ -550,7 +559,7 @@ class FabricBulkPlacementHelper {
                 changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
                     beforeBlocks, sectionIndexScratch, block, changed);
             }
-            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp);
+            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps);
             EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, changed);
             return changed;
         }
@@ -805,7 +814,7 @@ class FabricBulkPlacementHelper {
                         notifyPoiSectionUniform(bx, by, bz, was, target, bp);
                     }
                     markSectionForUpdate(holder, chunks, si, bx, by, bz, bp);
-                    finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp);
+                    finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true);
                 } else {
                     boolean poi = PointOfInterestTypes.isPointOfInterest(target)
                         || live.hasAny(PointOfInterestTypes::isPointOfInterest);
@@ -858,7 +867,7 @@ class FabricBulkPlacementHelper {
                     }
                     if (changed > 0) {
                         markSectionForUpdate(holder, chunks, si, bx, by, bz, bp);
-                        finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp);
+                        finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true);
                     }
                 }
             } else {
@@ -1853,7 +1862,7 @@ class FabricBulkPlacementHelper {
 
     private void finishFilledSection(WorldChunk chunk, int si, ChunkSection old, BlockState st,
                                      Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
-                                     BlockPos.Mutable bp) {
+                                     BlockPos.Mutable bp, boolean updateHeightmaps) {
         ChunkSection filled = new ChunkSection(
             new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, st, PalettedContainer.PaletteProvider.BLOCK_STATE),
             old.getBiomeContainer());
@@ -1863,6 +1872,13 @@ class FabricBulkPlacementHelper {
             sectionStatus(world.getChunkManager().getLightingProvider(), lighting, lightChecks, chunk, si,
                 bp.set(chunk.getPos().getStartX(), bottom, chunk.getPos().getStartZ()), filled.isEmpty());
         }
+        if (updateHeightmaps) {
+            updateColumnHeightmapsAndSky(chunk, heightmaps, st, bottom, top, bp);
+        }
+    }
+
+    private void updateColumnHeightmapsAndSky(WorldChunk chunk, Heightmap[] heightmaps, BlockState st,
+                                              int bottom, int top, BlockPos.Mutable bp) {
         for (int h = 0; h < heightmaps.length; h++) {
             Heightmap map = heightmaps[h];
             boolean counts = HEIGHTMAPS[h].getBlockPredicate().test(st);

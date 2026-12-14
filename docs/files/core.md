@@ -1445,7 +1445,7 @@ Provides supporting operations shared across this module.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
-- `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through Starlight's chunk relighter when ScalableLux or Moonrise is active.
+- `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/world
 
@@ -1576,7 +1576,7 @@ Checks live-world edit services and wand settings.
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
-- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, deduplication, and null-world safety guards.
+- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
 
 ## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command
 

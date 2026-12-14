@@ -253,7 +253,7 @@ def ensure_paper_probe(java_exe: str, paper_dir: str):
     print(f"[setup] built Paper probe -> {probe_jar}", flush=True)
 
 
-def ensure_fabric_mods(fabric_dir: str):
+def ensure_fabric_mods(fabric_dir: str, use_scalablelux: bool = True):
     os.makedirs(fabric_dir, exist_ok=True)
     launcher_jar = os.path.join(fabric_dir, "fabric-server-launch.jar")
     download_file(FABRIC_LAUNCHER_URL, launcher_jar)
@@ -278,13 +278,16 @@ def ensure_fabric_mods(fabric_dir: str):
     if not fapi_jar:
         raise FileNotFoundError("Cached fabric-api-0.115.6+1.21.1.jar not found in ~/.gradle")
 
-    lux_jar = os.path.join(REPO_ROOT, "libs", "ScalableLux-0.1.0.1+fabric.d0d58ab-all.jar")
-    if not os.path.isfile(lux_jar):
-        raise FileNotFoundError(lux_jar)
+    staged = [core_jar, fapi_jar]
+    if use_scalablelux:
+        lux_jar = os.path.join(REPO_ROOT, "libs", "ScalableLux-0.1.0.1+fabric.d0d58ab-all.jar")
+        if not os.path.isfile(lux_jar):
+            raise FileNotFoundError(lux_jar)
+        staged.append(lux_jar)
 
-    for src in (core_jar, fapi_jar, lux_jar):
+    for src in staged:
         shutil.copy2(src, os.path.join(mods_dir, os.path.basename(src)))
-    print(f"[setup] staged Fabric mods: {[os.path.basename(x) for x in (core_jar, fapi_jar, lux_jar)]}", flush=True)
+    print(f"[setup] staged Fabric mods: {[os.path.basename(x) for x in staged]}", flush=True)
 
 
 def wait_for_forceload(rc: RconClient, x0: int, bz: int, x1: int, z1: int):
@@ -563,6 +566,7 @@ def main():
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
     p.add_argument("--fresh-world", action="store_true")
+    p.add_argument("--no-scalablelux", action="store_true")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
@@ -575,7 +579,7 @@ def main():
     if "paper" in engines:
         ensure_paper_probe(java_exe, os.path.join(args.work_dir, "paper"))
     if "fabric" in engines:
-        ensure_fabric_mods(os.path.join(args.work_dir, "fabric"))
+        ensure_fabric_mods(os.path.join(args.work_dir, "fabric"), use_scalablelux=not args.no_scalablelux)
 
     if args.fresh_world:
         for eng in engines:
@@ -588,6 +592,8 @@ def main():
     for r in range(1, args.repeats + 1):
         for eng in engines:
             info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r)
+            if eng == "fabric":
+                info["platform"] = "Fabric 1.21.1 (Vanilla)" if args.no_scalablelux else "Fabric 1.21.1 (ScalableLux)"
             infos["BuildPali" if eng == "fabric" else "FAWE"] = info
             all_rows.extend(rows)
             time.sleep(3.0)

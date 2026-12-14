@@ -115,6 +115,14 @@ public final class SectionHaloReader implements WorldAccess {
     }
 
     @Override
+    public Block uniformSectionSnapshot(int sectionX, int sectionY, int sectionZ) {
+        if (savedBorders != null && savedBorders.containsKey(chunkKey(sectionX, sectionZ))) {
+            return null;
+        }
+        return underlying.uniformSectionSnapshot(sectionX, sectionY, sectionZ);
+    }
+
+    @Override
     public Block getBlockSnapshot(int x, int y, int z) {
         if (savedBorders != null && !savedBorders.isEmpty() && y >= borderMinY && y <= borderMaxY) {
             ColumnBorder border = savedBorders.get(chunkKey(x >> 4, z >> 4));

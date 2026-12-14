@@ -78,6 +78,11 @@ public class OffsetMask implements WorldAwareMask {
     }
 
     @Override
+    public boolean isPositionIndependent() {
+        return inner.isPositionIndependent();
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true; // safe fallback
         BlockPos3i.Mutable offset = queryPos.get();

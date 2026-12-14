@@ -40,8 +40,8 @@ public class BatchQueueImpl implements BatchQueue {
     /** The edit feeding this queue has handed it everything (AsyncEditSession.commit): blocksSubmitted is its size. */
     private volatile boolean submissionsDone;
     private final Object workerLock = new Object();
-    /** Batches handed to the pump at once. It was 4, each its own server task: the pipeline moved 4 per few ticks. */
-    private final AtomicInteger maxConcurrent = new AtomicInteger(256);
+    /** Batches handed to the pump at once so full 4M+ column fills coalesce in one tick pass instead of stalling at 256. */
+    private final AtomicInteger maxConcurrent = new AtomicInteger(1024);
     /** Server-thread time per tick for the pump, shared by every queue (see {@link #pump}). */
     private final AtomicInteger msBudgetPerTick = new AtomicInteger(EditTickBudget.DEFAULT_MS);
 

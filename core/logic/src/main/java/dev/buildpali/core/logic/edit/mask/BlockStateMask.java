@@ -51,6 +51,11 @@ public final class BlockStateMask implements WorldAwareMask {
     }
 
     @Override
+    public boolean isPositionIndependent() {
+        return true;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (blockId != null && !blockId.equals(PlatformBlockInfo.namespaced(currentBlockId))) {
             return false;

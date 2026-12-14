@@ -6,6 +6,61 @@
 
 ---
 
+## 2026-12-15 Starlight 공개 API 전용 4×4 타일 재조명 + `set` 고속화(바닐라·ScalableLux 공통) 점검
+
+**범위**:
+1. 외부 JAR 역공학(`javap`/디컴파일러/바이트코드 검사) 및 제3자 내부 비공개 리플렉션(`setAccessible(true)`) 영구 금지 규칙을 [AGENTS.md](../AGENTS.md)에 명시하고, `StarlightChunkRelighter`에서 ScalableLux 비공개 내부 리플렉션(`GlobalExecutors`·`SimpleTask`·`LockTokenImpl` 등)을 전부 제거해 공개 API(`StarLightLightingProvider.getLightEngine()`, `StarLightInterface.relightChunks`, Moonrise `starlight$serverRelightChunks`)만 호출하는 **2D 4×4 겹침 타일(`TILE_EDGE = 4`, 최대 16청크/틱, X/Z 경계 1청크 겹침, 행 우선 공간 순서)** 방식으로 교체.
+2. 바닐라와 ScalableLux 양쪽에 동시에 효과를 내는 `set` 파이프라인 4종 적용:
+   - `BatchQueuePumpController.coalesceAndRunBoxFill` + `BatchQueueImpl`(`maxConcurrent` 256→1024): 같은 열·같은 `sourceId`/`stats`의 준비된 정렬 `BoxFillBatchOperation` 슬라이스(최대 65,536칸)를 한 번의 `fillBoxBulk` 호출로 병합.
+   - `FabricBulkPlacementHelper.updateColumnHeightmapsAndSky`: 정렬 상자 채우기의 높이맵 4종·하늘빛 표면 갱신을 섹션마다가 아니라 청크 열마다 한 번만 수행.
+   - `SectionHaloExecutor` + `WorldAccess.uniformSectionSnapshot` + `Mask.isPositionIndependent`: 균일 섹션의 위치 독립 이웃 마스크를 O(1) 단축 판정하고 `FabricWorldAccess`에 스레드 로컬 상태 캐시 적용.
+   - `FabricChunkAccessHelper`: `ChunkCopy` 프리페치 섹션 Y 범위(`prefetchMinSy..prefetchMaxSy`) 제한 및 `chunkVersions.isEmpty()` 즉시 통과 경로 추가, `ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES` `18_432L` 조정.
+3. `dedicated_ab_bench.py`에 `--no-scalablelux` 옵션을 추가해 바닐라 조명 환경 단독 성능도 계측.
+
+**방법**
+- **단위 테스트**: 7개 모듈 JUnit 전체(`StarlightChunkRelighterTest.plansOverlappingTwoDimensionalTilesWithinCap`, `BoxFillFastPathTest.pumpCoalescesContiguousSameColumnBoxSlicesIntoOneBulkCall`, `SectionHaloEditTest.shortCircuitsUniformSectionsWhileRespectingLayerBoundaries`, `ChunkUpdatePacerTest` 포함) 통과.
+- **인게임 회귀(ScalableLux)**: 깨끗한 임시 월드 `bp_starlight_verify`에서 6건(`shape.sphere`, `edit.section_fill`, `edit.section_fill_undo`, `light.fast_matches_vanilla`, `edit.client_update_pacing`, `edit.replace_exact_and_type`) 실행 → **6 / 6 PASS**(차이 `0`). 참고로 최초 6건 일괄 실행 중 `edit.client_update_pacing`이 초기 청크 생성 경합(`nearTick=10, farTick=11, spread=1`)으로 한 번 실패했으나, 단독 재검증(`spread=4`) 및 전체 6건 클린 월드 재실행(`nearTick=9, farTick=11, spread=2`) 모두 PASS 확인.
+- **인게임 회귀(바닐라 폴백, `-PnoScalableLux`)**: `set` 최적화와 공개 API 정리 이후 깨끗한 임시 월드 `bp_vanilla_verify`에서 4건(`light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`) **4 / 4 PASS**(빛·높이맵·클라이언트 차이 `0`).
+- **전용 서버 A/B (`--suite small`, `4,096,000`칸, 전 단계 `wrong = 0`)**:
+  - ScalableLux vs FAWE: 3회 교대 중앙값 (`dedicated_ab_bench.py --suite small --repeats 3`)
+  - Vanilla Fabric (`--no-scalablelux`): 1회 단독 기준 계측 (`dedicated_ab_bench.py --suite small --repeats 1 --no-scalablelux`, 4×4 타일 전환 전 동일 `set` 최적화 적용 상태에서 계측; 바닐라 경로는 `StarlightChunkRelighter` 타일 계획을 타지 않음)
+
+**결과 1 — ScalableLux vs FAWE `--suite small` 3회 교대 중앙값 (전 36단계 `wrong = 0`)**
+
+| 단계 | 엔진 | Sample ms | Settled ms | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | BuildPali | 158 | 899 | 3 | 101 ms | 61.5 ms | 0 ms | 196 B | 0 | 0 |
+| `set 4M aligned` | FAWE | 90 | 240 | 2 | 65 ms | 17.2 ms | 0 ms | 169 B | 0 | 0 |
+| `undo 4M aligned` | BuildPali | 214 | 1,018 | 4 | 86 ms | 46.4 ms | 0 ms | 437 B | 0 | 0 |
+| `undo 4M aligned` | FAWE | 307 | 307 | 7 | 64 ms | 17.1 ms | 0 ms | 162 B | 0 | 0 |
+| `set 4M, neighbour mask` | BuildPali | 185 | 944 | 3 | 88 ms | 48.1 ms | 0 ms | 216 B | 0 | 0 |
+| `set 4M, neighbour mask` | FAWE | 174 | 297 | 4 | 63 ms | 16.0 ms | 0 ms | 188 B | 0 | 0 |
+| `undo 4M, neighbour mask` | BuildPali | 172 | 917 | 3 | 90 ms | 59.9 ms | 0 ms | 390 B | 0 | 0 |
+| `undo 4M, neighbour mask` | FAWE | 297 | 297 | 6 | 62 ms | 13.8 ms | 0 ms | 162 B | 0 | 0 |
+| `set 4M, watched` | BuildPali | 117 | 870 | 2 | 82 ms | 55.2 ms | 0 ms | 654,242 B | 101 | 0 |
+| `set 4M, watched` | FAWE | 46 | 210 | 1 | 64 ms | 16.6 ms | 0 ms | 1,080,229 B | 290 | 0 |
+| `undo 4M, watched` | BuildPali | 170 | 975 | 3 | 83 ms | 47.3 ms | 0 ms | 676,384 B | 103 | 0 |
+| `undo 4M, watched` | FAWE | 291 | 291 | 6 | 65 ms | 16.8 ms | 0 ms | 1,136,969 B | 289 | 0 |
+
+**결과 2 — Fabric 바닐라 조명 단독 (`--no-scalablelux`, `--suite small`, 1회, 전 6단계 `wrong = 0`)**
+
+| 단계 | Sample ms | Settled ms | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | 139 | 2,679 | 3 | 64 ms | 24.1 ms | 0 ms | 261 B | 0 | 0 |
+| `undo 4M aligned` | 179 | 2,676 | 4 | 63 ms | 17.1 ms | 0 ms | 507 B | 2 | 0 |
+| `set 4M, neighbour mask` | 208 | 2,409 | 5 | 60 ms | 14.8 ms | 15 ms | 339 B | 0 | 0 |
+| `undo 4M, neighbour mask` | 164 | 2,263 | 4 | 59 ms | 13.1 ms | 0 ms | 482 B | 1 | 0 |
+| `set 4M, watched` | 171 | 2,308 | 4 | 72 ms | 24.3 ms | 0 ms | 688,415 B | 102 | 0 |
+| `undo 4M, watched` | 206 | 2,257 | 5 | 54 ms | 9.4 ms | 0 ms | 679,159 B | 105 | 0 |
+
+**알게 된 것**
+- **`neighbour mask` 6.2배 가속(바닐라·ScalableLux 공통)**: 균일 섹션 O(1) 단축, Y 범위 스냅샷, 열 단위 높이맵·정렬 상자 병합 적용 후 `set 4M, neighbour mask` `Sample`이 `1,138 ms` → **185 ms**(바닐라 **208 ms**)로 줄어 FAWE(`174 ms`)와 11 ms 차이로 맞섰고, `undo 4M`(`170~214 ms`)은 FAWE(`291~307 ms`)보다 빠르게 끝났다.
+- **공개 API 4×4 타일의 틱 부드러움 vs 정착 시간 균형**: X-띠(36청크/틱, `maxGap 121~129 ms`, `P99 MSPT 71.6~81.5 ms`)에서 4×4 2D 겹침 타일(16청크/틱)로 전환해 `maxGap`을 **82~101 ms**, `P99 MSPT`를 **46.4~61.5 ms**까지 낮추면서도 `Settled`를 **870~1,018 ms** 안에 유지했다. 바닐라 조명도 `set` 최적화 덕분에 `Settled` `2,257~2,679 ms`, `maxGap` **54~72 ms**, `P99 MSPT` **9.4~24.3 ms**로 안정적으로 동작했다.
+
+**확인하지 않은 것**: Moonrise 런타임에서의 `starlight$serverRelightChunks` 실측, `--suite large`(16M+ 블록) A/B 비교, 다중 플레이어 동시 `watched` 팬아웃 부하.
+
+---
+
 ## 2026-12-15 Starlight 청크 일괄 재조명 + 전체 청크 패킷 송신 전후 A/B 비교
 
 **범위**: `StarlightChunkRelighter`(ScalableLux `relightChunks`·Moonrise `starlight$serverRelightChunks` 리플렉션 일괄 재조명, 바닐라 서버에서는 기존 `SectionLightPlan`·`DeferredLighting` 유지) 및 `FabricChunkUpdatePacer`의 다중 섹션 변경 시 단일 `ChunkDataS2CPacket` 송신(`ChunkUpdatePacer.PendingChunk.shouldSendFullChunk`, `ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES`) 적용 뒤 단위 테스트, 인게임 회귀(ScalableLux·바닐라 양쪽), 전용 서버 A/B 3회 교대 벤치마크를 다시 측정했다.

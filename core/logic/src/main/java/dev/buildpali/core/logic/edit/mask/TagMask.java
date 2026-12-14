@@ -13,6 +13,11 @@ public final class TagMask implements Mask {
     }
 
     @Override
+    public boolean isPositionIndependent() {
+        return true;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         return currentBlockId != null && PlatformBlockInfo.get().inTag(PlatformBlockInfo.namespaced(currentBlockId), tagId);
     }

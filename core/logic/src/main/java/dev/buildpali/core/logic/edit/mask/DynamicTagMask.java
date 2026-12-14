@@ -26,6 +26,11 @@ public final class DynamicTagMask implements Mask {
     }
 
     @Override
+    public boolean isPositionIndependent() {
+        return true;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (currentBlockId == null) {
             return false;

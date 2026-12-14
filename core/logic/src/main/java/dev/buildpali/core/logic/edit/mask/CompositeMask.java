@@ -66,6 +66,12 @@ public final class CompositeMask implements WorldAwareMask {
     }
 
     @Override
+    public boolean isPositionIndependent() {
+        for (Mask m : parts) if (!m.isPositionIndependent()) return false;
+        return true;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         switch (kind) {
             case AND:

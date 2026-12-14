@@ -45,7 +45,7 @@ class SectionHaloEditTest {
         name == null ? null : SimpleBlock.of(name.contains(":") ? name : "minecraft:" + name);
 
     /** In-memory world whose batches write immediately on submit (worst case for dirty reads). */
-    private static final class MapWorld implements WorldAccess {
+    private static class MapWorld implements WorldAccess {
         final Map<BlockPos3i, Block> blocks = new HashMap<>();
 
         MapWorld copy() {
@@ -382,5 +382,55 @@ class SectionHaloEditTest {
         Block smoothedMid = world.getBlock(BlockPos3i.of(20, 7, 20));
         assertNotNull(smoothedMid);
         assertEquals("minecraft:grass_block", smoothedMid.getId());
+    }
+
+    @Test
+    void shortCircuitsUniformSectionsWhileRespectingLayerBoundaries() throws Exception {
+        class CountingUniformWorld extends MapWorld {
+            int getSnapshotCalls;
+
+            @Override
+            public synchronized Block getBlockSnapshot(int x, int y, int z) {
+                getSnapshotCalls++;
+                Block b = super.getBlockSnapshot(x, y, z);
+                return b != null ? b : AIR;
+            }
+
+            @Override
+            public synchronized Block uniformSectionSnapshot(int sectionX, int sectionY, int sectionZ) {
+                // Section y=0 (0..15) contains bedrock at y=0, air above; sections y>=1 (16..47) are uniform air.
+                return sectionY == 0 ? null : AIR;
+            }
+        }
+
+        CountingUniformWorld world = new CountingUniformWorld();
+        // Fill bedrock on bottom of section 0 (y=15) for chunk (0,0) only, and y=0 for chunk (1,0).
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                world.setBlock(BlockPos3i.of(x, 15, z), BEDROCK);
+                world.setBlock(BlockPos3i.of(16 + x, 0, z), BEDROCK);
+            }
+        }
+
+        WriteNowQueue queue = new WriteNowQueue(world);
+        WorldEditCommands cmds = newCommands(world, queue);
+        cmds.execute("mask !above(bedrock)").get(30, TimeUnit.SECONDS);
+        // Box spans two chunk columns and 3 vertical sections (y=16..47):
+        // - section sy=1 (y=16..31) touches boundary sy=0 (null -> falls back to cell checks so y=16 in chunk (0,0) is skipped!)
+        // - section sy=2 (y=32..47) touches only sy=1 and sy=2 (both uniform AIR -> short-circuits with 0 snapshot cell reads!)
+        cmds.setSelection(BlockPos3i.of(0, 16, 0), BlockPos3i.of(31, 47, 15));
+        assertTrue(cmds.execute("set stone").get(30, TimeUnit.SECONDS).isSuccess());
+
+        // Chunk (0,0) y=16 had bedrock at y=15, so it must stay air (null in MapWorld) while y=17 became stone
+        assertNull(world.getBlock(BlockPos3i.of(5, 16, 5)));
+        assertEquals("minecraft:stone", world.getBlock(BlockPos3i.of(5, 17, 5)).getId());
+        // Chunk (1,0) y=16 had air below at y=15, so y=16 became stone
+        assertEquals("minecraft:stone", world.getBlock(BlockPos3i.of(20, 16, 5)).getId());
+        // Both chunks' upper section y=32..47 became stone via O(1) short-circuit
+        assertEquals("minecraft:stone", world.getBlock(BlockPos3i.of(5, 40, 5)).getId());
+        assertEquals("minecraft:stone", world.getBlock(BlockPos3i.of(20, 40, 5)).getId());
+        // Only the 2 boundary sy=1 sections (2 * 4096 = 8192) plus 1 OffsetMask lookup per uniform sy=2 section (2)
+        // should call getBlockSnapshot — 8194 instead of 16384!
+        assertEquals(8194, world.getSnapshotCalls);
     }
 }

@@ -25,6 +25,14 @@ public interface WorldAccess {
     }
 
     /**
+     * Returns the single block filling section {@code (sectionX, sectionY, sectionZ)} if it can be read as uniform
+     * from a snapshot in O(1), or {@code null} when mixed, unknown, or unsupported.
+     */
+    default Block uniformSectionSnapshot(int sectionX, int sectionY, int sectionZ) {
+        return null;
+    }
+
+    /**
      * The biome id at {@code pos} ("minecraft:plains"), or null when this world can't tell.
      * Biome masks ({@code $plains}) read it.
      */

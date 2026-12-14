@@ -391,4 +391,57 @@ class BoxFillFastPathTest {
         rangeUndos.get(0).revert(rangeWorld);
         for (Block b : rangeWorld.blocks.values()) assertEquals(AIR, b);
     }
+
+    @Test
+    void pumpCoalescesContiguousSameColumnBoxSlicesIntoOneBulkCall() throws Exception {
+        class TickedScheduler implements Scheduler {
+            final ConcurrentLinkedQueue<Runnable> tickEndTasks = new ConcurrentLinkedQueue<>();
+
+            @Override public CompletableFuture<Void> runAsync(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runSync(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runAtTickEnd(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runLater(Runnable task, int delayTicks) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public void runRepeating(Runnable task, int intervalTicks) { }
+            @Override public CompletableFuture<Void> runAsyncCpu(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public long availableEditBudgetNanos(int capMs) { return 50_000_000L; }
+
+            void drainUntilDone(CompletableFuture<?> future) throws InterruptedException {
+                long deadline = System.currentTimeMillis() + 10_000L;
+                while (!future.isDone()) {
+                    assertTrue(System.currentTimeMillis() < deadline);
+                    Runnable task = tickEndTasks.poll();
+                    if (task != null) {
+                        task.run();
+                    } else {
+                        Thread.sleep(1L);
+                    }
+                }
+            }
+        }
+
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        TickedScheduler scheduler = new TickedScheduler();
+        HistoryServiceImpl history = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue queue = new HistoryAwareBatchQueue(scheduler, world, history, true);
+        AsyncEditSession session = new AsyncEditSession("p-coal", queue);
+        // 16x160x16 column = 10 sections -> 5 slices of 32 height -> should coalesce into 1 fillBoxBulk call!
+        assertTrue(session.fillBox(BlockPos3i.of(0, 0, 0), BlockPos3i.of(15, 159, 15), STONE));
+        CompletableFuture<?> future = session.commit();
+        // Wait briefly for BatchQueueWorker to move all 5 box slices into ready before the tick-end pump runs.
+        long prepDeadline = System.currentTimeMillis() + 5_000L;
+        while (queue.getQueueSize() > 0 && System.currentTimeMillis() < prepDeadline) {
+            Thread.sleep(1L);
+        }
+        Thread.sleep(25L);
+        scheduler.drainUntilDone(future);
+        future.get(1, TimeUnit.SECONDS);
+
+        assertTrue(world.fillBoxBulkCalls < 5, "expected coalescing to reduce fillBoxBulk calls (<5), got " + world.fillBoxBulkCalls);
+        assertEquals(40_960, world.blocks.size());
+        List<ChangeSet> undos = history.undoList("p-coal", 1);
+        assertEquals(1, undos.size());
+        assertEquals(40_960, undos.get(0).size());
+        undos.get(0).revert(world);
+        for (Block b : world.blocks.values()) assertEquals(AIR, b);
+    }
 }

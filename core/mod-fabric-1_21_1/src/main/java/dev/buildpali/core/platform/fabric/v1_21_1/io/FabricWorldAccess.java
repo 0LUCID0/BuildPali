@@ -69,6 +69,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new ConcurrentHashMap<>();
     static final Map<Block, BlockState> STATE_OF_BLOCK = Collections.synchronizedMap(new IdentityHashMap<>());
     static final int STATE_OF_BLOCK_MAX = 16384;
+    private static final class StateCache {
+        BlockState state;
+        PlatformBlock block;
+    }
+    private static final ThreadLocal<StateCache> READ_CACHE = ThreadLocal.withInitial(StateCache::new);
 
     private final FabricChunkAccessHelper chunkHelper;
     private final FabricBulkPlacementHelper bulkHelper;
@@ -283,6 +288,72 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         return readBlock(x, y, z, false);
     }
 
+    @Override
+    public Block uniformSectionSnapshot(int sectionX, int sectionY, int sectionZ) {
+        try {
+            var srv = world.getServer();
+            BlockState first;
+            if (srv != null && !srv.isOnThread()) {
+                ChunkCopy copy = chunkHelper.chunkCopy(sectionX << 4, sectionZ << 4);
+                if (!copy.blockEntities().isEmpty()) {
+                    for (BlockPos bePos : copy.blockEntities().keySet()) {
+                        if ((bePos.getY() >> 4) == sectionY) {
+                            return null;
+                        }
+                    }
+                }
+                int i = sectionY - copy.bottomSection();
+                if (i < 0 || i >= copy.sections().size()) {
+                    return null;
+                }
+                var sec = copy.sections().get(i);
+                if (sec == null) {
+                    return null;
+                }
+                first = sec.get(0, 0, 0);
+                if (sec.hasAny(s -> s != first)) {
+                    return null;
+                }
+            } else {
+                var chunk = world.getChunkManager().getWorldChunk(sectionX, sectionZ);
+                if (chunk == null) {
+                    return null;
+                }
+                int i = sectionY - chunk.getBottomSectionCoord();
+                var arr = chunk.getSectionArray();
+                if (i < 0 || i >= arr.length) {
+                    return null;
+                }
+                var sec = arr[i];
+                if (sec.hasAny(BlockState::hasBlockEntity)) {
+                    return null;
+                }
+                first = sec.getBlockState(0, 0, 0);
+                if (sec.hasAny(s -> s != first)) {
+                    return null;
+                }
+            }
+            if (first.hasBlockEntity()) {
+                return null;
+            }
+            return cachedPlatformBlock(first);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static PlatformBlock cachedPlatformBlock(BlockState st) {
+        StateCache rc = READ_CACHE.get();
+        if (rc.state == st) {
+            return rc.block;
+        }
+        PlatformBlock cached = BLOCK_OF_STATE.get(st);
+        PlatformBlock res = cached != null ? cached : BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
+        rc.state = st;
+        rc.block = res;
+        return res;
+    }
+
     private Block readBlock(int x, int y, int z, boolean flushPending) {
         try {
             BlockState st;
@@ -292,8 +363,17 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 if (flushPending) flush();
                 ChunkCopy copy = chunkHelper.chunkCopy(x, z);
                 int i = (y >> 4) - copy.bottomSection();
-                st = i < 0 || i >= copy.sections().size() ? Blocks.AIR.getDefaultState()
-                    : copy.sections().get(i).get(x & 15, y & 15, z & 15);
+                if (i < 0 || i >= copy.sections().size()) {
+                    st = Blocks.AIR.getDefaultState();
+                } else {
+                    var sec = copy.sections().get(i);
+                    if (sec != null) {
+                        st = sec.get(x & 15, y & 15, z & 15);
+                    } else {
+                        BlockPos bp = new BlockPos(x, y, z);
+                        st = srv.submit(() -> world.getBlockState(bp)).join();
+                    }
+                }
                 if (!copy.blockEntities().isEmpty()) {
                     beNbt = copy.blockEntities().get(new BlockPos(x, y, z));
                 }
@@ -306,8 +386,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 }
             }
             if (beNbt == null) {
-                PlatformBlock cached = BLOCK_OF_STATE.get(st);
-                return cached != null ? cached : BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
+                return cachedPlatformBlock(st);
             }
             Identifier id = Registries.BLOCK.getId(st.getBlock());
             String sid = Objects.toString(id, "minecraft:air");

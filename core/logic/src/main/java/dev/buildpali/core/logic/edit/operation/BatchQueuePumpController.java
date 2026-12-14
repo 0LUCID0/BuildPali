@@ -6,6 +6,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.pos.PackedPos;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -131,18 +133,23 @@ class BatchQueuePumpController {
                                     qb.boxFill.minX, qb.boxFill.minZ, qb.boxFill.maxX, qb.boxFill.maxZ)) {
                             break;
                         }
-                        int nextIdx;
-                        try {
-                            nextIdx = processBoxFill(qb, qb.next, deadlineNs, qb.success, qb.failure, qb.stats);
-                        } catch (Exception e) {
-                            LOG.error("Error processing box batch", e);
-                            qb.failure.addAndGet(total - qb.next);
-                            nextIdx = total;
+                        if (worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk()
+                                && qb.next == 0) {
+                            coalesceAndRunBoxFill(qb, deadlineNs);
+                            continue;
                         }
-                        qb.next = nextIdx;
-                        qb.ticksElapsed.incrementAndGet();
-                        BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
-                    } else {
+                        int nextIdx;
+                            try {
+                                nextIdx = processBoxFill(qb, qb.next, deadlineNs, qb.success, qb.failure, qb.stats);
+                            } catch (Exception e) {
+                                LOG.error("Error processing box batch", e);
+                                qb.failure.addAndGet(total - qb.next);
+                                nextIdx = total;
+                            }
+                            qb.next = nextIdx;
+                            qb.ticksElapsed.incrementAndGet();
+                            BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
+                        } else {
                         int end = PackedPos.runEnd(qb.packedPositions, qb.next, total, MICRO_BATCH_SIZE);
                         if (worldAccess instanceof BulkBlockWriter
                                 && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, qb.next, end)) {
@@ -183,6 +190,98 @@ class BatchQueuePumpController {
     private BatchBlockWriter.BlockChangeCallback callbackIfNeeded() {
         return blockChangeListener != null && (recordsBlockChanges == null || recordsBlockChanges.getAsBoolean())
             ? blockChangeListener::onBlockChange : null;
+    }
+
+    private static String parentBatchIdOf(QueuedBatch qb) {
+        return qb.batch instanceof ChunkedBatchOperation
+            ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
+    }
+
+    private void coalesceAndRunBoxFill(QueuedBatch first, long deadlineNs) {
+        ready.poll();
+        BoxFillBatchOperation firstBox = first.boxFill;
+        String sourceId = firstBox.getSourceId();
+        String sinkKey = parentBatchIdOf(first);
+        int minY = firstBox.minY;
+        int mergedMaxY = firstBox.maxY;
+        int mergedCount = firstBox.getBlockCount();
+        List<QueuedBatch> merged = new ArrayList<>();
+        merged.add(first);
+
+        while (true) {
+            QueuedBatch next = ready.peek();
+            if (next == null || next.boxFill == null || next.next != 0 || next.batch.isCancelled()) {
+                break;
+            }
+            BoxFillBatchOperation nb = next.boxFill;
+            if (!java.util.Objects.equals(sourceId, nb.getSourceId()) || first.stats != next.stats) {
+                break;
+            }
+            if (nb.minX != firstBox.minX || nb.maxX != firstBox.maxX
+                    || nb.minZ != firstBox.minZ || nb.maxZ != firstBox.maxZ
+                    || !firstBox.block.equals(nb.block)
+                    || mergedMaxY + 1 != nb.minY) {
+                break;
+            }
+            if ((long) (nb.maxY - minY + 1) > 256L || (long) mergedCount + nb.getBlockCount() > 65_536L) {
+                break;
+            }
+            ready.poll();
+            merged.add(next);
+            mergedMaxY = nb.maxY;
+            mergedCount += nb.getBlockCount();
+        }
+
+        BulkBlockWriter bulk = (BulkBlockWriter) worldAccess;
+        BulkBlockWriter.ChangeSink sink = changeSinkFunction != null ? changeSinkFunction.apply(sinkKey) : null;
+        int written = -1;
+        try {
+            written = bulk.fillBoxBulk(firstBox.minX, minY, firstBox.minZ,
+                firstBox.maxX, mergedMaxY, firstBox.maxZ, firstBox.block, sink);
+        } catch (Exception e) {
+            LOG.error("Coalesced box fill of {} blocks failed", mergedCount, e);
+        }
+
+        if (written >= 0) {
+            int remaining = written;
+            for (QueuedBatch qb : merged) {
+                int boxTotal = qb.boxFill.getBlockCount();
+                int ok = Math.min(boxTotal, remaining);
+                int fail = boxTotal - ok;
+                remaining -= ok;
+                qb.success.addAndGet(ok);
+                qb.failure.addAndGet(fail);
+                blocksWritten.addAndGet(ok);
+                if (qb.stats != null && ok > 0) {
+                    qb.stats.addCompletedBatch(ok);
+                }
+                qb.next = boxTotal;
+                qb.ticksElapsed.incrementAndGet();
+                BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, ok + fail);
+                finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
+            }
+            return;
+        }
+
+        for (QueuedBatch qb : merged) {
+            int boxTotal = qb.boxFill.getBlockCount();
+            int nextIdx;
+            try {
+                nextIdx = processBoxFill(qb, qb.next, deadlineNs, qb.success, qb.failure, qb.stats);
+            } catch (Exception e) {
+                LOG.error("Fallback box fill failed", e);
+                qb.failure.addAndGet(boxTotal - qb.next);
+                nextIdx = boxTotal;
+            }
+            qb.next = nextIdx;
+            qb.ticksElapsed.incrementAndGet();
+            BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
+            if (qb.next >= boxTotal) {
+                finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
+            } else {
+                ready.offer(qb);
+            }
+        }
     }
 
     private int processBlockRange(QueuedBatch qb, int start, int end, long deadlineNs,

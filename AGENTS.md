@@ -14,6 +14,9 @@ The one rules file for every coding agent (Claude Code reads it through `CLAUDE.
     1. Stop stale Gradle daemons via `java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --stop`.
     2. Use PowerShell force-removal on build outputs if necessary: `powershell -Command "Get-ChildItem -Recurse -Filter build -Directory | ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }"`.
     3. Run Gradle builds with `--no-build-cache` to avoid cache extraction lock collisions.
+- **NEVER reverse-engineer third-party JARs or access private internals.**
+  - Do not run `javap`, decompilers, or bytecode inspection tools on external/third-party JARs (including `libs/`, downloaded mods/plugins, or competing projects).
+  - Do not reflect private fields or internal implementation classes (`setAccessible(true)`) of third-party mods; use only documented public APIs or official interfaces compatible with project licensing.
 
 ## Docs
 One source per topic; the index is `docs/README.md` (read it before looking for or changing docs). Most used: `docs/spec/FEATURES.md` (feature state and evidence), `docs/AUDITS.md`, `docs/guides/DEVELOPER_PITFALLS.md`, `docs/STRUCTURE.md`, `docs/guides/dev-environment.md`.
