@@ -53,6 +53,19 @@ public final class CompositeMask implements WorldAwareMask {
     }
 
     @Override
+    public int horizontalReadDistance() {
+        int d = 0;
+        for (Mask m : parts) d = ReadDistance.max(d, m.horizontalReadDistance());
+        return d;
+    }
+
+    @Override
+    public boolean readsCurrentBlock() {
+        for (Mask m : parts) if (m.readsCurrentBlock()) return true;
+        return false;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         switch (kind) {
             case AND:

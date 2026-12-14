@@ -6,6 +6,35 @@
 
 ---
 
+## 2026-12-14 이웃 읽기 청크 기둥 헤일로 스트리밍: 로드맵 3번 7단계
+
+**범위**: [ROADMAP](ROADMAP.md) 3번 **7단계**(`SectionHaloReader`·`SectionHaloExecutor`·`WorldAccess.getBlockSnapshot`·`Mask.horizontalReadDistance`/`readsCurrentBlock`·`Pattern.horizontalReadDistance`, `OverlaySelectionCommand`/`NaturalizeSelectionCommand`/`SmoothSelectionCommand` 청크 기둥 순회 및 `prefetch`) 적용 뒤 단위 테스트, 인게임 회귀 6건, `-PbenchSuite=small`(3회)로 효과를 검증했다.
+
+**방법**
+- **단위 테스트**: 6개 JUnit 모음 전체(`SectionHaloEditTest`: `!above(bedrock)` 55k 전체 섹션 `BoxFillBatchOperation` 방출·정합성, `offset`/`touching`/`surface` 및 `replace above(bedrock) keep(spruce_stairs)` 다중 청크 동등성, `null` 블록 보존 및 X행 `evictBeforeChunkX` 상한, 무한 식 마스크·`writeTransform` 폴백, `overlay`/`naturalize`/`smooth` 다중 청크 검증) **전원 통과**.
+- **인게임 회귀 하네스(6건)**: `shape.sphere`, `edit.section_fill`, `edit.section_fill_undo`, `light.fast_matches_vanilla`, `edit.replace_exact_and_type`, `mask.fawe_adjacent_angle_yaxis`.
+- **소규모 벤치**: `:gui:mod-fabric-1_21_1:runClient -PeditorTest -PeditorTestFlag=bench -PbenchEngines=BuildPali -PbenchSuite=small -x specVerify` (ScalableLux, 8 GB 힙, 3회 반복).
+
+**결과 — `-PbenchSuite=small` (BuildPali, 4,096,000칸, 3회)**
+
+| 단계 | 표본 반영 중앙 (직전 → 후) | 끝남 / settled (직전 → 후) | 틱 수 (직전 → 후) | 최장 틱 간격 | GC | 틀린 칸 |
+|---|---|---|---|---|---|---|
+| `set 4M aligned` | 143 ms → **174 ms** (169~226) | 3,548~3,551 → **3,452~3,599 ms** | 3 → **3틱** | 69~74 ms | 0~3회 | 0 |
+| `undo 4M aligned` | 246 ms → **260 ms** (260~309) | 3,750~3,851 → **3,646~3,701 ms** | 5 → **5틱** | 59~61 ms | 0~3회 | 0 |
+| `set 4M, neighbour mask` | 2,235 ms → **354 ms** (313~1,006) | 4,349~4,850 → **3,447~3,597 ms** | 45 → **7틱** (2~3회차 6~7틱) | 57~64 ms | 0~1회 (0~6 ms) | 0 |
+| `undo 4M, neighbour mask` | 301 ms → **312 ms** (251~400) | 3,600~3,749 → **3,438~3,798 ms** | 6 → **6틱** | 58~61 ms | **0회** | 0 |
+| `set 4M, watched` | 101 ms → **129 ms** (104~485) | 3,782~3,946 → **4,101~4,373 ms** | 2 → **3틱** | 77~383 ms | 1~3회 | 0 |
+| `undo 4M, watched` | 326 ms → **210 ms** (184~293) | 5,778~5,850 → **5,781~6,027 ms** | 4 → **4틱** | 73~88 ms | 3회 | 0 |
+
+- **인게임 회귀**: 6건 전원 PASS (`applied 6/6`, `restored 6/6`).
+
+**알게 된 것**
+- **이웃 읽기 4M 병목 해소(약 6.3배 단축)**: 200만 칸 보류 버퍼·400만 칸 `PreEditValues` 스필·청크 재복사 스래싱을 없애고 청크 기둥 단위로 판정·플러시(`horizontalReadDistance() == 0`인 수직 전용 마스크는 테두리 복사 0, 균일 섹션은 `BoxFillBatchOperation` 직행)하자 `set 4M, neighbour mask`가 **2,235 ms(45틱) → 354 ms(7틱)**(정착 `4,349~4,850 → 3,447~3,597 ms`)로 일반 `set 4M aligned` 수준의 정착 시간에 도달했다.
+
+**확인하지 않은 것**: `-PbenchSuite=large` 재측정, 인게임 내 수평 3칸 이상 반경·`overlay`/`naturalize`/`smooth` 대규모(수백만 칸) 실측, 동일 환경(전용 서버+별도 클라이언트)에서의 FAWE 비교 실측.
+
+---
+
 ## 2026-12-14 클라이언트 전송 분할 · 최장 프레임 측정: 로드맵 3번 6단계
 
 **범위**: [ROADMAP](ROADMAP.md) 3번 **6단계**(`ClientUpdateBudget`·`ChunkUpdatePacer`·`FabricChunkUpdatePacer`·`maxClientChunksPerTick`/`maxClientBytesPerTick` 틱당 전송 상한, 가까운 청크 우선, 조명 안정 후 최대 6틱 내 송출, `EditSpeedBenchmark` 최장 클라이언트 프레임 `max frame` 측정) 적용 뒤 단위 테스트, 인게임 회귀 7건, `-PbenchSuite=small`(3회)로 효과를 검증했다.

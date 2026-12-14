@@ -43,6 +43,12 @@ public class MaskedPattern implements Pattern {
     }
 
     @Override
+    public int horizontalReadDistance() {
+        return ReadDistance.max(ReadDistance.horizontalOf(mask),
+            ReadDistance.max(ReadDistance.horizontalOf(yes), ReadDistance.horizontalOf(no)));
+    }
+
+    @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         WorldAccess world = ctx == null ? null : ctx.getWorld();
         long seed = PositionRandom.seedOf(ctx);

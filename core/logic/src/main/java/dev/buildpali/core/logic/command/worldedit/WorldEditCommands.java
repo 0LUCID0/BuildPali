@@ -173,13 +173,13 @@ public class WorldEditCommands {
             session.declareReads(ReadDistance.of(globalMask));
         }
         try {
-            return dispatch(normalizedCmd);
+            return dispatch(normalizedCmd, reads);
         } catch (HeldWritesLimitException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         }
     }
 
-    private CompletableFuture<CommandResult> dispatch(String normalizedCmd) {
+    private CompletableFuture<CommandResult> dispatch(String normalizedCmd, WorldAccess reads) {
         // Try Command Pattern registries first (Shape + Selection commands)
         // dir= / scale= at the end of a shape line turn and stretch it; the shape's own pattern never sees them
         dev.buildpali.core.logic.shape.ShapeTransform.Split shapeSplit =
@@ -203,8 +203,9 @@ public class WorldEditCommands {
             if (activeMask != null || globalMask != null) {
                 final Mask am = activeMask;
                 final Mask gm = globalMask;
+                final WorldAccess maskReads = reads != null ? reads : worldAccess;
                 Predicate<BlockPos3i> inMask = pos -> {
-                    Block cur = worldAccess.getBlock(pos);
+                    Block cur = maskReads != null ? maskReads.getBlock(pos) : null;
                     String curId = cur != null ? cur.getId() : "minecraft:air";
                     return (am == null || am.test(pos, curId)) && (gm == null || gm.test(pos, curId));
                 };

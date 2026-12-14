@@ -68,6 +68,16 @@ public class OffsetMask implements WorldAwareMask {
     }
 
     @Override
+    public int horizontalReadDistance() {
+        return ReadDistance.plus(ReadDistance.of(dx, 0, dz), inner.horizontalReadDistance());
+    }
+
+    @Override
+    public boolean readsCurrentBlock() {
+        return false;
+    }
+
+    @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true; // safe fallback
         BlockPos3i.Mutable offset = queryPos.get();

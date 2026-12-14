@@ -76,7 +76,8 @@
 
 작업 스레드에서 블록 하나를 읽는 데 약 3ms가 듭니다. 바닐라의 `getBlockState`는 다른 스레드에서 부르면 매번 서버 스레드로 넘어가기 때문입니다. 그래서:
 - `FabricWorldAccess`는 청크를 서버 스레드에서 한 번 복사해 두고 그 복사본을 읽습니다.
-- `WorldAccess.prefetch`가 앞으로 읽을 청크를 미리 복사합니다(한 번에 16청크, 64청크 앞까지, 로드된 청크만).
+- `WorldAccess.prefetch`가 앞으로 읽을 청크를 미리 복사합니다(한 번에 16청크, 64청크 앞까지, 로드된 청크만). `WorldAccess.getBlockSnapshot`은 선행 쓰기가 한 번 비워진 뒤 `flush()` 대기 없이 캐시된 `ChunkCopy`에서 바로 읽습니다.
+- **이웃 읽기 편집(`SectionHaloExecutor` · `SectionHaloReader`):** 반경 16 이하의 유한 이웃 읽기 `set`/`replace`는 변경을 200만 칸까지 붙잡거나 `PreEditValues`로 훑는 대신 청크 기둥(`cx, cz`) 순서로 섹션마다 판정한 뒤 직전 열의 동쪽/남쪽 테두리만 보존(`horizontalReadDistance() == 0`인 수직 전용 마스크는 테두리 복사 생략)하고 균일 전체 섹션은 `BoxFillBatchOperation`으로 바로 제출합니다. 무한 식 마스크·`//gtransform`·반경 16 초과는 기존 `PreEditValues` 경로로 폴백합니다.
 - 패턴은 지금 블록이 필요할 때만 읽습니다(`Pattern.readsCurrentBlock()`). 모든 패턴에 지금 블록을 주었을 때 set/walls가 25~70배 느려졌습니다.
 
 ### ④·⑤ 틱 예산과 틱 끝 처리

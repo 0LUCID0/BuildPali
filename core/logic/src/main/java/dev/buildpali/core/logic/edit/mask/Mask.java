@@ -44,6 +44,23 @@ public interface Mask {
     }
 
     /**
+     * Horizontal (X/Z Chebyshev) distance this mask reads around the tested cell. Defaults to {@link #readDistance()};
+     * vertical-only masks (such as {@code >block} / {@code <block}) return 0 so column-order streaming needs no
+     * horizontal border copies.
+     */
+    default int horizontalReadDistance() {
+        return readDistance();
+    }
+
+    /**
+     * Whether {@link #test} inspects its {@code currentBlockId} argument. Masks that only test neighbouring or
+     * positional properties return {@code false} so section streaming can skip reading the cell itself.
+     */
+    default boolean readsCurrentBlock() {
+        return true;
+    }
+
+    /**
      * Creates a mask that passes if BOTH this mask AND the other mask pass.
      *
      * @param other the other mask

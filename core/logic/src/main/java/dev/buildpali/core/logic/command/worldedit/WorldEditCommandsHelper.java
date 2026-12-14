@@ -136,7 +136,7 @@ public class WorldEditCommandsHelper {
 
     public static int findTopSolidY(WorldAccess worldAccess, int x, int z, int minY, int maxY) {
         for (int y = maxY; y >= minY; y--) {
-            Block b = worldAccess.getBlock(BlockPos3i.of(x, y, z));
+            Block b = worldAccess.getBlockSnapshot(x, y, z);
             if (!isAir(b)) {
                 return y;
             }
@@ -147,7 +147,7 @@ public class WorldEditCommandsHelper {
     public static void setBlockIfWithin(AsyncEditSession session, WorldAccess worldAccess,
                                         Mask activeMask, Mask globalMask, BlockPos3i pos, Block block) {
         if (activeMask != null || globalMask != null) {
-            Block cur = worldAccess.getBlock(pos);
+            Block cur = worldAccess.getBlockSnapshot(pos.getX(), pos.getY(), pos.getZ());
             String curId = cur != null ? cur.getId() : "minecraft:air";
             if (activeMask != null && !activeMask.test(pos, curId)) return;
             if (globalMask != null && !globalMask.test(pos, curId)) return;

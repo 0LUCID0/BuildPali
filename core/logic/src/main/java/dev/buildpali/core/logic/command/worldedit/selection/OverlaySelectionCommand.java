@@ -46,12 +46,26 @@ public class OverlaySelectionCommand implements SelectionCommand {
         }
 
         SelectionBounds bounds = context.getBounds();
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                int topY = WorldEditCommandsHelper.findTopSolidY(context.getWorldAccess(), x, z, bounds.minY(), bounds.maxY());
-                int placeY = topY + 1;
-                if (topY < bounds.minY() || placeY > bounds.maxY() + 1) continue;
-                context.getSession().setBlockWithPattern(BlockPos3i.of(x, placeY, z), pattern);
+        if (context.getWorldAccess() != null) {
+            context.getWorldAccess().flush();
+            context.getWorldAccess().prefetch(
+                bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        }
+        for (int cx = bounds.minX() >> 4; cx <= bounds.maxX() >> 4; cx++) {
+            int sx0 = Math.max(bounds.minX(), cx << 4);
+            int sx1 = Math.min(bounds.maxX(), (cx << 4) + 15);
+            for (int cz = bounds.minZ() >> 4; cz <= bounds.maxZ() >> 4; cz++) {
+                int sz0 = Math.max(bounds.minZ(), cz << 4);
+                int sz1 = Math.min(bounds.maxZ(), (cz << 4) + 15);
+                for (int x = sx0; x <= sx1; x++) {
+                    for (int z = sz0; z <= sz1; z++) {
+                        int topY = WorldEditCommandsHelper.findTopSolidY(
+                            context.getWorldAccess(), x, z, bounds.minY(), bounds.maxY());
+                        int placeY = topY + 1;
+                        if (topY < bounds.minY() || placeY > bounds.maxY() + 1) continue;
+                        context.getSession().setBlockWithPattern(BlockPos3i.of(x, placeY, z), pattern);
+                    }
+                }
             }
         }
 

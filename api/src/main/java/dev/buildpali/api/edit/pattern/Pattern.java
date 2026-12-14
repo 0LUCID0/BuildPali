@@ -59,4 +59,12 @@ public interface Pattern {
     default int readDistance() {
         return 0;
     }
+
+    /**
+     * Horizontal (X/Z Chebyshev) distance this pattern reads around its cell. Defaults to {@link #readDistance()};
+     * vertical-only patterns may return 0 so column-order streaming needs no horizontal border copies.
+     */
+    default int horizontalReadDistance() {
+        return readDistance();
+    }
 }

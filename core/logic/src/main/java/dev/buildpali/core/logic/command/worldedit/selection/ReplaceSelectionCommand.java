@@ -74,16 +74,6 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                 CommandResult.refused("msg.engine.bad_mask", "detail", e)
             );
         }
-        // >stone, #surface, $plains... read the world; #region reads the selection
-        // through the session's pre-edit view: past its hold limit, cells this replace already wrote read as they were
-        MaskBinding.bind(from, context.getSession() != null
-                ? context.getSession().preEditView(context.getWorldAccess()) : context.getWorldAccess(),
-            context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
-            context.getSession() != null ? context.getSession().getSourceId() : null,
-            context.getSession() != null ? context.getSession().seed() : 0L);
-        // a from-mask that reads neighbours (#surface, >stone) must see the world as it was before this replace
-        if (context.getSession() != null) context.getSession().declareReads(ReadDistance.of(from));
-
         // ^spruce_stairs (keep the state) and every other pattern go through the parser
         Pattern toPatternParsed;
         try {
@@ -96,6 +86,25 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                 CommandResult.refused("msg.engine.bad_pattern", "detail", e)
             );
         }
+
+        if (SectionHaloExecutor.canStream(context, from, toPatternParsed)) {
+            final int count = SectionHaloExecutor.execute(context, from, toPatternParsed);
+            return context.getSession().commit().thenApply(result ->
+                new CommandResult(true, String.format(
+                    "Replaced %d blocks (%s → %s)", count, fromPattern, toPattern
+                ))
+            );
+        }
+
+        // >stone, #surface, $plains... read the world; #region reads the selection
+        // through the session's pre-edit view: past its hold limit, cells this replace already wrote read as they were
+        MaskBinding.bind(from, context.getSession() != null
+                ? context.getSession().preEditView(context.getWorldAccess()) : context.getWorldAccess(),
+            context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
+            context.getSession() != null ? context.getSession().getSourceId() : null,
+            context.getSession() != null ? context.getSession().seed() : 0L);
+        // a from-mask that reads neighbours (#surface, >stone) must see the world as it was before this replace
+        if (context.getSession() != null) context.getSession().declareReads(ReadDistance.of(from));
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
         int[] replacedCount = {0};

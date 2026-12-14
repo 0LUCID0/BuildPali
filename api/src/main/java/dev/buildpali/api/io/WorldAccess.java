@@ -16,6 +16,15 @@ public interface WorldAccess {
     Block getBlock(BlockPos3i pos);
 
     /**
+     * Reads the block at {@code (x, y, z)} from a prefetched/cached snapshot without waiting to flush
+     * unrelated writes and without allocating a {@link BlockPos3i}. Callers must flush prior edits
+     * before starting a snapshot pass.
+     */
+    default Block getBlockSnapshot(int x, int y, int z) {
+        return getBlock(BlockPos3i.of(x, y, z));
+    }
+
+    /**
      * The biome id at {@code pos} ("minecraft:plains"), or null when this world can't tell.
      * Biome masks ({@code $plains}) read it.
      */

@@ -208,6 +208,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `OverlaySelectionCommand.java` — Places a pattern on top of each surface column in the selection, to lay a cover over terrain.
 - `RemapSelectionCommand.java` — Changes material or form across a selection while retaining unmatched blocks.
 - `ReplaceSelectionCommand.java` — Replace command - replaces blocks in the selection.
+- `SectionHaloExecutor.java` — Streams bounded neighbour-reading selection edits column by column using SectionHaloReader and whole-section boxes.
 - `SelectionCommand.java` — Interface for selection-based commands (Set, Fill, Replace, etc.).
 - `SelectionCommandContext.java` — Context object passed to SelectionCommand implementations.
 - `SelectionCommandRegistry.java` — Registry for all selection-based commands.
@@ -358,6 +359,7 @@ Batches block changes and coordinates edit execution.
 - `ProgressTracker.java` — Keeps a smoothed blocks-per-second rate for a running edit and logs its percent done at trace level.
 - `QueueManager.java` — Thread-safe first-in first-out queue whose take blocks until an item is available.
 - `QueuedBatch.java` — Encapsulates a batch operation queued for execution.
+- `SectionHaloReader.java` — Read-only world view for chunk-column streaming edits, caching bounded east/south column borders before writes flush.
 - `SimpleBatchOperation.java` — Simple implementation of BatchOperation for grouping block changes.
 - `TickBudgetTracker.java` — Tracks the remaining server-tick time (50 ms minus elapsed tick work, safety margin, and rolling side-effect overhead) within a configured upper bound and minimum floor so edits yield automatically on busy ticks.
 
@@ -802,6 +804,7 @@ Regression tests for core logic edit operation behavior.
 - `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush, and composite masks keep the read distance of their parts.
 - `OffThreadSectionPrepareTest.java` — Verifies off-thread BulkBlockWriter#prepareBulk dispatch in BatchQueueImpl, mixed-section compressed history routing through HistoryAwareBatchQueue, and EditEvents#sectionReplaced notifications.
 - `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
+- `SectionHaloEditTest.java` — Verifies chunk-column section-halo streaming parity, box-fill coalescing, border eviction, fallback, and column commands.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 - `TickBudgetTrackerTest.java` — Verifies remaining-tick-time budgeting, minimum floor, vanilla backlog yielding, and rolling overhead clamping.
 

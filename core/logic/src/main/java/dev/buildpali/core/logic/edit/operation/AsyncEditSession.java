@@ -146,6 +146,45 @@ public class AsyncEditSession {
         queue(pos, block);
     }
 
+    public boolean hasWriteTransform() {
+        return writeTransform != null;
+    }
+
+    public boolean isChunkBatching() {
+        return chunkBatching;
+    }
+
+    /** Creates a box-fill batch stamped with this session's identity and priority for pre-decided streaming. */
+    public BatchOperation createBoxBatch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
+        return new BoxFillBatchOperation(
+            sourceId + "-halo-box-" + ChunkBatcher.nextSequence(),
+            sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
+    }
+
+    /** Creates a packed chunk batch stamped with this session's identity and priority for pre-decided streaming. */
+    public BatchOperation createPackedBatch(int cx, int cz, long[] positions, int[] ids) {
+        return new PackedBatchOperation(
+            sourceId + "-halo-" + cx + "-" + cz + "-" + ChunkBatcher.nextSequence(),
+            sourceId, basePriority, positions, ids);
+    }
+
+    /** Submits pre-decided batches directly to the queue without buffering or holding changes. */
+    public void submitPreDecidedBatches(List<BatchOperation> batches) {
+        if (batches == null || batches.isEmpty()) {
+            return;
+        }
+        synchronized (buffer) {
+            if (!buffer.isEmpty()) {
+                flushInternal();
+            }
+            flushedAny = true;
+            for (BatchOperation batch : batches) {
+                pendingBatches.add(batchQueue.submit(batch));
+                totalQueued.addAndGet(batch.getBlockCount());
+            }
+        }
+    }
+
     /**
      * Submits a single-block axis-aligned box directly to the queue without buffering per-block change objects.
      * Returns {@code false} when filters, transforms, neighbour reads, or non-chunk batching require per-cell handling.

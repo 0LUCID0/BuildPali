@@ -94,7 +94,11 @@ class FabricChunkAccessHelper {
     }
 
     ChunkCopy chunkCopy(BlockPos bp) {
-        long key = chunkKey(bp.getX(), bp.getZ());
+        return chunkCopy(bp.getX(), bp.getZ());
+    }
+
+    ChunkCopy chunkCopy(int x, int z) {
+        long key = chunkKey(x, z);
         long version = chunkVersions.getOrDefault(key, 0L);
         ChunkCopy last = lastCopy;
         if (last != null && last.key() == key && last.version() == version) return last;
@@ -111,7 +115,7 @@ class FabricChunkAccessHelper {
                 if (ahead != null && ahead.version() == chunkVersions.getOrDefault(key, 0L)) copy = ahead;
             }
             if (copy == null) {
-                int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
+                int cx = x >> 4, cz = z >> 4;
                 copying = true;
                 copy = world.getServer().submit(() -> copyOf(world.getChunk(cx, cz), key)).join();
             }

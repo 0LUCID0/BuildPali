@@ -88,8 +88,16 @@ public class SetSelectionCommand implements SelectionCommand {
             }
         }
 
+        if (SectionHaloExecutor.canStream(context, null, pattern)) {
+            final int count = SectionHaloExecutor.execute(context, null, pattern);
+            return context.getSession().commit().thenApply(result ->
+                new CommandResult(true, String.format("Set %d blocks", count))
+            );
+        }
+
         int[] blockCount = {0};
-        if (pattern.readsCurrentBlock() && context.getWorldAccess() != null) {   // ^type reads each block it replaces
+        if ((pattern.readsCurrentBlock() || context.getActiveMask() != null || context.getGlobalMask() != null)
+                && context.getWorldAccess() != null) {
             context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
         }
 

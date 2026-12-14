@@ -263,26 +263,40 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     @Override
     public Block getBlock(BlockPos3i pos) {
+        return readBlock(pos.getX(), pos.getY(), pos.getZ(), true);
+    }
+
+    @Override
+    public Block getBlockSnapshot(int x, int y, int z) {
+        return readBlock(x, y, z, false);
+    }
+
+    private Block readBlock(int x, int y, int z, boolean flushPending) {
         try {
-            BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             BlockState st;
             NbtCompound beNbt = null;
             var srv = world.getServer();
             if (srv != null && !srv.isOnThread()) {
-                flush();
-                ChunkCopy copy = chunkHelper.chunkCopy(bp);
-                int i = (bp.getY() >> 4) - copy.bottomSection();
+                if (flushPending) flush();
+                ChunkCopy copy = chunkHelper.chunkCopy(x, z);
+                int i = (y >> 4) - copy.bottomSection();
                 st = i < 0 || i >= copy.sections().size() ? Blocks.AIR.getDefaultState()
-                    : copy.sections().get(i).get(bp.getX() & 15, bp.getY() & 15, bp.getZ() & 15);
-                beNbt = copy.blockEntities().get(bp);
+                    : copy.sections().get(i).get(x & 15, y & 15, z & 15);
+                if (!copy.blockEntities().isEmpty()) {
+                    beNbt = copy.blockEntities().get(new BlockPos(x, y, z));
+                }
             } else {
+                BlockPos bp = new BlockPos(x, y, z);
                 st = world.getBlockState(bp);
                 BlockEntity be = st.hasBlockEntity() ? world.getBlockEntity(bp) : null;
                 if (be != null) {
                     beNbt = be.createNbtWithId(world.getRegistryManager());
                 }
             }
-            if (beNbt == null) return BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
+            if (beNbt == null) {
+                PlatformBlock cached = BLOCK_OF_STATE.get(st);
+                return cached != null ? cached : BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
+            }
             Identifier id = Registries.BLOCK.getId(st.getBlock());
             String sid = Objects.toString(id, "minecraft:air");
             Map<String, String> props = FabricBlockStates.propertiesOf(st);

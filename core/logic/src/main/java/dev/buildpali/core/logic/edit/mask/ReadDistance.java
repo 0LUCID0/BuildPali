@@ -40,6 +40,16 @@ public final class ReadDistance {
         return m == null ? 0 : Math.max(0, m.readDistance());
     }
 
+    /** The horizontal distance of a pattern: 0 for null. */
+    public static int horizontalOf(Pattern p) {
+        return p == null ? 0 : Math.max(0, p.horizontalReadDistance());
+    }
+
+    /** The horizontal distance of a mask: 0 for null. */
+    public static int horizontalOf(Mask m) {
+        return m == null ? 0 : Math.max(0, m.horizontalReadDistance());
+    }
+
     /** Whether a mask or pattern with this distance reads cells other than its own. */
     public static boolean readsNeighbours(int distance) {
         return distance > 0;
