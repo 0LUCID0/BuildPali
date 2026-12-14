@@ -173,6 +173,18 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         });
     }
 
+    public static boolean hasPendingWritesFor(ServerWorld world) {
+        if (world == null || WITH_WRITES.isEmpty()) {
+            return false;
+        }
+        for (FabricWorldAccess access : WITH_WRITES) {
+            if (access.world == world && !access.writes.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void drainWithinBudget() {
         if (WITH_WRITES.isEmpty()) return;
         long allowed = FabricScheduler.currentAvailableEditBudgetNanos(

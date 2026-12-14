@@ -90,8 +90,10 @@
 
 - **높이맵:** 위쪽 블록을 없애는 쓰기는 바닐라가 열마다 한 칸씩 아래로 찾아 내려가 느립니다. 그래서 청크의 쓰기가 끝난 뒤 높이맵 네 개를 한 번에 다시 만듭니다. 위로 쌓는 쓰기는 블록마다 갱신합니다.
 - **하늘빛 표면(`ChunkSkyLight`):** 청크마다 한 번 다시 계산한 뒤 빛 검사를 넘깁니다.
-- **빛 검사:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고).
-- **클라이언트 전송 분할 (`FabricChunkUpdatePacer` · `ChunkUpdatePacer`):** 빠른 대량 편집의 블록·섹션 갱신 알림은 바로 전부 보내지 않고 대기열에 모아 두었다가, 매 월드 틱 시작 시 조명 엔진(`DeferredLighting` 포함)이 한가해지면(최대 6틱 대기) 감시 플레이어와 가까운 청크부터 `maxClientChunksPerTick`(기본 16) · `maxClientBytesPerTick`(기본 256 KiB) 상한 안에서 나눠 보냅니다([ADM-CFG-05](../spec/USER_OPERATIONS.md#저장-파일-config)).
+- **빛 검사:**
+  - **바닐라 빛 엔진:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고).
+  - **Starlight 계열(ScalableLux · Moonrise):** `StarlightChunkRelighter`가 `FabricBulkPlacementHelper`의 셀 단위 `checkBlock`·섹션 비움 알림을 건너뛰고 수정된 청크를 모았다가 쓰기 종료 뒤 1청크 테두리와 함께 `relightChunks`(또는 `starlight$serverRelightChunks`) 한 번으로 일괄 재조명합니다.
+- **클라이언트 전송 분할 (`FabricChunkUpdatePacer` · `ChunkUpdatePacer`):** 빠른 대량 편집의 블록·섹션 갱신 알림은 바로 전부 보내지 않고 대기열에 모아 두었다가, 매 월드 틱 시작 시 조명 엔진(`DeferredLighting`·`StarlightChunkRelighter` 포함)이 한가해지면(최대 6틱 대기) 감시 플레이어와 가까운 청크부터 `maxClientChunksPerTick`(기본 16) · `maxClientBytesPerTick`(기본 256 KiB) 상한 안에서 나눠 보냅니다([ADM-CFG-05](../spec/USER_OPERATIONS.md#저장-파일-config)). 한 청크에서 2개 이상 전체 섹션(또는 다중 섹션 합계 4,096칸 이상)이 바뀌면 섹션별 델타 패킷 N개 대신 단일 `ChunkDataS2CPacket`으로 묶어 보냅니다.
 - 빠른 편집의 빛이 일반 배치와 똑같다는 것을 하네스(`light.fast_matches_vanilla`, `edit.section_fill`)가 셀 단위로 확인합니다.
 
 ---

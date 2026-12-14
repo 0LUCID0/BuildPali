@@ -7,10 +7,12 @@ import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderUpdatesAccessor;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ServerWorld;
@@ -81,7 +83,8 @@ public final class FabricChunkUpdatePacer {
         int maxChunks = cfg != null ? cfg.getMaxClientChunksPerTick() : ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
         int maxBytes = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
         boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates()
-            || DeferredLighting.pending(world) > 0;
+            || DeferredLighting.pending(world) > 0
+            || StarlightChunkRelighter.hasPending(world);
         long tick = currentTick(world);
         var clm = world.getChunkManager().chunkLoadingManager;
         Map<Long, List<ServerPlayerEntity>> watcherCache = new HashMap<>();
@@ -120,6 +123,18 @@ public final class FabricChunkUpdatePacer {
     private static void flushChunk(ServerWorld world, ChunkUpdatePacer.PendingChunk pending) {
         WorldChunk chunk = world.getChunkManager().getWorldChunk(pending.cx(), pending.cz());
         if (chunk == null) {
+            return;
+        }
+        if (pending.shouldSendFullChunk()) {
+            List<ServerPlayerEntity> watchers = world.getChunkManager().chunkLoadingManager
+                .getPlayersWatchingChunk(chunk.getPos(), false);
+            if (!watchers.isEmpty()) {
+                ChunkDataS2CPacket packet = new ChunkDataS2CPacket(
+                    chunk, world.getChunkManager().getLightingProvider(), null, null);
+                for (ServerPlayerEntity player : watchers) {
+                    player.networkHandler.sendPacket(packet);
+                }
+            }
             return;
         }
         ChunkHolder holder = ((ChunkHolderLookupInvoker) world.getChunkManager())

@@ -9,6 +9,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -364,7 +365,8 @@ public final class DedicatedBenchProbe {
         if (sampleDone) {
             double elapsedMs = (now - t0Ns) / 1e6;
             boolean lightIdle = !world.getChunkManager().getLightingProvider().hasUpdates()
-                && DeferredLighting.pending(world) == 0;
+                && DeferredLighting.pending(world) == 0
+                && !StarlightChunkRelighter.hasPending(world);
             int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
             int waitingJobs = PlayerWorkQueue.waitingJobs().size();
             boolean queueIdle = (activeJobs + waitingJobs) == 0 && (!needRecord || historyRecorded);

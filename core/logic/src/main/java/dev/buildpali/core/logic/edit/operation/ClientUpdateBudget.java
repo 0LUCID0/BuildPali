@@ -14,6 +14,7 @@ public final class ClientUpdateBudget {
     public static final int MAX_BYTES_PER_TICK = 16_777_216;
 
     public static final int DEFAULT_LIGHT_WAIT_TICKS = 6;
+    public static final long FULL_CHUNK_PACKET_BYTES = 24_576L;
 
     private ClientUpdateBudget() {}
 

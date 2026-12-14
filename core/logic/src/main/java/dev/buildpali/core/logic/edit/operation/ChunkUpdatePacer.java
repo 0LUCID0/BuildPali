@@ -153,10 +153,28 @@ public final class ChunkUpdatePacer {
             return sections.size();
         }
 
+        public boolean shouldSendFullChunk() {
+            int fullSections = 0;
+            int totalCells = 0;
+            for (SectionDelta delta : sections.values()) {
+                if (delta.isFull()) {
+                    fullSections++;
+                    if (fullSections >= 2) {
+                        return true;
+                    }
+                }
+                totalCells += delta.size();
+            }
+            return sections.size() >= 2 && totalCells >= SectionDelta.TOTAL_CELLS;
+        }
+
         public long estimatedBytes() {
             long total = 0L;
             for (SectionDelta delta : sections.values()) {
                 total += delta.estimatedBytes();
+            }
+            if (shouldSendFullChunk()) {
+                return Math.min(total, ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES);
             }
             return total;
         }

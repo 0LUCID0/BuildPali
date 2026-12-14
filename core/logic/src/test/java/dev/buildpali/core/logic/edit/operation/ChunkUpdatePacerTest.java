@@ -187,6 +187,41 @@ class ChunkUpdatePacerTest {
         assertEquals(1, r.chunksRemaining());
     }
 
+    @Test
+    void capsMultiSectionEstimateAndEnablesFullChunkDelivery() {
+        ChunkUpdatePacer pacer = new ChunkUpdatePacer();
+        // Single full section: not full chunk, keeps per-section byte estimate
+        pacer.markSectionFull(0, 0, 1, 1L);
+        // Two sparse sections below 4096 total cells: not full chunk
+        pacer.markLocalBlock(1, 0, 1, (short) 0, 1L);
+        pacer.markLocalBlock(1, 0, 2, (short) 0, 1L);
+        // Two full sections: switches to whole-chunk packet estimate
+        pacer.markSectionFull(2, 0, 1, 1L);
+        pacer.markSectionFull(2, 0, 2, 1L);
+        // Ten full sections (typical 4M fill column): also capped at FULL_CHUNK_PACKET_BYTES
+        for (int cx = 3; cx < 13; cx++) {
+            for (int si = 1; si <= 10; si++) {
+                pacer.markSectionFull(cx, 0, si, 1L);
+            }
+        }
+
+        List<ChunkUpdatePacer.PendingChunk> flushed = new ArrayList<>();
+        ChunkUpdatePacer.WatcherQuery query = new ChunkUpdatePacer.WatcherQuery() {
+            @Override public int watcherCount(int cx, int cz) { return 1; }
+            @Override public long minSquaredChunkDistance(int cx, int cz) { return cx; }
+        };
+
+        ChunkUpdatePacer.DrainResult r = pacer.drainTick(
+            2L, false, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query, flushed::add);
+        assertFalse(flushed.get(0).shouldSendFullChunk());
+        assertEquals(ClientUpdateBudget.estimateSectionBytes(4096, true), flushed.get(0).estimatedBytes());
+        assertFalse(flushed.get(1).shouldSendFullChunk());
+        assertTrue(flushed.get(2).shouldSendFullChunk());
+        assertEquals(ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES, flushed.get(2).estimatedBytes());
+        // With 24,576 B/chunk instead of 123,000 B/chunk, >= 10 multi-section chunks fit in 262,144 B/tick
+        assertTrue(r.chunksFlushed() >= 10);
+    }
+
     private static long chunkKey(int cx, int cz) {
         return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
     }

@@ -115,7 +115,10 @@ public final class EditSpeedBenchmark {
             case 0 -> {
                 int[] c = chunkCounts(server);
                 boolean[] lightBusy = {true};
-                EditSpeedBenchmarkReport.onServer(server, () -> lightBusy[0] = server.getOverworld().getChunkManager().getLightingProvider().hasUpdates());
+                EditSpeedBenchmarkReport.onServer(server, () -> {
+                    ServerWorld w = server.getOverworld();
+                    lightBusy[0] = w.getChunkManager().getLightingProvider().hasUpdates() || relightPending(w);
+                });
                 if (readySince == 0) {
                     readySince = System.nanoTime();
                     NOTES.add("chunks generated when their tickets were in place (all the old check waited for): " + c[1] + " of " + c[0]);
@@ -201,9 +204,10 @@ public final class EditSpeedBenchmark {
                     int[] jobs = {0};
                     int[] paced = {0};
                     EditSpeedBenchmarkReport.onServer(server, () -> {
-                        light[0] = !server.getOverworld().getChunkManager().getLightingProvider().hasUpdates();
+                        ServerWorld w = server.getOverworld();
+                        light[0] = !w.getChunkManager().getLightingProvider().hasUpdates() && !relightPending(w);
                         jobs[0] = activeJobs(client);
-                        paced[0] = pacerPending(server.getOverworld());
+                        paced[0] = pacerPending(w);
                     });
                     double now = (System.nanoTime() - opStart) / 1e6;
                     if (light[0] && lightQuietMs < 0) lightQuietMs = now;
@@ -280,6 +284,16 @@ public final class EditSpeedBenchmark {
                 .getMethod("pendingChunks", ServerWorld.class).invoke(null, world)).intValue();
         } catch (ReflectiveOperationException e) {
             return 0;
+        }
+    }
+
+    /** Whether Starlight bulk chunk relighting has pending or running batches (core by reflection). */
+    private static boolean relightPending(ServerWorld world) {
+        try {
+            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
+                .getMethod("hasPending", ServerWorld.class).invoke(null, world);
+        } catch (ReflectiveOperationException e) {
+            return false;
         }
     }
 

@@ -6,6 +6,43 @@
 
 ---
 
+## 2026-12-15 Starlight 청크 일괄 재조명 + 전체 청크 패킷 송신 전후 A/B 비교
+
+**범위**: `StarlightChunkRelighter`(ScalableLux `relightChunks`·Moonrise `starlight$serverRelightChunks` 리플렉션 일괄 재조명, 바닐라 서버에서는 기존 `SectionLightPlan`·`DeferredLighting` 유지) 및 `FabricChunkUpdatePacer`의 다중 섹션 변경 시 단일 `ChunkDataS2CPacket` 송신(`ChunkUpdatePacer.PendingChunk.shouldSendFullChunk`, `ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES`) 적용 뒤 단위 테스트, 인게임 회귀(ScalableLux·바닐라 양쪽), 전용 서버 A/B 3회 교대 벤치마크를 다시 측정했다.
+
+**방법**
+- **단위 테스트**: 7개 모듈 JUnit 전체(`StarlightChunkRelighterTest` 헤일로 확장·중복 제거·null 가드, `ChunkUpdatePacerTest` 다중 섹션 전체 청크 송신 및 `FULL_CHUNK_PACKET_BYTES` 상한 포함) 통과.
+- **인게임 회귀(ScalableLux)**: 깨끗한 임시 월드 `bp_starlight_verify`에서 6건(`shape.sphere`, `edit.section_fill`, `edit.section_fill_undo`, `light.fast_matches_vanilla`, `edit.client_update_pacing`, `edit.replace_exact_and_type`) 실행. (선행 dev 월드 `새로운 세계` 실행에서는 이전 중단 잔존 블록으로 `edit.section_fill`/`edit.section_fill_undo`가 실패했으나 클린 월드 재검증으로 6/6 통과 확인).
+- **인게임 회귀(바닐라 폴백, `-PnoScalableLux`)**: 깨끗한 임시 월드 `bp_vanilla_verify`에서 4건(`edit.section_fill`, `edit.section_fill_undo`, `light.fast_matches_vanilla`, `edit.client_update_pacing`) 실행.
+- **전용 서버 A/B (`--suite small`, 3회 교대)**: 앞선 측정과 동일한 환경(`dedicated_ab_bench.py`, `s4 = 160×160×160` 4,096,000칸, `mc1211_bot.py` 유선 바이트 계측, 전 회차 `wrong = 0`).
+
+**결과 — `--suite small`, 3회 교대 중앙값 (`4,096,000`칸, 전 회차 전수 `wrong = 0`)**
+
+| 단계 | 엔진 | 표본 완료 (`Sample`, 직전 → 후) | 완전 정착 (`Settled`, 직전 → 후) | 틱 수 | 최장 틱 간격 | P99 MSPT | 유선 전송량 (직전 → 후) | 월드 패킷 (직전 → 후) | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | BuildPali | 169 → **151 ms** | 3,677 → **553 ms** | 3 | 65 ms | 21.5 ms | 150 B | 1 | 0 |
+| `set 4M aligned` | FAWE | 28 ms | 204 ms | 1 | 64 ms | 15.7 ms | 181 B | 0 | 0 |
+| `undo 4M aligned` | BuildPali | 167 → **134 ms** | 3,671 → **382 ms** | 3 | 56 ms | 12.3 ms | 338 B | 0 | 0 |
+| `undo 4M aligned` | FAWE | 309 ms | 309 ms | 7 | 61 ms | 12.7 ms | 162 B | 0 | 0 |
+| `set 4M, neighbour mask` | BuildPali | 1,030 → **1,138 ms** | 3,333 → **1,384 ms** | 23 | 55 ms | 9.6 ms | 1,034 B | 0 | 0 |
+| `set 4M, neighbour mask` | FAWE | 172 ms | 287 ms | 4 | 62 ms | 14.6 ms | 180 B | 0 | 0 |
+| `undo 4M, neighbour mask` | BuildPali | 161 → **155 ms** | 3,740 → **391 ms** | 3 | 54 ms | 18.5 ms | 423 B | 0 | 0 |
+| `undo 4M, neighbour mask` | FAWE | 299 ms | 299 ms | 7 | 61 ms | 12.1 ms | 162 B | 0 | 0 |
+| `set 4M, watched` | BuildPali | 137 → **119 ms** | 3,285 → **800 ms** | 2 | 67 ms | 22.1 ms | 7.23 MB → **637,460 B** | 1,005 → **102** | 0 |
+| `set 4M, watched` | FAWE | 47 ms | 197 ms | 1 | 62 ms | 13.8 ms | 1,080,236 B | 289 | 0 |
+| `undo 4M, watched` | BuildPali | 141 → **122 ms** | 3,507 → **755 ms** | 3 | 55 ms | 10.4 ms | 7.19 MB → **698,332 B** | 1,008 → **103** | 0 |
+| `undo 4M, watched` | FAWE | 315 ms | 315 ms | 7 | 59 ms | 13.0 ms | 1,137,097 B | 290 | 0 |
+
+- **인게임 회귀**: ScalableLux `6 / 6` PASS (`light.fast_matches_vanilla` 0/5508, `edit.section_fill` 8/8·빛 차이 0·높이맵/클라이언트 차이 0, `edit.section_fill_undo` 6/6·차이 0, `edit.client_update_pacing` `nearTick=6, farTick=8, spread=2, maxFrame=40.3ms`); 바닐라 폴백(`-PnoScalableLux`) `4 / 4` PASS (`maxFrame=57.2ms`, 차이 0).
+
+**알게 된 것**
+- **조명 정착 시간 4.1~9.6배 단축**: 청크당 수천~만여 개 `checkBlock` 큐잉 대신 `StarlightChunkRelighter`가 편집 완료된 청크와 1청크 테두리를 한 번의 `relightChunks` 배치로 처리하자 `Settled ms`가 `3,285~3,740 ms` → `382~800 ms`(`neighbour mask` 포함 `1,384 ms`)로 줄어 FAWE(`197~315 ms`)와 같은 1초 미만 대역에 들어왔고 `undo 4M`은 70~90 ms 차로 근접했다.
+- **시야 내 유선 전송량 10~11배 절감(FAWE보다 40% 적음)**: `watched` 단계에서 섹션별 10패킷(`FullSectionShortSet`) 대신 단일 `ChunkDataS2CPacket`으로 통합 전송하자 유선 바이트가 `7.23 MB / 1,005 pkts` → `637 KB / 102 pkts`(`undo` `7.19 MB / 1,008` → `698 KB / 103`)로 줄어 FAWE(`1.08 MB / 289 pkts`, `1.14 MB / 290 pkts`)보다 약 **39~41% 적은 대역폭과 ~65% 적은 패킷 수**를 달성했다.
+
+**확인하지 않은 것**: Moonrise(`starlight$serverRelightChunks`) 인게임 실측, `--suite large` 전용 서버 A/B 재측정, 실제 GPU 클라이언트가 `ChunkDataS2CPacket` 100청크를 받을 때의 `watched` `max frame`.
+
+---
+
 ## 2026-12-15 동일 환경 전용 서버 A/B 비교: BuildPali(Fabric+ScalableLux) vs FAWE(Paper)
 
 **범위**: 기존 [fawe_bench.py](../tools/bench/fawe_bench.py)(헤드리스 Paper + RCON 폴링)와 통합 클라이언트 `EditSpeedBenchmark` 사이의 실행 형태·완료 기준·접속 클라이언트·측정 오차 차이를 없애기 위해, 양쪽 모두 네이티브 헤드리스 전용 서버(`nogui`) + 서버 내부 틱/조명/작업/전수검증 프로브(`DedicatedBenchProbe`, [BpBenchProbe.java](../tools/bench/paper_probe/BpBenchProbe.java)) + 동일한 별도 1.21.1 프로토콜 봇([mc1211_bot.py](../tools/bench/mc1211_bot.py))으로 구성된 [dedicated_ab_bench.py](../tools/bench/dedicated_ab_bench.py)를 구축해 `--suite small` 3회 교대(BuildPali → FAWE) 측정을 수행했다.

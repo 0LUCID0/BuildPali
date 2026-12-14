@@ -37,6 +37,7 @@ public final class HarnessLight {
             if (lightTasksQueued(light)) b += " tasksQueued";
             int d = deferredLightCells(w);
             if (d > 0) b += " deferred=" + d;
+            if (starlightRelightPending(w)) b += " starlightRelight";
             return b;
         }, " server?");
         boolean busy = !why.isEmpty();
@@ -91,6 +92,16 @@ public final class HarnessLight {
                 .getMethod("pending", ServerWorld.class).invoke(null, w);
         } catch (ReflectiveOperationException e) {
             return 0;
+        }
+    }
+
+    /** Whether Starlight bulk relight chunks are queued or running. On the server thread. */
+    public static boolean starlightRelightPending(ServerWorld w) {
+        try {
+            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
+                .getMethod("hasPending", ServerWorld.class).invoke(null, w);
+        } catch (ReflectiveOperationException e) {
+            return false;
         }
     }
 }

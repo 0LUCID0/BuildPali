@@ -13,6 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
@@ -312,8 +313,15 @@ class FabricBulkPlacementHelper {
      * the neighbouring sections (ghost block light around a glowstone a fast undo removed, 898 cells, saved with the
      * chunk). So "became empty" waits for its checks and goes just before them; "became non-empty" stays immediate.
      */
+    private boolean useStarlightRelight(SideEffects.State lighting) {
+        return lighting != SideEffects.State.OFF && StarlightChunkRelighter.isAvailable(world);
+    }
+
     private void sectionStatus(LightingProvider light, SideEffects.State lighting, LightChecks checks,
                                WorldChunk chunk, int sectionIndex, BlockPos pos, boolean empty) {
+        if (useStarlightRelight(lighting)) {
+            return;
+        }
         if (empty && light instanceof ServerLightingProvider) {
             if (lighting == SideEffects.State.ON) {
                 checks.emptied(chunk, sectionIndex, ChunkSectionPos.toLong(pos));
@@ -327,7 +335,11 @@ class FabricBulkPlacementHelper {
         light.setSectionStatus(pos, empty);
     }
 
-    private static void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
+    private void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
+        if (checks.starlightDirty) {
+            checks.starlightDirty = false;
+            StarlightChunkRelighter.markChunkDirty(world, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey));
+        }
         if (checks.size == 0 && checks.emptiedCount == 0) return;
         final long[] positions = Arrays.copyOf(checks.positions, checks.size);
         final WorldChunk[] emptiedChunks = Arrays.copyOf(checks.emptiedChunks, checks.emptiedCount);
@@ -395,6 +407,7 @@ class FabricBulkPlacementHelper {
     private static final class LightChecks {
         long[] positions = new long[256];
         int size;
+        boolean starlightDirty;
         /** Sections that became empty, sent with the checks (see sectionStatus). */
         WorldChunk[] emptiedChunks = new WorldChunk[8];
         int[] emptiedIndex = new int[8];
@@ -453,10 +466,14 @@ class FabricBulkPlacementHelper {
             if (lighting != SideEffects.State.OFF) {
                 bp.set(baseX, baseY, baseZ);
                 boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, first, st);
-                boolean internalLight = anyLightDiff && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
-                SectionLightPlan.Mode mode = SectionLightPlan.planUniformTarget(
-                    lightKindOf(chunk, bp, st), true, lightKindOf(chunk, bp, first), anyLightDiff, internalLight);
-                queueUniformSectionLighting(baseX, baseY, baseZ, mode, lightChecks, lighting, bp);
+                if (useStarlightRelight(lighting)) {
+                    if (anyLightDiff) lightChecks.starlightDirty = true;
+                } else {
+                    boolean internalLight = anyLightDiff && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
+                    SectionLightPlan.Mode mode = SectionLightPlan.planUniformTarget(
+                        lightKindOf(chunk, bp, st), true, lightKindOf(chunk, bp, first), anyLightDiff, internalLight);
+                    queueUniformSectionLighting(baseX, baseY, baseZ, mode, lightChecks, lighting, bp);
+                }
             }
             if (poiTarget || PointOfInterestTypes.isPointOfInterest(first)) {
                 notifyPoiSectionUniform(baseX, baseY, baseZ, first, st, bp);
@@ -482,17 +499,26 @@ class FabricBulkPlacementHelper {
             SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
             boolean[] palLightDirty = null;
             if (lighting != SideEffects.State.OFF) {
-                palLightDirty = new boolean[palSize];
-                boolean anyLightDirty = false;
                 bp.set(baseX, baseY, baseZ);
-                for (int k = 0; k < palSize; k++) {
-                    boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st);
-                    palLightDirty[k] = dirty;
-                    if (dirty) anyLightDirty = true;
+                if (useStarlightRelight(lighting)) {
+                    for (int k = 0; k < palSize; k++) {
+                        if (ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st)) {
+                            lightChecks.starlightDirty = true;
+                            break;
+                        }
+                    }
+                } else {
+                    palLightDirty = new boolean[palSize];
+                    boolean anyLightDirty = false;
+                    for (int k = 0; k < palSize; k++) {
+                        boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st);
+                        palLightDirty[k] = dirty;
+                        if (dirty) anyLightDirty = true;
+                    }
+                    boolean internalLight = anyLightDirty && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
+                    SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, localPaletteScratch, palSize);
+                    lightMode = SectionLightPlan.planSection(lightKindOf(chunk, bp, st), oldCommon, anyLightDirty, internalLight);
                 }
-                boolean internalLight = anyLightDirty && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
-                SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, localPaletteScratch, palSize);
-                lightMode = SectionLightPlan.planSection(lightKindOf(chunk, bp, st), oldCommon, anyLightDirty, internalLight);
             }
             int idx = 0;
             if (poi || lightMode != SectionLightPlan.Mode.NONE) {
@@ -648,8 +674,12 @@ class FabricBulkPlacementHelper {
                 ? SectionLightPlan.LightKind.OPAQUE_DARK
                 : commonLightKind(chunk, bp, prep.afterStates, prep.afterStates.length);
             boolean anyLightDiff = !(targetCommon == oldCommon && targetCommon != SectionLightPlan.LightKind.OTHER);
-            boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
-            lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
+            if (useStarlightRelight(lighting)) {
+                if (anyLightDiff) lightChecks.starlightDirty = true;
+            } else {
+                boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
+                lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
+            }
         }
 
         if (poi || (lighting != SideEffects.State.OFF && lightMode != SectionLightPlan.Mode.NONE)) {
@@ -762,10 +792,14 @@ class FabricBulkPlacementHelper {
                     if (lighting != SideEffects.State.OFF) {
                         bp.set(bx, by, bz);
                         boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, was, target);
-                        boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
-                        SectionLightPlan.Mode mode = SectionLightPlan.planUniformTarget(
-                            lightKindOf(chunk, bp, target), true, lightKindOf(chunk, bp, was), anyLightDiff, internalLight);
-                        queueUniformSectionLighting(bx, by, bz, mode, lightChecks, lighting, bp);
+                        if (useStarlightRelight(lighting)) {
+                            if (anyLightDiff) lightChecks.starlightDirty = true;
+                        } else {
+                            boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
+                            SectionLightPlan.Mode mode = SectionLightPlan.planUniformTarget(
+                                lightKindOf(chunk, bp, target), true, lightKindOf(chunk, bp, was), anyLightDiff, internalLight);
+                            queueUniformSectionLighting(bx, by, bz, mode, lightChecks, lighting, bp);
+                        }
                     }
                     if (PointOfInterestTypes.isPointOfInterest(target) || PointOfInterestTypes.isPointOfInterest(was)) {
                         notifyPoiSectionUniform(bx, by, bz, was, target, bp);
@@ -778,18 +812,27 @@ class FabricBulkPlacementHelper {
                     SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
                     boolean[] fromLightDirty = null;
                     if (lighting != SideEffects.State.OFF) {
-                        fromLightDirty = new boolean[fromStates.length];
-                        boolean anyLightDirty = false;
                         bp.set(bx, by, bz);
-                        for (int k = 0; k < fromStates.length; k++) {
-                            boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target);
-                            fromLightDirty[k] = dirty;
-                            if (dirty) anyLightDirty = true;
+                        if (useStarlightRelight(lighting)) {
+                            for (int k = 0; k < fromStates.length; k++) {
+                                if (ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target)) {
+                                    lightChecks.starlightDirty = true;
+                                    break;
+                                }
+                            }
+                        } else {
+                            fromLightDirty = new boolean[fromStates.length];
+                            boolean anyLightDirty = false;
+                            for (int k = 0; k < fromStates.length; k++) {
+                                boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target);
+                                fromLightDirty[k] = dirty;
+                                if (dirty) anyLightDirty = true;
+                            }
+                            boolean internalLight = anyLightDirty && sectionHasInternalLight(light, bx, by, bz);
+                            SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
+                            lightMode = SectionLightPlan.planSection(
+                                lightKindOf(chunk, bp, target), oldCommon, anyLightDirty, internalLight);
                         }
-                        boolean internalLight = anyLightDirty && sectionHasInternalLight(light, bx, by, bz);
-                        SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
-                        lightMode = SectionLightPlan.planSection(
-                            lightKindOf(chunk, bp, target), oldCommon, anyLightDirty, internalLight);
                     }
                     int idx = 0;
                     for (int ly = 0; ly < 16; ly++) {
@@ -848,8 +891,12 @@ class FabricBulkPlacementHelper {
                             if (dirty) anyLightDiff = true;
                         }
                     }
-                    boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
-                    lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
+                    if (useStarlightRelight(lighting)) {
+                        if (anyLightDiff) lightChecks.starlightDirty = true;
+                    } else {
+                        boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
+                        lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
+                    }
                 }
                 restored.lock();
                 try {
@@ -1013,6 +1060,10 @@ class FabricBulkPlacementHelper {
     }
 
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting) {
+        if (useStarlightRelight(lighting)) {
+            lightChecks.starlightDirty = true;
+            return;
+        }
         if (lighting == SideEffects.State.ON) {
             lightChecks.add(packedBlockPos);
         } else if (lighting == SideEffects.State.DELAYED) {
