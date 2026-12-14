@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.logic.permission.PermissionMapper;
+import dev.buildpali.core.platform.fabric.v1_21_1.bench.DedicatedBenchProbe;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
@@ -65,6 +66,7 @@ final class CoreLifecycleBootstrap {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();
         FabricChunkUpdatePacer.register();
+        DedicatedBenchProbe.registerEvents();
         WorldRelight.register();
         UtilPregenHandler.register();
 
@@ -97,7 +99,10 @@ final class CoreLifecycleBootstrap {
             LOG.warn("Could not load the permission mapping from {}; defaults apply", configDir, failure);
         }
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> ModCommandRegister.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            ModCommandRegister.register(dispatcher);
+            DedicatedBenchProbe.registerCommand(dispatcher);
+        });
         // The aliases as root commands after every mod has registered its own: in the same phase the mods' order varies
         // by launch, and a name WorldEdit registered after us merged into our node (its command over ours, our
         // arguments left) - 63 aliases mounted on one launch, 44 on the next.

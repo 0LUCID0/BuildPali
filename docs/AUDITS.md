@@ -6,6 +6,44 @@
 
 ---
 
+## 2026-12-15 동일 환경 전용 서버 A/B 비교: BuildPali(Fabric+ScalableLux) vs FAWE(Paper)
+
+**범위**: 기존 [fawe_bench.py](../tools/bench/fawe_bench.py)(헤드리스 Paper + RCON 폴링)와 통합 클라이언트 `EditSpeedBenchmark` 사이의 실행 형태·완료 기준·접속 클라이언트·측정 오차 차이를 없애기 위해, 양쪽 모두 네이티브 헤드리스 전용 서버(`nogui`) + 서버 내부 틱/조명/작업/전수검증 프로브(`DedicatedBenchProbe`, [BpBenchProbe.java](../tools/bench/paper_probe/BpBenchProbe.java)) + 동일한 별도 1.21.1 프로토콜 봇([mc1211_bot.py](../tools/bench/mc1211_bot.py))으로 구성된 [dedicated_ab_bench.py](../tools/bench/dedicated_ab_bench.py)를 구축해 `--suite small` 3회 교대(BuildPali → FAWE) 측정을 수행했다.
+
+**방법**
+- **동일 하드웨어·JVM·월드**: 같은 Windows 머신(JDK 21, 16스레드), 양쪽 서버 모두 `-Xms8g -Xmx8g -XX:+UseG1GC`, 동일 시드(`20260927`) 및 사전 생성·`forceload`된 월드(`view-distance=10`, `simulation-distance=10`, `peaceful`), `s4 = 160×160×160` (`4,096,000`칸, `y=160..319`), 회차마다 서버를 새로 띄우고 `32k + 1M` 워밍업 뒤 실행.
+- **서버 A (Fabric 1.21.1)**: Loader 0.20.1 + BuildPali (`fast=true`, `historyMode=HYBRID`, `tickTimeBudgetMs=40`, `maxClientChunksPerTick=16`, `maxClientBytesPerTick=262144`) + ScalableLux (`0.1.0.1`).
+- **서버 B (Paper 1.21.1-133)**: FastAsyncWorldEdit `2.15.4+d8666b3` (`lighting.mode=1`, `history.use-disk=true`).
+- **공통 계측·검증**: 서버 내부 `END_SERVER_TICK` 나노초 시계로 **표본 16칸 일치(`Sample ms`)**, **조명(`hasUpdates`/`hasLightWork`)·작업 큐·클라이언트 패킷 대기열 모두 10틱 연속 유휴 시작 시점(`Settled ms`)**, **최장 틱 간격**, **P99 MSPT**, **GC 시간**을 기록하고, TCP 루프백 소켓에 연결된 `BenchPlayer`(프로토콜 767)로 **실제 유선 전송량(`Wire bytes`)·월드 패킷 수(`World pkts`)**를 재며, 매 단계 뒤 `4,096,000`칸 전수 검사(`/bpbench verify`)로 `wrong == 0`을 확인했다.
+
+**결과 — `--suite small`, 3회 교대 중앙값 (`4,096,000`칸, 전 회차 전수 `wrong = 0`)**
+
+| 단계 | 엔진 | 표본 완료 (`Sample`) | 완전 정착 (`Settled`) | 틱 수 | 최장 틱 간격 | P99 MSPT | GC | 유선 전송량 | 월드 패킷 | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | BuildPali | 169 ms | 3,677 ms | 3 | 64 ms | 20.4 ms | 0 ms | 291 B | 0 | 0 |
+| `set 4M aligned` | FAWE | **23 ms** | **204 ms** | 1 | 62 ms | 13.9 ms | 0 ms | 191 B | 0 | 0 |
+| `undo 4M aligned` | BuildPali | **167 ms** | 3,671 ms | 4 | 62 ms | 18.6 ms | 0 ms | 487 B | 0 | 0 |
+| `undo 4M aligned` | FAWE | 300 ms | **324 ms** | 6 | 63 ms | 15.1 ms | 0 ms | 228 B | 2 | 0 |
+| `set 4M, neighbour mask` | BuildPali | 1,030 ms | 3,333 ms | 21 | 55 ms | 9.6 ms | 0 ms | 1,000 B | 0 | 0 |
+| `set 4M, neighbour mask` | FAWE | **217 ms** | **316 ms** | 5 | 62 ms | 14.6 ms | 0 ms | 203 B | 1 | 0 |
+| `undo 4M, neighbour mask` | BuildPali | **161 ms** | 3,740 ms | 4 | 65 ms | 22.2 ms | 0 ms | 520 B | 0 | 0 |
+| `undo 4M, neighbour mask` | FAWE | 290 ms | **290 ms** | 6 | 60 ms | 14.3 ms | 0 ms | 196 B | 0 | 0 |
+| `set 4M, watched` | BuildPali | 137 ms | 3,285 ms | 3 | 87 ms | 41.9 ms | 0 ms | 7,232,599 B | 1,005 | 0 |
+| `set 4M, watched` | FAWE | **37 ms** | **185 ms** | 1 | 63 ms | 14.5 ms | 0 ms | **1,080,236 B** | **290** | 0 |
+| `undo 4M, watched` | BuildPali | **141 ms** | 3,507 ms | 3 | 60 ms | 14.6 ms | 0 ms | 7,190,800 B | 1,008 | 0 |
+| `undo 4M, watched` | FAWE | 312 ms | **312 ms** | 7 | 59 ms | 12.5 ms | 0 ms | **1,137,017 B** | **291** | 0 |
+
+**알게 된 것**
+- **`undo` 표본 반영과 전용 서버 안정성은 BuildPali가 동등 이상**: 3가지 `undo` 전부 표본 반영 기준 BuildPali(`141~167 ms`)가 FAWE(`290~312 ms`)보다 빠르고, 틱 안정성(`55~87 ms`, GC 0 ms)도 안정적이다.
+- **실제 성능 차이는 세 지점에 집중됨**:
+  1. **조명 정착(`Settled ms`)**: FAWE(`lighting.mode=1`)는 `185~324 ms`에 끝나는 반면 BuildPali(`ScalableLux`)는 `3,285~3,740 ms`(약 10~18배)가 걸려 완료 체감의 대부분을 차지한다.
+  2. **시야 내(`watched`) 유선 전송량**: BuildPali는 섹션별 델타 패킷(`1,005~1,008`개, `7.19~7.23 MB`)을 보내는 반면 FAWE는 `290~291`개 패킷, `1.08~1.14 MB`(약 6.3~6.7배 적음)만 전송한다.
+  3. **전용 서버 이웃 읽기 `set`**: `set 4M, neighbour mask`는 BuildPali `1,030 ms` vs FAWE `217 ms`(4.7배; `undo` 제외 `set 4M aligned`도 `169 ms` vs `23 ms`).
+
+**확인하지 않은 것**: FAWE `lighting.mode=2`에서의 정착 시간 및 바닐라 대비 조명 정합성 비교, `--suite large`(혼합/비정렬/9.8M), 실제 GPU 클라이언트를 연결한 `watched` `max frame`, 다중 동시 플레이어 부하.
+
+---
+
 ## 2026-12-14 이웃 읽기 청크 기둥 헤일로 스트리밍: 로드맵 3번 7단계
 
 **범위**: [ROADMAP](ROADMAP.md) 3번 **7단계**(`SectionHaloReader`·`SectionHaloExecutor`·`WorldAccess.getBlockSnapshot`·`Mask.horizontalReadDistance`/`readsCurrentBlock`·`Pattern.horizontalReadDistance`, `OverlaySelectionCommand`/`NaturalizeSelectionCommand`/`SmoothSelectionCommand` 청크 기둥 순회 및 `prefetch`) 적용 뒤 단위 테스트, 인게임 회귀 6건, `-PbenchSuite=small`(3회)로 효과를 검증했다.

@@ -1,0 +1,575 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.bench;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.buildpali.api.history.EditEvents;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.WorldChunk;
+
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Opt-in dedicated-server `/bpbench` probe measuring nanosecond edit settle times, tick gaps, GC, and full-box accuracy.
+ */
+public final class DedicatedBenchProbe {
+
+    private DedicatedBenchProbe() {}
+
+    public static boolean isEnabled() {
+        return Boolean.getBoolean("buildpali.serverBench");
+    }
+
+    private static final int REQUIRED_IDLE_TICKS = 10;
+
+    private static boolean eventsRegistered;
+    private static long tickStartNs;
+    private static long prevTickEndNs;
+
+    // Active run state (server thread only)
+    private static boolean active;
+    private static boolean sampleDone;
+    private static boolean settled;
+    private static long t0Ns;
+    private static long sampleDoneNs;
+    private static long idleSinceNs;
+    private static long settledNs;
+    private static int ticks;
+    private static int ticksToSample;
+    private static int stableIdleTicks;
+    private static double sampleMaxTickGapMs;
+    private static double sampleMaxMsptMs;
+    private static double settleMaxTickGapMs;
+    private static double settleMaxMsptMs;
+    private static final List<Double> SETTLE_MSPTS = new ArrayList<>();
+    private static long gcCount0;
+    private static long gcMs0;
+    private static long gcCountEnd;
+    private static long gcMsEnd;
+    private static long liveMbEnd;
+    private static double lightIdleMs = -1;
+    private static double queueIdleMs = -1;
+    private static double pacerIdleMs = -1;
+    private static volatile boolean historyRecorded;
+    private static boolean needRecord;
+
+    private static int minX, minY, minZ, maxX, maxY, maxZ;
+    private static List<BlockPos> samplePositions = Collections.emptyList();
+    private static List<String> sampleExpectIds = Collections.emptyList();
+    private static final List<String> ORIGINAL_SAMPLES = new ArrayList<>();
+    private static int[] originalBoxRawIds;
+    private static boolean originalBoxAllAir;
+
+    public static synchronized void registerEvents() {
+        if (!isEnabled() || eventsRegistered) {
+            return;
+        }
+        eventsRegistered = true;
+        ServerTickEvents.START_SERVER_TICK.register(server -> tickStartNs = System.nanoTime());
+        ServerTickEvents.END_SERVER_TICK.register(DedicatedBenchProbe::onEndTick);
+        EditEvents.addListener(new EditEvents.Listener() {
+            @Override
+            public void finished(String sourceId, String editId, EditEvents.Status status, int changed) {
+                if (active) {
+                    historyRecorded = true;
+                }
+            }
+        });
+    }
+
+    public static void registerCommand(CommandDispatcher<ServerCommandSource> dispatcher) {
+        if (!isEnabled()) {
+            return;
+        }
+        dispatcher.register(CommandManager.literal("bpbench")
+            .requires(src -> src.hasPermissionLevel(2))
+            .then(CommandManager.literal("info")
+                .executes(ctx -> info(ctx.getSource())))
+            .then(CommandManager.literal("status")
+                .executes(ctx -> status(ctx.getSource())))
+            .then(CommandManager.literal("snapshot")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                    .executes(ctx -> snapshot(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "y1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "y2"),
+                        IntegerArgumentType.getInteger(ctx, "z2"))))))))))
+            .then(CommandManager.literal("start")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("mode", StringArgumentType.word())
+                .then(CommandManager.argument("expect", StringArgumentType.string())
+                    .executes(ctx -> start(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "y1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "y2"),
+                        IntegerArgumentType.getInteger(ctx, "z2"),
+                        StringArgumentType.getString(ctx, "mode"),
+                        StringArgumentType.getString(ctx, "expect"))))))))))))
+            .then(CommandManager.literal("verify")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("expect", StringArgumentType.string())
+                    .executes(ctx -> verify(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "y1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "y2"),
+                        IntegerArgumentType.getInteger(ctx, "z2"),
+                        StringArgumentType.getString(ctx, "expect"))))))))))));
+    }
+
+    private static int info(ServerCommandSource src) {
+        long initMb = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getInit() / (1024L * 1024L);
+        long maxMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
+        int cpus = Runtime.getRuntime().availableProcessors();
+        BuildPaliConfig cfg = CommandServices.getConfigSupplier() != null ? CommandServices.getConfigSupplier().get() : null;
+        int tickBudget = BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier());
+        int chunkCap = cfg != null ? cfg.getMaxClientChunksPerTick() : 16;
+        int byteCap = cfg != null ? cfg.getMaxClientBytesPerTick() : 262144;
+        boolean fast = cfg == null || cfg.isFastEdits();
+        String histMode = cfg != null ? cfg.getHistoryPersistenceMode().name() : "HYBRID";
+        String json = String.format(Locale.ROOT,
+            "{\"engine\":\"BuildPali\",\"platform\":\"Fabric 1.21.1\",\"initHeapMb\":%d,\"maxHeapMb\":%d,"
+                + "\"cpus\":%d,\"fast\":%s,\"historyMode\":\"%s\",\"tickTimeBudgetMs\":%d,"
+                + "\"maxClientChunksPerTick\":%d,\"maxClientBytesPerTick\":%d,\"lightHookOk\":true,\"queueHookOk\":true}",
+            initMb, maxMb, cpus, fast, histMode, tickBudget, chunkCap, byteCap);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
+    }
+
+    private static int snapshot(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2) {
+        ServerWorld world = src.getWorld();
+        setBoxBounds(x1, y1, z1, x2, y2, z2);
+        List<BlockPos> pts = computeSamples(minX, minY, minZ, maxX, maxY, maxZ);
+        ORIGINAL_SAMPLES.clear();
+        int nonAir = 0;
+        for (BlockPos p : pts) {
+            String id = blockId(world.getBlockState(p).getBlock());
+            ORIGINAL_SAMPLES.add(id);
+            if (!"minecraft:air".equals(id)) {
+                nonAir++;
+            }
+        }
+        originalBoxAllAir = isAllSectionsEmpty(world, minX, minY, minZ, maxX, maxY, maxZ);
+        if (originalBoxAllAir) {
+            originalBoxRawIds = null;
+        } else {
+            long vol = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+            if (vol > 0 && vol <= 12_000_000L) {
+                int[] raw = new int[(int) vol];
+                int idx = 0;
+                BlockPos.Mutable m = new BlockPos.Mutable();
+                for (int x = minX; x <= maxX; x++) {
+                    for (int y = minY; y <= maxY; y++) {
+                        for (int z = minZ; z <= maxZ; z++) {
+                            raw[idx++] = Block.getRawIdFromState(world.getBlockState(m.set(x, y, z)));
+                        }
+                    }
+                }
+                originalBoxRawIds = raw;
+            } else {
+                originalBoxRawIds = null;
+            }
+        }
+        String json = String.format(Locale.ROOT,
+            "{\"nonAir\":%d,\"samples\":%d,\"allAir\":%s}", nonAir, pts.size(), originalBoxAllAir);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
+    }
+
+    private static int start(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2,
+                             String mode, String expect) {
+        setBoxBounds(x1, y1, z1, x2, y2, z2);
+        samplePositions = computeSamples(minX, minY, minZ, maxX, maxY, maxZ);
+        sampleExpectIds = new ArrayList<>(samplePositions.size());
+        boolean useOriginal = "original".equalsIgnoreCase(expect);
+        for (int i = 0; i < samplePositions.size(); i++) {
+            if (useOriginal) {
+                sampleExpectIds.add(i < ORIGINAL_SAMPLES.size() ? ORIGINAL_SAMPLES.get(i) : "minecraft:air");
+            } else {
+                sampleExpectIds.add(expect);
+            }
+        }
+        long[] gc = gcTotals();
+        gcCount0 = gc[0];
+        gcMs0 = gc[1];
+        gcCountEnd = 0;
+        gcMsEnd = 0;
+        liveMbEnd = usedHeapMb();
+
+        ticks = 0;
+        ticksToSample = 0;
+        stableIdleTicks = 0;
+        sampleMaxTickGapMs = 0;
+        sampleMaxMsptMs = 0;
+        settleMaxTickGapMs = 0;
+        settleMaxMsptMs = 0;
+        SETTLE_MSPTS.clear();
+        sampleDone = false;
+        settled = false;
+        sampleDoneNs = 0;
+        idleSinceNs = 0;
+        settledNs = 0;
+        lightIdleMs = -1;
+        queueIdleMs = -1;
+        pacerIdleMs = -1;
+        historyRecorded = false;
+        needRecord = !"undo".equalsIgnoreCase(mode);
+        t0Ns = System.nanoTime();
+        prevTickEndNs = t0Ns;
+        active = true;
+        src.sendFeedback(() -> Text.literal("{\"started\":true}"), false);
+        return 1;
+    }
+
+    private static int status(ServerCommandSource src) {
+        double sampleMs = sampleDone ? (sampleDoneNs - t0Ns) / 1e6 : -1.0;
+        double settledMs = settled ? (settledNs - t0Ns) / 1e6 : -1.0;
+        double p99 = settled ? percentile(SETTLE_MSPTS, 0.99) : -1.0;
+        long gcC = settled ? gcCountEnd : (gcTotals()[0] - gcCount0);
+        long gcM = settled ? gcMsEnd : (gcTotals()[1] - gcMs0);
+        long liveMb = settled ? liveMbEnd : usedHeapMb();
+        String json = String.format(Locale.ROOT,
+            "{\"done\":%s,\"settled\":%s,\"sampleMs\":%.2f,\"settledMs\":%.2f,\"ticks\":%d,"
+                + "\"sampleMaxTickGapMs\":%.2f,\"settleMaxTickGapMs\":%.2f,"
+                + "\"sampleMaxMsptMs\":%.2f,\"settleMaxMsptMs\":%.2f,\"p99MsptMs\":%.2f,"
+                + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":%.2f,"
+                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true}",
+            sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
+            sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
+            lightIdleMs, queueIdleMs, pacerIdleMs, gcC, gcM, liveMb);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
+    }
+
+    private static int verify(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2, String expect) {
+        ServerWorld world = src.getWorld();
+        setBoxBounds(x1, y1, z1, x2, y2, z2);
+        long total = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        long wrong = 0;
+        boolean verifiedAll = true;
+
+        if ("original".equalsIgnoreCase(expect)) {
+            if (originalBoxAllAir) {
+                wrong = countWrongSingleBlock(world, Blocks.AIR);
+            } else if (originalBoxRawIds != null && originalBoxRawIds.length == total) {
+                int idx = 0;
+                BlockPos.Mutable m = new BlockPos.Mutable();
+                for (int x = minX; x <= maxX; x++) {
+                    for (int y = minY; y <= maxY; y++) {
+                        for (int z = minZ; z <= maxZ; z++) {
+                            if (Block.getRawIdFromState(world.getBlockState(m.set(x, y, z))) != originalBoxRawIds[idx++]) {
+                                wrong++;
+                            }
+                        }
+                    }
+                }
+            } else {
+                verifiedAll = false;
+                List<BlockPos> pts = computeSamples(minX, minY, minZ, maxX, maxY, maxZ);
+                for (int i = 0; i < pts.size(); i++) {
+                    String want = i < ORIGINAL_SAMPLES.size() ? ORIGINAL_SAMPLES.get(i) : "minecraft:air";
+                    if (!blockId(world.getBlockState(pts.get(i)).getBlock()).equals(want)) {
+                        wrong++;
+                    }
+                }
+            }
+        } else if (expect.contains(",")) {
+            Set<Block> allowed = new HashSet<>();
+            for (String s : expect.split(",")) {
+                allowed.add(Registries.BLOCK.get(Identifier.of(normalizeId(s))));
+            }
+            wrong = countWrongAllowedSet(world, allowed);
+        } else {
+            Block want = Registries.BLOCK.get(Identifier.of(normalizeId(expect)));
+            wrong = countWrongSingleBlock(world, want);
+        }
+
+        String json = String.format(Locale.ROOT,
+            "{\"total\":%d,\"wrong\":%d,\"verifiedAll\":%s}", total, wrong, verifiedAll);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
+    }
+
+    private static void onEndTick(MinecraftServer server) {
+        if (!active || settled) {
+            prevTickEndNs = System.nanoTime();
+            return;
+        }
+        long now = System.nanoTime();
+        double mspt = tickStartNs > t0Ns && now >= tickStartNs ? (now - tickStartNs) / 1e6 : 0.0;
+        double gap = prevTickEndNs >= t0Ns ? (now - prevTickEndNs) / 1e6 : 0.0;
+        prevTickEndNs = now;
+
+        ticks++;
+        SETTLE_MSPTS.add(mspt);
+        if (gap > settleMaxTickGapMs) settleMaxTickGapMs = gap;
+        if (mspt > settleMaxMsptMs) settleMaxMsptMs = mspt;
+
+        ServerWorld world = server.getOverworld();
+        if (!sampleDone) {
+            if (gap > sampleMaxTickGapMs) sampleMaxTickGapMs = gap;
+            if (mspt > sampleMaxMsptMs) sampleMaxMsptMs = mspt;
+            if (allSamplesMatch(world)) {
+                sampleDone = true;
+                sampleDoneNs = now;
+                ticksToSample = ticks;
+            }
+        }
+
+        if (sampleDone) {
+            double elapsedMs = (now - t0Ns) / 1e6;
+            boolean lightIdle = !world.getChunkManager().getLightingProvider().hasUpdates()
+                && DeferredLighting.pending(world) == 0;
+            int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
+            int waitingJobs = PlayerWorkQueue.waitingJobs().size();
+            boolean queueIdle = (activeJobs + waitingJobs) == 0 && (!needRecord || historyRecorded);
+            boolean pacerIdle = FabricChunkUpdatePacer.pendingChunks(world) == 0;
+
+            if (lightIdle && lightIdleMs < 0) lightIdleMs = elapsedMs;
+            if (!lightIdle) lightIdleMs = -1;
+            if (queueIdle && queueIdleMs < 0) queueIdleMs = elapsedMs;
+            if (!queueIdle) queueIdleMs = -1;
+            if (pacerIdle && pacerIdleMs < 0) pacerIdleMs = elapsedMs;
+            if (!pacerIdle) pacerIdleMs = -1;
+
+            if (lightIdle && queueIdle && pacerIdle) {
+                if (stableIdleTicks == 0) {
+                    idleSinceNs = now;
+                }
+                stableIdleTicks++;
+                if (stableIdleTicks >= REQUIRED_IDLE_TICKS) {
+                    settled = true;
+                    settledNs = idleSinceNs;
+                    long[] gc = gcTotals();
+                    gcCountEnd = gc[0] - gcCount0;
+                    gcMsEnd = gc[1] - gcMs0;
+                    liveMbEnd = usedHeapMb();
+                    active = false;
+                }
+            } else {
+                stableIdleTicks = 0;
+            }
+        }
+    }
+
+    private static boolean allSamplesMatch(ServerWorld world) {
+        for (int i = 0; i < samplePositions.size(); i++) {
+            String actual = blockId(world.getBlockState(samplePositions.get(i)).getBlock());
+            String want = sampleExpectIds.get(i);
+            boolean ok = false;
+            if (want.contains(",")) {
+                for (String part : want.split(",")) {
+                    if (actual.equals(normalizeId(part))) {
+                        ok = true;
+                        break;
+                    }
+                }
+            } else {
+                ok = actual.equals(normalizeId(want));
+            }
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static long countWrongSingleBlock(ServerWorld world, Block want) {
+        boolean wantAir = want == Blocks.AIR;
+        long wrong = 0;
+        int minCx = minX >> 4, maxCx = maxX >> 4;
+        int minCz = minZ >> 4, maxCz = maxZ >> 4;
+        int bottomSec = world.getBottomSectionCoord();
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            int sx0 = Math.max(minX, cx << 4), sx1 = Math.min(maxX, (cx << 4) + 15);
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                int sz0 = Math.max(minZ, cz << 4), sz1 = Math.min(maxZ, (cz << 4) + 15);
+                WorldChunk chunk = world.getChunk(cx, cz);
+                ChunkSection[] sections = chunk.getSectionArray();
+                for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
+                    int idx = sy - bottomSec;
+                    int sy0 = Math.max(minY, sy << 4), sy1 = Math.min(maxY, (sy << 4) + 15);
+                    if (idx < 0 || idx >= sections.length || sections[idx].isEmpty()) {
+                        if (!wantAir) {
+                            wrong += (long) (sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1);
+                        }
+                        continue;
+                    }
+                    ChunkSection sec = sections[idx];
+                    for (int y = sy0; y <= sy1; y++) {
+                        int ly = y & 15;
+                        for (int z = sz0; z <= sz1; z++) {
+                            int lz = z & 15;
+                            for (int x = sx0; x <= sx1; x++) {
+                                if (sec.getBlockState(x & 15, ly, lz).getBlock() != want) {
+                                    wrong++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return wrong;
+    }
+
+    private static long countWrongAllowedSet(ServerWorld world, Set<Block> allowed) {
+        boolean allowAir = allowed.contains(Blocks.AIR);
+        long wrong = 0;
+        int minCx = minX >> 4, maxCx = maxX >> 4;
+        int minCz = minZ >> 4, maxCz = maxZ >> 4;
+        int bottomSec = world.getBottomSectionCoord();
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            int sx0 = Math.max(minX, cx << 4), sx1 = Math.min(maxX, (cx << 4) + 15);
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                int sz0 = Math.max(minZ, cz << 4), sz1 = Math.min(maxZ, (cz << 4) + 15);
+                WorldChunk chunk = world.getChunk(cx, cz);
+                ChunkSection[] sections = chunk.getSectionArray();
+                for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
+                    int idx = sy - bottomSec;
+                    int sy0 = Math.max(minY, sy << 4), sy1 = Math.min(maxY, (sy << 4) + 15);
+                    if (idx < 0 || idx >= sections.length || sections[idx].isEmpty()) {
+                        if (!allowAir) {
+                            wrong += (long) (sx1 - sx0 + 1) * (sy1 - sy0 + 1) * (sz1 - sz0 + 1);
+                        }
+                        continue;
+                    }
+                    ChunkSection sec = sections[idx];
+                    for (int y = sy0; y <= sy1; y++) {
+                        int ly = y & 15;
+                        for (int z = sz0; z <= sz1; z++) {
+                            int lz = z & 15;
+                            for (int x = sx0; x <= sx1; x++) {
+                                if (!allowed.contains(sec.getBlockState(x & 15, ly, lz).getBlock())) {
+                                    wrong++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return wrong;
+    }
+
+    private static boolean isAllSectionsEmpty(ServerWorld world, int loX, int loY, int loZ, int hiX, int hiY, int hiZ) {
+        int bottomSec = world.getBottomSectionCoord();
+        for (int cx = loX >> 4; cx <= hiX >> 4; cx++) {
+            for (int cz = loZ >> 4; cz <= hiZ >> 4; cz++) {
+                ChunkSection[] sections = world.getChunk(cx, cz).getSectionArray();
+                for (int sy = loY >> 4; sy <= hiY >> 4; sy++) {
+                    int idx = sy - bottomSec;
+                    if (idx >= 0 && idx < sections.length && !sections[idx].isEmpty()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void setBoxBounds(int x1, int y1, int z1, int x2, int y2, int z2) {
+        minX = Math.min(x1, x2); maxX = Math.max(x1, x2);
+        minY = Math.min(y1, y2); maxY = Math.max(y1, y2);
+        minZ = Math.min(z1, z2); maxZ = Math.max(z1, z2);
+    }
+
+    private static List<BlockPos> computeSamples(int x1, int y1, int z1, int x2, int y2, int z2) {
+        List<BlockPos> out = new ArrayList<>(16);
+        for (int x : new int[]{x1, x2}) {
+            for (int y : new int[]{y1, y2}) {
+                for (int z : new int[]{z1, z2}) {
+                    out.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        out.add(new BlockPos((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2));
+        Random r = new Random(7);
+        for (int i = 0; i < 7; i++) {
+            out.add(new BlockPos(
+                x1 + r.nextInt(x2 - x1 + 1),
+                y1 + r.nextInt(y2 - y1 + 1),
+                z1 + r.nextInt(z2 - z1 + 1)));
+        }
+        return out;
+    }
+
+    private static String blockId(Block b) {
+        return Registries.BLOCK.getId(b).toString();
+    }
+
+    private static String normalizeId(String id) {
+        String t = id.trim().toLowerCase(Locale.ROOT);
+        return t.contains(":") ? t : "minecraft:" + t;
+    }
+
+    private static long[] gcTotals() {
+        long count = 0;
+        long ms = 0;
+        for (GarbageCollectorMXBean bean : ManagementFactory.getGarbageCollectorMXBeans()) {
+            long c = bean.getCollectionCount();
+            long t = bean.getCollectionTime();
+            if (c > 0) count += c;
+            if (t > 0) ms += t;
+        }
+        return new long[]{count, ms};
+    }
+
+    private static long usedHeapMb() {
+        Runtime rt = Runtime.getRuntime();
+        return (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
+    }
+
+    private static double percentile(List<Double> values, double p) {
+        if (values.isEmpty()) return 0.0;
+        List<Double> sorted = new ArrayList<>(values);
+        Collections.sort(sorted);
+        int idx = (int) Math.ceil(p * sorted.size()) - 1;
+        return sorted.get(Math.max(0, Math.min(sorted.size() - 1, idx)));
+    }
+}

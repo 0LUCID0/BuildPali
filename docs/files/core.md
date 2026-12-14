@@ -975,6 +975,12 @@ Initializes the module and connects it to the game.
 - `CoreLifecycleBootstrap.java` — Encapsulates mod lifecycle registration (event handlers, commands, server callbacks).
 - `LogLevels.java` — BuildPali's log levels by area, set at launch: -Dbuildpali.log=history:trace,edit:debug (*:debug for every BuildPali logger).
 
+## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/bench
+
+Opt-in dedicated-server benchmark probes active only when -Dbuildpali.serverBench=true, reporting tick timings, light/queue settle status, GC overhead, and full-box verification for apples-to-apples comparisons.
+
+- `DedicatedBenchProbe.java` — Opt-in dedicated-server `/bpbench` probe measuring nanosecond edit settle times, tick gaps, GC, and full-box accuracy.
+
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/client
 
 Connects client-side editing services to the game.
