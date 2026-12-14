@@ -470,6 +470,7 @@ final class HelpDefaultCategories {
             .example("/bp generate tree oak", "/bp generate blob stone 4")
             .cmd(CommandHelp.builder("heightmap <file> <pattern> [maxHeight]").desc("help.cmd.generate.heightmap").build())
             .cmd(CommandHelp.builder("image <file> [width] [wall=true]").desc("help.cmd.generate.image").build())
+            .cmd(CommandHelp.builder("maze <pattern> <width> <depth> [roomSize] [wallThickness] [opts]").desc("help.cmd.generate.maze").build())
             .sub("shape", CategoryHelp.builder()
                 .desc("help.category.generate.shape.desc")
                 .example("/bp generate sphere stone 5", "/bp generate cylinder glass 4 10 -h")

@@ -1066,7 +1066,7 @@ Runs procedural geometry generation commands.
 
 - `CurveCommandHandler.java` — Runs /bp generate path: the per-player points, and the Catmull-Rom line and the surface laid through them.
 - `GenExecutionHelper.java` — Helper for delegating procedural generation commands to ShapeCommand execution.
-- `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze and generate blob, tree and text: the maze fills the selection, the generators build at a point.
+- `GenMazeAndShapeCommandHandler.java` — Command registrations for edit maze and generate maze, blob, tree and text: edit maze fills the selection, while generators build at a point.
 - `GenPathCommandHandler.java` — Registers /bp generate path: points kept per player, then a line or a surface through them, or through the points given inline with points= (what the GUI path tools send).
 - `GenTerrainCommandHandler.java` — Command registrations for gen heightmap and near biome: terrain made at a point rather than in the selection.
 - `GenVanillaStructureCommandHandler.java` — Command registrations and handlers for vanilla structure/feature generation and image placement.
@@ -1485,6 +1485,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
 
 - `GenPathPointsTest.java` — Checks the points= list of /bp generate path line|surface: absolute x,y,z triples split by ';', at most 32, and anything else refused rather than half read.
+- `GenerateMazeTest.java` — Verifies point-based maze box sizing, half/quarter aim coordinates, option formatting, and trailing coordinate placement.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
 

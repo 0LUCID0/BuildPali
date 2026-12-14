@@ -145,6 +145,7 @@
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp generate heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <roomSize> <opts>`<br>`<pattern> <width> <depth> <roomSize> <wallThickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | 점 지우기 |
 | `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
 | `/bp generate path list` |  | 점 목록 |

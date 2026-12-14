@@ -287,6 +287,7 @@
   "help.cmd.edit.update.shapes": "Shape update: connected blocks fit again",
   "help.cmd.edit.walls": "Create walls",
   "help.cmd.generate.blob": "A lumpy blob",
+  "help.cmd.generate.maze": "Generate a rect, circle, half or quarter maze at a point without a selection (at=, dir=, mask=, height=)",
   "help.cmd.generate.text": "Text in blocks",
   "help.cmd.edit.caves": "Carve noise caves in the selection; a higher density carves more, seed= repeats them",
   "help.cmd.generate.path": "Path: place points, then lay a line or a surface through them",

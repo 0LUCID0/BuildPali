@@ -351,11 +351,15 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 복잡한 생성 명령어들을 다룹니다.
 
-#### 미로 (Maze) — 선택 영역 필요
+#### 미로 (Maze)
 ```bash
 /bp edit maze <벽 패턴> [방크기] [벽두께] [옵션...]
-# 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 방크기와 벽두께를 먼저 적어야 함
+/bp generate maze <벽 패턴> <너비> <깊이> [방크기] [벽두께] [옵션...]
+# 선택 영역 전체(또는 원기둥·다각형 선택 모양)를 채울 때는 /bp edit maze를,
+# 선택 없이 기준점(at=, 생략 시 배치 기준점)에 너비×깊이 미로를 세울 때는 /bp generate maze를 씁니다.
+# 방크기 1~50(기본 5), 벽두께 1~10(기본 1). 옵션을 쓰려면 앞의 크기 인자를 먼저 적어야 함
 # 벽 패턴: 블록 하나(stone) 또는 섞임(stone,andesite / weight(3,stone),andesite), 상태 포함(oak_leaves[persistent=true])
+# generate maze 추가 옵션: at=x,y,z(중심 바닥), dir=north|south|east|west|me(반원·사분원 방향), mask=<마스크>, height=<층 높이, 기본 4>
 
 # 옵션 (순서 자유)
 # -a <알고리즘>   dfs(기본), prim, kruskal, grow, division, eller, bsp
@@ -393,6 +397,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp edit maze stone 3 1 goal=gold_block path=red_carpet    # 목표와, 거기서 출구까지 빨간 카펫
 /bp edit maze stone 3 1 entrances=n,s goal=gold_block path=red_carpet,first    # 첫 입구(북쪽)에서 목표까지
 /bp edit maze stone_bricks 2 1 levels=3 materials=stone_bricks/mossy_stone_bricks/cracked_stone_bricks    # 층마다 다른 벽
+/bp generate maze stone_bricks 31 31 3 1 shape=circle entrances=n,s   # 선택 없이 기준점에 31×31 원형 미로
+/bp generate maze stone 25 25 3 1 shape=half dir=east at=100,64,100    # 동쪽을 향한 반원 미로
 ```
 
 > 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 원기둥·타원체·다각형 선택이면 미로가 그 모양을 따릅니다(방과 둘레 벽이 통째로 들어가는 칸만 씀). 벽 높이는 선택 영역 높이입니다.

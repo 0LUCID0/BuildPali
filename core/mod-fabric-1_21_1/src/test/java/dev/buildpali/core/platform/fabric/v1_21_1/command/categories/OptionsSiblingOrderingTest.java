@@ -611,4 +611,20 @@ class OptionsSiblingOrderingTest {
         assertTrue(SysConfig.keys().containsAll(List.of(
             "fast", "limit", "performance", "performance.lighting", "physics", "placement", "timeout")));
     }
+
+    @Test
+    void generateMazeRoutesTypedRoomAndWallAheadOfOptions() {
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth"),
+            parsedNodeNames("bp generate maze stone 25 25"));
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "opts"),
+            parsedNodeNames("bp generate maze stone 25 25 shape=circle at=10,64,20"));
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize"),
+            parsedNodeNames("bp generate maze stone 25 25 3"));
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "opts"),
+            parsedNodeNames("bp generate maze stone 25 25 3 shape=half dir=east"));
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "wallThickness"),
+            parsedNodeNames("bp generate maze stone 25 25 3 2"));
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "wallThickness", "opts"),
+            parsedNodeNames("bp generate maze stone 25 25 3 2 levels=2 height=4 mask=!air"));
+    }
 }

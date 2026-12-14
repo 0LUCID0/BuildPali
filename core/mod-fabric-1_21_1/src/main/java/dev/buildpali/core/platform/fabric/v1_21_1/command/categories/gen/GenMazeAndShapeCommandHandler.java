@@ -5,18 +5,20 @@ import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.logic.shape.maze.MazeOptionNames;
 import java.util.Locale;
 
 /**
- * Command registrations for edit maze and generate blob, tree and text: the maze fills the selection, the generators build at a point.
+ * Command registrations for edit maze and generate maze, blob, tree and text: edit maze fills the selection, while generators build at a point.
  */
 public final class GenMazeAndShapeCommandHandler {
     private GenMazeAndShapeCommandHandler() {}
@@ -100,27 +102,94 @@ public final class GenMazeAndShapeCommandHandler {
                     }
                     return GenExecutionHelper.executeTree(ctx, pos, salt);
                 })));
+
+        // /bp generate maze <pattern> <width> <depth> [roomSize] [wallThickness] [<opts>]
+        var mazeWallThickness = attachGenerateMazeOptions(
+            CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10)),
+            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
+            ctx -> IntegerArgumentType.getInteger(ctx, "wallThickness"));
+        var mazeRoomSize = attachGenerateMazeOptions(
+            CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50)).then(mazeWallThickness),
+            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
+            ctx -> 1);
+        var mazeDepth = attachGenerateMazeOptions(
+            CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)).then(mazeRoomSize),
+            ctx -> 5,
+            ctx -> 1);
+        gen.then(CommandManager.literal("maze")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "maze"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .suggests(PatternSuggestionProvider::suggestPattern)
+                .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
+                    .then(mazeDepth))));
+    }
+
+    private static <T extends ArgumentBuilder<ServerCommandSource, T>> T attachGenerateMazeOptions(
+            T node,
+            java.util.function.ToIntFunction<CommandContext<ServerCommandSource>> roomSize,
+            java.util.function.ToIntFunction<CommandContext<ServerCommandSource>> wallThickness) {
+        node.executes(ctx -> runGenerateMaze(ctx, roomSize.applyAsInt(ctx), wallThickness.applyAsInt(ctx), CommandOptions.none()));
+        node.then(OptionsArgument.slot(GEN_MAZE_DECLARED, GEN_MAZE_VALUES,
+            (ctx, o) -> runGenerateMaze(ctx, roomSize.applyAsInt(ctx), wallThickness.applyAsInt(ctx), o)));
+        return node;
+    }
+
+    private static int runGenerateMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, CommandOptions options) {
+        return GenExecutionHelper.executeGeneratedMaze(
+            ctx,
+            IntegerArgumentType.getInteger(ctx, "width"),
+            IntegerArgumentType.getInteger(ctx, "depth"),
+            roomSize,
+            wallThickness,
+            options,
+            mazeEngineOptions(options));
     }
 
     private static final String[][] MAZE_OPTIONS = MazeOptionNames.OPTIONS;
 
     private static final java.util.Map<String, CommandOptions.Kind> MAZE_DECLARED = new java.util.LinkedHashMap<>();
     private static final java.util.Map<String, String[]> MAZE_VALUES = new java.util.HashMap<>();
+    private static final java.util.Map<String, CommandOptions.Kind> GEN_MAZE_DECLARED = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, String[]> GEN_MAZE_VALUES = new java.util.HashMap<>();
     static {
         for (String[] o : MAZE_OPTIONS) {
             MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
-            if (!o[2].isEmpty()) MAZE_VALUES.put(o[0], o[2].split("[|]"));
+            if (!o[1].isEmpty()) {
+                GEN_MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+            }
+            if (!o[2].isEmpty()) {
+                String[] values = o[2].split("[|]");
+                MAZE_VALUES.put(o[0], values);
+                if (!o[1].isEmpty()) {
+                    GEN_MAZE_VALUES.put(o[0], values);
+                }
+            }
         }
+        GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.VALUE);
+        GEN_MAZE_DECLARED.put("dir", CommandOptions.Kind.VALUE);
+        GEN_MAZE_DECLARED.put("mask", CommandOptions.Kind.VALUE);
+        var dirWords = new java.util.ArrayList<>(dev.buildpali.core.logic.type.Direction.horizontalWords());
+        dirWords.add(dev.buildpali.core.logic.type.Direction.ME.word());
+        GEN_MAZE_VALUES.put("dir", dirWords.toArray(new String[0]));
     }
 
-    /** The engine's option line: "algo=prim shape=circle" (names, never letters), then the at=x,y,z point as "x y z". */
-    static String mazeLine(CommandOptions options) {
+    /** The engine's option line without {@code at=}: {@code "algo=prim shape=circle"} (names, never letters). */
+    public static String mazeEngineOptions(CommandOptions options) {
         StringBuilder line = new StringBuilder();
         for (String[] o : MAZE_OPTIONS) {
             if (o[1].isEmpty() || !options.has(o[0])) continue;
             line.append(' ').append(o[0]).append('=').append(options.value(o[0], ""));
         }
-        if (options.has("at")) line.append(' ').append(options.value("at", "").replace(',', ' '));
+        return line.toString().trim();
+    }
+
+    /** The engine's option line for {@code edit maze}: {@link #mazeEngineOptions} plus trailing {@code x y z} from {@code at=}. */
+    static String mazeLine(CommandOptions options) {
+        StringBuilder line = new StringBuilder(mazeEngineOptions(options));
+        if (options.has("at")) {
+            if (line.length() > 0) line.append(' ');
+            line.append(options.value("at", "").replace(',', ' '));
+        }
         return line.toString().trim();
     }
 

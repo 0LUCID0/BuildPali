@@ -254,21 +254,7 @@ public final class ShapeCommandExecutor {
                 if (estimatedBlocks < 0) estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, issued.pos1(), issued.pos2());
                 totalBlocksRef.set(estimatedBlocks);
 
-                String cmdWithCoords = resolvedCommand;
-                if (coords != null && coords.length >= 3) {
-                    // trailing shape words (height=, dir=, scale=) stay after the x y z and the hollow mark
-                    java.util.regex.Matcher tail = SHAPE_WORDS_TAIL.matcher(resolvedCommand);
-                    String words = tail.find() ? tail.group() : "";
-                    String head = resolvedCommand.substring(0, resolvedCommand.length() - words.length());
-                    String xyz = " " + coords[0] + " " + coords[1] + " " + coords[2];
-                    if (head.endsWith(" hollow")) {
-                        cmdWithCoords = head.substring(0, head.length() - 7) + xyz + " hollow" + words;
-                    } else if (head.endsWith(" h")) {
-                        cmdWithCoords = head.substring(0, head.length() - 2) + xyz + " h" + words;
-                    } else {
-                        cmdWithCoords = head + xyz + words;
-                    }
-                }
+                String cmdWithCoords = appendCoords(resolvedCommand, coords);
 
                 if (resolvedCommand.startsWith("generatebiome ")) {
                     String rest = resolvedCommand.substring("generatebiome ".length()).trim();
@@ -500,6 +486,25 @@ public final class ShapeCommandExecutor {
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, historyService, true)
             : new BatchQueueImpl(scheduler, worldAccess);
         return withTickBudget(queue);
+    }
+
+    /** Appends {@code x y z} coordinates to a prepared shape command while keeping {@code maze} options ahead of its aim point. */
+    public static String appendCoords(String resolvedCommand, int[] coords) {
+        if (coords == null || coords.length < 3) return resolvedCommand;
+        String xyz = " " + coords[0] + " " + coords[1] + " " + coords[2];
+        if (resolvedCommand.startsWith("maze ")) {
+            return resolvedCommand + xyz;
+        }
+        // trailing shape words (height=, dir=, scale=) stay after the x y z and the hollow mark
+        java.util.regex.Matcher tail = SHAPE_WORDS_TAIL.matcher(resolvedCommand);
+        String words = tail.find() ? tail.group() : "";
+        String head = resolvedCommand.substring(0, resolvedCommand.length() - words.length());
+        if (head.endsWith(" hollow")) {
+            return head.substring(0, head.length() - 7) + xyz + " hollow" + words;
+        } else if (head.endsWith(" h")) {
+            return head.substring(0, head.length() - 2) + xyz + " h" + words;
+        }
+        return head + xyz + words;
     }
 
     /** The server-thread time per tick edits may use: the config's tickTimeBudgetMs (it never reached the queue). */

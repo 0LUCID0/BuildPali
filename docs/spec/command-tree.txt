@@ -332,6 +332,13 @@ bp generate image
 bp generate image <file>
 bp generate image <file> <width>
 bp generate image <file> <width> <opts>
+bp generate maze
+bp generate maze <pattern> <width> <depth>
+bp generate maze <pattern> <width> <depth> <opts>
+bp generate maze <pattern> <width> <depth> <roomSize>
+bp generate maze <pattern> <width> <depth> <roomSize> <opts>
+bp generate maze <pattern> <width> <depth> <roomSize> <wallThickness>
+bp generate maze <pattern> <width> <depth> <roomSize> <wallThickness> <opts>
 bp generate path
 bp generate path clear
 bp generate path line

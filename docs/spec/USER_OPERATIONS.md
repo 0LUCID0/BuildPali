@@ -249,7 +249,7 @@
 |----|------|------|-----------|
 | CMD-CLIP-10 | `schematic save/load/paste/info/list/delete <이름>`은 클립보드와 오브젝트 보관본(`.bpobj`)을 통합 관리하며(`from=object`, `hidden=true` 지원) 크기·블록 수를 보여 준다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `OptionsSiblingOrderingTest` | `SchemIOCommandHandler`, `ObjectArchiveCommandHandler`, `SchemCommands` |
 
-### 미로 (Maze) — 선택 영역 필요
+### 미로 (Maze)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
@@ -267,6 +267,7 @@
 | CMD-GEN-MAZE-12 | 마스크가 켜져 있으면 마스크가 허락한 곳에 맞춰 만들고, 남는 방이 둘보다 적거나 바깥 둘레에 방이 없으면 거절한다 | `gen.maze_under_mask`, `gen.maze_round_cut_by_mask` | `MazeSelectionCommand`, `MazeGenerator` |
 | CMD-GEN-MAZE-13 | 순환 길(`-b`)이 없으면 모든 방이 정확히 한 길로 이어진다(여러 층 포함) | `PolarMazeTest`, `MazeLevelsTest` | `MazeGenerator`, `MazeSelectionCommand` |
 | CMD-GEN-MAZE-14 | GUI 미로 도구의 미리보기는 서버와 같은 계산이고, 켜면 시드가 정해져 그대로 생성하면 같은 미로가 된다(선택 모양은 반영, 마스크는 미반영) | `gen.maze_preview_is_the_maze`, `gen.maze_preview_cut_shape` | `MazeGenerator`, `MazeSelectionCommand` |
+| CMD-GEN-MAZE-15 | `generate maze <벽 패턴> <너비> <깊이> [방크기 1~50, 기본 5] [벽두께 1~10, 기본 1] [옵션]`은 선택 영역 없이 `at=`(생략 시 배치 기준점)을 중심으로 사각형·원형·반원·사분원 미로를 만든다(기본 층 높이 4, 반원·사분원 방향 `dir=`, `mask=` 지원) | `OptionsSiblingOrderingTest`, `GenerateMazeTest` | `GenMazeAndShapeCommandHandler`, `GenExecutionHelper`, `ShapeCommandExecutor`, `MazeSelectionCommand` |
 
 ### 높이맵 적용 (Heightmap)
 

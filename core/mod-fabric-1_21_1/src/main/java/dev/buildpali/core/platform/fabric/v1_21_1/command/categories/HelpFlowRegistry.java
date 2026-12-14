@@ -139,11 +139,12 @@ final class HelpFlowRegistry {
         // ---- gen
         for (String g : new String[]{"heightmap"}) flow("generate " + g).prev("selection");
         for (String g : new String[]{"heightmap", "image", "feature", "structure",
-                "surface", "blob", "tree"}) {
+                "surface", "blob", "tree", "maze"}) {
             flow("generate " + g).next("history undo");
         }
         flow("near biome").related("edit biome set");
-        flow("edit maze").prev("selection").next("history undo");
+        flow("edit maze").prev("selection").next("history undo").related("generate maze");
+        flow("generate maze").next("history undo").related("edit maze");
         flow("generate image").related("generate heightmap", "tool brush image");
         flow("generate heightmap").related("tool brush heightmap");
         flow("generate feature").related("generate structure", "tool bind feature");
