@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkSectionPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.NoSuchElementException;
@@ -103,6 +105,50 @@ class SectionLightAndNotifyTest {
             SectionLightPlan.planUniformTarget(slab, true, stone, true, false));
 
         assertEquals(4096, countChecked(SectionLightPlan.Mode.ALL_DIRTY, (lx, ly, lz) -> true));
+    }
+
+    @Test
+    void sectionLightPlanSectionHandlesMixedHomogeneousPalettes() {
+        SectionLightPlan.LightKind opaque = SectionLightPlan.classify(15, 0, false);
+        SectionLightPlan.LightKind clear = SectionLightPlan.classify(0, 0, false);
+
+        assertEquals(opaque, SectionLightPlan.combine(opaque, opaque));
+        assertEquals(SectionLightPlan.LightKind.OTHER, SectionLightPlan.combine(opaque, clear));
+
+        // Mixed opaque (e.g. stone + cobblestone) reverting to air without internal light: SHELL_ONLY (1352 checks)
+        SectionLightPlan.Mode mixedToAir = SectionLightPlan.planSection(clear, opaque, true, false);
+        assertEquals(SectionLightPlan.Mode.SHELL_ONLY, mixedToAir);
+        assertEquals(1352, countChecked(mixedToAir, (lx, ly, lz) -> true));
+
+        // Mixed opaque -> mixed opaque: optically invariant -> NONE
+        assertEquals(SectionLightPlan.Mode.NONE, SectionLightPlan.planSection(opaque, opaque, false, false));
+        assertEquals(SectionLightPlan.Mode.NONE, SectionLightPlan.planSection(opaque, opaque, true, false));
+
+        // Clear -> mixed opaque without internal light: SHELL_ONLY
+        SectionLightPlan.Mode airToMixedOpaque = SectionLightPlan.planSection(opaque, clear, true, false);
+        assertEquals(SectionLightPlan.Mode.SHELL_ONLY, airToMixedOpaque);
+        assertEquals(1352, countChecked(airToMixedOpaque, (lx, ly, lz) -> true));
+
+        // Mixed opaque+clear -> clear falls back to ALL_DIRTY
+        assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
+            SectionLightPlan.planSection(clear, SectionLightPlan.LightKind.OTHER, true, false));
+
+        // Internal light still forces ALL_DIRTY
+        assertEquals(SectionLightPlan.Mode.ALL_DIRTY,
+            SectionLightPlan.planSection(clear, opaque, true, true));
+    }
+
+    @Test
+    void packLocalMatchesVanillaChunkSectionPosAcrossAll4096Coords() {
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    bp.set(lx, ly, lz);
+                    assertEquals(ChunkSectionPos.packLocal(bp), FabricBulkPlacementHelper.packLocal(lx, ly, lz));
+                }
+            }
+        }
     }
 
     @FunctionalInterface

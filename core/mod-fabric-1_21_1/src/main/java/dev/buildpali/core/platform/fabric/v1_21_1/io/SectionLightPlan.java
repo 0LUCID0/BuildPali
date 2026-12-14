@@ -33,25 +33,35 @@ final class SectionLightPlan {
         return LightKind.OTHER;
     }
 
+    static LightKind combine(LightKind acc, LightKind next) {
+        return acc == next ? acc : LightKind.OTHER;
+    }
+
     static boolean isShellCell(int lx, int ly, int lz) {
         return lx == 0 || lx == 15 || ly == 0 || ly == 15 || lz == 0 || lz == 15;
     }
 
-    static Mode planUniformTarget(LightKind targetKind, boolean uniformOld, LightKind uniformOldKind,
-                                boolean anyOldLightDiff, boolean sectionHasInternalLight) {
-        if (!anyOldLightDiff) {
+    static Mode planSection(LightKind targetCommonKind, LightKind oldCommonKind,
+                            boolean anyLightDiff, boolean sectionHasInternalLight) {
+        if (!anyLightDiff) {
             return Mode.NONE;
         }
         if (sectionHasInternalLight) {
             return Mode.ALL_DIRTY;
         }
-        if (targetKind == LightKind.OPAQUE_DARK) {
-            return Mode.SHELL_ONLY;
+        if (targetCommonKind == LightKind.OPAQUE_DARK) {
+            return oldCommonKind == LightKind.OPAQUE_DARK ? Mode.NONE : Mode.SHELL_ONLY;
         }
-        if (targetKind == LightKind.CLEAR_DARK && uniformOld && uniformOldKind == LightKind.OPAQUE_DARK) {
+        if (targetCommonKind == LightKind.CLEAR_DARK && oldCommonKind == LightKind.OPAQUE_DARK) {
             return Mode.SHELL_ONLY;
         }
         return Mode.ALL_DIRTY;
+    }
+
+    static Mode planUniformTarget(LightKind targetKind, boolean uniformOld, LightKind uniformOldKind,
+                                boolean anyOldLightDiff, boolean sectionHasInternalLight) {
+        return planSection(targetKind, uniformOld ? uniformOldKind : LightKind.OTHER,
+            anyOldLightDiff, sectionHasInternalLight);
     }
 
     static boolean shouldCheckCell(Mode mode, int lx, int ly, int lz, boolean cellLightDirty) {
