@@ -21,7 +21,7 @@ final class HelpFlowRegistry {
         flow("selection expand").related("selection contract", "selection expand max");
         flow("selection inset").related("selection outset");
         flow("selection trim").related("selection contract");
-        flow("selection chunk").next("edit", "clipboard copy").related("world chunkinfo", "selection chunks");
+        flow("selection chunk").next("edit", "clipboard copy").related("world chunk info", "selection chunks");
         flow("selection info").related("selection region list");
         flow("selection clear").related("history undo selection");
         flow("selection region save").next("selection region list", "selection union").related("selection region delete", "selection region clear");
@@ -64,7 +64,11 @@ final class HelpFlowRegistry {
         flow("edit extrude").related("edit move");
         flow("edit regenerate").related("generate");
         flow("edit fall").related("tool brush gravity");
-        flow("edit relight").related("world lighting");
+        flow("edit light").related("world lighting");
+        flow("edit light relight").related("world relight", "edit light clear");
+        flow("edit light block").prev("selection").next("history undo").related("edit light sky");
+        flow("edit light sky").prev("selection").next("history undo");
+        flow("edit light clear").prev("selection").next("world relight", "history undo");
         flow("edit deform").related("near sculpt", "tool brush deform");
         flow("edit generate").related("edit deform", "system calculate");
         flow("edit ore").related("edit ores");
@@ -72,8 +76,7 @@ final class HelpFlowRegistry {
         flow("edit caves").related("edit noise", "edit ores");
 
         // ---- clip: copy or cut the selection, turn it, paste it
-        flow("clipboard copy").prev("selection").next("clipboard paste", "clipboard transform", "schematic save", "tool brush clipboard").related("clipboard lazycopy", "clipboard cut");
-        flow("clipboard lazycopy").prev("selection").next("clipboard paste");
+        flow("clipboard copy").prev("selection").next("clipboard paste", "clipboard transform", "schematic save", "tool brush clipboard").related("clipboard cut");
         flow("clipboard cut").prev("selection").next("clipboard paste").related("edit move");
         flow("clipboard paste").prev("schematic load").next("history undo").related("clipboard info");
         flow("clipboard transform").prev("clipboard copy").next("clipboard paste");
@@ -81,11 +84,8 @@ final class HelpFlowRegistry {
         flow("clipboard flip").related("edit flip");
         flow("clipboard scale").prev("clipboard copy").next("clipboard paste").related("clipboard rotate");
         flow("clipboard apply").prev("clipboard copy").next("clipboard paste");
-        flow("clipboard info").related("history clipboard list", "clipboard list");
+        flow("clipboard info").related("history clipboard list");
         flow("clipboard clear").related("schematic clear");
-        flow("clipboard save").prev("clipboard copy").next("clipboard load").related("clipboard list", "schematic save");
-        flow("clipboard load").next("clipboard paste").related("schematic load");
-        flow("clipboard list").next("clipboard load", "clipboard delete");
         flow("clipboard share").prev("clipboard copy").related("schematic code");
 
         // ---- history
@@ -131,17 +131,10 @@ final class HelpFlowRegistry {
         flow("object scan").next("object list", "object use").related("object analyze");
         flow("object list").next("object use");
         flow("object use").next("object info", "object move", "object rotate", "object flip", "object clone", "object delete",
-            "object replace").related("object target", "object deselect");
+            "object replace").related("object target", "object clear");
         flow("object next").related("object prev", "object use");
         flow("object target").related("object next");
-        flow("object recipe").related("object analyze");
-        flow("object archive").next("object archive save", "object archive load", "object archive paste", "object archive list", "object archive info", "object archive delete");
-        flow("object archive save").next("object archive list", "object archive load").related("object archive paste");
-        flow("object archive load").prev("object archive save").next("object move").related("object archive paste");
-        flow("object archive paste").prev("object archive save").next("history undo").related("object archive load");
-        flow("object archive list").next("object archive info", "object archive load", "object archive paste", "object archive delete");
-        flow("object archive info").prev("object archive list").related("object archive load", "object archive delete");
-        flow("object archive delete").related("object archive list");
+        flow("object repeat").related("object analyze", "history undo");
 
         // ---- gen
         for (String g : new String[]{"heightmap"}) flow("generate " + g).prev("selection");
@@ -161,9 +154,10 @@ final class HelpFlowRegistry {
         flow("generate path line").next("history undo");
         flow("near sculpt").next("history undo").related("tool brush deform", "edit deform");
 
-        // ---- schem: the clipboard kept as files
-        flow("schematic save").prev("clipboard copy").next("schematic list").related("clipboard save", "schematic export");
-        flow("schematic list").next("schematic load", "schematic paste", "schematic delete", "schematic move");
+        // ---- schem: the clipboard and object files
+        flow("schematic save").prev("clipboard copy").next("schematic list", "schematic info").related("schematic export");
+        flow("schematic list").next("schematic load", "schematic paste", "schematic info", "schematic delete", "schematic move");
+        flow("schematic info").prev("schematic list").related("schematic load", "schematic delete");
         flow("schematic load").next("clipboard paste").related("schematic paste", "schematic loadall");
         flow("schematic paste").next("history undo");
         flow("schematic loadall").next("clipboard paste", "tool brush clipboard").related("schematic unload");
@@ -223,24 +217,21 @@ final class HelpFlowRegistry {
         flow("tool transform").related("mask transform");
         flow("tool primary").related("tool secondary");
         flow("tool size").related("tool scroll");
-        flow("tool brush save").next("tool brush list", "tool brush load");
-        flow("tool brush list").next("tool brush load");
+        flow("custom brush save").next("custom brush list", "custom brush load");
+        flow("custom brush list").next("custom brush load");
 
         // ---- util
         flow("mask set").related("mask syntax", "mask source", "tool mask");
         flow("mask source").related("tool source");
         flow("mask transform").related("tool transform");
         flow("mask texture").related("mask set");
-        flow("system limit").next("system job").related("system timeout");
-        flow("system performance").related("system physics", "system fast", "system speed");
-        flow("system placement").related("clipboard paste", "system toggleplace");
         flow("selection count").related("selection distribution", "mask syntax");
         flow("selection distribution").related("schematic materials");
         flow("system calculate").related("edit generate");
         flow("system searchitem").related("edit set", "selection count", "selection distribution");
-        flow("world pregenerate").prev("selection").next("world pregenerate status").related("edit set", "world pregenerate stop");
-        flow("world pregenerate status").related("world pregenerate stop", "edit set");
-        flow("world pregenerate stop").related("world pregenerate status", "system job cancel");
+        flow("world chunk pregenerate").prev("selection").next("world chunk pregenerate status").related("edit set", "world chunk pregenerate stop");
+        flow("world chunk pregenerate status").related("world chunk pregenerate stop", "edit set");
+        flow("world chunk pregenerate stop").related("world chunk pregenerate status", "system job cancel");
         flow("near drain").related("near fix water", "near fix lava", "near fix liquid");
         flow("near fix water").related("near fix lava", "near fix liquid");
         flow("near fix lava").related("near fix water", "near fix liquid");
@@ -254,10 +245,7 @@ final class HelpFlowRegistry {
         flow("edit biome set").prev("selection").next("history undo").related("world biome list", "world biome info", "near biome");
         flow("world biome list").next("edit biome set");
         flow("world biome info").related("world biome list");
-        flow("world setblocklight").prev("selection").next("history undo").related("world setskylight");
-        flow("world setskylight").prev("selection").next("history undo");
-        flow("world removelighting").prev("selection").next("world relight", "history undo");
-        flow("world relight").related("edit relight");
+        flow("world relight").related("edit light relight");
         flow("near extinguish").related("tool brush extinguish");
 
         // ---- nav
@@ -268,13 +256,12 @@ final class HelpFlowRegistry {
 
         // ---- sys
         flow("system tips").related("help");
-        flow("system arguments clear").related("system arguments delete");
+        flow("custom arguments clear").related("custom arguments delete");
         flow("system configuration").related("system info", "system reload");
         flow("system info").related("system threads", "system report");
-        flow("system gui").related("system menu");
-        flow("system menu").related("system gui open", "system gui tutorial");
-        flow("system preset list").next("system preset info", "system preset on", "system preset off", "system preset export", "system preset delete");
-        flow("system preset import").next("system preset list").related("system preset export");
+        flow("system gui").related("system gui open", "system gui tutorial");
+        flow("custom preset list").next("custom preset info", "custom preset on", "custom preset off", "custom preset export", "custom preset delete");
+        flow("custom preset import").next("custom preset list").related("custom preset export");
         flow("system trace").related("system report");
         flow("system bridge connect").next("system bridge status").related("system bridge disconnect");
         flow("system bridge disconnect").related("system bridge connect");
@@ -282,34 +269,34 @@ final class HelpFlowRegistry {
         flow("system job status").related("system job list");
         flow("system job pause").next("system job resume").related("system job stop");
         flow("system job stop").related("system job cancel");
-        flow("system macro record").next("system macro stop", "system macro cancel");
-        flow("system macro stop").next("system macro play", "system macro list");
-        flow("system macro list").next("system macro play", "system macro info", "system macro delete");
-        flow("system macro root").next("system macro root add", "system macro root delete").related("system alias root");
-        flow("system macro root add").next("system macro root delete").related("system alias root add");
-        flow("system macro root delete").related("system macro root add", "system alias root delete");
-        flow("system arguments add").next("system arguments list", "pattern").related("system arguments global add");
-        flow("system arguments list").next("system arguments info", "system arguments delete");
-        flow("system arguments builtin").related("pattern", "mask syntax");
-        flow("system arguments global add").next("system arguments global list");
-        flow("system arguments global list").next("system arguments global delete");
-        flow("system flag set").next("system flag list").related("system alias add");
-        flow("system flag list").next("system flag delete");
-        flow("system flag delete").related("system flag list");
-        flow("system alias add").next("system alias list", "system alias share", "system alias global add");
-        flow("system alias list").next("system alias info", "system alias delete", "system alias rename");
-        flow("system alias share").next("system alias unshare");
-        flow("system alias global").next("system alias global add", "system alias global delete", "system alias global list");
-        flow("system alias global add").next("system alias global list").related("system alias global delete");
-        flow("system alias global delete").related("system alias global list");
-        flow("system alias global list").related("system alias list");
-        flow("system alias root").next("system alias root add", "system alias root delete", "system alias root list");
-        flow("system alias root add").next("system alias root list").related("system alias root delete", "system macro root add");
-        flow("system alias root delete").related("system alias root list", "system macro root delete");
-        flow("system alias root list").related("system alias list");
-        flow("system alias clear").related("system alias delete");
-        flow("system alias export").next("system alias import").related("system alias list");
-        flow("system alias import").next("system alias list").related("system alias export");
+        flow("custom macro record").next("custom macro stop", "custom macro cancel");
+        flow("custom macro stop").next("custom macro play", "custom macro list");
+        flow("custom macro list").next("custom macro play", "custom macro info", "custom macro delete");
+        flow("custom macro root").next("custom macro root add", "custom macro root delete").related("custom alias root");
+        flow("custom macro root add").next("custom macro root delete").related("custom alias root add");
+        flow("custom macro root delete").related("custom macro root add", "custom alias root delete");
+        flow("custom arguments add").next("custom arguments list", "pattern").related("custom arguments global add");
+        flow("custom arguments list").next("custom arguments info", "custom arguments delete");
+        flow("custom arguments builtin").related("pattern", "mask syntax");
+        flow("custom arguments global add").next("custom arguments global list");
+        flow("custom arguments global list").next("custom arguments global delete");
+        flow("custom flag set").next("custom flag list").related("custom alias add");
+        flow("custom flag list").next("custom flag delete");
+        flow("custom flag delete").related("custom flag list");
+        flow("custom alias add").next("custom alias list", "custom alias share", "custom alias global add");
+        flow("custom alias list").next("custom alias info", "custom alias delete", "custom alias rename");
+        flow("custom alias share").next("custom alias unshare");
+        flow("custom alias global").next("custom alias global add", "custom alias global delete", "custom alias global list");
+        flow("custom alias global add").next("custom alias global list").related("custom alias global delete");
+        flow("custom alias global delete").related("custom alias global list");
+        flow("custom alias global list").related("custom alias list");
+        flow("custom alias root").next("custom alias root add", "custom alias root delete", "custom alias root list");
+        flow("custom alias root add").next("custom alias root list").related("custom alias root delete", "custom macro root add");
+        flow("custom alias root delete").related("custom alias root list", "custom macro root delete");
+        flow("custom alias root list").related("custom alias list");
+        flow("custom alias clear").related("custom alias delete");
+        flow("custom alias export").next("custom alias import").related("custom alias list");
+        flow("custom alias import").next("custom alias list").related("custom alias export");
 
         // ---- compound history & object archives
         flow("history compound").prev("edit").next("history undo");

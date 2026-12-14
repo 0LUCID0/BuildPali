@@ -19,7 +19,7 @@ import java.util.Map;
 // ArgsCommands: manage per-player and global argument shortcuts (list/add/remove/info/clear)
 // See ArgsService for storage and behavior.
 /**
- * Registers /bp system arguments, where players and admins add, list and remove the named $variables that commands can use.
+ * Registers /bp custom arguments, where players and admins add, list and remove the named $variables that commands can use.
  */
 public final class ArgsCommands {
     private ArgsCommands() {}
@@ -43,22 +43,22 @@ public final class ArgsCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> args = CommandManager.literal("arguments")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "arguments"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom arguments"));
 
-        // /bp args add <name> <value>
+        // /bp custom arguments add <name> <value>
         args.then(CommandManager.literal("add")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "add"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom arguments", "add"))
             .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "add"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom arguments", "add"))
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
                     .executes(ArgsCommands::executeAdd)
                 )
             )
         );
 
-        // /bp args delete <name>
+        // /bp custom arguments delete <name>
         args.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom arguments", "delete"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeRemove)
@@ -70,9 +70,9 @@ public final class ArgsCommands {
             .executes(ArgsCommands::executeList)
         );
 
-        // /bp args info <name>
+        // /bp custom arguments info <name>
         args.then(CommandManager.literal("info")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "arguments", "info"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom arguments", "info"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(ARG_SUGGESTIONS)
                 .executes(ArgsCommands::executeInfo)

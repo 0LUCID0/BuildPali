@@ -125,7 +125,10 @@
 ```bash
 /bp edit fall [box=...]                           # 허공에 떠 있는 모래/자갈 등 중력 블록 낙하 처리
 /bp edit update [shapes|physics] [box=...]       # 블록 연결 상태(펜스/유리판) 또는 물리 갱신 (`we_compat`: fixblocks)
-/bp edit relight [box=...]                          # 선택 영역 블록 광원을 재계산함 (최대 maxSelectionVolume 제한)
+/bp edit light relight [box=...]                   # 선택 영역 블록 광원을 재계산함 (최대 maxSelectionVolume 제한)
+/bp edit light block <0-15> [box=...]             # 선택 영역/상자 블록 빛 설정
+/bp edit light sky <0-15> [box=...]               # 선택 영역/상자 하늘 빛 설정
+/bp edit light clear [box=...]                    # 선택 영역/상자 빛 0으로 초기화
 /bp edit regenerate [box=...]                          # 선택 영역을 월드 시드 기반 순수 원형으로 지형 재생성
 ```
 
@@ -280,7 +283,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 ### 도형 생성
 
 - 첫 인자는 도형의 각 칸에 놓을 패턴입니다. `stone`은 한 블록으로 채우고, `stone,dirt`는 칸마다 둘 중 하나를 고릅니다.
-- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp system placement`로 바꿀 수 있습니다.
+- 도형은 배치 위치에 생깁니다. 기본은 플레이어 위치이고 `/bp system configuration placement`로 바꿀 수 있습니다.
 - 끝에 `-h` 또는 `hollow=true`를 붙이면 속이 빈 도형이 됩니다.
 - 모든 도형은 `at=x,y,z` 옵션을 붙이면 그 위치에 놓입니다.
 - 모든 도형은 `dir=`로 윗면이 향할 방향을 고릅니다: `up`(기본), `down`, `north`, `south`, `east`, `west`, `me`(바라보는 방향). 원기둥·원뿔·피라미드·반구는 그쪽으로 자라고, 원과 토러스는 그 방향을 법선으로 눕거나 섭니다. `at=` 자리를 중심으로 돌립니다.
@@ -441,7 +444,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp system preset list`에서 확인할 수 있습니다.
+원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp custom preset list`에서 확인할 수 있습니다.
 
 ### 별칭 (Alias)
 
@@ -449,18 +452,18 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ```bash
 # 인자 문법·자동완성·내보내기: ALIAS_GUIDE.md
-/bp system alias add <이름> <명령어>
-/bp system alias info <이름>
-/bp system alias list
-/bp system alias delete <이름>
-/bp system alias clear confirm     # clear만 치면 확인 안내만 나옴
+/bp custom alias add <이름> <명령어>
+/bp custom alias info <이름>
+/bp custom alias list
+/bp custom alias delete <이름>
+/bp custom alias clear confirm     # clear만 치면 확인 안내만 나옴
 
 # 예시
-/bp system alias add stone10 bp generate sphere stone 10
-/bp system alias add wall bp edit set stone_bricks
+/bp custom alias add stone10 bp generate sphere stone 10
+/bp custom alias add wall bp edit set stone_bricks
 
 # 인자 자리가 있는 별칭
-/bp system alias add glassball bp generate sphere glass {radius:int=8} hollow
+/bp custom alias add glassball bp generate sphere glass {radius:int=8} hollow
 /bp glassball 20            # → /bp generate sphere glass 20 hollow
 ```
 
@@ -468,8 +471,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 매크로
 
-`/bp system macro record <이름>` → 실행 → `/bp system macro stop`  
-재생: `/bp system macro play <이름>` | 목록: `/bp system macro list`
+`/bp custom macro record <이름>` → 실행 → `/bp custom macro stop`  
+재생: `/bp custom macro play <이름>` | 목록: `/bp custom macro list`
 
 ---
 
@@ -568,7 +571,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near remove mobs [radius] [-r] [at=x,y,z]          # 적대적 몹 제거 (반경 생략 시 탐색 한도, -r은 갑옷 거치대까지)
 /bp near remove entity <type> [radius] [at=x,y,z]      # 지정 엔티티 종류 제거 (반경 생략 시 탐색 한도)
 /bp world relight                           # 현재 차원에서 이미 로드된 청크의 빛 다시 계산
-/bp world chunkinfo                             # 서 있는 청크의 좌표와 리전 파일
+/bp world chunk info                            # 서 있는 청크의 좌표와 리전 파일
+/bp world chunk pregenerate [radius|status|stop] # 청크 미리 생성
 /bp world biome info                            # 현재 위치의 바이옴 확인
 /bp world biome list [page]                     # 등록된 바이옴 목록
 /bp selection distribution -d                                # 블록 상태까지 세부 분포
@@ -618,7 +622,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 사용자 정의 매개변수 (`$변수`)
 ```bash
-/bp system arguments add <name> <value>
+/bp custom arguments add <name> <value>
 /bp edit set $<name>          # 단어 안에서도: 50%$<name>,dirt
 /bp edit set $<name>[2]       # 목록의 두 번째 항목
 /bp edit set $<name>?         # 비율에 따라 하나를 무작위로
@@ -627,7 +631,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 - 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
-  /bp system arguments add blocks stone,dirt,grass_block
+  /bp custom arguments add blocks stone,dirt,grass_block
   /bp edit set $blocks
   ```
 - 결과: `stone,dirt,grass_block`으로 치환
@@ -638,8 +642,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 고속 모드 및 부작용 설정
 ```bash
-/bp system fast [on|off]                # 고속 배치 모드 토글/설정
-/bp system performance [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어
+/bp system configuration fast [on|off|toggle]                # 고속 배치 모드 토글/설정
+/bp system configuration performance [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어 (또는 performance.<effect>)
 ```
 - 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
 
@@ -651,13 +655,13 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 #### 1. 객체 탐지 및 선택
 ```bash
-/bp object scan [radius] [at=x,y,z] # 주변 구조체 스캔 (반경 5~50, 기본값: 15)
+/bp object scan [radius] [at=x,y,z] # 주변 구조체 스캔 (반경 1~maxSearchRadius, 기본값: 15)
 /bp object list                # 감지된 객체 목록 표시
 /bp object use <id>            # 특정 ID의 객체 선택
 /bp object target              # 시선(Raycast)이 향하는 객체 즉시 선택
 /bp object next                # 다음 객체 순차 선택
 /bp object prev                # 이전 객체 순차 선택
-/bp object deselect            # 객체 선택 해제
+/bp object clear               # 객체 선택 해제
 /bp object info                # 선택된 객체의 크기, 블록 수, 경계 정보 확인
 ```
 
@@ -682,7 +686,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp object replace <from> <to>
 
 # 객체 배치 레시피 반복 실행 (1~100회)
-/bp object recipe repeat <count>
+/bp object repeat <count>
 
 # 객체 구조 및 연결성 분석
 /bp object analyze
@@ -750,17 +754,17 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 
 #### 5. 실시간 설정 관리
 ```bash
-/bp ai config                          # 현재 AI 설정 요약
-/bp ai config uselocal <on|off>       # 로컬 LLM(Ollama 등) 사용 여부
-/bp ai config model <model>            # 클라우드 모델 선택 (gpt-4o, o1-mini 등)
-/bp ai config localmodel <name>        # 로컬 모델 이름 지정
-/bp ai config apikey <key>             # OpenAI API Key 설정
-/bp ai config temperature <val>        # 생성 온도 설정 (0.0 ~ 1.0)
-/bp ai config autoexecute <on|off>    # 승인 과정 없이 즉시 실행할지 여부
-/bp ai config chainofthought <on|off> # 단계별 사고(CoT) 사용 여부
-/bp ai config fewshot <on|off>        # 예시 프롬프트(Few-shot) 사용 여부
-/bp ai config maxtokens <count>        # 최대 출력 토큰 수
-/bp ai config localcachettl <sec>      # 로컬 모델 목록 캐시 유지 시간
+/bp ai configuration                          # 현재 AI 설정 요약
+/bp ai configuration uselocal <on|off>       # 로컬 LLM(Ollama 등) 사용 여부
+/bp ai configuration model <model>            # 클라우드 모델 선택 (gpt-4o, o1-mini 등)
+/bp ai configuration localmodel <name>        # 로컬 모델 이름 지정
+/bp ai configuration apikey <key>             # OpenAI API Key 설정
+/bp ai configuration temperature <val>        # 생성 온도 설정 (0.0 ~ 1.0)
+/bp ai configuration autoexecute <on|off>    # 승인 과정 없이 즉시 실행할지 여부
+/bp ai configuration chainofthought <on|off> # 단계별 사고(CoT) 사용 여부
+/bp ai configuration fewshot <on|off>        # 예시 프롬프트(Few-shot) 사용 여부
+/bp ai configuration maxtokens <count>        # 최대 출력 토큰 수
+/bp ai configuration localcachettl <sec>      # 로컬 모델 목록 캐시 유지 시간
 ```
 
 #### 6. 건축 분석 및 품질 평가
@@ -908,7 +912,7 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 |------|------|
 | "No selection" | `/bp tool give selection`으로 완드를 받은 뒤 두 모서리를 클릭 |
 | "Unknown block" | `/bp generate sphere [TAB]`으로 확인 |
-| 별칭 안됨 | `/bp system alias list`로 확인 |
+| 별칭 안됨 | `/bp custom alias list`로 확인 |
 | 비행 느림 | `/bp system speed 3` |
 | surface() 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
 

@@ -76,8 +76,8 @@ public final class CommandRootCases {
                 // an alias of the case's own: a fresh run directory (CI) has none, and with no names the case
                 // measured nothing ("0 alias roots ours"); a first /reload mounts it the way a loaded world does
                 step(2, () -> {
-                    AliasArgCases.run("/bp system alias delete " + OWN_ALIAS);
-                    AliasArgCases.run("/bp system alias add " + OWN_ALIAS + " bp edit set {b:pattern}");
+                    AliasArgCases.run("/bp custom alias delete " + OWN_ALIAS);
+                    AliasArgCases.run("/bp custom alias add " + OWN_ALIAS + " bp edit set {b:pattern}");
                     before = dispatcher();
                     var server = MC.getServer();
                     server.execute(() -> server.reloadResources(server.getDataPackManager().getEnabledIds()));
@@ -112,7 +112,7 @@ public final class CommandRootCases {
                 boolean onceEachAfter = countsAfter.length == 5 && countsAfter[1] + countsAfter[2] + countsAfter[3] == countsAfter[0];
                 boolean same = countsAfter.length == 5 && countsBefore.length == 5 && countsAfter[1] == countsBefore[1];
                 boolean ok = after != before && !oursBefore.isEmpty() && missing.isEmpty() && onceEach && onceEachAfter && same;
-                AliasArgCases.run("/bp system alias delete " + OWN_ALIAS);   // read above; now gone again
+                AliasArgCases.run("/bp custom alias delete " + OWN_ALIAS);   // read above; now gone again
                 return (ok ? "PASS " : "FAIL ") + String.format(Locale.ROOT,
                     "%d alias roots ours before /reload, %d missing after %s; mount counts (names, mounted, taken, reserved, again) before %s after %s; new dispatcher %s",
                     oursBefore.size(), missing.size(), missing.size() > 8 ? missing.subList(0, 8) + "..." : missing,

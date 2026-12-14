@@ -12,7 +12,7 @@
 |----|------|------|-----------|
 | CMD-TREE-01 | `/bp` 트리는 구조 규칙을 지킨다: 잡동사니 분류(`util`) 없음, 트리에 낱말로 등록한 옵션과 글 한 칸 옵션 없음, 같은 명령 묶음이 두 경로에 없음, 한 부모 아래 짧은 이름·긴 이름 동의어 없음, 거울 명령 없음, 설치된 별칭은 모두 있는 경로에 닿음 | `docs.command_tree_shape`, `CommandTreeLintTest` | `CommandTreeLint`, `ModCommandRegister`, `DocTreeCases` |
 | CMD-OPT-01 | 옵션의 원래 형태는 `이름=값` 하나이고 한 글자 플래그는 한 사전에서 정한 그 줄임이다(`-h` = `hollow=true`). 플래그는 묶어 써도(`-ah`) 순서를 바꿔도 같고, 값을 받는 옵션은 글을 그대로 받으며(대괄호 안의 공백 포함), 명령이 선언하지 않은 이름이나 낱말은 그 낱말을 짚어 거절된다 | `CommandOptionsTest` | `CommandOptions`, `FlagDictionary`, `OptionsArgument` |
-| CMD-OPT-02 | 플레이어는 `system flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
+| CMD-OPT-02 | 플레이어는 `custom flag set·delete·list`로 자기 플래그를 만들고, 그 플래그는 기본 플래그처럼 `이름=값`으로 펼쳐진다. 기본 사전의 글자나 빈 펼침은 거절되고, 지운 플래그는 더 적용되지 않는다 | `CommandOptionsTest` | `FlagStorage`, `CommandOptions`, `FlagCommands` |
 | CMD-OPT-03 | 한 글자 플래그는 기본 사전의 10개(`-s` `-a` `-o` `-e` `-b` `-h` `-f` `-c` `-d` `-r`)와 플레이어가 정한 것뿐이다. 새 불리언 옵션은 `이름=값`으로만 받고 글자를 따로 주지 않는다. 명령이 엔진에 넘기는 줄도 그 글자를 같은 뜻으로만 쓰고(`edit move`의 `-s` `-a`), 나머지 옵션은 이름으로 넘긴다(`edit maze`는 `algo=` `shape=` … , 모르는 이름은 받지 않음) | `MazeSelectionCommandTest`, `CommandOptionsTest` | `FlagDictionary`, `MazeOptionNames`, `MazeSelectionCommand`, `GenMazeAndShapeCommandHandler`, `EditCommandExecutors` |
 | CMD-NUM-01 | 높이 인자(`near remove above`/`below`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. 밀도 인자는 모든 명령에서 백분율 0~100 하나다(`edit caves`·`tool brush scatter`도 비율이 아니라 백분율) | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
@@ -127,7 +127,7 @@
 |----|------|------|-----------|
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
 | CMD-EDIT-23 | `edit update`(=`shapes`, `we_compat`의 `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
-| CMD-EDIT-24 | `edit relight`는 선택 영역의 블록과 광원을 다시 계산해 갱신된 블록 수를 알린다 | `clipboard.slots_rotate_axis_flip_paste_opts` | `EditCommandExecutors`, `UtilCommandExecutor`, `EditOperations` |
+| CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `EditOperations`, `LightEdits` |
 | CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
 
 ### 7. 변형 및 교환 (Deform / Swap / Remap)
@@ -154,7 +154,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식(거듭제곱 `**`)이 참인 칸에 패턴을 놓고, `/bp system timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식(거듭제곱 `**`)이 참인 칸에 패턴을 놓고, `/bp system configuration timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
 
 ### 식에서 쓰는 노이즈·월드 함수
 
@@ -203,7 +203,7 @@
 |----|------|------|-----------|
 | CMD-SHAPE-01 | `generate sphere/cylinder(cyl)/cone/pyramid/torus/dome/circle/ellipsoid/cuboid`는 첫 인자로 패턴을 받고 배치 좌표마다 평가한다 | `SelectionAndEnvCommandsTest`, `OptionsSiblingOrderingTest`, `shape.sphere`, `shape.cylinder`, `shape.torus` | `ShapeCommands`, `ShapeCommandExecutor`, `SphereShapeCommand` |
 | CMD-SHAPE-02 | 끝에 `-h`나 `hollow=true`를 붙이면 속이 빈 도형(원은 테두리)이 된다 | `shape.hollow_sphere` | `ShapeCommands`, `ShapeCommandExecutor` |
-| CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp system placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `UtilSubcommandExecutors` |
+| CMD-SHAPE-03 | 모든 도형은 `at=x,y,z` 자리에 놓이고, 없으면 배치 위치(기본 플레이어 위치, `/bp system configuration placement`)에 놓인다 | `util.placement_pos1` | `ShapeCommandExecutor`, `SysConfig`, `Placement` |
 | CMD-COORD-REF-01 | `at=`과 `box=`의 각 좌표는 실행자의 현재 `pos1` 또는 `pos2`를 참조할 수 있다. 참조한 점만 지정되어 있으면 되고, 미지정 점은 오류다. | `BoxOptionTest` | `PosOption`, `BoxOption`, `OptionsArgument` |
 | CMD-SHAPE-04 | 블록 자리에는 패턴, `$변수`, 상태가 붙은 블록, 옛 숫자 ID를 쓸 수 있다 | `ShapeBlockResolverTest` | `ShapeBlockResolver`, `PatternArgumentType` |
 | CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라는 쪽, 원·원환의 법선)을 그쪽으로 돌린다. 기준점은 `at=` 자리이고, 거울상 없이 회전만 한다. `me`는 바라보는 방향이며, `shape circle`의 위치 인자 축(x, y, z)은 예전 표기로 남는다 | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `WorldEditCommands`, `ShapeCommands`, `ShapeCommandExecutor` |
@@ -221,7 +221,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-01 | `clipboard copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
-| CMD-CLIP-02 | `clipboard lazycopy`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste` | `ClipboardEngine`, `ClipCommands` |
+| CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
 | CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
 
 ### 2. 붙여넣기 (Paste) 및 고급 플래그
@@ -247,7 +247,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-10 | `clipboard save/load/list/delete <이름>`은 활성 클립보드를 이름 붙은 슬롯에 저장·불러오기·목록·삭제한다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `NamedClipboardStoreTest` | `NamedSlotClipboardHandler`, `NamedClipboardStore`, `ClipCommands` |
+| CMD-CLIP-10 | `schematic save/load/paste/info/list/delete <이름>`은 클립보드와 오브젝트 보관본(`.bpobj`)을 통합 관리하며(`from=object`, `hidden=true` 지원) 크기·블록 수를 보여 준다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `OptionsSiblingOrderingTest` | `SchemIOCommandHandler`, `ObjectArchiveCommandHandler`, `SchemCommands` |
 
 ### 미로 (Maze) — 선택 영역 필요
 
@@ -290,12 +290,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-ALIAS-01 | `system alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고, `info`·`list`·`delete`로 보고 지운다 | `commands.alias_info_transfer_palette`, `AliasStoreTest` | `AliasMutationCommandHandler`, `AliasCommands`, `AliasQueryCommandHandler` |
+| CMD-SYS-ALIAS-01 | `custom alias add <이름> <명령>`으로 만든 별칭은 `/bp <이름>`으로 실행되고(없는 명령은 가까운 이름 추천), `info`·`list`·`delete`로 보고 지운다 | `commands.alias_info_transfer_palette`, `AliasStoreTest`, `OptionsSiblingOrderingTest` | `AliasMutationCommandHandler`, `AliasCommands`, `AliasQueryCommandHandler` |
 | CMD-SYS-ALIAS-02 | 별칭의 인자 자리(`{이름:타입=기본값}`)는 부를 때 준 값이나 기본값으로 채운다 | `AliasArgsTest`, `commands.alias_args_one_way` | `AliasArgs`, `AliasContext` |
-| CMD-SYS-ALIAS-03 | `system alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
+| CMD-SYS-ALIAS-03 | `custom alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-04 | 기본 명령어 이름은 별칭 이름으로 거절된다 | 수동 | `CommandUtils`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
-| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `system preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
+| CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
 
 ### 실행 취소 / 다시 실행
 
@@ -377,7 +377,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-WORLD-RELIGHT-01 | `world relight`는 선택 없이 현재 차원에서 실행 시점에 로드된 청크를 대상으로 조명을 갱신한다. 작업 중 언로드된 청크는 건너뛴다 | `world.relight_loaded_scope`, 수동(언로드) | `WorldRelight` |
-| CMD-WORLD-CHUNKINFO-01 | `world chunkinfo`는 서 있는 청크의 좌표와 리전 파일을 알려 준다 | 수동 | `SelTransformHandler`, `UtilCommands` |
+| CMD-WORLD-CHUNKINFO-01 | `world chunk info`는 서 있는 청크의 좌표와 리전 파일을 알려 주고, `world chunk pregenerate`는 청크를 미리 생성·조회·중지한다 | `util.pregen`, `ChunkAndToolCommandsTest`, `OptionsSiblingOrderingTest` | `SelTransformHandler`, `UtilPregenHandler`, `UtilCommands` |
 
 ### 스냅샷
 
@@ -409,7 +409,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-MACRO-01 | `system macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
+| CMD-SYS-MACRO-01 | `custom macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
 
 ### 브러시 설정
 
@@ -432,22 +432,22 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `system arguments add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는 무작위 하나, `$$`는 `$` 그대로, 없는 이름은 남기고 알려 준다 | `ArgsServiceTest` | `ArgsService`, `ArgsCommands` |
+| CMD-SYS-ARGS-01 | 명령 속 `$이름`은 `custom arguments add`로 정한 값으로 바뀐다. 단어 안에서도 되고 `[n]`은 n번째, `?`는 무작위 하나, `$$`는 `$` 그대로, 없는 이름은 남기고 알려 준다 | `ArgsServiceTest` | `ArgsService`, `ArgsCommands` |
 | CMD-SYS-ARGS-02 | 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남는다 | `ArgsServiceTest` | `ArgsService`, `CommandRegistryState` |
 
 ### 고속 모드 및 부작용 설정
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-FAST-01 | `system fast`는 인자 없이 켜고 끄고, `on`/`off`로 정한다 | `edit.section_fill`, `jobs.monitor_live` | `UtilPlayerConfigHandler`, `UtilCommands` |
-| CMD-SYS-PERF-02 | `system performance`는 인자 없이 상태를 보여 주고, `<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정한다 | `util.perf_side_effects` | `UtilSubcommandExecutors`, `SideEffects` |
+| CMD-SYS-FAST-01 | `system configuration fast`는 `on`/`off`/`toggle`로 고속 배치를 정한다 | `edit.section_fill`, `jobs.monitor_live`, `OptionsSiblingOrderingTest` | `SysConfig`, `UtilPlayerConfigHandler` |
+| CMD-SYS-PERF-02 | `system configuration performance`는 상태를 보여 주고, `performance.<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정하며, `physics`/`limit`/`timeout`/`placement`도 `system configuration` 키로 설정한다 | `util.perf_side_effects`, `OptionsSiblingOrderingTest` | `SysConfig`, `SideEffects`, `Placement`, `PlacementPhysics` |
 
 ### 1. 객체 탐지 및 선택
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-OBJECT-01 | `object scan [5~50, 기본 15] [at=x,y,z]`은 주변의 이어진 구조물을 객체로 찾는다 | `object.move_keeps_state_and_undoes` | `ObjectScanCommandHandler`, `VoxelObjectSessionManager` |
-| CMD-OBJECT-02 | `object list/select/target/next/prev/deselect/info`로 객체를 고르고 정보를 본다 | 수동 | `ObjectSelectionCommandHandler`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-01 | `object scan [반경] [at=x,y,z]`은 주변 이어진 구조물을 객체로 찾는다(`maxSearchRadius` 이내, 기본 15) | `object.move_keeps_state_and_undoes` | `ObjectScanCommandHandler`, `VoxelObjectSessionManager`, `ObjectCommands` |
+| CMD-OBJECT-02 | `object list/use/target/next/prev/clear/info`로 객체를 고르고 해제하며 정보를 본다 | `OptionsSiblingOrderingTest` | `ObjectSelectionCommandHandler`, `VoxelObjectSessionManager`, `ObjectCommands` |
 
 ### 2. 객체 조작 및 변형
 
@@ -457,7 +457,7 @@
 | CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip [축/me]`은 뒤집는다 | `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-05 | `object clone [dx dy dz]`는 오프셋만큼 떨어진 곳에 복제한다(생략하면 0 0 0) | 수동 | `ObjectModificationCommandHandler` |
 | CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블록만 바꾼다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
-| CMD-OBJECT-07 | `object recipe repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJECT-07 | `object repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest`, `OptionsSiblingOrderingTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
 | CMD-OBJECT-08 | `object analyze`는 객체의 구조와 연결성을 알려 준다 | 수동 | `ObjectModificationCommandHandler` |
 
 ### 1. 대화 및 에이전트 인터랙션
@@ -489,7 +489,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-AI-06 | `ai config`는 설정 요약을, `ai config <키> <값>`은 그 설정을 바꾼다 | 수동 | `AiConfigHandler`, `AiCommands` |
+| CMD-AI-06 | `ai configuration`은 설정 요약을, `ai configuration <키> <값>`은 그 설정을 바꾼다 | 수동 | `AiConfigHandler`, `AiCommands` |
 
 ### 6. 건축 분석 및 품질 평가
 

@@ -252,17 +252,18 @@ public final class EditCommandHelper {
     }
 
     public static void sendRelightCommand() {
-        GuiEditorPackets.bpCommand("edit relight");
+        GuiEditorPackets.bpCommand("edit light relight");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.light").getString(), false);
     }
 
     public static void sendSetLightCommand(String type, int level) {
-        GuiEditorPackets.bpCommand("world set" + type + "light " + Math.clamp(level, 0, 15));
+        String sub = "sky".equalsIgnoreCase(type) ? "sky" : "block";
+        GuiEditorPackets.bpCommand("edit light " + sub + " " + Math.clamp(level, 0, 15));
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.setlight", type, level).getString(), false);
     }
 
     public static void sendRemoveLightingCommand() {
-        GuiEditorPackets.bpCommand("world removelighting");
+        GuiEditorPackets.bpCommand("edit light clear");
         EditorState.get().showToast(Text.translatable("gui.toast.edit.removelight").getString(), false);
     }
 

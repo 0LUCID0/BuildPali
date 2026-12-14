@@ -464,9 +464,33 @@ public final class EditCommands {
                 OptionsArgument.BOX, (ctx, o) -> executeUpdate(ctx, true, o)))
             .then(OptionsArgument.slot(OptionsArgument.BOX, (ctx, o) -> executeUpdate(ctx, false, o))));
 
-        // /bp edit relight [box=<...>] - 주변 light 업데이트
-        edit.then(OptionsArgument.attach(CommandManager.literal("relight"),
+        // /bp edit light <relight|block|sky|clear> [box=<...>]
+        var light = CommandManager.literal("light")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "light"));
+        light.then(OptionsArgument.attach(CommandManager.literal("relight"),
             OptionsArgument.BOX, EditCommandExecutors::executeLight));
+        light.then(CommandManager.literal("block")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "light block"))
+            .then(OptionsArgument.attach(CommandManager.argument("level", IntegerArgumentType.integer(0, 15)),
+                OptionsArgument.BOX, (ctx, o) -> {
+                    BlockPos3i[] box = OptionsArgument.box(ctx, o);
+                    return box == OptionsArgument.INVALID_BOX ? 0
+                        : UtilSubcommandExecutors.setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level"), box);
+                })));
+        light.then(CommandManager.literal("sky")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "light sky"))
+            .then(OptionsArgument.attach(CommandManager.argument("level", IntegerArgumentType.integer(0, 15)),
+                OptionsArgument.BOX, (ctx, o) -> {
+                    BlockPos3i[] box = OptionsArgument.box(ctx, o);
+                    return box == OptionsArgument.INVALID_BOX ? 0
+                        : UtilSubcommandExecutors.setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level"), box);
+                })));
+        light.then(OptionsArgument.attach(CommandManager.literal("clear"),
+            OptionsArgument.BOX, (ctx, o) -> {
+                BlockPos3i[] box = OptionsArgument.box(ctx, o);
+                return box == OptionsArgument.INVALID_BOX ? 0 : UtilSubcommandExecutors.setLight(ctx, null, 0, box);
+            }));
+        edit.then(light);
 
         // ========== SWAP/REMAP ==========
 

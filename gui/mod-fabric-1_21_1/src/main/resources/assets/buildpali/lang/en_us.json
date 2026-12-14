@@ -475,7 +475,7 @@
   "gui.dropdown.pin_prefix": "[Pinned] %s",
   "gui.dropdown.recent_prefix": "[Recent] %s",
   "gui.dropdown.schematic_load": "Load Schematic: %s",
-  "gui.dropdown.sys.perf": "Server Performance (/bp system performance)",
+  "gui.dropdown.sys.perf": "Edit Side Effects (/bp system configuration performance)",
   "gui.dropdown.sys.reload": "Reload Settings (/bp system reload)",
   "gui.dropdown.sys.threads": "Thread Pool (/bp system threads)",
   "gui.dropdown.tool.extrude": "[TOOL] Extrude (the selected face)",

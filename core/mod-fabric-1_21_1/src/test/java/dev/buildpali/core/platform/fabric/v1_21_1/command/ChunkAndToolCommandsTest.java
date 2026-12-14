@@ -74,10 +74,16 @@ class ChunkAndToolCommandsTest {
         assertNotNull(node("selection", "chunk", "opts").getCommand(), "/bp selection chunk tochunks=true must execute");
         assertNull(node("selection").getChild("chunkinfo"));
         assertNull(node("edit").getChild("air"));
-        assertNull(node("edit").getChild("light"));
+        assertNotNull(node("edit", "light").getCommand());
+        assertNotNull(node("edit", "light", "relight").getCommand());
+        assertNotNull(node("edit", "light", "block", "level").getCommand());
+        assertNotNull(node("edit", "light", "sky", "level").getCommand());
+        assertNotNull(node("edit", "light", "clear").getCommand());
+        assertNull(node("edit").getChild("relight"));
         assertNull(node("world").getChild("fixlighting"));
         assertNotNull(node("world", "relight").getCommand());
-        assertNotNull(node("world", "chunkinfo").getCommand(), "/bp world chunkinfo must execute");
+        assertNotNull(node("world", "chunk", "info").getCommand(), "/bp world chunk info must execute");
+        assertNull(node("world").getChild("chunkinfo"));
         assertNotNull(node("selection", "chunks").getCommand(), "/bp selection chunks must execute");
         assertNull(node("selection").getChild("listchunks"));
     }

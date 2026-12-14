@@ -15,7 +15,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasQu
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasSharingCommandHandler;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
@@ -33,7 +37,7 @@ import java.util.stream.Stream;
 import net.minecraft.command.CommandSource;
 
 /**
- * Alias command registration - /bp system alias add/list/delete/share/global/root
+ * Alias command registration - /bp custom alias add/list/delete/share/global/root and /bp <alias> fallback routing.
  */
 public final class AliasCommands {
     private AliasCommands() {}
@@ -44,7 +48,7 @@ public final class AliasCommands {
         var aliasRegistry = BuildPaliCoreFabricMod.getAliasRegistry();
 
         LiteralArgumentBuilder<ServerCommandSource> alias = CommandManager.literal("alias")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "alias"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom alias"));
 
         // /bp alias add <name> <command>
         alias.then(literalWithUsage("add", "usage.alias.add")
@@ -270,7 +274,13 @@ public final class AliasCommands {
 
             var found = lookup(ctx.getSource(), registry, aliasName);
             if (found == null) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
+                String suggestion = suggestNearestCommandOrAlias(ctx, registry, aliasName);
+                if (suggestion != null) {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
+                        "alias.not_found_suggest", "alias", aliasName, "suggestion", suggestion));
+                } else {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
+                }
                 return 0;
             }
             var filled = AliasArgs.apply("/bp " + found.aliasName, found.template,
@@ -374,5 +384,84 @@ public final class AliasCommands {
                 "names", String.join(", ", reserved)), false);
         }
         return 1;
+    }
+
+    private static String suggestNearestCommandOrAlias(CommandContext<ServerCommandSource> ctx,
+            CommandAliasRegistry registry, String typed) {
+        if (typed == null || typed.isEmpty()) return null;
+        ServerCommandSource source = ctx.getSource();
+        Set<String> candidates = new LinkedHashSet<>();
+        CommandNode<ServerCommandSource> bp = bpRootNode(ctx);
+        if (bp != null) {
+            for (CommandNode<ServerCommandSource> child : bp.getChildren()) {
+                if (child instanceof LiteralCommandNode && canUseQuietly(child, source)) {
+                    candidates.add(child.getName());
+                }
+            }
+        }
+        if (registry != null) {
+            var player = source == null ? null : source.getPlayer();
+            if (player != null) {
+                candidates.addAll(registry.getAliasesForOwner(player.getUuidAsString()).keySet());
+            }
+            candidates.addAll(registry.getGlobalAliases().keySet());
+        }
+        return nearestCandidate(typed, candidates);
+    }
+
+    static String nearestCandidate(String typed, Iterable<String> candidates) {
+        if (typed == null || typed.isEmpty() || candidates == null) return null;
+        String needle = typed.toLowerCase(Locale.ROOT);
+        String best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (String cand : candidates) {
+            String lc = cand.toLowerCase(Locale.ROOT);
+            if (lc.equals(needle)) continue;
+            int d = levenshtein(needle, lc);
+            int maxLen = Math.max(needle.length(), lc.length());
+            if (d <= 2 && d * 2 <= maxLen && d < bestDist) {
+                bestDist = d;
+                best = cand;
+            }
+        }
+        return best;
+    }
+
+    private static CommandNode<ServerCommandSource> bpRootNode(CommandContext<ServerCommandSource> ctx) {
+        CommandNode<ServerCommandSource> root = ctx.getRootNode();
+        if (root != null) {
+            if ("bp".equals(root.getName())) return root;
+            CommandNode<ServerCommandSource> child = root.getChild("bp");
+            if (child != null) return child;
+        }
+        if (!ctx.getNodes().isEmpty()) {
+            CommandNode<ServerCommandSource> first = ctx.getNodes().get(0).getNode();
+            if ("bp".equals(first.getName())) return first;
+        }
+        return null;
+    }
+
+    private static boolean canUseQuietly(CommandNode<ServerCommandSource> node, ServerCommandSource source) {
+        if (source == null) return true;
+        try {
+            return node.canUse(source);
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    private static int levenshtein(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            int[] curr = new int[b.length() + 1];
+            curr[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            prev = curr;
+        }
+        return prev[b.length()];
     }
 }

@@ -43,16 +43,23 @@ public final class ModCommandRegister {
         BrushCommands.register(tool, dispatcher);
         bp.then(tool);
 
-        // Unified System commands (sys, jobs, macro, args, alias)
+        // Custom workflows (macros, arguments, aliases, flags, presets, saved brushes)
+        LiteralArgumentBuilder<ServerCommandSource> custom = CommandManager.literal("custom")
+            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.custom", 2))
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom"));
+        MacroCommands.register(custom, dispatcher);
+        ArgsCommands.register(custom, dispatcher);
+        AliasCommands.register(custom, dispatcher);
+        FlagCommands.register(custom, dispatcher);
+        PresetCommands.register(custom, dispatcher);
+        BrushAdvancedCommands.registerCustom(custom);
+        bp.then(custom);
+
+        // Unified System commands (configuration, info, jobs, tools)
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("system")
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "system"));
         SysCommands.register(sys, dispatcher);
         JobControlCommands.register(sys, dispatcher);
-        MacroCommands.register(sys, dispatcher);
-        ArgsCommands.register(sys, dispatcher);
-        AliasCommands.register(sys, dispatcher);
-        FlagCommands.register(sys, dispatcher);
-        PresetCommands.register(sys, dispatcher);
         bp.then(sys);
 
         // Non-selection utilities & Navigation

@@ -22,7 +22,7 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 ```bash
 /bp clipboard copy                    # 선택 영역 복사
 /bp clipboard copy -e                 # 엔티티 포함 복사
-/bp clipboard lazycopy                # 붙여넣는 순간의 원본을 읽는 참조 복사
+/bp clipboard copy lazy=true          # 붙여넣는 순간의 원본을 읽는 참조 복사
 ```
 - 공기도 함께 복사되므로, 붙여넣으면 원본의 빈 공간까지 그대로 옮겨집니다.
 - 구·원통·다각형 선택이면 그 모양 안의 블록만 복사됩니다.
@@ -346,16 +346,16 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ---
 
-## 이름 기반 클립보드 슬롯 (Named Slots)
+## 설계도 파일로 저장·불러오기 (`/bp schematic`)
 
 ```bash
-/bp clipboard save <이름>             # 활성 클립보드를 이름 슬롯에 저장 (최대 20개)
-/bp clipboard load <이름>             # 저장된 슬롯을 활성 클립보드로 불러오고 미리보기 갱신
-/bp clipboard list                    # 저장된 슬롯 목록 및 블록 수 확인
-/bp clipboard delete <이름>           # 이름 슬롯 삭제
+/bp schematic save <이름>             # 활성 클립보드를 파일로 저장 (from=object로 오브젝트 저장 가능)
+/bp schematic load <이름>             # 저장된 설계도(.nbt/.schem/.bpobj)를 불러오고 미리보기 갱신
+/bp schematic info <이름>             # 저장된 설계도의 크기와 블록 수 보기
+/bp schematic list                    # 저장된 목록 및 블록 수 확인
+/bp schematic delete <이름>           # 설계도 파일 삭제
 ```
-- `/bp clipboard copy`와 동일한 활성 클립보드 저장소(`NamedClipboardStore`)를 사용하므로 저장·불러오기·미리보기·`paste`·`history`가 모두 연동됩니다.
-- 메모리에만 유지되므로 영구 보관하려면 `/bp schematic save <이름>`을 함께 사용하세요.
+- 영구 보관은 `/bp schematic save <이름>`을 사용합니다.
 
 ---
 

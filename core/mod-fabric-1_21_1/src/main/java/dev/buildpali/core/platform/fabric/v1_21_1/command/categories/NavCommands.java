@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor;
 
@@ -58,8 +59,8 @@ public final class NavCommands {
         // /bp navigate up <distance> - go up distance blocks
         nav.then(CommandManager.literal("up")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "navigate", "up"))
-            .then(CommandManager.argument("distance", IntegerArgumentType.integer(1, 256))
-                .executes(ctx -> executeUp(ctx, IntegerArgumentType.getInteger(ctx, "distance")))));
+            .then(CommandManager.argument("distance", NumberArguments.height())
+                .executes(ctx -> executeUp(ctx, NumberArguments.height(ctx, "distance")))));
 
         // /bp navigate ceil [clearance] - go to ceiling
         nav.then(CommandManager.literal("ceil")

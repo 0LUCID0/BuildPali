@@ -37,11 +37,11 @@ public final class HarnessCommandAudit {
         "near remove above 4", "near remove below 4", "near remove block stone 4",
         "near fill stone 4 recursive", "edit biome set plains",
         // edit
-        "edit regenerate", "edit relight", "edit naturalize", "edit smooth 1", "edit update",
-        "tool bind stacker 3 air", "tool unbind", "tool range 256", "tool tracemask", "world chunkinfo", "selection chunks",
-        "system placement", "system toggleplace", "system toggleplace", "history snapshot list", "history timezone",
+        "edit regenerate", "edit light relight", "edit naturalize", "edit smooth 1", "edit update",
+        "tool bind stacker 3 air", "tool unbind", "tool range 256", "tool tracemask", "world chunk info", "selection chunks",
+        "system configuration placement", "system configuration placement toggle", "system configuration placement toggle", "history snapshot list", "history timezone",
         "system trace", "system trace", "system report", "selection wand off", "selection wand on", "system reload", "near extinguish 3",
-        "system timeout", "system timeout 0", "edit update shapes", "tool bind feature minecraft:oak", "tool unbind",
+        "system configuration timeout", "system configuration timeout 0", "edit update shapes", "tool bind feature minecraft:oak", "tool unbind",
         "tool target block 0", "system threads", "history distribution",
         // history / selection
         "history undo all 1", "selection expand 1 up", "selection contract 1 up",
@@ -51,14 +51,14 @@ public final class HarnessCommandAudit {
         "system job status", "system job list", "system info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
         "history clipboard list", "history undo clipboard", "system job pause 1", "system configuration", "system configuration includeFluids",
-        "system limit", "help edit", "edit flora 5", "near flora 3 5",
+        "system configuration limit", "help edit", "edit flora 5", "near flora 3 5",
         "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool unbind",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schematic list", "schematic formats", "schematic loadall bp_no_such_folder", "schematic unload",
-        "system physics off",
-        "system performance", "system performance lighting",
+        "system configuration physics off",
+        "system configuration performance", "system configuration performance.lighting",
         "history list", "history find 3",
-        "tool brush list",
+        "custom brush list",
     };
 
     static int auditIndex = 0;

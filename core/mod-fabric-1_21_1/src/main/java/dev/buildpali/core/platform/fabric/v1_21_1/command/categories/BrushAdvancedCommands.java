@@ -31,14 +31,16 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Registers the less common /bp tool brush subcommands: save/load/list and special brushes.
+ * Registers the less common /bp tool brush subcommands and /bp custom brush saved-recipe management.
  */
 final class BrushAdvancedCommands {
 
     private BrushAdvancedCommands() {}
 
-    static void register(LiteralArgumentBuilder<ServerCommandSource> brush, CommandDispatcher<ServerCommandSource> dispatcher) {
-        // /bp tool brush save <name> | load <name> | list
+    static void registerCustom(LiteralArgumentBuilder<ServerCommandSource> custom) {
+        // /bp custom brush save <name> | load <name> | list
+        LiteralArgumentBuilder<ServerCommandSource> brush = CommandManager.literal("brush")
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom brush"));
         brush.then(CommandManager.literal("save")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(ctx -> BrushBindingHelpers.saveBrush(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -51,6 +53,10 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> BrushBindingHelpers.loadBrush(ctx, StringArgumentType.getString(ctx, "name")))));
         brush.then(CommandManager.literal("list")
             .executes(BrushBindingHelpers::listSavedBrushes));
+        custom.then(brush);
+    }
+
+    static void register(LiteralArgumentBuilder<ServerCommandSource> brush, CommandDispatcher<ServerCommandSource> dispatcher) {
 
         // /bp tool brush item <item> [radius] [density] [dir=]
         brush.then(CommandManager.literal("item")

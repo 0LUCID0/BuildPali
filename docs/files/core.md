@@ -1017,15 +1017,15 @@ Adapts typed editing arguments to the game command dispatcher.
 
 Registers editor command families with the game dispatcher.
 
-- `AliasCommands.java` — Alias command registration - /bp system alias add/list/delete/share/global/root
-- `ArgsCommands.java` — Registers /bp system arguments, where players and admins add, list and remove the named $variables that commands can use.
-- `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: save/load/list and special brushes.
+- `AliasCommands.java` — Alias command registration - /bp custom alias add/list/delete/share/global/root and /bp fallback routing.
+- `ArgsCommands.java` — Registers /bp custom arguments, where players and admins add, list and remove the named $variables that commands can use.
+- `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands and /bp custom brush saved-recipe management.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
 - `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and special brushes) and hands the rarer ones to its helper.
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
-- `FlagCommands.java` — Registers /bp system flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
+- `FlagCommands.java` — Registers /bp custom flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
 - `GenCommands.java` — Advanced generation commands grouped under /bp generate (heightmap, generate, tree, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
 - `HelpDefaultCategories.java` — Builds default help categories and command descriptions for BuildPali.
@@ -1040,8 +1040,8 @@ Registers editor command families with the game dispatcher.
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
-- `ObjectCommands.java` — World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
-- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp system preset list | info | import [overwrite] | export [types...|all] | enable | disable | delete
+- `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, flip, clone, delete, replace, repeat, analyze, info).
+- `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp custom preset list | info | import [overwrite] | export [types...|all] | on | off | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
 - `SchemMaterialsExecutor.java` — Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
@@ -1050,7 +1050,7 @@ Registers editor command families with the game dispatcher.
 - `SysCommands.java` — Registers the /bp system system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
 - `ToolCommands.java` — Tool commands — bind click tools to the held item (/bp tool bind ...), manage tool/brush bindings, and configure held-item tool and brush settings (size, mask, source, transform, scroll, primary, secondary, apply, ran...
 - `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).
-- `UtilSubcommandExecutors.java` — Execution handlers for miscellaneous util commands (gtexture, gsmask, timeout, extinguish, perf, light).
+- `UtilSubcommandExecutors.java` — Execution handlers for utility and light commands (gtexture, gsmask, gtransform, dress, state, sign, extinguish, light).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
 
@@ -1058,7 +1058,6 @@ Copies and pastes blocks and manages clipboard slots.
 
 - `BasicClipboardActionHandler.java` — Handles basic clipboard manipulation and delegations to ShapeCommands.
 - `EntityClipboardHandler.java` — Handles capturing and pasting entities associated with clipboard operations.
-- `NamedSlotClipboardHandler.java` — Handles named clipboard save, load, list, and delete commands against the active clipboard store.
 - `ShareClipboardHandler.java` — Handles sharing the active clipboard between players.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
@@ -1097,7 +1096,7 @@ Subcommand handlers for /bp object command category.
 
 Handlers behind /bp schematic: schematic file save, load, paste, list, delete and share codes, and the multi-schematic pool.
 
-- `SchemIOCommandHandler.java` — Handles schematic file I/O operations (save, load, paste, list, delete, move, export, share code).
+- `SchemIOCommandHandler.java` — Handles schematic file I/O operations (save, load, paste, info, list, delete, move, export, share code), including unified .bpobj object archive operations.
 - `SchemPoolCommandHandler.java` — Handles multi-schematic clipboard pool commands: loadall, unload, clear.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/executor
@@ -1348,7 +1347,6 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
-- `NamedClipboardStore.java` — Per-player named clipboard slots backed by the active Clipboard model so /bp clipboard copy, named slots, history, sharing, and ghost previews read and write one store.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
@@ -1393,7 +1391,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
-- `SysConfig.java` — /bp system configuration [key] [value] — BuildPali's settings, the ones in config/buildpali-core.json: all of them, one, or one changed (saved to the file and in use from the next edit, as after /bp system reload).
+- `SysConfig.java` — /bp system configuration [key] [value] — server settings in config/buildpali-core.json and per-player session settings (fast, physics, limit, timeout, placement, performance.*), plus /bp system info.
 - `SysReport.java` — /bp system report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selec...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui
@@ -1480,7 +1478,7 @@ Checks the availability of localized core messages.
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
-- `OptionsSiblingOrderingTest.java` — Verifies that registering typed optional arguments (e.g.
+- `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
 - `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the category registrations with every permission check opened, so tests see the shape of the tree, not who may run it.
 
@@ -1515,10 +1513,6 @@ Checks live-world edit services and wand settings.
 - `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1).
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
-
-## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard
-
-- `NamedClipboardStoreTest.java` — Verifies named clipboard slot lifecycle, snapshot isolation, origin preservation, and slot limit enforcement.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 

@@ -10,26 +10,103 @@ bp clipboard clear
 bp clipboard copy
 bp clipboard copy <opts>
 bp clipboard cut
-bp clipboard delete
-bp clipboard delete <name>
 bp clipboard flip
 bp clipboard flip <axis>
 bp clipboard info
-bp clipboard lazycopy
-bp clipboard list
-bp clipboard load
-bp clipboard load <name>
 bp clipboard paste
 bp clipboard paste <opts>
 bp clipboard rotate
 bp clipboard rotate <angle>
 bp clipboard rotate <angle> <axis>
-bp clipboard save
-bp clipboard save <name>
 bp clipboard scale
 bp clipboard scale <factor>
 bp clipboard share
 bp clipboard share <target>
+bp custom
+bp custom alias
+bp custom alias add
+bp custom alias add <name>
+bp custom alias add <name> <command>
+bp custom alias clear
+bp custom alias clear confirm
+bp custom alias delete
+bp custom alias delete <name>
+bp custom alias export <names>
+bp custom alias global
+bp custom alias global add
+bp custom alias global add <name>
+bp custom alias global delete
+bp custom alias global delete <name>
+bp custom alias global list
+bp custom alias import <data>
+bp custom alias info
+bp custom alias info <name>
+bp custom alias list
+bp custom alias list all
+bp custom alias rename
+bp custom alias rename <oldname>
+bp custom alias rename <oldname> <newname>
+bp custom alias root
+bp custom alias root add
+bp custom alias root add <name>
+bp custom alias root delete
+bp custom alias root delete <name>
+bp custom alias root list
+bp custom alias share
+bp custom alias share <name>
+bp custom alias share <name> <player>
+bp custom alias unshare
+bp custom alias unshare <name>
+bp custom alias unshare <name> <player>
+bp custom arguments
+bp custom arguments add
+bp custom arguments add <name>
+bp custom arguments add <name> <value>
+bp custom arguments clear
+bp custom arguments delete
+bp custom arguments delete <name>
+bp custom arguments global add <name> <value>
+bp custom arguments global delete <name>
+bp custom arguments global list
+bp custom arguments info
+bp custom arguments info <name>
+bp custom arguments list
+bp custom brush
+bp custom brush list
+bp custom brush load <name>
+bp custom brush save <name>
+bp custom flag
+bp custom flag delete
+bp custom flag delete <letter>
+bp custom flag list
+bp custom flag set
+bp custom flag set <letter>
+bp custom flag set <letter> <expansion>
+bp custom macro
+bp custom macro cancel
+bp custom macro delete
+bp custom macro delete <name>
+bp custom macro info
+bp custom macro info <name>
+bp custom macro list
+bp custom macro play
+bp custom macro play <name>
+bp custom macro record
+bp custom macro record <name>
+bp custom macro root
+bp custom macro root add <name>
+bp custom macro root delete <name>
+bp custom macro stop
+bp custom preset
+bp custom preset delete <pack>
+bp custom preset export <name>
+bp custom preset export <name> <types>
+bp custom preset import <data>
+bp custom preset import overwrite <data>
+bp custom preset info <pack>
+bp custom preset list
+bp custom preset off <pack>
+bp custom preset on <pack>
 bp edit
 bp edit autoshade
 bp edit autoshade <palette>
@@ -97,6 +174,17 @@ bp edit hollow
 bp edit hollow <opts>
 bp edit hollow <thickness>
 bp edit hollow <thickness> <opts>
+bp edit light
+bp edit light block
+bp edit light block <level>
+bp edit light block <level> <opts>
+bp edit light clear
+bp edit light clear <opts>
+bp edit light relight
+bp edit light relight <opts>
+bp edit light sky
+bp edit light sky <level>
+bp edit light sky <level> <opts>
 bp edit line
 bp edit line <pattern>
 bp edit line <pattern> <opts>
@@ -138,8 +226,6 @@ bp edit raise <amount>
 bp edit raise <amount> <opts>
 bp edit regenerate
 bp edit regenerate <opts>
-bp edit relight
-bp edit relight <opts>
 bp edit remap
 bp edit remap <from>
 bp edit remap <from> <opts>
@@ -374,7 +460,9 @@ bp mask set
 bp mask set <mask>
 bp mask source
 bp mask source <mask>
+bp mask texture
 bp mask texture <blocks>
+bp mask transform
 bp mask transform <transform>
 bp navigate
 bp navigate ascend
@@ -626,18 +714,10 @@ bp near state <property>
 bp near state <property> <opts>
 bp object
 bp object analyze
-bp object archive
-bp object archive delete <name>
-bp object archive info <name>
-bp object archive list
-bp object archive load <name>
-bp object archive paste <name>
-bp object archive paste <name> <opts>
-bp object archive save <name>
+bp object clear
 bp object clone
 bp object clone <dx> <dy> <dz>
 bp object delete
-bp object deselect
 bp object flip
 bp object flip <axis>
 bp object info
@@ -646,7 +726,8 @@ bp object move <dx> <dy> <dz>
 bp object move <dx> <dy> <dz> <opts>
 bp object next
 bp object prev
-bp object recipe repeat <count>
+bp object repeat
+bp object repeat <count>
 bp object replace <from> <to>
 bp object rotate
 bp object rotate <angle>
@@ -667,6 +748,8 @@ bp schematic export
 bp schematic export <name>
 bp schematic export <name> <opts>
 bp schematic formats
+bp schematic info
+bp schematic info <name>
 bp schematic list
 bp schematic load
 bp schematic load <name>
@@ -676,8 +759,10 @@ bp schematic materials <name>
 bp schematic move <name> <folder>
 bp schematic paste
 bp schematic paste <name>
+bp schematic paste <name> <opts>
 bp schematic save
 bp schematic save <name>
+bp schematic save <name> <opts>
 bp schematic unload
 bp schematic unload <name>
 bp schematic verify start <file>
@@ -770,54 +855,6 @@ bp selection wand mode <type>
 bp selection wand off
 bp selection wand on
 bp system
-bp system alias
-bp system alias add
-bp system alias add <name>
-bp system alias add <name> <command>
-bp system alias clear
-bp system alias clear confirm
-bp system alias delete
-bp system alias delete <name>
-bp system alias export <names>
-bp system alias global
-bp system alias global add
-bp system alias global add <name>
-bp system alias global delete
-bp system alias global delete <name>
-bp system alias global list
-bp system alias import <data>
-bp system alias info
-bp system alias info <name>
-bp system alias list
-bp system alias list all
-bp system alias rename
-bp system alias rename <oldname>
-bp system alias rename <oldname> <newname>
-bp system alias root
-bp system alias root add
-bp system alias root add <name>
-bp system alias root delete
-bp system alias root delete <name>
-bp system alias root list
-bp system alias share
-bp system alias share <name>
-bp system alias share <name> <player>
-bp system alias unshare
-bp system alias unshare <name>
-bp system alias unshare <name> <player>
-bp system arguments
-bp system arguments add
-bp system arguments add <name>
-bp system arguments add <name> <value>
-bp system arguments clear
-bp system arguments delete
-bp system arguments delete <name>
-bp system arguments global add <name> <value>
-bp system arguments global delete <name>
-bp system arguments global list
-bp system arguments info
-bp system arguments info <name>
-bp system arguments list
 bp system bridge
 bp system bridge connect
 bp system bridge connect <url>
@@ -828,16 +865,6 @@ bp system calculate <expression>
 bp system configuration
 bp system configuration <key>
 bp system configuration <key> <value>
-bp system fast
-bp system fast off
-bp system fast on
-bp system flag
-bp system flag delete
-bp system flag delete <letter>
-bp system flag list
-bp system flag set
-bp system flag set <letter>
-bp system flag set <letter> <expansion>
 bp system gui
 bp system gui open
 bp system gui open <screen>
@@ -860,44 +887,6 @@ bp system job status
 bp system job stop
 bp system job stop <id>
 bp system job stop all
-bp system limit
-bp system limit <blocks>
-bp system limit unlimited
-bp system macro
-bp system macro cancel
-bp system macro delete
-bp system macro delete <name>
-bp system macro info
-bp system macro info <name>
-bp system macro list
-bp system macro play
-bp system macro play <name>
-bp system macro record
-bp system macro record <name>
-bp system macro root
-bp system macro root add <name>
-bp system macro root delete <name>
-bp system macro stop
-bp system menu
-bp system performance
-bp system performance <effect>
-bp system performance <effect> <state>
-bp system physics
-bp system physics off
-bp system physics on
-bp system placement
-bp system placement <type>
-bp system placement <type> <dx> <dy> <dz>
-bp system preset
-bp system preset delete <pack>
-bp system preset export <name>
-bp system preset export <name> <types>
-bp system preset import <data>
-bp system preset import overwrite <data>
-bp system preset info <pack>
-bp system preset list
-bp system preset off <pack>
-bp system preset on <pack>
 bp system reload
 bp system report
 bp system searchitem
@@ -907,10 +896,7 @@ bp system speed
 bp system speed <multiplier>
 bp system speed reset
 bp system threads
-bp system timeout
-bp system timeout <ms>
 bp system tips
-bp system toggleplace
 bp system trace
 bp system trace off
 bp system trace on
@@ -1000,8 +986,6 @@ bp tool brush layer <topBlock> <radius>
 bp tool brush layer <topBlock> <radius> <opts>
 bp tool brush line
 bp tool brush line <pattern>
-bp tool brush list
-bp tool brush load <name>
 bp tool brush lower
 bp tool brush lower <radius>
 bp tool brush morph
@@ -1020,7 +1004,6 @@ bp tool brush raise
 bp tool brush raise <radius>
 bp tool brush recursive <pattern>
 bp tool brush recursive <pattern> <radius>
-bp tool brush save <name>
 bp tool brush scatter
 bp tool brush scatter <pattern> <radius>
 bp tool brush scatter <pattern> <radius> <density>
@@ -1091,12 +1074,10 @@ bp world biome
 bp world biome info
 bp world biome list
 bp world biome list <page>
-bp world chunkinfo
-bp world pregenerate
-bp world pregenerate <radius>
-bp world pregenerate status
-bp world pregenerate stop
+bp world chunk
+bp world chunk info
+bp world chunk pregenerate
+bp world chunk pregenerate <radius>
+bp world chunk pregenerate status
+bp world chunk pregenerate stop
 bp world relight
-bp world removelighting
-bp world setblocklight <level>
-bp world setskylight <level>

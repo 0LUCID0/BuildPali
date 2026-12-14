@@ -2,9 +2,11 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+import dev.buildpali.core.logic.clipboard.ClipboardImpl;
+import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.NamedClipboardStore;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -42,7 +44,7 @@ public final class ShareClipboardHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.share.self"));
             return 0;
         }
-        Clipboard copy = NamedClipboardStore.snapshot(active);
+        Clipboard copy = snapshot(active);
         if (copy == null || copy.getBlockCount() == 0) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.share.failed"));
             return 0;
@@ -56,5 +58,18 @@ public final class ShareClipboardHandler {
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.share.sent", "target", targetName, "count", count), false);
         target.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.share.received", "sender", senderName, "count", count), false);
         return 1;
+    }
+
+    /** Materializes {@code source} (including lazy clipboards) into an isolated snapshot preserving origin. */
+    private static Clipboard snapshot(Clipboard source) {
+        if (source == null) return null;
+        ClipboardMetadata meta = source.getMetadata() != null ? source.getMetadata() : new ClipboardMetadataImpl();
+        ClipboardImpl copy = new ClipboardImpl(meta);
+        source.streamBlocks().forEach(entry -> {
+            if (entry.position() != null && entry.block() != null) {
+                copy.set(entry.position(), entry.block(), entry.entityData());
+            }
+        });
+        return source.getOrigin() != null ? copy.withOrigin(source.getOrigin()) : copy;
     }
 }

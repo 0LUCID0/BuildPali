@@ -160,10 +160,10 @@ public final class ClientPermissionStore {
                 case "brush", "b" -> "buildpali.brush";
                 case "history", "h" -> "buildpali.history";
                 case "ai" -> "buildpali.ai";
-                case "system" -> {
-                    if (rest.startsWith("system preset")) yield "buildpali.preset.manage";
-                    if (rest.startsWith("system alias")) yield "buildpali.alias.manage";
-                    yield null;
+                case "custom" -> {
+                    if (rest.startsWith("custom preset")) yield "buildpali.preset.manage";
+                    if (rest.startsWith("custom alias")) yield "buildpali.alias.manage";
+                    yield "buildpali.custom";
                 }
                 default -> null;
             };

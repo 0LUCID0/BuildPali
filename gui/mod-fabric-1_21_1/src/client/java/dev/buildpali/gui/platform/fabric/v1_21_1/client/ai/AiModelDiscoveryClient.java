@@ -24,7 +24,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * 실시간 LLM 모델 목록 비동기 탐색기 (AiModelDiscoveryClient).
  *
- * <p>하드코딩된 모델 프리셋 없이, (1) 서버의 {@code /bp ai config model|localModel} Brigadier 자동완성 제안
+ * <p>하드코딩된 모델 프리셋 없이, (1) 서버의 {@code /bp ai configuration model|localModel} Brigadier 자동완성 제안
  * (CloudModelCache / LocalModelCache)과 (2) 로컬 Ollama({@code /api/tags})·OpenAI 호환 엔드포인트({@code /models})를
  * 비동기로 조회해 UI에 실제 사용 가능한 모델 목록을 제공합니다.</p>
  */
@@ -88,7 +88,7 @@ public final class AiModelDiscoveryClient {
         }
         loading = true;
 
-        String cmdPrefix = isLocal ? "/bp ai config localmodel " : "/bp ai config model ";
+        String cmdPrefix = isLocal ? "/bp ai configuration localmodel " : "/bp ai configuration model ";
         CompletableFuture<List<String>> brigadierFuture = CommandAutoCompleteHelper
                 .getSuggestions(cmdPrefix, cmdPrefix.length())
                 .thenApply(items -> {

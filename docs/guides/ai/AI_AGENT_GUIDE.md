@@ -192,8 +192,8 @@ AI 모듈에 두 가지 주요 기능이 있습니다:
 
 ### Q: agent 명령어가 실행되지 않음
 A: 다음을 확인하세요:
-1. OpenAI API 키 설정: `/bp ai config apikey <키>`
-2. 또는 로컬 LLM 활성화: `/bp ai config uselocal on`
+1. OpenAI API 키 설정: `/bp ai configuration apikey <키>`
+2. 또는 로컬 LLM 활성화: `/bp ai configuration uselocal on`
 3. 상태 확인: `/bp ai status`
 
 ### Q: 히스토리가 비어있음

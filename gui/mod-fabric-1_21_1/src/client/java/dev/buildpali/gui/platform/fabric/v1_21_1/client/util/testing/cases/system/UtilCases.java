@@ -248,7 +248,7 @@ public final class UtilCases {
             () -> { },
             () -> {
                 BlockPos r = regionMin(163);
-                runCommand("system limit 10");
+                runCommand("system configuration limit 10");
                 runCommand("selection pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
                 runCommand("edit set gold_block");
@@ -267,7 +267,7 @@ public final class UtilCases {
             () -> {
                 BlockPos r = regionMin(163);
                 int gold = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block");
-                runCommand("system limit unlimited");
+                runCommand("system configuration limit unlimited");
                 return (confirmHeld && gold == 27)
                     ? "PASS the 27-block set waited over the limit of 10, and sys job confirm ran it"
                     : "FAIL held before confirm " + confirmHeld + ", gold after " + gold + "/27";
@@ -386,7 +386,7 @@ public final class UtilCases {
                 perfWait = 0;
                 perfLightOff = -1;
                 perfLightDelayed = -1;
-                runCommand("system performance lighting off");
+                runCommand("system configuration performance.lighting off");
                 setOne(r.add(1, 2, 1), "glowstone");
             },
             () -> { },
@@ -402,7 +402,7 @@ public final class UtilCases {
                         // the light engine runs after the tick, on its own thread: give it time to (not) light
                         if (++perfWait < 10) return false;
                         perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(1, 3, 1)), -1);
-                        runCommand("system performance lighting delayed");
+                        runCommand("system configuration performance.lighting delayed");
                         setOne(r.add(10, 2, 1), "glowstone");
                         perfStep = 2;
                     }
@@ -416,7 +416,7 @@ public final class UtilCases {
                         if (++perfWait < 10) return false;
                         perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
                         if (perfLightDelayed <= 0 && perfWait < 400) return false;   // ~20 s: a loaded runner lights late
-                        runCommand("system performance lighting on");
+                        runCommand("system configuration performance.lighting on");
                         // with the defaults: both lamps, the control's redstone block, both fences, the control's
                         // stone, both scaffolding pads and the control's scaffolding
                         setOne(r.add(1, 2, 5), "redstone_lamp");
@@ -432,37 +432,37 @@ public final class UtilCases {
                     }
                     case 4 -> {
                         if (!serverHas(r.add(1, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("system performance neighbors on");
+                        runCommand("system configuration performance.neighbors on");
                         setOne(r.add(6, 2, 5), "redstone_block");
                         perfStep = 5;
                     }
                     case 5 -> {
                         if (!serverHas(r.add(6, 2, 5), "minecraft:redstone_block")) return false;
-                        runCommand("system performance neighbors off");
-                        runCommand("system performance validation on");
+                        runCommand("system configuration performance.neighbors off");
+                        runCommand("system configuration performance.validation on");
                         setOne(r.add(6, 2, 8), "stone");
                         perfStep = 6;
                     }
                     case 6 -> {
                         if (!serverHas(r.add(6, 2, 8), "minecraft:stone")) return false;
-                        runCommand("system performance validation off");
-                        runCommand("system performance update on");
+                        runCommand("system configuration performance.validation off");
+                        runCommand("system configuration performance.update on");
                         setOne(r.add(5, 2, 11), "scaffolding[distance=3,bottom=true]");
                         perfStep = 7;
                     }
                     case 7 -> {
                         if (!serverHas(r.add(5, 2, 11), "minecraft:scaffolding")) return false;
-                        runCommand("system performance update off");
-                        runCommand("system performance entity_ai off");
+                        runCommand("system configuration performance.update off");
+                        runCommand("system configuration performance.entity_ai off");
                         setOne(r.add(9, 2, 8), "emerald_block");
                         perfStep = 8;
                     }
                     case 8 -> {
                         if (!serverHas(r.add(9, 2, 8), "minecraft:emerald_block")) return false;
-                        runCommand("system performance entity_ai on");
+                        runCommand("system configuration performance.entity_ai on");
                         chatMark = CHAT.size();
-                        runCommand("system performance");
-                        runCommand("system performance neighbors delayed");
+                        runCommand("system configuration performance");
+                        runCommand("system configuration performance.neighbors delayed");
                         perfWait = 0;
                         perfSince = System.currentTimeMillis();
                         perfStep = 9;
@@ -505,9 +505,9 @@ public final class UtilCases {
                     || chatSince(chatMark, "지연 불가");
                 String settings = serverSideEffects();
                 // back to the defaults whatever happened above
-                runCommand("system physics off");
-                runCommand("system performance lighting on");
-                runCommand("system performance entity_ai on");
+                runCommand("system configuration physics off");
+                runCommand("system configuration performance.lighting on");
+                runCommand("system configuration performance.entity_ai on");
                 perfStep = 0;
                 boolean ok = perfLightOff == 0 && perfLightDelayed >= 13
                     && lamps.equals("false/true") && fences.equals("false/true") && scaffolds.equals("3/0")
@@ -544,7 +544,7 @@ public final class UtilCases {
                         lightBefore = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
                         runCommand("selection pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
                         runCommand("selection pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
-                        runCommand("world setblocklight 12");
+                        runCommand("edit light block 12");
                         perfWait = 0;
                         extraStep = 1;
                     }
@@ -565,7 +565,7 @@ public final class UtilCases {
                     case 2 -> {
                         if (light.apply(LightType.BLOCK) == 12 && ++perfWait < LIGHT_POLLS) return false;
                         lightUndone = String.valueOf(light.apply(LightType.BLOCK));
-                        runCommand("world removelighting");
+                        runCommand("edit light clear");
                         perfWait = 0;
                         extraStep = 3;
                     }
@@ -603,12 +603,12 @@ public final class UtilCases {
                 BlockPos r = regionMin(145);
                 runCommand("selection pos1 " + xyz(r).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
-                runCommand("system timeout 1");
+                runCommand("system configuration timeout 1");
                 runCommand("edit generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
             () -> {
-                runCommand("system timeout 0");
+                runCommand("system configuration timeout 0");
                 runCommand("edit generate gold_block \"sin(x)*cos(z)*sin(y)+cos(x*y) < 3\"");
             },
             () -> {
@@ -652,9 +652,9 @@ public final class UtilCases {
             () -> {
                 BlockPos r = regionMin(137);
                 runCommand("selection pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
-                runCommand("system placement pos1 2 0 0");
+                runCommand("system configuration placement pos1 2 0 0");
                 runCommand("generate sphere gold_block 1");
-                runCommand("system placement player");
+                runCommand("system configuration placement player");
             },
             () -> {
                 BlockPos c = regionMin(137).add(5, 6, 6);
@@ -676,7 +676,7 @@ public final class UtilCases {
             () -> {
                 runCommand("selection pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
                 runCommand("selection pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
-                runCommand("world pregenerate");
+                runCommand("world chunk pregenerate");
                 pregenSince = System.currentTimeMillis();
             },
             () -> { },
@@ -711,7 +711,7 @@ public final class UtilCases {
                 jobsWait = 0;
                 jobsModalShowsResume = false;
                 jobsQueuedIssued = false;
-                runCommand("system fast off");   // vanilla placement: the job lasts over a second
+                runCommand("system configuration fast off");   // vanilla placement: the job lasts over a second
             },
             () -> {
                 BlockPos r = regionMin(193);
@@ -762,7 +762,7 @@ public final class UtilCases {
                     && (resumedViaUi || scr.isScreenOpen(EditorScreenId.MONITORING.id));
                 if (!resumedViaUi && job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
                 if (MC.currentScreen instanceof EditorUiSurface scr) scr.closeOverlay(EditorScreenId.MONITORING.id);
-                runCommand("system fast on");
+                runCommand("system configuration fast on");
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume
                     && jobsQueuedSeen.startsWith("1 waiting, set starts in ") && !jobsQueuedSeen.contains("in -1 ms");
                 return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen

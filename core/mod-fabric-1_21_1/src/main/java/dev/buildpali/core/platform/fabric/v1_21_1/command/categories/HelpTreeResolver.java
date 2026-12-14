@@ -169,10 +169,17 @@ final class HelpTreeResolver {
         return BuildPaliCoreFabricMod.getLocalizedString(key).equals(key) ? "help.category.auto.desc" : key;
     }
 
-    static CategoryHelp underSys(String category) {
-        CategoryHelp sys = CATEGORY_HELP.get("system");
+    static String shortcutParent(String category) {
         String c = category.toLowerCase(Locale.ROOT);
-        return CATEGORY_HELP.containsKey(c) || sys == null || sys.subCategories() == null ? null : sys.subCategories().get(c);
+        if (CATEGORY_HELP.containsKey(c)) return null;
+        for (String parent : new String[]{"system", "custom"}) {
+            CategoryHelp holder = CATEGORY_HELP.get(parent);
+            if (holder != null && holder.subCategories() != null && holder.subCategories().containsKey(c)
+                    && !("custom".equals(parent) && "brush".equals(c))) {
+                return parent;
+            }
+        }
+        return null;
     }
 
     static String ownCategory(String category, CategoryHelp group) {
@@ -202,7 +209,8 @@ final class HelpTreeResolver {
         if (w.equals(List.of("pattern")) || w.equals(List.of("mask", "syntax"))) {
             return new Target(Kind.SYNTAX, w.get(0), List.of(), null, List.of());
         }
-        if (underSys(w.get(0)) != null) w.add(0, "system");
+        String shortcut = shortcutParent(w.get(0));
+        if (shortcut != null) w.add(0, shortcut);
         String cat = w.get(0);
         CommandNode<ServerCommandSource> catNode = treeNode(source, cat);
         if (!(catNode instanceof LiteralCommandNode) || !catNode.canUse(source)) return null;
@@ -284,8 +292,14 @@ final class HelpTreeResolver {
         if (t == null || t.kind() == Kind.SYNTAX) return List.of();
         if (t.kind() == Kind.ROOT) {
             out.addAll(categories(source));
-            CategoryHelp sys = CATEGORY_HELP.get("system");
-            if (sys != null && sys.subCategories() != null) out.addAll(sys.subCategories().keySet());
+            for (String parent : new String[]{"system", "custom"}) {
+                CategoryHelp holder = CATEGORY_HELP.get(parent);
+                if (holder != null && holder.subCategories() != null) {
+                    for (String sub : holder.subCategories().keySet()) {
+                        if (!("custom".equals(parent) && "brush".equals(sub))) out.add(sub);
+                    }
+                }
+            }
             out.add("pattern");
             return new ArrayList<>(out);
         }

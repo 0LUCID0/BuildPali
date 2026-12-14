@@ -475,7 +475,7 @@
   "gui.dropdown.pin_prefix": "[즐겨찾기] %s",
   "gui.dropdown.recent_prefix": "[최근] %s",
   "gui.dropdown.schematic_load": "스키매틱 불러오기: %s",
-  "gui.dropdown.sys.perf": "서버 성능 진단 (/bp system performance)",
+  "gui.dropdown.sys.perf": "편집 부가효과 (/bp system configuration performance)",
   "gui.dropdown.sys.reload": "설정 다시 불러오기 (/bp system reload)",
   "gui.dropdown.sys.threads": "스레드 풀 상태 (/bp system threads)",
   "gui.dropdown.tool.extrude": "[도구] 밀어내기 (선택한 면)",

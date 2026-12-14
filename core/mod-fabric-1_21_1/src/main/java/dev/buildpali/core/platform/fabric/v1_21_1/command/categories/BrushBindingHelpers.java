@@ -63,7 +63,7 @@ final class BrushBindingHelpers {
         }
     }
 
-    /** /bp tool brush save: the held item's brush to buildpali/brushes/&lt;name&gt;.bpbrush. */
+    /** /bp custom brush save: the held item's brush to buildpali/brushes/&lt;name&gt;.bpbrush. */
     static int saveBrush(CommandContext<ServerCommandSource> ctx, String name) {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
@@ -94,7 +94,7 @@ final class BrushBindingHelpers {
         return 1;
     }
 
-    /** /bp tool brush load: a saved brush bound to the item in hand, by running its brush lines. */
+    /** /bp custom brush load: a saved brush bound to the item in hand, by running its brush lines. */
     static int loadBrush(CommandContext<ServerCommandSource> ctx, String name) {
         if (ctx.getSource().getPlayer() == null) return 0;
         int ran;
@@ -113,7 +113,7 @@ final class BrushBindingHelpers {
         return ran > 0 ? 1 : 0;
     }
 
-    /** /bp tool brush saved: the saved brushes, each with a load to click. */
+    /** /bp custom brush list: the saved brushes, each with a load to click. */
     static int listSavedBrushes(CommandContext<ServerCommandSource> ctx) {
         var saved = BrushRecipes.saved();
         if (saved.isEmpty()) {
@@ -122,7 +122,7 @@ final class BrushBindingHelpers {
         }
         MutableText out = BuildPaliCoreFabricMod.msg("msg.brush.saved.title", "count", String.valueOf(saved.size()));
         saved.forEach((name, desc) -> {
-            String cmd = "/bp tool brush load " + name;
+            String cmd = "/bp custom brush load " + name;
             out.append(Text.literal("\n "))
                 .append(Text.literal("[" + name + "]").formatted(Formatting.AQUA)
                     .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))

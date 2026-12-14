@@ -996,11 +996,11 @@ public final class BrushCases {
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
                     runCommand("tool mask air");
-                    runCommand("tool brush save bp_probe");
+                    runCommand("custom brush save bp_probe");
                     runCommand("tool unbind");
-                    runCommand("tool brush load bp_probe");
+                    runCommand("custom brush load bp_probe");
                     chatMark = CHAT.size();
-                    runCommand("tool brush list");
+                    runCommand("custom brush list");
                     teleportLooking(r.add(5, 6, 5), 0f, 90f);
                 }
                 if (step == 10) rightClickBlock(r.add(5, 1, 5));

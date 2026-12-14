@@ -1127,7 +1127,7 @@ public final class ImGuiOverlayPanels {
 
         ImGui.endChild();
 
-        // Named preset pack bar ($name save, /bp system preset export, /bp system preset list)
+        // Named preset pack bar ($name save, /bp custom preset export, /bp custom preset list)
         float saveBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_save")).x + 12f);
         float packsBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_packs")).x + 12f);
         ImGui.setNextItemWidth(Math.max(54f, paneW - saveBtnW - packsBtnW - 10f));
@@ -1137,13 +1137,13 @@ public final class ImGuiOverlayPanels {
             String pname = patternPresetName.get().trim().replaceAll("[^a-zA-Z0-9_\\-]", "_");
             String pat = CurrentMaterial.get();
             if (!pname.isEmpty() && pat != null && !pat.isBlank()) {
-                GuiEditorPackets.bpCommand("system arguments add " + pname + " " + pat);
-                GuiEditorPackets.bpCommand("system preset export " + pname + " patterns");
+                GuiEditorPackets.bpCommand("custom arguments add " + pname + " " + pat);
+                GuiEditorPackets.bpCommand("custom preset export " + pname + " patterns");
             }
         }
         ImGui.sameLine(0, 3f);
         if (smallButton(tr("gui.pattern.preset_packs") + "##pat_list_packs")) {
-            GuiEditorPackets.bpCommand("system preset list");
+            GuiEditorPackets.bpCommand("custom preset list");
         }
     }
 

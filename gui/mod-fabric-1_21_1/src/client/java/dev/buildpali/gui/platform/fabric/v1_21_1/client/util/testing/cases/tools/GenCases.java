@@ -919,7 +919,7 @@ public final class GenCases {
                 runCommand("selection clear");
 
                 // 2. AI 자동 실행 활성화 및 앵커 설정 (AI 모듈이 이 지점을 기준으로 시공)
-                runCommand("ai config autoexecute on");
+                runCommand("ai configuration autoexecute on");
                 runCommand("selection pos1 " + cx + " " + cy + " " + cz);
                 runCommand("selection pos2 " + cx + " " + cy + " " + cz);
 

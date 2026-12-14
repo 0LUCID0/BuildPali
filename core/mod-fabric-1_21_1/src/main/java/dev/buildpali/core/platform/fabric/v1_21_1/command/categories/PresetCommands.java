@@ -29,7 +29,7 @@ import java.util.Set;
 
 /**
  * Unified preset pack command family ({@code GUI_SCREEN_SPEC.md} L37):
- * {@code /bp system preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | enable <pack> | disable <pack> | delete <pack>}
+ * {@code /bp custom preset list | info <pack> | import [overwrite] <file|json> | export <name> [types...|all] | on <pack> | off <pack> | delete <pack>}
  */
 public final class PresetCommands {
 
@@ -40,7 +40,7 @@ public final class PresetCommands {
         return CommandSource.suggestMatching(packs.stream().map(PresetPack::getName), builder);
     };
 
-    public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> custom, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> preset = CommandManager.literal("preset")
             .executes(PresetCommands::executeList);
@@ -85,7 +85,7 @@ public final class PresetCommands {
                 .suggests(PACK_SUGGESTIONS)
                 .executes(PresetCommands::executeRemove)));
 
-        sys.then(preset);
+        custom.then(preset);
     }
 
     private static int executeList(CommandContext<ServerCommandSource> ctx) {

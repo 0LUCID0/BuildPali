@@ -5,18 +5,15 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
-import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages player-specific building configuration (fast mode, block limits, movement speed).
  */
 public final class UtilPlayerConfigHandler {
-    /** What each player chose with /bp system fast; the others get the config's fastEdits. */
+    /** What each player chose with /bp system configuration fast; the others get the config's fastEdits. */
     private static final Map<String, Boolean> FAST_MODE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PLAYER_LIMITS = new ConcurrentHashMap<>();
 
@@ -30,66 +27,18 @@ public final class UtilPlayerConfigHandler {
         return config == null || config.isFastEdits();
     }
 
+    public static void setFastMode(String playerId, boolean on) {
+        if (playerId != null) FAST_MODE.put(playerId, on);
+    }
+
     public static int getPlayerLimit(String playerId) {
         return PLAYER_LIMITS.getOrDefault(playerId, -1);
     }
 
-    public static int executeFastToggle(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
-            return 0;
-        }
-        String id = player.getUuidAsString();
-        boolean nowOn = !isFastMode(id);
-        return applyFastMode(player, id, nowOn);
-    }
-
-    public static int executeFastSet(CommandContext<ServerCommandSource> ctx, boolean on) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
-            return 0;
-        }
-        return applyFastMode(player, player.getUuidAsString(), on);
-    }
-
-    private static int applyFastMode(ServerPlayerEntity player, String id, boolean on) {
-        FAST_MODE.put(id, on);
-        player.sendMessage(BuildPaliCoreFabricMod.msg(on ? "msg.util.fast.on" : "msg.util.fast.off"), false);
-        return 1;
-    }
-
-    public static int executeLimitInfo(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
-            return 0;
-        }
-        int limit = getPlayerLimit(player.getUuidAsString());
-        if (limit < 0) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.info.unlimited"), false);
-        } else {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.info.set", "limit", String.valueOf(limit)), false);
-        }
-        return 1;
-    }
-
-    public static int executeLimit(CommandContext<ServerCommandSource> ctx, int limit) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) {
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
-            return 0;
-        }
-        String id = player.getUuidAsString();
-        if (limit < 0) {
-            PLAYER_LIMITS.remove(id);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.cleared"), false);
-        } else {
-            PLAYER_LIMITS.put(id, limit);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.applied", "limit", String.valueOf(limit)), false);
-        }
-        return 1;
+    public static void setPlayerLimit(String playerId, int limit) {
+        if (playerId == null) return;
+        if (limit < 0) PLAYER_LIMITS.remove(playerId);
+        else PLAYER_LIMITS.put(playerId, limit);
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {

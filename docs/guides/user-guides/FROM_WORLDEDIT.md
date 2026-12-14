@@ -74,7 +74,7 @@ WorldEdit과 다른 점:
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
 - **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
-- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp system flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `system flag list`, `system flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
+- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp custom flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `custom flag list`, `custom flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 
 ### 2.4 브러시는 `/bp tool brush`
@@ -92,7 +92,7 @@ WorldEdit과 다른 점:
 | `/tool tree` `deltree` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool bind tree`, `tool bind deletetree`, `tool bind replace` … `/bp tool bind flood` |
 | `//sp single/area/recursive` | `/bp tool bind superpickaxe single/area/recursive` |
 
-WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph`, `gradient`, `texture`, `stencil`, `cliff`, `splatter` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`tool brush save`/`load`).
+WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph`, `gradient`, `texture`, `stencil`, `cliff`, `splatter` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`custom brush save`/`load`).
 
 ### 2.5 비동기 편집 작업
 
@@ -102,7 +102,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 - 작업은 서버 전체 대기열에 들어갑니다. 한 사람의 큰 편집이 다른 사람을 막지 않고, 같은 사람의 편집은 보낸 순서대로 적용됩니다(`NF-04`, `PlayerWorkQueue`, `JobFootprint`).
 - 큰 편집은 섹션(16×16×16) 단위로 통째로 씁니다(`REG-11`). 빛은 바닐라와 같은 결과로 다시 계산합니다(`NF-07`).
 - 작업을 다룹니다: `/bp system job status|list|pause|resume|stop|cancel [id|all]`. `stop`은 바뀐 블록을 남기고, `cancel`은 되돌립니다.
-- 한도를 넘는 편집은 확인을 받고 실행합니다(`system limit`, `system timeout`, 확인은 `system job confirm`).
+- 한도를 넘는 편집은 확인을 받고 실행합니다(`system configuration limit`, `system configuration timeout`, 확인은 `system job confirm`).
 - 모든 편집은 되돌릴 수 있습니다(`NF-03`). 편집이 아직 돌거나 기다리는 중에 `history undo`를 하면 그 편집을 되돌립니다.
 
 속도는 같은 서버에서 WorldEdit·FAWE와 나란히 재는 벤치마크(`BenchmarkHarnessTest`, `NF-06`)로 비교합니다. 숫자는 기계와 실행마다 흔들려서 이 문서에 옮기지 않습니다.
@@ -135,12 +135,12 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 ## 3. 옮겨 오기: `we_compat` 팩
 
-손에 익은 WorldEdit 이름을 그대로 쓰려면 [`examples/presets/we_compat.json`](../../../examples/presets/we_compat.json)을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작합니다. 모드 안에 싣지 않으므로 넣은 서버에서만 쓸 수 있습니다(`GS-PRESET-13`). 설치한 팩은 `/bp system preset list`로 확인합니다.
+손에 익은 WorldEdit 이름을 그대로 쓰려면 [`examples/presets/we_compat.json`](../../../examples/presets/we_compat.json)을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작합니다. 모드 안에 싣지 않으므로 넣은 서버에서만 쓸 수 있습니다(`GS-PRESET-13`). 설치한 팩은 `/bp custom preset list`로 확인합니다.
 
 이 팩은 WorldEdit 이름을 BuildPali 경로로 보내는 별칭 묶음입니다.
 
 - `"set": "bp edit set"`이면 `/bp set stone`이 `/bp edit set stone`이 됩니다. 별칭 뒤에 쓴 말은 그대로 뒤에 붙습니다.
-- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp system alias root list`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
+- 루트 명령 `/<이름>`은 그 이름이 비어 있을 때만 붙습니다. WorldEdit이 설치돼 있으면 `//<이름>` 루트는 만들지 않습니다. 어느 별칭이 왜 루트로 붙지 않았는지는 `/bp custom alias root list`가 보여 줍니다. 별칭은 `/bp <이름>`으로는 늘 실행됩니다.
 
 팩이 덮는 이름:
 
@@ -165,7 +165,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 자기 별칭은 인자 자리를 가질 수 있습니다.
 
 ```bash
-/bp system alias add hs bp generate sphere {block:pattern=stone} {radius:int=8} -h
+/bp custom alias add hs bp generate sphere {block:pattern=stone} {radius:int=8} -h
 /bp hs glass 12           # → /bp generate sphere glass 12 -h
 ```
 
@@ -181,7 +181,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | `//reorder`, `//watchdog` | 작업 대기열이 대신함(2.5) |
 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | `/drawsel`, WorldEdit CUI | GUI가 선택을 직접 그림 |
-| CraftScripts | 없음. 반복 작업은 매크로(`/bp system macro record`·`play`)와 별칭(`/bp system alias`)으로 |
+| CraftScripts | 없음. 반복 작업은 매크로(`/bp custom macro record`·`play`)와 별칭(`/bp custom alias`)으로 |
 | FAWE 기록 가져오기, 웹 업로드·내려받기 | 웹 서비스 없음 |
 | FAWE `=expr` 패턴, `#fullcopy` | 블록 하나씩 정하는 패턴 구조 밖 |
 | Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 4단계 |

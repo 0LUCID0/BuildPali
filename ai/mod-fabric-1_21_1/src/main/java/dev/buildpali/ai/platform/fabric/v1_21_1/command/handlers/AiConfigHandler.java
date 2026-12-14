@@ -14,7 +14,7 @@ import net.minecraft.text.Text;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** /bp ai config 서브커맨드 핸들러 (i18n). */
+/** /bp ai configuration 서브커맨드 핸들러 (i18n). */
 public final class AiConfigHandler {
 
     private AiConfigHandler() {}

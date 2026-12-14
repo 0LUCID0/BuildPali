@@ -13,17 +13,11 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
-import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
-import java.util.Objects;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.brush.BrushTransform;
-import dev.buildpali.core.logic.edit.ImagePalette;
-import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
@@ -31,22 +25,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPreg
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WorldRelight;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
-import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.command.CommandSource;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LightType;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks
@@ -304,6 +286,7 @@ public final class UtilCommands {
         // /bp mask transform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
         //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)
         mask.then(CommandManager.literal("transform")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "transform"))
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
@@ -311,6 +294,7 @@ public final class UtilCommands {
         //     and pictures (gen image, the image brush) pick from — the palette's blocks the mask matches, or those
         //     in your clipboard
         mask.then(CommandManager.literal("texture")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "mask", "texture"))
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     List.of("none", "clipboard()", "#wool", "#terracotta"), b))
@@ -327,30 +311,14 @@ public final class UtilCommands {
                 return ServerPreflightManager.confirmPendingAction(player) ? 1 : 0;
             }));
 
-        sys.then(CommandManager.literal("limit")
-            .executes(UtilCommandExecutor::executeLimitInfo)
-            .then(CommandManager.argument("blocks", IntegerArgumentType.integer(1, 20_000_000))
-                .suggests((ctx, builder) -> {
-                    for (String s : new String[]{"100000","500000","1000000","unlimited"})
-                        builder.suggest(s);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> UtilCommandExecutor.executeLimit(ctx, IntegerArgumentType.getInteger(ctx, "blocks"))))
-            .then(CommandManager.literal("unlimited")
-                .executes(ctx -> UtilCommandExecutor.executeLimit(ctx, -1))));
-
-        // ========== FAST MODE ==========
-        sys.then(CommandManager.literal("fast")
-            .executes(UtilCommandExecutor::executeFastToggle)
-            .then(CommandManager.literal("on")
-                .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, true)))
-            .then(CommandManager.literal("off")
-                .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, false))));
-
         // ========== CHUNKS ==========
         // The chunks of the selection, or of a radius around the player, generated before building out there: an edit
         // that meets land never generated makes it as it goes (see FabricWorldAccess), which is the slow part of it.
-        worldCat.then(CommandManager.literal("pregenerate")
+        var chunk = CommandManager.literal("chunk")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "world", "chunk"));
+        chunk.then(CommandManager.literal("info")
+            .executes(SelTransformHandler::executeChunkInfo));
+        chunk.then(CommandManager.literal("pregenerate")
             .executes(UtilPregenHandler::executeSelection)
             .then(CommandManager.literal("status")
                 .executes(UtilPregenHandler::executeStatus))
@@ -358,39 +326,7 @@ public final class UtilCommands {
                 .executes(UtilPregenHandler::executeStop))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
                 .executes(ctx -> UtilPregenHandler.executeRadius(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
-
-        // ========== PHYSICS ==========
-        // Off by default (Axiom-style): edits leave sand floating and water still.
-        sys.then(CommandManager.literal("physics")
-            .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, null))
-            .then(CommandManager.literal("on")
-                .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, true)))
-            .then(CommandManager.literal("off")
-                .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, false))));
-
-        // ========== PERF (WorldEdit's //perf: side effects one by one) ==========
-        sys.then(CommandManager.literal("performance")
-            .executes(UtilSubcommandExecutors::perfBox)
-            .then(CommandManager.argument("effect", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (SideEffects.Effect e : SideEffects.Effect.values()) builder.suggest(e.id());
-                    builder.suggest("all");
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> UtilSubcommandExecutors.perf(ctx, StringArgumentType.getString(ctx, "effect"), null))
-                .then(CommandManager.argument("state", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
-                        for (SideEffects.State s : SideEffects.State.values()) builder.suggest(s.id());
-                        return builder.buildFuture();
-                    })
-                    .executes(ctx -> UtilSubcommandExecutors.perf(ctx, StringArgumentType.getString(ctx, "effect"),
-                        StringArgumentType.getString(ctx, "state"))))));
-
-        // ========== TIMEOUT (WorldEdit's //timeout) ==========
-        sys.then(CommandManager.literal("timeout")
-            .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, -1))
-            .then(CommandManager.argument("ms", IntegerArgumentType.integer(0, 3_600_000))
-                .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
+        worldCat.then(chunk);
 
         // ========== EXTINGUISH (WorldEdit's /ex [radius] [at=x,y,z]) ==========
         near.then(CommandManager.literal("extinguish")
@@ -437,45 +373,9 @@ public final class UtilCommands {
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
                 (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 20, o))));
 
-        // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
-        sys.then(CommandManager.literal("placement")
-            .executes(UtilSubcommandExecutors::showPlacement)
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String t : new String[]{"player", "pos1", "min", "max", "world"}) builder.suggest(t);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> UtilSubcommandExecutors.setPlacement(ctx, 0, 0, 0))
-                .then(CommandManager.argument("dx", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("dy", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("dz", IntegerArgumentType.integer())
-                            .executes(ctx -> UtilSubcommandExecutors.setPlacement(ctx, IntegerArgumentType.getInteger(ctx, "dx"),
-                                IntegerArgumentType.getInteger(ctx, "dy"), IntegerArgumentType.getInteger(ctx, "dz"))))))));
-        sys.then(CommandManager.literal("toggleplace")
-            .executes(ctx -> {
-                var player = ctx.getSource().getPlayer();
-                if (player == null) return 0;
-                Placement.toggle(player);
-                return UtilSubcommandExecutors.showPlacement(ctx);
-            }));
-
-        // ========== SET LIGHT (FastAsyncWorldEdit's //setblocklight, //setskylight, //removelighting) ==========
-        // the stored light level of every block in the selection, set outright (undoable); the game keeps it
-        // until something nearby makes it work that spot out again
-        worldCat.then(CommandManager.literal("setblocklight")
-            .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
-                .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level")))));
-        worldCat.then(CommandManager.literal("setskylight")
-            .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
-                .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level")))));
-        worldCat.then(CommandManager.literal("removelighting")
-            .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, null, 0)));
-
         // ========== FIX LIGHTING ==========
         worldCat.then(CommandManager.literal("relight")
             .executes(ctx -> WorldRelight.start(ctx.getSource())));
-        worldCat.then(CommandManager.literal("chunkinfo")
-            .executes(SelTransformHandler::executeChunkInfo));
 
         parent.then(near);
         parent.then(worldCat);

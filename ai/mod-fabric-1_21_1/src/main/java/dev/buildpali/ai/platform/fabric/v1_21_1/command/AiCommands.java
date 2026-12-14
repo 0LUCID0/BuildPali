@@ -161,8 +161,8 @@ public final class AiCommands {
                 .executes(AiAnalysisHandler::executeColorVariance));
 
 
-        // Config command
-        ai.then(CommandManager.literal("config")
+        // Configuration command
+        ai.then(CommandManager.literal("configuration")
                 .executes(AiConfigHandler::help)
                 .then(CommandManager.literal("uselocal")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())

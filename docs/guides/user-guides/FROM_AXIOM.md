@@ -122,7 +122,7 @@ GUI의 버튼, 기즈모 끌기, 브러시 클릭은 모두 `/bp` 명령 하나�
 
 1. 설정에서 **"Axiom 조작과 배치 적용"**을 켭니다. 키맵, 오른쪽 Shift 열기·닫기, 마우스 조작, 접이식 독 배치가 Axiom 쪽에 맞춰집니다. 키는 나중에 하나씩 바꿀 수 있습니다.
 2. Axiom에서 쓰던 설계도는 `.schem`으로 내보내 BuildPali 설계도 폴더에 넣거나 `/bp schematic load`로 엽니다.
-3. 자주 쓰는 블록 조합은 패턴 편집기의 재사용 슬롯에 저장하거나, `/bp system arguments add`로 이름을 붙여 명령에서 `$이름`으로 부릅니다.
+3. 자주 쓰는 블록 조합은 패턴 편집기의 재사용 슬롯에 저장하거나, `/bp custom arguments add`로 이름을 붙여 명령에서 `$이름`으로 부릅니다.
 4. WorldEdit 이름도 함께 쓰던 사람은 `we_compat` 팩을 설치합니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 3절).
 
 ## 5. 없거나 다른 것

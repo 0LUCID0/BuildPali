@@ -16,7 +16,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Map;
 
 /**
- * Registers /bp system flag, where a player gives a free letter their own meaning ({@code -m} = {@code algo=prim
+ * Registers /bp custom flag, where a player gives a free letter their own meaning ({@code -m} = {@code algo=prim
  * shape=circle}) for every command's options.
  */
 public final class FlagCommands {
@@ -38,19 +38,19 @@ public final class FlagCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> flag = CommandManager.literal("flag")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "flag"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom flag"));
 
-        // /bp system flag set <letter> <name=value ...>
+        // /bp custom flag set <letter> <name=value ...>
         flag.then(CommandManager.literal("set")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "set"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom flag", "set"))
             .then(CommandManager.argument("letter", StringArgumentType.word())
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "set"))
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom flag", "set"))
                 .then(CommandManager.argument("expansion", StringArgumentType.greedyString())
                     .executes(FlagCommands::executeSet))));
 
-        // /bp system flag delete <letter>
+        // /bp custom flag delete <letter>
         flag.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "flag", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom flag", "delete"))
             .then(CommandManager.argument("letter", StringArgumentType.word())
                 .suggests(MINE)
                 .executes(FlagCommands::executeRemove)));

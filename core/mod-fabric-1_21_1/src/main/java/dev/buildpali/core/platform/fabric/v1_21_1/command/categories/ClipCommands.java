@@ -10,7 +10,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.NamedSlotClipboardHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.ShareClipboardHandler;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
@@ -24,13 +23,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEng
  * Structure: /bp clipboard <subcommand> ...
  *
  * Subcommands:
- * - copy, cut: Copy/cut selection to clipboard
+ * - copy, cut: Copy/cut selection to clipboard (copy accepts lazy=true)
  * - paste: Paste clipboard
- * - rotate, flip: Transform clipboard
- * - clear: Clear clipboard
- * - info: Show clipboard info
- * - history: Clipboard history management (list, undo, redo, slot)
- * - schematic: Save/load clipboard (alias for /bp schematic)
+ * - rotate, flip, scale: Transform clipboard
+ * - apply: Apply hollow shell or center mark to clipboard
+ * - clear, info, share: Clear, inspect, or share active clipboard
  */
 public final class ClipCommands {
     private ClipCommands() {}
@@ -42,29 +39,28 @@ public final class ClipCommands {
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 
-        // /bp clipboard copy [entities=true|-e]; biomes are not copied yet, so there is no biomes option to accept
+        // /bp clipboard copy [entities=true|-e] [lazy=true]
         clip.then(OptionsArgument.attach(CommandManager.literal("copy"),
-            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN),
-            (ctx, o) -> o.flag("entities")
-                ? BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)
-                : BasicClipboardActionHandler.executeCopy(ctx)));
-
-        // /bp clipboard lazycopy — FastAsyncWorldEdit's //lazycopy: the selection by reference; each paste reads it as it is then
-        clip.then(CommandManager.literal("lazycopy")
-            .executes(ctx -> {
-                var player = ctx.getSource().getPlayer();
-                if (player == null) return 0;
-                int n = ClipboardEngine.lazyCopy(player);
-                if (n == ClipboardEngine.ERR_TOO_LARGE) {
-                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-                    return 0;
+            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN, "lazy", CommandOptions.Kind.BOOLEAN),
+            (ctx, o) -> {
+                if (o.flag("lazy")) {
+                    var player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    int n = ClipboardEngine.lazyCopy(player);
+                    if (n == ClipboardEngine.ERR_TOO_LARGE) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+                        return 0;
+                    }
+                    if (n < 0) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+                        return 0;
+                    }
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.lazycopied", "count", String.valueOf(n)), false);
+                    return 1;
                 }
-                if (n < 0) {
-                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-                    return 0;
-                }
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.lazycopied", "count", String.valueOf(n)), false);
-                return 1;
+                return o.flag("entities")
+                    ? BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)
+                    : BasicClipboardActionHandler.executeCopy(ctx);
             }));
 
         clip.then(CommandManager.literal("cut")
@@ -127,31 +123,6 @@ public final class ClipCommands {
             .then(CommandManager.literal("center")
                 .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                     .executes(BasicClipboardActionHandler::executeApplyCenter))));
-
-        // ========== NAMED CLIPBOARD SLOTS ==========
-
-        clip.then(CommandManager.literal("save")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "save"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> NamedSlotClipboardHandler.executeSaveSlot(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
-
-        clip.then(CommandManager.literal("load")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "load"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(NamedSlotClipboardHandler::suggestSlotNames)
-                .executes(ctx -> NamedSlotClipboardHandler.executeLoadSlot(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
-
-        clip.then(CommandManager.literal("list")
-            .executes(NamedSlotClipboardHandler::executeListSlots));
-
-        clip.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "delete"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(NamedSlotClipboardHandler::suggestSlotNames)
-                .executes(ctx -> NamedSlotClipboardHandler.executeDeleteSlot(ctx,
-                    StringArgumentType.getString(ctx, "name")))));
 
         // ========== CLIPBOARD SHARE ==========
 

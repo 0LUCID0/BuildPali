@@ -47,11 +47,11 @@ public final class MacroCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> macro = CommandManager.literal("macro")
-            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "macro"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom macro"));
 
-        // /bp macro record <name>
+        // /bp custom macro record <name>
         macro.then(CommandManager.literal("record")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "record"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom macro", "record"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .executes(MacroCommands::executeRecord)
             )
@@ -67,9 +67,9 @@ public final class MacroCommands {
             .executes(MacroCommands::executeCancel)
         );
 
-        // /bp macro play <name>
+        // /bp custom macro play <name>
         macro.then(CommandManager.literal("play")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "play"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom macro", "play"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(MACRO_SUGGESTIONS)
                 .executes(MacroCommands::executePlay)
@@ -81,27 +81,27 @@ public final class MacroCommands {
             .executes(MacroCommands::executeList)
         );
 
-        // /bp macro delete <name>
+        // /bp custom macro delete <name>
         macro.then(CommandManager.literal("delete")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "delete"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom macro", "delete"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(MACRO_SUGGESTIONS)
                 .executes(MacroCommands::executeDelete)
             )
         );
 
-        // /bp macro info <name>
+        // /bp custom macro info <name>
         macro.then(CommandManager.literal("info")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "info"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom macro", "info"))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(MACRO_SUGGESTIONS)
                 .executes(MacroCommands::executeInfo)
             )
         );
 
-        // /bp system macro root add|delete <name>
+        // /bp custom macro root add|delete <name>
         macro.then(CommandManager.literal("root")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "macro", "root"))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom macro", "root"))
             .then(CommandManager.literal("add")
                 .then(CommandManager.argument("name", StringArgumentType.word())
                     .suggests(MACRO_SUGGESTIONS)

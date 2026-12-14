@@ -37,7 +37,7 @@ public final class SysCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
 
-        // /bp system configuration [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
+        // /bp system configuration [key] [value] — server config and player session settings
         sys.then(CommandManager.literal("configuration")
             .executes(ctx -> SysConfig.run(ctx.getSource(), null, null))
             .then(CommandManager.argument("key", StringArgumentType.word())
@@ -46,6 +46,8 @@ public final class SysCommands {
                 .executes(ctx -> SysConfig.run(ctx.getSource(),
                     StringArgumentType.getString(ctx, "key"), null))
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
+                    .suggests((ctx, builder) -> SysConfig.suggestValues(
+                        StringArgumentType.getString(ctx, "key"), builder))
                     .executes(ctx -> SysConfig.run(ctx.getSource(),
                         StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
 
@@ -130,13 +132,6 @@ public final class SysCommands {
         // /bp system report — WorldEdit's /we report: versions, mods and your editing state, to a file
         sys.then(CommandManager.literal("report")
             .executes(ctx -> SysReport.write(ctx.getSource())));
-
-        // /bp system menu - alias for gui
-        sys.then(CommandManager.literal("menu")
-            .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.gui_open", "screen", "editor"), false);
-                return 1;
-            }));
 
         // /bp system bridge connect [url] | disconnect | status — runtime external WebSocket bridge control
         LiteralArgumentBuilder<ServerCommandSource> bridgeCmd = CommandManager.literal("bridge");

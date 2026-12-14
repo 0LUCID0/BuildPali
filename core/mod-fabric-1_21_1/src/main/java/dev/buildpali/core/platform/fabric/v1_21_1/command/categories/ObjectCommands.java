@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
@@ -9,15 +10,15 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectArchiveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectModificationCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectSelectionCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
+ * World Objectification commands (/bp object scan, use, target, move, rotate, flip, clone, delete, replace, repeat, analyze, info).
  * Registers command structure and delegates to specialized subcategory handlers.
  */
 public final class ObjectCommands {
@@ -29,19 +30,20 @@ public final class ObjectCommands {
 
         // /bp object scan [radius] [at=x,y,z]: round the player, or round the block given (the editor's scan clicks one)
         obj.then(CommandManager.literal("scan")
-            .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, 15))
-            .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(5, 50)),
+            .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, Math.min(15, EditLimits.searchRadius())))
+            .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
                 OptionsArgument.AT, (ctx, o) -> {
+                    int radius = NumberArguments.searchRadius(ctx, "radius");
                     int[] pos = OptionsArgument.at(ctx, o);
                     if (pos == OptionsArgument.INVALID_POS) return 0;
                     net.minecraft.util.math.BlockPos bp = pos == null ? null : new net.minecraft.util.math.BlockPos(pos[0], pos[1], pos[2]);
-                    return ObjectScanCommandHandler.executeScan(ctx, IntegerArgumentType.getInteger(ctx, "radius"), bp);
+                    return ObjectScanCommandHandler.executeScan(ctx, radius, bp);
                 }))
             .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> {
                 int[] pos = OptionsArgument.at(ctx, o);
                 if (pos == OptionsArgument.INVALID_POS) return 0;
                 net.minecraft.util.math.BlockPos bp = pos == null ? null : new net.minecraft.util.math.BlockPos(pos[0], pos[1], pos[2]);
-                return ObjectScanCommandHandler.executeScan(ctx, 15, bp);
+                return ObjectScanCommandHandler.executeScan(ctx, Math.min(15, EditLimits.searchRadius()), bp);
             })));
 
         // /bp object list
@@ -65,8 +67,8 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("prev")
             .executes(ObjectSelectionCommandHandler::executePrev));
 
-        // /bp object deselect
-        obj.then(CommandManager.literal("deselect")
+        // /bp object clear
+        obj.then(CommandManager.literal("clear")
             .executes(ObjectSelectionCommandHandler::executeDeselect));
 
         // /bp object info
@@ -134,51 +136,15 @@ public final class ObjectCommands {
                             PatternArgumentType.getPattern(ctx, "from"),
                             PatternArgumentType.getPattern(ctx, "to"))))));
 
-        // /bp object recipe repeat <count>
-        obj.then(CommandManager.literal("recipe")
-            .then(CommandManager.literal("repeat")
-                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
-                    .executes(ctx -> ObjectModificationCommandHandler.executeRecipeRepeat(ctx, IntegerArgumentType.getInteger(ctx, "count"))))));
+        // /bp object repeat <count>
+        obj.then(CommandManager.literal("repeat")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "repeat"))
+            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
+                .executes(ctx -> ObjectModificationCommandHandler.executeRecipeRepeat(ctx, IntegerArgumentType.getInteger(ctx, "count")))));
 
         // /bp object analyze
         obj.then(CommandManager.literal("analyze")
             .executes(ObjectModificationCommandHandler::executeAnalyze));
-
-        // /bp object archive (save|load|paste|list|info|delete)
-        LiteralArgumentBuilder<ServerCommandSource> archive = CommandManager.literal("archive")
-            .executes(ObjectArchiveCommandHandler::executeList);
-
-        archive.then(CommandManager.literal("save")
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> ObjectArchiveCommandHandler.executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
-
-        archive.then(CommandManager.literal("load")
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(ObjectArchiveCommandHandler::suggestNames)
-                .executes(ctx -> ObjectArchiveCommandHandler.executeLoad(ctx, StringArgumentType.getString(ctx, "name")))));
-
-        archive.then(CommandManager.literal("paste")
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(ObjectArchiveCommandHandler::suggestNames)
-                .executes(ctx -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), false))
-                // hidden=true also pastes the blocks hidden inside the object
-                .then(OptionsArgument.slot(OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN),
-                    (ctx, o) -> ObjectArchiveCommandHandler.executePaste(ctx, StringArgumentType.getString(ctx, "name"), o.flag("hidden"))))));
-
-        archive.then(CommandManager.literal("list")
-            .executes(ObjectArchiveCommandHandler::executeList));
-
-        archive.then(CommandManager.literal("info")
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(ObjectArchiveCommandHandler::suggestNames)
-                .executes(ctx -> ObjectArchiveCommandHandler.executeSummary(ctx, StringArgumentType.getString(ctx, "name")))));
-
-        archive.then(CommandManager.literal("delete")
-            .then(CommandManager.argument("name", StringArgumentType.word())
-                .suggests(ObjectArchiveCommandHandler::suggestNames)
-                .executes(ctx -> ObjectArchiveCommandHandler.executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
-
-        obj.then(archive);
 
         parent.then(obj);
     }

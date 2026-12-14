@@ -501,7 +501,7 @@ final class EditorOpActionDispatcher {
                 + " " + Math.clamp(radius, 0, 8) + " points=" + block.replace(" ", "");
             case "surface"        -> block.isEmpty() ? null : "generate path surface " + (dir.isEmpty() ? "smart" : dir) + " "
                 + (mask.isEmpty() ? "stone" : mask) + " " + Math.clamp(radius, 1, 8) + " points=" + block.replace(" ", "");
-            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system physics " + dir : null;
+            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system configuration physics " + dir : null;
             // the selection as displays turned by any angle, and the selection edits of the edit panel
             case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays";
             case "palette_replace" -> replacePairs(block + mask);

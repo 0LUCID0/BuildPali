@@ -40,6 +40,7 @@ public final class PermissionSyncService {
         new NodeSpec("buildpali.mask", 2),
         new NodeSpec("buildpali.alias.manage", 2),
         new NodeSpec("buildpali.preset.manage", 2),
+        new NodeSpec("buildpali.custom", 2),
         new NodeSpec("buildpali.ai", 2),
         new NodeSpec("buildpali.bypass.protection", 4),
         new NodeSpec("buildpali.tutorial.apply", 4)

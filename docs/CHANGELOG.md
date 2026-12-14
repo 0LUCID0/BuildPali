@@ -12,6 +12,12 @@
 
 ### Changed
 
+- `custom`, `system`, `world`, `edit light`, `clipboard`, `schematic`, `object`, `ai` 명령을 한 규칙으로 정리했습니다:
+  - `/bp custom` 범주를 신설해 사용자 정의 명령(`alias`, `arguments`, `flag`, `macro`, `preset`, 저장한 브러시 `brush save|load|list`)을 모았고, `/bp <이름>` 오타 시 가까운 명령·별칭을 추천합니다.
+  - 개인 편집 설정(`fast`, `physics`, `performance`, `limit`, `timeout`, `placement`)을 `/bp system configuration <키> [값]`으로 통합하고 `system menu`를 제거했습니다(`system speed`·`calculate`·`searchitem`·`job`은 유지).
+  - 조명 명령을 `/bp edit light relight|block|sky|clear [box=]`로 통합하고(`world relight` 유지), `/bp world chunk info|pregenerate`로 청크 명령을 묶었으며, `/bp ai config`를 `/bp ai configuration`으로 바꿨습니다.
+  - `/bp clipboard` 이름 슬롯과 `object archive`를 `/bp schematic`으로 합쳐(`.bpobj` 자동 인식, `schematic save from=clipboard|object`, `paste hidden=true`, `schematic info`) 참조 복사는 `/bp clipboard copy lazy=true`로 합쳤습니다. `/bp object repeat`·`object clear`로 이름을 다듬고 `object scan` 반경에 `maxSearchRadius`를 적용했습니다.
+  - `/bp mask transform|texture` bare 실행 시 도움말을 표시하고 `/bp navigate up`에 월드 높이 제한(`NumberArguments.height()`)을 적용했습니다.
 - `regex('…')` 마스크로 네임스페이스를 포함한 블록 ID 전체를 검색하고 FAWE의 ID 정규식 마스크를 가져올 수 있습니다.
 - 주변(`near`) 명령을 정리했습니다. `fixwater`/`fixlava`를 `near fix water|lava|liquid`로, `butcher`/`removeabove`/`removebelow`를 `near remove mobs|above|below`로 합치고 `near remove block`이 마스크 표현식을 받습니다. 블록을 바꾸는 `near` 명령 전체에 `mask=`와 전역 마스크를 적용하고, `near layer`에 `mid=`/`base=` 옵션을, `near sculpt` 모든 인자 단계에 `at=`/`mask=` 옵션을 더했습니다. 반경 상한도 뜻별로 서버 설정(`maxBrushRadius`·`maxSearchRadius`·`maxWorkloadRadius`)에 맞췄습니다.
 - 선택(`selection`) 명령을 정리했습니다. 중복 경로 `selection size`를 없애고(`selection info`로 단일화), `selection listchunks`를 `selection chunks`로, `selection refine boundingbox|hull`을 `selection refine box|convex`로, `selection expand vertical`을 `selection expand max [up|down|vertical]`(기본 `vertical`)로 바꿨으며, `sphere`·`cylinder`·`ellipsoid` 반경을 서버 `maxWorkloadRadius`(기본 256, 최대 512)에 맞췄습니다.

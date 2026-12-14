@@ -245,7 +245,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | ID | 기능 | 기준 제품 | 구현 | 검증 | 증거 | 관련 코드 |
 |----|------|-----------|------|------|------|----------|
 | AI-01 | 계획·승인·거절·되돌리기 | (BP) `/bp ai plan/approve/reject/undo` | 완료 | 단위 | `ModuleCommandsTreeTest`, `AgentToolLoopTest` | `AiPlanHandler`, `PlanState`, `AgentToolLoop`, `AiCommands` |
-| AI-02 | 로컬·원격 모델 설정과 키 저장 | (BP) `/bp ai config`, 설정 화면 | 완료 | 통합 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | `AiConfig`, `AiConfigLoader`, `AiConfigHandler`, `EditorBackendSyncManager` |
+| AI-02 | 로컬·원격 모델 설정과 키 저장 | (BP) `/bp ai configuration`, 설정 화면 | 완료 | 통합 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | `AiConfig`, `AiConfigLoader`, `AiConfigHandler`, `EditorBackendSyncManager` |
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | `AntiBiasBuildEvaluator`, `AestheticEvaluator`, `BuildEvaluationHandler` |
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
@@ -299,7 +299,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | 작업 순서 바꾸기·감시견 | `//reorder`, `//watchdog` | BP 작업 대기열이 대신함 |
 | 월드 전환 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | 선택 표시 CUI | `/drawsel`, WorldEdit CUI | BP GUI가 직접 그림 |
-| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp system macro`)와 별칭이 맡고, 명령 묶음은 로드맵의 표준 형태로 갑니다 |
+| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp custom macro`)와 별칭이 맡고, 명령 묶음은 로드맵의 표준 형태로 갑니다 |
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
 | 제작자가 디자인한 건축물 | (BP) 구조 레시피(기둥·아치·나선 계단·성벽) | [제품 원칙](#제품-원칙-정함) 2. 모양은 도형·편집 명령을 조합해 사용자가 정합니다 |

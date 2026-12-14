@@ -261,22 +261,6 @@ public final class UtilCommandExecutor {
         }
     }
 
-    public static int executeFastToggle(CommandContext<ServerCommandSource> ctx) {
-        return UtilPlayerConfigHandler.executeFastToggle(ctx);
-    }
-
-    public static int executeFastSet(CommandContext<ServerCommandSource> ctx, boolean on) {
-        return UtilPlayerConfigHandler.executeFastSet(ctx, on);
-    }
-
-    public static int executeLimitInfo(CommandContext<ServerCommandSource> ctx) {
-        return UtilPlayerConfigHandler.executeLimitInfo(ctx);
-    }
-
-    public static int executeLimit(CommandContext<ServerCommandSource> ctx, int limit) {
-        return UtilPlayerConfigHandler.executeLimit(ctx, limit);
-    }
-
     public static int executeFixLighting(CommandContext<ServerCommandSource> ctx, BlockPos3i[] boxOverride) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();

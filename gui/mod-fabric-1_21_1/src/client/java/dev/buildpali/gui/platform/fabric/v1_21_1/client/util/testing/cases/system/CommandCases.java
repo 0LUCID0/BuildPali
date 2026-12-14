@@ -345,7 +345,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
-                            "history clear clipboard", "history clipboard use 1", "schematic code", "clipboard cut", "system performance", "selection trim existing()",
+                            "history clear clipboard", "history clipboard use 1", "schematic code", "clipboard cut", "system configuration performance", "selection trim existing()",
                             "selection trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -515,11 +515,11 @@ public final class CommandCases {
                     return false;
                 }
                 if (extraStep == 0) {
-                    runCommand("system arguments add bpprobe gold_block");
+                    runCommand("custom arguments add bpprobe gold_block");
                     setOne(r.add(2, 1, 2), "$bpprobe");
                 }
                 if (++extraStep > 40 || serverHas(r.add(2, 1, 2), "minecraft:gold_block")) {
-                    runCommand("system arguments delete bpprobe");
+                    runCommand("custom arguments delete bpprobe");
                     return true;
                 }
                 return false;

@@ -38,8 +38,8 @@ public final class BenchmarkStepPlanner {
 
         String[][] engines = {
             {"WorldEdit", "//set stone", "//replace stone dirt", "//undo", null},
-            {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp system fast on"},
-            {"BPvanilla", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp system fast off"},
+            {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp system configuration fast on"},
+            {"BPvanilla", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp system configuration fast off"},
         };
 
         String only = System.getProperty("buildpali.bench.engines", "");
@@ -147,7 +147,7 @@ public final class BenchmarkStepPlanner {
         });
 
         notes.add("seed " + seed + "; boxes start at x=" + bx + " z=" + bz + " (WorldEdit), x=" + (bx + 512) + " (BuildPali), x="
-            + (bx + 1024) + " (BPvanilla: BuildPali with /bp system fast off)");
+            + (bx + 1024) + " (BPvanilla: BuildPali with /bp system configuration fast off)");
         notes.add("heap " + java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getInit() / (1024 * 1024)
             + " MB at start (the bench's run sets -Xms), max " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MB, "
             + Runtime.getRuntime().availableProcessors() + " threads");

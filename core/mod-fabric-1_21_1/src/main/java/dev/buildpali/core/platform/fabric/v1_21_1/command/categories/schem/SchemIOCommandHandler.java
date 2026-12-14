@@ -13,8 +13,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectArchiveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectArchiveService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -32,7 +34,15 @@ import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Handles schematic file I/O operations (save, load, paste, list, delete, move, export, share code).
+ * Handles schematic file I/O operations (save, load, paste, info, list, delete, move, export, share code),
+ * including unified {@code .bpobj} object archive operations.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>command registration and name suggestions (schematics + {@code .bpobj} archives)</li>
+ *   <li>unified load/paste/info/list/delete routing across schematics and object archives</li>
+ *   <li>save, export, and blueprint code encoding</li>
+ * </ul>
  */
 public final class SchemIOCommandHandler {
 
@@ -43,23 +53,41 @@ public final class SchemIOCommandHandler {
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> schem) {
+        var saveFromOpts = OptionsArgument.declare("from", CommandOptions.Kind.VALUE);
         schem.then(CommandManager.literal("save")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "save"))
-            .then(CommandManager.argument("name", PatternArgumentType.pattern())
-                .suggests(SchemIOCommandHandler::suggestFolders)
-                .executes(ctx -> executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
+            .then(OptionsArgument.attach(
+                CommandManager.argument("name", PatternArgumentType.pattern())
+                    .suggests(SchemIOCommandHandler::suggestFolders),
+                saveFromOpts, (ctx, o) -> {
+                    String name = StringArgumentType.getString(ctx, "name");
+                    String from = OptionsArgument.choice(ctx, o, "from", "clipboard", "clipboard", "object");
+                    if (from == null) return 0;
+                    return "object".equals(from)
+                        ? ObjectArchiveCommandHandler.executeSave(ctx, name)
+                        : executeSave(ctx, name);
+                })));
 
         schem.then(CommandManager.literal("load")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "load"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
-                .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), false))));
+                .executes(ctx -> executeLoadOrObject(ctx, StringArgumentType.getString(ctx, "name")))));
 
+        var pasteOpts = OptionsArgument.declare("hidden", CommandOptions.Kind.BOOLEAN);
         schem.then(CommandManager.literal("paste")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "paste"))
+            .then(OptionsArgument.attach(
+                CommandManager.argument("name", PatternArgumentType.pattern())
+                    .suggests(SchemIOCommandHandler::suggestNames),
+                pasteOpts, (ctx, o) -> executePasteOrObject(ctx,
+                    StringArgumentType.getString(ctx, "name"), o.flag("hidden")))));
+
+        schem.then(CommandManager.literal("info")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schematic", "info"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemIOCommandHandler::suggestNames)
-                .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
+                .executes(ctx -> executeInfo(ctx, StringArgumentType.getString(ctx, "name")))));
 
         schem.then(CommandManager.literal("list")
             .executes(SchemIOCommandHandler::executeList));
@@ -102,14 +130,92 @@ public final class SchemIOCommandHandler {
 
     public static CompletableFuture<Suggestions> suggestNames(
             CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
+        String prefix = builder.getRemaining();
         try {
             for (SchematicManagerState.SchematicInfo info : manager().list()) {
-                if (info.getName() != null && info.getName().startsWith(builder.getRemaining())) {
+                if (info.getName() != null && info.getName().startsWith(prefix)) {
                     builder.suggest(info.getName());
                 }
             }
         } catch (Exception ignored) { }
+        try {
+            for (String name : VoxelObjectArchiveService.getInstance().listArchives()) {
+                if (name.startsWith(prefix)) builder.suggest(name);
+            }
+        } catch (Exception ignored) { }
         return builder.buildFuture();
+    }
+
+    private static boolean hasArchive(String name) {
+        try {
+            VoxelObjectArchiveService svc = VoxelObjectArchiveService.getInstance();
+            return svc.listArchives().contains(svc.sanitizeName(name));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static int executeLoadOrObject(CommandContext<ServerCommandSource> ctx, String name) {
+        try {
+            Clipboard loaded = manager().load(name);
+            if (loaded != null && loaded.getBlockCount() > 0) {
+                return applyLoadedClipboard(ctx, name, loaded, false);
+            }
+        } catch (FileNotFoundException e) {
+            if (hasArchive(name)) return ObjectArchiveCommandHandler.executeLoad(ctx, name);
+        } catch (Exception e) {
+            ctx.getSource().sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+        return 0;
+    }
+
+    private static int executePasteOrObject(CommandContext<ServerCommandSource> ctx, String name, boolean hidden) {
+        if (hidden || (hasArchive(name) && !hasSchematic(name))) {
+            return ObjectArchiveCommandHandler.executePaste(ctx, name, hidden);
+        }
+        return executeLoad(ctx, name, true);
+    }
+
+    private static boolean hasSchematic(String name) {
+        try {
+            Clipboard c = manager().load(name);
+            return c != null && c.getBlockCount() > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static int executeInfo(CommandContext<ServerCommandSource> ctx, String name) {
+        if (hasArchive(name)) {
+            return ObjectArchiveCommandHandler.executeSummary(ctx, name);
+        }
+        ServerCommandSource source = ctx.getSource();
+        try {
+            Clipboard loaded = manager().load(name);
+            if (loaded == null || loaded.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+                return 0;
+            }
+            var bounds = loaded.getBounds();
+            int w = bounds == null ? 0 : bounds.getMax().getX() - bounds.getMin().getX() + 1;
+            int h = bounds == null ? 0 : bounds.getMax().getY() - bounds.getMin().getY() + 1;
+            int d = bounds == null ? 0 : bounds.getMax().getZ() - bounds.getMin().getZ() + 1;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.info",
+                "name", name,
+                "w", String.valueOf(w),
+                "h", String.valueOf(h),
+                "d", String.valueOf(d),
+                "blocks", String.valueOf(loaded.getBlockCount())), false);
+            return 1;
+        } catch (FileNotFoundException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+            return 0;
+        } catch (Exception e) {
+            source.sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     public static CompletableFuture<Suggestions> suggestFolders(
@@ -181,7 +287,6 @@ public final class SchemIOCommandHandler {
     public static int executeLoad(CommandContext<ServerCommandSource> ctx, String name, boolean paste) {
         ServerCommandSource source = ctx.getSource();
         try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
             Clipboard clipboard;
             try {
                 clipboard = manager().load(name);
@@ -193,20 +298,27 @@ public final class SchemIOCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
                 return 0;
             }
-            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
-            ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
-            int blocks = clipboard.getBlockCount();
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
-            if (paste) {
-                BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
-                    (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
-                return ClipboardEngine.paste(player, target, false) >= 0 ? 1 : 0;
-            }
-            return 1;
+            return applyLoadedClipboard(ctx, name, clipboard, paste);
         } catch (Exception e) {
             source.sendError(Text.literal(String.valueOf(e.getMessage())));
             return 0;
         }
+    }
+
+    private static int applyLoadedClipboard(CommandContext<ServerCommandSource> ctx, String name,
+                                            Clipboard clipboard, boolean paste) throws Exception {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayerOrThrow();
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
+        ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
+        int blocks = clipboard.getBlockCount();
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
+        if (paste) {
+            BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
+                (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
+            return ClipboardEngine.paste(player, target, false) >= 0 ? 1 : 0;
+        }
+        return 1;
     }
 
     public static int executeExport(CommandContext<ServerCommandSource> ctx, String name, boolean overwrite) {
@@ -237,19 +349,27 @@ public final class SchemIOCommandHandler {
     public static int executeList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         List<SchematicManagerState.SchematicInfo> all = manager().list();
-        if (all.isEmpty()) {
+        List<String> objects = List.of();
+        try {
+            objects = VoxelObjectArchiveService.getInstance().listArchives();
+        } catch (Exception ignored) { }
+        int total = all.size() + objects.size();
+        if (total == 0) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.list.empty"), false);
             return 0;
         }
-        int count = all.size();
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.list.header",
-            "page", 1, "total", 1, "count", count), false);
+            "page", 1, "total", 1, "count", total), false);
         for (SchematicManagerState.SchematicInfo info : all) {
             String line = "§7- §f" + info.getName()
                 + (info.getFormattedSize() == null ? "" : " §8(" + info.getFormattedSize() + ")");
             source.sendFeedback(() -> Text.literal(line), false);
         }
-        return count;
+        for (String name : objects) {
+            String line = "§7- §f" + name + ".bpobj §8(object)";
+            source.sendFeedback(() -> Text.literal(line), false);
+        }
+        return total;
     }
 
     public static int executeDelete(CommandContext<ServerCommandSource> ctx, String name) {
@@ -258,6 +378,9 @@ public final class SchemIOCommandHandler {
             if (manager().delete(name)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.deleted", "name", name), false);
                 return 1;
+            }
+            if (hasArchive(name)) {
+                return ObjectArchiveCommandHandler.executeDelete(ctx, name);
             }
             source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
             return 0;

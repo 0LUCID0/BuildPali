@@ -67,7 +67,7 @@ public final class SystemCommandHelper {
     }
 
     public static void sendObjectDeselectCommand() {
-        CommandContextHelper.sendCommand("object deselect");
+        CommandContextHelper.sendCommand("object clear");
     }
 
     public static void sendObjectInfoCommand() {
@@ -99,7 +99,7 @@ public final class SystemCommandHelper {
     }
 
     public static void sendObjectRecipeRepeatCommand(int count) {
-        CommandContextHelper.sendCommand("object recipe repeat " + count);
+        CommandContextHelper.sendCommand("object repeat " + count);
     }
 
     // ═══════════════ NAVIGATION & TELEPORT ═══════════════
@@ -187,17 +187,17 @@ public final class SystemCommandHelper {
 
     public static void sendAliasSetCommand(String aliasName, String commandString) {
         if (aliasName != null && !aliasName.isBlank() && commandString != null && !commandString.isBlank()) {
-            CommandContextHelper.sendCommand("system alias add " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
+            CommandContextHelper.sendCommand("custom alias add " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
         }
     }
 
     public static void sendAliasListCommand() {
-        CommandContextHelper.sendCommand("system alias list");
+        CommandContextHelper.sendCommand("custom alias list");
     }
 
     public static void sendAliasDeleteCommand(String aliasName) {
         if (aliasName != null && !aliasName.isBlank()) {
-            CommandContextHelper.sendCommand("system alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
+            CommandContextHelper.sendCommand("custom alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
         }
     }
 }

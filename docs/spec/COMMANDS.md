@@ -9,19 +9,66 @@
 | `/bp clipboard apply center` | `<pattern>` | 클립보드 가운데를 패턴으로 채우기 |
 | `/bp clipboard apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
 | `/bp clipboard clear` |  | 클립보드 비우기 |
-| `/bp clipboard copy` | `<opts>` | 선택 영역 복사 |
+| `/bp clipboard copy` | `<opts>` | 선택 영역 복사 (lazy=true면 붙여넣을 때 기준으로 복사) |
 | `/bp clipboard cut` |  | 선택 영역 잘라내기 |
-| `/bp clipboard delete` | `<name>` | 이름 붙인 클립보드 슬롯 지우기 |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
-| `/bp clipboard lazycopy` |  | 참조로 복사: 붙여넣을 때마다 그 시점의 모습으로 |
-| `/bp clipboard list` |  | 이름 붙인 클립보드 슬롯 목록 |
-| `/bp clipboard load` | `<name>` | 이름 붙인 슬롯을 클립보드로 불러오기 |
 | `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
 | `/bp clipboard rotate` | `<angle> <axis>` | 클립보드 회전 |
-| `/bp clipboard save` | `<name>` | 클립보드를 이름 붙인 슬롯에 저장 |
 | `/bp clipboard scale` | `<factor>` | 클립보드 크기 바꾸기 (0.25~4배) |
 | `/bp clipboard share` | `<target>` | 클립보드를 다른 플레이어에게 보내기 |
+
+## custom
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp custom alias add` | `<name> <command>` | 별칭 생성 |
+| `/bp custom alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
+| `/bp custom alias delete` | `<name>` | 별칭 삭제 |
+| `/bp custom alias export` | `<names>` | 별칭을 복사하거나 파일로 내보내기 |
+| `/bp custom alias global add` | `<name>` | 별칭을 전역으로 지정 |
+| `/bp custom alias global delete` | `<name>` | 전역 별칭 해제 |
+| `/bp custom alias global list` |  | 전역 별칭 목록 |
+| `/bp custom alias import` | `<data>` | 내보낸 한 줄이나 파일에서 별칭 가져오기 |
+| `/bp custom alias info` | `<name>` | 별칭 정보 보기 |
+| `/bp custom alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
+| `/bp custom alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
+| `/bp custom alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
+| `/bp custom alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
+| `/bp custom alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
+| `/bp custom alias share` | `<name> <player>` | 다른 플레이어에게 별칭 공유 |
+| `/bp custom alias unshare` | `<name> <player>` | 별칭 공유 해제 |
+| `/bp custom arguments add` | `<name> <value>` | 단축어 추가 |
+| `/bp custom arguments clear` |  | 개인 단축어 모두 삭제 |
+| `/bp custom arguments delete` | `<name>` | 단축어 삭제 |
+| `/bp custom arguments global add` | `<name> <value>` | 전역 단축어 추가 |
+| `/bp custom arguments global delete` | `<name>` | 전역 단축어 삭제 |
+| `/bp custom arguments global list` |  | 전역 단축어 목록 |
+| `/bp custom arguments info` | `<name>` | 단축어 정보 |
+| `/bp custom arguments list` |  | 단축어 목록 |
+| `/bp custom brush list` |  | 저장된 브러시 목록 (클릭하면 불러오기) |
+| `/bp custom brush load` | `<name>` | 저장한 브러시를 손에 든 아이템에 지정 |
+| `/bp custom brush save` | `<name>` | 든 브러시 저장 (명령, 크기, 마스크, 변형, 휠 설정) |
+| `/bp custom flag delete` | `<letter>` | 내 플래그 하나 지우기 |
+| `/bp custom flag list` |  | 기본 플래그와 내 플래그 |
+| `/bp custom flag set` | `<letter> <expansion>` | 빈 글자에 내 뜻을 정함(이름=값 낱말) |
+| `/bp custom macro cancel` |  | 녹화 취소 |
+| `/bp custom macro delete` | `<name>` | 매크로 삭제 |
+| `/bp custom macro info` | `<name>` | 매크로 정보 |
+| `/bp custom macro list` |  | 매크로 목록 |
+| `/bp custom macro play` | `<name>` | 매크로 재생 |
+| `/bp custom macro record` | `<name>` | 녹화 시작 |
+| `/bp custom macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
+| `/bp custom macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
+| `/bp custom macro stop` |  | 녹화 중지 |
+| `/bp custom preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
+| `/bp custom preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
+| `/bp custom preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
+| `/bp custom preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
+| `/bp custom preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
+| `/bp custom preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
+| `/bp custom preset off` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
+| `/bp custom preset on` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
 
 ## edit
 
@@ -46,6 +93,10 @@
 | `/bp edit generate` | `<pattern> <expression> <opts>` | 선택 영역에서 식이 참인 칸을 채움 |
 | `/bp edit green` | `<opts>` | 잔디로 바꾸기 |
 | `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
+| `/bp edit light block` | `<level> <opts>` | 선택 영역이나 상자의 블록 빛 설정 (실행 취소 가능) |
+| `/bp edit light clear` | `<opts>` | 선택 영역이나 상자의 빛을 0으로 (한 번에 실행 취소) |
+| `/bp edit light relight` | `<opts>` | 선택 영역 조명 다시 계산 |
+| `/bp edit light sky` | `<level> <opts>` | 선택 영역이나 상자의 하늘 빛 설정 (실행 취소 가능) |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
 | `/bp edit lower` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 내리기. edge=로 경계를 부드럽게 |
 | `/bp edit maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
@@ -58,7 +109,6 @@
 | `/bp edit overlay` | `<pattern> <opts>` | 표면 덮기 |
 | `/bp edit raise` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 올리기. edge=로 경계를 부드럽게 |
 | `/bp edit regenerate` | `<opts>` | 지형 재생성 |
-| `/bp edit relight` | `<opts>` | 선택 영역 조명 다시 계산 |
 | `/bp edit remap` | `<from> <opts>`<br>`<from> <to> <opts>` | 원래 블록에 대응하는 재질이나 형태로 변환 |
 | `/bp edit remap form` | `<fromForm> <toForm> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
@@ -234,22 +284,16 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp object analyze` |  | 선택 영역 크기와 복셀 수 |
-| `/bp object archive delete` | `<name>` | 저장된 오브젝트 아카이브 삭제 |
-| `/bp object archive info` | `<name>` | 저장된 오브젝트 아카이브 정보 보기 |
-| `/bp object archive list` |  | 저장된 오브젝트 아카이브 목록 보기 |
-| `/bp object archive load` | `<name>` | 저장된 오브젝트 아카이브 불러오기 |
-| `/bp object archive paste` | `<name> <opts>` | 저장된 오브젝트 아카이브를 현재 위치에 붙여넣기 |
-| `/bp object archive save` | `<name>` | 선택한 오브젝트를 아카이브 파일로 저장 |
+| `/bp object clear` |  | 선택한 오브젝트 해제 |
 | `/bp object clone` | `<dx> <dy> <dz>` | 선택한 오브젝트 복제 |
 | `/bp object delete` |  | 선택한 오브젝트 지우기 |
-| `/bp object deselect` |  | 오브젝트 선택 풀기 |
 | `/bp object flip` | `<axis>` | 선택한 오브젝트 뒤집기 (축 또는 me, 생략 가능) |
 | `/bp object info` |  | 선택한 오브젝트 정보 |
 | `/bp object list` |  | 스캔한 오브젝트 목록 |
 | `/bp object move` | `<dx> <dy> <dz> <opts>` | 선택한 오브젝트 옮기기 (copy=true / -c: 복사해서) |
 | `/bp object next` |  | 다음 오브젝트 선택 |
 | `/bp object prev` |  | 이전 오브젝트 선택 |
-| `/bp object recipe repeat` | `<count>` | 반복 무늬를 N번 더 이어 붙이기 |
+| `/bp object repeat` | `<count>` | 오브젝트의 반복 무늬를 N번 더 이어 붙이기 |
 | `/bp object replace` | `<from> <to>` | 선택한 오브젝트 안의 블록 바꾸기 |
 | `/bp object rotate` | `<angle> <axis>` | 선택한 오브젝트 회전 (축 x, y, z 생략 가능) |
 | `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
@@ -265,13 +309,14 @@
 | `/bp schematic delete` | `<name>` | 스키매틱 삭제 |
 | `/bp schematic export` | `<name> <opts>` | 클립보드를 WorldEdit 폴더에 .schem으로 저장 |
 | `/bp schematic formats` |  | 형식 보기 |
+| `/bp schematic info` | `<name>` | 저장된 스키매틱 또는 .bpobj 크기와 블록 수 보기 |
 | `/bp schematic list` |  | 스키매틱 목록 |
 | `/bp schematic load` | `<name>` | 스키매틱 불러오기 |
 | `/bp schematic loadall` | `<folder>` | 폴더의 블루프린트를 모두 불러와 붙여넣을 때마다 무작위로 하나씩 |
 | `/bp schematic materials` | `<name>` | 클립보드(또는 파일)의 블록 개수 |
 | `/bp schematic move` | `<name> <folder>` | 블루프린트를 다른 폴더로 옮기기 |
-| `/bp schematic paste` | `<name>` | 스키매틱 붙여넣기 |
-| `/bp schematic save` | `<name>` | 스키매틱 저장 |
+| `/bp schematic paste` | `<name> <opts>` | 스키매틱 붙여넣기 |
+| `/bp schematic save` | `<name> <opts>` | 스키매틱 저장 |
 | `/bp schematic unload` | `<name>` | loadall 묶음에서 블루프린트 하나 또는 전부 빼기 |
 | `/bp schematic verify start` | `<file> <opts>` | 스키매틱 배치 검증 시작 |
 | `/bp schematic verify status` |  | 스키매틱 배치 검증 상태 표시 |
@@ -331,40 +376,11 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp system alias add` | `<name> <command>` | 별칭 생성 |
-| `/bp system alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
-| `/bp system alias delete` | `<name>` | 별칭 삭제 |
-| `/bp system alias export` | `<names>` | 내 별칭을 복사할 한 줄로 보여 주고 config/buildpali/alias_exports에도 저장 (이름 또는 all) |
-| `/bp system alias global add` | `<name>` | 별칭을 전역으로 지정 |
-| `/bp system alias global delete` | `<name>` | 전역 별칭 해제 |
-| `/bp system alias global list` |  | 전역 별칭 목록 |
-| `/bp system alias import` | `<data>` | 내보낸 한 줄이나 내보내기 파일 이름으로 별칭 추가 |
-| `/bp system alias info` | `<name>` | 별칭 정보 |
-| `/bp system alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
-| `/bp system alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
-| `/bp system alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
-| `/bp system alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
-| `/bp system alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
-| `/bp system alias share` | `<name> <player>` | 별칭 공유 |
-| `/bp system alias unshare` | `<name> <player>` | 공유 해제 |
-| `/bp system arguments add` | `<name> <value>` | 단축어 추가 |
-| `/bp system arguments clear` |  | 단축어 모두 삭제 |
-| `/bp system arguments delete` | `<name>` | 단축어 삭제 |
-| `/bp system arguments global add` | `<name> <value>` | 전역 단축어 추가 |
-| `/bp system arguments global delete` | `<name>` | 전역 단축어 삭제 |
-| `/bp system arguments global list` |  | 전역 단축어 목록 |
-| `/bp system arguments info` | `<name>` | 단축어 정보 |
-| `/bp system arguments list` |  | 단축어 목록 |
 | `/bp system bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
 | `/bp system bridge disconnect` |  | 외부 편집기 브리지 끊기 |
 | `/bp system bridge status` |  | 브리지 연결 여부와 주소 |
 | `/bp system calculate` | `<expression>` | 수식 계산 |
-| `/bp system configuration` | `<key> <value>` | 설정 보기/변경 |
-| `/bp system fast off` |  | 빠른 편집 끄기: 블록을 하나씩 놓음 |
-| `/bp system fast on` |  | 빠른 편집 켜기: 블록을 청크에 바로 써넣음 |
-| `/bp system flag delete` | `<letter>` | 내 플래그 하나 지우기 |
-| `/bp system flag list` |  | 기본 플래그와 내 플래그 |
-| `/bp system flag set` | `<letter> <expansion>` | 빈 글자에 내 뜻을 정함(이름=값 낱말) |
+| `/bp system configuration` | `<key> <value>` | 서버 및 개인 편집 설정 보기/변경 |
 | `/bp system gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |
 | `/bp system gui tutorial` | `<part>` | 에디터 튜토리얼을 열거나 지정 단계로 이동합니다 |
 | `/bp system info` |  | 시스템 정보 |
@@ -379,39 +395,13 @@
 | `/bp system job status` |  | 작업 상태 |
 | `/bp system job stop` | `<id>` | 작업 중지 |
 | `/bp system job stop all` |  | 내 작업 모두 중지 |
-| `/bp system limit` | `<blocks>` | 편집이 확인 없이 바꿀 수 있는 블록 수 |
-| `/bp system limit unlimited` |  | 편집이 바꿀 수 있는 블록 수 제한 없애기 |
-| `/bp system macro cancel` |  | 녹화 취소 |
-| `/bp system macro delete` | `<name>` | 매크로 삭제 |
-| `/bp system macro info` | `<name>` | 매크로 정보 |
-| `/bp system macro list` |  | 매크로 목록 |
-| `/bp system macro play` | `<name>` | 매크로 재생 |
-| `/bp system macro record` | `<name>` | 녹화 시작 |
-| `/bp system macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
-| `/bp system macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
-| `/bp system macro stop` |  | 녹화 중지 |
-| `/bp system menu` |  | BuildPali 화면 안내 (gui와 같음) |
-| `/bp system performance` | `<effect> <state>` | 편집의 부수 효과를 하나씩 설정: 조명, 이웃 갱신, 블록 반응, 검증, 몹 AI |
-| `/bp system physics off` |  | 이웃 갱신·블록 반응·검증 끄기 (놓은 그대로 둠) |
-| `/bp system physics on` |  | 이웃 갱신·블록 반응·검증 켜기 |
-| `/bp system placement` | `<type> <dx> <dy> <dz>` | 내 위치에 설치하는 명령어의 기준점 (player, pos1, min, max, world) |
-| `/bp system preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
-| `/bp system preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
-| `/bp system preset import` | `<data>` | 파일에서 프리셋 팩을 가져옵니다 |
-| `/bp system preset import overwrite` | `<data>` | 같은 ID의 기존 프리셋 팩을 덮어쓰며 가져옵니다 |
-| `/bp system preset info` | `<pack>` | 프리셋 팩의 상세 정보와 구성을 봅니다 |
-| `/bp system preset list` |  | 설치된 프리셋 팩과 활성화 상태를 목록으로 봅니다 |
-| `/bp system preset off` | `<pack>` | 설치된 프리셋 팩을 비활성화합니다 |
-| `/bp system preset on` | `<pack>` | 설치된 프리셋 팩을 활성화합니다 |
 | `/bp system reload` |  | 설정 다시 불러오기 |
 | `/bp system report` |  | 버전·모드·편집 상태를 파일로 저장 |
 | `/bp system searchitem` | `<query> <page>` | ID 또는 이름으로 블록과 아이템 검색 |
 | `/bp system speed` | `<multiplier>` | 이동 속도 배율 (reset: 원래대로) |
 | `/bp system speed reset` |  | 이동 속도를 원래대로 |
 | `/bp system threads` |  | JVM 스레드와 BuildPali 작업 대기열 |
-| `/bp system timeout` | `<ms>` | generate·deform·스크립트 브러시의 최대 실행 시간 |
 | `/bp system tips` |  | BuildPali 팁 |
-| `/bp system toggleplace` |  | 붙여넣는 기준을 pos1과 내 위치 사이에서 바꾸기 |
 | `/bp system trace off` |  | 클릭 핸들러 보기 끄기 |
 | `/bp system trace on` |  | 클릭마다 처리한 핸들러 보기 켜기 |
 
@@ -457,8 +447,6 @@
 | `/bp tool brush item` | `<item> <radius> <density> <opts>` | 브러시 아래 블록에 아이템 사용 (뼛가루, 괭이 등) |
 | `/bp tool brush layer` | `<topBlock> <opts>`<br>`<topBlock> <radius> <opts>` | 위·가운데(mid=)·아래(base=) 층을 까는 브러시 |
 | `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |
-| `/bp tool brush list` |  | 저장된 브러시 목록 (클릭하면 불러오기) |
-| `/bp tool brush load` | `<name>` | 저장한 브러시를 손에 든 아이템에 지정 |
 | `/bp tool brush lower` | `<radius>` | 지형 낮추기 브러시 |
 | `/bp tool brush morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>` | 침식 후 부풀리기를 정한 횟수만큼 하는 브러시 |
 | `/bp tool brush noise` | `<type> <radius> <scale>` | 노이즈로 울퉁불퉁하게 하는 브러시 |
@@ -467,7 +455,6 @@
 | `/bp tool brush pull` | `<radius>` | 브러시 아래를 한 칸씩 끌어오는 브러시 |
 | `/bp tool brush raise` | `<radius>` | 지형 높이기 브러시 |
 | `/bp tool brush recursive` | `<pattern> <radius>` | 이어진 같은 블록을 모두 칠하는 브러시 |
-| `/bp tool brush save` | `<name>` | 든 브러시 저장 (명령, 크기, 마스크, 변형, 휠 설정) |
 | `/bp tool brush scatter` | `<pattern> <radius> <density>` | 블록을 흩뿌리는 브러시 |
 | `/bp tool brush scattercommand` | `<radius> <points> <spacing> <commands>` | 땅 위 여러 곳에서 명령을 실행하는 브러시 |
 | `/bp tool brush set` | `<pattern> <radius>` | 채우기 브러시 |
@@ -508,11 +495,8 @@
 | --- | --- | --- |
 | `/bp world biome info` |  | 현재 바이옴 정보 |
 | `/bp world biome list` | `<page>` | 바이옴 목록 |
-| `/bp world chunkinfo` |  | 서 있는 청크의 좌표와 리전 파일 |
-| `/bp world pregenerate` | `<radius>` | 선택 영역(또는 반경)의 청크를 미리 생성 |
-| `/bp world pregenerate status` |  | 청크 생성 진행 상황 |
-| `/bp world pregenerate stop` |  | 청크 생성 중지 |
+| `/bp world chunk info` |  | 서 있는 청크의 좌표와 리전 파일 |
+| `/bp world chunk pregenerate` | `<radius>` | 선택 영역(또는 반경)의 청크를 미리 생성 |
+| `/bp world chunk pregenerate status` |  | 청크 생성 진행 상황 |
+| `/bp world chunk pregenerate stop` |  | 청크 생성 중지 |
 | `/bp world relight` |  | 현재 차원에 로드된 청크 전체의 조명 갱신 |
-| `/bp world removelighting` |  | 선택 영역의 블록 빛과 하늘 빛을 0으로 (한 번에 실행 취소) |
-| `/bp world setblocklight` | `<level>` | 선택 영역의 블록 빛을 직접 설정 (실행 취소 가능) |
-| `/bp world setskylight` | `<level>` | 선택 영역의 하늘 빛을 직접 설정 (실행 취소 가능) |

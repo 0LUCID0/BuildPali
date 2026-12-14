@@ -31,10 +31,10 @@
   - 가져온 프리셋에는 출처(파일 이름)를 표시하고, 묶음 단위로 끄거나 지울 수 있습니다. 같은 이름이 있으면 덮어쓰지 않고 묻습니다.
   - **파일 형식 [정함]**: JSON 하나에 종류별 칸을 따로 둡니다. `{"buildpali_presets": 1, "name", "description", "patterns": {}, "masks": {}, "deform": {}, "poses": {}, "tools": {}, "aliases": {}, "macros": {}}`. 칸은 비워도 되고, 지금의 별칭 내보내기 파일(`{"buildpali_aliases": 1, "aliases": {...}}`)도 그대로 가져옵니다.
   - **폴더 [정함]**: `config/buildpali/presets/`. 지금 따로 있는 `alias_exports/`, 클라이언트의 `palette_presets/*.txt`는 이 형식으로 옮깁니다.
-  - **명령 [정함]**: `/bp system preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | enable <묶음> | disable <묶음> | remove <묶음>`. 기존 `/bp system alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
+  - **명령 [정함]**: `/bp custom preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | on <묶음> | off <묶음> | delete <묶음>`. 기존 `/bp custom alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
   - **WorldEdit 호환 별칭(`we_compat.json`)도 별도 파일로 뺍니다 [정함]**: 모드에 기본으로 싣지 않고, 다른 프리셋 묶음처럼 받아서 넣을 때만 씁니다.
   - **기본 묶음 [정함]** (2026-12-13): 범주 줄임 별칭 묶음 `short_names`만 모드에 들어 있고 켜진 채 시작합니다. 목록에 보이고 끌 수 있지만 지울 수는 없으며, 설정 폴더에 같은 이름의 파일을 두면 그 파일이 대신합니다. 규칙은 [CMD-TREE-03](USER_OPERATIONS.md).
-  - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp system arguments` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
+  - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp custom arguments` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
@@ -50,14 +50,14 @@
 | GS-PRESET-04 | 지금의 별칭 내보내기 파일(`buildpali_aliases`)도 프리셋 묶음으로 그대로 가져온다 | `PresetPackManagerTest` | `PresetPackCodec`, `PresetPackManager` |
 | GS-PRESET-05 | 프리셋 폴더(`config/buildpali/presets/`)에 넣은 파일을 읽는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetPackService` |
 | GS-PRESET-06 | `alias_exports/`와 클라이언트의 `palette_presets/*.txt`는 프리셋 묶음 형식으로 옮긴다 | 수동 | `PresetPackService`, `PalettePresetManager`, `AliasCommands` |
-| GS-PRESET-07 | `/bp system preset`의 list, info, import, export, enable, disable, remove로 묶음을 다룬다 | 수동 | `PresetCommands`, `PresetPackManager` |
-| GS-PRESET-08 | `/bp system alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | `AliasCommands`, `PresetPackCodec` |
+| GS-PRESET-07 | `/bp custom preset`의 list, info, import, export, on, off, delete로 묶음을 다룬다 | 수동 | `PresetCommands`, `PresetPackManager` |
+| GS-PRESET-08 | `/bp custom alias export·import`는 같은 형식의 별칭 칸만 다룬다 | 수동 | `AliasCommands`, `PresetPackCodec` |
 | GS-PRESET-09 | GUI의 각 프리셋 자리에서 내보내기와 가져오기를 할 수 있다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels`, `PalettePresetManager` |
 | GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-13 | WorldEdit 호환 별칭(`we_compat.json`)은 모드에 싣지 않고, 받아서 넣을 때만 쓴다 | 수동 | `examples/presets/we_compat.json`, `PresetAliasLoader` |
-| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp system arguments` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
+| GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp custom arguments` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
 
 ## 0. 사용자 모델 [정함]
 
@@ -579,7 +579,7 @@
 8. **명령 팔레트에서 화면 찾기** **[정함]** (2026-12-01):
     - **찾는 이름은 넷**: 화면 ID(영어 하나, 이 명세의 화면 ID), 번역된 이름, 한글 초성(예: `ㅅㅌ` → 선택), 언어 파일에 둔 찾기 키워드 몇 개. 모두 퍼지 검색(`gui/common`의 `FuzzyMatcher`)으로 맞춥니다. 키워드는 언어마다 따로 두므로 영어 사용자와 한국어 사용자가 각자 칠 낱말을 찾습니다.
     - **코드에 박힌 별칭 목록은 없앱니다**: `BuildPaliSubScreenRouter`의 패널별 영어 별칭(최대 7개)은 화면 ID와 키워드로 바뀝니다.
-    - **화면 열기도 명령**: 지금 "사용할 수 없음"만 답하는 `/bp system gui`를 `/bp system gui open <화면ID>`로 바꿉니다. 그러면 사용자는 기존 별칭(`/bp system alias`)으로 화면에 아무 이름이나 붙일 수 있고, 명령 팔레트는 사용자 별칭도 함께 보여 줍니다. 팔레트에서 화면을 여는 것도 이 명령을 실행한 것으로 기록에 남습니다(설계 원칙 3).
+    - **화면 열기도 명령**: 지금 "사용할 수 없음"만 답하는 `/bp system gui`를 `/bp system gui open <화면ID>`로 바꿉니다. 그러면 사용자는 기존 별칭(`/bp custom alias`)으로 화면에 아무 이름이나 붙일 수 있고, 명령 팔레트는 사용자 별칭도 함께 보여 줍니다. 팔레트에서 화면을 여는 것도 이 명령을 실행한 것으로 기록에 남습니다(설계 원칙 3).
     - 정렬은 최근에 쓴 것, 자주 쓴 것이 먼저입니다(지금 팔레트의 '최근' 동작 유지).
 
     | ID | 서술 | 증거 | 관련 코드 |
@@ -589,7 +589,7 @@
     | GS-FIND-03 | 찾기 키워드는 언어마다 따로 있어 각 언어 사용자가 칠 낱말로 찾는다 | 수동 | `PaletteCatalog`, `GuiText` |
     | GS-FIND-04 | 코드에 박힌 패널별 영어 별칭 목록은 없고, 화면 ID와 키워드만 쓴다 | 수동 | `PaletteCatalog` |
     | GS-FIND-05 | `/bp system gui open <화면ID>`로 화면을 연다 | 수동 | `SysCommands`, `EditorScreenId`, `BuildPaliEditorScreen` |
-    | GS-FIND-06 | 사용자가 화면 열기 명령에 붙인 별칭(`/bp system alias`)을 명령 팔레트가 함께 보여 준다 | 수동 | `PaletteCatalog`, `CommandAliasRegistry` |
+    | GS-FIND-06 | 사용자가 화면 열기 명령에 붙인 별칭(`/bp custom alias`)을 명령 팔레트가 함께 보여 준다 | 수동 | `PaletteCatalog`, `CommandAliasRegistry` |
     | GS-FIND-07 | 팔레트에서 화면을 여는 것도 `/bp system gui open` 명령을 실행한 것으로 기록에 남는다 | 수동 | `PaletteCatalog`, `MainScreenCommandRouter` |
     | GS-FIND-08 | 팔레트 결과는 최근에 쓴 것, 자주 쓴 것이 먼저 나온다 | 수동 | `PaletteCatalog` |
 9. **이름 정리** **[정함]** (2026-12-01): 아래 '용어집'을 둡니다.
@@ -597,14 +597,14 @@
     - 라이브러리 이름은 클래스 이름에서 뺍니다(완료: `BuildPaliEditorScreen`으로 ImGui 이전 완료, `LeftActivity` 빈 껍데기 및 `CAT_BRIDGE` 제거).
     - 라벨에 `&`, `+` 같은 기호를 쓰지 않습니다('라이브러리 & 월드', '채팅+에이전트').
     - 용어집의 '쓰지 않는 낱말'이 언어 파일에 나오면 `staticAudit`이 실패하게 합니다.
-    - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로)은 모두 `/bp system` 아래에 둡니다. `/bp system arguments`는 `/bp system arguments`로 옮기고, 옛 명령은 한동안 같은 동작으로 남기되 도움말에는 새 이름만 보입니다.
+    - **명령 구조**: 사용자가 만드는 것(별칭·변수·프리셋·매크로·저장 브러시)은 `/bp custom` 아래에 둡니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
     | GS-NAME-01 | 용어집의 '쓰지 않는 낱말'이 언어 파일(`ko_kr.json`)에 나오면 `staticAudit`이 실패한다 | 수동 | `gradle/conventions/static-audit.gradle.kts` |
     | GS-NAME-02 | UI 라벨에 `&`, `+` 같은 기호를 쓰지 않는다 | 수동 | `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang` |
-    | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로)의 명령은 모두 `/bp system` 아래에 있다 | 수동 | `SysCommands`, `ArgsCommands`, `AliasCommands`, `PresetCommands` |
-    | GS-NAME-04 | `/bp system arguments`는 `/bp system arguments`로 옮기고, 옛 `/bp system arguments`는 같은 동작으로 남되 도움말에는 새 이름만 보인다 | 수동 | `ArgsCommands`, `SysCommands` |
+    | GS-NAME-03 | 사용자가 만드는 것(별칭·변수·프리셋·매크로·저장 브러시)의 명령은 `/bp custom` 아래에 있다 | `OptionsSiblingOrderingTest` | `ModCommandRegister`, `ArgsCommands`, `AliasCommands`, `PresetCommands`, `MacroCommands`, `FlagCommands`, `BrushAdvancedCommands` |
+    | GS-NAME-04 | `/bp custom arguments`가 변수 관리의 유일한 경로다 | `OptionsSiblingOrderingTest` | `ArgsCommands`, `ModCommandRegister` |
 10. **기본/고급 분류** (제안, 검토 중). 정한 것: 고급 여는 길(0절). 월드의 능력 가운데 노클립·먼 거리 손 닿기·강제 놓기는 기본 토글로, 블록 업데이트 끄기처럼 월드에 영향이 큰 능력과 단면 보기는 고급으로. 도구 옵션은 도구당 기본 3개 이하, 마스크는 블록 고르기가 기본(0절). 아래 표의 나머지 칸은 아직 제안.
 
     | 자리 | 기본 | 고급 |

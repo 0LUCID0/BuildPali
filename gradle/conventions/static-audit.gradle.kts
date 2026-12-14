@@ -922,6 +922,28 @@ tasks.register("staticAudit") {
                 }
         }
 
+        // 20. StringArgumentType.greedyString() outside OptionsArgument must stay on the documented free-text allowlist.
+        run {
+            val greedyAllowed = setOf(
+                "DynamicRootCommandManager.java",
+                "AliasCommands.java", "ArgsCommands.java", "BrushAdvancedCommands.java",
+                "EditCommands.java", "FlagCommands.java", "HelpCommands.java",
+                "HistoryCommands.java", "PresetCommands.java", "SysCommands.java",
+                "ToolCommands.java", "UtilCommands.java",
+                "SchemIOCommandHandler.java", "SchemPoolCommandHandler.java",
+                "AiCommands.java", "ModuleCommands.java", "PipelineSubCommandHandler.java"
+            )
+            listOf("core/mod-fabric-1_21_1/src/main/java", "ai/mod-fabric-1_21_1/src/main/java")
+                .flatMap { d -> fileTree(File(root, d)) { include("**/*.java"); exclude("**/build/**", "**/test/**") } }
+                .filter { f -> f.name != "OptionsArgument.java" }
+                .forEach { f ->
+                    val text = f.readText()
+                    if (text.contains("StringArgumentType.greedyString()") && f.name !in greedyAllowed) {
+                        problems += "${rel(f)}: uses StringArgumentType.greedyString() outside OptionsArgument allowlist (add option via OptionsArgument or update staticAudit allowlist if free-text)"
+                    }
+                }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             run {

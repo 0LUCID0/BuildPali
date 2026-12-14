@@ -179,11 +179,11 @@ public final class EditCases {
                     : "FAIL sandStillUp=" + sandUp + " waterStill=" + waterStill;
             }, 2));
 
-        // 짝 케이스 — /bp system physics on 이면 같은 모래가 떨어져야 한다(토글이 실제로 동작하는지).
+        // 짝 케이스 — /bp system configuration physics on 이면 같은 모래가 떨어져야 한다(토글이 실제로 동작하는지).
         // 떨어진 모래는 히스토리 밖이라 확인 뒤 직접 치우고 설정도 되돌린다.
         CASES.add(new Case("physics.toggle_on_falls", 55,
             () -> {
-                runCommand("system physics on");
+                runCommand("system configuration physics on");
                 GuiEditorPackets.selectPos(1, regionMin(55).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(55).add(1, 1, 1));
                 GuiEditorPackets.op("set", "gold_block");
@@ -197,7 +197,7 @@ public final class EditCases {
                 boolean landed = isBlock(regionMin(55).add(1, 2, 1), "minecraft:sand");
                 boolean left = !isBlock(regionMin(55).add(1, 6, 1), "minecraft:sand");
                 runRaw("setblock " + xyz(regionMin(55).add(1, 2, 1)).replace(',', ' ') + " air");
-                runCommand("system physics off");
+                runCommand("system configuration physics off");
                 return (landed && left)
                     ? "PASS physics on: the sand fell onto the gold block"
                     : "FAIL landedOnGold=" + landed + " leftStart=" + left + " (toggle had no effect?)";

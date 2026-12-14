@@ -48,11 +48,25 @@
   "ellipsoid": "bp generate ellipsoid {pattern:wepattern} {args:rest=}",
 
   "copy": "bp clipboard copy",
+  "lazycopy": "bp clipboard copy lazy=true",
   "cut": "bp clipboard cut",
   "paste": "bp clipboard paste",
   "rotate": "bp clipboard rotate",
   "flip": "bp clipboard flip",
   "clearclipboard": "bp clipboard clear",
+
+  "fast": "bp system configuration fast",
+  "limit": "bp system configuration limit",
+  "timeout": "bp system configuration timeout",
+  "perf": "bp system configuration performance",
+  "placement": "bp system configuration placement",
+  "toggleplace": "bp system configuration placement toggle",
+
+  "relight": "bp edit light relight",
+  "setblocklight": "bp edit light block",
+  "setskylight": "bp edit light sky",
+  "removelighting": "bp edit light clear",
+  "chunkinfo": "bp world chunk info",
 
   "undo": "bp history undo",
   "redo": "bp history redo",

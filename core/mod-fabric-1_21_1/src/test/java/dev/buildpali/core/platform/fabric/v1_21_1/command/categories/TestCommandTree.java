@@ -31,12 +31,19 @@ public final class TestCommandTree {
         ClipCommands.register(bpRoot, raw);
         ObjectCommands.register(bpRoot, raw);
         SchemCommands.register(bpRoot, raw);
+        NavCommands.register(bpRoot, raw);
+        LiteralArgumentBuilder<ServerCommandSource> custom = CommandManager.literal("custom");
+        MacroCommands.register(custom, raw);
+        ArgsCommands.register(custom, raw);
+        FlagCommands.register(custom, raw);
+        PresetCommands.register(custom, raw);
+        AliasCommands.register(custom, raw);
+        BrushAdvancedCommands.registerCustom(custom);
+        bpRoot.then(custom);
+
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("system");
-        MacroCommands.register(sys, raw);
-        ArgsCommands.register(sys, raw);
-        FlagCommands.register(sys, raw);
-        PresetCommands.register(sys, raw);
-        AliasCommands.register(sys, raw);
+        SysCommands.register(sys, raw);
+        JobControlCommands.register(sys, raw);
         bpRoot.then(sys);
     
         LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool");

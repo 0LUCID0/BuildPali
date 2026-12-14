@@ -481,7 +481,7 @@ Dispatches player requests to AI planning and analysis services.
 
 - `AiAgentHandler.java` — /bp ai 의 핵심 에이전트 핸들러 (i18n).
 - `AiAnalysisHandler.java` — 구조/나무 분석 명령 핸들러 (i18n).
-- `AiConfigHandler.java` — /bp ai config 서브커맨드 핸들러 (i18n).
+- `AiConfigHandler.java` — /bp ai configuration 서브커맨드 핸들러 (i18n).
 - `AiHistoryHandler.java` — /bp ai history 서브커맨드 핸들러 (i18n).
 - `AiMcpHandler.java` — /bp ai mcp ...
 - `AiPlanHandler.java` — /bp ai plan ...

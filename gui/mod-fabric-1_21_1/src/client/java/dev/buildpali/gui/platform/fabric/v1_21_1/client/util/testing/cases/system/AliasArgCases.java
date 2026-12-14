@@ -131,10 +131,10 @@ public final class AliasArgCases {
                 step(2, () -> {
                     seen.setLength(0);
                     problems.clear();
-                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp system alias delete " + n);
+                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp custom alias delete " + n);
                     for (String add : new String[]{"bpt_n bp selection pos1", "bpt_s bp selection pos1 {x:int} {y:int} {z:int=5}",
                             "bpt_h bp selection pos1 {@pos}", "bpt_p bp edit set {b:pattern}"}) {
-                        seen.append(" add ").append(add, 0, 5).append('=').append(run("/bp system alias add " + add));
+                        seen.append(" add ").append(add, 0, 5).append('=').append(run("/bp custom alias add " + add));
                     }
                 });
                 step(4, () -> {
@@ -162,20 +162,20 @@ public final class AliasArgCases {
                     // a pattern that is no block
                     expectRefused("bad_pattern", "/bp bpt_p notablock_xyz", "pattern");
                     // a type that is none is refused when the alias is made
-                    List<String> bad = run("/bp system alias add bpt_bad bp edit set {b:myBlocks}");
+                    List<String> bad = run("/bp custom alias add bpt_bad bp edit set {b:myBlocks}");
                     seen.append(" bad_type=").append(bad);
                     if (!String.join(" ", bad).toLowerCase(Locale.ROOT).contains("myblocks")) problems.add("bad_type: not refused: " + bad);
                     if (!run("/bp bpt_bad stone").toString().contains("bpt_bad")) problems.add("bad_type: the alias was made");
                 });
                 step(2, () -> {
-                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp system alias delete " + n);
+                    for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp custom alias delete " + n);
                 });
             },
             () -> { },
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
 
-        // /bp system alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
+        // /bp custom alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
         // export to a file and the clipboard line, import from either, and the editor's palette list
         CASES.add(new Case("commands.alias_info_transfer_palette", 246,
             () -> { },
@@ -184,13 +184,13 @@ public final class AliasArgCases {
                 step(2, () -> {
                     seen.setLength(0);
                     problems.clear();
-                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp system alias delete " + n);
-                    run("/bp system alias add bpt_t bp generate sphere {b:pattern} {r:int=4} {@hand}");
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp custom alias delete " + n);
+                    run("/bp custom alias add bpt_t bp generate sphere {b:pattern} {r:int=4} {@hand}");
                 });
                 step(10, () -> {
-                    String info = String.join(" | ", run("/bp system alias info bpt_t"));
+                    String info = String.join(" | ", run("/bp custom alias info bpt_t"));
                     seen.append(" info=[").append(info).append(']');
-                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:int=4]", "@hand", "/bp system macro", "/bpt_t <b:pattern>"}) {
+                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:int=4]", "@hand", "/bp custom macro", "/bpt_t <b:pattern>"}) {
                         if (!info.contains(want)) problems.add("info lacks " + want);
                     }
                     // a name another mod has: info and listroot say to run it as /bp <name>
@@ -205,9 +205,9 @@ public final class AliasArgCases {
                         }
                     } else {
                         seen.append(" taken=").append(taken);
-                        String ti = String.join(" | ", run("/bp system alias info " + taken));
+                        String ti = String.join(" | ", run("/bp custom alias info " + taken));
                         if (!ti.contains("/bp " + taken)) problems.add("info of " + taken + " does not say /bp " + taken + ": " + ti);
-                        String lr = String.join(" | ", run("/bp system alias root list"));
+                        String lr = String.join(" | ", run("/bp custom alias root list"));
                         if (!lr.contains(taken)) problems.add("root list does not name " + taken);
                     }
                     // the palette list came to the editor with the usage
@@ -220,7 +220,7 @@ public final class AliasArgCases {
                 step(2, () -> {
                     // export, then import it back from the file; import a line; a bad type is skipped
                     long before = System.currentTimeMillis() / 1000;
-                    String ex = String.join(" | ", run("/bp system alias export bpt_t"));
+                    String ex = String.join(" | ", run("/bp custom alias export bpt_t"));
                     seen.append(" export=[").append(ex).append(']');
                     Path dir = MC.runDirectory.toPath().resolve("config/buildpali/alias_exports");
                     Path file = null;
@@ -233,19 +233,19 @@ public final class AliasArgCases {
                     String json = "";
                     try { json = file == null ? "" : Files.readString(file); } catch (Exception ignored) { }
                     if (!json.contains("bpt_t") || !json.contains("{r:int=4}")) problems.add("the export file lacks the alias: " + json);
-                    run("/bp system alias delete bpt_t");
-                    String im = String.join(" | ", run("/bp system alias import " + (file == null ? "nofile" : file.getFileName())));
+                    run("/bp custom alias delete bpt_t");
+                    String im = String.join(" | ", run("/bp custom alias import " + (file == null ? "nofile" : file.getFileName())));
                     seen.append(" import_file=[").append(im).append(']');
-                    if (!String.join(" ", run("/bp system alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
+                    if (!String.join(" ", run("/bp custom alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
                     String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp selection pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
-                    String il = String.join(" | ", run("/bp system alias import " + line));
+                    String il = String.join(" | ", run("/bp custom alias import " + line));
                     seen.append(" import_line=[").append(il).append(']');
                     expectPos("imported_runs", "/bp bpt_u 7 70 -7", "7 70 -7");
                     if (!il.contains("bpt_v")) problems.add("the bad type was not reported skipped: " + il);
-                    if (String.join(" ", run("/bp system alias info bpt_v")).contains("nosuchtype")) problems.add("the bad type was imported");
+                    if (String.join(" ", run("/bp custom alias info bpt_v")).contains("nosuchtype")) problems.add("the bad type was imported");
                 });
                 step(2, () -> {
-                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp system alias delete " + n);
+                    for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp custom alias delete " + n);
                 });
             },
             () -> { },
@@ -268,11 +268,11 @@ public final class AliasArgCases {
                     seen.setLength(0);
                     problems.clear();
                     for (String n : new String[]{"bpt_we_set", "bpt_we_replace", "bpt_we_gmask"}) {
-                        run("/bp system alias delete " + n);
+                        run("/bp custom alias delete " + n);
                     }
-                    run("/bp system alias add bpt_we_set bp edit set {pattern:wepattern} {args:rest=}");
-                    run("/bp system alias add bpt_we_replace bp edit replace {from:wemask=!air} {to:wepattern}");
-                    run("/bp system alias add bpt_we_gmask bp mask set {mask:wemask=none}");
+                    run("/bp custom alias add bpt_we_set bp edit set {pattern:wepattern} {args:rest=}");
+                    run("/bp custom alias add bpt_we_replace bp edit replace {from:wemask=!air} {to:wepattern}");
+                    run("/bp custom alias add bpt_we_gmask bp mask set {mask:wemask=none}");
                     run("/bp bpt_we_gmask");
                     run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
                     run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());
@@ -327,7 +327,7 @@ public final class AliasArgCases {
                     }
                     run("/bp bpt_we_gmask");
                     for (String n : new String[]{"bpt_we_set", "bpt_we_replace", "bpt_we_gmask"}) {
-                        run("/bp system alias delete " + n);
+                        run("/bp custom alias delete " + n);
                     }
                 });
             },
