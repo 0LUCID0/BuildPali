@@ -2,8 +2,11 @@ package dev.buildpali.core.logic.command.syntax;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -136,5 +139,20 @@ class CommandOptionsTest {
         assertTrue(opts.flag("moveselection"));
         assertTrue(opts.flag("skipair"));
         assertEquals("skipair=true origin=true moveselection=true", opts.canonical());
+    }
+
+    @Test
+    void lastWordStartAndSpecifiedNamesRespectParenthesesAndFlags() {
+        assertEquals(0, CommandOptions.lastWordStart(""));
+        assertEquals(0, CommandOptions.lastWordStart("mask=touching(stone, 1..3)"));
+        assertEquals(27, CommandOptions.lastWordStart("mask=touching(stone, 1..3) ho"));
+        assertEquals(12, CommandOptions.lastWordStart("hollow=true "));
+
+        FlagDictionary flags = new FlagDictionary();
+        Set<String> fromFlagAndPair = CommandOptions.specifiedNames("-h mask=touching(stone, 1..3) bo", flags, null);
+        assertEquals(new LinkedHashSet<>(Arrays.asList("hollow", "mask")), fromFlagAndPair);
+
+        Set<String> fromBundle = CommandOptions.specifiedNames("-eb", flags, null);
+        assertEquals(new LinkedHashSet<>(Arrays.asList("entities", "biomes")), fromBundle);
     }
 }

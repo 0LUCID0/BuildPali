@@ -114,6 +114,7 @@ public final class EditCommands {
         // /bp edit noise <type> [scale] [at=x,y,z]
         var noiseOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE,
             "seed", CommandOptions.Kind.VALUE, "rng", CommandOptions.Kind.VALUE);
+        var noiseValues = java.util.Map.of("rng", new String[]{"java", "splitmix64"});
         edit.then(CommandManager.literal("noise")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "noise"))
             .then(OptionsArgument.attach(
@@ -121,8 +122,8 @@ public final class EditCommands {
                     .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
                         dev.buildpali.core.logic.edit.NoiseKind.words(), builder))
                     .then(OptionsArgument.attach(CommandManager.argument("scale", DoubleArgumentType.doubleArg(0.01, 100.0)),
-                        noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), o))),
-                noiseOptions, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, 1.0, o))));
+                        noiseOptions, noiseValues, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, DoubleArgumentType.getDouble(ctx, "scale"), o))),
+                noiseOptions, noiseValues, (ctx, o) -> EditCommandExecutors.executeNoise(ctx, 1.0, o))));
 
         // ========== SELECTION GENERATORS ==========
 

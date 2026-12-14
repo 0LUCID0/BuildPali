@@ -3,8 +3,10 @@ package dev.buildpali.core.logic.command.syntax;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -99,6 +101,56 @@ public final class CommandOptions {
         }
         if (start >= 0) out.add(text.substring(start));
         return out;
+    }
+
+    /**
+     * Index in {@code text} where the final word begins, keeping spaces inside balanced {@code ( )} or {@code [ ]}
+     * part of the current token; returns {@code text.length()} when {@code text} ends with top-level whitespace.
+     */
+    public static int lastWordStart(String text) {
+        if (text == null || text.isEmpty()) return 0;
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '(' || ch == '[') {
+                depth++;
+            } else if ((ch == ')' || ch == ']') && depth > 0) {
+                depth--;
+            } else if (Character.isWhitespace(ch) && depth == 0) {
+                start = i + 1;
+            }
+        }
+        return start;
+    }
+
+    /**
+     * Option names already specified in {@code text} (including via expanded flags), ignoring incomplete or unknown
+     * tokens so completion can filter out duplicates mid-typing without throwing.
+     */
+    public static Set<String> specifiedNames(String text, FlagDictionary flags, String owner) {
+        Set<String> names = new LinkedHashSet<>();
+        if (text == null || text.trim().isEmpty()) return names;
+        for (String word : splitWords(text)) {
+            if (FLAGS.matcher(word).matches()) {
+                for (int i = 1; i < word.length(); i++) {
+                    String expansion = flags == null ? null : flags.expansion(owner, word.charAt(i));
+                    if (expansion == null) continue;
+                    for (String part : splitWords(expansion)) addOptionName(names, part);
+                }
+            } else {
+                addOptionName(names, word);
+            }
+        }
+        return names;
+    }
+
+    private static void addOptionName(Set<String> names, String token) {
+        int eq = token.indexOf('=');
+        if (eq > 0 && eq < token.length() - 1) {
+            String name = token.substring(0, eq);
+            if (NAME.matcher(name).matches()) names.add(name);
+        }
     }
 
     private static void put(Map<String, String> got, Map<String, Kind> declared, String[] pair, String fromFlag)

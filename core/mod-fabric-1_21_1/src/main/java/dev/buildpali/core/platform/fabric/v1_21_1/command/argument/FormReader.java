@@ -191,7 +191,7 @@ public final class FormReader {
                     return CommandValidation.Result.fail(clean, optStart,
                         "Invalid option '" + e.word() + "' (" + e.key() + ")", optExpected, optExample);
                 }
-                String optValueError = validateOptionValues(opts);
+                String optValueError = validateOptionValues(opts, comp.values());
                 if (optValueError != null) {
                     return CommandValidation.Result.fail(clean, optStart, optValueError, optExpected, optExample);
                 }
@@ -350,11 +350,16 @@ public final class FormReader {
         return "";
     }
 
-    private static String validateOptionValues(CommandOptions opts) {
+    private static String validateOptionValues(CommandOptions opts, Map<String, String[]> allowedValues) {
         if (opts.has("dir")) {
             String dir = opts.value("dir", "");
             if (!Direction.SET.accepts(dir)) {
                 return "Invalid dir=" + dir + " (expected: " + String.join(", ", Direction.SET.canonicalWords()) + ")";
+            }
+            String canonical = Direction.SET.parse(dir).word();
+            String[] allowedDirs = allowedValues == null ? null : allowedValues.get("dir");
+            if (allowedDirs != null && !containsWord(allowedDirs, canonical)) {
+                return "Invalid dir=" + dir + " (expected: " + String.join(", ", allowedDirs) + ")";
             }
         }
         if (opts.has("at")) {
@@ -385,6 +390,11 @@ public final class FormReader {
             }
         }
         return null;
+    }
+
+    private static boolean containsWord(String[] allowed, String target) {
+        for (String a : allowed) if (target.equals(a)) return true;
+        return false;
     }
 
     private static boolean isPointWord(String raw) {

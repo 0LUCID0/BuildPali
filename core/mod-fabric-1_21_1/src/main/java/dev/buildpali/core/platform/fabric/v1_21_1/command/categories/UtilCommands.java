@@ -73,6 +73,7 @@ public final class UtilCommands {
             .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, false))
             // from=clipboard counts the clipboard; states=true (-d) gives one line per block state, e.g. each stair facing
             .then(OptionsArgument.slot(OptionsArgument.declare("from", CommandOptions.Kind.VALUE, "states", CommandOptions.Kind.BOOLEAN),
+                java.util.Map.of("from", new String[]{"selection", "clipboard"}),
                 (ctx, o) -> {
                     String from = OptionsArgument.choice(ctx, o, "from", "selection", "selection", "clipboard");
                     return from == null ? 0 : UtilAnalysisHandler.executeDistr(ctx, from.equals("clipboard"), o.flag("states"));

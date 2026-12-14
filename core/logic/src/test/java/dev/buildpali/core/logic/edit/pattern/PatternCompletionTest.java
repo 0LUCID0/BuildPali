@@ -40,4 +40,13 @@ class PatternCompletionTest {
         assertTrue(PatternCompletion.numberTemplates(PatternCompletion.at("60%")).isEmpty());
         assertTrue(PatternCompletion.numberTemplates(PatternCompletion.at("stone")).isEmpty());
     }
+
+    @Test
+    void functionsAreOfferedWithTheirBracketAndMatchParser() {
+        assertEquals(Arrays.asList("weight("), PatternCompletion.functions("wei"));
+        assertEquals(Arrays.asList("existing()"), PatternCompletion.functions("exi"));
+        for (String f : PatternCompletion.functions("")) {
+            assertTrue(PatternFunctions.USAGE.containsKey(f.substring(0, f.indexOf('('))), f);
+        }
+    }
 }

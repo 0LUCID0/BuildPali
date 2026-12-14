@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.edit.pattern.PatternCompletion;
+import dev.buildpali.core.logic.edit.pattern.PatternFunctions;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
 
 /**
  * Tab completion for pattern arguments: block ids and namespaces for the item being typed, and the canonical
@@ -50,6 +52,12 @@ public class PatternSuggestionProvider {
         String word = point.word;
 
         for (String template : PatternCompletion.numberTemplates(point)) builder.suggest(head + template);
+        for (String fn : PatternCompletion.functions(word)) {
+            String key = fn.substring(0, fn.indexOf('('));
+            String usage = PatternFunctions.USAGE.get(key);
+            if (usage != null) builder.suggest(head + fn, Text.literal(usage));
+            else builder.suggest(head + fn);
+        }
 
         return suggestBlocks(builder, head, word);
     }
@@ -58,7 +66,12 @@ public class PatternSuggestionProvider {
     public static CompletableFuture<Suggestions> suggestBlocks(SuggestionsBuilder builder, String head, String word) {
         ensureCachePopulated();
         if (CACHED_BLOCK_IDS.isEmpty()) {
-            for (String id : FALLBACK_BLOCKS) if (id.startsWith(word) || word.isEmpty()) builder.suggest(head + id);
+            for (String id : FALLBACK_BLOCKS) {
+                if (word.isEmpty() || id.startsWith(word)
+                        || (id.startsWith("minecraft:") && id.substring("minecraft:".length()).startsWith(word))) {
+                    builder.suggest(head + id);
+                }
+            }
             return builder.buildFuture();
         }
 

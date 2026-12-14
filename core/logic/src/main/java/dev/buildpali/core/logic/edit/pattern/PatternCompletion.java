@@ -1,7 +1,10 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -56,5 +59,16 @@ public final class PatternCompletion {
     public static List<String> numberTemplates(Point point) {
         if (point.head.endsWith("(") || !NUMBER.matcher(point.word).matches()) return Collections.emptyList();
         return Collections.singletonList("weight(" + point.word + ",");
+    }
+
+    /** The functions starting with {@code word}: {@code name()} for those without arguments, else {@code name(}. */
+    public static List<String> functions(String word) {
+        String w = word == null ? "" : word.toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, String> e : PatternFunctions.USAGE.entrySet()) {
+            if (!e.getKey().startsWith(w)) continue;
+            out.add(e.getValue().endsWith("()") ? e.getKey() + "()" : e.getKey() + "(");
+        }
+        return out;
     }
 }

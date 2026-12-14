@@ -6,12 +6,14 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.edit.mask.MaskCompletion;
+import dev.buildpali.core.logic.edit.mask.MaskFunctions;
 import dev.buildpali.core.logic.edit.pattern.PatternCompletion;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.text.Text;
 
 /**
  * Mask argument: one mask up to the next space outside brackets ({@code #solid&!stone}, {@code above(stone)}), the
@@ -40,7 +42,12 @@ public final class MaskArgumentType implements ArgumentType<String> {
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         PatternCompletion.Point point = MaskCompletion.at(builder.getRemaining().toLowerCase(Locale.ROOT));
-        for (String f : MaskCompletion.functions(point.word)) builder.suggest(point.head + f);
+        for (String f : MaskCompletion.functions(point.word)) {
+            String key = f.substring(0, f.indexOf('('));
+            String usage = MaskFunctions.USAGE.get(key);
+            if (usage != null) builder.suggest(point.head + f, Text.literal(usage));
+            else builder.suggest(point.head + f);
+        }
         return PatternSuggestionProvider.suggestBlocks(builder, point.head, point.word);
     }
 

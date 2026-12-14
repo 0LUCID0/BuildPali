@@ -1483,6 +1483,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
 
 - `FormReaderValidationTest.java` — Verifies FormReader#validate checks syntax, ranges, options, and fix examples without executing commands.
+- `OptionsCompletionTest.java` — Verifies declaration-driven tab completion for options, choices, booleans, masks, patterns, points, directions, axes, and duplicate-option filtering across the live /bp command tree.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 

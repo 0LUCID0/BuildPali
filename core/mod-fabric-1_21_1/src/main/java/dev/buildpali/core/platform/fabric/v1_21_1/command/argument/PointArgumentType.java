@@ -21,6 +21,7 @@ import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.command.argument.PosArgument;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -115,9 +116,22 @@ public final class PointArgumentType implements ArgumentType<PointArgumentType.P
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
-        for (String w : WORDS) if (w.startsWith(typed)) builder.suggest(w);
-        if (!typed.isEmpty() && Character.isLetter(typed.charAt(0))) return builder.buildFuture();
+        for (String w : WORDS) if (w.startsWith(typed)) builder.suggest(w, pointTooltip(w));
+        if (!(context.getSource() instanceof net.minecraft.command.CommandSource)
+                || (!typed.isEmpty() && Character.isLetter(typed.charAt(0)))) {
+            return builder.buildFuture();
+        }
         return BlockPosArgumentType.blockPos().listSuggestions(context, builder);
+    }
+
+    private static Text pointTooltip(String word) {
+        return switch (word) {
+            case "me" -> Text.literal("point: player pos");
+            case "aim" -> Text.literal("point: looked-at block");
+            case "pos1" -> Text.literal("point: selection corner 1");
+            case "pos2" -> Text.literal("point: selection corner 2");
+            default -> Text.literal("point");
+        };
     }
 
     @Override

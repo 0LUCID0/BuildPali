@@ -50,7 +50,7 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   1. 구조 결과와 작업 ID 완료 판정: 됨(`EditWatch`, 결과의 시드 칸).
   2. 명세 생성과 트리 대조 staticAudit. 같은 명세에서 문법 제한 디코딩용 GBNF(llama.cpp)·JSON 스키마(Ollama `format`)도 생성합니다("로컬 모델만으로" 목표에 가장 큰 장치). 명세는 1번 2단계에서 범주마다 함께 생성합니다(`McpSchemaGenerator`는 트리에서 만든 설명으로 남음). 출발점은 살아 있는 트리에서 건축 범주 목록을 읽는 `BpCommandReference`이고, `command.run`이 그 이름들을 실행하게 하는 것도 여기에 들어갑니다. 진행(2026-12-13): 트리 대조는 JUnit `CommandTreeDocTest`([CMD-TREE-02](spec/USER_OPERATIONS.md#카테고리-구조))가 코어 트리 전체와 `command-tree.txt`를 줄마다 비교합니다(staticAudit는 게임 코드를 띄울 수 없어 테스트로). 타입 붙은 명령 목록은 `FormReader.signatures`. GBNF·JSON 스키마는 `CommandGrammar`([CMD-GRAMMAR-01](spec/USER_OPERATIONS.md#카테고리-구조)), ai 모듈은 `CommandCatalog`로 목록을 받아 MCP `command.list`에 인자 종류를 싣습니다. 남은 것: 로컬 모델 요청에 문법을 거는 것. 지금 응답은 글에서 명령을 골라 내는 방식이라 JSON 스키마로 묶으면 응답 형식이 바뀌므로, 5단계 골든 세트에서 켠 것과 끈 것을 비교한 뒤 정합니다.
   3. `command.validate`와 실행 전 검사, 오류 메시지의 고친 예시, 계획(plan) 형식(`origin`·`$var`·`$calc`) 검사: 됨([MCP-10](spec/FEATURES.md#mcp-도구-모듈-연동-buildpali-ai); `CommandValidation`, `FormReader.validate`, `McpToolServer`, `AiCommandRunner`).
-  4. 옵션·키워드 탭 완성(1번의 옵션 선언을 읽어; 별칭 자동완성은 5번 4단계에서 따로).
+  4. 옵션·키워드 탭 완성: 됨([CMD-OPT-04](spec/USER_OPERATIONS.md#카테고리-구조); 선언 기반 `<opts>` 값 완성·중복 제외·툴팁, 별칭 자동완성은 5번 4단계에서 따로).
   5. 골든 세트와 첫 시도 성공률, 사람 과제 확인. 점수를 AUDITS에 다시 적습니다.
 
 ### 3. 편집 성능 (FAWE에 뒤지지 않기)

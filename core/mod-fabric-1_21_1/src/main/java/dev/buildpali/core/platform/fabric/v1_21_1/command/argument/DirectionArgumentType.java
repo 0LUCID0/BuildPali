@@ -7,7 +7,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
 import java.util.Collection;
@@ -69,7 +68,13 @@ public final class DirectionArgumentType implements ArgumentType<String> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return CommandSource.suggestMatching(SUGGESTIONS, builder);
+        String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String w : SUGGESTIONS) {
+            if (w.startsWith(rem)) {
+                builder.suggest(w, Text.literal("me".equals(w) ? "direction (player look)" : "direction"));
+            }
+        }
+        return builder.buildFuture();
     }
 
     @Override

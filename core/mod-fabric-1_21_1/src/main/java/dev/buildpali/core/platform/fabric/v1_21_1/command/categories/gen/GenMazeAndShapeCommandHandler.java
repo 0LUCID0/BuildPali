@@ -53,7 +53,8 @@ public final class GenMazeAndShapeCommandHandler {
         gen.then(CommandManager.literal("text")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "text"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .then(OptionsArgument.attach(CommandManager.argument("text", StringArgumentType.string()), textOpts,
+                .then(OptionsArgument.attach(CommandManager.argument("text", StringArgumentType.string()),
+                    textOpts, java.util.Map.of("dir", GEN_MAZE_VALUES.get("dir")),
                     GenMazeAndShapeCommandHandler::executeText))));
 
         // /bp generate blob <pattern> <radius> [frequency amplitude] [at=x,y,z]

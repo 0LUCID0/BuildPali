@@ -138,6 +138,7 @@ final class BrushAdvancedCommands {
                         // [hollow=true|-h] [style=rope|chain]
                         .then(OptionsArgument.slot(OptionsArgument.declare("hollow", CommandOptions.Kind.BOOLEAN,
                                 "style", CommandOptions.Kind.VALUE),
+                            java.util.Map.of("style", new String[]{"rope", "chain"}),
                             (ctx, o) -> {
                                 String style = OptionsArgument.choice(ctx, o, "style", "rope", "rope", "chain");
                                 if (style == null) return 0;
@@ -239,6 +240,7 @@ final class BrushAdvancedCommands {
                         // [mode=raise|erase|flatten] [randomrotation=true]
                         .then(OptionsArgument.slot(OptionsArgument.declare("mode", CommandOptions.Kind.VALUE,
                                 "randomrotation", CommandOptions.Kind.BOOLEAN),
+                            java.util.Map.of("mode", new String[]{"raise", "erase", "flatten"}),
                             (ctx, o) -> {
                                 String mode = OptionsArgument.choice(ctx, o, "mode", "raise", "raise", "erase", "flatten");
                                 if (mode == null) return 0;

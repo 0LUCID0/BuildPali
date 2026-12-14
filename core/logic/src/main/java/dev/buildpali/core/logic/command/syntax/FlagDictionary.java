@@ -55,6 +55,7 @@ public final class FlagDictionary {
 
     /** {@code owner}'s own flags, letter order. */
     public Map<Character, String> userFlags(String owner) {
+        if (owner == null) return Collections.emptyMap();
         Map<Character, String> mine = user.get(owner);
         return mine == null ? Collections.<Character, String>emptyMap() : new TreeMap<>(mine);
     }

@@ -13,20 +13,32 @@ import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.FlagDictionary;
 import dev.buildpali.core.logic.command.syntax.OptionException;
 import dev.buildpali.core.logic.command.syntax.PosOption;
+import dev.buildpali.core.logic.edit.mask.MaskCompletion;
+import dev.buildpali.core.logic.edit.mask.MaskFunctions;
+import dev.buildpali.core.logic.edit.pattern.PatternCompletion;
+import dev.buildpali.core.logic.edit.pattern.PatternFunctions;
+import dev.buildpali.core.logic.type.Direction;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Gives a /bp command its options slot ({@code <opts>}): the one way every command reads {@code name=value} words and
  * one-letter flags, so options parse, complete and fail the same everywhere.
+ *
+ * <p>Parts: declaration and slot attachment ({@link #declare}, {@link #attach}, {@link #slot}), typed option readers
+ * ({@link #choice}, {@link #dir}, {@link #box}, {@link #at}), {@link Completion} holder, and declaration-driven tab
+ * completion ({@link #suggestions}).
  */
 public final class OptionsArgument {
 
@@ -51,8 +63,14 @@ public final class OptionsArgument {
     /** Makes {@code node} run without options, and with an {@code <opts>} slot read against {@code declared}. */
     public static <T extends ArgumentBuilder<ServerCommandSource, T>> T attach(
             T node, Map<String, CommandOptions.Kind> declared, Run run) {
+        return attach(node, declared, Map.of(), run);
+    }
+
+    /** Makes {@code node} run without options, and with an {@code <opts>} slot completing {@code values} after {@code name=}. */
+    public static <T extends ArgumentBuilder<ServerCommandSource, T>> T attach(
+            T node, Map<String, CommandOptions.Kind> declared, Map<String, String[]> values, Run run) {
         node.executes(ctx -> run.run(ctx, CommandOptions.none()));
-        node.then(slot(declared, run));
+        node.then(slot(declared, values, run));
         return node;
     }
 
@@ -196,16 +214,24 @@ public final class OptionsArgument {
      */
     public static final class Completion implements SuggestionProvider<ServerCommandSource> {
         private final Map<String, CommandOptions.Kind> declared;
+        private final Map<String, String[]> values;
         private final SuggestionProvider<ServerCommandSource> inner;
 
-        Completion(Map<String, CommandOptions.Kind> declared, SuggestionProvider<ServerCommandSource> inner) {
+        Completion(Map<String, CommandOptions.Kind> declared, Map<String, String[]> values,
+                   SuggestionProvider<ServerCommandSource> inner) {
             this.declared = declared;
+            this.values = values == null ? Map.of() : values;
             this.inner = inner;
         }
 
         /** The options the slot takes, by name. */
         public Map<String, CommandOptions.Kind> declared() {
             return declared;
+        }
+
+        /** Suggested or restricted option values declared for this slot, by option name. */
+        public Map<String, String[]> values() {
+            return values;
         }
 
         @Override
@@ -219,7 +245,7 @@ public final class OptionsArgument {
     /** Reads {@code text} as the options {@code declared}, with the default flags and the player's own. */
     public static CommandOptions read(String text, Map<String, CommandOptions.Kind> declared, ServerCommandSource source)
             throws OptionException {
-        return CommandOptions.parse(text, declared, flags(), source == null ? null : owner(source));
+        return CommandOptions.parse(text, declared, flags(), owner(source));
     }
 
     private static FlagDictionary flags() {
@@ -227,56 +253,156 @@ public final class OptionsArgument {
     }
 
     private static String owner(ServerCommandSource source) {
+        if (source == null) return null;
         ServerPlayerEntity player = source.getPlayer();
         return player == null ? null : player.getUuidAsString();
     }
 
-    /** Completes the last word: {@code name=} for each declared option, {@code -x} for each flag the command takes. */
+    /** Completes the last word from {@code declared} and {@code values}, skipping options already given. */
     static SuggestionProvider<ServerCommandSource> suggestions(Map<String, CommandOptions.Kind> declared,
                                                                Map<String, String[]> values) {
-        return new Completion(declared, (ctx, builder) -> {
+        Map<String, String[]> safeValues = values == null ? Map.of() : values;
+        return new Completion(declared, safeValues, (ctx, builder) -> {
             String typed = builder.getRemaining();
-            int cut = typed.lastIndexOf(' ') + 1;
+            int cut = CommandOptions.lastWordStart(typed);
             String partial = typed.substring(cut).toLowerCase(Locale.ROOT);
             SuggestionsBuilder next = builder.createOffset(builder.getStart() + cut);
+            String ownerId = owner(ctx.getSource());
+            FlagDictionary dict = flags();
+            Set<String> used = CommandOptions.specifiedNames(typed.substring(0, cut), dict, ownerId);
             int eq = partial.indexOf('=');
             ServerPlayerEntity player = ctx.getSource() == null ? null : ctx.getSource().getPlayer();
             if (eq > 0) {
                 String name = partial.substring(0, eq);
-                if (declared.containsKey(name) && ("at".equals(name) || "box".equals(name))) {
+                CommandOptions.Kind kind = declared.get(name);
+                if (kind == null) return next.buildFuture();
+                if (kind == CommandOptions.Kind.BOOLEAN) {
+                    for (String bool : new String[]{"true", "false"}) {
+                        String suggestion = name + "=" + bool;
+                        if (suggestion.startsWith(partial)) next.suggest(suggestion, Text.literal("boolean (true|false)"));
+                    }
+                    return next.buildFuture();
+                }
+                String[] known = safeValues.get(name);
+                if (known != null) {
+                    Text hint = Text.literal(optionHint(name, kind, known));
+                    for (String v : known) {
+                        String suggestion = name + "=" + v;
+                        if (suggestion.startsWith(partial)) next.suggest(suggestion, hint);
+                    }
+                    return next.buildFuture();
+                }
+                if ("at".equals(name) || "box".equals(name)) {
                     int dots = partial.indexOf("..", eq + 1);
                     String prefix = dots >= 0 ? partial.substring(0, dots + 2) : name + "=";
                     for (String point : "at".equals(name) ? new String[]{"me", "aim", "pos1", "pos2"} : new String[]{"pos1", "pos2"}) {
                         String suggestion = prefix + point;
                         if ("box".equals(name) && dots < 0) suggestion += "..";
-                        if (suggestion.startsWith(partial)) next.suggest(suggestion);
+                        if (suggestion.startsWith(partial)) next.suggest(suggestion, Text.literal(pointHint(point)));
                     }
+                    if ("at".equals(name) && player != null) {
+                        String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
+                        if (coord.startsWith(partial)) next.suggest(coord, Text.literal("point: player pos"));
+                    }
+                    return next.buildFuture();
                 }
-                if ("at".equals(name) && declared.containsKey("at") && player != null) {   // only where at= is accepted
-                    String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
-                    if (coord.startsWith(partial)) next.suggest(coord);
+                if ("dir".equals(name)) {
+                    for (String w : Direction.SET.canonicalWords()) {
+                        String suggestion = "dir=" + w;
+                        if (suggestion.startsWith(partial)) {
+                            next.suggest(suggestion, Text.literal(Direction.ME.word().equals(w) ? "direction (player look)" : "direction"));
+                        }
+                    }
+                    return next.buildFuture();
                 }
-                String[] known = values.get(name);
-                if (known != null) for (String v : known) if ((name + "=" + v).startsWith(partial)) next.suggest(name + "=" + v);
+                String val = partial.substring(eq + 1);
+                if ("mask".equals(name) || "ground".equals(name)) {
+                    PatternCompletion.Point p = MaskCompletion.at(val);
+                    String trimmedWord = p.word.stripLeading();
+                    String head = name + "=" + p.head + p.word.substring(0, p.word.length() - trimmedWord.length());
+                    for (String fn : MaskCompletion.functions(trimmedWord)) {
+                        String key = fn.substring(0, fn.indexOf('('));
+                        String usage = MaskFunctions.USAGE.get(key);
+                        if (usage != null) next.suggest(head + fn, Text.literal(usage));
+                        else next.suggest(head + fn);
+                    }
+                    return PatternSuggestionProvider.suggestBlocks(next, head, trimmedWord);
+                }
+                if ("mid".equals(name) || "base".equals(name)) {
+                    PatternCompletion.Point p = PatternCompletion.at(val);
+                    String trimmedWord = p.word.stripLeading();
+                    String head = name + "=" + p.head + p.word.substring(0, p.word.length() - trimmedWord.length());
+                    for (String tpl : PatternCompletion.numberTemplates(new PatternCompletion.Point(p.head, trimmedWord))) {
+                        next.suggest(head + tpl);
+                    }
+                    for (String fn : PatternCompletion.functions(trimmedWord)) {
+                        String key = fn.substring(0, fn.indexOf('('));
+                        String usage = PatternFunctions.USAGE.get(key);
+                        if (usage != null) next.suggest(head + fn, Text.literal(usage));
+                        else next.suggest(head + fn);
+                    }
+                    return PatternSuggestionProvider.suggestBlocks(next, head, trimmedWord);
+                }
                 return next.buildFuture();
             }
             for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
-                String s = e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : "");
-                if (s.startsWith(partial)) next.suggest(s);
-                if ("at".equals(e.getKey()) && player != null) {
+                String name = e.getKey();
+                if (used.contains(name)) continue;
+                CommandOptions.Kind kind = e.getValue();
+                String s = name + "=" + (kind == CommandOptions.Kind.BOOLEAN ? "true" : "");
+                if (s.startsWith(partial)) {
+                    next.suggest(s, Text.literal(optionHint(name, kind, safeValues.get(name))));
+                }
+                if ("at".equals(name) && player != null) {
                     String coord = "at=" + player.getBlockX() + "," + player.getBlockY() + "," + player.getBlockZ();
-                    if (coord.startsWith(partial)) next.suggest(coord);
+                    if (coord.startsWith(partial)) next.suggest(coord, Text.literal("point: player pos"));
                 }
             }
             Map<Character, String> all = new LinkedHashMap<>(FlagDictionary.builtIn());
-            all.putAll(flags().userFlags(owner(ctx.getSource())));
+            if (ownerId != null) all.putAll(dict.userFlags(ownerId));
             for (Map.Entry<Character, String> f : all.entrySet()) {
-                if (!fits(f.getValue(), declared)) continue;
+                if (!fits(f.getValue(), declared) || anyUsed(f.getValue(), used)) continue;
                 String s = "-" + f.getKey();
-                if (s.startsWith(partial)) next.suggest(s);
+                if (s.startsWith(partial)) next.suggest(s, Text.literal(f.getValue()));
             }
             return next.buildFuture();
         });
+    }
+
+    /** Whether any option name expanded by the flag is already present earlier in the line. */
+    private static boolean anyUsed(String expansion, Set<String> used) {
+        if (used.isEmpty()) return false;
+        for (String word : expansion.trim().split("\\s+")) {
+            int eq = word.indexOf('=');
+            if (eq > 0 && used.contains(word.substring(0, eq))) return true;
+        }
+        return false;
+    }
+
+    private static String optionHint(String name, CommandOptions.Kind kind, String[] known) {
+        if (kind == CommandOptions.Kind.BOOLEAN) return "boolean (true|false)";
+        if (known != null && known.length > 0) return String.join("|", known);
+        return switch (name) {
+            case "at" -> "point (x,y,z|me|aim|pos1|pos2)";
+            case "box" -> "box (x1,y1,z1..x2,y2,z2)";
+            case "dir" -> "direction (" + String.join("|", Direction.SET.canonicalWords()) + ")";
+            case "mask", "ground" -> "mask expression";
+            case "mid", "base" -> "pattern";
+            case "seed" -> "integer seed";
+            case "scale", "density" -> "number";
+            case "depth", "radius", "height", "width", "levels", "up", "loops", "points" -> "integer";
+            default -> "value";
+        };
+    }
+
+    private static String pointHint(String word) {
+        return switch (word) {
+            case "me" -> "point: player pos";
+            case "aim" -> "point: looked-at block";
+            case "pos1" -> "point: selection corner 1";
+            case "pos2" -> "point: selection corner 2";
+            default -> "point";
+        };
     }
 
     /** Whether every name the flag expands to is one the command declares. */

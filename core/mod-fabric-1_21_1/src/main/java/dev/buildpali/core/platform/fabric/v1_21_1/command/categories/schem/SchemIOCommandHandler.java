@@ -59,7 +59,7 @@ public final class SchemIOCommandHandler {
             .then(OptionsArgument.attach(
                 CommandManager.argument("name", PatternArgumentType.pattern())
                     .suggests(SchemIOCommandHandler::suggestFolders),
-                saveFromOpts, (ctx, o) -> {
+                saveFromOpts, java.util.Map.of("from", new String[]{"clipboard", "object"}), (ctx, o) -> {
                     String name = StringArgumentType.getString(ctx, "name");
                     String from = OptionsArgument.choice(ctx, o, "from", "clipboard", "clipboard", "object");
                     if (from == null) return 0;

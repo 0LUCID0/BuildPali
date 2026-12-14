@@ -7,7 +7,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
 
 import java.util.Collection;
@@ -57,7 +56,13 @@ public final class AxisArgumentType implements ArgumentType<String> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return CommandSource.suggestMatching(AXES, builder);
+        String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String w : AXES) {
+            if (w.startsWith(rem)) {
+                builder.suggest(w, Text.literal("me".equals(w) ? "axis (player look)" : "axis"));
+            }
+        }
+        return builder.buildFuture();
     }
 
     @Override
