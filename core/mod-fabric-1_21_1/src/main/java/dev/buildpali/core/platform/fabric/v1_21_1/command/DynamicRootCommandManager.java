@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import java.util.regex.Pattern;
 
@@ -263,6 +264,7 @@ public final class DynamicRootCommandManager {
 
             var server = source.getServer();
             if (server != null) {
+                PlayerOutput.aliasExpanded(source, entry.name(), "/" + exec);
                 return BrushRecipes.dispatch(source, exec);
             }
             return 0;

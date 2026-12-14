@@ -122,6 +122,7 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
+- `OutputPolicy.java` — Per-player chat and action-bar output preferences for alias expansion, result detail, repeating-line coalescing, job progress, and error hints.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
 
@@ -726,6 +727,10 @@ Regression tests for core logic clipboard transform behavior.
 - `ClipboardAxisRotationTest.java` — Rotation about X and Z: cells, sizes and block states, each a quarter turn of its own plane as the Y turn is.
 - `ClipboardFreeRotationTest.java` — Rotation by any angle: each turned cell takes its nearest source cell; states the nearest quarter turn.
 - `ClipboardTransformTest.java` — Unit tests for ClipboardTransform (rotate, flip).
+
+## core/logic/src/test/java/dev/buildpali/core/logic/command
+
+- `OutputPolicyTest.java` — Verifies OutputPolicy defaults, parsing, alias expansion thresholds, coalescing windows, and chat milestones.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/alias
 
@@ -1391,7 +1396,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.system .
 - `LocalizationService.java` — Turns language keys into display text with filled arguments, and groups long block counts with separators.
 - `PermissionService.java` — Whether a command source may use a BuildPali permission node, through the Fabric Permissions API every permission mod answers on Fabric (LuckPerms and others; the API is bundled in BuildPali, so it is there without on...
 - `PermissionSyncService.java` — Evaluates and pushes BuildPali permission summaries (§9.5) to connected editor clients on join, handshake, and whenever permissions or land protection settings change.
-- `SysConfig.java` — /bp system configuration [key] [value] — server settings in config/buildpali-core.json and per-player session settings (fast, physics, limit, timeout, placement, performance.*), plus /bp system info.
+- `PlayerOutput.java` — Applies each player's OutputPolicy across alias expansion hints, edit results, progress updates, and errors.
+- `SysConfig.java` — /bp system configuration [key] [value] — server settings in config/buildpali-core.json and per-player session settings (fast, physics, limit, timeout, placement, performance.*, output.*), plus /bp system info.
 - `SysReport.java` — /bp system report — WorldEdit's /we report: what someone helping you needs, in one file under buildpali/reports/: versions, Java and memory, the loaded mods, BuildPali's settings, and the caller's editing state (selec...
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/ui

@@ -32,8 +32,8 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
 - **실행 순서**:
   1. GUI 전용 작업을 명령으로: 됨([CMD-FORM-03](spec/USER_OPERATIONS.md)). 남은 GUI 전용(선택 붓·올가미·마법봉·영역 결합 획, UUID로 고른 표시·엔티티 편집, 능력 켜기, 패널 목록)은 화면에서 고른 것이나 드래그 상태에 묶여 있어 옮기지 않습니다.
   2. 범주별 연결과 정리: `edit`·`generate`·`near`·`world`·`clipboard`·`schematic`·`object`·`mask`·`navigate`·`custom`·`system` 범주와 인자 순서·반경 상한 정리, GUI 표준 ID 통일(6번 1단계) 완료. 남은 일: 명세 생성(2번 2단계).
-  3. 한 곳씩 남은 일: `system configuration`으로 플레이어 설정(`fast`, `physics`, `performance`, `limit`, `timeout`, `placement`) 통합, `ai configuration` 개명, 루트 오타 제안, `<opts>`(`greedyString`) 허용 목록 staticAudit, 점 기준 `generate maze at=`까지 완료. 남은 일: 키워드 lang 키·아이콘의 staticAudit(그것을 읽는 GUI 선택기가 생기는 6번 2단계와 함께).
-     - 출력 설정: 플레이어 화면에 무엇을 얼마나 보일지를 사람마다 `system configuration`의 `output.` 키로 고릅니다. 별칭이 펼친 정식 명령 보기(처음 몇 번만·항상·끔, 5번 5단계가 씀), 결과 줄의 자세함(요약·자세히·끔), GUI 드래그처럼 반복되는 줄 묶기, 작업 진행 표시(액션바·채팅·끔), 오류에 고친 예시 붙이기. 지금은 명령마다 결과 줄을 직접 보내므로(약 57개 파일) 정책을 한 곳에 두고 거기를 거치게 합니다. 서버 로그(SLF4J, `-PbpLog`)는 따로입니다.
+  3. 한 곳씩 남은 일: `system configuration`으로 플레이어 설정(`fast`, `physics`, `performance`, `limit`, `timeout`, `placement`, `output.*`) 통합, `ai configuration` 개명, 루트 오타 제안, `<opts>`(`greedyString`) 허용 목록 staticAudit, 점 기준 `generate maze at=`까지 완료(`PlayerOutput`·`OutputPolicy` 정책 경로 통합). 남은 일: 키워드 lang 키·아이콘의 staticAudit(그것을 읽는 GUI 선택기가 생기는 6번 2단계와 함께).
+     - 출력 설정(됨): `system configuration output.*` 키(`alias_expand`, `result`, `coalesce`, `progress`, `error_hints`, `output reset`)와 `PlayerOutput` 공용 전달 경로로 통합했습니다. 서버 로그(SLF4J, `-PbpLog`)는 따로입니다.
   4. 나중: 상대 방향(`forward` `back` `left` `right`)을 방향 집합에 더하기, 값 객체의 속성(`$dir.opposite`, `$dir.axis`)을 별칭·사용자 함수에서 쓰기(5번과 함께). 사용자 정의 집합은 5번의 사용자 정의 타입이 맡습니다.
 
 ### 2. AI 실행 계약과 쓰기 쉬움 측정

@@ -442,6 +442,7 @@
 |----|------|------|-----------|
 | CMD-SYS-FAST-01 | `system configuration fast`는 `on`/`off`/`toggle`로 고속 배치를 정한다 | `edit.section_fill`, `jobs.monitor_live`, `OptionsSiblingOrderingTest` | `SysConfig`, `UtilPlayerConfigHandler` |
 | CMD-SYS-PERF-02 | `system configuration performance`는 상태를 보여 주고, `performance.<효과/all> <상태>`로 조명·이웃 갱신 같은 부작용을 정하며, `physics`/`limit`/`timeout`/`placement`도 `system configuration` 키로 설정한다 | `util.perf_side_effects`, `OptionsSiblingOrderingTest` | `SysConfig`, `SideEffects`, `Placement`, `PlacementPhysics` |
+| CMD-SYS-OUTPUT-01 | `system configuration output[.<키>] [값]`은 플레이어별 출력 정책(`output.alias_expand` first/always/off, `output.result` summary/verbose/off, `output.coalesce` on/off/toggle, `output.progress` actionbar/chat/off, `output.error_hints` on/off/toggle, `output reset`)을 정하고 별칭 펼침·완료 요약·반복 줄 묶기·진행 표시·오류 예시 안내를 한 경로로 제어한다 | `OutputPolicyTest`, `OptionsSiblingOrderingTest` | `OutputPolicy`, `PlayerOutput`, `SysConfig`, `ShapeProgressCoordinator`, `CompassService` |
 
 ### 1. 객체 탐지 및 선택
 

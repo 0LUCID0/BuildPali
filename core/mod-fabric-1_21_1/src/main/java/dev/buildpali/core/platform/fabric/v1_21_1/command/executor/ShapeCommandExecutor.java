@@ -44,6 +44,7 @@ import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.edit.PlayerEditState;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.Random;
@@ -211,7 +212,7 @@ public final class ShapeCommandExecutor {
                 workQueue.registerBatchQueue(sessionId, batchQueue);
 
                 // now, not as a server task: a quick job's end (run at a tick's end) came before it, "started" after "done"
-                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), true);
+                PlayerOutput.progress(player, BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), false);
 
                 final AtomicBoolean wasPausedRef = new AtomicBoolean(false);
                 final AtomicReference<ScheduledFuture<?>> speedFutureRef = new AtomicReference<>();

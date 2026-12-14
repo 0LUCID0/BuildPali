@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import java.util.function.LongSupplier;
 
 /**
@@ -75,13 +76,13 @@ public final class ShapeProgressCoordinator {
                                 scheduler.runSync(() -> workQueue.updateJobProgress(sessionId, pct, doneNow, allNow));
                             }
                             String pausedAt = String.format("%.0f", shownProgress[0]);
-                            scheduler.runSync(() -> player.sendMessage(
+                            scheduler.runSync(() -> PlayerOutput.progress(player,
                                 BuildPaliCoreFabricMod.msg("actionbar.paused", "job", jobName, "progress", pausedAt), true));
                         }
                         return;
                     } else if (wasPausedRef.getAndSet(false)) {
                         shownText[0] = "";
-                        scheduler.runSync(() -> player.sendMessage(
+                        scheduler.runSync(() -> PlayerOutput.progress(player,
                             BuildPaliCoreFabricMod.msg("actionbar.resumed", "job", jobName), true));
                     }
 
@@ -104,13 +105,14 @@ public final class ShapeProgressCoordinator {
                     scheduler.runSync(() -> {
                         workQueue.updateJobProgress(sessionId, finalProgress, finalCompleted, finalTotal);
                         if (isRunning.get()) {
-                            player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.progress",
-                                "job", jobName,
-                                "progress", String.format("%.0f", finalProgress),
-                                "completed", String.valueOf(finalCompleted),
-                                "total", String.valueOf(finalTotal),
-                                "speed", SpeedEstimator.formatSpeed(bps))
-                                .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)), true);
+                            PlayerOutput.progressTick(player, sessionId, finalProgress,
+                                BuildPaliCoreFabricMod.msg("actionbar.progress",
+                                    "job", jobName,
+                                    "progress", String.format("%.0f", finalProgress),
+                                    "completed", String.valueOf(finalCompleted),
+                                    "total", String.valueOf(finalTotal),
+                                    "speed", SpeedEstimator.formatSpeed(bps))
+                                    .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)));
                         }
                     });
                 } catch (Exception ignored) {}
@@ -176,11 +178,11 @@ public final class ShapeProgressCoordinator {
             LOGGER.trace("[IDLE] Job was cancelled");
             scheduler.runSync(() -> {
                 workQueue.removeJob(sessionId);
-                player.sendMessage(BuildPaliCoreFabricMod.msg("job.canceled", "count", "1"), true);
+                PlayerOutput.progress(player, BuildPaliCoreFabricMod.msg("job.canceled", "count", "1"), false);
             });
             scheduler.runLater(() -> {
                 if (workQueue.getActiveCount() == 0) {
-                    player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+                    PlayerOutput.clearProgress(player, sessionId);
                 }
             }, 40);
             LOGGER.trace("[IDLE] Releasing the job's slot (cancelled)");
@@ -192,10 +194,10 @@ public final class ShapeProgressCoordinator {
         int finalTotal = totalBlocksRef.get();
         LOGGER.debug("[IDLE] Total blocks placed: " + finalTotal);
         if (finalTotal > 0) {
-            scheduler.runSync(() -> player.sendMessage(
+            scheduler.runSync(() -> PlayerOutput.progress(player,
                 BuildPaliCoreFabricMod.msg("actionbar.complete", "job", jobName,
                     "completed", String.valueOf(finalTotal),
-                    "total", String.valueOf(finalTotal)), true));
+                    "total", String.valueOf(finalTotal)), false));
         }
 
         scheduler.runSync(() -> {
@@ -212,7 +214,7 @@ public final class ShapeProgressCoordinator {
             LOGGER.trace("[IDLE] Active jobs remaining: " + activeCount);
             if (activeCount == 0) {
                 LOGGER.trace("[IDLE] Clearing action bar - SYSTEM IDLE");
-                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+                PlayerOutput.clearProgress(player, sessionId);
             }
         }, 40);
 
@@ -223,10 +225,13 @@ public final class ShapeProgressCoordinator {
 
         // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
         CompassService.flushHeld(player);   // a click made meanwhile first
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
-            "job", jobName,
-            "count", String.valueOf(totalBlocks),
-            "time", String.format("%.2f", elapsedSeconds)), false);
+        String rate = SpeedEstimator.formatSpeed(elapsedSeconds > 0.001 ? totalBlocks / elapsedSeconds : totalBlocks) + "/s";
+        PlayerOutput.result(source, "job." + jobName,
+            BuildPaliCoreFabricMod.msg("msg.set.complete",
+                "job", jobName,
+                "count", String.valueOf(totalBlocks),
+                "time", String.format("%.2f", elapsedSeconds)),
+            BuildPaliCoreFabricMod.msg("msg.output.verbose_detail", "detail", rate));
         if (skippedBlocks > 0) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.protection.skipped_blocks",
                 "count", String.valueOf(skippedBlocks)), false);
@@ -309,13 +314,13 @@ public final class ShapeProgressCoordinator {
             LOGGER.trace("[IDLE] Active jobs remaining: " + activeCount);
             if (activeCount == 0) {
                 LOGGER.trace("[IDLE] Clearing action bar - SYSTEM IDLE (ERROR)");
-                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+                PlayerOutput.clearProgress(player, sessionId);
             }
         });
 
         if (!isCancelled.get()) {
             CompassService.flushHeld(player);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", message));
+            PlayerOutput.error(source, BuildPaliCoreFabricMod.msg("msg.error", "message", message), null);
         }
 
         LOGGER.trace("[IDLE] Releasing the job's slot (error)");

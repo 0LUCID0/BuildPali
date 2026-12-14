@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.LocalizationService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import java.util.concurrent.Executors;
 import net.minecraft.server.MinecraftServer;
 
@@ -108,10 +109,11 @@ public final class CompassService {
             String sig = signature(lines);
             Feed f = feeds.computeIfAbsent(player.getUuid(), k -> new Feed());
             synchronized (f) {
-                boolean inRun = !typed && key.equals(f.lastKey) && now - f.lastAt < window;
+                boolean coalesce = PlayerOutput.of(player.getUuidAsString()).coalesce();
+                boolean inRun = coalesce && !typed && key.equals(f.lastKey) && now - f.lastAt < window;
                 f.lastKey = typed ? null : key;
                 f.lastAt = now;
-                if (!typed && (sig.equals(f.heldSig) || sig.equals(f.lastSig) && now - f.lastSigAt < window)) return;
+                if (coalesce && !typed && (sig.equals(f.heldSig) || sig.equals(f.lastSig) && now - f.lastSigAt < window)) return;
                 if (inRun) {
                     f.held = lines;
                     f.heldSig = sig;

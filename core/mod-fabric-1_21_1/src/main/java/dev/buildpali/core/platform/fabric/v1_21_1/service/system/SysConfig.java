@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.core.logic.command.OutputPolicy;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
@@ -32,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * {@code /bp system configuration [key] [value]} — server settings in {@code config/buildpali-core.json} and per-player session settings ({@code fast}, {@code physics}, {@code limit}, {@code timeout}, {@code placement}, {@code performance.*}), plus {@code /bp system info}.
+ * {@code /bp system configuration [key] [value]} — server settings in {@code config/buildpali-core.json} and per-player session settings ({@code fast}, {@code physics}, {@code limit}, {@code timeout}, {@code placement}, {@code performance.*}, {@code output.*}), plus {@code /bp system info}.
  */
 public final class SysConfig {
 
@@ -40,7 +41,9 @@ public final class SysConfig {
     private static final int MAX_PLAYER_LIMIT = 20_000_000;
     private static final long MAX_TIMEOUT_MS = 3_600_000L;
     private static final List<String> PLAYER_KEYS = List.of(
-        "fast", "limit", "performance", "performance.all", "performance.entity_ai",
+        "fast", "limit", "output", "output.alias_expand", "output.coalesce",
+        "output.error_hints", "output.progress", "output.result",
+        "performance", "performance.all", "performance.entity_ai",
         "performance.lighting", "performance.neighbors", "performance.update",
         "performance.validation", "physics", "placement", "timeout"
     );
@@ -81,6 +84,21 @@ public final class SysConfig {
             }
             case "performance.lighting" -> {
                 return CommandSource.suggestMatching(List.of("on", "off", "delayed"), builder);
+            }
+            case "output" -> {
+                return CommandSource.suggestMatching(List.of("reset"), builder);
+            }
+            case "output.alias_expand" -> {
+                return CommandSource.suggestMatching(List.of("first", "always", "off"), builder);
+            }
+            case "output.result" -> {
+                return CommandSource.suggestMatching(List.of("summary", "verbose", "off"), builder);
+            }
+            case "output.progress" -> {
+                return CommandSource.suggestMatching(List.of("actionbar", "chat", "off"), builder);
+            }
+            case "output.coalesce", "output.error_hints" -> {
+                return CommandSource.suggestMatching(List.of("on", "off", "toggle"), builder);
             }
             default -> {
                 if (k.startsWith("performance.")) {
@@ -161,6 +179,7 @@ public final class SysConfig {
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", "timeout", "value", timeout + "ms"), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", "placement", "value", Placement.describe(player)), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", "performance", "value", perf.describe()), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", "output", "value", PlayerOutput.of(id).describe()), false);
     }
 
     private static int runPlayerKey(ServerCommandSource source, String key, String value) {
@@ -176,8 +195,11 @@ public final class SysConfig {
             case "limit" -> handleLimit(source, player, id, value);
             case "timeout" -> handleTimeout(source, player, id, value);
             case "placement" -> handlePlacement(source, player, value);
+            case "output" -> handleOutput(source, id, value);
             case "performance" -> handlePerformanceKey(source, player, id, value);
-            default -> handlePerformanceEffect(source, player, id, key.substring("performance.".length()), value);
+            default -> key.startsWith("output.")
+                ? handleOutputField(source, id, key.substring("output.".length()), value)
+                : handlePerformanceEffect(source, player, id, key.substring("performance.".length()), value);
         };
     }
 
@@ -370,6 +392,78 @@ public final class SysConfig {
             box.append(line);
         }
         player.sendMessage(box, false);
+        return 1;
+    }
+
+    private static int handleOutput(ServerCommandSource source, String id, String value) {
+        if (value == null || value.trim().isEmpty()) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", "output",
+                "value", PlayerOutput.of(id).describe()), false);
+            return 1;
+        }
+        if ("reset".equalsIgnoreCase(value.trim())) {
+            PlayerOutput.reset(id);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.output.reset"), false);
+            return 1;
+        }
+        source.sendError(BuildPaliCoreFabricMod.msg("msg.sys.config.invalid", "key", "output", "value", value,
+            "reason", "reset, or set output.alias_expand / output.result / output.coalesce / output.progress / output.error_hints"));
+        return 0;
+    }
+
+    private static int handleOutputField(ServerCommandSource source, String id, String field, String value) {
+        OutputPolicy cur = PlayerOutput.of(id);
+        String key = "output." + field;
+        if (value == null || value.trim().isEmpty()) {
+            String shown = switch (field) {
+                case "alias_expand" -> cur.aliasExpand().id();
+                case "result" -> cur.result().id();
+                case "coalesce" -> cur.coalesce() ? "on" : "off";
+                case "progress" -> cur.progress().id();
+                case "error_hints" -> cur.errorHints() ? "on" : "off";
+                default -> "";
+            };
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", key, "value", shown), false);
+            return 1;
+        }
+        OutputPolicy next = null;
+        String shown = null;
+        String allowed = "";
+        switch (field) {
+            case "alias_expand" -> {
+                allowed = "first, always, off";
+                OutputPolicy.AliasExpand parsed = OutputPolicy.AliasExpand.parse(value);
+                if (parsed != null) { next = cur.withAliasExpand(parsed); shown = parsed.id(); }
+            }
+            case "result" -> {
+                allowed = "summary, verbose, off";
+                OutputPolicy.ResultDetail parsed = OutputPolicy.ResultDetail.parse(value);
+                if (parsed != null) { next = cur.withResult(parsed); shown = parsed.id(); }
+            }
+            case "progress" -> {
+                allowed = "actionbar, chat, off";
+                OutputPolicy.ProgressDisplay parsed = OutputPolicy.ProgressDisplay.parse(value);
+                if (parsed != null) { next = cur.withProgress(parsed); shown = parsed.id(); }
+            }
+            case "coalesce" -> {
+                allowed = "on, off, toggle";
+                Boolean parsed = parseOnOffToggle(value, cur.coalesce());
+                if (parsed != null) { next = cur.withCoalesce(parsed); shown = parsed ? "on" : "off"; }
+            }
+            case "error_hints" -> {
+                allowed = "on, off, toggle";
+                Boolean parsed = parseOnOffToggle(value, cur.errorHints());
+                if (parsed != null) { next = cur.withErrorHints(parsed); shown = parsed ? "on" : "off"; }
+            }
+            default -> { }
+        }
+        if (next == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.sys.config.invalid", "key", key, "value", value, "reason", allowed));
+            return 0;
+        }
+        PlayerOutput.set(id, next);
+        final String valueShown = shown;
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.output.config.set", "key", key, "value", valueShown), false);
         return 1;
     }
 

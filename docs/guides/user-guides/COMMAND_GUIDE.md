@@ -646,12 +646,18 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ### 성능 및 부작용 제어
 
-#### 고속 모드 및 부작용 설정
+#### 고속 모드 · 부작용 · 출력 설정
 ```bash
 /bp system configuration fast [on|off|toggle]                # 고속 배치 모드 토글/설정
 /bp system configuration performance [effect] [state]        # 조명/이웃 갱신 등 배치 부작용 제어 (또는 performance.<effect>)
+/bp system configuration output [reset]                      # 내 화면 출력 설정 요약 보기 / 기본값 복원
+/bp system configuration output.alias_expand [first|always|off] # 별칭이 펼친 정식 명령 표시 (기본 처음 3회)
+/bp system configuration output.result [summary|verbose|off] # 완료 요약 자세함 (속도 포함 등)
+/bp system configuration output.coalesce [on|off|toggle]     # 반복 완료/도구 줄 액션바 묶기
+/bp system configuration output.progress [actionbar|chat|off]# 비동기 작업 진행 표시 위치
+/bp system configuration output.error_hints [on|off|toggle]  # 옵션 오류에 쓸 수 있는 값 힌트 붙이기
 ```
-- 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄여 처리 속도를 높입니다.
+- 대규모 편집 시 불필요한 블록 갱신/조명 계산을 줄이고, 사람마다 채팅·액션바 출력량을 조절할 수 있습니다.
 
 ---
 

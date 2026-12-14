@@ -609,7 +609,9 @@ class OptionsSiblingOrderingTest {
         assertEquals("clipboard", AliasCommands.nearestCandidate("clipboad", List.of("selection", "edit", "clipboard", "custom", "system")));
         assertNull(AliasCommands.nearestCandidate("zzzzzzzzzz", List.of("selection", "edit", "clipboard", "custom", "system")));
         assertTrue(SysConfig.keys().containsAll(List.of(
-            "fast", "limit", "performance", "performance.lighting", "physics", "placement", "timeout")));
+            "fast", "limit", "output", "output.alias_expand", "output.coalesce",
+            "output.error_hints", "output.progress", "output.result",
+            "performance", "performance.lighting", "physics", "placement", "timeout")));
     }
 
     @Test

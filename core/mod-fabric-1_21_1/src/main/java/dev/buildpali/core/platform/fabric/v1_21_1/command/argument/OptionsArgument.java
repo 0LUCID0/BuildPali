@@ -15,6 +15,7 @@ import dev.buildpali.core.logic.command.syntax.OptionException;
 import dev.buildpali.core.logic.command.syntax.PosOption;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -71,7 +72,9 @@ public final class OptionsArgument {
                     options = CommandOptions.parse(StringArgumentType.getString(ctx, NAME), declared,
                         flags(), owner(ctx.getSource()));
                 } catch (OptionException e) {
-                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()));
+                    String hint = declared.isEmpty() ? null : String.join(", ", declared.keySet());
+                    PlayerOutput.error(ctx.getSource(),
+                        BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()), hint);
                     return 0;
                 }
                 return run.run(ctx, options);

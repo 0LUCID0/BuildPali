@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSuggestions;
@@ -302,6 +303,7 @@ public final class AliasCommands {
             }
 
             try {
+                PlayerOutput.aliasExpanded(ctx.getSource(), found.aliasName, "/" + full);
                 return BrushRecipes.dispatch(ctx.getSource(), full);
             } catch (Exception e) {
                 LOGGER.error("Failed to execute alias '" + aliasName + "'", e);
