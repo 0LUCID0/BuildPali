@@ -489,8 +489,8 @@ final class EditorOpActionDispatcher {
             case "flip"           -> "clipboard flip " + (dir.isEmpty() ? "x" : dir);
             case "undo"           -> "history undo";
             case "redo"           -> "history redo";
-            case "undo_to"        -> "history block undo " + amt;
-            case "redo_to"        -> "history block redo " + amt;
+            case "undo_to"        -> "history undo block " + amt;
+            case "redo_to"        -> "history redo block " + amt;
             // the selection turned, mirrored or pushed out in place (the builder handles): the same edit commands
             case "rotate_sel"     -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir);
             case "flip_sel"       -> "edit flip " + (dir.isEmpty() ? "x" : dir);

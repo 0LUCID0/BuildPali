@@ -82,7 +82,11 @@ class FormReaderTest {
                 "bp edit caves 70 mask=stone seed=42",
                 "bp near replace stone dirt 5",
                 "bp selection pos1 ~ ~1 ~",
-                "bp generate cylinder stone 4 10 -h")) {
+                "bp generate cylinder stone 4 10 -h",
+                "bp tool brush layer grass_block 5 base=stone mid=dirt",
+                "bp history undo block 3",
+                "bp history undo tool 2",
+                "bp history rollback Steve inselection=true")) {
             CommandForm form = read(line);
             CommandForm again = read(form.canonical());
             assertEquals(form, again, line);

@@ -103,6 +103,6 @@ public class GenerateSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: generate <pattern> <expression>\nExample: generate stone x^2+y^2+z^2 < 100";
+        return "Usage: generate <pattern> <expression>\nExample: generate stone x**2+y**2+z**2 < 100";
     }
 }

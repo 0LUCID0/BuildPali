@@ -237,7 +237,8 @@ public final class QuickToolRegistry {
             case "smooth" -> "wave_smooth";
             case "snow" -> "snowflake";
             case "snowsmooth" -> "snow_drift";
-            case "recursive", "script", "raise", "lower", "flatten", "erosion",
+            case "erode" -> "erosion";
+            case "recursive", "script", "raise", "lower", "flatten",
                  "dilate", "melt", "roughen", "blend", "weld", "deform", "gravity",
                  "shatter", "heightmap", "image", "surface", "scatter", "splatter", "sweep" -> type;
             default -> "brush";

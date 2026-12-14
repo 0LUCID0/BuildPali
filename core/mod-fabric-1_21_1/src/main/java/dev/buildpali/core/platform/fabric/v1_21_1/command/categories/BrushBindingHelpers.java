@@ -26,9 +26,12 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ItemUseBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler;
+import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
+import java.util.Objects;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
@@ -131,13 +134,14 @@ final class BrushBindingHelpers {
         return saved.size();
     }
 
-    /** /bp tool brush smask (source) or /bp tool brush transform on the held item's brush; "none" takes it off. */
+    /** /bp tool source or /bp tool transform on the held item's brush; "none" takes it off. */
     static int setBrushExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
         if (player == null || manager == null) return 0;
+        String pid = player.getUuidAsString();
         String item = Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
-        var brush = manager.getPlayerBrush(player.getUuidAsString(), item);
+        var brush = manager.getPlayerBrush(pid, item);
         if (brush == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", item));
             return 0;
@@ -147,10 +151,25 @@ final class BrushBindingHelpers {
         try {
             if (source) {
                 if (!off) MaskParser.parse(v);   // refused now, not at the dab
-                BrushExtras.setSourceMask(brush, off ? null : v);
+                String before = BrushExtras.ownSourceMask(brush);
+                String next = off ? null : v;
+                BrushExtras.setSourceMask(brush, next);
+                String after = BrushExtras.ownSourceMask(brush);
+                if (!Objects.equals(before, after)) {
+                    ToolHistoryService.record(pid, off ? "source off" : "source " + v,
+                        () -> BrushExtras.setSourceMask(brush, before),
+                        () -> BrushExtras.setSourceMask(brush, after));
+                }
             } else {
-                BrushExtras.setTransform(brush,
-                    off ? null : BrushTransform.parse(v));
+                BrushTransform before = BrushExtras.ownTransform(brush);
+                BrushTransform next = off ? null : BrushTransform.parse(v);
+                BrushExtras.setTransform(brush, next);
+                BrushTransform after = BrushExtras.ownTransform(brush);
+                if (!Objects.equals(before, after)) {
+                    ToolHistoryService.record(pid, off ? "transform off" : "transform " + v,
+                        () -> BrushExtras.setTransform(brush, before),
+                        () -> BrushExtras.setTransform(brush, after));
+                }
             }
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
@@ -176,13 +195,24 @@ final class BrushBindingHelpers {
         }
         String id = player.getUuidAsString();
         String item = Registries.ITEM.getId(held.getItem()).toString();
+        String secKey = item + BrushEventHandler.SECONDARY;
         var right = manager.getPlayerBrush(id, item);
-        dispatcher.execute("bp tool brush " + line, ctx.getSource());
-        var made = manager.getPlayerBrush(id, item);
-        if (made == null || made == right) return 0;   // the brush line failed and said why
-        manager.bindBrush(id, item + BrushEventHandler.SECONDARY, made);
-        if (right != null) manager.bindBrush(id, item, right);
-        else manager.unbindBrush(id, item);
+        BrushTool prevSec = manager.getPlayerBrush(id, secKey);
+        BrushTool made;
+        ToolHistoryService.beginSuppress(id);
+        try {
+            dispatcher.execute("bp tool brush " + line, ctx.getSource());
+            made = manager.getPlayerBrush(id, item);
+            if (made == null || made == right) return 0;   // the brush line failed and said why
+            manager.bindBrush(id, secKey, made);
+            if (right != null) manager.bindBrush(id, item, right);
+            else manager.unbindBrush(id, item);
+        } finally {
+            ToolHistoryService.endSuppress(id);
+        }
+        ToolHistoryService.record(id, "secondary " + made.getBrushId(),
+            () -> BrushCommandExecutor.restoreBrush(manager, id, secKey, prevSec),
+            () -> BrushCommandExecutor.restoreBrush(manager, id, secKey, made));
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.secondary", "brush", made.getDisplayName(), "item", item), false);
         return 1;
     }

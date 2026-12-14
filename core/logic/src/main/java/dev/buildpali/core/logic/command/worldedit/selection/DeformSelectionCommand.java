@@ -174,6 +174,6 @@ public class DeformSelectionCommand implements SelectionCommand {
     @Override
     public String getUsageMessage() {
         return "Usage: deform <expression> [raw=true] [origin=true|-o] [mask=<mask>] [box=x1,y1,z1..x2,y2,z2]   e.g. deform y-=0.2*sin(x*5)\n"
-            + "       deform \"x^2+z^2 < 100\"                                                                carves matching cells";
+            + "       deform \"x**2+z**2 < 100\"                                                                carves matching cells";
     }
 }

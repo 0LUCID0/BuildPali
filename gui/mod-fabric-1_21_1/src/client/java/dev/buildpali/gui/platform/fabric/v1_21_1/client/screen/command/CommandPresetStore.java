@@ -100,7 +100,7 @@ public final class CommandPresetStore {
             PresetData d = new PresetData();
             d.slots = new String[] {
                 "tool brush sphere stone 5",
-                "tool brush erosion 4",
+                "tool brush erode 4",
                 "generate sphere stone 10",
                 "edit fill stone",
                 "edit fill air"

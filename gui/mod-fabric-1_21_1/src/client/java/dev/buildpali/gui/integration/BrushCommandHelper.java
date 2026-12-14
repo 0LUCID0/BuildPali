@@ -1,6 +1,7 @@
 package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
@@ -15,21 +16,22 @@ public final class BrushCommandHelper {
      * Send a terrain brush command.
      */
     public static void sendTerrainBrushCommand(String type, int radius, double intensity) {
+        int limit = ServerLimits.brushRadius();
         switch (type.toLowerCase()) {
             case "smooth":
-                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, limit)));
                 break;
             case "erode":
-                CommandContextHelper.sendCommand(String.format("tool brush erosion %d", clamp(radius, 10)));
+                CommandContextHelper.sendCommand(String.format("tool brush erode %d", clamp(radius, limit)));
                 break;
             case "raise":
-                CommandContextHelper.sendCommand(String.format("tool brush raise %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush raise %d", clamp(radius, limit)));
                 break;
             case "lower":
-                CommandContextHelper.sendCommand(String.format("tool brush lower %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush lower %d", clamp(radius, limit)));
                 break;
             default:
-                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, limit)));
                 break;
         }
     }
@@ -48,10 +50,10 @@ public final class BrushCommandHelper {
         switch (type.toLowerCase()) {
             case "flat":
             case "flatten":
-                CommandContextHelper.sendCommand(String.format("tool brush lower %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush lower %d", clamp(radius, ServerLimits.brushRadius())));
                 break;
             default:
-                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, 20)));
+                CommandContextHelper.sendCommand(String.format("tool brush smooth %d", clamp(radius, ServerLimits.brushRadius())));
                 break;
         }
     }
@@ -73,7 +75,7 @@ public final class BrushCommandHelper {
                 CommandContextHelper.sendCommand(String.format("tool brush smooth %d", radius));
                 break;
             case "erode":
-                CommandContextHelper.sendCommand(String.format("tool brush erosion %d", radius));
+                CommandContextHelper.sendCommand(String.format("tool brush erode %d", radius));
                 break;
             case "gravity":
                 CommandContextHelper.sendCommand(String.format("tool brush gravity %d", radius));
@@ -102,7 +104,7 @@ public final class BrushCommandHelper {
 
     public static void sendGravityBrushCommand(String material, int radius) {
         // the gravity brush drops what is there; it takes no block
-        CommandContextHelper.sendCommand(String.format("tool brush gravity %d", clamp(radius, 20)));
+        CommandContextHelper.sendCommand(String.format("tool brush gravity %d", clamp(radius, ServerLimits.brushRadius())));
         EditorState.get().showToast(GuiText.tr("gui.toast.brush.gravity", material, radius).getString(), false);
     }
 
@@ -111,11 +113,11 @@ public final class BrushCommandHelper {
     }
 
     public static void sendBrushApplyCommand() {
-        CommandContextHelper.sendCommand("tool brush apply");
+        CommandContextHelper.sendCommand("tool apply");
     }
 
     public static void sendBrushClearCommand() {
-        CommandContextHelper.sendCommand("tool none");
+        CommandContextHelper.sendCommand("tool unbind");
     }
 
     /** The brush commands' radius limits: past them the line doesn't parse and nothing happens. */

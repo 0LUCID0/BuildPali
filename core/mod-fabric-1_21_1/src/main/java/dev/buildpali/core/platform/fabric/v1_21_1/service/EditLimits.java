@@ -24,7 +24,17 @@ public final class EditLimits {
 
     public static int brushRadius() {
         BuildPaliConfig c = cfg();
-        return c != null ? c.getMaxBrushRadius() : 24;
+        return c != null ? c.getMaxBrushRadius() : 64;
+    }
+
+    public static int searchRadius() {
+        BuildPaliConfig c = cfg();
+        return c != null ? c.getMaxSearchRadius() : 128;
+    }
+
+    public static int workloadRadius() {
+        BuildPaliConfig c = cfg();
+        return c != null ? c.getMaxWorkloadRadius() : 256;
     }
 
     public static int shapeRadius() {
@@ -42,6 +52,8 @@ public final class EditLimits {
         BuildPaliConfig c = cfg();
         return List.of(
             "brush_radius=" + brushRadius(),
+            "search_radius=" + searchRadius(),
+            "workload_radius=" + workloadRadius(),
             "shape_radius=" + shapeRadius(),
             "biome_radius=" + biomeRadius(),
             "max_volume=" + (c != null ? c.getMaxSelectionVolume() : 10_000_000),

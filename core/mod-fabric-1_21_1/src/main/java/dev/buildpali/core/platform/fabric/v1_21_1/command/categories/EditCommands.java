@@ -410,12 +410,12 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "flatten"))
             .then(OptionsArgument.attach(CommandManager.argument("y", IntegerArgumentType.integer(-4064, 4064)),
                 TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "flatten", String.valueOf(IntegerArgumentType.getInteger(ctx, "y")), null))));
-        // /bp edit erosion [passes 1..5] [edge=] [mask=] [box=]
-        edit.then(CommandManager.literal("erosion")
+        // /bp edit erode [passes 1..5] [edge=] [mask=] [box=]
+        edit.then(CommandManager.literal("erode")
             .then(OptionsArgument.attach(CommandManager.argument("passes", IntegerArgumentType.integer(1, 5)),
-                TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erosion", String.valueOf(IntegerArgumentType.getInteger(ctx, "passes")), null)))
-            .then(OptionsArgument.slot(TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erosion", "1", null)))
-            .executes(ctx -> terrain(ctx, CommandOptions.none(), "erosion", "1", null)));
+                TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erode", String.valueOf(IntegerArgumentType.getInteger(ctx, "passes")), null)))
+            .then(OptionsArgument.slot(TERRAIN_OPTIONS, (ctx, o) -> terrain(ctx, o, "erode", "1", null)))
+            .executes(ctx -> terrain(ctx, CommandOptions.none(), "erode", "1", null)));
         // /bp edit scatter|splatter <pattern> <density%> [edge=] [mask=] [box=]
         for (String op : new String[]{"scatter", "splatter"}) {
             edit.then(CommandManager.literal(op)

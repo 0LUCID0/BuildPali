@@ -131,15 +131,15 @@ public final class BrushRecipes {
         if (bind == null || brush == null) return null;
         List<String> lines = new ArrayList<>();
         lines.add(bind);
-        lines.add("brush size " + brush.getSize());
-        if (brush.getMask() != null && !brush.getMask().isBlank()) lines.add("brush mask " + brush.getMask());
+        lines.add("size " + brush.getSize());
+        if (brush.getMask() != null && !brush.getMask().isBlank()) lines.add("mask " + brush.getMask());
         String smask = BrushExtras.ownSourceMask(brush);
-        if (smask != null) lines.add("brush source " + smask);
+        if (smask != null) lines.add("source " + smask);
         var transform = BrushExtras.ownTransform(brush);
-        if (transform != null) lines.add("brush transform " + transform.spec());
+        if (transform != null) lines.add("transform " + transform.spec());
         var scroll = ScrollActions.get(player, itemId);
         if (scroll != null && scroll != ScrollActions.Action.NONE) {
-            lines.add("brush scroll " + scroll.name().toLowerCase(Locale.ROOT));
+            lines.add("scroll " + scroll.name().toLowerCase(Locale.ROOT));
         }
         return lines;
     }
@@ -189,7 +189,7 @@ public final class BrushRecipes {
         for (String raw : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
-            if (!line.startsWith("brush ")) continue;   // a saved brush only sets up a brush
+            if (!isBrushRecipeLine(line)) continue;   // a saved brush only sets up a brush
             try {
                 dispatch(source, "bp tool " + line);
                 ran++;
@@ -198,5 +198,10 @@ public final class BrushRecipes {
             }
         }
         return ran;
+    }
+
+    private static boolean isBrushRecipeLine(String line) {
+        return line.startsWith("brush ") || line.startsWith("size ") || line.startsWith("mask ")
+            || line.startsWith("source ") || line.startsWith("transform ") || line.startsWith("scroll ");
     }
 }

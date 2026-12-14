@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -49,19 +50,9 @@ public class PatternArgumentType implements ArgumentType<String> {
 
     /** One pattern or mask: up to a space outside brackets (the one splitting rule both argument types use). */
     static String readToken(final StringReader reader) {
-        final int start = reader.getCursor();
-
-        // Read up to a space outside brackets, as Minecraft reads @e[type=zombie, distance=..5]: a space inside
-        // touching(stone, 1..3) or oak_stairs[facing=north, half=top] stays in the argument
-        int depth = 0;
-        while (reader.canRead() && (depth > 0 || !Character.isWhitespace(reader.peek()))) {
-            char ch = reader.peek();
-            if (ch == '(' || ch == '[' || ch == '{') depth++;
-            else if ((ch == ')' || ch == ']' || ch == '}') && depth > 0) depth--;
-            reader.skip();
-        }
-
-        return reader.getString().substring(start, reader.getCursor());
+        String token = MaskParser.splitTop(reader.getRemaining(), ' ', false).get(0);
+        reader.setCursor(reader.getCursor() + token.length());
+        return token;
     }
 
     @Override

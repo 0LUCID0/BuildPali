@@ -44,9 +44,9 @@ public final class NearBrushCommands {
     private static final Map<String, CommandOptions.Kind> DECLARED =
         OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
 
-    /** Registers {@code near erosion|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
+    /** Registers {@code near erode|raise|lower|flatten|dilate|gravity|pull|morph|scatter|splatter|layer}. */
     public static void register(LiteralArgumentBuilder<ServerCommandSource> near) {
-        near.then(radiusOnly("erosion", ErosionBrush::new));
+        near.then(radiusOnly("erode", ErosionBrush::new));
         near.then(radiusOnly("dilate", MorphBrush::dilate));
         near.then(radiusOnly("gravity", GravityBrush::new));
         near.then(radiusOnly("pull", PullBrush::new));
@@ -101,7 +101,7 @@ public final class NearBrushCommands {
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> radius() {
-        return CommandManager.argument("radius", IntegerArgumentType.integer(1, 64));
+        return CommandManager.argument("radius", NumberArguments.brushRadius());
     }
 
     private static LiteralArgumentBuilder<ServerCommandSource> radiusOnly(String op, Function<Integer, BrushTool> make) {

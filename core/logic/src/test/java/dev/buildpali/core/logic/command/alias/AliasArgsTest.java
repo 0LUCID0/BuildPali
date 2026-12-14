@@ -10,6 +10,31 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The one place alias arguments are filled: what each way of calling an alias now gets. */
 class AliasArgsTest {
 
+    @Test
+    void maskArgumentsPreserveRegexQuotesAndTranslateFaweIds() {
+        assertEquals("bp mask set regex('minecraft:(oak|birch)_stairs')",
+                run("bp mask set {mask:wemask}", "regex('minecraft:(oak|birch)_stairs')").command);
+        assertEquals("bp edit replace regex('(minecraft:)?(oak|birch)_stairs') stone",
+                run("bp edit replace {mask:wemask} {to:wepattern}", "(oak|birch)_stairs stone").command);
+    }
+
+    @Test
+    void faweNearIsConvertedOnlyInExpressionArguments() {
+        assertEquals("bp system calculate approx(1 + 2,3)&&approx(1,2)",
+                run("bp system calculate {args:weexpr=}", "1 + 2 ~= 3 && 1~=2").command);
+        assertEquals("bp edit deform \"x+=approx(x + 1,y)\" raw=true",
+                run("bp edit deform {formula:weexpr=} {args:rest=}", "\"x+=x + 1 ~= y\" raw=true").command);
+        assertEquals("bp edit generate stone approx(x,y) box=0,0,0..2,2,2",
+                run("bp edit generate {material:wepattern} {formula:weexpr} {args:rest=}",
+                        "stone x ~= y box=0,0,0..2,2,2").command);
+        assertEquals("bp mask set =max(approx(approx(x,y),z),0)",
+                run("bp mask set {m:wemask}", "=max(x~=y~=z,0)").command);
+        assertEquals("bp system calculate approx(x**2,y)",
+                run("bp system calculate {args:weexpr=}", "x^2~=y").command);
+        assertEquals("bp mask set =approx(is('stone[axis~=y]'),1)",
+                run("bp mask set {m:wemask}", "\"=is('stone[axis~=y]')~=1\"").command);
+    }
+
     static AliasArgs.Result run(String template, String typed) {
         return AliasArgs.apply("/a", template, typed, AliasArgs.PLAIN);
     }

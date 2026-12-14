@@ -23,28 +23,35 @@ class UtilEditEngineTest {
     void nonAirSelectorsMatchNonAirOnly() {
         String[] nonAirSelectors = {null, "", "   ", "existing()", "!air()", "#existing", "!#air"};
         for (String selector : nonAirSelectors) {
-            assertTrue(UtilEditEngine.fromFilter(selector).test("minecraft:stone"), selector + " should match stone");
-            assertFalse(UtilEditEngine.fromFilter(selector).test("minecraft:air"), selector + " should reject air");
-            assertFalse(UtilEditEngine.fromFilter(selector).test("minecraft:cave_air"), selector + " should reject cave_air");
-            assertFalse(UtilEditEngine.fromFilter(selector).test("minecraft:void_air"), selector + " should reject void_air");
+            assertTrue(UtilEditEngine.fromFilter(selector).test(null, "minecraft:stone"), selector + " should match stone");
+            assertFalse(UtilEditEngine.fromFilter(selector).test(null, "minecraft:air"), selector + " should reject air");
+            assertFalse(UtilEditEngine.fromFilter(selector).test(null, "minecraft:cave_air"), selector + " should reject cave_air");
+            assertFalse(UtilEditEngine.fromFilter(selector).test(null, "minecraft:void_air"), selector + " should reject void_air");
         }
     }
 
     @Test
     void airSelectorMatchesAirVariantsOnly() {
-        assertTrue(UtilEditEngine.fromFilter("#air").test("minecraft:air"));
-        assertTrue(UtilEditEngine.fromFilter("#air").test("minecraft:cave_air"));
-        assertFalse(UtilEditEngine.fromFilter("#air").test("minecraft:stone"));
+        assertTrue(UtilEditEngine.fromFilter("#air").test(null, "minecraft:air"));
+        assertTrue(UtilEditEngine.fromFilter("#air").test(null, "minecraft:cave_air"));
+        assertFalse(UtilEditEngine.fromFilter("#air").test(null, "minecraft:stone"));
+    }
+
+    @Test
+    void regexAlternationIsPartOfTheSourceMask() {
+        var filter = UtilEditEngine.fromFilter("regex('minecraft:(oak|birch)_stairs')");
+        assertTrue(filter.test(null, "minecraft:birch_stairs"));
+        assertFalse(filter.test(null, "mod:birch_stairs"));
     }
 
     @Test
     void exactIdsAndCommaListsMatchExpectedBlocks() {
-        assertTrue(UtilEditEngine.fromFilter("stone").test("minecraft:stone"));
-        assertTrue(UtilEditEngine.fromFilter("minecraft:stone").test("minecraft:stone"));
-        assertFalse(UtilEditEngine.fromFilter("stone").test("minecraft:dirt"));
+        assertTrue(UtilEditEngine.fromFilter("stone").test(null, "minecraft:stone"));
+        assertTrue(UtilEditEngine.fromFilter("minecraft:stone").test(null, "minecraft:stone"));
+        assertFalse(UtilEditEngine.fromFilter("stone").test(null, "minecraft:dirt"));
 
-        assertTrue(UtilEditEngine.fromFilter("stone, minecraft:dirt").test("minecraft:stone"));
-        assertTrue(UtilEditEngine.fromFilter("stone, minecraft:dirt").test("minecraft:dirt"));
-        assertFalse(UtilEditEngine.fromFilter("stone, minecraft:dirt").test("minecraft:oak_planks"));
+        assertTrue(UtilEditEngine.fromFilter("stone, minecraft:dirt").test(null, "minecraft:stone"));
+        assertTrue(UtilEditEngine.fromFilter("stone, minecraft:dirt").test(null, "minecraft:dirt"));
+        assertFalse(UtilEditEngine.fromFilter("stone, minecraft:dirt").test(null, "minecraft:oak_planks"));
     }
 }

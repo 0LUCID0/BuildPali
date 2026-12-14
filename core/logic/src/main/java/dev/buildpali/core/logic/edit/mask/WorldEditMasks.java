@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.core.logic.expression.WorldEditExpressions;
+
 import dev.buildpali.api.msg.InputException;
 
 import java.util.ArrayList;
@@ -8,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Rewrites a mask written the WorldEdit or FAWE way into BuildPali's spelling (Minecraft's notation, logic operators
@@ -60,7 +64,9 @@ public final class WorldEditMasks {
     public static String convert(String worldEdit) {
         if (worldEdit == null) return null;
         String text = worldEdit.trim();
-        if (text.isEmpty() || text.startsWith("=")) return text;
+        if (text.isEmpty()) return text;
+        if (text.startsWith("=")) return "=" + WorldEditExpressions.convert(text.substring(1));
+        text = rewriteIdPatterns(text);
         for (char op : new char[]{'|', '&'}) {   // FAWE also joins with | and &
             List<String> parts = MaskParser.splitTop(text, op, true);
             if (parts.size() > 1) {
@@ -82,9 +88,52 @@ public final class WorldEditMasks {
         return String.join("&", out);
     }
 
+    // Translate ID patterns before mask separators consume a regex alternation or a quantifier comma.
+    private static String rewriteIdPatterns(String source) {
+        StringBuilder out = new StringBuilder();
+        int start = 0, depth = 0;
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            int end = BlockIdRegexMask.literalEnd(source, i);
+            if (end > i) { i = end - 1; continue; }
+            if (c == '\\') { i++; continue; }
+            if (c == '(' || c == '[' || c == '{') depth++;
+            else if (c == ')' || c == ']' || c == '}') depth--;
+            else if (depth == 0 && (c == ',' || c == '&' || Character.isWhitespace(c))) {
+                out.append(idPattern(source.substring(start, i))).append(c);
+                start = i + 1;
+            }
+        }
+        return out.append(idPattern(source.substring(start))).toString();
+    }
+
+    private static final Pattern STATE_SUFFIX = Pattern.compile("(\\[[a-z0-9_]+=[a-z0-9_-]+(?:,[a-z0-9_]+=[a-z0-9_-]+)*\\])$");
+
+    private static String idPattern(String atom) {
+        int signs = 0;
+        while (signs < atom.length() && "!<>".indexOf(atom.charAt(signs)) >= 0) signs++;
+        String body = atom.substring(signs);
+        if (body.isEmpty() || "#~%$/={".indexOf(body.charAt(0)) >= 0
+                || body.startsWith("^[") || body.startsWith("^=[") || body.startsWith("|[")) return atom;
+        int open = body.indexOf('(');
+        if (open > 0 && MaskFunctions.isFunction(body.substring(0, open))) return atom;
+        Matcher states = STATE_SUFFIX.matcher(body);
+        String id = states.find() ? body.substring(0, states.start()) : body;
+        if (id.isEmpty() || id.matches("[a-zA-Z0-9_:/-]+") || id.startsWith("[")) return atom;
+        if (id.startsWith("(") && id.endsWith(")") && (id.contains(",") || id.contains("#"))) return atom;
+        // FAWE prefixes the pattern before compiling it (including the capturing group and its precedence).
+        String javaRegex = "(minecraft:)?" + id;
+        if (id.length() != body.length()) {
+            // FAWE uses find() for the ID portion when block properties follow it.
+            return atom.substring(0, signs) + "(" + BlockIdRegexMask.format(".*(?:" + javaRegex + ").*")
+                    + "&" + states.group(1) + ")";
+        }
+        return atom.substring(0, signs) + BlockIdRegexMask.format(javaRegex);
+    }
+
     /** One space-free WorldEdit term: its signs, then one mask or a comma list of them. */
     private static String term(String t) {
-        if (t.startsWith("=")) return t;
+        if (t.startsWith("=")) return "=" + WorldEditExpressions.convert(t.substring(1));
         int signs = 0;
         while (signs < t.length() && "!<>".indexOf(t.charAt(signs)) >= 0) signs++;
         String body = t.substring(signs);

@@ -22,15 +22,15 @@ public final class HarnessPlayer {
     private HarnessPlayer() {}
 
     // ------------------------------------------------ item tools (/bp tool)
-    /** Puts a stick in the main hand and binds {@code /bp tool <tool>} to it (FIFO, as the player). */
+    /** Puts a stick in the main hand and binds {@code /bp tool bind <tool>} to it (FIFO, as the player). */
     public static void holdStickWithTool(String tool) {
         runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-        runCommand("tool " + tool);
+        runCommand("tool bind " + tool);
     }
 
     /** Unbinds the stick and empties the hand again. */
     public static void dropToolStick() {
-        runCommand("tool none");
+        runCommand("tool unbind");
         runRaw("item replace entity @s weapon.mainhand with minecraft:air");
     }
 

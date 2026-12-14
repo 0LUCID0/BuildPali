@@ -1275,7 +1275,7 @@ public final class ImGuiToolOptionsPanel {
             case "raise" -> "gui.panel.brush.mode.raise";
             case "lower" -> "gui.panel.brush.mode.lower";
             case "flatten" -> "gui.panel.brush.mode.flatten";
-            case "erosion" -> "gui.panel.brush.mode.erosion";
+            case "erode" -> "gui.panel.brush.mode.erode";
             case "noise" -> "gui.panel.brush.mode.noise";
             case "heightmap" -> "gui.panel.brush.mode.heightmap";
             case "surface" -> "gui.panel.brush.mode.surface";
@@ -1371,7 +1371,8 @@ public final class ImGuiToolOptionsPanel {
             case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" ->
                 switch (st.brushType == null ? "" : st.brushType) {
                     case "smooth" -> "wave_smooth";
-                    case "raise", "lower", "flatten", "erosion", "heightmap", "surface", "image", "scatter", "splatter" -> st.brushType;
+                    case "erode" -> "erosion";
+                    case "raise", "lower", "flatten", "heightmap", "surface", "image", "scatter", "splatter" -> st.brushType;
                     case "noise" -> "terrain_noise";
                     case "snow" -> "snowflake";
                     case "paint" -> "roller";
@@ -1414,7 +1415,7 @@ public final class ImGuiToolOptionsPanel {
             case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" -> {
                 String b = st.brushType == null ? "" : st.brushType;
                 yield switch (b) {
-                    case "smooth", "raise", "lower", "flatten", "erosion",
+                    case "smooth", "raise", "lower", "flatten", "erode",
                         "noise", "heightmap", "surface", "snow", "image",
                         "paint", "replace", "draw", "scatter", "splatter" -> tr(brushModeKey(b));
                     default -> tr("gui.banner.sculpt", b);

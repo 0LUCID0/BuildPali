@@ -131,8 +131,8 @@ class ChunkAndToolCommandsTest {
 
     @Test
     void floodToolAndClipboardClearAreRegistered() {
-        assertNotNull(node("tool", "flood", "pattern").getCommand(), "/bp tool flood <pattern> must execute");
-        assertNotNull(node("tool", "flood", "pattern", "radius").getCommand(), "/bp tool flood <pattern> <radius> must execute");
+        assertNotNull(node("tool", "bind", "flood", "pattern").getCommand(), "/bp tool bind flood <pattern> must execute");
+        assertNotNull(node("tool", "bind", "flood", "pattern", "radius").getCommand(), "/bp tool bind flood <pattern> <radius> must execute");
         assertNotNull(node("clipboard", "clear").getCommand(), "/bp clipboard clear must execute");
     }
 

@@ -745,7 +745,7 @@ public final class UiPanelCases {
                     }
                     case 2 -> {
                         if (bpTicks < 4) return false;
-                        QuickToolRegistry.armBrush(EditorState.get(), "erosion");
+                        QuickToolRegistry.armBrush(EditorState.get(), "erode");
                         if (MC.currentScreen instanceof EditorUiSurface scr) scr.closeOverlay(EditorScreenId.PICKER.id);
                         return true;
                     }
@@ -758,12 +758,12 @@ public final class UiPanelCases {
             () -> {
                 EditorState st = EditorState.get();
                 boolean closed = !(MC.currentScreen instanceof EditorUiSurface scr && scr.isScreenOpen(EditorScreenId.PICKER.id));
-                boolean armed = "left_brush".equals(st.activeTool) && "erosion".equals(st.brushType);
-                boolean inBrushes = BrushToolLogic.INTERACTIVE_BRUSHES.contains("erosion");
+                boolean armed = "left_brush".equals(st.activeTool) && "erode".equals(st.brushType);
+                boolean inBrushes = BrushToolLogic.INTERACTIVE_BRUSHES.contains("erode");
                 st.deactivateActiveTool();
                 st.brushType = "sphere";
                 boolean ok = bpSeen.startsWith(" opened") && closed && armed && inBrushes;
-                return (ok ? "PASS picker opened, armed erosion and closed"
+                return (ok ? "PASS picker opened, armed erode and closed"
                     : "FAIL") + bpSeen + "; closed=" + closed + " armed=" + armed;
             }, 0));
 

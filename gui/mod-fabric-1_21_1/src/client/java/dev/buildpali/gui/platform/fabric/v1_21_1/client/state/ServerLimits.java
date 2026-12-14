@@ -47,7 +47,7 @@ public final class ServerLimits {
 
     /** A brush painted by dragging (terrain, sphere, feature, structure brushes). */
     public static int brushRadius() {
-        return get("brush_radius", 24);
+        return get("brush_radius", 64);
     }
 
     /** A shape placed with one click. */
@@ -57,6 +57,16 @@ public final class ServerLimits {
 
     public static int biomeRadius() {
         return get("biome_radius", 64);
+    }
+
+    /** A search radius around a point (e.g. history find, butcher). */
+    public static int searchRadius() {
+        return get("search_radius", 128);
+    }
+
+    /** A workload-bounded tool radius or count (flood, stacker). */
+    public static int workloadRadius() {
+        return get("workload_radius", 256);
     }
 
     public static int maxVolume() {

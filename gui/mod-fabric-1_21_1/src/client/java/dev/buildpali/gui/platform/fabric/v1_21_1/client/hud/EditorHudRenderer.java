@@ -189,7 +189,7 @@ public final class EditorHudRenderer {
         return switch (type.toLowerCase()) {
             case "sphere", "smooth" -> new float[]{0.28f, 0.62f, 1.0f};
             case "flatten"          -> new float[]{1.0f, 0.85f, 0.1f};
-            case "erode", "erosion" -> new float[]{1.0f, 0.35f, 0.1f};
+            case "erode"            -> new float[]{1.0f, 0.35f, 0.1f};
             case "raise"            -> new float[]{0.3f, 1.0f, 0.3f};
             case "lower"            -> new float[]{1.0f, 0.3f, 0.3f};
             default                 -> new float[]{1.0f, 1.0f, 1.0f};

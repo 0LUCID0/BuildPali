@@ -108,6 +108,11 @@ public final class MaskParser {
         char before = 0;   // the last non-space character outside brackets
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
+            int literalEnd = BlockIdRegexMask.literalEnd(s, i);
+            if (literalEnd > i) {
+                i = literalEnd - 1;
+                continue;
+            }
             if (ch == '[' || ch == '(') {
                 depth++;
             } else if ((ch == ']' || ch == ')') && depth > 0) {
@@ -167,6 +172,11 @@ public final class MaskParser {
         int depth = 0;
         for (int i = 0; i < expr.length(); i++) {
             char ch = expr.charAt(i);
+            int literalEnd = BlockIdRegexMask.literalEnd(expr, i);
+            if (literalEnd > i) {
+                i = literalEnd - 1;
+                continue;
+            }
             if (ch == '(' || ch == '[') depth++;
             else if (ch == ')' || ch == ']') depth--;
             if (depth < 0) break;
@@ -327,6 +337,11 @@ public final class MaskParser {
         char quote = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
+            int literalEnd = (braces == 0 && quote == 0) ? BlockIdRegexMask.literalEnd(s, i) : i;
+            if (literalEnd > i) {
+                i = literalEnd - 1;
+                continue;
+            }
             if (quote != 0) {
                 if (ch == '\\') i++;
                 else if (ch == quote) quote = 0;
@@ -342,7 +357,7 @@ public final class MaskParser {
                 depth++;
             } else if ((ch == ']' || ch == ')') && depth > 0) {
                 depth--;
-            } else if (ch == sep && depth == 0) {
+            } else if (depth == 0 && (ch == sep || (sep == ' ' && Character.isWhitespace(ch)))) {
                 if (skipDoubled && ((i + 1 < s.length() && s.charAt(i + 1) == sep) || (i > 0 && s.charAt(i - 1) == sep))) {
                     continue;
                 }
@@ -378,6 +393,7 @@ public final class MaskParser {
                "  oak_stairs[facing=north]   - That block in that state\n" +
                "  [facing=north]             - Any block with that property and value ([waterlogged] = has it)\n" +
                "  #logs                      - Block tag\n" +
+               "  regex('minecraft:.*_ore')  - Match the whole namespaced block ID\n" +
                "  a&b  a|b  a^b  !a  (..)    - Both, either, exactly one, not, group\n" +
                "  y>64  y<128  y=64..128     - Height\n" +
                "  =y>64 && x<0               - Expression over x, y, z\n" +

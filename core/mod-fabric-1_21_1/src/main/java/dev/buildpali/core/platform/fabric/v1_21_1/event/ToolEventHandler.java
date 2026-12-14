@@ -219,6 +219,31 @@ public class ToolEventHandler {
         unbindTool(playerId, itemId, ClickType.BOTH);
     }
 
+    /** Immutable snapshot of an item's left- and right-click tool binding for undo/redo. */
+    public record BindingSnapshot(ToolType leftClick, String leftArg, ToolType rightClick, String rightArg) {}
+
+    /** Returns an immutable snapshot of {@code playerId}'s tool binding on {@code itemId}, or null when unbound. */
+    public static BindingSnapshot snapshot(String playerId, String itemId) {
+        ToolBinding binding = getToolBinding(playerId, itemId);
+        if (binding == null || binding.isEmpty()) return null;
+        return new BindingSnapshot(binding.leftClick, binding.leftArg, binding.rightClick, binding.rightArg);
+    }
+
+    /** Restores a tool binding snapshot, or unbinds the item completely when {@code snapshot} is null. */
+    public static void restore(String playerId, String itemId, BindingSnapshot snapshot) {
+        if (snapshot == null || (snapshot.leftClick() == ToolType.NONE && snapshot.rightClick() == ToolType.NONE)) {
+            unbindTool(playerId, itemId, ClickType.BOTH);
+            return;
+        }
+        ToolBinding binding = playerTools
+            .computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
+            .computeIfAbsent(itemId, k -> new ToolBinding());
+        binding.leftClick = snapshot.leftClick();
+        binding.leftArg = snapshot.leftArg() == null ? "" : snapshot.leftArg();
+        binding.rightClick = snapshot.rightClick();
+        binding.rightArg = snapshot.rightArg() == null ? "" : snapshot.rightArg();
+    }
+
     /**
      * Get tool binding for player's item
      */

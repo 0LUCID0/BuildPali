@@ -37,7 +37,7 @@ class OptionsSiblingOrderingTest {
 
     @Test
     void namedCommandFamiliesResolveToTheirOwnActions() {
-        assertEquals(List.of("bp", "history", "selection", "undo"), parsedNodeNames("bp history selection undo"));
+        assertEquals(List.of("bp", "history", "undo", "selection"), parsedNodeNames("bp history undo selection"));
         assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use 2"));
         assertEquals(List.of("bp", "near", "remove", "block", "block", "radius"), parsedNodeNames("bp near remove block stone 4"));
         assertEquals(List.of("bp", "world", "biome", "list", "page"), parsedNodeNames("bp world biome list 2"));
@@ -61,7 +61,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "raise", "radius", "opts"), parsedNodeNames("bp near raise 5 mask=grass_block"));
         assertEquals(List.of("bp", "near", "lower", "radius"), parsedNodeNames("bp near lower 5"));
         assertEquals(List.of("bp", "near", "flatten", "radius", "depth"), parsedNodeNames("bp near flatten 6 4"));
-        for (String op : List.of("erosion", "dilate", "gravity", "pull"))
+        for (String op : List.of("erode", "dilate", "gravity", "pull"))
             assertEquals(List.of("bp", "near", op, "radius", "opts"), parsedNodeNames("bp near " + op + " 4 at=aim"), op);
         assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 30"));
         assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 12.5 mask=grass_block"));
@@ -73,8 +73,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "lower", "amount"), parsedNodeNames("bp edit lower 2"));
         assertCannotExecute("bp edit raise 0");
         assertEquals(List.of("bp", "edit", "flatten", "y", "opts"), parsedNodeNames("bp edit flatten -12 edge=3"));
-        assertEquals(List.of("bp", "edit", "erosion", "opts"), parsedNodeNames("bp edit erosion edge=2"));
-        assertEquals(List.of("bp", "edit", "erosion", "passes"), parsedNodeNames("bp edit erosion 3"));
+        assertEquals(List.of("bp", "edit", "erode", "opts"), parsedNodeNames("bp edit erode edge=2"));
+        assertEquals(List.of("bp", "edit", "erode", "passes"), parsedNodeNames("bp edit erode 3"));
         assertEquals(List.of("bp", "edit", "scatter", "pattern", "density", "opts"), parsedNodeNames("bp edit scatter poppy 20 edge=4"));
         assertEquals(List.of("bp", "edit", "surface", "pattern", "opts"), parsedNodeNames("bp edit surface sand depth=3 mask=grass_block"));
         assertEquals(List.of("bp", "edit", "morph", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
@@ -259,7 +259,7 @@ class OptionsSiblingOrderingTest {
     void unifiedCommandPathsAndOptionsParseCleanly() {
         assertEquals(List.of("bp", "mask", "transform", "transform"), parsedNodeNames("bp mask transform offset(0,1,0)"));
         assertEquals(List.of("bp", "mask", "texture", "blocks"), parsedNodeNames("bp mask texture stone"));
-        assertEquals(List.of("bp", "tool", "brush", "source", "mask"), parsedNodeNames("bp tool brush source stone"));
+        assertEquals(List.of("bp", "tool", "source", "mask"), parsedNodeNames("bp tool source stone"));
         assertEquals(List.of("bp", "tool", "brush", "list"), parsedNodeNames("bp tool brush list"));
 
         assertEquals(List.of("bp", "selection", "cylinder", "radius", "height", "opts"),
@@ -278,10 +278,28 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "clipboard", "rotate", "angle", "axis"), parsedNodeNames("bp clipboard rotate 90 x"));
         assertEquals(List.of("bp", "edit", "generate", "pattern", "expression", "opts"),
             parsedNodeNames("bp edit generate stone x*x+z*z<9 mask=air box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "tool", "brush", "deform", "radius", "expression"),
-            parsedNodeNames("bp tool brush deform 5 y-=1"));
-        assertEquals(List.of("bp", "tool", "replace", "pattern"), parsedNodeNames("bp tool replace stone"));
-        assertEquals(List.of("bp", "tool", "deletetree"), parsedNodeNames("bp tool deletetree"));
+        assertEquals(List.of("bp", "tool", "brush", "deform", "expression", "radius"),
+            parsedNodeNames("bp tool brush deform y-=1 5"));
+        assertEquals(List.of("bp", "tool", "brush", "deform", "expression"),
+            parsedNodeNames("bp tool brush deform y-=1"));
+        assertEquals(List.of("bp", "tool", "brush", "layer", "topBlock", "radius", "opts"),
+            parsedNodeNames("bp tool brush layer grass_block 5 mid=dirt base=stone"));
+        assertEquals(List.of("bp", "tool", "brush", "layer", "topBlock", "opts"),
+            parsedNodeNames("bp tool brush layer grass_block mid=dirt"));
+        assertEquals(List.of("bp", "tool", "size", "radius"), parsedNodeNames("bp tool size 10"));
+        assertEquals(List.of("bp", "tool", "mask", "mask"), parsedNodeNames("bp tool mask air"));
+        assertEquals(List.of("bp", "tool", "transform", "transform"), parsedNodeNames("bp tool transform none"));
+        assertEquals(List.of("bp", "tool", "scroll", "action"), parsedNodeNames("bp tool scroll size"));
+        assertEquals(List.of("bp", "tool", "apply"), parsedNodeNames("bp tool apply"));
+        assertEquals(List.of("bp", "tool", "unbind"), parsedNodeNames("bp tool unbind"));
+        assertEquals(List.of("bp", "tool", "target", "offset", "offset"), parsedNodeNames("bp tool target offset 2"));
+        assertEquals(List.of("bp", "tool", "target", "mode", "offset"), parsedNodeNames("bp tool target block 2"));
+        assertEquals(List.of("bp", "tool", "bind", "replace", "pattern"), parsedNodeNames("bp tool bind replace stone"));
+        assertEquals(List.of("bp", "tool", "bind", "deletetree"), parsedNodeNames("bp tool bind deletetree"));
+        assertEquals(List.of("bp", "tool", "bind", "feature", "id"), parsedNodeNames("bp tool bind feature minecraft:oak"));
+        assertEquals(List.of("bp", "tool", "bind", "structure", "id"), parsedNodeNames("bp tool bind structure minecraft:igloo"));
+        assertEquals(List.of("bp", "tool", "bind", "flood", "pattern", "radius"), parsedNodeNames("bp tool bind flood stone 8"));
+        assertEquals(List.of("bp", "tool", "bind", "superpickaxe", "area", "radius"), parsedNodeNames("bp tool bind superpickaxe area 4"));
 
         assertEquals(List.of("bp", "object", "archive", "save", "name"), parsedNodeNames("bp object archive save demo"));
         assertEquals(List.of("bp", "object", "archive", "load", "name"), parsedNodeNames("bp object archive load demo"));
@@ -314,15 +332,30 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "sculpt", "slopepaint", "radius"),
             parsedNodeNames("bp near sculpt slopepaint 10"));
 
-        assertEquals(List.of("bp", "history", "clip", "list"), parsedNodeNames("bp history clip list"));
-        assertEquals(List.of("bp", "history", "clip", "undo"), parsedNodeNames("bp history clip undo"));
+        assertEquals(List.of("bp", "history", "clipboard", "list"), parsedNodeNames("bp history clipboard list"));
+        assertEquals(List.of("bp", "history", "undo", "clipboard"), parsedNodeNames("bp history undo clipboard"));
+        assertEquals(List.of("bp", "history", "clipboard", "use", "index"), parsedNodeNames("bp history clipboard use 1"));
+        assertEquals(List.of("bp", "history", "undo", "count"), parsedNodeNames("bp history undo 5"));
+        assertEquals(List.of("bp", "history", "undo", "block", "count"), parsedNodeNames("bp history undo block 3"));
+        assertEquals(List.of("bp", "history", "undo", "clipboard", "count"), parsedNodeNames("bp history undo clipboard 2"));
+        assertEquals(List.of("bp", "history", "undo", "tool"), parsedNodeNames("bp history undo tool"));
+        assertEquals(List.of("bp", "history", "redo", "all", "count"), parsedNodeNames("bp history redo all 2"));
+        assertEquals(List.of("bp", "history", "clear", "block"), parsedNodeNames("bp history clear block"));
+        assertEquals(List.of("bp", "history", "clear", "selection"), parsedNodeNames("bp history clear selection"));
+        assertEquals(List.of("bp", "history", "clear", "clipboard"), parsedNodeNames("bp history clear clipboard"));
+        assertEquals(List.of("bp", "history", "clear", "tool"), parsedNodeNames("bp history clear tool"));
+        assertEquals(List.of("bp", "history", "tool"), parsedNodeNames("bp history tool"));
+        assertEquals(List.of("bp", "history", "selection"), parsedNodeNames("bp history selection"));
         assertEquals(List.of("bp", "history", "snapshot", "save", "name"), parsedNodeNames("bp history snapshot save foo"));
         assertEquals(List.of("bp", "history", "snapshot", "restore", "name"), parsedNodeNames("bp history snapshot restore foo"));
         assertEquals(List.of("bp", "history", "snapshot", "list"), parsedNodeNames("bp history snapshot list"));
         assertEquals(List.of("bp", "history", "snapshot", "delete", "name"), parsedNodeNames("bp history snapshot delete foo"));
         assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use foo"));
         assertEquals(List.of("bp", "history", "rollback", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rollback steve 60 5 at=0,64,0"));
+        assertEquals(List.of("bp", "history", "rollback", "player", "opts"), parsedNodeNames("bp history rollback steve inselection=true"));
         assertEquals(List.of("bp", "history", "rerun", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rerun steve 60 5 at=0,64,0"));
+        assertEquals(List.of("bp", "history", "rerun", "player", "opts"), parsedNodeNames("bp history rerun steve inselection=true"));
+        assertEquals(List.of("bp", "history", "find", "minutes", "radius", "opts"), parsedNodeNames("bp history find 30 16 at=0,64,0"));
         assertEquals(List.of("bp", "history", "find", "minutes", "opts"), parsedNodeNames("bp history find 5 at=0,64,0"));
 
         assertEquals(List.of("bp", "near", "fill", "pattern", "radius", "opts"), parsedNodeNames("bp near fill stone 5 at=0,64,0"));
@@ -381,13 +414,59 @@ class OptionsSiblingOrderingTest {
     void removedLegacyPathsAndLegacyDeformFlagsAreRejected() {
         assertCannotExecute("bp mask gtransform none");
         assertCannotExecute("bp mask gtexture none");
+        assertCannotExecute("bp tool none");
+        assertCannotExecute("bp tool inspect");
+        assertCannotExecute("bp tool farwand");
+        assertCannotExecute("bp tool replace stone");
+        assertCannotExecute("bp tool tree oak");
+        assertCannotExecute("bp tool flood stone 5");
+        assertCannotExecute("bp tool featureplacer minecraft:oak");
+        assertCannotExecute("bp tool structureplacer minecraft:igloo");
+        assertCannotExecute("bp tool superpickaxe single");
+        assertCannotExecute("bp tool targetoffset 2");
+        assertCannotExecute("bp tool brush size 5");
+        assertCannotExecute("bp tool brush mask air");
+        assertCannotExecute("bp tool brush source stone");
         assertCannotExecute("bp tool brush smask stone");
+        assertCannotExecute("bp tool brush transform none");
+        assertCannotExecute("bp tool brush scroll size");
+        assertCannotExecute("bp tool brush primary sphere stone 5");
+        assertCannotExecute("bp tool brush secondary sphere stone 5");
+        assertCannotExecute("bp tool brush apply");
+        assertCannotExecute("bp tool brush history undo");
         assertCannotExecute("bp tool brush saved");
+        assertCannotExecute("bp tool brush erosion 3");
+        assertCannotExecute("bp edit erosion");
+        assertCannotExecute("bp near erosion 4");
         assertCannotExecute("bp selection cyl 0 64 0 5 10");
         assertCannotExecute("bp selection store foo");
         assertCannotExecute("bp selection regions");
         assertCannotExecute("bp selection delregion foo");
         assertCannotExecute("bp selection clearregions");
+        assertCannotExecute("bp history block undo");
+        assertCannotExecute("bp history block redo");
+        assertCannotExecute("bp history block clear");
+        assertCannotExecute("bp history selection undo");
+        assertCannotExecute("bp history selection redo");
+        assertCannotExecute("bp history selection clear");
+        assertCannotExecute("bp selection undo");
+        assertCannotExecute("bp selection redo");
+        assertCannotExecute("bp history clip");
+        assertCannotExecute("bp history clip list");
+        assertCannotExecute("bp history clip undo");
+        assertCannotExecute("bp history clip redo");
+        assertCannotExecute("bp history clip clear");
+        assertCannotExecute("bp history clip use 0");
+        assertCannotExecute("bp history clipboard undo");
+        assertCannotExecute("bp history clipboard redo");
+        assertCannotExecute("bp history clipboard clear");
+        assertCannotExecute("bp history brush");
+        assertCannotExecute("bp history brush undo");
+        assertCannotExecute("bp history brush redo");
+        assertCannotExecute("bp history brush clear");
+        assertCannotExecute("bp history undo brush");
+        assertCannotExecute("bp history undo sel");
+        assertCannotExecute("bp history redo sel");
         assertCannotExecute("bp clipboard history list");
         assertCannotExecute("bp history branches");
         assertCannotExecute("bp history switch 1");

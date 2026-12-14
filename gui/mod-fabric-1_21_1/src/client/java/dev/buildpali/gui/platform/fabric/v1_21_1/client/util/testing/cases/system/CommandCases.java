@@ -158,7 +158,7 @@ public final class CommandCases {
             () -> {},
             () -> {
                 String[] paths = {
-                    "bp tool info", "bp tool list", "bp tool give selection", "bp tool bind selection", "bp tool bind command bp selection face", "bp tool none",
+                    "bp tool info", "bp tool list", "bp tool give selection", "bp tool bind selection", "bp tool bind command bp selection face", "bp tool unbind",
                     "bp tool brush sphere stone 3",
                     "bp schematic load castles/tower", "bp schematic save castles/tower",
                 };
@@ -345,7 +345,7 @@ public final class CommandCases {
                     CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "selection chunk", "selection shift 1", "selection inset 1", "selection outset 1", "selection info", "selection region save",
-                            "history clip clear", "history clip use 1", "schematic code", "clipboard cut", "system performance", "selection trim existing()",
+                            "history clear clipboard", "history clipboard use 1", "schematic code", "clipboard cut", "system performance", "selection trim existing()",
                             "selection trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
                         GuiEditorPackets.bpCommand(c);
                     }
@@ -680,7 +680,7 @@ public final class CommandCases {
                     pageCmds.add("help sys " + s);
                 }
                 pageCmds.add("help macro");
-                for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
+                for (String s : new String[]{"tool size", "near fill", "edit move", "macro record"}) {
                     pageCmds.add((s.startsWith("macro") ? "system " : "") + s);
                     pageCmds.add("help " + s);
                 }
@@ -706,7 +706,7 @@ public final class CommandCases {
                 same.accept("help macro", "help sys macro");
                 // a command typed bare: one warning line, then its help page
                 List<String> bareWrong = new ArrayList<>();
-                for (String s : new String[]{"tool brush size", "near fill", "edit move", "macro record"}) {
+                for (String s : new String[]{"tool size", "near fill", "edit move", "macro record"}) {
                     List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "system " : "") + s, List.of());
                     List<String> help = pageOut.getOrDefault("help " + s, List.of());
                     String cmd = "/bp " + (s.startsWith("macro") ? "system " : "") + s;
@@ -748,7 +748,7 @@ public final class CommandCases {
             }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
-        //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
+        //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clipboard list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
         CASES.add(new Case("cmd.refusals_and_sys_answers", 156,
             () -> chatMark = CHAT.size(),
@@ -761,7 +761,7 @@ public final class CommandCases {
                 runCommand("system job pause 99999");
                 runCommand("system configuration tickTimeBudgetMs");
                 runCommand("system info");
-                runCommand("history clip list");
+                runCommand("history clipboard list");
                 runCommand("system tips");
                 runCommand("system job cancel all");
                 runCommand("mask set #");    // a parser refusal: shown in the player's language
@@ -777,7 +777,7 @@ public final class CommandCases {
                 boolean unknown = chatSince(chatMark, "Unknown command or invalid syntax");
                 boolean parse = chatSince(chatMark, "Tag mask needs a tag") || chatSince(chatMark, "태그 마스크에는 태그가 필요합니다");
                 return (refusal && jobs && byId && config && info && clip && tip && parse && !unknown)
-                    ? "PASS the refused edit said why; a bad mask was refused in the player's language; job status, job pause 1, sys config, sys info, history clip list and sys tips each answered"
+                    ? "PASS the refused edit said why; a bad mask was refused in the player's language; job status, job pause 1, sys config, sys info, history clipboard list and sys tips each answered"
                     : "FAIL refusal " + refusal + ", job status " + jobs + ", pause by id " + byId + ", config " + config
                         + ", info " + info + ", clip list " + clip + ", tip " + tip + ", parser refusal " + parse
                         + ", unknown-command reply " + unknown;

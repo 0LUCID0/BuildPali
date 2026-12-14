@@ -29,11 +29,11 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 손에 브러시를 들고 우클릭 → 블록 배치!
 ```
 - 블록을 우클릭하면 그 블록에, 허공을 우클릭하면 바라보는 먼 블록(기본 256블록, `/bp tool range`로 변경)에 적용됩니다.
-- `/bp tool brush apply`는 손에 든 브러시를 바라보는 블록에 한 번 적용합니다.
+- `/bp tool apply`는 손에 든 브러시를 바라보는 블록에 한 번 적용합니다.
 
 ### 3. 브러시 해제
 ```bash
-/bp tool none                   # 브러시 제거
+/bp tool unbind                 # 브러시 제거
 ```
 
 ---
@@ -42,7 +42,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 구 브러시 (Sphere)
 ```bash
-/bp tool brush sphere <블록> <반지름> [h]   # 반지름 1~100, h를 붙이면 속이 빈 구
+/bp tool brush sphere <블록> <반지름> [h]   # 반지름은 서버 브러시 한도 이내(기본 64), h를 붙이면 속이 빈 구
 
 # 예시
 /bp tool brush sphere stone 5         # 반지름 5 돌 구
@@ -57,7 +57,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 원기둥 브러시 (Cylinder)
 ```bash
-/bp tool brush cylinder <블록> <반지름> <높이> [h]   # 반지름 1~100, 높이 1~256
+/bp tool brush cylinder <블록> <반지름> <높이> [h]   # 반지름은 서버 브러시 한도 이내(기본 64), 높이 1~256
 
 # 예시
 /bp tool brush cylinder stone_bricks 3 10  # 반지름 3, 높이 10 기둥
@@ -91,7 +91,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 스무스 브러시 (Smooth)
 ```bash
-/bp tool brush smooth <반지름>          # 반지름 1~20
+/bp tool brush smooth <반지름>          # 서버 브러시 한도 이내(기본 64)
 
 # 예시
 /bp tool brush smooth 5               # 반지름 5 스무스
@@ -104,7 +104,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 높이기 브러시 (Raise)
 ```bash
-/bp tool brush raise <반지름>           # 반지름 1~20
+/bp tool brush raise <반지름>           # 서버 브러시 한도 이내(기본 64)
 
 # 예시
 /bp tool brush raise 5                # 지형 올리기
@@ -112,7 +112,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 낮추기 브러시 (Lower)
 ```bash
-/bp tool brush lower <반지름>           # 반지름 1~20
+/bp tool brush lower <반지름>           # 서버 브러시 한도 이내(기본 64)
 
 # 예시
 /bp tool brush lower 5                # 지형 내리기
@@ -124,7 +124,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 그래디언트 브러시 (Gradient)
 ```bash
-/bp tool brush gradient <블록1> <블록2> <반지름>   # 반지름 1~20
+/bp tool brush gradient <블록1> <블록2> <반지름>   # 서버 브러시 한도 이내(기본 64)
 
 # 예시
 /bp tool brush gradient stone dirt 10
@@ -136,7 +136,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 스플래터 브러시 (Splatter)
 ```bash
-/bp tool brush splatter <블록> <반지름> [강도]   # 반지름 1~20, 강도 0.1~1.0 (기본 0.5)
+/bp tool brush splatter <블록> <반지름> [강도]   # 서버 브러시 한도 이내(기본 64), 강도 0.1~1.0 (기본 0.5)
 
 # 예시
 /bp tool brush splatter grass_block 8 0.7
@@ -147,13 +147,13 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 - 가운데에서 멀어질수록 낮은 확률로 블록 배치
 - 자연스러운 효과
 
-### 침식 브러시 (Erosion)
+### 침식 브러시 (Erode)
 ```bash
-/bp tool brush erosion [반지름]         # 반지름 1~10, 생략하면 3
+/bp tool brush erode [반지름]           # 서버 브러시 한도 이내(기본 64), 생략하면 3
 
 # 예시
-/bp tool brush erosion 5
-/bp tool brush erosion 10
+/bp tool brush erode 5
+/bp tool brush erode 10
 ```
 
 **효과:**
@@ -162,7 +162,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 중력 브러시 (Gravity)
 ```bash
-/bp tool brush gravity [반지름]         # 반지름 1~20, 생략하면 5
+/bp tool brush gravity [반지름]         # 서버 브러시 한도 이내(기본 64), 생략하면 5
 
 # 예시
 /bp tool brush gravity 5
@@ -175,7 +175,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 버처 브러시 (Butcher)
 ```bash
-/bp tool brush butcher [반지름]         # 반지름 1~100, 생략하면 5
+/bp tool brush butcher [반지름]         # 서버 탐색 한도 이내(기본 128), 생략하면 5
 
 # 예시
 /bp tool brush butcher 10              # 반지름 내 적대적 몹 제거
@@ -187,7 +187,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 소화 브러시 (Extinguish)
 ```bash
-/bp tool brush extinguish [반지름]      # 반지름 1~50, 생략하면 5
+/bp tool brush extinguish [반지름]      # 서버 브러시 한도 이내(기본 64), 생략하면 5
 # 단축형
 /bp tool brush extinguish [반지름]
 
@@ -201,7 +201,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 채우기 브러시 (Fill)
 ```bash
-/bp tool brush fill <블록> <반지름> [깊이]   # 반지름 1~50, 깊이 1~256 (기본 1)
+/bp tool brush fill <블록> <반지름> [깊이]   # 서버 브러시 한도 이내(기본 64), 깊이 1~256 (기본 1)
 
 # 예시
 /bp tool brush fill water 5           # 반지름 5, 깊이 1
@@ -227,7 +227,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 눈 브러시 (Snow)
 ```bash
-/bp tool brush snow [반지름]            # 반지름 1~20, 생략하면 5
+/bp tool brush snow [반지름]            # 서버 브러시 한도 이내(기본 64), 생략하면 5
 
 # 예시
 /bp tool brush snow 5
@@ -239,15 +239,15 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ---
 
-## 브러시 설정 기록 (Brush History)
+## 도구·브러시 설정 기록 (Tool History)
 
-브러시 **설정** 변경(브러시를 걸거나 바꾸거나 푼 일)만 따로 기록합니다. 브러시로 바꾼 블록은 여기가 아니라 `/bp history undo`로 되돌립니다(아래 Undo/Redo 절).
+브러시·도구 **설정** 변경(브러시·도구 바인딩, 크기·마스크·소스·변환·스크롤, `range`·`target`·`tracemask`, 대칭, 시드; 마우스 휠 조작 제외)만 따로 기록합니다. 브러시로 바꾼 블록은 여기가 아니라 `/bp history undo`로 되돌립니다(아래 Undo/Redo 절).
 
 ```bash
-/bp tool brush history           # 기록 항목 수
-/bp tool brush history undo      # 직전 브러시 설정으로 되돌리기
-/bp tool brush history redo      # 되돌린 설정 다시 적용
-/bp tool brush history clear     # 기록 삭제
+/bp history tool            # 기록 항목 수
+/bp history undo tool       # 직전 도구·브러시 설정으로 되돌리기
+/bp history redo tool       # 되돌린 설정 다시 적용
+/bp history clear tool      # 기록 삭제
 ```
 
 - 플레이어마다 최근 20개까지 기억합니다.
@@ -268,16 +268,16 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 브러시 제거
 ```bash
-/bp tool none                   # 손에 든 도구의 브러시 제거
+/bp tool unbind                 # 손에 든 도구의 브러시 제거
 ```
 
 ### 브러시 크기 조정
 ```bash
-/bp tool brush size <크기>            # 브러시 크기 변경 (1~100)
+/bp tool size <크기>                  # 브러시 크기 변경 (서버 브러시 한도 이내, 기본 64)
 
 # 예시
 /bp tool brush sphere stone 5
-/bp tool brush size 10                # 크기를 10으로 변경
+/bp tool size 10                      # 크기를 10으로 변경
 ```
 - 손에 든 아이템에 브러시가 없으면 바꾸지 않고 알립니다.
 
@@ -387,8 +387,8 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 /bp tool brush sphere stone 2
 
 # 필요시 크기 증가
-/bp tool brush size 5
-/bp tool brush size 10
+/bp tool size 5
+/bp tool size 10
 ```
 
 ### 중공 구조물
@@ -416,7 +416,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 재료 변경 없이 크기만 조정
 ```bash
-/bp tool brush size 15                # 크기만 변경
+/bp tool size 15                      # 크기만 변경
 ```
 
 ---

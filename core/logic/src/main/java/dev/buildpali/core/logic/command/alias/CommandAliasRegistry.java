@@ -30,6 +30,8 @@ public class CommandAliasRegistry {
         WEMASK,
         /** A pattern written the WorldEdit/FAWE way, converted to BuildPali's native pattern syntax. */
         WEPATTERN,
+        /** A FAWE expression translated before the native command reads it. */
+        WEEXPR,
         /** Any remaining optional words forwarded verbatim to the target command. */
         REST
     }

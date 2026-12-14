@@ -20,7 +20,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformH
 import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
 
 /**
- * Registers /bp selection: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
+ * Registers /bp selection: selection modes, expanding and reshaping the selection, and stored regions.
  */
 public final class SelCommands {
     private SelCommands() {}
@@ -76,14 +76,6 @@ public final class SelCommands {
         // ========== SIZE ==========
         sel.then(CommandManager.literal("size")
             .executes(SelCommandExecutor::executeSelInfo));
-
-        // ========== UNDO ==========
-        sel.then(CommandManager.literal("undo")
-            .executes(SelCommandExecutor::executeSelUndo));
-
-        // ========== REDO ==========
-        sel.then(CommandManager.literal("redo")
-            .executes(SelCommandExecutor::executeSelRedo));
 
         // ========== EXPAND ==========
         sel.then(CommandManager.literal("expand")

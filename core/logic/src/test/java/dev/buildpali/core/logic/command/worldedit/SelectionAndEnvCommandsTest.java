@@ -264,7 +264,7 @@ class SelectionAndEnvCommandsTest {
         assertEquals(7.0, ExpressionEvaluator.evaluate("1+2*3"), 1e-9);
         assertEquals(4.0, ExpressionEvaluator.evaluate("sqrt(16)"), 1e-9);
         assertEquals(Math.PI, ExpressionEvaluator.evaluate("pi"), 1e-9);
-        assertEquals(9.0, ExpressionEvaluator.evaluate("(1 + 2) ^ 2"), 1e-9);
+        assertEquals(9.0, ExpressionEvaluator.evaluate("(1 + 2) ** 2"), 1e-9);
         assertEquals(3.0, ExpressionEvaluator.evaluate("max(2, 3)"), 1e-9);
         assertThrows(IllegalArgumentException.class, () -> ExpressionEvaluator.evaluate("  "));
         assertThrows(RuntimeException.class, () -> ExpressionEvaluator.evaluate("1 +"));

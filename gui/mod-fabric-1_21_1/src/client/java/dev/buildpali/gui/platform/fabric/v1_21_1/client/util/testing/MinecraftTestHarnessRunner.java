@@ -131,7 +131,7 @@ public final class MinecraftTestHarnessRunner {
 
                 if (tickCount == 185) {
                     LOGGER.info("[TestHarness] Step 12: Activating Terrain Tool...");
-                    EditorState.get().brushType = "erosion";
+                    EditorState.get().brushType = "erode";
                     if (client.currentScreen instanceof EditorUiSurface ui) {
                         ui.openScreen(EditorScreenId.QUICK_TERRAIN.id);
                     }

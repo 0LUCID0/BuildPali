@@ -26,7 +26,7 @@ class DeformExpressionTest {
     void comparisonsAreNotDeforms() {
         assertTrue(DeformExpression.isDeform("y-=0.2"));
         assertTrue(DeformExpression.isDeform("x = 1"));
-        assertFalse(DeformExpression.isDeform("x^2+z^2 < 100"));
+        assertFalse(DeformExpression.isDeform("x**2+z**2 < 100"));
         assertFalse(DeformExpression.isDeform("y==3"));
         assertFalse(DeformExpression.isDeform("x<=4"));
         assertFalse(DeformExpression.isDeform("y >= 2"));

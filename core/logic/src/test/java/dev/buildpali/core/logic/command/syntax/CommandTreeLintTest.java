@@ -77,8 +77,8 @@ class CommandTreeLintTest {
             "bp mask gtransform <steps>",
             "bp mask texture <blocks>",
             "bp mask gtexture <blocks>",
-            "bp tool brush source <mask>",
-            "bp tool brush smask <mask>",
+            "bp tool source <mask>",
+            "bp tool smask <mask>",
             "bp history branch",
             "bp history branches",
             "bp selection cyl <cx>"), Collections.<String, String>emptyMap());
@@ -92,7 +92,7 @@ class CommandTreeLintTest {
             "synonym: bp history branch = branches",
             "synonym: bp mask gtexture = texture",
             "synonym: bp mask gtransform = transform",
-            "synonym: bp tool brush smask = source"), synonymBreaks, "selection cyl alone is not a synonym");
+            "synonym: bp tool smask = source"), synonymBreaks, "selection cyl alone is not a synonym");
     }
 
     @Test

@@ -63,6 +63,7 @@ public final class MaskFunctions {
         u.put("brightness", "brightness(min..max[,sky])");
         u.put("radius", "radius(min..max)");
         u.put("expr", "expr(expression)");
+        u.put("regex", "regex('pattern')");
         USAGE = Collections.unmodifiableMap(u);
     }
 
@@ -79,6 +80,7 @@ public final class MaskFunctions {
                 "name", name, "token", token);
         }
         // expr(...) takes a raw math expression whose internals (e.g. min(x,z)) may contain commas
+        if ("regex".equals(fn)) return BlockIdRegexMask.parse(argsText);
         if ("expr".equals(fn)) {
             String expr = argsText.trim();
             if (expr.isEmpty()) throw usage(fn, token);

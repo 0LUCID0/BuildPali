@@ -12,7 +12,7 @@ import java.util.Collection;
 
 /**
  * Brigadier argument type for mathematical deform/generation expressions.
- * Reads either a quoted string ({@code "x^2 + z^2 < 100"}) or a single unquoted token preserving
+ * Reads either a quoted string ({@code "x**2 + z**2 < 100"}) or a single unquoted token preserving
  * balanced parentheses/brackets (such as {@code y+=sin(x, z)*3}), stopping at top-level whitespace so
  * trailing {@code OptionsArgument} options ({@code raw=true}, {@code origin=true}, {@code mask=}, {@code box=})
  * can follow.
@@ -25,7 +25,7 @@ public final class ExpressionArgumentType implements ArgumentType<String> {
     private static final Collection<String> EXAMPLES = Arrays.asList(
         "y-=2",
         "y+=sin(x/5)*3",
-        "\"x^2+y^2+z^2 < 200\""
+        "\"x**2+y**2+z**2 < 200\""
     );
 
     private ExpressionArgumentType() {}

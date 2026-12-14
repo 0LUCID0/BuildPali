@@ -215,7 +215,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
 - `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
 - `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
-- `TerrainSelectionCommand.java` — The terrain brushes' operations over the selection (edit raise|lower|flatten|erosion|scatter|splatter|layer| morph|dilate): the same operations the brushes run, on the selection's columns at full height (COMMAND_STRUC...
+- `TerrainSelectionCommand.java` — The terrain brushes' operations over the selection (edit raise|lower|flatten|erode|scatter|splatter|layer| morph|dilate): the same operations the brushes run, on the selection's columns at full height (COMMAND_STRUCTU...
 - `ThawSelectionCommand.java` — Thaw selection command (melts snow and ice).
 - `WallsSelectionCommand.java` — Walls command - creates walls around selection boundaries.
 
@@ -280,6 +280,7 @@ Decides which positions an edit may affect.
 - `AllMask.java` — Mask that accepts all blocks.
 - `AxisMask.java` — FastAsyncWorldEdit's #xaxis, #yaxis, #zaxis: only the one layer through where the edit starts — for a brush, the plane through the clicked block, so a sphere brush paints a disc; for a region edit, its first corner.
 - `BiomeMask.java` — WorldEdit's biome mask, $plains: blocks in that biome.
+- `BlockIdRegexMask.java` — Matches a quoted Java regular expression against complete namespaced block IDs, caching one result per ID.
 - `BlockMask.java` — A mask that matches specific block types.
 - `BlockStateMask.java` — Masks that look at block states, written the way Minecraft writes them, so a state test reads like a block id.
 - `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
@@ -451,6 +452,7 @@ Evaluates bounded expressions used in edits.
 - `DeformExpression.java` — WorldEdit's deform expressions: statements separated by ; that move a point — x*=1.5; y-=0.2*sin(x*3) — each an assignment to x, y or z (=, +=, -=, *=, /=) whose right side is an ExpressionParser expression of the cur...
 - `ExpressionBudget.java` — WorldEdit's //timeout for BuildPali: how long an expression-driven edit (generate, deform, the script brush) may keep evaluating before it stops.
 - `ExpressionParser.java` — Mathematical expression parser and evaluator for 3D generation.
+- `WorldEditExpressions.java` — Translates FAWE comparison expressions into native function calls while preserving operand boundaries.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/extension
 
@@ -1006,7 +1008,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) comes from the same naming.
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
-- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and density as one percentage.
+- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, density as one percentage, and semantic radius bounds (brush, search, workload, s...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...
@@ -1017,9 +1019,9 @@ Registers editor command families with the game dispatcher.
 
 - `AliasCommands.java` — Alias command registration - /bp system alias add/list/delete/share/global/root
 - `ArgsCommands.java` — Registers /bp system arguments, where players and admins add, list and remove the named $variables that commands can use.
-- `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: primary/secondary binds, source mask, scroll, save/load and special brushes.
+- `BrushAdvancedCommands.java` — Registers the less common /bp tool brush subcommands: save/load/list and special brushes.
 - `BrushBindingHelpers.java` — Executors behind the advanced /bp tool brush subcommands: bind special brushes to the held item and save or load named brushes.
-- `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and history brushes) and hands the rarer ones to its helper.
+- `BrushCommands.java` — Registers the /bp tool brush command tree (shape, terrain, paint and special brushes) and hands the rarer ones to its helper.
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
@@ -1043,10 +1045,10 @@ Registers editor command families with the game dispatcher.
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
 - `SchemMaterialsExecutor.java` — Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
-- `SelCommands.java` — Registers /bp selection: selection modes, expanding and reshaping the selection, stored regions and selection undo/redo.
+- `SelCommands.java` — Registers /bp selection: selection modes, expanding and reshaping the selection, and stored regions.
 - `ShapeCommands.java` — The shapes of /bp generate (sphere, cylinder, pyramid ...), placed at a point, with full argument support.
 - `SysCommands.java` — Registers the /bp system system commands: info, status, config reload, GUI, tutorial and tips, tracing and bridge connection.
-- `ToolCommands.java` — Tool commands - manage all WorldEdit-style tools.
+- `ToolCommands.java` — Tool commands — bind click tools to the held item (/bp tool bind ...), manage tool/brush bindings, and configure held-item tool and brush settings (size, mask, source, transform, scroll, primary, secondary, apply, ran...
 - `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).
 - `UtilSubcommandExecutors.java` — Execution handlers for miscellaneous util commands (gtexture, gsmask, timeout, extinguish, perf, light).
 
@@ -1076,10 +1078,10 @@ Runs procedural geometry generation commands.
 
 Runs history, snapshot and branching actions.
 
-- `BrushHistoryHandler.java` — Handles brush history inspection, undo, redo, and clearing.
 - `HistoryBranchHandler.java` — Handles branch (undo tree) commands: branch listing and switching.
 - `HistorySnapshotHandler.java` — Handles snapshot commands: snapshot saving, restoring, listing, and deletion.
 - `SelectionHistoryHandler.java` — Handles selection history inspection, undo, redo, and clearing.
+- `ToolHistoryHandler.java` — Handles tool and brush history inspection, undo, redo, and clearing.
 - `UnifiedHistoryHandler.java` — Handles unified undo, redo, clear all, and summary status.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/object
@@ -1104,7 +1106,7 @@ Executes edit commands against player and world state.
 
 - `BrushApplyExecutor.java` — Applies a BrushTool at an explicit world position, routing the edit through AsyncEditSession so it is batched and undoable.
 - `BrushCommandExecutor.java` — Executes brush commands and coordinates player tool bindings.
-- `BrushLifecycleHandler.java` — Handles a bound brush after binding: its size and mask, its undo/redo history, and applying it directly.
+- `BrushLifecycleHandler.java` — Handles a bound brush after binding: its size and mask (with tool history tracking) and direct application.
 - `CircleBrush.java` — FastAsyncWorldEdit's circle brush: a ring of the pattern (a disc with filled) around the clicked block, square to the way you look — a halo, an arch or a portal frame facing you.
 - `CommandBrush.java` — FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands (;-separated, as the player, with the player's permissions) at the clicked block — or, scattered, at points random ground blo...
 - `FeatureBrush.java` — WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured feature tried on the ground of density% of the columns under the brush.
@@ -1334,7 +1336,6 @@ Applies editing services to the live game world.
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.brush .
 
 - `BrushExtras.java` — FastAsyncWorldEdit's brush source mask (/smask) and transform (/transform), and their global forms (//gsmask, //gtransform).
-- `BrushHistoryService.java` — Manages brush binding history for undo/redo of brush changes.
 - `BrushRecipes.java` — FastAsyncWorldEdit's //savebrush, //loadbrush and /listbrush.
 - `EditorStrokeSession.java` — Groups every block edit a player makes between #begin and #end into a single undo entry (AXIOM-style brush stroke).
 - `ServerSculptHandler.java` — 서버 사이드 조각/지형 변형 액션 처리기.
@@ -1357,6 +1358,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryBrowse.java` — FastAsyncWorldEdit's //history list and //history find: a player's history entries, newest first, and whose edits touched blocks near you.
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
+- `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
@@ -1517,6 +1519,10 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/clipboard
 
 - `NamedClipboardStoreTest.java` — Verifies named clipboard slot lifecycle, snapshot isolation, origin preservation, and slot limit enforcement.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
+
+- `ToolHistoryServiceTest.java` — Verifies ToolHistoryService stack semantics (first-change undo, redo, overflow, suppression) and snapshot/restore round-trips for brush, tool binding, trace, symmetry, scroll action, and seed state.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 

@@ -38,10 +38,10 @@ public final class HarnessCommandAudit {
         "near fill stone 4 recursive", "edit biome set plains",
         // edit
         "edit regenerate", "edit relight", "edit naturalize", "edit smooth 1", "edit update",
-        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "world chunkinfo", "selection listchunks",
+        "tool bind stacker 3 air", "tool unbind", "tool range 256", "tool tracemask", "world chunkinfo", "selection listchunks",
         "system placement", "system toggleplace", "system toggleplace", "history snapshot list", "history timezone",
         "system trace", "system trace", "system report", "selection wand off", "selection wand on", "system reload", "near extinguish 3",
-        "system timeout", "system timeout 0", "edit update shapes", "tool featureplacer minecraft:oak", "tool none",
+        "system timeout", "system timeout 0", "edit update shapes", "tool bind feature minecraft:oak", "tool unbind",
         "tool target block 0", "system threads", "history distribution",
         // history / selection
         "history undo all 1", "selection expand 1 up", "selection contract 1 up",
@@ -50,9 +50,9 @@ public final class HarnessCommandAudit {
         "clipboard apply hollow 1",
         "system job status", "system job list", "system info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
-        "history clip list", "history clip undo", "system job pause 1", "system configuration", "system configuration includeFluids",
+        "history clipboard list", "history undo clipboard", "system job pause 1", "system configuration", "system configuration includeFluids",
         "system limit", "help edit", "edit flora 5", "near flora 3 5",
-        "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool none",
+        "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool unbind",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schematic list", "schematic formats", "schematic loadall bp_no_such_folder", "schematic unload",
         "system physics off",

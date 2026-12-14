@@ -11,9 +11,34 @@ import static org.junit.jupiter.api.Assertions.*;
 class ExpressionParserTest {
 
     @Test
+    void approxUsesFawesInclusiveDistanceBetweenRepresentableDoubles() {
+        ExpressionParser approx = new ExpressionParser("approx(x,y)");
+        long one = Double.doubleToRawLongBits(1.0);
+        double edge = Double.longBitsToDouble(one + 450359963L);
+        assertEquals(1.0, approx.evaluate(1, edge, 0));
+        assertEquals(0.0, approx.evaluate(1, Math.nextUp(edge), 0));
+        assertEquals(1.0, approx.evaluate(-edge, -1, 0));
+        assertEquals(1.0, approx.evaluate(-0.0, 0.0, 0));
+        assertEquals(1.0, approx.evaluate(1, 0.999999999, 0));
+        assertEquals(0.0, approx.evaluate(1, 0.9, 0));
+        assertNotNull(ExpressionParser.validateError("1 ~= 1"));
+        assertNotNull(ExpressionParser.validateError("approx(1)"));
+    }
+
+    @Test
+    void powerBindsBeforeMultiplicationAndUnaryMinus() {
+        assertEquals(18.0, new ExpressionParser("2 * 3 ** 2").evaluate(0, 0, 0));
+        assertEquals(512.0, new ExpressionParser("2**3**2").evaluate(0, 0, 0));
+        assertEquals(-4.0, new ExpressionParser("-2**2").evaluate(0, 0, 0));
+        assertEquals(0.25, new ExpressionParser("2**-2").evaluate(0, 0, 0));
+        assertNotNull(ExpressionParser.validateError("2^3"));
+        assertNotNull(ExpressionParser.validateError("2* *3"));
+    }
+
+    @Test
     @DisplayName("&& binds looser than comparisons")
     void andAfterComparisons() {
-        ExpressionParser p = new ExpressionParser("y == 0 && x^2 + z^2 <= 4");
+        ExpressionParser p = new ExpressionParser("y == 0 && x**2 + z**2 <= 4");
         assertTrue(p.evaluateBoolean(1, 0, 1));
         assertFalse(p.evaluateBoolean(0, 1, 0), "y is not 0");
         assertFalse(p.evaluateBoolean(2, 0, 2), "outside the disc");
@@ -32,8 +57,8 @@ class ExpressionParserTest {
     @DisplayName("plain arithmetic and comparisons still work")
     void arithmetic() {
         assertEquals(7.0, new ExpressionParser("1 + 2 * 3").evaluate(0, 0, 0), 1e-9);
-        assertTrue(new ExpressionParser("x^2 + y^2 + z^2 < 25").evaluateBoolean(1, 2, 3));
-        assertFalse(new ExpressionParser("x^2 + y^2 + z^2 < 25").evaluateBoolean(3, 3, 3));
+        assertTrue(new ExpressionParser("x**2 + y**2 + z**2 < 25").evaluateBoolean(1, 2, 3));
+        assertFalse(new ExpressionParser("x**2 + y**2 + z**2 < 25").evaluateBoolean(3, 3, 3));
         assertTrue(new ExpressionParser("(x < 1 || x > 3) && y == 0").evaluateBoolean(4, 0, 0));
     }
 

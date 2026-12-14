@@ -10,6 +10,20 @@
 
 패턴 편집기의 재사용 슬롯은 처음에 비어 있으며 현재 패턴을 저장할 수 있습니다. 정수 비율 적용 시 선택한 블록을 유지합니다. WorldEdit 호환 별칭과 예제 돌 패턴은 선택 설치용 팩으로 제공합니다.
 
+### Changed
+
+- `regex('…')` 마스크로 네임스페이스를 포함한 블록 ID 전체를 검색하고 FAWE의 ID 정규식 마스크를 가져올 수 있습니다.
+
+- 수식에서 `approx(a,b)`로 두 값을 근사 비교할 수 있습니다. FAWE 호환 수식의 `a ~= b`도 같은 기준으로 비교합니다.
+
+- 생성·변형 수식에서 거듭제곱은 `x**2`로 씁니다.
+- 기록(`history`) 명령을 종류별 한 길로 정리했습니다. 실행 취소·다시 실행·비우기는 `/bp history undo|redo|clear [종류]`(`auto`, `block`, `selection`, `clipboard`, `tool`, `all`)로 통일하고 중복 경로(`/bp history block`, `/bp history selection|clipboard undo|redo`, `/bp selection undo|redo`, `/bp history brush …`)와 `sel`·`clip` 줄임말을 없앴습니다.
+- 브러시 설정 기록을 도구 기록(`history tool`)으로 넓혀 브러시·도구 바인딩·속성(`size`/`mask`/`source`/`transform`/`scroll`), 조준 설정(`range`/`target`/`tracemask`), 대칭(`symmetry`), 시드(`seed`) 변경을 되돌릴 수 있습니다(마우스 휠 단계 제외).
+- `/bp history find`·`rollback`·`rerun`의 반경 상한을 서버 `maxSearchRadius`(기본 128, 최대 512)에 맞추고, `history rollback|rerun <player> inselection=true`처럼 분 수를 생략해도 선택 영역에 바로 쓸 수 있습니다.
+- 도구(`tool`) 명령을 역할별로 정리했습니다. 손에 든 아이템에 도구를 묶는 명령은 `/bp tool bind …`(`feature`, `structure` 등) 아래로 모으고, 해제는 `/bp tool unbind`로 통일했습니다. 브러시 설정(`size`, `mask`, `source`, `transform`, `scroll`, `primary`, `secondary`, `apply`)은 `/bp tool …` 바로 아래에 두고, 조준 거리는 `/bp tool target offset`으로 옮겼습니다.
+- 브러시·편집·근처 지형 명령의 침식 이름을 `erode`로 통일했습니다(`/bp tool brush erode`, `/bp edit erode`, `/bp near erode`). `deform`과 `layer` 인자 순서를 `<무엇> <얼마나>`로 맞췄습니다.
+- 브러시·탐색·작업량 반경 상한을 서버 설정(`maxBrushRadius` 기본 64, `maxSearchRadius` 기본 128, `maxWorkloadRadius` 기본 256)으로 통일해 `/bp tool brush`, `/bp tool bind flood`/`stacker`, `/bp near` 명령과 GUI가 같은 한도를 씁니다.
+
 ### Added
 - 편집기 버튼으로만 되던 일을 명령으로도 합니다: `edit distort`·`shatter`·`autoshade`, `edit replace pairs <원래> <바꿀것> …`(한 번에 여러 쌍), `edit rotate <각도> <축> displays`(아무 각도로, 표시 엔티티로), `near dress terrain|decorations|crops|clear`, `near state <속성>`, `near sign "줄" …`, `generate text <패턴> "글"`, `tool symmetry <축|off>`, `clipboard paste at=`. 편집기의 같은 버튼도 이 명령을 거칩니다.
 - `edit flatten`·`erosion`·`scatter`·`splatter`·`layer`·`morph`·`dilate`: 지형 브러시의 연산을 선택 영역 전체에 씁니다. 브러시와 같은 연산이고, flatten·erosion·scatter·splatter는 `edge=`로 경계를 부드럽게 이을 수 있습니다.

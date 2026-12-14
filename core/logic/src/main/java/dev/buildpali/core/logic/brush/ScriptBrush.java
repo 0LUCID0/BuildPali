@@ -15,7 +15,7 @@ import dev.buildpali.core.logic.edit.mask.MaskExpressionWorld;
 /**
  * Script brush (Axiom's): places the pattern wherever an expression of x, y, z — the offset
  * from the clicked block — is true, inside a cube of the brush radius. "y &lt; sin(x/3)*2"
- * paints a wave, "x^2+z^2 &lt; 9 &amp;&amp; y == 0" a disc, "rand(1) &lt; 0.2" a sprinkle, and
+ * paints a wave, "x**2+z**2 &lt; 9 &amp;&amp; y == 0" a disc, "rand(1) &lt; 0.2" a sprinkle, and
  * "is('air',0,1,0) &amp;&amp; is('grass_block')" the grass blocks open to the sky.
  */
 public class ScriptBrush extends AbstractBrush implements BrushTool {

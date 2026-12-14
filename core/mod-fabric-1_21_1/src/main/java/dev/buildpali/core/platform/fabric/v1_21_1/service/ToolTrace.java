@@ -32,7 +32,8 @@ public final class ToolTrace {
     /** Where a brush lands on a long-range or near click (FastAsyncWorldEdit's //target). */
     public enum Target { BLOCK, FACE, POINT }
 
-    private record Settings(int range, String mask, Target target, int offset) {}
+    /** Immutable trace/target settings for a player, used for history snapshots. */
+    public record Settings(int range, String mask, Target target, int offset) {}
 
     private static final Settings DEFAULTS = new Settings(DEFAULT_RANGE, null, Target.BLOCK, 0);
 
@@ -42,6 +43,20 @@ public final class ToolTrace {
 
     private static Settings settings(ServerPlayerEntity player) {
         return SETTINGS.getOrDefault(player.getUuidAsString(), DEFAULTS);
+    }
+
+    /** Returns the player's current trace/target settings snapshot (or defaults when unset). */
+    public static Settings snapshot(String playerId) {
+        return SETTINGS.getOrDefault(playerId, DEFAULTS);
+    }
+
+    /** Restores a previously captured trace/target settings snapshot. */
+    public static void restore(String playerId, Settings settings) {
+        if (settings == null || settings.equals(DEFAULTS)) {
+            SETTINGS.remove(playerId);
+        } else {
+            SETTINGS.put(playerId, settings);
+        }
     }
 
     public static int range(ServerPlayerEntity player) {

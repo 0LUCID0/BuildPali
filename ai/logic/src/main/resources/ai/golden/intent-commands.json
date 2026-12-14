@@ -56,13 +56,13 @@
     {"id": "clip-09", "category": "clipboard", "intent": "Make the clipboard twice as big.", "context": "Player position: 0, 64, 0, facing north. Clipboard: a 10x7x10 house.", "accept": ["bp clipboard scale : 2|2.0"]},
     {"id": "clip-10", "category": "clipboard", "intent": "Copy the selection including the mobs and item frames in it.", "accept": ["bp clipboard copy : -e|~e"]},
 
-    {"id": "history-01", "category": "history", "intent": "Undo that.", "context": "Player position: 0, 64, 0. Last action: /bp edit set stone (700 blocks).", "accept": ["bp history undo", "bp history block undo"]},
+    {"id": "history-01", "category": "history", "intent": "Undo that.", "context": "Player position: 0, 64, 0. Last action: /bp edit set stone (700 blocks).", "accept": ["bp history undo", "bp history undo block"]},
     {"id": "history-02", "category": "history", "intent": "Undo my last 3 edits.", "context": "Player position: 0, 64, 0. Last actions: three /bp edit commands.", "accept": ["bp history undo : 3"]},
     {"id": "history-03", "category": "history", "intent": "Redo what I just undid.", "context": "Player position: 0, 64, 0. Last action: /bp history undo.", "accept": ["bp history redo"]},
-    {"id": "history-04", "category": "history", "intent": "Undo only my last selection change, not the blocks.", "accept": ["bp history selection undo", "bp history undo : sel"]},
+    {"id": "history-04", "category": "history", "intent": "Undo only my last selection change, not the blocks.", "accept": ["bp history undo selection"]},
     {"id": "history-05", "category": "history", "intent": "Show me the list of my recent edits.", "accept": ["bp history list"]},
     {"id": "history-06", "category": "history", "intent": "Undo the last 5 block edits.", "accept": ["bp history undo : block 5", "bp history undo : 5"]},
-    {"id": "history-07", "category": "history", "intent": "Oops, that was wrong, take it back.", "context": "Player position: 0, 64, 0. Last action: /bp generate sphere stone 10.", "accept": ["bp history undo", "bp history block undo"]},
+    {"id": "history-07", "category": "history", "intent": "Oops, that was wrong, take it back.", "context": "Player position: 0, 64, 0. Last action: /bp generate sphere stone 10.", "accept": ["bp history undo", "bp history undo block"]},
 
     {"id": "mask-01", "category": "mask", "intent": "From now on, only let my edits change grass blocks.", "accept": ["bp mask set : grass_block"]},
     {"id": "mask-02", "category": "mask", "intent": "Turn off my edit mask.", "accept": ["bp mask set : none"]},
@@ -92,7 +92,7 @@
     {"id": "gen-03", "category": "generation", "intent": "Build a stone maze with 3 block wide paths in my selection.", "accept": ["bp edit maze : stone 3"]},
     {"id": "gen-04", "category": "generation", "intent": "Change the biome of my selection to desert.", "accept": ["bp edit biome set : desert"]},
     {"id": "gen-05", "category": "generation", "intent": "Place a vanilla village structure here.", "accept": ["bp generate structure : ~village"]},
-    {"id": "gen-06", "category": "generation", "intent": "Fill the selection with a stone sphere using the math formula x^2+y^2+z^2<100.", "accept": ["bp edit generate : stone ~x^2"]},
+    {"id": "gen-06", "category": "generation", "intent": "Fill the selection with a stone sphere using the math formula x**2+y**2+z**2<100.", "accept": ["bp edit generate : stone ~x**2"]},
     {"id": "gen-07", "category": "generation", "intent": "Place a vanilla feature, a big birch tree, at my position.", "accept": ["bp generate feature", "bp generate tree : ~birch"]},
     {"id": "gen-08", "category": "generation", "intent": "Build terrain from the heightmap image mountain.png using stone, up to 100 blocks high.", "accept": ["bp generate heightmap : mountain.png stone 100"]},
 

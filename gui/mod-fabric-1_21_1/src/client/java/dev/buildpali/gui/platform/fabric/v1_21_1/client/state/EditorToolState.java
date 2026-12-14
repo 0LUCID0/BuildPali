@@ -50,7 +50,7 @@ public class EditorToolState extends EditorToolInteractionState {
     public boolean biomeToolActive = false;
     public String  biomeToolId     = "minecraft:plains";
     /** The script brush's expression of x, y, z (offset from the clicked block). */
-    public String  brushScript   = "y <= 0 && x^2 + z^2 < 16";
+    public String  brushScript   = "y <= 0 && x**2 + z**2 < 16";
     /** The text tool (the shape panel's Text section): '|' breaks lines. */
     public String  textToolText  = "BuildPali";
     public int     textToolScale = 1;

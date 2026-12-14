@@ -436,7 +436,7 @@ public final class ToolSweepCases {
     public static final Map<String, String> notes = new TreeMap<>();
 
     /** The brushes drawn at random: checked for their kind, not cell by cell. */
-    public static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erosion", "shatter", "splatter", "heightmap", "noise");
+    public static final Set<String> RANDOM_BRUSHES = Set.of("blend", "erode", "shatter", "splatter", "heightmap", "noise");
 
     public static void add(List<Case> CASES) {
         // picking: every primary tool in the quick grid turns on when pressed and off when pressed again
@@ -596,7 +596,7 @@ public final class ToolSweepCases {
             boolean was = !isAir(ab[0]), now = !isAir(ab[1]);
             switch (type) {
                 case "blend" -> kind &= was && now;                       // recolours only
-                case "erosion" -> kind &= !(!was && now) || ab[1].contains("water") || ab[1].contains("sand") || ab[1].contains("gravel");
+                case "erode" -> kind &= !(!was && now) || ab[1].contains("water") || ab[1].contains("sand") || ab[1].contains("gravel");
                 case "splatter" -> kind &= ab[1].startsWith("gold_block");
                 case "noise" -> kind &= was != now;                       // raises or lowers columns, never recolours
                 default -> { }

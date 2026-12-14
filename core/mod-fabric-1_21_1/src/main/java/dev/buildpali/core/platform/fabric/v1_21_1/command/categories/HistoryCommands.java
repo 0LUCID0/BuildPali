@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.api.world.BlockPos3i;
@@ -13,10 +14,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.logic.history.SnapshotManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.BrushHistoryHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistoryBranchHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistorySnapshotHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.SelectionHistoryHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.ToolHistoryHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.UnifiedHistoryHandler;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -48,11 +49,11 @@ import java.util.stream.Collectors;
  * sel/clip/brush history, branches, rollback/rerun, compound sessions, and snapshot management.
  *
  * Subcommands:
- * - undo, redo: Block edit history
- * - clear: Clear all history
- * - sel: Selection history (undo/redo/clear)
- * - clip: Clipboard history (list/undo/redo/slot/clear)
- * - brush: Brush binding history (undo/redo/clear)
+ * - undo, redo: Unified undo/redo across auto, block, selection, clipboard, tool, all
+ * - clear: Clear history (block by default, or all/block/selection/clipboard/tool)
+ * - selection: Selection history status
+ * - clipboard: Clipboard history (list, use)
+ * - tool: Tool and brush history status
  * - info: Show all history status
  */
 public final class HistoryCommands {
@@ -105,9 +106,9 @@ public final class HistoryCommands {
                     .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), null))
                     // within radius of you (0: the block you stand in), or around at=x,y,z;
                     // registered before the options slot so a number parses as the radius
-                    .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000)),
+                    .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadiusZeroable()),
                         OptionsArgument.AT, (ctx, o) -> {
-                            int r = IntegerArgumentType.getInteger(ctx, "radius");
+                            int r = NumberArguments.searchRadiusZeroable(ctx, "radius");
                             int[] pos = OptionsArgument.at(ctx, o);
                             if (pos == OptionsArgument.INVALID_POS) return 0;
                             return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), player -> {
@@ -117,10 +118,14 @@ public final class HistoryCommands {
                                 return p -> HistoryRollback.near(p, at, r);
                             });
                         }))
-                    // inselection=true: the selection's blocks
+                    // inselection=true: the selection's blocks (explicit minutes)
                     .then(OptionsArgument.slot(OptionsArgument.declare("inselection", CommandOptions.Kind.BOOLEAN),
                         (ctx, o) -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
-                            o.flag("inselection") ? HistoryCommands::inSelection : null)))));
+                            o.flag("inselection") ? HistoryCommands::inSelection : null))))
+                // inselection=true directly after <player> (default 60 minutes)
+                .then(OptionsArgument.slot(OptionsArgument.declare("inselection", CommandOptions.Kind.BOOLEAN),
+                    (ctx, o) -> restore(ctx, rerun, 60,
+                        o.flag("inselection") ? HistoryCommands::inSelection : null))));
     }
 
     /** The caller's selection as an area, or null (and they're told) when there is none. */
@@ -181,102 +186,48 @@ public final class HistoryCommands {
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.history", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "history"));   // the status: /bp history info
 
-        // ========== UNIFIED UNDO/REDO (smart detection) ==========
+        // ========== UNIFIED UNDO/REDO (one canonical path per kind) ==========
 
-        // /bp history undo [type] [times]
-        history.then(CommandManager.literal("undo")
-            .executes(ctx -> UnifiedHistoryHandler.executeUnified(ctx, "auto", 1))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    builder.suggest("auto").suggest("block").suggest("sel").suggest("all");
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> UnifiedHistoryHandler.executeUnified(ctx, StringArgumentType.getString(ctx, "type"), 1))
-                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                    .executes(ctx -> UnifiedHistoryHandler.executeUnified(ctx, StringArgumentType.getString(ctx, "type"),
-                        IntegerArgumentType.getInteger(ctx, "count"))))));
+        history.then(undoRedo("undo", false));
+        history.then(undoRedo("redo", true));
 
-        // /bp history redo [type] [times]
-        history.then(CommandManager.literal("redo")
-            .executes(ctx -> UnifiedHistoryHandler.executeRedoUnified(ctx, "auto", 1))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    builder.suggest("auto").suggest("block").suggest("sel").suggest("all");
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> UnifiedHistoryHandler.executeRedoUnified(ctx, StringArgumentType.getString(ctx, "type"), 1))
-                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                    .executes(ctx -> UnifiedHistoryHandler.executeRedoUnified(ctx, StringArgumentType.getString(ctx, "type"),
-                        IntegerArgumentType.getInteger(ctx, "count"))))));
-
-        // ========== LEGACY BLOCK EDIT HISTORY (for compatibility) ==========
-
-        // /bp history block undo [times]
-        history.then(CommandManager.literal("block")
-            .then(CommandManager.literal("undo")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "undo 1"))
-                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                    .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-                        "undo " + IntegerArgumentType.getInteger(ctx, "count")))))
-            // /bp history block redo [times]
-            .then(CommandManager.literal("redo")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "redo 1"))
-                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
-                    .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-                        "redo " + IntegerArgumentType.getInteger(ctx, "count")))))
-            // /bp history block clear
-            .then(CommandManager.literal("clear")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory"))));
-
-        // /bp history clear - clear all history
-        // /bp history clear [all]: your edit history; all: every kind (edits, selections, clipboards, brushes)
+        // /bp history clear [all|block|selection|clipboard|tool]
         history.then(CommandManager.literal("clear")
             .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory"))
             .then(CommandManager.literal("all")
-                .executes(UnifiedHistoryHandler::executeClearAll)));
+                .executes(UnifiedHistoryHandler::executeClearAll))
+            .then(CommandManager.literal("block")
+                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory")))
+            .then(CommandManager.literal("selection")
+                .executes(SelectionHistoryHandler::executeSelHistoryClear))
+            .then(CommandManager.literal("clipboard")
+                .executes(BasicClipboardActionHandler::executeHistoryClear))
+            .then(CommandManager.literal("tool")
+                .executes(ToolHistoryHandler::executeToolHistoryClear)));
 
         // /bp history info - show all history status
         history.then(CommandManager.literal("info")
             .executes(UnifiedHistoryHandler::executeHistoryInfo));
 
-        // ========== SELECTION HISTORY ==========
+        // ========== SELECTION HISTORY INFO ==========
 
         history.then(CommandManager.literal("selection")
-            .executes(SelectionHistoryHandler::executeSelHistoryInfo)
-            .then(CommandManager.literal("undo")
-                .executes(SelectionHistoryHandler::executeSelHistoryUndo))
-            .then(CommandManager.literal("redo")
-                .executes(SelectionHistoryHandler::executeSelHistoryRedo))
-            .then(CommandManager.literal("clear")
-                .executes(SelectionHistoryHandler::executeSelHistoryClear)));
+            .executes(SelectionHistoryHandler::executeSelHistoryInfo));
 
         // ========== CLIPBOARD HISTORY ==========
 
-        // the same history as /bp clipboard history (these routed to an engine command that never existed)
-        history.then(CommandManager.literal("clip")
+        history.then(CommandManager.literal("clipboard")
             .executes(BasicClipboardActionHandler::executeHistoryList)
             .then(CommandManager.literal("list")
                 .executes(BasicClipboardActionHandler::executeHistoryList))
-            .then(CommandManager.literal("undo")
-                .executes(BasicClipboardActionHandler::executeHistoryUndo))
-            .then(CommandManager.literal("redo")
-                .executes(BasicClipboardActionHandler::executeHistoryRedo))
             .then(CommandManager.literal("use")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 9))
-                    .executes(BasicClipboardActionHandler::executeHistorySlot)))
-            .then(CommandManager.literal("clear")
-                .executes(BasicClipboardActionHandler::executeHistoryClear)));
+                    .executes(BasicClipboardActionHandler::executeHistorySlot))));
 
-        // ========== BRUSH HISTORY ==========
+        // ========== TOOL HISTORY INFO ==========
 
-        history.then(CommandManager.literal("brush")
-            .executes(BrushHistoryHandler::executeBrushHistoryInfo)
-            .then(CommandManager.literal("undo")
-                .executes(BrushHistoryHandler::executeBrushHistoryUndo))
-            .then(CommandManager.literal("redo")
-                .executes(BrushHistoryHandler::executeBrushHistoryRedo))
-            .then(CommandManager.literal("clear")
-                .executes(BrushHistoryHandler::executeBrushHistoryClear)));
+        history.then(CommandManager.literal("tool")
+            .executes(ToolHistoryHandler::executeToolHistoryInfo));
 
         // ========== CLEAR ALL ==========
 
@@ -386,9 +337,9 @@ public final class HistoryCommands {
             .executes(ctx -> findHistory(ctx, 5, 60))
             .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
                 .executes(ctx -> findHistory(ctx, 5, IntegerArgumentType.getInteger(ctx, "minutes")))
-                .then(OptionsArgument.attach(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000)),
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadiusZeroable()),
                     OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
-                        IntegerArgumentType.getInteger(ctx, "radius"),
+                        NumberArguments.searchRadiusZeroable(ctx, "radius"),
                         IntegerArgumentType.getInteger(ctx, "minutes"), OptionsArgument.at(ctx, o))))
                 .then(OptionsArgument.slot(OptionsArgument.AT, (ctx, o) -> findHistory(ctx,
                     5, IntegerArgumentType.getInteger(ctx, "minutes"), OptionsArgument.at(ctx, o)))))
@@ -445,5 +396,25 @@ public final class HistoryCommands {
                 .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, StringArgumentType.getString(ctx, "zone")))));
 
         parent.then(history);
+    }
+
+    private static LiteralArgumentBuilder<ServerCommandSource> undoRedo(String literal, boolean redo) {
+        LiteralArgumentBuilder<ServerCommandSource> node = CommandManager.literal(literal)
+            .executes(ctx -> runUndoRedo(ctx, redo, "auto", 1))
+            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
+                .executes(ctx -> runUndoRedo(ctx, redo, "auto", IntegerArgumentType.getInteger(ctx, "count"))));
+        for (String kind : new String[]{"auto", "block", "selection", "clipboard", "tool", "all"}) {
+            node.then(CommandManager.literal(kind)
+                .executes(ctx -> runUndoRedo(ctx, redo, kind, 1))
+                .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
+                    .executes(ctx -> runUndoRedo(ctx, redo, kind, IntegerArgumentType.getInteger(ctx, "count")))));
+        }
+        return node;
+    }
+
+    private static int runUndoRedo(CommandContext<ServerCommandSource> ctx, boolean redo, String kind, int count) {
+        return redo
+            ? UnifiedHistoryHandler.executeRedoUnified(ctx, kind, count)
+            : UnifiedHistoryHandler.executeUnified(ctx, kind, count);
     }
 }

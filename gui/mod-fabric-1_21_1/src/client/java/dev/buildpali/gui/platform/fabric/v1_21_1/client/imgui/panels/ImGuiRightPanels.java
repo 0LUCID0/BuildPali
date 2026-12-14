@@ -21,6 +21,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SliceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialCanvas;
@@ -610,7 +611,7 @@ public final class ImGuiRightPanels {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp history clip", false)) {
+        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp history clipboard", false)) {
             ClipboardHistoryStore.request();
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
@@ -636,7 +637,7 @@ public final class ImGuiRightPanels {
                 String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
                     + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
                 if (ImGui.selectable(txt(lbl) + "##ce_" + ce.slot(), ce.current())) {
-                    GuiEditorPackets.bpCommand("/bp history clip use " + ce.slot());
+                    GuiEditorPackets.bpCommand("/bp history clipboard use " + ce.slot());
                 }
             }
         }
@@ -772,8 +773,10 @@ public final class ImGuiRightPanels {
             ImGui.alignTextToFramePadding();
             ImGui.textDisabled(tr("gui.panel.history.radius"));
             ImGui.sameLine(0, 4f);
+            int maxRad = ServerLimits.searchRadius();
+            historyFindRadius = Math.min(historyFindRadius, maxRad);
             ImInt rad = new ImInt(historyFindRadius);
-            if (editableIntBox("h_rad", rad, 0, 64, 42f)) {
+            if (editableIntBox("h_rad", rad, 0, maxRad, 42f)) {
                 historyFindRadius = rad.get();
             }
             ImGui.sameLine(0, 6f);

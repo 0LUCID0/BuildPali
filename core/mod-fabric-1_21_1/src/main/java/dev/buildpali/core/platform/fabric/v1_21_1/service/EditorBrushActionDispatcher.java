@@ -131,7 +131,7 @@ final class EditorBrushActionDispatcher {
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
         return switch (p.brushType() == null ? "sphere" : p.brushType()) {
             case "smooth"  -> new SmoothBrush(r);
-            case "erosion" -> new ErosionBrush(r);
+            case "erode"   -> new ErosionBrush(r);
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
             case "flatten" -> new FlattenBrush(r, amt);

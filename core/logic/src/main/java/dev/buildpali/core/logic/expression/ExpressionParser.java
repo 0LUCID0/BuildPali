@@ -17,8 +17,8 @@ import java.util.Locale;
  * <p>Example expressions:</p>
  * <ul>
  *   <li>"y < sin(x/5) * 10" - Sine wave terrain</li>
- *   <li>"x^2 + z^2 < 100" - Cylinder</li>
- *   <li>"x^2 + y^2 + z^2 < 25" - Sphere</li>
+ *   <li>"x**2 + z**2 < 100" - Cylinder</li>
+ *   <li>"x**2 + y**2 + z**2 < 25" - Sphere</li>
  *   <li>"abs(x) + abs(z) < 10" - Diamond</li>
  * </ul>
  *
@@ -112,6 +112,16 @@ public class ExpressionParser {
         BINARY_FUNCTIONS.put("pow", Math::pow);
         BINARY_FUNCTIONS.put("atan2", Math::atan2);
         BINARY_FUNCTIONS.put("mod", (a, b) -> a % b);
+        BINARY_FUNCTIONS.put("approx", ExpressionParser::approx);
+    }
+
+    // Match FAWE's signed-long distance calculation, including its inclusive ULP boundary.
+    private static double approx(double a, double b) {
+        long left = Double.doubleToRawLongBits(a);
+        long right = Double.doubleToRawLongBits(b);
+        if (left < 0) left = Long.MIN_VALUE - left;
+        if (right < 0) right = Long.MIN_VALUE - right;
+        return Math.abs(left - right) <= 450359963L ? 1.0 : 0.0;
     }
 
     // Constants
@@ -196,11 +206,11 @@ public class ExpressionParser {
     // term = factor (('+' | '-') factor)*
     // factor = unary (('*' | '/' | '%') unary)*
     // unary = ('+' | '-')? power
-    // power = primary ('^' primary)?
+    // power = primary ('**' unary)?
     // primary = number | variable | function | '(' expression ')'
     //
     // && and || bind looser than comparisons: they used to sit at the comparison level, so
-    // "y == 0 && x^2+z^2 <= 4" read as "((y == 0 && x^2+z^2) <= 4)" — true everywhere.
+    // "y == 0 && x**2+z**2 <= 4" read as "((y == 0 && x**2+z**2) <= 4)" — true everywhere.
 
     private double parseExpression() {
         return parseOr();
@@ -283,7 +293,12 @@ public class ExpressionParser {
 
     private double parsePower() {
         double x = parsePrimary();
-        if (eat('^')) x = Math.pow(x, parseUnary());
+        while (ch == ' ') nextChar();
+        if (expression.startsWith("**", pos)) {
+            nextChar();
+            nextChar();
+            x = Math.pow(x, parseUnary());
+        }
         return x;
     }
 
@@ -488,7 +503,7 @@ public class ExpressionParser {
     public static String getHelpText() {
         return "Variables: x, y, z\n" +
             "Constants: pi, e, tau\n\n" +
-            "Operators: + - * / ^ % < > <= >= == != && ||\n\n" +
+            "Operators: + - * / ** % < > <= >= == != && ||\n\n" +
             "Functions (unary):\n" +
             "  sin, cos, tan, asin, acos, atan\n" +
             "  sinh, cosh, tanh\n" +
@@ -497,14 +512,14 @@ public class ExpressionParser {
             "  rand(max)\n\n" +
             "Functions (binary):\n" +
             "  min(a,b), max(a,b), pow(a,b)\n" +
-            "  atan2(y,x), mod(a,b)\n\n" +
+            "  atan2(y,x), mod(a,b), approx(a,b)\n\n" +
             "Noise (0..1, same for the same point):\n" +
             "  simplex(x,y,z), perlin(x,y,z), ridged(x,y,z), voronoi(x,y,z)\n\n" +
             "World (masks, script brush, //generate):\n" +
             "  is('mask', dx,dy,dz)  1 when the block at that offset matches\n\n" +
             "Examples:\n" +
-            "  x^2 + z^2 < 100       (cylinder)\n" +
-            "  x^2 + y^2 + z^2 < 25  (sphere)\n" +
+            "  x**2 + z**2 < 100       (cylinder)\n" +
+            "  x**2 + y**2 + z**2 < 25  (sphere)\n" +
             "  y < sin(x/5) * 10     (sine wave)\n" +
             "  abs(x) + abs(z) < 10  (diamond)";
     }

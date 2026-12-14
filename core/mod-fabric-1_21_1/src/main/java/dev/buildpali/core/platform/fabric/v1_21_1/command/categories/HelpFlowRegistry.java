@@ -23,8 +23,7 @@ final class HelpFlowRegistry {
         flow("selection trim").related("selection contract");
         flow("selection chunk").next("edit", "clipboard copy").related("world chunkinfo", "selection listchunks");
         flow("selection info").related("selection size", "selection region list");
-        flow("selection undo").next("selection redo").related("history selection");
-        flow("selection clear").related("selection undo");
+        flow("selection clear").related("history undo selection");
         flow("selection region save").next("selection region list", "selection union").related("selection region delete", "selection region clear");
         flow("selection region list").next("selection region delete", "selection region clear").related("selection region save");
         flow("selection region delete").related("selection region list", "selection region clear");
@@ -82,7 +81,7 @@ final class HelpFlowRegistry {
         flow("clipboard flip").related("edit flip");
         flow("clipboard scale").prev("clipboard copy").next("clipboard paste").related("clipboard rotate");
         flow("clipboard apply").prev("clipboard copy").next("clipboard paste");
-        flow("clipboard info").related("history clip", "clipboard list");
+        flow("clipboard info").related("history clipboard list", "clipboard list");
         flow("clipboard clear").related("schematic clear");
         flow("clipboard save").prev("clipboard copy").next("clipboard load").related("clipboard list", "schematic save");
         flow("clipboard load").next("clipboard paste").related("schematic load");
@@ -95,16 +94,16 @@ final class HelpFlowRegistry {
         flow("history find").next("history rollback");
         flow("history rollback").next("history undo").related("history rerun");
         flow("history rerun").next("history undo").related("history rollback");
-        flow("history clear").related("history clear all");
-        flow("history block").related("history undo");
-        flow("history selection undo").next("history selection redo").related("selection undo");
-        flow("history selection clear").related("selection clear");
-        flow("history clip list").next("history clip use").related("history clip clear", "clipboard info");
-        flow("history clip undo").next("history clip redo").related("history clip list");
-        flow("history clip use").prev("history clip list").next("clipboard paste");
-        flow("history clip clear").related("clipboard clear");
-        flow("history brush").related("tool brush history");
-        flow("history brush undo").next("history brush redo");
+        flow("history clear").related("history clear all", "history clear block");
+        flow("history undo selection").next("history redo selection").related("history selection");
+        flow("history clear selection").related("selection clear");
+        flow("history clipboard list").next("history clipboard use").related("history clear clipboard", "clipboard info");
+        flow("history undo clipboard").next("history redo clipboard").related("history clipboard list");
+        flow("history clipboard use").prev("history clipboard list").next("clipboard paste");
+        flow("history clear clipboard").related("clipboard clear");
+        flow("history tool").next("history undo tool");
+        flow("history undo tool").next("history redo tool");
+        flow("history clear tool").related("tool unbind");
         flow("history branch list").next("history branch use");
         flow("history snapshot save").next("history snapshot list", "history snapshot restore");
         flow("history snapshot list").next("history snapshot use", "history snapshot delete");
@@ -154,9 +153,9 @@ final class HelpFlowRegistry {
         flow("edit maze").prev("selection").next("history undo");
         flow("generate image").related("generate heightmap", "tool brush image");
         flow("generate heightmap").related("tool brush heightmap");
-        flow("generate feature").related("generate structure", "tool featureplacer");
-        flow("generate structure").related("tool structureplacer");
-        flow("generate tree").related("tool tree", "edit forest");
+        flow("generate feature").related("generate structure", "tool bind feature");
+        flow("generate structure").related("tool bind structure");
+        flow("generate tree").related("tool bind tree", "edit forest");
         flow("generate path").related("tool brush spline");
         flow("generate path point").next("generate path line").related("generate path list", "generate path clear");
         flow("generate path line").next("history undo");
@@ -178,37 +177,36 @@ final class HelpFlowRegistry {
         }
 
         // ---- tool: a job bound to the item in hand
-        flow("tool bind selection").next("selection pos1", "selection pos2").related("tool give selection", "tool farwand");
-        flow("tool farwand").next("selection pos1", "selection pos2");
-        flow("tool navwand").next("navigate jumpto", "navigate through");
-        flow("tool replace").related("tool cycler", "tool longrangebuild");
-        flow("tool flood").related("tool replace");
-        flow("tool featureplacer").related("generate feature");
-        flow("tool structureplacer").related("generate structure");
-        flow("tool target").related("tool targetoffset", "tool range", "tool tracemask");
-        flow("tool seed").related("tool brush set", "tool replace", "pattern");
-        flow("tool stacker").related("edit stack");
-        flow("tool tree").related("tool deletetree", "generate tree");
-        flow("tool blockinfo").related("tool inspect");
+        flow("tool bind selection").next("selection pos1", "selection pos2").related("tool give selection");
+        flow("tool bind navwand").next("navigate jumpto", "navigate through");
+        flow("tool bind replace").related("tool bind cycler", "tool bind longrangebuild");
+        flow("tool bind flood").related("tool bind replace");
+        flow("tool bind feature").related("generate feature");
+        flow("tool bind structure").related("generate structure");
+        flow("tool target").related("tool target offset", "tool range", "tool tracemask");
+        flow("tool seed").related("tool brush set", "tool bind replace", "pattern");
+        flow("tool bind stacker").related("edit stack");
+        flow("tool bind tree").related("tool bind deletetree", "generate tree");
+        flow("tool bind blockinfo").related("tool info");
         flow("tool bind").next("tool info", "tool unbind").related("tool list");
-        flow("tool none").related("tool unbind", "tool info", "tool list");
+        flow("tool unbind").related("tool info", "tool list");
         flow("tool info").related("tool list");
-        flow("tool superpickaxe").next("tool info", "tool none");
+        flow("tool bind superpickaxe").next("tool info", "tool unbind");
 
-        // ---- brush: bound to the item in hand, then used; its size, mask and the rest after
-        for (String g : new String[]{"tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility"}) flow(g).next("tool brush manage", "history undo");
+        // ---- brush: bound to the item in hand, then used; its size, mask and the rest under tool
+        for (String g : new String[]{"tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility"}) flow(g).next("tool manage", "history undo");
         for (String b : new String[]{"sphere", "cylinder", "stencil", "pull", "populateschematic", "surface", "command", "scattercommand",
                 "structure", "recursive", "heightmap", "deform", "dilate", "morph", "snowsmooth", "feature", "extinguish", "line", "fill",
-                "gradient", "splatter", "noise", "layer", "texture", "scatter"}) {
-            flow("tool brush " + b).next("tool brush manage", "history undo");
+                "gradient", "splatter", "noise", "layer", "texture", "scatter", "erode"}) {
+            flow("tool brush " + b).next("tool manage", "history undo");
         }
-        flow("tool brush manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");
-        flow("tool brush apply").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility").next("history undo");
+        flow("tool manage").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility");
+        flow("tool apply").prev("tool brush shape", "tool brush terrain", "tool brush path", "tool brush utility").next("history undo");
         flow("tool brush sphere").related("generate sphere");
         flow("tool brush cylinder").related("generate cylinder");
         flow("tool brush clipboard").prev("clipboard copy", "schematic loadall");
         flow("tool brush sweep").prev("clipboard copy");
-        flow("tool brush smooth").related("tool brush erosion", "tool brush snowsmooth", "edit smooth");
+        flow("tool brush smooth").related("tool brush erode", "tool brush snowsmooth", "edit smooth");
         flow("tool brush raise").related("tool brush lower");
         flow("tool brush flatten").related("tool brush cliff");
         flow("tool brush paint").related("tool brush texture", "tool brush gradient");
@@ -220,20 +218,18 @@ final class HelpFlowRegistry {
         flow("tool brush set").related("edit set");
         flow("tool brush line").related("edit line");
         flow("tool brush snow").related("edit snow");
-        flow("tool brush mask").related("mask set", "mask syntax");
-        flow("tool brush source").related("mask source");
-        flow("tool brush transform").related("mask transform");
-        flow("tool brush primary").related("tool brush secondary");
-        flow("tool brush size").related("tool brush scroll");
+        flow("tool mask").related("mask set", "mask syntax");
+        flow("tool source").related("mask source");
+        flow("tool transform").related("mask transform");
+        flow("tool primary").related("tool secondary");
+        flow("tool size").related("tool scroll");
         flow("tool brush save").next("tool brush list", "tool brush load");
         flow("tool brush list").next("tool brush load");
-        flow("tool brush history").related("history brush");
-        flow("tool brush history undo").next("tool brush history redo");
 
         // ---- util
-        flow("mask set").related("mask syntax", "mask source", "tool brush mask");
-        flow("mask source").related("tool brush source");
-        flow("mask transform").related("tool brush transform");
+        flow("mask set").related("mask syntax", "mask source", "tool mask");
+        flow("mask source").related("tool source");
+        flow("mask transform").related("tool transform");
         flow("mask texture").related("mask set");
         flow("system limit").next("system job").related("system timeout");
         flow("system performance").related("system physics", "system fast", "system speed");
@@ -262,7 +258,7 @@ final class HelpFlowRegistry {
         flow("near extinguish").related("tool brush extinguish");
 
         // ---- nav
-        flow("navigate jumpto").related("navigate through", "tool navwand");
+        flow("navigate jumpto").related("navigate through", "tool bind navwand");
         flow("navigate ascend").related("navigate descend", "navigate up");
         flow("navigate up").related("navigate ceil");
         flow("navigate unstuck").related("navigate ascend");

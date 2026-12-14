@@ -291,10 +291,10 @@ bp edit maze <wallBlock> <roomSize> <wallThickness>
 bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
 bp edit dilate
 bp edit dilate <opts>
-bp edit erosion
-bp edit erosion <opts>
-bp edit erosion <passes>
-bp edit erosion <passes> <opts>
+bp edit erode
+bp edit erode <opts>
+bp edit erode <passes>
+bp edit erode <passes> <opts>
 bp edit flatten
 bp edit flatten <y>
 bp edit flatten <y> <opts>
@@ -316,27 +316,19 @@ bp generate tree <type> <opts>
 bp help
 bp help <path>
 bp history
-bp history block clear
-bp history block redo
-bp history block redo <count>
-bp history block undo
-bp history block undo <count>
 bp history branch
 bp history branch list
 bp history branch use
 bp history branch use <index>
-bp history brush
-bp history brush clear
-bp history brush redo
-bp history brush undo
 bp history clear
 bp history clear all
-bp history clip
-bp history clip clear
-bp history clip list
-bp history clip redo
-bp history clip use <index>
-bp history clip undo
+bp history clear block
+bp history clear clipboard
+bp history clear selection
+bp history clear tool
+bp history clipboard
+bp history clipboard list
+bp history clipboard use <index>
 bp history compound end
 bp history compound start <name>
 bp history distribution
@@ -352,14 +344,27 @@ bp history list <page>
 bp history list <player>
 bp history list <player> <page>
 bp history redo
-bp history redo <type>
-bp history redo <type> <count>
+bp history redo <count>
+bp history redo all
+bp history redo all <count>
+bp history redo auto
+bp history redo auto <count>
+bp history redo block
+bp history redo block <count>
+bp history redo clipboard
+bp history redo clipboard <count>
+bp history redo selection
+bp history redo selection <count>
+bp history redo tool
+bp history redo tool <count>
 bp history rerun <player>
+bp history rerun <player> <opts>
 bp history rerun <player> <minutes>
 bp history rerun <player> <minutes> <opts>
 bp history rerun <player> <minutes> <radius>
 bp history rerun <player> <minutes> <radius> <opts>
 bp history rollback <player>
+bp history rollback <player> <opts>
 bp history rollback <player> <minutes>
 bp history rollback <player> <minutes> <opts>
 bp history rollback <player> <minutes> <radius>
@@ -367,9 +372,6 @@ bp history rollback <player> <minutes> <radius> <opts>
 bp history rollback job
 bp history rollback job <tag>
 bp history selection
-bp history selection clear
-bp history selection redo
-bp history selection undo
 bp history snapshot
 bp history snapshot after <time>
 bp history snapshot before <time>
@@ -383,9 +385,21 @@ bp history snapshot save <name>
 bp history snapshot use <nameOrIndex>
 bp history timezone
 bp history timezone <zone>
+bp history tool
 bp history undo
-bp history undo <type>
-bp history undo <type> <count>
+bp history undo <count>
+bp history undo all
+bp history undo all <count>
+bp history undo auto
+bp history undo auto <count>
+bp history undo block
+bp history undo block <count>
+bp history undo clipboard
+bp history undo clipboard <count>
+bp history undo selection
+bp history undo selection <count>
+bp history undo tool
+bp history undo tool <count>
 bp mask
 bp mask set
 bp mask set <mask>
@@ -421,9 +435,9 @@ bp near dilate <radius> <opts>
 bp near drain
 bp near drain <radius>
 bp near drain <radius> <opts>
-bp near erosion
-bp near erosion <radius>
-bp near erosion <radius> <opts>
+bp near erode
+bp near erode <radius>
+bp near erode <radius> <opts>
 bp near extinguish
 bp near extinguish <opts>
 bp near extinguish <radius>
@@ -642,7 +656,6 @@ bp selection pos1
 bp selection pos1 <point>
 bp selection pos2
 bp selection pos2 <point>
-bp selection redo
 bp selection refine boundingbox
 bp selection refine distort
 bp selection refine distort <size>
@@ -672,7 +685,6 @@ bp selection sphere <radius> <opts>
 bp selection subtract
 bp selection trim
 bp selection trim <mask>
-bp selection undo
 bp selection union
 bp selection wand
 bp selection wand mode
@@ -855,12 +867,35 @@ bp system trace
 bp system trace off
 bp system trace on
 bp tool
+bp tool apply
 bp tool bind
+bp tool bind blockinfo
 bp tool bind command <command>
+bp tool bind cycler
+bp tool bind deletetree
+bp tool bind feature <id>
+bp tool bind flood
+bp tool bind flood <pattern>
+bp tool bind flood <pattern> <radius>
+bp tool bind longrangebuild
+bp tool bind longrangebuild <leftClick> <rightClick>
+bp tool bind navwand
+bp tool bind replace
+bp tool bind replace <pattern>
 bp tool bind selection
-bp tool blockinfo
+bp tool bind stacker
+bp tool bind stacker <count>
+bp tool bind stacker <count> <mask>
+bp tool bind structure <id>
+bp tool bind superpickaxe
+bp tool bind superpickaxe area
+bp tool bind superpickaxe area <radius>
+bp tool bind superpickaxe recursive
+bp tool bind superpickaxe recursive <radius>
+bp tool bind superpickaxe single
+bp tool bind tree
+bp tool bind tree <type>
 bp tool brush
-bp tool brush apply
 bp tool brush butcher
 bp tool brush butcher <radius>
 bp tool brush catenary <pattern>
@@ -878,12 +913,12 @@ bp tool brush cylinder
 bp tool brush cylinder <pattern> <radius> <height>
 bp tool brush cylinder <pattern> <radius> <height> <opts>
 bp tool brush deform
-bp tool brush deform <radius>
-bp tool brush deform <radius> <expression>
+bp tool brush deform <expression>
+bp tool brush deform <expression> <radius>
 bp tool brush dilate
 bp tool brush dilate <radius>
-bp tool brush erosion
-bp tool brush erosion <radius>
+bp tool brush erode
+bp tool brush erode <radius>
 bp tool brush extinguish
 bp tool brush extinguish <radius>
 bp tool brush feature
@@ -904,10 +939,6 @@ bp tool brush heightmap <image>
 bp tool brush heightmap <image> <radius>
 bp tool brush heightmap <image> <radius> <strength>
 bp tool brush heightmap <image> <radius> <strength> <opts>
-bp tool brush history
-bp tool brush history clear
-bp tool brush history redo
-bp tool brush history undo
 bp tool brush image <file>
 bp tool brush image <file> <radius>
 bp tool brush item <item>
@@ -916,16 +947,15 @@ bp tool brush item <item> <radius> <density>
 bp tool brush item <item> <radius> <density> <opts>
 bp tool brush layer
 bp tool brush layer <topBlock>
+bp tool brush layer <topBlock> <opts>
 bp tool brush layer <topBlock> <radius>
-bp tool brush layer <topBlock> <radius> <midBlock> <baseBlock>
+bp tool brush layer <topBlock> <radius> <opts>
 bp tool brush line
 bp tool brush line <pattern>
 bp tool brush list
 bp tool brush load <name>
 bp tool brush lower
 bp tool brush lower <radius>
-bp tool brush mask
-bp tool brush mask <mask>
 bp tool brush morph
 bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
 bp tool brush noise
@@ -936,7 +966,6 @@ bp tool brush paint
 bp tool brush paint <pattern>
 bp tool brush paint <pattern> <radius>
 bp tool brush populateschematic <radius> <points> <spacing>
-bp tool brush primary <brush>
 bp tool brush pull
 bp tool brush pull <radius>
 bp tool brush raise
@@ -948,8 +977,6 @@ bp tool brush scatter
 bp tool brush scatter <pattern> <radius>
 bp tool brush scatter <pattern> <radius> <density>
 bp tool brush scattercommand <radius> <points> <spacing> <commands>
-bp tool brush scroll <action>
-bp tool brush secondary <brush>
 bp tool brush set
 bp tool brush set <pattern>
 bp tool brush set <pattern> <radius>
@@ -957,8 +984,6 @@ bp tool brush shatter
 bp tool brush shatter <pattern>
 bp tool brush shatter <pattern> <radius>
 bp tool brush shatter <pattern> <radius> <pieces>
-bp tool brush size
-bp tool brush size <radius>
 bp tool brush smooth
 bp tool brush smooth <radius>
 bp tool brush snow
@@ -966,7 +991,6 @@ bp tool brush snow <radius>
 bp tool brush snowsmooth
 bp tool brush snowsmooth <radius>
 bp tool brush snowsmooth <radius> <iterations>
-bp tool brush source <mask>
 bp tool brush sphere
 bp tool brush sphere <pattern> <radius>
 bp tool brush sphere <pattern> <radius> <opts>
@@ -989,48 +1013,30 @@ bp tool brush sweep <count>
 bp tool brush texture
 bp tool brush texture <flatBlock> <steepBlock> <radius>
 bp tool brush texture <flatBlock> <steepBlock> <radius> <slope>
-bp tool brush transform <transform>
-bp tool cycler
-bp tool deletetree
-bp tool farwand
-bp tool featureplacer <id>
-bp tool flood
-bp tool flood <pattern>
-bp tool flood <pattern> <radius>
 bp tool give selection
 bp tool info
-bp tool inspect
 bp tool list
-bp tool longrangebuild
-bp tool longrangebuild <leftClick> <rightClick>
-bp tool navwand
-bp tool none
+bp tool mask
+bp tool mask <mask>
+bp tool primary <brush>
 bp tool range
 bp tool range <range>
-bp tool replace
-bp tool replace <pattern>
+bp tool scroll <action>
+bp tool secondary <brush>
 bp tool seed
 bp tool seed <seed>
-bp tool stacker
-bp tool stacker <count>
-bp tool stacker <count> <mask>
-bp tool structureplacer <id>
-bp tool superpickaxe
-bp tool superpickaxe area
-bp tool superpickaxe area <radius>
-bp tool superpickaxe recursive
-bp tool superpickaxe recursive <radius>
-bp tool superpickaxe single
-bp tool target <mode>
-bp tool target <mode> <offset>
-bp tool targetoffset <offset>
-bp tool tracemask
-bp tool tracemask <mask>
-bp tool tree
-bp tool tree <type>
+bp tool size
+bp tool size <radius>
+bp tool source <mask>
 bp tool symmetry
 bp tool symmetry <axes>
 bp tool symmetry <axes> <opts>
+bp tool target <mode>
+bp tool target <mode> <offset>
+bp tool target offset <offset>
+bp tool tracemask
+bp tool tracemask <mask>
+bp tool transform <transform>
 bp tool unbind
 bp world
 bp world biome

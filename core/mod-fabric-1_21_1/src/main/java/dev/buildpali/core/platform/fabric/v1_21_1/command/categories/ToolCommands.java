@@ -8,6 +8,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
@@ -20,106 +21,256 @@ import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ClickTy
 import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ToolType;
 import com.mojang.brigadier.Command;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 import net.minecraft.item.Item;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.registry.RegistryKeys;
 
 /**
- * Tool commands - manage all WorldEdit-style tools.
- * Structure: /bp tool <subcommand> ...
+ * Tool commands — bind click tools to the held item ({@code /bp tool bind ...}), manage tool/brush bindings, and
+ * configure held-item tool and brush settings ({@code size}, {@code mask}, {@code source}, {@code transform},
+ * {@code scroll}, {@code primary}, {@code secondary}, {@code apply}, {@code range}, {@code target}, {@code seed},
+ * {@code tracemask}, {@code symmetry}).
  *
- * Subcommands:
- * - none: Unbind tool from current item
- * - info: Show tool info for current item
- * - list: List all bound tools
- * - give selection: Give the configured selection wand
- * - navwand: Navigation wand tool
- * - tree: Tree generator tool
- * - repl: Block replacer tool
- * - cycler: Block state cycler tool
- * - flood: Flood fill tool
- * - deltree: Tree remover tool
- * - farwand: Far wand (long distance selection)
- * - lrbuild: Left/right click build tool
- * - info (block): Block info tool
- * - bind: Bind command to tool
- * - superpickaxe / sp: left click removes the connected blocks of one kind
- *
- * Each binds to the item in the main hand; ToolEventHandler runs it on click.
+ * <p>Parts: command registration ({@code register}), tool binding helpers ({@code bind}, {@code executeLrBuild}),
+ * trace/seed/symmetry handlers ({@code setTarget}, {@code setSeed}, {@code setTraceMask}, {@code executeSymmetry}),
+ * and held-item inspection/unbinding ({@code executeToolInfo}, {@code executeToolNone}).</p>
  */
 public final class ToolCommands {
     private ToolCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         // The subcommands hang straight off the caller's "tool" node (ModCommandRegister).
-        // A second "tool" literal built here made every path /bp tool tool <sub>.
         LiteralArgumentBuilder<ServerCommandSource> tool = parent;
 
         // ========== TOOL MANAGEMENT ==========
 
-        // /bp tool none - unbind tool
-        tool.then(CommandManager.literal("none")
+        // /bp tool unbind - unbind tool and brushes from the held item
+        tool.then(CommandManager.literal("unbind")
             .executes(ToolCommands::executeToolNone));
 
-        // /bp tool info - show current tool info
+        // /bp tool info - show current tool/brush info for the held item
         tool.then(CommandManager.literal("info")
             .executes(ToolCommands::executeToolInfo));
 
-        // /bp tool list - list all bound tools
+        // /bp tool list - list all bound tools and brushes
         tool.then(CommandManager.literal("list")
             .executes(ToolCommands::executeToolList));
-
-        // ========== SELECTION TOOLS ==========
 
         // /bp tool give selection - give the configured wand
         tool.then(CommandManager.literal("give")
             .then(CommandManager.literal("selection").executes(SelCommandExecutor::executeWand)));
 
-        // /bp tool farwand - far selection wand (long distance)
-        tool.then(CommandManager.literal("farwand")
-            .executes(ToolCommands::executeFarWand));
+        // ========== TOOL & BRUSH SETTINGS (HELD ITEM / SESSION) ==========
 
-        // /bp tool navwand - navigation wand
-        tool.then(CommandManager.literal("navwand")
+        // /bp tool target <block|face|point> [offset] and /bp tool target offset <offset>
+        tool.then(CommandManager.literal("target")
+            .then(CommandManager.literal("offset")
+                .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
+                    .executes(ctx -> setTarget(ctx, null, IntegerArgumentType.getInteger(ctx, "offset")))))
+            .then(CommandManager.argument("mode", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String m : new String[]{"block", "face", "point"}) builder.suggest(m);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), null))
+                .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
+                    .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), IntegerArgumentType.getInteger(ctx, "offset"))))));
+
+        // /bp tool range <blocks> — how far a long-range click (tool or brush) reaches
+        tool.then(CommandManager.literal("range")
+            .executes(ctx -> {
+                var player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
+                    String.valueOf(ToolTrace.range(player))), false);
+                return 1;
+            })
+            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, ToolTrace.MAX_RANGE))
+                .executes(ctx -> {
+                    var player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    String pid = player.getUuidAsString();
+                    int range = IntegerArgumentType.getInteger(ctx, "range");
+                    ToolTrace.Settings before = ToolTrace.snapshot(pid);
+                    ToolTrace.setRange(player, range);
+                    ToolTrace.Settings after = ToolTrace.snapshot(pid);
+                    if (!Objects.equals(before, after)) {
+                        ToolHistoryService.record(pid, "range " + after.range(),
+                            () -> ToolTrace.restore(pid, before), () -> ToolTrace.restore(pid, after));
+                    }
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
+                        String.valueOf(ToolTrace.range(player))), false);
+                    return 1;
+                })));
+
+        // /bp tool seed [number|off] — pinned seed for brush dabs and tool clicks
+        tool.then(CommandManager.literal("seed")
+            .executes(ctx -> setSeed(ctx, null))
+            .then(CommandManager.argument("seed", StringArgumentType.word())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("off"), b))
+                .executes(ctx -> setSeed(ctx, StringArgumentType.getString(ctx, "seed")))));
+
+        // /bp tool tracemask [mask] — stop long-range clicks at the first matching block
+        tool.then(CommandManager.literal("tracemask")
+            .executes(ctx -> setTraceMask(ctx, null))
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
+                .executes(ctx -> setTraceMask(ctx, StringArgumentType.getString(ctx, "mask")))));
+
+        // /bp tool symmetry <axes|off> [at=]
+        tool.then(CommandManager.literal("symmetry")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "symmetry"))
+            .then(OptionsArgument.attach(CommandManager.argument("axes", StringArgumentType.word())
+                    .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                        java.util.List.of("x", "z", "xz", "xyz", "r4", "xzr4", "off"), b)),
+                OptionsArgument.AT, ToolCommands::executeSymmetry)));
+
+        // Brush settings on the held item (moved from /bp tool brush ... under /bp tool ...)
+        // /bp tool size <radius>
+        tool.then(CommandManager.literal("size")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "size"))
+            .then(CommandManager.argument("radius", NumberArguments.brushRadius())
+                .executes(BrushCommandExecutor::executeBrushSize)));
+
+        // /bp tool mask [mask]
+        tool.then(CommandManager.literal("mask")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .executes(ctx -> BrushCommandExecutor.executeBrushMask(ctx, null))
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
+                .executes(ctx -> BrushCommandExecutor.executeBrushMask(ctx, StringArgumentType.getString(ctx, "mask")))));
+
+        // /bp tool source <mask|none>
+        tool.then(CommandManager.literal("source")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .then(CommandManager.argument("mask", MaskArgumentType.mask())
+                .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
+
+        // /bp tool transform <steps|none>
+        tool.then(CommandManager.literal("transform")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .then(CommandManager.argument("transform", StringArgumentType.greedyString())
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                    List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
+                .executes(ctx -> BrushBindingHelpers.setBrushExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
+
+        // /bp tool scroll <none|size|range|target|targetoffset>
+        tool.then(CommandManager.literal("scroll")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .then(CommandManager.argument("action", StringArgumentType.word())
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                    List.of("none", "size", "range", "target", "targetoffset"), b))
+                .executes(ctx -> {
+                    var player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    var held = player.getMainHandStack();
+                    if (held.isEmpty()) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.no_item"));
+                        return 0;
+                    }
+                    String name = StringArgumentType.getString(ctx, "action");
+                    var action = ScrollActions.parse(name);
+                    if (action == null) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                            BuildPaliCoreFabricMod.getLocalizedString("msg.brush.scroll.unknown", "name", name)));
+                        return 0;
+                    }
+                    String pid = player.getUuidAsString();
+                    String item = Registries.ITEM.getId(held.getItem()).toString();
+                    ScrollActions.Action before = ScrollActions.get(pid, item);
+                    ScrollActions.set(pid, item, action);
+                    ScrollActions.Action after = ScrollActions.get(pid, item);
+                    if (before != after) {
+                        ToolHistoryService.record(pid, "scroll " + action.name().toLowerCase(Locale.ROOT),
+                            () -> ScrollActions.set(pid, item, before), () -> ScrollActions.set(pid, item, after));
+                    }
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.scroll.set",
+                        "action", action.name().toLowerCase(Locale.ROOT), "item", item), false);
+                    return 1;
+                })));
+
+        // /bp tool primary <brush...> and /bp tool secondary <brush...>
+        tool.then(CommandManager.literal("primary")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .then(CommandManager.argument("brush", StringArgumentType.greedyString())
+                .executes(ctx -> dispatcher.execute("bp tool brush " + StringArgumentType.getString(ctx, "brush"), ctx.getSource()))));
+        tool.then(CommandManager.literal("secondary")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .then(CommandManager.argument("brush", StringArgumentType.greedyString())
+                .executes(ctx -> BrushBindingHelpers.bindSecondary(ctx, dispatcher, StringArgumentType.getString(ctx, "brush")))));
+
+        // /bp tool apply - apply active brush at looked-at block
+        tool.then(CommandManager.literal("apply")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
+            .executes(BrushCommandExecutor::executeBrushApply));
+
+        // ========== TOOL BINDINGS (/bp tool bind ...) ==========
+
+        LiteralArgumentBuilder<ServerCommandSource> bindNode = CommandManager.literal("bind")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "bind"));
+
+        bindNode.then(CommandManager.literal("selection")
+            .executes(ctx -> bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "")));
+        bindNode.then(CommandManager.literal("command")
+            .then(CommandManager.argument("command", StringArgumentType.greedyString())
+                .executes(ToolCommands::executeBind)));
+        bindNode.then(CommandManager.literal("blockinfo")
+            .executes(ToolCommands::executeBlockInfo));
+        bindNode.then(CommandManager.literal("cycler")
+            .executes(ToolCommands::executeCycler));
+        bindNode.then(CommandManager.literal("deletetree")
+            .executes(ToolCommands::executeDelTree));
+        bindNode.then(CommandManager.literal("navwand")
             .executes(ToolCommands::executeNavWand));
-
-        // ========== BLOCK TOOLS ==========
-
-        // /bp tool replace <pattern> - block replacer
-        tool.then(CommandManager.literal("replace")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "replace"))
+        bindNode.then(CommandManager.literal("replace")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool bind", "replace"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ToolCommands::executeRepl)));
-
-        // /bp tool cycler - block state cycler
-        tool.then(CommandManager.literal("cycler")
-            .executes(ToolCommands::executeCycler));
-
-        // /bp tool flood <pattern> [radius] - flood fill tool
-        tool.then(CommandManager.literal("flood")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "flood"))
+        bindNode.then(CommandManager.literal("flood")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool bind", "flood"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> executeFlood(ctx, 5))
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
-                    .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
+                .then(CommandManager.argument("radius", NumberArguments.workloadRadius())
+                    .executes(ctx -> executeFlood(ctx, NumberArguments.workloadRadius(ctx, "radius"))))));
+        bindNode.then(CommandManager.literal("longrangebuild")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool bind", "longrangebuild"))
+            .then(CommandManager.argument("leftClick", PatternArgumentType.pattern())
+                .then(CommandManager.argument("rightClick", PatternArgumentType.pattern())
+                    .executes(ToolCommands::executeLrBuild))));
+        bindNode.then(CommandManager.literal("stacker")
+            .executes(ctx -> bindStacker(ctx, 10, null))
+            .then(CommandManager.argument("count", NumberArguments.workloadRadius())
+                .executes(ctx -> bindStacker(ctx, NumberArguments.workloadRadius(ctx, "count"), null))
+                .then(CommandManager.argument("mask", MaskArgumentType.mask())
+                    .executes(ctx -> bindStacker(ctx, NumberArguments.workloadRadius(ctx, "count"),
+                        StringArgumentType.getString(ctx, "mask"))))));
+        bindNode.then(CommandManager.literal("tree")
+            .executes(ctx -> executeTree(ctx, "oak"))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                    dev.buildpali.core.logic.generator.tree.TreeWoods.from(net.minecraft.registry.Registries.BLOCK.getIds().stream().map(Object::toString).toList()), builder))
+                .executes(ctx -> executeTree(ctx, StringArgumentType.getString(ctx, "type")))));
 
-        // /bp tool featureplacer <id>, /bp tool structureplacer <id> — FastAsyncWorldEdit's placer tools:
-        // a right click puts the vanilla feature in front of the clicked face / the structure in its chunk
-        for (String kind : new String[]{"featureplacer", "structureplacer"}) {
-            boolean feature = kind.equals("featureplacer");
-            tool.then(CommandManager.literal(kind)
+        // /bp tool bind feature <id> and /bp tool bind structure <id>
+        for (String kind : new String[]{"feature", "structure"}) {
+            boolean feature = kind.equals("feature");
+            bindNode.then(CommandManager.literal(kind)
                 .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                     .suggests((ctx, builder) -> {
                         try {
@@ -133,137 +284,20 @@ public final class ToolCommands {
                         IdentifierArgumentType.getIdentifier(ctx, "id").toString()))));
         }
 
-        // /bp tool target <block|face|point> [offset], /bp tool targetoffset <n> — FastAsyncWorldEdit's //target and
-        // //targetoffset: where a brush lands (the block, the one in front of the face, the point at range), moved
-        // n blocks along the look
-        tool.then(CommandManager.literal("target")
-            .then(CommandManager.argument("mode", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    for (String m : new String[]{"block", "face", "point"}) builder.suggest(m);
-                    return builder.buildFuture();
-                })
-                .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), null))
-                .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
-                    .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), IntegerArgumentType.getInteger(ctx, "offset"))))));
-        tool.then(CommandManager.literal("targetoffset")
-            .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
-                .executes(ctx -> setTarget(ctx, null, IntegerArgumentType.getInteger(ctx, "offset")))));
+        // /bp tool bind superpickaxe [single|area [r]|recursive [r]]
+        bindNode.then(CommandManager.literal("superpickaxe")
+            .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, ""))
+            .then(CommandManager.literal("single").executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "single")))
+            .then(CommandManager.literal("area")
+                .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area 2"))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
+                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area " + IntegerArgumentType.getInteger(ctx, "radius")))))
+            .then(CommandManager.literal("recursive")
+                .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive 5"))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64))
+                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive " + IntegerArgumentType.getInteger(ctx, "radius"))))));
 
-        // /bp tool range <blocks> — WorldEdit's /range: how far a long-range click (tool or brush) reaches
-        tool.then(CommandManager.literal("range")
-            .executes(ctx -> {
-                var player = ctx.getSource().getPlayer();
-                if (player == null) return 0;
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
-                    String.valueOf(ToolTrace.range(player))), false);
-                return 1;
-            })
-            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, ToolTrace.MAX_RANGE))
-                .executes(ctx -> {
-                    var player = ctx.getSource().getPlayer();
-                    if (player == null) return 0;
-                    ToolTrace.setRange(player, IntegerArgumentType.getInteger(ctx, "range"));
-                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
-                        String.valueOf(ToolTrace.range(player))), false);
-                    return 1;
-                })));
-
-        // /bp tool seed [number|off] — the seed brush dabs and tool clicks use; a pinned one repeats their random
-        // patterns and %-masks cell for cell (off: each dab or click draws its own)
-        tool.then(CommandManager.literal("seed")
-            .executes(ctx -> setSeed(ctx, null))
-            .then(CommandManager.argument("seed", StringArgumentType.word())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(java.util.List.of("off"), b))
-                .executes(ctx -> setSeed(ctx, StringArgumentType.getString(ctx, "seed")))));
-
-        // /bp tool tracemask [mask] — WorldEdit's /tracemask: a long-range click stops at the first block
-        // the mask matches (none: the first solid block)
-        tool.then(CommandManager.literal("tracemask")
-            .executes(ctx -> setTraceMask(ctx, null))
-            .then(CommandManager.argument("mask", MaskArgumentType.mask())
-                .executes(ctx -> setTraceMask(ctx, StringArgumentType.getString(ctx, "mask")))));
-
-        // /bp tool stacker [range] [mask] — WorldEdit's stacker: right click repeats the clicked block
-        // out of the clicked face, left click out of the opposite one, into the cells the mask allows
-        tool.then(CommandManager.literal("stacker")
-            .executes(ctx -> bindStacker(ctx, 10, null))
-            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, ToolEventHandler.MAX_STACK))
-                .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"), null))
-                .then(CommandManager.argument("mask", MaskArgumentType.mask())
-                    .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "count"),
-                        StringArgumentType.getString(ctx, "mask"))))));
-
-        // /bp tool longrangebuild <left> <right> - left/right click build
-        tool.then(CommandManager.literal("longrangebuild")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "longrangebuild"))
-            .then(CommandManager.argument("leftClick", PatternArgumentType.pattern())
-                .then(CommandManager.argument("rightClick", PatternArgumentType.pattern())
-                    .executes(ToolCommands::executeLrBuild))));
-
-        // /bp tool symmetry <axes|off> [at=]: brush dabs and editor placements repeated mirrored across x, y, z
-        // through the block at at= (the player), plus r2 / r4 copies turned about its vertical axis
-        tool.then(CommandManager.literal("symmetry")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "symmetry"))
-            .then(OptionsArgument.attach(CommandManager.argument("axes", StringArgumentType.word())
-                    .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
-                        java.util.List.of("x", "z", "xz", "xyz", "r4", "xzr4", "off"), b)),
-                OptionsArgument.AT, ToolCommands::executeSymmetry)));
-
-        // ========== NATURE TOOLS ==========
-
-        // /bp tool tree [type] - tree generator
-        tool.then(CommandManager.literal("tree")
-            .executes(ctx -> executeTree(ctx, "oak"))
-            .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                    dev.buildpali.core.logic.generator.tree.TreeWoods.from(net.minecraft.registry.Registries.BLOCK.getIds().stream().map(Object::toString).toList()), builder))
-                .executes(ctx -> executeTree(ctx, StringArgumentType.getString(ctx, "type")))));
-
-        // /bp tool deletetree - tree remover
-        tool.then(CommandManager.literal("deletetree")
-            .executes(ToolCommands::executeDelTree));
-
-        // ========== INFO TOOLS ==========
-
-        // /bp tool blockinfo - block information tool
-        tool.then(CommandManager.literal("blockinfo")
-            .executes(ToolCommands::executeBlockInfo));
-
-        // Alias: /bp tool inspect
-        tool.then(CommandManager.literal("inspect")
-            .executes(ToolCommands::executeBlockInfo));
-
-        // ========== CUSTOM BIND ==========
-
-        // Bind a selection tool or a command to the held item type.
-        tool.then(CommandManager.literal("bind")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "bind"))
-            .then(CommandManager.literal("selection")
-                .executes(ctx -> bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "")))
-            .then(CommandManager.literal("command")
-                .then(CommandManager.argument("command", StringArgumentType.greedyString())
-                    .executes(ToolCommands::executeBind))));
-
-        // /bp tool unbind - alias for none
-        tool.then(CommandManager.literal("unbind")
-            .executes(ToolCommands::executeToolNone));
-
-        // /bp tool superpickaxe - left click removes the connected blocks of that kind
-        // WorldEdit's modes: single (the clicked block), area <r> (that kind of block in the cube
-        // around it), recursive <r> (connected, within r); no mode: connected, up to 256 blocks
-        for (String name : new String[]{"superpickaxe"}) {
-            tool.then(CommandManager.literal(name)
-                .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, ""))
-                .then(CommandManager.literal("single").executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "single")))
-                .then(CommandManager.literal("area")
-                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area 2"))
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
-                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area " + IntegerArgumentType.getInteger(ctx, "radius")))))
-                .then(CommandManager.literal("recursive")
-                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive 5"))
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64))
-                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive " + IntegerArgumentType.getInteger(ctx, "radius"))))));
-        }
+        tool.then(bindNode);
     }
 
     // ========== Helper Methods ==========
@@ -290,7 +324,15 @@ public final class ToolCommands {
         if (player == null) return 0;
         String item = heldItemId(player);
         if (item == null) return 0;
-        ToolEventHandler.bindTool(player.getUuidAsString(), item, type, click, arg);
+        String pid = player.getUuidAsString();
+        ToolEventHandler.BindingSnapshot before = ToolEventHandler.snapshot(pid, item);
+        ToolEventHandler.bindTool(pid, item, type, click, arg);
+        ToolEventHandler.BindingSnapshot after = ToolEventHandler.snapshot(pid, item);
+        if (!Objects.equals(before, after)) {
+            ToolHistoryService.record(pid, "bind " + toolName(type, arg),
+                () -> ToolEventHandler.restore(pid, item, before),
+                () -> ToolEventHandler.restore(pid, item, after));
+        }
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
             "tool", toolName(type, arg), "item", item, "click", click.name().toLowerCase(Locale.ROOT)), false);
         return Command.SINGLE_SUCCESS;
@@ -310,7 +352,14 @@ public final class ToolCommands {
             }
         }
         int off = offset != null ? offset : ToolTrace.offset(player);
+        String pid = player.getUuidAsString();
+        ToolTrace.Settings before = ToolTrace.snapshot(pid);
         ToolTrace.setTarget(player, target, off);
+        ToolTrace.Settings after = ToolTrace.snapshot(pid);
+        if (!Objects.equals(before, after)) {
+            ToolHistoryService.record(pid, "target " + target.name().toLowerCase(Locale.ROOT) + " " + after.offset(),
+                () -> ToolTrace.restore(pid, before), () -> ToolTrace.restore(pid, after));
+        }
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.target.set", "mode", target.name().toLowerCase(Locale.ROOT),
             "offset", String.valueOf(off)), false);
         return 1;
@@ -322,16 +371,25 @@ public final class ToolCommands {
         if (player == null) return 0;
         String id = player.getUuidAsString();
         if (value != null) {
+            Long next;
             if (value.equalsIgnoreCase("off")) {
-                SessionEditRunner.pinSeed(id, null);
+                next = null;
             } else {
                 try {
-                    SessionEditRunner.pinSeed(id, Long.parseLong(value));
+                    next = Long.parseLong(value);
                 } catch (NumberFormatException e) {
                     ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
                         BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_seed", "word", value)));
                     return 0;
                 }
+            }
+            Long before = SessionEditRunner.pinnedSeed(id);
+            SessionEditRunner.pinSeed(id, next);
+            Long after = SessionEditRunner.pinnedSeed(id);
+            if (!Objects.equals(before, after)) {
+                ToolHistoryService.record(id, after == null ? "seed off" : "seed " + after,
+                    () -> SessionEditRunner.pinSeed(id, before),
+                    () -> SessionEditRunner.pinSeed(id, after));
             }
         }
         Long pinned = SessionEditRunner.pinnedSeed(id);
@@ -352,8 +410,15 @@ public final class ToolCommands {
                 return 0;
             }
         }
+        String pid = player.getUuidAsString();
+        ToolTrace.Settings before = ToolTrace.snapshot(pid);
         ToolTrace.setMask(player, mask);
+        ToolTrace.Settings after = ToolTrace.snapshot(pid);
         String now = ToolTrace.mask(player);
+        if (!Objects.equals(before, after)) {
+            ToolHistoryService.record(pid, now == null ? "tracemask off" : "tracemask " + now,
+                () -> ToolTrace.restore(pid, before), () -> ToolTrace.restore(pid, after));
+        }
         player.sendMessage(now == null
             ? BuildPaliCoreFabricMod.msg("msg.tool.tracemask.cleared")
             : BuildPaliCoreFabricMod.msg("msg.tool.tracemask.set", "mask", now), false);
@@ -392,12 +457,28 @@ public final class ToolCommands {
         String item = heldItemId(player);
         if (item == null) return 0;
         String pid = player.getUuidAsString();
-        ToolEventHandler.ToolBinding tool = ToolEventHandler.getToolBinding(pid, item);
-        boolean had = tool != null && !tool.isEmpty();
-        ToolEventHandler.unbindTool(pid, item);
+        String secKey = item + BrushEventHandler.SECONDARY;
+        ToolEventHandler.BindingSnapshot beforeTool = ToolEventHandler.snapshot(pid, item);
         BrushManager brushes = BrushCommandExecutor.getBrushManager();
-        had |= brushes.unbindBrush(pid, item) != null;
-        had |= brushes.unbindBrush(pid, item + BrushEventHandler.SECONDARY) != null;
+        BrushTool beforePrimary = brushes.getPlayerBrush(pid, item);
+        BrushTool beforeSecondary = brushes.getPlayerBrush(pid, secKey);
+        boolean had = beforeTool != null || beforePrimary != null || beforeSecondary != null;
+        ToolEventHandler.unbindTool(pid, item);
+        brushes.unbindBrush(pid, item);
+        brushes.unbindBrush(pid, secKey);
+        if (had) {
+            ToolHistoryService.record(pid, "unbind " + item,
+                () -> {
+                    ToolEventHandler.restore(pid, item, beforeTool);
+                    BrushCommandExecutor.restoreBrush(brushes, pid, item, beforePrimary);
+                    BrushCommandExecutor.restoreBrush(brushes, pid, secKey, beforeSecondary);
+                },
+                () -> {
+                    ToolEventHandler.unbindTool(pid, item);
+                    brushes.unbindBrush(pid, item);
+                    brushes.unbindBrush(pid, secKey);
+                });
+        }
         player.sendMessage(BuildPaliCoreFabricMod.msg(had ? "msg.tool.unbound.all" : "msg.tool.binding.none", "item", item), false);
         return Command.SINGLE_SUCCESS;
     }
@@ -465,23 +546,6 @@ public final class ToolCommands {
 
     // ========== Selection Tools ==========
 
-    private static int executeSelWand(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        ItemStack held = player.getMainHandStack();
-        if (!held.isEmpty() && !WandItems.isConfiguredSelWand(held)) {
-            return bind(ctx, ToolType.SEL_WAND, ClickType.BOTH, "");
-        }
-        return SelCommandExecutor.executeWand(ctx);
-    }
-
-    private static int executeFarWand(CommandContext<ServerCommandSource> ctx) {
-        // the far wand is the wand's shift-click (WandEventHandler)
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player != null) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.farwand"), false);
-        return executeSelWand(ctx);
-    }
-
     private static int executeNavWand(CommandContext<ServerCommandSource> ctx) {
         // the compass (or custom nav wand) navigates: left = jumpto, right = thru
         ServerPlayerEntity player = ctx.getSource().getPlayer();
@@ -511,10 +575,25 @@ public final class ToolCommands {
     }
 
     private static int executeLrBuild(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String item = heldItemId(player);
+        if (item == null) return 0;
+        String pid = player.getUuidAsString();
         String left = PatternArgumentType.getPattern(ctx, "leftClick");
         String right = PatternArgumentType.getPattern(ctx, "rightClick");
-        int r = bind(ctx, ToolType.BUILD, ClickType.LEFT, left);
-        return r == 0 ? 0 : bind(ctx, ToolType.BUILD, ClickType.RIGHT, right);
+        ToolEventHandler.BindingSnapshot before = ToolEventHandler.snapshot(pid, item);
+        ToolEventHandler.bindTool(pid, item, ToolType.BUILD, ClickType.LEFT, left);
+        ToolEventHandler.bindTool(pid, item, ToolType.BUILD, ClickType.RIGHT, right);
+        ToolEventHandler.BindingSnapshot after = ToolEventHandler.snapshot(pid, item);
+        if (!Objects.equals(before, after)) {
+            ToolHistoryService.record(pid, "bind longrangebuild",
+                () -> ToolEventHandler.restore(pid, item, before),
+                () -> ToolEventHandler.restore(pid, item, after));
+        }
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
+            "tool", toolName(ToolType.BUILD, left + " / " + right), "item", item, "click", "both"), false);
+        return Command.SINGLE_SUCCESS;
     }
 
     // ========== Nature Tools ==========
@@ -552,8 +631,16 @@ public final class ToolCommands {
         if (at == OptionsArgument.INVALID_POS) return 0;
         var origin = at != null ? dev.buildpali.api.world.BlockPos3i.of(at[0], at[1], at[2])
             : dev.buildpali.api.world.BlockPos3i.of(player.getBlockX(), player.getBlockY(), player.getBlockZ());
-        dev.buildpali.core.platform.fabric.v1_21_1.service.SymmetryState.set(player.getUuid(),
-            axes.equals("off") ? "" : axes, origin);
+        UUID uuid = player.getUuid();
+        String pid = uuid.toString();
+        SymmetryState.Mirror before = SymmetryState.get(uuid);
+        SymmetryState.set(uuid, axes.equals("off") ? "" : axes, origin);
+        SymmetryState.Mirror after = SymmetryState.get(uuid);
+        if (!Objects.equals(before, after)) {
+            ToolHistoryService.record(pid, "symmetry " + axes,
+                () -> SymmetryState.restore(uuid, before),
+                () -> SymmetryState.restore(uuid, after));
+        }
         return 1;
     }
 }

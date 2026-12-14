@@ -55,8 +55,8 @@ public final class LeftToolCatalog {
 
     public static final List<ToolItem> ITEMS = List.of(
         // SELECT (/bp selection)
-        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp selection wand mode cuboid", "marquee"),
-        new ToolItem("panel.sel.mode.magic", ItemKind.TOOL_ACTION, "panel.sel.mode.magic", "gui.sel.mode.magic", "Magic", Category.SELECT, "/bp selection expand", "magic"),
+        new ToolItem("panel.sel.mode.box", ItemKind.TOOL_ACTION, "panel.sel.mode.box", "gui.sel.mode.box", "Box", Category.SELECT, "/bp selection wand mode", "marquee"),
+        new ToolItem("panel.sel.mode.magic", ItemKind.TOOL_ACTION, "panel.sel.mode.magic", "gui.sel.mode.magic", "Magic", Category.SELECT, "/bp selection fuzzy", "magic"),
         new ToolItem("panel.sel.mode.free", ItemKind.TOOL_ACTION, "panel.sel.mode.free", "gui.sel.mode.free", "Free", Category.SELECT, "/bp selection sphere", "freehand"),
         new ToolItem("panel.sel.mode.lasso", ItemKind.TOOL_ACTION, "panel.sel.mode.lasso", "gui.sel.mode.lasso", "Lasso", Category.SELECT, "/bp selection lasso", "lasso"),
         new ToolItem("panel.sel.mode.ruler", ItemKind.TOOL_ACTION, "panel.sel.mode.ruler", "gui.sel.mode.ruler", "Ruler", Category.SELECT, "/bp selection info", "ruler"),
@@ -90,12 +90,12 @@ public final class LeftToolCatalog {
         new ToolItem("picker:brush", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SCULPT, "/bp tool brush", "search"),
 
         // PAINT (/bp tool brush paint & biome)
-        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush sphere", "brush"),
-        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool brush replace", "replace"),
+        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush paint", "brush"),
+        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool bind replace", "replace"),
         new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", "scatter"),
         new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", "splatter"),
-        new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp generate biome", "biome"),
-        new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp tool brush biome", "flower"),
+        new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp near biome", "biome"),
+        new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp near dress", "flower"),
 
         // GEN (/bp generate)
         new ToolItem("quick.tool.text", ItemKind.QUICK_TOOL, "quick.tool.text", "gui.panel.tools.text", "Text", Category.GEN, "/bp generate text", "text"),

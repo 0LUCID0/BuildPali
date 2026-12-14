@@ -71,7 +71,7 @@ class ExpressionWorldFunctionsTest {
     @Test
     void worldMasksListsTheMaskTextsInOrder() {
         assertEquals(Arrays.asList("stone", "#air"), ExpressionParser.worldMasks("is('stone',0,-1,0) && !is(\"#air\")"));
-        assertTrue(ExpressionParser.worldMasks("x^2 + z^2 < 9").isEmpty());
+        assertTrue(ExpressionParser.worldMasks("x**2 + z**2 < 9").isEmpty());
     }
 
     @Test

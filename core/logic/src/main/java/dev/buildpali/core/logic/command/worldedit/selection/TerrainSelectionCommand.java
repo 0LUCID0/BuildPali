@@ -22,7 +22,7 @@ import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * The terrain brushes' operations over the selection ({@code edit raise|lower|flatten|erosion|scatter|splatter|layer|
+ * The terrain brushes' operations over the selection ({@code edit raise|lower|flatten|erode|scatter|splatter|layer|
  * morph|dilate}): the same operations the brushes run, on the selection's columns at full height
  * (COMMAND_STRUCTURE_DESIGN 2.9). Engine line: {@code terrain <op> <numbers...> [pattern]}.
  */
@@ -35,7 +35,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erosion|scatter|splatter|layer|morph|dilate)"
+        return "^(?://|/?bp\\s+)?terrain\\s+(raise|flatten|erode|scatter|splatter|layer|morph|dilate)"
             + "((?:\\s+-?\\d+(?:\\.\\d+)?)*)(?:\\s+(\\S+))?$";
     }
 
@@ -73,7 +73,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
         switch (op) {
             case "raise": count = TerrainRaise.apply(area, cells, (int) n[0]); break;
             case "flatten": count = TerrainFlatten.apply(area, cells, (int) n[0]); break;
-            case "erosion": count = TerrainErosion.apply(area, cells, (int) n[0], random); break;
+            case "erode": count = TerrainErosion.apply(area, cells, (int) n[0], random); break;
             case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0] / 100.0, random); break;
             case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0] / 100.0, random); break;
             case "layer": count = TerrainLayer.apply(area, cells, paint, paint, paint, 0, (int) n[0], null); break;
@@ -88,7 +88,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
     /** How many numbers each operation's line carries (an edge counts as one). */
     static int numbers(String op) {
         switch (op) {
-            case "raise": case "flatten": case "erosion": case "scatter": case "splatter": return 2;
+            case "raise": case "flatten": case "erode": case "scatter": case "splatter": return 2;
             case "layer": return 1;
             case "morph": return 4;
             default: return 0;
@@ -126,7 +126,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: terrain raise|flatten|erosion <n> <edge> | scatter|splatter <percent> <edge> <pattern>"
+        return "Usage: terrain raise|flatten|erode <n> <edge> | scatter|splatter <percent> <edge> <pattern>"
             + " | layer <depth> <pattern> | morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> | dilate";
     }
 }

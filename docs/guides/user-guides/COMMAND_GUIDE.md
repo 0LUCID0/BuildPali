@@ -76,7 +76,7 @@
 /bp edit surface <패턴> [depth=<n>] [mask=...] [box=...]  # 각 기둥에서 땅의 맨 위 n칸(기본 1)을 패턴으로 다시 칠함
 /bp edit raise <높이> [edge=<n>] [mask=...] [box=...]   # 선택 영역 모든 기둥의 땅을 올림 (lower는 내림). edge=4면 경계 4칸에서 점점 약하게
 /bp edit flatten <y> [edge=<n>] [mask=...] [box=...]    # 모든 기둥의 땅을 높이 y에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움)
-/bp edit erosion [횟수] [edge=<n>] [mask=...] [box=...]  # 드러난 땅을 깎음(1~5회, 기본 1)
+/bp edit erode [횟수] [edge=<n>] [mask=...] [box=...]    # 드러난 땅을 깎음(1~5회, 기본 1)
 /bp edit scatter <패턴> <밀도%> [edge=<n>] ...           # 땅 위에 흩뿌림 (splatter는 블록 사이에 무작위로)
 /bp edit morph <깎을면> <깎기횟수> <채울면> <채우기횟수>  # 깎은 뒤 채움. dilate는 패인 곳을 한 번 채움
 # 브러시와 같은 연산입니다. gravity 브러시의 선택 영역 형태는 /bp edit fall이고, pull은 선 자리를 기준으로 당겨 선택 영역 형태가 없습니다(옮기기는 /bp edit move).
@@ -138,7 +138,7 @@
 /bp edit remap form slab stairs [box=...]       # 재질별로 반 블록을 같은 계열의 계단으로
 /bp edit deform <수학식> [raw=true] [origin=true|-o] [mask=...] [box=...] # 3차원 수식 기반 형상 필터링/절삭
 # 예: /bp edit deform "y+=sin(x/5)*3"            # 사인파 지형 왜곡
-# 예: /bp edit deform "x^2+y^2+z^2 < 200"        # 구형 절삭
+# 예: /bp edit deform "x**2+y**2+z**2 < 200"        # 구형 절삭
 # 예: /bp edit deform "y-=2" raw=true            # 정규화 없는 원좌표 변형 (origin=true/-o는 원점 기준)
 ```
 
@@ -172,10 +172,11 @@
 
 # 수학식: x, y, z는 선택 영역 중심에서 잰 상대 좌표 (공백 포함 시 따옴표로 묶기). 식이 참인 위치에 블록 배치
 # 예시
-/bp edit generate stone x^2+y^2+z^2<100          # 구
-/bp edit generate glass x^2+y^2<50               # 원기둥
-/bp edit generate dirt sqrt(x^2+z^2)<20          # 원
+/bp edit generate stone x**2+y**2+z**2<100          # 구
+/bp edit generate glass x**2+y**2<50               # 원기둥
+/bp edit generate dirt sqrt(x**2+z**2)<20          # 원
 /bp edit generate stone abs(x)+abs(z)<10         # 다이아몬드
+/bp system calculate approx(1,0.999999999)       # 부동소수점 근사 동등이면 1
 /bp edit generate stone "y < sin(x/5)*5"         # 사인파 경계
 # sin, cos, tan과 그 역함수는 라디안. 도는 deg(30), 라디안임을 밝히려면 rad(0.5)
 /bp edit generate stone "y < tan(deg(30))*x"     # 30도 경사면
@@ -257,6 +258,8 @@
 ```
 
 WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[facing=north]` 등)는 `/bp`에서 받지 않고, 바꿔 쓴 표기를 함께 보여 준다(예: `>stone` → `above(stone)`). 그 표기는 `we_compat` 프리셋의 `//count`, `//replace`, `//replacenear`(`wemask` 인자)가 변환해서 넘긴다.
+
+`/bp mask set regex('minecraft:(oak|birch)_stairs')`는 참나무·자작나무 계단 ID 전체에 일치합니다. 모든 네임스페이스의 계단 이름을 찾으려면 `regex('.*:.*_stairs')`를 씁니다. 역슬래시는 정규식에 그대로 전달되며, 식 안의 작은따옴표는 `''`로 씁니다.
 
 #### 통계 (유틸리티)
 ```bash
@@ -474,11 +477,12 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ```bash
 /bp history undo                     # 마지막 작업 취소 (선택 영역 변경이든 블록 편집이든)
-/bp history selection undo           # 마지막 선택 영역 변경 취소
-/bp history selection redo           # 취소한 선택 영역 변경 다시 실행
-/bp history undo <종류> [횟수]       # 종류: auto, block, sel, all / 횟수 1~1000 (예: undo block 3)
+/bp history undo selection           # 마지막 선택 영역 변경 취소
+/bp history redo selection           # 취소한 선택 영역 변경 다시 실행
+/bp history undo <종류> [횟수]       # 종류: auto, block, selection, clipboard, tool, all / 횟수 1~1000 (예: undo block 3)
 /bp history redo                     # 다시 실행
 /bp history redo <종류> [횟수]
+/bp history clear <종류>             # 종류별 기록 비우기 (all, block, selection, clipboard, tool)
 ```
 
 #### 스냅샷
@@ -550,7 +554,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 브러시와 같은 지형 연산을 한 번, 내 둘레(또는 at=)에서. 모두 [at=] [mask=]를 받음
 /bp near raise 6 2                            # 반경 6 땅을 2칸 올리기 (lower는 내리기)
 /bp near flatten 8                            # 평평하게 (깊이 기본 8)
-/bp near erosion 5                            # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
+/bp near erode 5                              # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
 /bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
 /bp near scatter stone 6 20                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
 /bp near layer grass_block 8 at=aim           # 바라보는 곳 둘레 표면에 풀 층

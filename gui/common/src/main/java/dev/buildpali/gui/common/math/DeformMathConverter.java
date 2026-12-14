@@ -20,7 +20,7 @@ public final class DeformMathConverter {
      */
     public static String toLatex(String expr) {
         if (expr == null || expr.isBlank()) return "";
-        String s = expr.trim();
+        String s = expr.trim().replace("**", "^");
 
         // 1. 부동소수점 정규화 (3.0 -> 3)
         s = s.replaceAll("\\.0+(?=[^0-9]|$)", "");
@@ -89,7 +89,7 @@ public final class DeformMathConverter {
      */
     public static String toUnicodePretty(String expr) {
         if (expr == null || expr.isBlank()) return "";
-        String s = expr.trim();
+        String s = expr.trim().replace("**", "^");
         s = s.replaceAll("\\.0+(?=[^0-9]|$)", "");
         s = s.replace("*", "·");
         s = s.replace("pi", "π");

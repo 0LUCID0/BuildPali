@@ -13,7 +13,10 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import dev.buildpali.api.msg.InputException;
-import java.util.function.Predicate;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.mask.CompositeMask;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -49,7 +52,7 @@ public final class UtilEditEngine {
 
     /** Removes every water/lava block within {@code radius} of {@code center} (or player if null). */
     public static int drain(ServerPlayerEntity player, int radius, BlockPos3i center) {
-        return replaceSphere(player, radius, center, UtilEditEngine::isFluid, AIR);
+        return replaceSphere(player, radius, center, (p, id) -> id.contains("water") || id.contains("lava"), AIR);
     }
 
     /**
@@ -64,7 +67,7 @@ public final class UtilEditEngine {
     /** Same as {@link #fixWater(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
     public static int fixWater(ServerPlayerEntity player, int radius, BlockPos3i center) {
         return replaceSphere(player, radius, center,
-            b -> idOf(b).contains("water"), "minecraft:water");
+            (p, id) -> id.contains("water"), "minecraft:water");
     }
 
     /** Same as {@link #fixWater} for lava. */
@@ -75,7 +78,7 @@ public final class UtilEditEngine {
     /** Same as {@link #fixLava(ServerPlayerEntity, int)}, centered at {@code center} (or player if null). */
     public static int fixLava(ServerPlayerEntity player, int radius, BlockPos3i center) {
         return replaceSphere(player, radius, center,
-            b -> idOf(b).contains("lava"), "minecraft:lava");
+            (p, id) -> id.contains("lava"), "minecraft:lava");
     }
 
     // --------------------------------------------------------------- removal
@@ -108,7 +111,7 @@ public final class UtilEditEngine {
     /** Removes blocks matching {@code blockId} within {@code radius} of {@code center} (or player if null). */
     public static int removeNear(ServerPlayerEntity player, String blockId, int radius, BlockPos3i center) {
         final String want = normalise(blockId);
-        return replaceSphere(player, radius, center, b -> idOf(b).equals(want), AIR);
+        return replaceSphere(player, radius, center, (p, id) -> id.equals(want), AIR);
     }
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius}. */
@@ -118,34 +121,30 @@ public final class UtilEditEngine {
 
     /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius} of {@code center} (or player if null). */
     public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius, BlockPos3i center) {
-        Predicate<String> matches = fromFilter(fromId);
-        return replaceSphere(player, radius, center, b -> matches.test(idOf(b)), normalise(toId));
+        return replaceSphere(player, radius, center, fromFilter(fromId), normalise(toId));
     }
 
-    /** Compiles the source filter before visiting any blocks, including every alternative in a list. */
-    static Predicate<String> fromFilter(String fromId) {
+    /** Compiles the source mask before visiting any blocks, including every alternative in a list. */
+    static Mask fromFilter(String fromId) {
         String trimmed = fromId == null ? "" : fromId.trim();
-        if (trimmed.indexOf(',') >= 0 || trimmed.indexOf('|') >= 0) {
-            List<Predicate<String>> alternatives = new ArrayList<>();
-            for (String part : trimmed.split("[,|]")) {
+        List<String> parts = MaskParser.splitTop(trimmed, ',', false);
+        if (parts.size() == 1) parts = MaskParser.splitTop(trimmed, '|', true);
+        if (parts.size() > 1) {
+            List<Mask> alternatives = new ArrayList<>();
+            for (String part : parts) {
                 if (!part.isBlank()) alternatives.add(fromFilter(part));
             }
-            return id -> {
-                for (Predicate<String> alternative : alternatives) {
-                    if (alternative.test(id)) return true;
-                }
-                return false;
-            };
+            return CompositeMask.or(alternatives.toArray(new Mask[0]));
         }
         if (trimmed.equals("*")) {
             throw new InputException("msg.near.replace.star_filter", "Use existing() to match non-air blocks.");
         }
         if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("existing()") || trimmed.equalsIgnoreCase("!air()")
                 || trimmed.equalsIgnoreCase("#existing") || trimmed.equalsIgnoreCase("!#air")) {
-            return id -> !Block.isAirId(id);
+            return (p, id) -> !Block.isAirId(id);
         }
-        if (trimmed.equalsIgnoreCase("air()") || trimmed.equalsIgnoreCase("#air")) return Block::isAirId;
-        return normalise(trimmed)::equals;
+        if (trimmed.equalsIgnoreCase("air()") || trimmed.equalsIgnoreCase("#air")) return (p, id) -> Block.isAirId(id);
+        return MaskParser.parse(trimmed);
     }
 
     // ------------------------------------------------------------------ fill
@@ -250,22 +249,21 @@ public final class UtilEditEngine {
 
     // --------------------------------------------------------------- helpers
 
-    private interface BlockMatcher { boolean matches(Block block); }
-
     /** Rewrites every matching block in a sphere around the player. */
     private static int replaceSphere(ServerPlayerEntity player, int radius,
-                                     BlockMatcher matcher, String replacementId) {
+                                     Mask matcher, String replacementId) {
         return replaceSphere(player, radius, null, matcher, replacementId);
     }
 
     /** Rewrites every matching block in a sphere around {@code customCentre} (or player if null). */
     private static int replaceSphere(ServerPlayerEntity player, int radius, BlockPos3i customCentre,
-                                     BlockMatcher matcher, String replacementId) {
+                                     Mask matcher, String replacementId) {
         if (player == null || radius < 1) return 0;
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
 
+        Mask bound = MaskBinding.bind(matcher, access, null, null, centre);
         List<BlockPos3i> hits = new ArrayList<>();
         int r2 = radius * radius;
         int bottom = world.getBottomY();
@@ -279,7 +277,7 @@ public final class UtilEditEngine {
                     if (dx * dx + dy * dy + dz * dz > r2) continue;
                     BlockPos3i p = BlockPos3i.of(centre.getX() + dx, y, centre.getZ() + dz);
                     Block b = access.getBlock(p);
-                    if (b != null && matcher.matches(b)) hits.add(p);
+                    if (b != null && bound.test(p, idOf(b))) hits.add(p);
                 }
             }
         }
@@ -329,10 +327,7 @@ public final class UtilEditEngine {
                              (int) Math.floor(player.getZ()));
     }
 
-    private static boolean isFluid(Block b) {
-        String id = idOf(b);
-        return id.contains("water") || id.contains("lava");
-    }
+
 
     private static boolean isAirAt(WorldAccess access, BlockPos3i p) {
         Block b = access.getBlock(p);

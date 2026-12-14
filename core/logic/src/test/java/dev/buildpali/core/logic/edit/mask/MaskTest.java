@@ -18,6 +18,33 @@ import java.util.Map;
  */
 class MaskTest {
 
+    @Test
+    void regexMatchesWholeNamespacedIdsAndKeepsItsOwnGrammar() {
+        Mask mask = MaskParser.parse("regex('minecraft:(oak|birch)_stairs')");
+        assertTrue(mask.test(null, "oak_stairs"));
+        assertFalse(mask.test(null, "mod:oak_stairs"));
+        assertFalse(mask.test(null, "minecraft:dark_oak_stairs"));
+        assertFalse(MaskParser.parse("regex('stone')").test(null, "stone"));
+        String nested = "regex('mod:[)a]{1,2}_[a-z]+')&!air";
+        assertTrue(MaskParser.parse(nested).test(null, "mod:aa_stone"));
+        assertEquals("regex('mod:a''b')", MaskParser.parse("regex('mod:a''b')").toString());
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("regex('[')"));
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("regex(stone)"));
+    }
+
+    @Test
+    void convertsFaweIdRegexBeforeMaskOperators() {
+        String fawe = "(oak|birch)_stairs";
+        String canonical = WorldEditMasks.convert(fawe);
+        assertEquals("regex('(minecraft:)?(oak|birch)_stairs')", canonical);
+        Mask mask = MaskParser.parse(canonical);
+        assertTrue(mask.test(null, "minecraft:birch_stairs"));
+        assertFalse(mask.test(null, "mod:oak_stairs"));
+        assertTrue(MaskParser.parse(WorldEditMasks.convert(".*_stairs")).test(null, "mod:oak_stairs"));
+        assertTrue(MaskParser.parse(WorldEditMasks.convert("mod:a{1,2}_stairs,stone")).test(null, "mod:aa_stairs"));
+        assertEquals(canonical, WorldEditMasks.convert(canonical));
+    }
+
     // ========================================================================
     // Mask Interface Tests
     // ========================================================================

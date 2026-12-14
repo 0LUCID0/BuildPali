@@ -11,7 +11,7 @@ public final class BrushToolLogic {
 
     /** Interactive brush identifiers supported by client brush tools and test sweep. */
     public static final Set<String> INTERACTIVE_BRUSHES = Set.of(
-        "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
+        "sphere", "pattern", "replace", "smooth", "erode", "raise", "lower", "flatten", "paint", "scatter",
         "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
         "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter"
     );
@@ -21,7 +21,7 @@ public final class BrushToolLogic {
         { { "form" }, { "sphere", "stone" }, { "cyl", "stone_brick_wall" },
             { "fill", "dirt" }, { "fluid", "water_bucket" }, { "layer", "snow" }, { "recursive", "chain" }, { "script", "command_block" } },
         { { "sculpt" }, { "smooth", "smooth_stone" }, { "raise", "piston" }, { "lower", "hopper" }, { "flatten", "smooth_stone_slab" },
-            { "erosion", "gravel" }, { "dilate", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
+            { "erode", "gravel" }, { "dilate", "slime_ball" }, { "melt", "magma_block" }, { "roughen", "cobblestone" },
             { "blend", "mossy_cobblestone" }, { "weld", "anvil" }, { "deform", "clay_ball" }, { "gravity", "sand" },
             { "snowsmooth", "snowball" }, { "shatter", "amethyst_shard" } },
         { { "terrain" }, { "noise", "rooted_dirt" }, { "heightmap", "map" }, { "image", "painting" }, { "surface", "grass_block" },

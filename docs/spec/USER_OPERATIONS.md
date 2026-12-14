@@ -77,7 +77,7 @@
 | CMD-EDIT-05 | `edit naturalize`는 각 기둥의 맨 위를 잔디, 그 아래 2칸을 흙으로 바꾼다 | 수동 | `NaturalizeSelectionCommand`, `EditCommandExecutors` |
 | CMD-EDIT-06 | `edit surface <패턴> [depth=<n>]`은 각 기둥에서 땅의 맨 위부터 n칸(기본 1, 1..32)을 패턴으로 바꾸고, 사이의 공기는 그대로 둔다. layer 브러시와 같은 연산이다 | `fawe.lay_and_recursive`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainLayer`, `TerrainSelectionCommand`, `EditCommands` |
 | CMD-EDIT-RAISE-01 | `edit raise`·`lower <높이 1~32> [edge=<0~32>] [mask=] [box=]`는 선택 영역의 모든 기둥에서 맨 위 블록을 그 높이만큼 위로 복사하거나 위에서 그만큼 지운다. 맨 위는 선택 영역 높이 전체에서 찾고, `edge=n`이면 경계에서 안쪽 n칸 동안 높이를 줄인다. 올리고 내리는 브러시와 같은 연산이고 브러시 결과는 옮기기 전과 같다 | `TerrainRaiseTest`, `RaiseBrushTest`, `OptionsSiblingOrderingTest` | `TerrainRaise`, `TerrainArea`, `TerrainSelectionCommand`, `RaiseBrush`, `EditCommands` |
-| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erosion`·`scatter`·`splatter`·`surface`·`morph`·`dilate`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erosion·scatter·splatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainSplatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
+| CMD-EDIT-TERRAIN-01 | 지형 브러시의 연산은 한 곳에만 있고 브러시와 `edit` 명령이 같이 쓴다: `edit flatten`·`erode`·`scatter`·`splatter`·`surface`·`morph`·`dilate`는 선택 영역의 기둥을 높이 전체에서 찾고, `edge=`(flatten·erode·scatter·splatter)는 경계 쪽 세기를 줄인다. gravity 브러시는 `edit fall`과 같은 연산이다. 브러시 결과는 옮기기 전과 같다(고정 시드) | `TerrainBrushPinTest`, `TerrainOperationsTest`, `OptionsSiblingOrderingTest` | `TerrainArea`, `TerrainSelectionCommand`, `TerrainFlatten`, `TerrainErosion`, `TerrainScatter`, `TerrainSplatter`, `TerrainLayer`, `TerrainMorph`, `TerrainGravity`, `TerrainFaces`, `EditCommands` |
 | CMD-EDIT-07 | `edit set air`는 대상 영역을 공기로 비운다 | 수동 | `EditCommands` |
 | CMD-SEED-01 | 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고른다. 같은 시드면 새로 읽은 패턴도 같은 칸에 같은 블록을 내고, 여러 스레드로 나눠 처리하거나 처리 순서를 섞어도 결과가 같다. `linear(...)`는 x+y+z 순서로 돌아간다 | `PatternDeterminismTest`, `FawePatternSyntaxTest` | `PositionRandom`, `RandomPattern`, `WeightedPattern`, `ScatterPattern`, `SpreadPattern`, `HotbarPattern`, `LinearPattern`, `SessionPatternContext` |
 | CMD-SEED-02 | 편집·도형 명령은 `seed=<정수>`를 받아 무작위 패턴에 그 시드를 준다. 같은 시드로 다시 실행하면 같은 결과가 나온다. 주지 않으면 명령마다 새 시드를 뽑아 붙은 두 명령이 같은 무늬를 되풀이하지 않고, 쓴 시드는 `WorldEditCommands`의 `seed()`로 남는다. 정수가 아니면 거절한다 | `CommandSeedTest` | `WorldEditCommands`, `CommandExecutionHelper`, `OptionsArgument`, `ShapeCommandExecutor` |
@@ -154,7 +154,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식이 참인 칸에 패턴을 놓고, `/bp system timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
+| CMD-EDIT-GENERATE-01 | `edit generate <패턴> <식> [mask=] [box=]`은 선택 영역(또는 box) 중심 기준 x, y, z로 식(거듭제곱 `**`)이 참인 칸에 패턴을 놓고, `/bp system timeout`을 넘으면 멈춘다 | `util.timeout_stops_generate`, `ExpressionParserTest`, `OptionsSiblingOrderingTest` | `GenerateSelectionCommand`, `EditCommandExecutors`, `EditCommands` |
 
 ### 식에서 쓰는 노이즈·월드 함수
 
@@ -162,6 +162,7 @@
 |----|------|------|-----------|
 | CMD-EXPR-01 | 식의 `simplex`·`perlin`·`ridged`·`voronoi(x,y,z)`는 0~1이고 같은 점에서 늘 같은 값이다. 인자가 셋이 아니면 거절 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `NoiseFunctions` |
 | CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 마스크 식(`=...`)은 묶이기 전에는 모두 통과시키고, 따옴표 안의 틀린 마스크는 마스크를 만들 때 거절한다 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `MaskExpressionWorld`, `ExpressionMask` |
+| CMD-EXPR-04 | 수식 `approx(a,b)`는 FAWE의 `double` 비트 순서 거리 판정(450359963단계 이하 포함)과 같은 결과를 1 또는 0으로 돌려준다. `we_compat`의 수식과 수식 마스크에서 `a ~= b`를 `approx(a,b)`로 변환한다 | `ExpressionParserTest`, `AliasArgsTest` | `ExpressionParser`, `WorldEditExpressions`, `WorldEditMasks`, `AliasArgs` |
 | CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | `ScriptBrush`, `MaskExpressionWorld` |
 | CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | `DeformExpression`, `DeformSelectionCommand` |
 
@@ -188,6 +189,7 @@
 | CMD-MASK-03 | `y>`, `y<`, `y=a..b` 높이 마스크. `y>64`는 64 초과, `y<128`은 미만 | `MaskTest`, `MaskPatternSyntaxTest` | `MaskParser`, `Masks` |
 | CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size=`)는 맨 끝. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent()`, `deg()`, `rad()`, `slope()`가 다른 단위를 말한다. 괄호 없는 함수 이름이나 모르는 함수, 틀린 인자는 쓰는 법을 보여 주며 거절 | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | `MaskFunctions`, `MaskParser`, `AdjacentMask` |
 | CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |
+| CMD-MASK-06 | `regex('…')`는 네임스페이스를 포함한 블록 ID 전체를 Java 정규식으로 검사한다. 식 속 연산자는 정규식 뜻으로 읽고 잘못된 식은 거절한다. FAWE의 블록 ID 정규식 마스크는 호환 입력에서 표준 함수로 변환한다 | `MaskTest`, `AliasArgsTest` | `BlockIdRegexMask`, `MaskFunctions`, `WorldEditMasks` |
 
 ### 아이템 검색 (`system searchitem`)
 
@@ -300,7 +302,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-HISTORY-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
-| CMD-HISTORY-02 | `history undo <auto/block/sel/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo` | `UnifiedHistoryHandler`, `HistoryCommands` |
+| CMD-HISTORY-02 | `history undo [1~1000]` 또는 `history undo <auto/block/selection/clipboard/tool/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo`, `OptionsSiblingOrderingTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
 
 ### 플레이어 속도
 
@@ -368,7 +370,7 @@
 | CMD-NEAR-05 | `near butcher [반경] [-r] [at=x,y,z]`은 적대적 몹만 없앤다. 반경 생략·0 이하는 128, `-r`은 갑옷 거치대까지 (`near remove entity <종류> <반경> [at=x,y,z]`는 지정 엔티티) | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z` 지원) 주변 반경 1~100 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 | CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
-| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erosion` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고, 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `EditLimits` |
+| CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고, 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `EditLimits` |
 
 ### 월드 (`world`)
 
@@ -605,7 +607,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| CLG-HIST-01 | 복사와 클립보드 변환은 기록에 한 칸씩 남고, `/bp history clip undo`/`redo`는 이전/다음 칸을 현재 클립보드로 만든다 | `clipboard.history_undo` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardTransformService` |
+| CLG-HIST-01 | 복사와 클립보드 변환은 기록에 한 칸씩 남고, `/bp history undo clipboard`/`redo clipboard`는 이전/다음 칸을 현재 클립보드로 만든다 | `clipboard.history_undo` | `ClipboardHistory`, `BasicClipboardActionHandler`, `ClipboardTransformService`, `UnifiedHistoryHandler` |
 | CLG-HIST-02 | 기록은 플레이어마다 최근 10개까지이고, `slot <0~9>`는 오래된 것부터 센 번호의 클립보드를 고른다 | 수동 | `ClipboardHistory`, `BasicClipboardActionHandler` |
 | CLG-HIST-03 | 이전 칸으로 돌아간 뒤 새 클립보드가 생기면 그 뒤의 기록은 버려진다 | 수동 | `ClipboardHistory` |
 
@@ -640,7 +642,7 @@
 | BRG-USE-01 | `/bp tool brush …`는 손에 든 아이템에 브러시를 걸고, 그 아이템으로 블록을 우클릭하면 그 자리에 브러시가 적용된다 | `brush.save_load` | `BrushEventHandler`, `BrushCommandExecutor`, `BrushApplyExecutor` |
 | BRG-USE-02 | 브러시를 건 아이템으로 허공을 우클릭하면 바라보는 먼 블록에 적용된다 | 수동 | `LongRangeClickHandler`, `ToolTrace`, `BrushApplyExecutor` |
 | BRG-USE-03 | 빈손으로 브러시 명령을 쓰면 브러시를 걸지 않고 아이템을 들라고 알린다 | 수동 | `BrushCommandExecutor` |
-| BRG-USE-04 | `/bp tool none`은 손에 든 아이템의 브러시를 풀고, 그 아이템은 다시 평소대로 동작한다 | `BrushSystemTest` | `BrushManager`, `BrushLifecycleHandler` |
+| BRG-USE-04 | `/bp tool unbind`는 손에 든 아이템의 브러시와 도구를 풀고, 그 아이템은 다시 평소대로 동작한다 | `BrushSystemTest` | `BrushManager`, `BrushLifecycleHandler` |
 
 ### 낮추기 브러시 (Lower)
 
@@ -659,7 +661,7 @@
 |---|---|---|---|
 | BRG-GRAD-01 | 그래디언트 브러시는 가운데에 블록1, 가장자리로 갈수록 블록2를 놓는다 | 수동 | `GradientBrush`, `ProceduralBrushHandler` |
 | BRG-SPLAT-01 | 스플래터 브러시는 가운데에서 멀수록 낮은 확률로, 강도(0.1~1.0)에 비례해 블록을 흩뿌린다 | 수동 | `SplatterBrush`, `ProceduralBrushHandler` |
-| BRG-ERO-01 | 침식 브러시(반지름 1~10, 기본 3)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
+| BRG-ERO-01 | 침식 브러시(기본 3, 서버 브러시 한도 이내)는 반지름 안 지형을 깎아 낮춘다 | 수동 | `ErosionBrush`, `ProceduralBrushHandler` |
 | BRG-GRAV-01 | 중력 브러시는 반지름 안에서 떠 있는 블록을 순서를 지켜 아래 바닥까지 떨어뜨리고, 이미 바닥에 닿은 기둥은 그대로 둔다 | `GravityBrushTest` | `GravityBrush`, `ProceduralBrushHandler`, `BrushApplyExecutor` |
 | BRG-BUTCH-01 | 버처 브러시는 클릭한 곳에서 반지름 안의 적대적 몹만 없애고 블록은 바꾸지 않는다 | 수동 | `BrushApplyExecutor`, `ButcherBrush` |
 | BRG-EXT-01 | 소화 브러시는 반지름 안의 불과 영혼 불만 없앤다 | 수동 | `ExtinguishBrush`, `ProceduralBrushHandler` |
@@ -671,10 +673,10 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| BRG-HIST-01 | `/bp tool brush history undo`/`redo`는 브러시 설정 변경을 되돌리거나 다시 적용하고, 월드의 블록은 바꾸지 않는다 | 수동 | `BrushHistoryService`, `BrushLifecycleHandler`, `BrushCommandExecutor` |
-| BRG-HIST-02 | 브러시 설정 기록은 플레이어마다 최근 20개까지 남는다 | 수동 | `BrushHistoryService` |
+| BRG-HIST-01 | `/bp history undo tool`/`redo tool`은 도구·브러시 설정 변경(브러시·도구 바인딩, 크기·마스크·소스·변환·스크롤, 조준·범위·추적 마스크, 대칭, 시드; 마우스 휠 단계 제외)을 되돌리거나 다시 적용하고, 월드의 블록은 바꾸지 않는다 | `ToolHistoryServiceTest` | `ToolHistoryService`, `ToolHistoryHandler`, `HistoryCommands`, `ToolCommands`, `BrushCommandExecutor`, `BrushLifecycleHandler` |
+| BRG-HIST-02 | 도구 설정 기록은 플레이어마다 최근 20개까지 남는다 | `ToolHistoryServiceTest` | `ToolHistoryService` |
 | BRG-INFO-01 | `/bp tool info`는 손에 든 아이템의 브러시 종류, 크기, 재료를 알리고, 브러시가 없으면 그렇다고 알린다 | 수동 | `BrushLifecycleHandler` |
-| BRG-SIZE-01 | `/bp tool brush size <1~100>`은 손에 든 브러시의 크기만 바꾸고, 브러시가 없으면 아무것도 바꾸지 않는다 | 수동 | `BrushLifecycleHandler`, `BrushCommands` |
+| BRG-SIZE-01 | `/bp tool size <반지름>`은 손에 든 브러시의 크기만 바꾸고(서버 브러시 한도 이내), 브러시가 없으면 아무것도 바꾸지 않는다 | 수동 | `BrushLifecycleHandler`, `ToolCommands` |
 
 ### 지형 브러시 (Terrain)
 

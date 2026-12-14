@@ -1,5 +1,8 @@
 package dev.buildpali.core.logic.command.alias;
 
+import dev.buildpali.core.logic.edit.mask.BlockIdRegexMask;
+import dev.buildpali.core.logic.expression.WorldEditExpressions;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -210,6 +213,14 @@ public final class AliasArgs {
         char snbtQuote = 0;
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
+            if (quote == 0 && braces == 0 && c == '\'') {
+                int end = BlockIdRegexMask.literalEnd(raw, i);
+                if (end > i) {
+                    cur.append(raw, i, end);
+                    i = end - 1;
+                    continue;
+                }
+            }
             if (braces > 0) {
                 cur.append(c);
                 if (snbtQuote != 0) {
@@ -304,7 +315,14 @@ public final class AliasArgs {
                 }
                 if (loose.size() - next <= laterRequired) continue;
             }
-            if (next < loose.size() && (p.type == CommandAliasRegistry.ParamType.WEMASK
+            if (next < loose.size() && p.type == CommandAliasRegistry.ParamType.WEEXPR
+                    && i + 1 < params.size() && params.get(i + 1).type == CommandAliasRegistry.ParamType.REST) {
+                int end = next + 1;
+                while (end < loose.size() && !startsExpressionOption(loose.get(end))) end++;
+                given.put(p, join(loose.subList(next, end)));
+                next = end;
+            } else if (next < loose.size() && (p.type == CommandAliasRegistry.ParamType.WEMASK
+                    || (p.type == CommandAliasRegistry.ParamType.WEEXPR && i == params.size() - 1)
                     || p.type == CommandAliasRegistry.ParamType.REST)) {
                 // a WorldEdit mask (or trailing REST args) takes the words up to the ones the later places need
                 int later = 0;
@@ -358,6 +376,9 @@ public final class AliasArgs {
                             value = WorldEditMasks.convert(value);
                         } else if (p.type == CommandAliasRegistry.ParamType.WEPATTERN) {
                             value = WorldEditPatterns.convert(value);
+                        } else if (p.type == CommandAliasRegistry.ParamType.WEEXPR) {
+                            value = WorldEditExpressions.convert(value);
+                            if (p != params.get(params.size() - 1)) value = requote(value);
                         }
                     }
                 }
@@ -400,6 +421,15 @@ public final class AliasArgs {
             }
         }
         return w;
+    }
+
+    private static boolean startsExpressionOption(String word) {
+        Matcher named = BY_NAME.matcher(word);
+        if (named.matches()) {
+            String name = named.group(1);
+            return !named.group(2).startsWith("=") && !name.equals("x") && !name.equals("y") && !name.equals("z");
+        }
+        return word.equals("-o") || word.equals("-r");
     }
 
     private static String join(List<String> ws) {

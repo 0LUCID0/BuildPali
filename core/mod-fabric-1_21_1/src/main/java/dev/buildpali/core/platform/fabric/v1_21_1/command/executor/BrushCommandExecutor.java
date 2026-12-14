@@ -1,14 +1,14 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.brush.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -59,30 +59,40 @@ public final class BrushCommandExecutor {
         return Registries.ITEM.getId(held.getItem()).toString();
     }
 
-    public static void recordBrushChange(String playerId, String itemId) {
+    /** Binds {@code nextBrush} to {@code itemId} and pushes an undoable entry to {@link ToolHistoryService}. */
+    public static boolean bindAndRecord(String playerId, String itemId, BrushTool nextBrush) {
         BrushManager manager = getBrushManager();
-        BrushTool currentBrush = manager.getPlayerBrush(playerId, itemId);
-        BrushHistoryService.recordBrushChange(playerId, itemId, currentBrush);
+        if (manager == null || nextBrush == null) return false;
+        BrushTool before = manager.getPlayerBrush(playerId, itemId);
+        if (!manager.bindBrush(playerId, itemId, nextBrush)) return false;
+        ToolHistoryService.record(playerId, "brush " + nextBrush.getBrushId(),
+            () -> restoreBrush(manager, playerId, itemId, before),
+            () -> restoreBrush(manager, playerId, itemId, nextBrush));
+        return true;
+    }
+
+    /** Restores a primary or secondary brush binding snapshot, or unbinds when {@code brush} is null. */
+    public static void restoreBrush(BrushManager manager, String playerId, String itemId, BrushTool brush) {
+        if (manager == null) return;
+        if (brush == null) manager.unbindBrush(playerId, itemId);
+        else manager.bindBrush(playerId, itemId, brush);
     }
 
     // ═══════════════ CORE SHAPE BRUSHES ═══════════════
 
-    public static int executeBrushSphere(CommandContext<ServerCommandSource> ctx, boolean hollow) {
+    public static int executeBrushSphere(CommandContext<ServerCommandSource> ctx, boolean hollow) throws CommandSyntaxException {
         String blockName = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = NumberArguments.brushRadiusDouble(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
 
         try {
             PlayerBindingContext binding = resolveBindingContext(source);
             if (binding == null) return 0;
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = getBrushManager();
             Block material = new FabricBlockImpl(blockName);
             SphereBrush brush = new SphereBrush((int) radius, material, hollow);
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.sphere_bound",
                     "block", blockName, "radius", String.valueOf((int) radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
@@ -97,23 +107,20 @@ public final class BrushCommandExecutor {
         }
     }
 
-    public static int executeBrushCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    public static int executeBrushCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow) throws CommandSyntaxException {
         String blockName = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
-        int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
+        double radius = NumberArguments.brushRadiusDouble(ctx, "radius");
+        int height = NumberArguments.height(ctx, "height");
         ServerCommandSource source = ctx.getSource();
 
         try {
             PlayerBindingContext binding = resolveBindingContext(source);
             if (binding == null) return 0;
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = getBrushManager();
             Block material = new FabricBlockImpl(blockName);
             CylinderBrush brush = new CylinderBrush((int) radius, height, material, hollow);
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.cyl_bound",
                     "block", blockName, "radius", String.valueOf((int) radius),
                     "height", String.valueOf(height), "item", binding.itemId()), false);
@@ -129,20 +136,17 @@ public final class BrushCommandExecutor {
         }
     }
 
-    public static int executeBrushSmooth(CommandContext<ServerCommandSource> ctx) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+    public static int executeBrushSmooth(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+        int radius = NumberArguments.brushRadius(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
 
         try {
             PlayerBindingContext binding = resolveBindingContext(source);
             if (binding == null) return 0;
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = getBrushManager();
             SmoothBrush brush = new SmoothBrush(radius);
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.smooth_bound",
                     "radius", String.valueOf(radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
@@ -170,12 +174,9 @@ public final class BrushCommandExecutor {
                 return 0;
             }
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = getBrushManager();
             ClipboardBrush brush = new ClipboardBrush(BuildPaliCoreFabricMod.getClipboardManager(), binding.playerId());
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.clipboard_bound", "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
             } else {
@@ -196,13 +197,10 @@ public final class BrushCommandExecutor {
             PlayerBindingContext binding = resolveBindingContext(source);
             if (binding == null) return 0;
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = binding.manager();
             Block material = new FabricBlockImpl(blockName);
             SphereBrush brush = new SphereBrush(radius, material, false);
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.set_bound",
                     "block", blockName, "radius", String.valueOf(radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
@@ -224,14 +222,11 @@ public final class BrushCommandExecutor {
             PlayerBindingContext binding = resolveBindingContext(source);
             if (binding == null) return 0;
 
-            recordBrushChange(binding.playerId(), binding.itemId());
-
-            BrushManager manager = binding.manager();
             Block material = new FabricBlockImpl(blockName);
             PaintBrush brush =
                 new PaintBrush(radius, material);
 
-            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+            if (bindAndRecord(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.paint_bound",
                     "block", blockName, "radius", String.valueOf(radius), "item", binding.itemId()), false);
                 return Command.SINGLE_SUCCESS;
@@ -251,24 +246,8 @@ public final class BrushCommandExecutor {
         return BrushLifecycleHandler.executeBrushMask(ctx, mask);
     }
 
-    public static int executeBrushSize(CommandContext<ServerCommandSource> ctx) {
+    public static int executeBrushSize(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         return BrushLifecycleHandler.executeBrushSize(ctx);
-    }
-
-    public static int executeBrushHistoryInfo(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushHistoryInfo(ctx);
-    }
-
-    public static int executeBrushHistoryUndo(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushHistoryUndo(ctx);
-    }
-
-    public static int executeBrushHistoryRedo(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushHistoryRedo(ctx);
-    }
-
-    public static int executeBrushHistoryClear(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushHistoryClear(ctx);
     }
 
     // ═══════════════ INTERACTIVE APPLY ═══════════════
@@ -320,15 +299,15 @@ public final class BrushCommandExecutor {
         return ProceduralBrushHandler.executeBrushExtinguish(ctx, radius);
     }
 
-    public static int executeBrushRaise(CommandContext<ServerCommandSource> ctx) {
+    public static int executeBrushRaise(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         return ProceduralBrushHandler.executeBrushRaise(ctx);
     }
 
-    public static int executeBrushLower(CommandContext<ServerCommandSource> ctx) {
+    public static int executeBrushLower(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         return ProceduralBrushHandler.executeBrushLower(ctx);
     }
 
-    public static int executeBrushFlatten(CommandContext<ServerCommandSource> ctx, int depth) {
+    public static int executeBrushFlatten(CommandContext<ServerCommandSource> ctx, int depth) throws CommandSyntaxException {
         return ProceduralBrushHandler.executeBrushFlatten(ctx, depth);
     }
 
@@ -352,11 +331,11 @@ public final class BrushCommandExecutor {
         return ProceduralBrushHandler.executeBrushFill(ctx, radius, depth);
     }
 
-    public static int executeBrushGradient(CommandContext<ServerCommandSource> ctx) {
+    public static int executeBrushGradient(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
         return ProceduralBrushHandler.executeBrushGradient(ctx);
     }
 
-    public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) {
+    public static int executeBrushSplatter(CommandContext<ServerCommandSource> ctx, double intensity) throws CommandSyntaxException {
         return ProceduralBrushHandler.executeBrushSplatter(ctx, intensity);
     }
 

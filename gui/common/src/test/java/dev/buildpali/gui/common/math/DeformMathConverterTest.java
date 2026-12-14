@@ -97,7 +97,7 @@ class DeformMathConverterTest {
     @Test
     @DisplayName("toUnicodePretty: 마인크래프트 UI 친화적 유니코드 변환")
     void testUnicodePretty() {
-        String pretty = DeformMathConverter.toUnicodePretty("x^2 + sqrt(y) + pi*3.0");
+        String pretty = DeformMathConverter.toUnicodePretty("x**2 + sqrt(y) + pi*3.0");
         assertTrue(pretty.contains("²"));
         assertTrue(pretty.contains("√"));
         assertTrue(pretty.contains("π"));

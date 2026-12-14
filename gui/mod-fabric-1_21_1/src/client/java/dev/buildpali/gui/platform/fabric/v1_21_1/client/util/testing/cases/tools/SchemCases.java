@@ -511,7 +511,7 @@ public final class SchemCases {
                 BlockPos r = regionMin(164);
                 int gold = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:gold_block");
                 int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:diamond_block");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 runCommand("schematic delete bp_pool_probe/a");
                 runCommand("schematic delete bp_pool_probe/b");

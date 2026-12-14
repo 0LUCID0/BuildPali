@@ -388,7 +388,7 @@ public final class PatternMaskCases {
                 BlockPos r = regionMin(151);
                 boolean faceHit = serverHas(r.add(3, 3, 6), "minecraft:diamond_block") && serverHas(r.add(3, 0, 6), "minecraft:air");
                 boolean pulled = !serverHas(r.add(7, 2, 6), "minecraft:air") && serverHas(r.add(7, 1, 6), "minecraft:air");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 return (faweStencil[0] > 0 && faweStencil[1] == 0 && faceHit && pulled)
                     ? "PASS stencil -w gilded only the white side (" + faweStencil[0] + " blocks, none west); target face centred the sphere above the clicked stone; pull lifted the floor a step toward the player"
@@ -432,7 +432,7 @@ public final class PatternMaskCases {
                     runCommand("edit replace touching(gold_block) diamond_block");
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 2");
-                    runCommand("tool brush mask axis(y)");
+                    runCommand("tool mask axis(y)");
                     teleportLooking(r.add(8, 10, 4), 0f, 90f);
                 }
                 if (step == 12) rightClickBlock(r.add(8, 6, 4));
@@ -457,7 +457,7 @@ public final class PatternMaskCases {
                     && serverHas(r.add(9, 1, 9), "minecraft:gold_block");
                 boolean disc = serverHas(r.add(10, 6, 4), "minecraft:gold_block") && serverHas(r.add(8, 6, 6), "minecraft:gold_block")
                     && serverHas(r.add(8, 7, 4), "minecraft:air") && serverHas(r.add(8, 5, 4), "minecraft:air");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 return (rampRight && adjacent && disc)
@@ -587,7 +587,7 @@ public final class PatternMaskCases {
                     }
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 3");
-                    runCommand("tool brush mask radius(2..3)");
+                    runCommand("tool mask radius(2..3)");
                     teleportLooking(r.add(5, 12, 3), 0f, 90f);   // within reach: 6 blocks up the click never landed
                 }
                 if (step == 12) rightClickBlock(r.add(5, 8, 3));
@@ -619,7 +619,7 @@ public final class PatternMaskCases {
                     && sv.getOverworld().getBlockState(r.add(7, 1, 7)).isOf(Blocks.STONE), false);
                 boolean shell = serverHas(r.add(7, 8, 3), "minecraft:gold_block") && serverHas(r.add(5, 8, 6), "minecraft:gold_block")
                     && serverHas(r.add(6, 8, 3), "minecraft:air") && serverHas(r.add(5, 8, 3), "minecraft:stone");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 boolean ok = shades.startsWith("3/3/3") && desert && shell;
@@ -749,7 +749,7 @@ public final class PatternMaskCases {
                 GuiEditorPackets.op("set", "grass_block");
             },
             () -> {
-                holdStickWithTool("featureplacer minecraft:oak");
+                holdStickWithTool("feature minecraft:oak");
                 teleportLooking(regionMin(147).add(6, 3, 3), 0f, 45f);
             },
             () -> rightClickBlock(regionMin(147).add(6, 1, 6)),

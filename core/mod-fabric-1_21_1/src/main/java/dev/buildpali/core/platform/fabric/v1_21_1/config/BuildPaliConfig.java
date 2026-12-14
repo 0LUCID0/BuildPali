@@ -232,7 +232,11 @@ public class BuildPaliConfig {
     // Radius limits, by what an edit costs (sent to the editor: its sliders and Ctrl+wheel stop here). They were
     // numbers in the code that differed command to command (16, 20, 32, 64) and no server could change.
     /** A brush painted by dragging (dabs many times a second): terrain, sphere, feature and structure brushes. */
-    private int maxBrushRadius = 24;
+    private int maxBrushRadius = 64;
+    /** A search radius around a point (e.g. butcher brush): scans entities/blocks without changing terrain shape. */
+    private int maxSearchRadius = 128;
+    /** A workload radius for volume/flood-style tools (flood, stacker) that bound total touched blocks. */
+    private int maxWorkloadRadius = 256;
     /** A shape placed with one click, and the generators. */
     private int maxShapeRadius = 64;
     /** The biome brush (biomes are kept in 4x4x4 cells: light work). */
@@ -240,6 +244,14 @@ public class BuildPaliConfig {
 
     public int getMaxBrushRadius() {
         return Math.clamp(maxBrushRadius, 1, 128);
+    }
+
+    public int getMaxSearchRadius() {
+        return Math.clamp(maxSearchRadius, 1, 512);
+    }
+
+    public int getMaxWorkloadRadius() {
+        return Math.clamp(maxWorkloadRadius, 1, 512);
     }
 
     public int getMaxShapeRadius() {

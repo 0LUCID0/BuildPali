@@ -54,7 +54,7 @@ public final class HelpRegistry {
             }
             /**
              * A group's name is its address (/bp help near filling): never a command's name, or that command's help
-             * can't be asked for — unless the group is the command's own family (history selection: selection undo, selection redo).
+             * can't be asked for — unless the group is a collection whose name isn't a leaf command.
              */
             public Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
             public CategoryHelp build() {

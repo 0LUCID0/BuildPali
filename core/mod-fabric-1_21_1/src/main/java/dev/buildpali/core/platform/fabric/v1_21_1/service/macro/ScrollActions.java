@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
 
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -28,7 +29,11 @@ public final class ScrollActions {
     private ScrollActions() {}
 
     private static String key(ServerPlayerEntity player, String itemId) {
-        return player.getUuidAsString() + "|" + itemId;
+        return key(player.getUuidAsString(), itemId);
+    }
+
+    private static String key(String playerId, String itemId) {
+        return playerId + "|" + itemId;
     }
 
     /** @return the action, or null for a name that isn't one */
@@ -42,12 +47,22 @@ public final class ScrollActions {
 
     /** What the wheel does with {@code itemId} in hand, or null for nothing. */
     public static Action get(ServerPlayerEntity player, String itemId) {
-        return ACTIONS.get(key(player, itemId));
+        return get(player.getUuidAsString(), itemId);
+    }
+
+    /** What the wheel does with {@code itemId} for {@code playerId}, or null for nothing. */
+    public static Action get(String playerId, String itemId) {
+        return ACTIONS.get(key(playerId, itemId));
     }
 
     public static void set(ServerPlayerEntity player, String itemId, Action action) {
-        if (action == null || action == Action.NONE) ACTIONS.remove(key(player, itemId));
-        else ACTIONS.put(key(player, itemId), action);
+        set(player.getUuidAsString(), itemId, action);
+    }
+
+    /** Sets or clears the scroll action for {@code playerId} on {@code itemId}. */
+    public static void set(String playerId, String itemId, Action action) {
+        if (action == null || action == Action.NONE) ACTIONS.remove(key(playerId, itemId));
+        else ACTIONS.put(key(playerId, itemId), action);
     }
 
     /**
@@ -71,7 +86,7 @@ public final class ScrollActions {
                 var manager = BuildPaliCoreFabricMod.getBrushManager();
                 BrushTool brush = manager == null ? null : manager.getPlayerBrush(player.getUuidAsString(), itemId);
                 if (brush == null) return false;
-                brush.setSize(Math.max(0, Math.min(64, brush.getSize() + step)));
+                brush.setSize(Math.max(0, Math.min(EditLimits.brushRadius(), brush.getSize() + step)));
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.scroll.size", "size", String.valueOf(brush.getSize())), true);
             }
             case RANGE -> {

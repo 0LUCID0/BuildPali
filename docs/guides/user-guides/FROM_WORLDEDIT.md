@@ -85,12 +85,12 @@ WorldEdit과 다른 점:
 |---|---|
 | `/brush sphere stone 5`, `/br s …` | `/bp tool brush sphere stone 5` |
 | `/brush cylinder …`, `/br cyl …` | `/bp tool brush cylinder …` |
-| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `apply` `clipboard` `forest` `butcher` `extinguish` | `/bp tool brush <같은 이름>` |
+| `/brush smooth` `raise` `lower` `gravity` `paint` `set` `clipboard` `forest` `butcher` `extinguish`, `/brush apply` | `/bp tool brush <같은 이름>`, `/bp tool apply` |
 | FAWE `scatter` `spline` `catenary` `surfacespline` `heightmap` `image` `shatter` `line` `sweep` | `/bp tool brush <같은 이름>` |
-| `/size` `/mask` `/material`, FAWE `/transform` | `/bp tool brush size`, `tool brush mask`, `tool brush transform` |
-| `/none` | `/bp tool none` |
-| `/tool tree` `deltree` `farwand` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool tree`, `tool deletetree`, `tool replace` … `/bp tool flood` |
-| `//sp single/area/recursive` | `/bp tool superpickaxe single/area/recursive` |
+| `/size` `/mask` `/material`, FAWE `/transform` | `/bp tool size`, `tool mask`, `tool transform` |
+| `/none` | `/bp tool unbind` |
+| `/tool tree` `deltree` `lrbuild` `cycler` `info` `repl` `stacker` `floodfill` | `/bp tool bind tree`, `tool bind deletetree`, `tool bind replace` … `/bp tool bind flood` |
+| `//sp single/area/recursive` | `/bp tool bind superpickaxe single/area/recursive` |
 
 WorldEdit에 없는 브러시도 같은 자리에 있습니다: `dilate`, `morph`, `gradient`, `texture`, `stencil`, `cliff`, `splatter` 등. 녹이기·거칠게·이음 메우기·섞기·손으로 그리기는 GUI 에디터의 브러시 도구로 씁니다(`EditorBrushActionDispatcher`). 전체 목록은 [브러시 가이드](BRUSH_GUIDE.md)와 `/bp help tool brush`입니다. 브러시 설정은 저장하고 다시 부를 수 있습니다(`tool brush save`/`load`).
 
@@ -151,7 +151,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 도형 | `sphere` `cyl` `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` → `shape …` |
 | 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
-| 도구 | `brush` → `tool brush`, `none` → `tool none`, `sp` `superpickaxe` → `tool superpickaxe` |
+| 도구 | `brush` → `tool brush`, `none` → `tool unbind`, `sp` `superpickaxe` → `tool bind superpickaxe` |
 | 주변·월드 | `drain` `fixwater` `fixlava` `butcher` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
 | 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `navigate …` |
 | 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …` |

@@ -30,7 +30,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public String getBrushId() {
-        return "erosion";
+        return "erode";
     }
 
     @Override

@@ -341,12 +341,12 @@ public final class BrushCases {
                     : "FAIL glass=" + glass + " stone=" + stone + " (expected glass>=20, stone==512)";
             }, 2));
 
-        // 스크립트 브러시 — Axiom 의 Script Brush. 식이 참인 곳에만 칠한다: "y == 0 && x^2+z^2 <= 4"
+        // 스크립트 브러시 — Axiom 의 Script Brush. 식이 참인 곳에만 칠한다: "y == 0 && x**2+z**2 <= 4"
         //     를 반경 2 로 한 번 찍으면 클릭한 높이에 금 원판 13칸, 그 위·아래는 비어 있다.
         CASES.add(new Case("brush.script_disc", 98,
             () -> {},
             () -> {
-                GuiEditorPackets.configureBrush("script", "gold_block|y == 0 && x^2 + z^2 <= 4", 2, 1, "");
+                GuiEditorPackets.configureBrush("script", "gold_block|y == 0 && x**2 + z**2 <= 4", 2, 1, "");
                 GuiEditorPackets.applyBrush(regionCenter(98), "");
             },
             () -> {
@@ -641,7 +641,7 @@ public final class BrushCases {
                 boolean fell = serverHas(r.add(3, 2, 3), "minecraft:gold_block") && serverHas(r.add(3, 5, 3), "minecraft:air");
                 boolean settled = serverHas(r.add(10, 2, 2), "minecraft:emerald_block") && serverHas(r.add(10, 6, 2), "minecraft:air");
                 boolean pasted = serverHas(r.add(4, 0, 5), "minecraft:diamond_block");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 return (fell && settled && pasted)
                     ? "PASS the gravity brush dropped the gold onto the stone; edit fall settled the emerald; the clipboard brush pasted the diamond on the clicked cell"
@@ -808,7 +808,7 @@ public final class BrushCases {
             },
             () -> {
                 runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
-                runCommand("tool brush secondary sphere gold_block 1");
+                runCommand("tool secondary sphere gold_block 1");
                 teleportLooking(regionMin(166).add(5, 4, 5), 0f, 90f);
                 leftStep = 0;
             },
@@ -825,7 +825,7 @@ public final class BrushCases {
             () -> {
                 BlockPos r = regionMin(166);
                 boolean gold = serverHas(r.add(5, 1, 5), "minecraft:gold_block") && serverHas(r.add(5, 2, 5), "minecraft:gold_block");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 leftStep = 0;
                 return gold
@@ -863,7 +863,7 @@ public final class BrushCases {
                 BlockPos r = regionMin(167);
                 int farmland = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:farmland");
                 boolean corner = serverHas(r.add(3, 1, 3), "minecraft:dirt");   // outside the disc
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 itemStep = 0;
                 return (farmland >= 10 && corner)
@@ -891,7 +891,7 @@ public final class BrushCases {
                 if (step == 4) {
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
-                    runCommand("tool brush scroll size");
+                    runCommand("tool scroll size");
                     teleportLooking(r.add(5, 9, 5), 0f, 90f);
                 }
                 if (step < 12) return false;
@@ -911,8 +911,8 @@ public final class BrushCases {
             () -> {
                 BlockPos r = regionMin(169);
                 int gold = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:gold_block");
-                runCommand("tool brush scroll none");
-                runCommand("tool none");
+                runCommand("tool scroll none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 scrollStep = 0;
                 return (gold >= 80 && scrollSlotAfter == 0)
@@ -948,14 +948,14 @@ public final class BrushCases {
                     }
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
-                    runCommand("tool brush transform offset 0 4 0");
+                    runCommand("tool transform offset 0 4 0");
                     teleportLooking(r.add(5, 6, 5), 0f, 90f);
                 }
                 if (step == 10) rightClickBlock(r.add(2, 3, 2));
                 if (step == 20) {
-                    runCommand("tool brush transform none");
+                    runCommand("tool transform none");
                     runCommand("tool brush surface gold_block 2");
-                    runCommand("tool brush source stone");
+                    runCommand("tool source stone");
                 }
                 if (step == 30) rightClickBlock(r.add(8, 3, 8));
                 return step > 50;
@@ -964,8 +964,8 @@ public final class BrushCases {
                 BlockPos r = regionMin(170);
                 boolean moved = serverHas(r.add(2, 7, 2), "minecraft:gold_block") && serverHas(r.add(2, 3, 2), "minecraft:stone");
                 boolean under = serverHas(r.add(8, 2, 8), "minecraft:gold_block") && serverHas(r.add(8, 3, 8), "minecraft:dirt");
-                runCommand("tool brush source none");
-                runCommand("tool none");
+                runCommand("tool source none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 return (moved && under)
@@ -995,9 +995,9 @@ public final class BrushCases {
                     }
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
-                    runCommand("tool brush mask air");
+                    runCommand("tool mask air");
                     runCommand("tool brush save bp_probe");
-                    runCommand("tool none");
+                    runCommand("tool unbind");
                     runCommand("tool brush load bp_probe");
                     chatMark = CHAT.size();
                     runCommand("tool brush list");
@@ -1011,7 +1011,7 @@ public final class BrushCases {
                 boolean painted = serverHas(r.add(5, 2, 5), "minecraft:gold_block") && serverHas(r.add(4, 1, 5), "minecraft:gold_block");
                 boolean masked = serverHas(r.add(5, 1, 5), "minecraft:stone");
                 boolean listed = chatSince(chatMark, "[bp_probe]");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 try {
                     Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
@@ -1074,7 +1074,7 @@ public final class BrushCases {
                     return between + "/" + outside + "/" + middle;
                 }, "?");
                 String[] n = skin.split("/");
-                runCommand("tool none");
+                runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 boolean ok = n.length == 3 && Integer.parseInt(n[0]) >= 15 && n[1].equals("0") && Integer.parseInt(n[2]) >= 1;

@@ -2,10 +2,12 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import java.util.Locale;
+import java.util.function.IntSupplier;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
@@ -51,8 +53,12 @@ public final class UnifiedHistoryHandler {
                     return undoBlock(ctx, times);
                 }
             }
-            case "sel":
-                return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+            case "selection":
+                return repeat(times, () -> SelectionHistoryHandler.undoSelection(ctx, playerId, player));
+            case "clipboard":
+                return repeat(times, () -> BasicClipboardActionHandler.executeHistoryUndo(ctx));
+            case "tool":
+                return repeat(times, () -> ToolHistoryHandler.executeToolHistoryUndo(ctx));
             case "block":
                 return undoBlock(ctx, times);
             case "all": {
@@ -107,8 +113,12 @@ public final class UnifiedHistoryHandler {
                     return redoBlock(ctx, times);
                 }
             }
-            case "sel":
-                return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+            case "selection":
+                return repeat(times, () -> SelectionHistoryHandler.redoSelection(ctx, playerId, player));
+            case "clipboard":
+                return repeat(times, () -> BasicClipboardActionHandler.executeHistoryRedo(ctx));
+            case "tool":
+                return repeat(times, () -> ToolHistoryHandler.executeToolHistoryRedo(ctx));
             case "block":
                 return redoBlock(ctx, times);
             case "all": {
@@ -127,6 +137,15 @@ public final class UnifiedHistoryHandler {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("error.invalid.type", "type", type), false);
                 return 0;
         }
+    }
+
+    private static int repeat(int times, IntSupplier step) {
+        int done = 0;
+        for (int i = 0; i < times; i++) {
+            if (step.getAsInt() == 0) break;
+            done++;
+        }
+        return done > 0 ? 1 : 0;
     }
 
     public static int undoBlock(CommandContext<ServerCommandSource> ctx, int times) {
@@ -151,8 +170,8 @@ public final class UnifiedHistoryHandler {
 
         int selUndo = SelectionHistoryService.getUndoCount(playerId);
         int selRedo = SelectionHistoryService.getRedoCount(playerId);
-        int brushUndo = BrushHistoryService.getUndoCount(playerId);
-        int brushRedo = BrushHistoryService.getRedoCount(playerId);
+        int toolUndo = ToolHistoryService.getUndoCount(playerId);
+        int toolRedo = ToolHistoryService.getRedoCount(playerId);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.header"), false);
         int edits = CommandServices.getHistoryService().undoList(playerId, 10_000).size();
@@ -162,8 +181,8 @@ public final class UnifiedHistoryHandler {
         var clipboards = BuildPaliCoreFabricMod.getClipboardManager();
         int slots = clipboards == null ? 0 : clipboards.listNamedClipboards(playerId).size();
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.clip", "count", String.valueOf(slots)), false);
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.brush",
-            "undo", String.valueOf(brushUndo), "redo", String.valueOf(brushRedo)), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.tool",
+            "undo", String.valueOf(toolUndo), "redo", String.valueOf(toolRedo)), false);
 
         return 1;
     }
@@ -174,7 +193,7 @@ public final class UnifiedHistoryHandler {
         String playerId = player.getUuidAsString();
 
         SelectionHistoryService.clearHistory(playerId);
-        BrushHistoryService.clearHistory(playerId);
+        ToolHistoryService.clearHistory(playerId);
         BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
         ClipboardHistory.clear(playerId);
 

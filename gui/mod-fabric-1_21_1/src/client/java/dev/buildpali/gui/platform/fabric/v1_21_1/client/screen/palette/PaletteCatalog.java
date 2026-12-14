@@ -51,7 +51,7 @@ public final class PaletteCatalog {
 
     private static String localizedKeywords(String id) {
         if (id == null || id.isEmpty()) return "";
-        String key = "gui.palette.kw." + id;
+        String key = "gui.palette.kw." + id.toLowerCase(Locale.ROOT);
         Language lang = Language.getInstance();
         return lang != null && lang.hasTranslation(key) ? " " + lang.get(key) : "";
     }

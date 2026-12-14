@@ -46,6 +46,12 @@ public final class SymmetryState {
         return BY_PLAYER.get(player);
     }
 
+    /** Restores a previously captured symmetry mirror snapshot (or disables symmetry when null). */
+    public static void restore(UUID player, Mirror mirror) {
+        if (mirror != null && mirror.any() && mirror.origin() != null) BY_PLAYER.put(player, mirror);
+        else BY_PLAYER.remove(player);
+    }
+
     /** {@code pos} and its mirror images (up to eight), {@code pos} first. */
     public static List<Center> centers(UUID player, BlockPos3i pos) {
         Mirror m = BY_PLAYER.get(player);

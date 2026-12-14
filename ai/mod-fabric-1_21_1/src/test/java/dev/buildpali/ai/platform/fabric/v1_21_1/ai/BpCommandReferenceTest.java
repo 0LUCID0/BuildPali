@@ -40,8 +40,8 @@ class BpCommandReferenceTest {
     }
 
     @Test
-    void theBuildReferenceShowsMaskAndTerrainCommands() {
-        assertEquals(true, BpCommandReference.BUILD_CATEGORIES.containsAll(Set.of("mask", "terrain")));
+    void theBuildReferenceShowsMaskAndGenerateCategories() {
+        assertEquals(true, BpCommandReference.BUILD_CATEGORIES.containsAll(Set.of("mask", "generate")));
     }
 
     @Test

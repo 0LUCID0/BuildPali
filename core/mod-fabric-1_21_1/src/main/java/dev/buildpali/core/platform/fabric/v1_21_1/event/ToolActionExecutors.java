@@ -17,6 +17,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockRes
 import dev.buildpali.core.platform.fabric.v1_21_1.command.parser.BlockArgumentParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.Block;
@@ -323,7 +324,7 @@ final class ToolActionExecutors {
         String[] parts = arg == null || arg.isBlank() ? new String[0] : arg.trim().split("\\s+", 2);
         int range = 10;
         if (parts.length > 0) {
-            try { range = Math.clamp(Integer.parseInt(parts[0]), 1, ToolEventHandler.MAX_STACK); } catch (NumberFormatException ignored) {}
+            try { range = Math.clamp(Integer.parseInt(parts[0]), 1, EditLimits.workloadRadius()); } catch (NumberFormatException ignored) {}
         }
         String maskExpr = parts.length > 1 ? parts[1] : "!existing()";
         Mask mask;

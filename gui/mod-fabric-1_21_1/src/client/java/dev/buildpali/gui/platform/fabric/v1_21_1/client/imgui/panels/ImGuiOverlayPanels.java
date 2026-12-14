@@ -1427,7 +1427,7 @@ public final class ImGuiOverlayPanels {
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
                 + LargeNumberFormatter.format(ce.blockCount()) + ")";
             if (ImGui.selectable(txt(label), ce.current())) {
-                GuiEditorPackets.bpCommand("/bp history clip use " + ce.slot());
+                GuiEditorPackets.bpCommand("/bp history clipboard use " + ce.slot());
                 closePopup.run();
                 break;
             }
@@ -1593,7 +1593,7 @@ public final class ImGuiOverlayPanels {
             case "surfacespline" -> "spline";
             case "fluid" -> "droplet";
             case "draw" -> "pencil";
-            case "erosion" -> "erosion";
+            case "erode" -> "erosion";
             default -> b;
         };
     }

@@ -41,7 +41,7 @@ Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS
 | 선택 키우기·줄이기·부드럽게·일그러뜨리기·감싸는 상자·볼록 껍질 | 선택 패널 "모양 다듬기" | `/bp selection refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀜 |
 | Select › Filter | 선택 필터(마스크 전체를 씀) | 상자를 마스크에 맞춰 줄이기는 `/bp selection trim` |
 
-BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택 변경 되돌리기(`history undo sel`).
+BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택 변경 되돌리기(`history undo selection`).
 
 ### 2.3 변형과 클립보드
 
@@ -74,7 +74,7 @@ BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택
 | Biome Painting | 바이옴 칠하기 | `GUI-11` |
 | Display Entity | 디스플레이 엔티티 | 기즈모로 회전, 되돌리기(`GUI-15`) |
 
-명령으로 쓰는 브러시는 모두 `/bp tool brush …` 아래에 있고, 손에 든 아이템에 묶습니다. 묶기 풀기·목록은 `/bp tool none`, `/bp tool list`로 브러시와 도구를 함께 다룹니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 2.4).
+명령으로 쓰는 브러시는 모두 `/bp tool brush …` 아래에 있고, 손에 든 아이템에 묶습니다. 묶기 풀기·목록은 `/bp tool unbind`, `/bp tool list`로 브러시와 도구를 함께 다룹니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md) 2.4).
 
 ### 2.5 월드와 플레이어
 
