@@ -26,6 +26,9 @@ public final class EditEvents {
 
         /** The source's command was refused or failed after its dispatch returned (inside its job), with why. */
         default void refused(String sourceId, String message) {}
+
+        /** A whole 16x16x16 section was replaced directly instead of per-block placement (for external logging/tracking mods). */
+        default void sectionReplaced(String worldName, int sectionX, int sectionY, int sectionZ, int changedBlocks) {}
     }
 
     private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
@@ -61,6 +64,12 @@ public final class EditEvents {
     public static void refused(String sourceId, String message) {
         for (Listener l : LISTENERS) {
             l.refused(sourceId, message);
+        }
+    }
+
+    public static void sectionReplaced(String worldName, int sectionX, int sectionY, int sectionZ, int changedBlocks) {
+        for (Listener l : LISTENERS) {
+            l.sectionReplaced(worldName, sectionX, sectionY, sectionZ, changedBlocks);
         }
     }
 }

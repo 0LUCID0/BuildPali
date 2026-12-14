@@ -58,8 +58,9 @@ class BatchBlockWriter {
 
         if (worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk()) {
             try {
-                successCount = ((BulkBlockWriter) worldAccess).writeBulk(positions, blockIds, paletteFor(blockIds, start, end),
-                    start, end, changeSink);
+                Block[] pal = qb.preparedPalette != null ? qb.preparedPalette : paletteFor(blockIds, start, end);
+                successCount = ((BulkBlockWriter) worldAccess).writeBulkPrepared(
+                    positions, blockIds, pal, start, end, changeSink, qb.preparedBulk);
             } catch (Exception e) {
                 LOG.error("Bulk write of {} blocks failed", end - start, e);
             }

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
+import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
@@ -49,10 +50,11 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Low-level bulk block mutation, section filling, and fast placement engine.
  *
- * <p>Parts: bulk packed-array placement ({@link #writeBulkNow}), zero-allocation single-block box placement
- * ({@link #fillBoxNow}), thresholded whole-section replacement with pruned lighting and batched section alerts
- * ({@link #fillWholeSection}, {@link #finishFilledSection}), optimistic whole-section undo/redo with cell fallback
- * ({@link #revertSectionNow}, {@link #applySectionNow}), lighting and heightmap maintenance, and single-block fallback.
+ * <p>Parts: bulk packed-array placement and prepared mixed-section swapping ({@link #writeBulkNow},
+ * {@link #applyPreparedMixedSection}), zero-allocation single-block box placement ({@link #fillBoxNow}), thresholded
+ * whole-section replacement with pruned lighting and batched section alerts ({@link #fillWholeSection},
+ * {@link #finishFilledSection}), optimistic whole-section undo/redo with cell fallback ({@link #revertSectionNow},
+ * {@link #applySectionNow}), lighting and heightmap maintenance, and single-block fallback.
  */
 class FabricBulkPlacementHelper {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
@@ -88,6 +90,11 @@ class FabricBulkPlacementHelper {
 
     int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes,
                      BlockEntityActor actor) {
+        return writeBulkNow(positions, ids, palette, from, to, changes, actor, null);
+    }
+
+    int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes,
+                     BlockEntityActor actor, FabricMixedSectionBuilder.PreparedBatch prepared) {
         int bottom = world.getBottomY(), top = world.getTopY();
         SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
         var light = world.getChunkManager().getLightingProvider();
@@ -164,25 +171,46 @@ class FabricBulkPlacementHelper {
                 lastSection = sectionKey;
                 boolean sectionProtected = protectionGuard.isActive()
                     && protectionGuard.mayProtectBox(x & ~15, y & ~15, z & ~15, (x & ~15) + 15, (y & ~15) + 15, (z & ~15) + 15);
-                if (!sectionProtected && to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
+                if (!sectionProtected) {
                     int bx = x & ~15, by = y & ~15, bz = z & ~15;
-                    int changed = fillWholeSection(chunk, si, st, block, bx, by, bz,
-                        heightmaps, lightChecks, lighting, changes);
-                    if (changed >= 0) {
-                        if (changed > 0) {
-                            chunkChanged = true;
-                            minX = Math.min(minX, bx);
-                            minY = Math.min(minY, by);
-                            minZ = Math.min(minZ, bz);
-                            maxX = Math.max(maxX, bx + 15);
-                            maxY = Math.max(maxY, by + 15);
-                            maxZ = Math.max(maxZ, bz + 15);
+                    FabricMixedSectionBuilder.PreparedSection prep = prepared != null ? prepared.at(i) : null;
+                    if (prep != null) {
+                        int changed = applyPreparedMixedSection(chunk, si, holder, prep, heightmaps, lightChecks, lighting, changes);
+                        if (changed >= 0) {
+                            if (changed > 0) {
+                                chunkChanged = true;
+                                minX = Math.min(minX, bx);
+                                minY = Math.min(minY, by);
+                                minZ = Math.min(minZ, bz);
+                                maxX = Math.max(maxX, bx + 15);
+                                maxY = Math.max(maxY, by + 15);
+                                maxZ = Math.max(maxZ, bz + 15);
+                            }
+                            wrote += 4096;
+                            handled += 4095;
+                            i += 4095;
+                            sectionIndex = Integer.MIN_VALUE;
+                            continue;
                         }
-                        wrote += 4096;
-                        handled += 4095;
-                        i += 4095;
-                        sectionIndex = Integer.MIN_VALUE;
-                        continue;
+                    } else if (to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
+                        int changed = fillWholeSection(chunk, si, st, block, bx, by, bz,
+                            heightmaps, lightChecks, lighting, changes);
+                        if (changed >= 0) {
+                            if (changed > 0) {
+                                chunkChanged = true;
+                                minX = Math.min(minX, bx);
+                                minY = Math.min(minY, by);
+                                minZ = Math.min(minZ, bz);
+                                maxX = Math.max(maxX, bx + 15);
+                                maxY = Math.max(maxY, by + 15);
+                                maxZ = Math.max(maxZ, bz + 15);
+                            }
+                            wrote += 4096;
+                            handled += 4095;
+                            i += 4095;
+                            sectionIndex = Integer.MIN_VALUE;
+                            continue;
+                        }
                     }
                 }
             }
@@ -583,9 +611,100 @@ class FabricBulkPlacementHelper {
                     new Block[]{ oldBlock }, null, block, 4096);
             }
             finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp);
+            EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, 4096);
             return 4096;
         }
 
+        int[] changedCount = new int[1];
+        int palSize = scanLiveSection(old, st, null, null, changedCount);
+        int changed = changedCount[0];
+        if (changed == 0) return 0;
+
+        boolean poi = poiTarget || old.hasAny(PointOfInterestTypes::isPointOfInterest);
+        if (changed >= SECTION_BULK_THRESHOLD) {
+            SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
+            boolean[] palLightDirty = null;
+            if (lighting != SideEffects.State.OFF) {
+                palLightDirty = new boolean[palSize];
+                boolean anyLightDirty = false;
+                bp.set(baseX, baseY, baseZ);
+                for (int k = 0; k < palSize; k++) {
+                    boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st);
+                    palLightDirty[k] = dirty;
+                    if (dirty) anyLightDirty = true;
+                }
+                boolean internalLight = anyLightDirty && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
+                lightMode = SectionLightPlan.planUniformTarget(
+                    lightKindOf(chunk, bp, st), false, SectionLightPlan.LightKind.OTHER, anyLightDirty, internalLight);
+            }
+            int idx = 0;
+            if (poi || lightMode != SectionLightPlan.Mode.NONE) {
+                for (int ly = 0; ly < 16; ly++) {
+                    int y = baseY + ly;
+                    for (int lz = 0; lz < 16; lz++) {
+                        int z = baseZ + lz;
+                        for (int lx = 0; lx < 16; lx++) {
+                            int pid = sectionIndexScratch[idx++] & 0xFFFF;
+                            BlockState was = localPaletteScratch[pid];
+                            if (was == st) continue;
+                            bp.set(baseX + lx, y, z);
+                            if (lightMode != SectionLightPlan.Mode.NONE
+                                    && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, palLightDirty[pid])) {
+                                queueLightCheck(bp.asLong(), lightChecks, lighting);
+                            }
+                            if (poi) world.onBlockChanged(bp.toImmutable(), was, st);
+                        }
+                    }
+                }
+            }
+            markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
+            if (changes != null) {
+                Block[] beforeBlocks = new Block[palSize];
+                for (int k = 0; k < palSize; k++) {
+                    beforeBlocks[k] = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(
+                        localPaletteScratch[k], FabricWorldAccess::blockOf);
+                }
+                changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
+                    beforeBlocks, sectionIndexScratch, block, changed);
+            }
+            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp);
+            EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, changed);
+            return changed;
+        }
+
+        // Sparse edit (< 50% changed): mutate only changed cells and log only changed cells.
+        boolean[] counts = new boolean[HEIGHTMAPS.length];
+        for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(st);
+        var light = world.getChunkManager().getLightingProvider();
+        Block[] beforeBlocks = changes != null ? new Block[palSize] : null;
+        int idx = 0;
+        for (int ly = 0; ly < 16; ly++) {
+            int y = baseY + ly;
+            for (int lz = 0; lz < 16; lz++) {
+                int z = baseZ + lz;
+                for (int lx = 0; lx < 16; lx++) {
+                    int pid = sectionIndexScratch[idx++] & 0xFFFF;
+                    BlockState was = localPaletteScratch[pid];
+                    if (was == st) continue;
+                    int x = baseX + lx;
+                    mutateCellInSection(chunk, old, si, holder, chunks, light, heightmaps, counts,
+                        bp, x, y, z, was, st, poi, lightChecks, lighting);
+                    if (changes != null) {
+                        Block oldBlock = beforeBlocks[pid];
+                        if (oldBlock == null) {
+                            oldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(was, FabricWorldAccess::blockOf);
+                            beforeBlocks[pid] = oldBlock;
+                        }
+                        changes.changed(PackedPos.pack(x, y, z), oldBlock, block);
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    private int scanLiveSection(ChunkSection live, BlockState uniformTarget,
+                                BlockState[] mixedTargets, short[] mixedIndices, int[] changedOut) {
         int changed = 0;
         int palSize = 0;
         BlockState r1 = null, r2 = null;
@@ -595,8 +714,9 @@ class FabricBulkPlacementHelper {
         for (int ly = 0; ly < 16; ly++) {
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
-                    BlockState was = old.getBlockState(lx, ly, lz);
-                    if (was != st) changed++;
+                    BlockState was = live.getBlockState(lx, ly, lz);
+                    BlockState target = mixedTargets == null ? uniformTarget : mixedTargets[mixedIndices[idx] & 0xFFFF];
+                    if (was != target) changed++;
                     int pid;
                     if (was == r1) {
                         pid = r1Idx;
@@ -636,87 +756,89 @@ class FabricBulkPlacementHelper {
                 }
             }
         }
+        changedOut[0] = changed;
+        return palSize;
+    }
+
+    private int applyPreparedMixedSection(WorldChunk chunk, int si, ChunkHolder holder,
+                                          FabricMixedSectionBuilder.PreparedSection prep,
+                                          Heightmap[] heightmaps, LightChecks lightChecks,
+                                          SideEffects.State lighting, BulkBlockWriter.ChangeSink changes) {
+        ChunkSection live = chunk.getSection(si);
+        if (live.hasAny(BlockState::hasBlockEntity)) return -1;
+        long liveVersion = (live instanceof SectionVersioned v) ? v.buildpali$getSectionVersion() : -1L;
+        if (!SectionVersioned.versionMatches(prep.expectedLiveSection, prep.expectedSectionVersion, live, liveVersion)) {
+            return -1;
+        }
+
+        int[] changedCount = new int[1];
+        int palSize = scanLiveSection(live, null, prep.afterStates, prep.afterIndices, changedCount);
+        int changed = changedCount[0];
         if (changed == 0) return 0;
+        if (changed < SECTION_BULK_THRESHOLD) return -1;
 
-        boolean poi = poiTarget || old.hasAny(PointOfInterestTypes::isPointOfInterest);
-        if (changed >= SECTION_BULK_THRESHOLD) {
-            SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
-            boolean[] palLightDirty = null;
-            if (lighting != SideEffects.State.OFF) {
-                palLightDirty = new boolean[palSize];
-                boolean anyLightDirty = false;
-                bp.set(baseX, baseY, baseZ);
-                for (int k = 0; k < palSize; k++) {
-                    boolean dirty = ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st);
-                    palLightDirty[k] = dirty;
-                    if (dirty) anyLightDirty = true;
-                }
-                boolean internalLight = anyLightDirty && sectionHasInternalLight(chunks.getLightingProvider(), baseX, baseY, baseZ);
-                lightMode = SectionLightPlan.planUniformTarget(
-                    lightKindOf(chunk, bp, st), false, SectionLightPlan.LightKind.OTHER, anyLightDirty, internalLight);
-            }
-            if (poi || lightMode != SectionLightPlan.Mode.NONE) {
-                idx = 0;
-                for (int ly = 0; ly < 16; ly++) {
-                    int y = baseY + ly;
-                    for (int lz = 0; lz < 16; lz++) {
-                        int z = baseZ + lz;
-                        for (int lx = 0; lx < 16; lx++) {
-                            int pid = sectionIndexScratch[idx++] & 0xFFFF;
-                            BlockState was = localPaletteScratch[pid];
-                            if (was == st) continue;
-                            bp.set(baseX + lx, y, z);
-                            if (lightMode != SectionLightPlan.Mode.NONE
-                                    && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, palLightDirty[pid])) {
-                                queueLightCheck(bp.asLong(), lightChecks, lighting);
-                            }
-                            if (poi) world.onBlockChanged(bp.toImmutable(), was, st);
-                        }
-                    }
+        int bx = prep.sectionX << 4, by = prep.sectionY << 4, bz = prep.sectionZ << 4;
+        var chunks = world.getChunkManager();
+        var light = chunks.getLightingProvider();
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        boolean poi = prep.hasPoi || live.hasAny(PointOfInterestTypes::isPointOfInterest);
+
+        SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.ALL_DIRTY;
+        if (lighting != SideEffects.State.OFF && prep.allOpaqueDark
+                && !sectionHasInternalLight(light, bx, by, bz)) {
+            boolean anyOldDiff = false;
+            bp.set(bx, by, bz);
+            for (int k = 0; k < palSize; k++) {
+                if (lightKindOf(chunk, bp, localPaletteScratch[k]) != SectionLightPlan.LightKind.OPAQUE_DARK) {
+                    anyOldDiff = true;
+                    break;
                 }
             }
-            markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
-            if (changes != null) {
-                Block[] beforeBlocks = new Block[palSize];
-                for (int k = 0; k < palSize; k++) {
-                    beforeBlocks[k] = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(
-                        localPaletteScratch[k], FabricWorldAccess::blockOf);
-                }
-                changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
-                    beforeBlocks, sectionIndexScratch, block, changed);
-            }
-            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp);
-            return changed;
+            lightMode = anyOldDiff ? SectionLightPlan.Mode.SHELL_ONLY : SectionLightPlan.Mode.NONE;
         }
 
-        // Sparse edit (< 50% changed): mutate only changed cells and log only changed cells.
-        boolean[] counts = new boolean[HEIGHTMAPS.length];
-        for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(st);
-        var light = world.getChunkManager().getLightingProvider();
-        Block[] beforeBlocks = changes != null ? new Block[palSize] : null;
-        idx = 0;
-        for (int ly = 0; ly < 16; ly++) {
-            int y = baseY + ly;
-            for (int lz = 0; lz < 16; lz++) {
-                int z = baseZ + lz;
-                for (int lx = 0; lx < 16; lx++) {
-                    int pid = sectionIndexScratch[idx++] & 0xFFFF;
-                    BlockState was = localPaletteScratch[pid];
-                    if (was == st) continue;
-                    int x = baseX + lx;
-                    mutateCellInSection(chunk, old, si, holder, chunks, light, heightmaps, counts,
-                        bp, x, y, z, was, st, poi, lightChecks, lighting);
-                    if (changes != null) {
-                        Block oldBlock = beforeBlocks[pid];
-                        if (oldBlock == null) {
-                            oldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(was, FabricWorldAccess::blockOf);
-                            beforeBlocks[pid] = oldBlock;
+        if (poi || (lighting != SideEffects.State.OFF && lightMode != SectionLightPlan.Mode.NONE)) {
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                int y = by + ly;
+                for (int lz = 0; lz < 16; lz++) {
+                    int z = bz + lz;
+                    for (int lx = 0; lx < 16; lx++) {
+                        BlockState was = localPaletteScratch[sectionIndexScratch[idx] & 0xFFFF];
+                        int tid = prep.afterIndices[idx++] & 0xFFFF;
+                        BlockState target = prep.afterStates[tid];
+                        if (was == target) continue;
+                        bp.set(bx + lx, y, z);
+                        if (lighting != SideEffects.State.OFF && lightMode != SectionLightPlan.Mode.NONE
+                                && (lightMode == SectionLightPlan.Mode.ALL_DIRTY || SectionLightPlan.isShellCell(lx, ly, lz))
+                                && ChunkLightProvider.needsLightUpdate(chunk, bp, was, target)) {
+                            queueLightCheck(bp.asLong(), lightChecks, lighting);
                         }
-                        changes.changed(PackedPos.pack(x, y, z), oldBlock, block);
+                        if (poi) world.onBlockChanged(bp.toImmutable(), was, target);
                     }
                 }
             }
         }
+
+        ChunkSection built = new ChunkSection(prep.container, live.getBiomeContainer());
+        chunk.getSectionArray()[si] = built;
+        markSectionForUpdate(holder, chunks, si, bx, by, bz, bp);
+        if (live.isEmpty() != built.isEmpty()) {
+            sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(bx, by, bz), built.isEmpty());
+        }
+        heightmapsDropped = true;
+        skyDropped = true;
+
+        if (changes != null) {
+            Block[] beforeBlocks = new Block[palSize];
+            for (int k = 0; k < palSize; k++) {
+                beforeBlocks[k] = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(
+                    localPaletteScratch[k], FabricWorldAccess::blockOf);
+            }
+            changes.sectionChangedMixed(prep.sectionX, prep.sectionY, prep.sectionZ,
+                beforeBlocks, sectionIndexScratch, prep.afterPalette, prep.afterIndices, changed);
+        }
+        EditEvents.sectionReplaced(worldAccess.getWorldName(), prep.sectionX, prep.sectionY, prep.sectionZ, changed);
         return changed;
     }
 
@@ -903,6 +1025,7 @@ class FabricBulkPlacementHelper {
                 rebuildHeightmaps(chunk);
                 checkLight(light, ck, lightChecks);
                 worldAccess.addPlaced(changed);
+                EditEvents.sectionReplaced(worldAccess.getWorldName(), sectionX, sectionY, sectionZ, (int) changed);
                 if (effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(bx, by, bz, bx + 15, by + 15, bz + 15);
             }
             return;

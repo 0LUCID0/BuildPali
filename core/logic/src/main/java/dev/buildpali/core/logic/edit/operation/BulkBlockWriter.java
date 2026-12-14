@@ -26,6 +26,22 @@ public interface BulkBlockWriter {
     int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes);
 
     /**
+     * Prepares bulk write data (such as off-thread mixed-pattern section containers) on a background worker before
+     * {@link #writeBulkPrepared} runs. Must not mutate world state. Returns {@code null} when nothing was prepared.
+     */
+    default Object prepareBulk(long[] positions, int[] ids, Block[] palette, int from, int to) {
+        return null;
+    }
+
+    /**
+     * Writes {@code palette[ids[i]]} using optional {@code prepared} data built by {@link #prepareBulk}.
+     */
+    default int writeBulkPrepared(long[] positions, int[] ids, Block[] palette, int from, int to,
+                                  ChangeSink changes, Object prepared) {
+        return writeBulk(positions, ids, palette, from, to, changes);
+    }
+
+    /**
      * Fills an axis-aligned single-block box ({@code [minX..maxX] x [minY..maxY] x [minZ..maxZ]}), sending every
      * changed cell to {@code changes} (null: no history). Returns {@code -1} when not supported so callers can fall back
      * to packed arrays via {@link #writeBulk}.
@@ -114,6 +130,36 @@ public interface BulkBlockWriter {
                         Block before = beforePalette[beforeIndicesOrNull[idx++] & 0xFFFF];
                         if (!sameBlock(before, afterUniform)) {
                             changed(PackedPos.pack(bx + lx, by + ly, bz + lz), before, afterUniform);
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * Records a whole-section transition between mixed before and after snapshots. Default expands changed cells
+         * to {@link #changed(long, Block, Block)}.
+         */
+        default void sectionChangedMixed(int sectionX, int sectionY, int sectionZ,
+                                         Block[] beforePalette, short[] beforeIndicesOrNull,
+                                         Block[] afterPalette, short[] afterIndicesOrNull,
+                                         int changedCount) {
+            if (beforePalette == null || beforePalette.length == 0
+                    || afterPalette == null || afterPalette.length == 0) {
+                return;
+            }
+            int bx = sectionX << 4, by = sectionY << 4, bz = sectionZ << 4;
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        Block before = beforeIndicesOrNull == null ? beforePalette[0]
+                            : beforePalette[beforeIndicesOrNull[idx] & 0xFFFF];
+                        Block after = afterIndicesOrNull == null ? afterPalette[0]
+                            : afterPalette[afterIndicesOrNull[idx] & 0xFFFF];
+                        idx++;
+                        if (!sameBlock(before, after)) {
+                            changed(PackedPos.pack(bx + lx, by + ly, bz + lz), before, after);
                         }
                     }
                 }

@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.edit.operation;
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.edit.operation.BatchQueue;
+import dev.buildpali.api.world.Block;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -16,6 +17,8 @@ class QueuedBatch {
     final long[] packedPositions;
     final int[] blockIds;
     final BoxFillBatchOperation boxFill;
+    volatile Block[] preparedPalette;
+    volatile Object preparedBulk;
     final int totalBlocks;
     final AtomicInteger warmupTicks = new AtomicInteger(0);
     final AtomicInteger ticksElapsed = new AtomicInteger(0);
@@ -51,6 +54,11 @@ class QueuedBatch {
     int size() {
         return boxFill != null ? boxFill.getBlockCount()
             : (packedPositions != null ? packedPositions.length : 0);
+    }
+
+    void clearPrepared() {
+        this.preparedPalette = null;
+        this.preparedBulk = null;
     }
 
     void complete(boolean cancelled, int success, int failure, long time) {

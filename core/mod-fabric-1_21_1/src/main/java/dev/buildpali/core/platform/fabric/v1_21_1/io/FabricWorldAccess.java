@@ -467,17 +467,31 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
+    public Object prepareBulk(long[] positions, int[] ids, Block[] palette, int from, int to) {
+        if (!fast) return null;
+        return FabricMixedSectionBuilder.prepareOffThread(positions, ids, palette, from, to, chunkHelper);
+    }
+
+    @Override
     public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
+        return writeBulkPrepared(positions, ids, palette, from, to, changes, null);
+    }
+
+    @Override
+    public int writeBulkPrepared(long[] positions, int[] ids, Block[] palette, int from, int to,
+                                 BulkBlockWriter.ChangeSink changes, Object preparedObj) {
         int n = to - from;
         if (n <= 0) return 0;
         final BlockEntityActor actor = writeActor();   // decided on the caller's thread, before any deferral
+        final FabricMixedSectionBuilder.PreparedBatch prepared =
+            preparedObj instanceof FabricMixedSectionBuilder.PreparedBatch pb ? pb : null;
         var srv = world.getServer();
         if (srv != null && !srv.isOnThread()) {
             boolean first = pending.getAndAdd(n) == 0;
             chunksLoaded(positions, from, to);
             writes.add(new ChunkWait(() -> chunksLoaded(positions, from, to), () -> {
                 try {
-                    bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
+                    bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor, prepared);
                 } finally {
                     pending.addAndGet(-n);
                 }
@@ -489,11 +503,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
             final int[] written = new int[1];
             PlacementPhysics.withoutPhysics(() -> {
-                written[0] = bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
+                written[0] = bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor, prepared);
             });
             return written[0];
         }
-        return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
+        return bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor, prepared);
     }
 
     static BlockState stateOf(Block block, BlockPos3i pos) {

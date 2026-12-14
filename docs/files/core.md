@@ -797,6 +797,7 @@ Regression tests for core logic edit operation behavior.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
 - `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush, and composite masks keep the read distance of their parts.
+- `OffThreadSectionPrepareTest.java` — Verifies off-thread BulkBlockWriter#prepareBulk dispatch in BatchQueueImpl, mixed-section compressed history routing through HistoryAwareBatchQueue, and EditEvents#sectionReplaced notifications.
 - `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 
@@ -1224,14 +1225,16 @@ Provides access to block data and lighting for edits.
 
 - `BlockEntityWriteGate.java` — Puts BlockEntityPolicy between NBT and a block entity on the platform: the actor of a player, and the NBT converted to the policy's plain tree and back, so every block-entity write asks the one policy the same way.
 - `BlueprintThumbnail.java` — An isometric picture of a blueprint for the browser, seen from above its south-east corner the way a block item sits in the inventory: tops lit, south faces mid, east faces dark, each block in its map colour.
-- `ChunkCopy.java` — Snapshot copy of a chunk's block states and block entities for off-thread reads.
+- `ChunkCopy.java` — Snapshot copy of a chunk's block states, block entities, and section version stamps for off-thread reads and swaps.
 - `ChunkWait.java` — A queued write (off the server thread) that waits for its chunks to load before it is placed.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
 - `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
+- `FabricMixedSectionBuilder.java` — Builds mixed-pattern 16x16x16 PalettedContainer sections off the server thread and validates section runs for atomic server-thread swapping.
 - `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
 - `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
 - `SectionLightPlan.java` — Determines the minimal exact set of cells needing lighting recalculation when a whole 16x16x16 chunk section is replaced.
+- `SectionVersioned.java` — Exposes a monotonic per-section mutation version on ChunkSection so off-thread section builds can detect concurrent world changes before swapping.
 - `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin
@@ -1244,6 +1247,7 @@ Hooks game events and rendering for editor behavior.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
 - `ChunkHolderUpdatesAccessor.java` — Exposes ChunkHolder.blockUpdatesBySection and pendingBlockUpdates so whole-section writes can register one full-section delta packet directly without 4,096 per-block hash inserts.
 - `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.
+- `ChunkSectionVersionMixin.java` — Increments a per-section version counter whenever ChunkSection.setBlockState mutates a block.
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
@@ -1517,6 +1521,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/io
 
 - `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
+- `MixedSectionPlanTest.java` — Verifies mixed-section run detection in FabricMixedSectionBuilder and per-section version stamp matching in SectionVersioned.
 - `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell pruning and internal-light safety fallback across whole-section transitions.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network

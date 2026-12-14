@@ -161,6 +161,15 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
                         changes.recordSectionUniform(sectionX, sectionY, sectionZ,
                             beforePalette, beforeIndicesOrNull, afterUniform);
                     }
+
+                    @Override
+                    public void sectionChangedMixed(int sectionX, int sectionY, int sectionZ,
+                                                    Block[] beforePalette, short[] beforeIndicesOrNull,
+                                                    Block[] afterPalette, short[] afterIndicesOrNull,
+                                                    int changedCount) {
+                        changes.recordSection(sectionX, sectionY, sectionZ,
+                            beforePalette, beforeIndicesOrNull, afterPalette, afterIndicesOrNull);
+                    }
                 };
             }
         }

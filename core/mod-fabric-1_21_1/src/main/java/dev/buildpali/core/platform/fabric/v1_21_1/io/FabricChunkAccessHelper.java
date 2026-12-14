@@ -117,18 +117,30 @@ class FabricChunkAccessHelper {
             }
             chunkCopies.put(key, copy);
         }
-        lastCopy = copy;
-        return copy;
+        return lastCopy = copy;
+    }
+
+    ChunkCopy peekCachedCopy(int cx, int cz) {
+        return chunkCopies.get(ChunkPos.toLong(cx, cz));
     }
 
     ChunkCopy copyOf(WorldChunk chunk, long key) {
-        List<PalettedContainer<BlockState>> sections = new ArrayList<>();
-        for (ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
+        ChunkSection[] rawSections = chunk.getSectionArray();
+        List<PalettedContainer<BlockState>> sections = new ArrayList<>(rawSections.length);
+        ChunkSection[] liveSections = new ChunkSection[rawSections.length];
+        long[] sectionVersions = new long[rawSections.length];
+        for (int i = 0; i < rawSections.length; i++) {
+            ChunkSection s = rawSections[i];
+            sections.add(s.getBlockStateContainer().copy());
+            liveSections[i] = s;
+            sectionVersions[i] = (s instanceof SectionVersioned v) ? v.buildpali$getSectionVersion() : -1L;
+        }
         Map<BlockPos, NbtCompound> bes = new HashMap<>();
         for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
             bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
         }
-        return new ChunkCopy(key, chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(), sections, bes);
+        return new ChunkCopy(key, chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(),
+            sections, liveSections, sectionVersions, bes);
     }
 
     void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {

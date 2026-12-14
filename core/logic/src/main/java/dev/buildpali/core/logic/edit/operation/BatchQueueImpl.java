@@ -290,11 +290,17 @@ public class BatchQueueImpl implements BatchQueue {
         // chunks of the batch not loaded are asked for now, to load in the background in the edit's order; the pump
         // waits for them
         if (worldAccess instanceof BulkBlockWriter) {
+            BulkBlockWriter bulk = (BulkBlockWriter) worldAccess;
             if (qb.boxFill != null) {
-                ((BulkBlockWriter) worldAccess).chunksLoadedBox(
+                bulk.chunksLoadedBox(
                     qb.boxFill.minX, qb.boxFill.minZ, qb.boxFill.maxX, qb.boxFill.maxZ);
             } else if (qb.packedPositions != null) {
-                ((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, 0, qb.size());
+                bulk.chunksLoaded(qb.packedPositions, 0, qb.size());
+                if (bulk.writesInBulk()) {
+                    Block[] pal = BatchBlockWriter.paletteFor(qb.blockIds, 0, qb.size());
+                    qb.preparedPalette = pal;
+                    qb.preparedBulk = bulk.prepareBulk(qb.packedPositions, qb.blockIds, pal, 0, qb.size());
+                }
             }
         }
         ready.add(qb);

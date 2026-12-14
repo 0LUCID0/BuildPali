@@ -203,6 +203,7 @@ class BatchQueuePumpController {
 
         long processingTime = System.currentTimeMillis() - startTime;
         BatchStatsTracker.updateGlobalBps(success + failure, processingTime);
+        qb.clearPrepared();
         qb.complete(cancelled, success, failure, processingTime);
 
         try {

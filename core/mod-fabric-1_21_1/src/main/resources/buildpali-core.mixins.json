@@ -23,6 +23,7 @@
     "ScrollSlotMixin",
     "ChunkHolderLookupInvoker",
     "ChunkHolderUpdatesAccessor",
+    "ChunkSectionVersionMixin",
     "ChunkUnloadStallDebugMixin",
     "ChunkLoadRefDebugMixin",
     "ServerChunkLoadingManagerCameraMixin",
