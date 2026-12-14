@@ -9,8 +9,11 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -30,7 +33,9 @@ public final class BenchmarkWorldSampler {
         ServerWorld w = server.getOverworld();
         for (BlockPos p : s.box().samples()) {
             String want = s.expect() != null ? s.expect() : original.getOrDefault(p, "minecraft:air");
-            if (!id(w, p).equals(want)) return false;
+            String actual = id(w, p);
+            boolean match = want.contains(",") ? Arrays.asList(want.split(",")).contains(actual) : actual.equals(want);
+            if (!match) return false;
         }
         return true;
     }
@@ -39,7 +44,18 @@ public final class BenchmarkWorldSampler {
      * Blocks in the step's box that aren't what it should have left.
      */
     public static long wrongBlocks(ServerWorld w, EditSpeedBenchmark.Step s, Map<Box, int[]> beforeMap) {
-        Block want = s.expect() != null ? Registries.BLOCK.get(Identifier.of(s.expect())) : null;
+        Set<Block> allowed = null;
+        Block want = null;
+        if (s.expect() != null) {
+            if (s.expect().contains(",")) {
+                allowed = new HashSet<>();
+                for (String part : s.expect().split(",")) {
+                    allowed.add(Registries.BLOCK.get(Identifier.of(part)));
+                }
+            } else {
+                want = Registries.BLOCK.get(Identifier.of(s.expect()));
+            }
+        }
         int[] before = beforeMap.get(s.box());
         Box b = s.box();
         BlockPos.Mutable p = new BlockPos.Mutable();
@@ -49,7 +65,8 @@ public final class BenchmarkWorldSampler {
             for (int y = b.y1(); y <= b.y2(); y++) {
                 for (int z = b.z1(); z <= b.z2(); z++, i++) {
                     BlockState st = w.getBlockState(p.set(x, y, z));
-                    boolean ok = want != null ? st.getBlock() == want
+                    boolean ok = allowed != null ? allowed.contains(st.getBlock())
+                        : want != null ? st.getBlock() == want
                         : before != null ? Block.getRawIdFromState(st) == before[i] : st.isAir();
                     if (!ok) wrong++;
                 }

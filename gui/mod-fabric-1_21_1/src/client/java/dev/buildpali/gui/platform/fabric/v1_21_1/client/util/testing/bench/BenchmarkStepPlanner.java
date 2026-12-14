@@ -116,6 +116,33 @@ public final class BenchmarkStepPlanner {
                 forceload.add(new int[]{x0 + 176, bz, x0 + 359, bz + 211});
                 continue;
             }
+            if (System.getProperty("buildpali.bench.suite", "").equals("large")) {
+                Box s4 = new Box(x0 + 160, 160, bz, x0 + 319, 319, bz + 159);
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 4M mixed", s4, true, engines[e][1].replace("stone", "stone,cobblestone"),
+                        "minecraft:stone,minecraft:cobblestone", false, null, r));
+                    steps.add(new Step(name, "undo 4M mixed", s4, false, engines[e][3], null, false, null, r));
+                }
+                Box u4 = new Box(x0 + 160, 211, bz, x0 + 359, 310, bz + 199);
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 4M unaligned", u4, true, engines[e][1], "minecraft:stone", false, null, r));
+                    steps.add(new Step(name, "undo 4M unaligned", u4, false, engines[e][3], null, false, null, r));
+                }
+                Box s10 = new Box(x0 + 160, 160, bz, x0 + 399, 319, bz + 255);
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 9.8M aligned", s10, true, engines[e][1], "minecraft:stone", false, null, r));
+                    steps.add(new Step(name, "undo 9.8M aligned", s10, false, engines[e][3], null, false, null, r));
+                }
+                for (int r = 1; r <= repeats; r++) {
+                    steps.add(new Step(name, "set 9.8M mixed", s10, true, engines[e][1].replace("stone", "stone,cobblestone"),
+                        "minecraft:stone,minecraft:cobblestone", false, null, r));
+                    steps.add(new Step(name, "undo 9.8M mixed", s10, false, engines[e][3], null, false, null, r));
+                }
+                forceload.add(new int[]{x0, bz, x0 + 159, bz + 223});
+                forceload.add(new int[]{x0 + 160, bz, x0 + 287, bz + 255});
+                forceload.add(new int[]{x0 + 288, bz, x0 + 399, bz + 255});
+                continue;
+            }
             for (int r = 1; r <= repeats; r++) {
                 steps.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null, r));
                 steps.add(new Step(name, "set 1M to air", a, false, engines[e][1].replace("stone", "air"), "minecraft:air", false, null, r));
