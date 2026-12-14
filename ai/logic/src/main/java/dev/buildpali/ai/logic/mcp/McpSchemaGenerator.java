@@ -168,6 +168,34 @@ public final class McpSchemaGenerator {
                 true,
                 objectSchema(cmdRunProps, "name")));
 
+        JsonObject planProps = new JsonObject();
+        planProps.add("origin", posSchema("Anchor point {x, y, z} for $origin/$ox/$oy/$oz in plan variables and steps."));
+        JsonObject planVars = new JsonObject();
+        planVars.addProperty("type", "object");
+        planVars.addProperty("description", "Named plan variables (values starting with '=' are arithmetic expressions).");
+        planProps.add("vars", planVars);
+        JsonObject planSteps = new JsonObject();
+        planSteps.addProperty("type", "array");
+        planSteps.addProperty("description", "Ordered list of /bp command steps supporting $var and $calc(...) placeholders.");
+        JsonObject stepItem = new JsonObject();
+        stepItem.addProperty("type", "string");
+        planSteps.add("items", stepItem);
+        planProps.add("steps", planSteps);
+
+        JsonObject cmdValidateProps = new JsonObject();
+        cmdValidateProps.add("command", prop("string", "Raw /bp command line to validate without executing."));
+        cmdValidateProps.add("name", prop("string", "Command name registered in CommandRegistry (with optional arguments object)."));
+        cmdValidateProps.add("arguments", prop("object", "Named arguments matching the command's ArgumentSpec entries."));
+        JsonObject planObj = objectSchema(planProps, "steps");
+        planObj.addProperty("description", "Multi-step command plan with origin, vars, and steps to resolve and validate.");
+        cmdValidateProps.add("plan", planObj);
+        tools.add(tool(
+                "command.validate",
+                "Validate a /bp command line or multi-step plan without modifying the world, returning error position, expected tokens, and a fix example.",
+                "buildpali.command",
+                false,
+                objectSchema(cmdValidateProps)));
+
         root.add("tools", tools);
         return root;
     }

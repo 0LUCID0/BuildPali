@@ -741,6 +741,7 @@ Regression tests for core logic clipboard transform behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/form
 
 - `CommandGrammarTest.java` — Checks the typed-line reading and the GBNF and JSON schema made from it.
+- `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, fallback arithmetic, ExpressionParser hook, and plan resolution.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 
@@ -1011,7 +1012,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
 - `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
-- `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) comes from the same naming.
+- `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
 - `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, density as one percentage, and semantic radius bounds (brush, search, workload, s...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
@@ -1478,6 +1479,10 @@ Checks the availability of localized core messages.
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
 - `SpeedEstimatorTest.java` — A job's speed for its ETA: measured from its writes, never guessed.
+
+## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
+
+- `FormReaderValidationTest.java` — Verifies FormReader#validate checks syntax, ranges, options, and fix examples without executing commands.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 

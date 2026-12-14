@@ -1,5 +1,8 @@
 package dev.buildpali.ai.logic.mcp;
 
+import dev.buildpali.ai.logic.command.CommandAstValidator;
+import dev.buildpali.api.command.syntax.CommandValidation;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,6 +15,22 @@ public interface McpCommandLineRunner {
 
     /** Runs {@code line} (no leading slash) as {@code caller}; never throws for a refused command. */
     Result run(McpCallerContext caller, String line);
+
+    /**
+     * Validates {@code line} without executing or mutating the world. Platforms override this to check against the
+     * live Brigadier dispatcher and option declarations.
+     */
+    default CommandValidation.Result validate(McpCallerContext caller, String line) {
+        String clean = line == null ? "" : line.trim();
+        if (clean.startsWith("/")) clean = clean.substring(1).trim();
+        CommandAstValidator.ValidationReport report = new CommandAstValidator().validate(clean, "1.21.1");
+        if (report.isValid()) {
+            return CommandValidation.Result.ok(clean);
+        }
+        String why = report.getErrors().isEmpty() ? "Invalid command" : report.getErrors().get(0);
+        String suggestion = report.getSuggestedCommand() != null ? report.getSuggestedCommand() : "";
+        return CommandValidation.Result.fail(clean, 0, why, Collections.<String>emptyList(), suggestion);
+    }
 
     /** What the command returned (above 0 is success, as the parser counts) and the messages it sent. */
     final class Result {

@@ -3,7 +3,9 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.ai.logic.mcp.McpCallerContext;
 import dev.buildpali.ai.logic.mcp.McpCommandLineRunner;
+import dev.buildpali.api.command.syntax.CommandValidation;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +47,41 @@ public final class FabricMcpCommandRunner implements McpCommandLineRunner {
         } catch (java.util.concurrent.ExecutionException e) {
             return refused(String.valueOf(e.getCause()));
         }
+    }
+
+    @Override
+    public CommandValidation.Result validate(McpCallerContext caller, String line) {
+        String trimmed = line == null ? "" : line.trim();
+        final String clean = trimmed.startsWith("/") ? trimmed.substring(1).trim() : trimmed;
+        UUID id;
+        try {
+            id = UUID.fromString(caller.getPlayerId());
+        } catch (RuntimeException e) {
+            return CommandValidation.Result.fail(clean, 0, "the MCP caller is not a player: " + caller.getPlayerId(),
+                Collections.emptyList(), "/bp help");
+        }
+        try {
+            return server.submit(() -> validateOnServer(id, clean)).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            return CommandValidation.Result.fail(clean, 0,
+                "the server did not validate the command within " + TIMEOUT_SECONDS + " s", Collections.emptyList(), "");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return CommandValidation.Result.fail(clean, 0, "interrupted", Collections.emptyList(), "");
+        } catch (java.util.concurrent.ExecutionException e) {
+            return CommandValidation.Result.fail(clean, 0, String.valueOf(e.getCause()), Collections.emptyList(), "");
+        }
+    }
+
+    private CommandValidation.Result validateOnServer(UUID id, String clean) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+        if (player == null) {
+            return CommandValidation.Result.fail(clean, 0, "the player is not online", Collections.emptyList(), "");
+        }
+        if (CommandValidation.isAvailable()) {
+            return CommandValidation.validate(server.getCommandManager().getDispatcher(), player.getCommandSource(), clean);
+        }
+        return McpCommandLineRunner.super.validate(McpCallerContext.operator(id.toString(), "validate"), clean);
     }
 
     private Result runOnServer(UUID id, String line) {

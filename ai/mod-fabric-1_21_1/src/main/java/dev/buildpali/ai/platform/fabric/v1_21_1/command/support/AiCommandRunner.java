@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import dev.buildpali.ai.logic.command.CommandAstValidator;
 import dev.buildpali.ai.logic.execution.EditWatch;
+import dev.buildpali.api.command.syntax.CommandValidation;
 import java.lang.reflect.Method;
 
 /**
@@ -304,6 +305,17 @@ public final class AiCommandRunner {
                 LOG.warn("Command AST validation issue in /{}: {}", cleanCmd, report.getErrors());
                 if (report.getSuggestedCommand() != null && !report.getSuggestedCommand().equals(cleanCmd)) {
                     cleanCmd = report.getSuggestedCommand();
+                }
+            }
+
+            if (cleanCmd.startsWith("bp ") && CommandValidation.isAvailable() && source.getServer() != null) {
+                CommandValidation.Result vr = CommandValidation.validate(
+                    source.getServer().getCommandManager().getDispatcher(), source, cleanCmd);
+                if (!vr.valid) {
+                    String formatted = vr.formatError();
+                    source.sendError(Text.literal(formatted));
+                    executor.markFailed(new IllegalArgumentException(formatted));
+                    return;
                 }
             }
 

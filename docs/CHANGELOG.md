@@ -34,6 +34,7 @@
 - 브러시·탐색·작업량 반경 상한을 서버 설정(`maxBrushRadius` 기본 64, `maxSearchRadius` 기본 128, `maxWorkloadRadius` 기본 256)으로 통일해 `/bp tool brush`, `/bp tool bind flood`/`stacker`, `/bp near` 명령과 GUI가 같은 한도를 씁니다.
 
 ### Added
+- MCP `command.validate` 도구와 AI 실행 전 검사를 추가해 `/bp` 명령과 다단계 계획(`origin`·`$var`·`$calc`)을 월드 수정 없이 검증하고 오류 위치·허용 토큰·고친 예시를 돌려줍니다.
 - `/bp system configuration output.<키>`(`alias_expand`, `result`, `coalesce`, `progress`, `error_hints`, `output reset`)로 플레이어별 별칭 펼침 안내, 결과 자세함, 반복 줄 묶기, 진행 표시 위치, 오류 힌트를 설정할 수 있습니다.
 - `/bp generate maze <패턴> <너비> <깊이> [방크기] [벽두께] [옵션]`으로 선택 영역을 잡지 않고도 기준점(`at=`, 생략 시 배치 기준점)에 사각형·원형·반원·사분원 미로를 바로 생성할 수 있습니다(`dir=`, `mask=`, 기본 층 높이 `4` 지원).
 - 편집기 버튼으로만 되던 일을 명령으로도 합니다: `edit distort`·`shatter`·`autoshade`, `edit replace pairs <원래> <바꿀것> …`(한 번에 여러 쌍), `edit rotate <각도> <축> displays`(아무 각도로, 표시 엔티티로), `near dress terrain|decorations|crops|clear`, `near state <속성>`, `near sign "줄" …`, `generate text <패턴> "글"`, `tool symmetry <축|off>`, `clipboard paste at=`. 편집기의 같은 버튼도 이 명령을 거칩니다.

@@ -3,12 +3,14 @@ package dev.buildpali.ai.logic.mcp;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.buildpali.ai.logic.command.CommandAstValidator;
 import dev.buildpali.api.command.model.ArgumentSpec;
 import dev.buildpali.api.command.model.CommandContext;
 import dev.buildpali.api.command.model.CommandMeta;
 import dev.buildpali.api.command.model.CommandRegistry;
 import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.command.spi.CommandHandler;
+import dev.buildpali.api.command.syntax.CommandValidation;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.identity.Player;
@@ -229,7 +231,8 @@ public final class McpToolServer {
      */
     static JsonObject structuredResult(String toolName, JsonObject result) {
         JsonObject out = new JsonObject();
-        boolean ok = !("command.run".equals(toolName) && result.has("exitCode") && result.get("exitCode").getAsInt() <= 0);
+        boolean ok = !("command.run".equals(toolName) && result.has("exitCode") && result.get("exitCode").getAsInt() <= 0)
+            && !("command.validate".equals(toolName) && result.has("valid") && !result.get("valid").getAsBoolean());
         out.addProperty("ok", ok);
         if (result.has("editId")) {
             out.add("editId", result.get("editId"));
@@ -284,6 +287,9 @@ public final class McpToolServer {
             case "command.run":
                 requirePermission(caller, "buildpali.command");
                 return handleCommandRun(args, caller);
+            case "command.validate":
+                requirePermission(caller, "buildpali.command");
+                return handleCommandValidate(args, caller);
             default:
                 throw new McpToolException("UNKNOWN_TOOL", "Unknown MCP tool: " + toolName, -32601);
         }
@@ -793,6 +799,109 @@ public final class McpToolServer {
         out.addProperty("command", name);
         out.addProperty("exitCode", exitCode);
         out.add("messages", msgArr);
+        return out;
+    }
+
+    private JsonObject handleCommandValidate(JsonObject args, McpCallerContext caller) {
+        if (args.has("plan") && args.get("plan").isJsonObject()) {
+            JsonObject planObj = args.getAsJsonObject("plan");
+            int[] origin = null;
+            if (planObj.has("origin") && !planObj.get("origin").isJsonNull()) {
+                BlockPos3i p = parsePos(planObj.getAsJsonObject("origin"), "origin");
+                origin = new int[]{p.getX(), p.getY(), p.getZ()};
+            }
+            Map<String, String> vars = new LinkedHashMap<>();
+            if (planObj.has("vars") && planObj.get("vars").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> e : planObj.getAsJsonObject("vars").entrySet()) {
+                    if (e.getValue() != null && e.getValue().isJsonPrimitive()) {
+                        vars.put(e.getKey(), e.getValue().getAsString());
+                    }
+                }
+            }
+            if (!planObj.has("steps") || !planObj.get("steps").isJsonArray()) {
+                throw new McpToolException("INVALID_PARAMS", "plan.steps array is required", -32602);
+            }
+            List<String> steps = new ArrayList<>();
+            for (JsonElement el : planObj.getAsJsonArray("steps")) {
+                steps.add(el != null && el.isJsonPrimitive() ? el.getAsString() : "");
+            }
+            CommandValidation.PlanResult pr = CommandValidation.validatePlan(
+                origin, vars, steps, line -> validateSingleLine(caller, line));
+            JsonObject out = new JsonObject();
+            out.addProperty("valid", pr.valid);
+            JsonArray stepsArr = new JsonArray();
+            for (CommandValidation.StepResult sr : pr.steps) {
+                JsonObject item = validationToJson(sr.validation);
+                item.addProperty("index", sr.index);
+                item.addProperty("rawCommand", sr.rawCommand);
+                item.addProperty("resolvedCommand", sr.resolvedCommand);
+                stepsArr.add(item);
+            }
+            out.add("steps", stepsArr);
+            JsonArray errArr = new JsonArray();
+            for (String err : pr.errors) errArr.add(err);
+            out.add("errors", errArr);
+            return out;
+        }
+
+        if (args.has("command") && args.get("command").isJsonPrimitive()) {
+            return validationToJson(validateSingleLine(caller, args.get("command").getAsString()));
+        }
+        if (args.has("name") && args.get("name").isJsonPrimitive()) {
+            String cmdName = args.get("name").getAsString();
+            CommandSpec exposed = exposedCommands.get(cmdName);
+            JsonObject given = args.has("arguments") && args.get("arguments").isJsonObject()
+                ? args.getAsJsonObject("arguments") : new JsonObject();
+            if (exposed == null) {
+                return validationToJson(CommandValidation.Result.fail(
+                    cmdName, 0, "Unknown command: " + cmdName, Collections.<String>emptyList(), "/bp help"));
+            }
+            try {
+                String line = commandLine(exposed, given);
+                return validationToJson(validateSingleLine(caller, line));
+            } catch (McpToolException e) {
+                List<String> expectedArgs = new ArrayList<>();
+                if (exposed.getArguments() != null) {
+                    for (ArgumentSpec a : exposed.getArguments()) {
+                        expectedArgs.add(a.getName() + ":" + a.getType());
+                    }
+                }
+                return validationToJson(CommandValidation.Result.fail(
+                    cmdName, 0, e.getMessage(), expectedArgs, "/" + exposed.getMeta().getName()));
+            }
+        }
+        throw new McpToolException("INVALID_PARAMS", "Provide 'command', 'name', or 'plan'", -32602);
+    }
+
+    private CommandValidation.Result validateSingleLine(McpCallerContext caller, String line) {
+        McpCommandLineRunner runner = this.commandLineRunner;
+        if (runner != null) {
+            return runner.validate(caller, line);
+        }
+        String clean = line == null ? "" : line.trim();
+        if (clean.startsWith("/")) clean = clean.substring(1).trim();
+        if (clean.isEmpty()) {
+            return CommandValidation.Result.fail("", 0, "Empty command", Collections.<String>emptyList(), "/bp help");
+        }
+        CommandAstValidator.ValidationReport report = new CommandAstValidator().validate(clean, "1.21.1");
+        if (report.isValid()) {
+            return CommandValidation.Result.ok(clean);
+        }
+        String why = report.getErrors().isEmpty() ? "Invalid command" : report.getErrors().get(0);
+        String suggestion = report.getSuggestedCommand() != null ? report.getSuggestedCommand() : "";
+        return CommandValidation.Result.fail(clean, 0, why, Collections.<String>emptyList(), suggestion);
+    }
+
+    private static JsonObject validationToJson(CommandValidation.Result r) {
+        JsonObject out = new JsonObject();
+        out.addProperty("valid", r.valid);
+        out.addProperty("command", r.command);
+        out.addProperty("position", r.position);
+        out.addProperty("message", r.message);
+        JsonArray exp = new JsonArray();
+        for (String s : r.expected) exp.add(s);
+        out.add("expected", exp);
+        out.addProperty("example", r.example);
         return out;
     }
 

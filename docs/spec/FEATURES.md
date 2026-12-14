@@ -270,6 +270,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpCallerContext`, `FabricMcpCoreServices` |
 | MCP-08 | 명령 목록·실행(명세에서 스키마 생성). `/bp` 명령의 `command.run`은 `command.list`가 적은 인자 순서대로 명령 줄을 만들어 부른 사람으로 게임의 명령 해석기에 넘기므로, 채팅에 친 것과 같은 타입·범위·권한 노드 검사를 거친다. 빠진 필수 인자·없는 인자 이름은 게임에 닿기 전에 거절 | `command.list` / `command.run` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `FabricMcpCommandRunner`, `McpSchemaGenerator`, `FabricMcpCoreServices` |
 | MCP-09 | 구조 결과와 편집 ID(반환값 0 이하는 실패, 되돌리기는 되돌린 편집 ID를 가리킴, 기록에도 같은 결과) | (BP) 모든 도구 결과의 `result` | 완료 | 단위 | `McpToolServerTest`, `HistoryAwareBatchQueueEditEventsTest` | `McpToolServer`, `EditIds`, `HistoryService`, `McpTraceRecorder` |
+| MCP-10 | 실행 전 명령·계획 검사(`command.validate`: 월드를 바꾸지 않고 `/bp` 줄과 `$var`/`$calc` 계획을 해석해 오류 위치·허용 토큰·고친 예시를 돌려주며 `AiCommandRunner`도 같은 검사 후 실행) | `command.validate` | 완료 | 단위 | `CommandValidationTest`, `FormReaderValidationTest`, `McpToolServerTest`, `McpSchemaContractTest` | `CommandValidation`, `FormReader`, `McpToolServer`, `FabricMcpCommandRunner`, `AiCommandRunner` |
 
 `ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
 

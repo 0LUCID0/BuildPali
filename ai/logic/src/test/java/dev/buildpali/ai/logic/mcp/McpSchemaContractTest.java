@@ -51,7 +51,7 @@ public class McpSchemaContractTest {
                 "edit.propose", "edit.apply", "edit.discard",
                 "clipboard.copy", "clipboard.paste",
                 "history.list", "history.undo",
-                "command.list", "command.run"
+                "command.list", "command.run", "command.validate"
         ));
         Set<String> actualTools = new LinkedHashSet<>();
         for (JsonElement elem : generated.getAsJsonArray("tools")) {

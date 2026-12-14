@@ -85,6 +85,7 @@ Defines typed arguments and options for editor commands.
 
 - `ArgType.java` — Enum representing command argument types.
 - `BlockBoxArgument.java` — Encodes and reads inclusive block coordinates used by editor commands and offline previews.
+- `CommandValidation.java` — Pre-execution validation contract for /bp command lines and multi-step plans with $var/$calc substitution.
 
 ## api/src/main/java/dev/buildpali/api/concurrency
 

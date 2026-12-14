@@ -382,7 +382,7 @@ Regression tests for ai logic analysis evaluation behavior.
 - `McpPelicanBenchmarkTest.java` — ROADMAP Phase 2: 3D-SVG pre-application structural integrity & "3D Pelican" composite golden benchmark.
 - `McpSchemaContractTest.java` — Schema contract test comparing generated MCP v1 schemas against the pinned resource file.
 - `McpStdioBridgeTest.java` — End-to-end test for McpStdioBridge forwarding NDJSON requests over HTTP to McpHttpServer.
-- `McpToolServerTest.java` — Unit tests covering MCP-01..MCP-08 and NF-10 security/approval/undo boundaries.
+- `McpToolServerTest.java` — Unit tests covering MCP-01..MCP-10 and NF-10 security/approval/undo boundaries.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/pipeline
 

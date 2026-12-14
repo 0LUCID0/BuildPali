@@ -542,6 +542,75 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "command.validate",
+      "description": "Validate a /bp command line or multi-step plan without modifying the world, returning error position, expected tokens, and a fix example.",
+      "permission": "buildpali.command",
+      "approvalRequired": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Raw /bp command line to validate without executing."
+          },
+          "name": {
+            "type": "string",
+            "description": "Command name registered in CommandRegistry (with optional arguments object)."
+          },
+          "arguments": {
+            "type": "object",
+            "description": "Named arguments matching the command\u0027s ArgumentSpec entries."
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "description": "X block coordinate"
+                  },
+                  "y": {
+                    "type": "integer",
+                    "description": "Y block coordinate"
+                  },
+                  "z": {
+                    "type": "integer",
+                    "description": "Z block coordinate"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "additionalProperties": false,
+                "description": "Anchor point {x, y, z} for $origin/$ox/$oy/$oz in plan variables and steps."
+              },
+              "vars": {
+                "type": "object",
+                "description": "Named plan variables (values starting with \u0027=\u0027 are arithmetic expressions)."
+              },
+              "steps": {
+                "type": "array",
+                "description": "Ordered list of /bp command steps supporting $var and $calc(...) placeholders.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "steps"
+            ],
+            "additionalProperties": false,
+            "description": "Multi-step command plan with origin, vars, and steps to resolve and validate."
+          }
+        },
+        "additionalProperties": false
+      }
     }
   ]
 }

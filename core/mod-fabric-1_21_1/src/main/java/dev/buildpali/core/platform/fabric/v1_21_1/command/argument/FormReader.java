@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -8,25 +10,34 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.api.command.syntax.CommandValidation;
 import dev.buildpali.core.logic.command.form.CommandForm;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.OptionException;
+import dev.buildpali.core.logic.command.syntax.PosOption;
+import dev.buildpali.core.logic.type.Direction;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
  * The one place that names the registry type of a command argument, and the reader of a parsed command into its
- * standard form ({@link CommandForm}); the command list with types ({@link #signatures}) comes from the same naming.
+ * standard form ({@link CommandForm}); the command list with types ({@link #signatures}) and pre-execution validator
+ * ({@link #validate}) come from the same naming.
  *
  * <p>Parts: {@link #type} (argument to registry type expression), {@link #read} (parsed command to form),
- * {@link #signatures} (the typed command list, the frame of the generated spec, ROADMAP item 2 step 2).
+ * {@link #signatures} (the typed command list, the frame of the generated spec, ROADMAP item 2 step 2),
+ * {@link #validate} (pre-execution command and option validation, ROADMAP item 2 step 3).
  */
 public final class FormReader {
 
@@ -118,6 +129,267 @@ public final class FormReader {
         boolean lo = min != openMin, hi = max != openMax;
         if (!lo && !hi) return base;
         return base + "(" + (lo ? plain(min) : "") + ".." + (hi ? plain(max) : "") + ")";
+    }
+
+    /**
+     * Validates a single {@code /bp} command line against the Brigadier tree and {@link OptionsArgument} declarations
+     * without running it or mutating the world.
+     */
+    @SuppressWarnings("unchecked")
+    public static CommandValidation.Result validate(Object dispatcherObj, Object sourceObj, String line) {
+        String raw = line == null ? "" : line.trim();
+        String clean = raw.startsWith("/") ? raw.substring(1).trim() : raw;
+        if (clean.isEmpty()) {
+            return CommandValidation.Result.fail("", 0, "Empty command", List.of("bp"), "/bp help");
+        }
+        if (!(dispatcherObj instanceof CommandDispatcher<?>)) {
+            return CommandValidation.Result.fail(clean, 0, "Dispatcher unavailable", List.of("bp"), "/bp help");
+        }
+        CommandDispatcher<ServerCommandSource> dispatcher = (CommandDispatcher<ServerCommandSource>) dispatcherObj;
+        ServerCommandSource src = sourceObj instanceof ServerCommandSource s ? s : null;
+        ParseResults<ServerCommandSource> parsed = dispatcher.parse(clean, src);
+
+        CommandContextBuilder<ServerCommandSource> deepest = parsed.getContext();
+        while (deepest.getChild() != null) deepest = deepest.getChild();
+        CommandNode<ServerCommandSource> deepestNode = deepest.getNodes().isEmpty()
+            ? dispatcher.getRoot()
+            : deepest.getNodes().get(deepest.getNodes().size() - 1).getNode();
+        String parsedPrefix = prefixText(clean, deepest);
+
+        if (!parsed.getExceptions().isEmpty()) {
+            CommandSyntaxException ex = deepestException(parsed.getExceptions());
+            int pos = Math.max(0, Math.min(clean.length(), ex.getCursor()));
+            String msg = ex.getRawMessage().getString();
+            List<String> expected = expectedChildren(deepestNode, src);
+            String example = exampleForFailure(parsedPrefix, deepestNode, src);
+            return CommandValidation.Result.fail(clean, pos, msg, expected, example);
+        }
+        if (parsed.getReader().canRead()) {
+            int pos = parsed.getReader().getCursor();
+            List<String> expected = expectedChildren(deepestNode, src);
+            String example = exampleForFailure(parsedPrefix, deepestNode, src);
+            return CommandValidation.Result.fail(clean, pos, "Unexpected argument", expected, example);
+        }
+        if (deepest.getCommand() == null) {
+            List<String> expected = expectedChildren(deepestNode, src);
+            String example = exampleForFailure(parsedPrefix, deepestNode, src);
+            return CommandValidation.Result.fail(clean, clean.length(), "Incomplete command", expected, example);
+        }
+
+        for (ParsedCommandNode<ServerCommandSource> pNode : allParsedNodes(parsed.getContext())) {
+            if (pNode.getNode() instanceof ArgumentCommandNode<ServerCommandSource, ?> arg
+                    && arg.getCustomSuggestions() instanceof OptionsArgument.Completion comp) {
+                String text = pNode.getRange().get(clean);
+                int optStart = pNode.getRange().getStart();
+                String beforeOpts = clean.substring(0, optStart).trim();
+                List<String> optExpected = optionExpected(comp.declared());
+                String optExample = optionExample(beforeOpts, comp.declared());
+                CommandOptions opts;
+                try {
+                    opts = OptionsArgument.read(text, comp.declared(), src);
+                } catch (OptionException e) {
+                    return CommandValidation.Result.fail(clean, optStart,
+                        "Invalid option '" + e.word() + "' (" + e.key() + ")", optExpected, optExample);
+                }
+                String optValueError = validateOptionValues(opts);
+                if (optValueError != null) {
+                    return CommandValidation.Result.fail(clean, optStart, optValueError, optExpected, optExample);
+                }
+            }
+        }
+        return CommandValidation.Result.ok(clean);
+    }
+
+    private static List<ParsedCommandNode<ServerCommandSource>> allParsedNodes(CommandContextBuilder<ServerCommandSource> root) {
+        List<ParsedCommandNode<ServerCommandSource>> nodes = new ArrayList<>();
+        for (CommandContextBuilder<ServerCommandSource> c = root; c != null; c = c.getChild()) {
+            nodes.addAll(c.getNodes());
+        }
+        return nodes;
+    }
+
+    private static CommandSyntaxException deepestException(Map<CommandNode<ServerCommandSource>, CommandSyntaxException> map) {
+        CommandSyntaxException best = null;
+        for (CommandSyntaxException e : map.values()) {
+            if (best == null || e.getCursor() > best.getCursor()) best = e;
+        }
+        return best;
+    }
+
+    private static String prefixText(String clean, CommandContextBuilder<ServerCommandSource> ctx) {
+        List<ParsedCommandNode<ServerCommandSource>> nodes = ctx.getNodes();
+        if (nodes.isEmpty()) return "";
+        int end = nodes.get(nodes.size() - 1).getRange().getEnd();
+        end = Math.max(0, Math.min(clean.length(), end));
+        return clean.substring(0, end).trim();
+    }
+
+    private static List<String> expectedChildren(CommandNode<ServerCommandSource> node, ServerCommandSource src) {
+        if (node == null) return List.of();
+        List<String> out = new ArrayList<>();
+        for (CommandNode<ServerCommandSource> child : node.getChildren()) {
+            if (src != null && !child.canUse(src)) continue;
+            if (child instanceof LiteralCommandNode<?> lit) {
+                out.add(lit.getLiteral());
+            } else if (child instanceof ArgumentCommandNode<?, ?> arg) {
+                if (arg.getCustomSuggestions() instanceof OptionsArgument.Completion comp) {
+                    for (Map.Entry<String, CommandOptions.Kind> e : comp.declared().entrySet()) {
+                        out.add(e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : ""));
+                    }
+                } else {
+                    String t = type(arg);
+                    out.add("<" + arg.getName() + ":" + (t == null ? "?" : t) + ">");
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String exampleForFailure(String prefix, CommandNode<ServerCommandSource> node, ServerCommandSource src) {
+        if (node == null) return "/bp help";
+        StringBuilder sb = new StringBuilder();
+        String p = prefix == null ? "" : prefix.trim();
+        if (p.isEmpty()) sb.append("/bp");
+        else sb.append('/').append(p);
+
+        CommandNode<ServerCommandSource> cur = node;
+        for (int depth = 0; depth < 8 && cur != null; depth++) {
+            if (cur.getCommand() != null && depth > 0) break;
+            CommandNode<ServerCommandSource> next = pickSampleChild(cur, src);
+            if (next == null) break;
+            if (next instanceof LiteralCommandNode<?> lit) {
+                sb.append(' ').append(lit.getLiteral());
+            } else if (next instanceof ArgumentCommandNode<?, ?> arg) {
+                String sample = sampleValue(arg);
+                if (!sample.isEmpty()) sb.append(' ').append(sample);
+            }
+            cur = next;
+        }
+        return sb.toString();
+    }
+
+    private static CommandNode<ServerCommandSource> pickSampleChild(CommandNode<ServerCommandSource> parent,
+                                                                    ServerCommandSource src) {
+        CommandNode<ServerCommandSource> fallback = null;
+        for (CommandNode<ServerCommandSource> child : parent.getChildren()) {
+            if (src != null && !child.canUse(src)) continue;
+            if (child instanceof ArgumentCommandNode<?, ?> arg
+                    && arg.getCustomSuggestions() instanceof OptionsArgument.Completion) {
+                if (parent.getCommand() != null) return null;
+                fallback = child;
+                continue;
+            }
+            return child;
+        }
+        return fallback;
+    }
+
+    private static String sampleValue(ArgumentCommandNode<?, ?> arg) {
+        if (arg.getCustomSuggestions() instanceof OptionsArgument.Completion comp) {
+            return optionTokenSample(comp.declared());
+        }
+        String t = type(arg);
+        if (t == null) return "stone";
+        if (t.startsWith("integer")) return sampleRangedNumber(arg.getType());
+        if (t.startsWith("number")) return sampleRangedNumber(arg.getType());
+        return switch (t) {
+            case "pattern" -> "stone";
+            case "mask" -> "air";
+            case "boolean" -> "true";
+            case "direction" -> "north";
+            case "axis" -> "y";
+            case "point" -> "0,64,0";
+            case "expression" -> "x**2+z**2<16";
+            case "id" -> "minecraft:plains";
+            default -> "example";
+        };
+    }
+
+    private static String sampleRangedNumber(ArgumentType<?> t) {
+        if (t instanceof IntegerArgumentType i) {
+            int v = Math.max(i.getMinimum(), Math.min(i.getMaximum(), 5));
+            return Integer.toString(v);
+        }
+        if (t instanceof LongArgumentType l) {
+            long v = Math.max(l.getMinimum(), Math.min(l.getMaximum(), 5L));
+            return Long.toString(v);
+        }
+        if (t instanceof DoubleArgumentType d) {
+            double v = Math.max(d.getMinimum(), Math.min(d.getMaximum(), 5.0));
+            return plain(v);
+        }
+        if (t instanceof FloatArgumentType f) {
+            float v = Math.max(f.getMinimum(), Math.min(f.getMaximum(), 5.0f));
+            return plain(v);
+        }
+        return "5";
+    }
+
+    private static List<String> optionExpected(Map<String, CommandOptions.Kind> declared) {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
+            out.add(e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : ""));
+        }
+        return out;
+    }
+
+    private static String optionExample(String prefix, Map<String, CommandOptions.Kind> declared) {
+        String base = prefix == null || prefix.isEmpty() ? "/bp" : "/" + prefix;
+        String sample = optionTokenSample(declared);
+        return sample.isEmpty() ? base : base + " " + sample;
+    }
+
+    private static String optionTokenSample(Map<String, CommandOptions.Kind> declared) {
+        if (declared.containsKey("mask")) return "mask=air";
+        if (declared.containsKey("at")) return "at=0,64,0";
+        if (declared.containsKey("box")) return "box=0,64,0..10,70,10";
+        if (declared.containsKey("hollow")) return "hollow=true";
+        for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
+            return e.getKey() + "=" + (e.getValue() == CommandOptions.Kind.BOOLEAN ? "true" : "value");
+        }
+        return "";
+    }
+
+    private static String validateOptionValues(CommandOptions opts) {
+        if (opts.has("dir")) {
+            String dir = opts.value("dir", "");
+            if (!Direction.SET.accepts(dir)) {
+                return "Invalid dir=" + dir + " (expected: " + String.join(", ", Direction.SET.canonicalWords()) + ")";
+            }
+        }
+        if (opts.has("at")) {
+            String at = opts.value("at", "").trim();
+            if (!isPointWord(at)) {
+                try {
+                    PosOption.parse(at);
+                } catch (OptionException e) {
+                    return "Invalid at=" + at + " (expected: x,y,z, me, aim, pos1, or pos2)";
+                }
+            }
+        }
+        if (opts.has("box")) {
+            String box = opts.value("box", "").trim();
+            String[] ends = box.split("\\.\\.", -1);
+            if (ends.length != 2) {
+                return "Invalid box=" + box + " (expected: x1,y1,z1..x2,y2,z2)";
+            }
+            for (String end : ends) {
+                String trimmed = end.trim();
+                if (!"pos1".equals(trimmed) && !"pos2".equals(trimmed)) {
+                    try {
+                        PosOption.parse(trimmed);
+                    } catch (OptionException e) {
+                        return "Invalid box endpoint '" + trimmed + "' (expected: x,y,z, pos1, or pos2)";
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPointWord(String raw) {
+        String lower = raw.toLowerCase(Locale.ROOT);
+        return "me".equals(lower) || "aim".equals(lower) || "pos1".equals(lower) || "pos2".equals(lower);
     }
 
     private static String plain(double v) {

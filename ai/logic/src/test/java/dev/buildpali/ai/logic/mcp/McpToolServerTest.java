@@ -51,7 +51,14 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests covering MCP-01..MCP-08 and NF-10 security/approval/undo boundaries.
+ * Unit tests covering MCP-01..MCP-10 and NF-10 security/approval/undo boundaries.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>Selection, region, edit proposal, clipboard, and history tool contract tests</li>
+ *   <li>Command execution ({@code command.run}) and pre-execution validation ({@code command.validate}) tests</li>
+ *   <li>HTTP loopback/auth transport checks and in-memory test doubles</li>
+ * </ul>
  */
 public class McpToolServerTest {
 
@@ -340,6 +347,69 @@ public class McpToolServerTest {
         assertEquals("INVALID_PARAMS", assertThrows(McpToolServer.McpToolException.class,
                 () -> server.callTool("command.run", call, op)).getErrorCode());
         assertEquals(2, ran.size(), "a refused call never reaches the game");
+    }
+
+    @Test
+    public void commandValidateChecksLinesAndPlansWithoutExecuting() {
+        final List<String> ran = new ArrayList<>();
+        server.setCommandLineRunner(new McpCommandLineRunner() {
+            @Override
+            public Result run(McpCallerContext caller, String line) {
+                ran.add(line);
+                return new Result(1, Collections.singletonList("ran"));
+            }
+
+            @Override
+            public dev.buildpali.api.command.syntax.CommandValidation.Result validate(McpCallerContext caller, String line) {
+                String clean = line.startsWith("/") ? line.substring(1).trim() : line.trim();
+                if (clean.contains("bogus")) {
+                    return dev.buildpali.api.command.syntax.CommandValidation.Result.fail(
+                        clean, 8, "Unknown subcommand", Collections.singletonList("set"), "/bp edit set stone");
+                }
+                return dev.buildpali.api.command.syntax.CommandValidation.Result.ok(clean);
+            }
+        });
+        McpCallerContext op = McpCallerContext.operator(PLAYER_ID, "op-val");
+
+        JsonObject okCall = new JsonObject();
+        okCall.addProperty("command", "/bp edit set stone");
+        JsonObject okOut = server.callTool("command.validate", okCall, op);
+        assertTrue(okOut.get("valid").getAsBoolean());
+        assertTrue(McpToolServer.structuredResult("command.validate", okOut).get("ok").getAsBoolean());
+
+        JsonObject badCall = new JsonObject();
+        badCall.addProperty("command", "bp edit bogus");
+        JsonObject badOut = server.callTool("command.validate", badCall, op);
+        assertFalse(badOut.get("valid").getAsBoolean());
+        assertEquals(8, badOut.get("position").getAsInt());
+        assertEquals("set", badOut.getAsJsonArray("expected").get(0).getAsString());
+        assertEquals("/bp edit set stone", badOut.get("example").getAsString());
+        assertFalse(McpToolServer.structuredResult("command.validate", badOut).get("ok").getAsBoolean());
+
+        JsonObject plan = new JsonObject();
+        JsonObject origin = new JsonObject();
+        origin.addProperty("x", 10);
+        origin.addProperty("y", 64);
+        origin.addProperty("z", 20);
+        plan.add("origin", origin);
+        JsonObject vars = new JsonObject();
+        vars.addProperty("mat", "stone");
+        vars.addProperty("h", "=oy - 60");
+        plan.add("vars", vars);
+        com.google.gson.JsonArray steps = new com.google.gson.JsonArray();
+        steps.add("/bp generate cuboid $mat 5 $h 5 at=$origin");
+        steps.add("/bp edit bogus $missing");
+        plan.add("steps", steps);
+
+        JsonObject planCall = new JsonObject();
+        planCall.add("plan", plan);
+        JsonObject planOut = server.callTool("command.validate", planCall, op);
+        assertFalse(planOut.get("valid").getAsBoolean());
+        assertTrue(planOut.getAsJsonArray("steps").get(0).getAsJsonObject().get("valid").getAsBoolean());
+        assertEquals("/bp generate cuboid stone 5 4 5 at=10,64,20",
+            planOut.getAsJsonArray("steps").get(0).getAsJsonObject().get("resolvedCommand").getAsString());
+        assertFalse(planOut.getAsJsonArray("steps").get(1).getAsJsonObject().get("valid").getAsBoolean());
+        assertEquals(0, ran.size(), "validation never runs commands");
     }
 
     @Test
