@@ -52,7 +52,7 @@ class PaletteCatalogRecentTest {
     }
 
     @Test
-    void resolvesStableSectionIdsAcrossLanguagesAndSupportsSameLocaleLegacyFallback() {
+    void resolvesStableSectionIdsOnlyWithoutLegacyTitleFallback() {
         PaletteEntry englishReplace = new PaletteEntry(
                 PaletteEntry.Kind.OPERATION, "section:gui.panel.edit.replace", "Replace",
                 "", "Opens window", null, null, null
@@ -64,8 +64,8 @@ class PaletteCatalogRecentTest {
 
         assertEquals(englishReplace, PaletteCatalog.byId(List.of(englishReplace), "section:gui.panel.edit.replace"));
         assertEquals(koreanReplace, PaletteCatalog.byId(List.of(koreanReplace), "section:gui.panel.edit.replace"));
-        assertEquals(englishReplace, PaletteCatalog.byId(List.of(englishReplace), "section:Replace"));
-        assertEquals(koreanReplace, PaletteCatalog.byId(List.of(koreanReplace), "section:교체"));
+        assertNull(PaletteCatalog.byId(List.of(englishReplace), "section:Replace"));
+        assertNull(PaletteCatalog.byId(List.of(koreanReplace), "section:교체"));
     }
 
     @Test

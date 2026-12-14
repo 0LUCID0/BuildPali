@@ -69,7 +69,7 @@ public final class SelectionBoxRenderer {
         if (lassoRegion != null) {
             dragShape = lassoRegion;
             dragKey = lassoRegion;
-        } else if (f.showGizmo && f.boxDragging && "box_select".equals(f.activeTool) && f.selectionPos1 != null && f.selectionPos2 != null) {
+        } else if (f.showGizmo && f.boxDragging && "region_select".equals(f.activeTool) && f.selectionPos1 != null && f.selectionPos2 != null) {
             String op = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SelectionModeResolver.resolveForActiveStroke(f);
             dev.buildpali.api.region.Region made = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect.region(
                 f.selectionMode, f.selectionPos1, f.selectionPos2);
@@ -121,7 +121,7 @@ public final class SelectionBoxRenderer {
             if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null
                     && (!shaped || SelectionGrabHandler.isGrabbing())
                     // a chunk-mode drag draws the chunk box it will take (16 below), not the raw corners too
-                    && !(f.boxDragging && "box_select".equals(f.activeTool) && "chunk".equals(f.selectionMode))) {
+                    && !(f.boxDragging && "region_select".equals(f.activeTool) && "chunk".equals(f.selectionMode))) {
                 BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
                 BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
                 if (renderPos1 != null && renderPos2 != null) {
@@ -331,7 +331,7 @@ public final class SelectionBoxRenderer {
             // 16. Box select drag preview: while the corner is held (it went on following the cursor after the drag, a
             //     second box beside the one selected)
             //     A shape mode draws the shape it makes instead (the skin above), not a box
-            if ("box_select".equals(f.activeTool) && f.boxDragging && f.selectionPos1 != null && dragShape == null) {
+            if ("region_select".equals(f.activeTool) && f.boxDragging && f.selectionPos1 != null && dragShape == null) {
                 BlockHitResult h = ViewportRaycastManager.getCurrentHit();
                 if (h != null && h.getType() != HitResult.Type.MISS) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);

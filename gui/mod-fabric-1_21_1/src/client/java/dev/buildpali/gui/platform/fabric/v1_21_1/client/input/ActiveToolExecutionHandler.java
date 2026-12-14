@@ -255,7 +255,7 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
-            case "box_select": {
+            case "region_select": {
                 // AXIOM식 박스 선택: 눌러서 pos1, 드래그로 pos2 (실시간)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
@@ -392,7 +392,7 @@ public final class ActiveToolExecutionHandler {
                 }
                 return true;
             }
-            case "box_select": {
+            case "region_select": {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
                     state.updatePos2(hit);
                     GuiEditorPackets.selectPos(2, hit);

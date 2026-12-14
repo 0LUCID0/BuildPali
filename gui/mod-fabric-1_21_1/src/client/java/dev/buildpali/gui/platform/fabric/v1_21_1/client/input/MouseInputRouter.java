@@ -293,7 +293,7 @@ public final class MouseInputRouter {
             return true;
         }
         // the box ends where the button was let go
-        if (button == 0 && "box_select".equals(EditorState.get().activeTool)) {
+        if (button == 0 && "region_select".equals(EditorState.get().activeTool)) {
             activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewportHandler.getViewportBounds());
         }
         if (button == 1 && SelectionGrabHandler.isGrabbing()) {
@@ -333,7 +333,7 @@ public final class MouseInputRouter {
 
         if (button == 0) {
             EditorState st = EditorState.get();
-            if (st.boxDragging && "box_select".equals(st.activeTool)) finishShapedBoxSelect(st);
+            if (st.boxDragging && "region_select".equals(st.activeTool)) finishShapedBoxSelect(st);
             // a freehand stroke in intersect ends: the server keeps what it shares with the selection before (the
             // stroke was gathered as a set while painting; each dab intersected the last before)
             if ("freehand_select".equals(st.activeTool) && st.freehandLast != null) {

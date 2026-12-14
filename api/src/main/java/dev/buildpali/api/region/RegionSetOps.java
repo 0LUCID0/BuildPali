@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * How two selections combine (add, sub, intersect): the one rule the server's selection and the editor's previews
+ * How two selections combine (union, subtract, intersect): the one rule the server's selection and the editor's previews
  * both use, so a preview is the selection made. Two sets of blocks merge into one set; anything with a shape or a box
  * combines as a composite (a sphere stays a sphere in it); a set of blocks added to (or taken from) a composite folds
  * into the set already in it, so a freehand stroke of many dabs stays one set, not a chain of unions.
@@ -17,7 +17,7 @@ public final class RegionSetOps {
 
     private RegionSetOps() {}
 
-    /** {@code base} with {@code other} by {@code mode} ("add", "sub", "intersect"); null for none left or another mode. */
+    /** {@code base} with {@code other} by {@code mode} ("union", "subtract", "intersect"); null for none left or another mode. */
     public static Region merge(Region base, Region other, String mode) {
         if (base == null || other == null || mode == null) return null;
         if (base instanceof BlockSetRegion && other instanceof BlockSetRegion) {
@@ -25,28 +25,28 @@ public final class RegionSetOps {
             for (BlockPos3i p : base.positions()) out.add(p);
             Set<BlockPos3i> o = new HashSet<BlockPos3i>();
             for (BlockPos3i p : other.positions()) o.add(p);
-            if ("add".equals(mode)) out.addAll(o);
-            else if ("sub".equals(mode)) out.removeAll(o);
+            if ("union".equals(mode)) out.addAll(o);
+            else if ("subtract".equals(mode)) out.removeAll(o);
             else if ("intersect".equals(mode)) out.retainAll(o);
             else return null;
             return out.isEmpty() ? null : new BlockSetRegion(out);
         }
-        if (other instanceof BlockSetRegion && "add".equals(mode) && base instanceof CompositeRegions.UnionRegion) {
+        if (other instanceof BlockSetRegion && "union".equals(mode) && base instanceof CompositeRegions.UnionRegion) {
             List<Region> members = new ArrayList<Region>(((CompositeRegions.UnionRegion) base).members());
             for (int i = 0; i < members.size(); i++) {
                 if (members.get(i) instanceof BlockSetRegion) {
-                    members.set(i, merge(members.get(i), other, "add"));
+                    members.set(i, merge(members.get(i), other, "union"));
                     return new CompositeRegions.UnionRegion(members);
                 }
             }
         }
-        if (other instanceof BlockSetRegion && "sub".equals(mode) && base instanceof CompositeRegions.DifferenceRegion
+        if (other instanceof BlockSetRegion && "subtract".equals(mode) && base instanceof CompositeRegions.DifferenceRegion
                 && ((CompositeRegions.DifferenceRegion) base).subtracted() instanceof BlockSetRegion) {
             CompositeRegions.DifferenceRegion d = (CompositeRegions.DifferenceRegion) base;
-            return new CompositeRegions.DifferenceRegion(d.base(), merge(d.subtracted(), other, "add"));
+            return new CompositeRegions.DifferenceRegion(d.base(), merge(d.subtracted(), other, "union"));
         }
-        if ("add".equals(mode)) return new CompositeRegions.UnionRegion(base, other);
-        if ("sub".equals(mode)) return new CompositeRegions.DifferenceRegion(base, other);
+        if ("union".equals(mode)) return new CompositeRegions.UnionRegion(base, other);
+        if ("subtract".equals(mode)) return new CompositeRegions.DifferenceRegion(base, other);
         if ("intersect".equals(mode)) return new CompositeRegions.IntersectionRegion(base, other);
         return null;
     }

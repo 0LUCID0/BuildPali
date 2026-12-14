@@ -193,7 +193,7 @@ public class EditorToolState extends EditorToolInteractionState {
 
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지 (뷰포트 좌드래그를 도구가 소비). */
     public boolean isDragPaintTool() {
-        return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool)
+        return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "region_select".equals(activeTool)
             || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool) || "freehand_select".equals(activeTool)
             || "clentaminator".equals(activeTool) || "lasso_select".equals(activeTool);
     }
@@ -205,8 +205,8 @@ public class EditorToolState extends EditorToolInteractionState {
 
     /** 뷰포트 드래그로 선택 상자(pos1→pos2)를 잡는 도구 arm. */
     public void activateBoxSelectTool() {
-        this.activeTool = "box_select";
-        showToast(Text.translatable("gui.tool_state.box_select").getString(), false);
+        this.activeTool = "region_select";
+        showToast(Text.translatable("gui.tool_state.region_select").getString(), false);
     }
 
     /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(editor_action configure 패킷)은 뷰 레이어에서. */
@@ -254,7 +254,7 @@ public class EditorToolState extends EditorToolInteractionState {
     public int freehandRadius = 3;
     /** The freehand stroke's last dab (the next fills the line from it). */
     public BlockPos freehandLast;
-    /** The selection tools' (magic, freehand, lasso) mode: "new", "add" or "sub". */
+    /** The selection tools' (magic, freehand, lasso) mode: "new", "union", "subtract" or "intersect". */
     public String selToolMode = "new";
     /** Effective selection combine mode latched when the current selection stroke began, or null between strokes. */
     public transient String activeStrokeSelMode = null;

@@ -23,7 +23,7 @@ import net.minecraft.util.math.BlockPos;
 public record EditorActionPayload(
     String tool,       // "brush" | "shape"
     String action,     // "configure" | "apply" | "stroke_begin" | "stroke_end"
-    String brushType,  // "sphere" | "smooth" | "erosion" | "raise" | "lower" | shape type
+    String brushType,  // "sphere" | "smooth" | "erode" | "raise" | "lower" | shape type
     String block,
     int radius,
     int amount,

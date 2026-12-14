@@ -199,7 +199,7 @@ final class EditorOpActionDispatcher {
             if (p.center() != null) {
                 BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
                 String mode = p.brushType() == null ? "" : p.brushType();
-                if (mode.equals("add") || mode.equals("sub") || mode.equals("new") || mode.equals("intersect")) {
+                if (mode.equals("union") || mode.equals("subtract") || mode.equals("new") || mode.equals("intersect")) {
                     // the freehand tool's mode: each dab's sphere of blocks joins / leaves the selection; a stroke's
                     // first dab in "new" starts it over
                     List<BlockPos3i> dab = SelMaskFilterHandler.sphereBlocks(player, at, p.radius());
@@ -208,9 +208,9 @@ final class EditorOpActionDispatcher {
                     String dabMode = mode;
                     if (mode.equals("intersect")) {
                         if (p.amount() == 1) dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.keepBase(player);
-                        dabMode = p.amount() == 1 ? "new" : "add";
+                        dabMode = p.amount() == 1 ? "new" : "union";
                     } else if (p.amount() != 1 && mode.equals("new")) {
-                        dabMode = "add";
+                        dabMode = "union";
                     }
                     SelMaskFilterHandler.combineSelection(player, dab, dabMode, p.amount() == 1);
                 } else {
@@ -249,7 +249,7 @@ final class EditorOpActionDispatcher {
             int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
             BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
             // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "edges"
-            // (joined at an edge or corner too), and the mode "add" / "sub" (else a new selection)
+            // (joined at an edge or corner too), and the mode "union" / "subtract" (else a new selection)
             String o = p.brushType() == null ? "" : p.brushType();
             if (o.isEmpty() || "sphere".equals(o)) {
                 SelTransformHandler.fuzzySelectAt(player, at, max);
@@ -269,7 +269,7 @@ final class EditorOpActionDispatcher {
                 if (r.positions.isEmpty()) return;
                 java.util.Set<String> words = new java.util.HashSet<>(java.util.Arrays.asList(o.split("\\|")));
                 SelMaskFilterHandler.combineSelection(player, r.positions,
-                    words.contains("intersect") ? "intersect" : words.contains("add") ? "add" : words.contains("sub") ? "sub" : "new", true);
+                    words.contains("intersect") ? "intersect" : words.contains("union") ? "union" : words.contains("subtract") ? "subtract" : "new", true);
                 if (r.limitHit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.magic_select.limit", "max", max), true);
             }
             return;

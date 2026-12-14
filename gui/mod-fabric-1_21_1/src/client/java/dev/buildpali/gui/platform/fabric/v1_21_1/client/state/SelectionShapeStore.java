@@ -132,14 +132,14 @@ public final class SelectionShapeStore {
     }
 
     /**
-     * What a tool's result ({@code made}) would make of the selection in {@code mode} (new, add, sub, intersect), by
+     * What a tool's result ({@code made}) would make of the selection in {@code mode} (new, union, subtract, intersect), by
      * the rule the server uses (RegionSetOps): a preview that is the selection made.
      */
     public static dev.buildpali.api.region.Region combined(dev.buildpali.api.region.Region made, String mode) {
         if (made == null) return null;
         if (mode == null || "new".equals(mode)) return made;
         dev.buildpali.api.region.Region base = selectionRegion();
-        if (base == null) return "add".equals(mode) ? made : null;
+        if (base == null) return "union".equals(mode) ? made : null;
         dev.buildpali.api.region.Region r = dev.buildpali.api.region.RegionSetOps.merge(base, made, mode);
         return dev.buildpali.api.region.RegionSetOps.emptyBounds(r) ? null : r;
     }
@@ -156,7 +156,7 @@ public final class SelectionShapeStore {
         if (made == null) return null;
         if (mode == null || "new".equals(mode)) return made;
         dev.buildpali.api.region.Region base = dragBase;
-        if (base == null) return "add".equals(mode) ? made : null;
+        if (base == null) return "union".equals(mode) ? made : null;
         dev.buildpali.api.region.Region r = dev.buildpali.api.region.RegionSetOps.merge(base, made, mode);
         return dev.buildpali.api.region.RegionSetOps.emptyBounds(r) ? null : r;
     }

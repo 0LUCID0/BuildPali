@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The one way a selection is combined with another (new, add, subtract, intersect), for every tool: the box select
+ * The one way a selection is combined with another (new, union, subtract, intersect), for every tool: the box select
  * (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands. It was three: the
  * block tools merged block sets (a box counted as its non-air blocks, no intersect), the box select made shape
  * composites, the commands combined two boxes from a region stored by hand.
@@ -54,7 +54,7 @@ public final class SelectionCombine {
     }
 
     /**
-     * {@code addend} combined ({@code mode}: new, add, sub, intersect) with the selection there is (a tool's result:
+     * {@code addend} combined ({@code mode}: new, union, subtract, intersect) with the selection there is (a tool's result:
      * a magic select, a lasso loop, a freehand dab). {@code history}: the selection before is kept for undo.
      */
     public static void combineInto(ServerPlayerEntity player, Region addend, String mode, boolean history) {
@@ -65,7 +65,7 @@ public final class SelectionCombine {
         if (history) dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelCommandExecutor.recordSelectionHistory(id);
         Region base = "new".equals(m) ? null : current(sel);
         if (base == null) {
-            if ("sub".equals(m) || "intersect".equals(m)) return;   // nothing to take from or keep within
+            if ("subtract".equals(m) || "intersect".equals(m)) return;   // nothing to take from or keep within
             set(player, sel, addend);
             return;
         }
@@ -121,7 +121,7 @@ public final class SelectionCombine {
     private static void apply(ServerPlayerEntity player, SelectionService sel, Region base, Region other, String mode) {
         Region result = merge(base, other, mode == null ? "" : mode);
         if (dev.buildpali.api.region.RegionSetOps.emptyBounds(result)) {   // none left, or nothing in common
-            if ("sub".equals(mode)) {   // all of it taken out: no selection, as clearing it
+            if ("subtract".equals(mode)) {   // all of it taken out: no selection, as clearing it
                 var server = player.getServer();
                 if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp selection clear");
                 return;

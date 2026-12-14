@@ -5,8 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.gui.screen.Screen;
 
 /**
- * Resolves the effective selection combine mode ({@code "new"}, {@code "add"}, {@code "sub"},
- * {@code "intersect"}), supporting temporary {@code Shift} (add), {@code Alt} (sub), and
+ * Resolves the effective selection combine mode ({@code "new"}, {@code "union"}, {@code "subtract"},
+ * {@code "intersect"}), supporting temporary {@code Shift} (union), {@code Alt} (subtract), and
  * {@code Shift+Alt} (intersect) overrides while never stealing modifiers owned by the configured
  * {@link ViewportBindings.Action#USE} chord.
  */
@@ -18,8 +18,8 @@ public final class SelectionModeResolver {
         boolean addMod = shift && (useChord & 4) == 0;
         boolean subMod = alt && (useChord & 16) == 0;
         if (addMod && subMod) return "intersect";
-        if (addMod) return "add";
-        if (subMod) return "sub";
+        if (addMod) return "union";
+        if (subMod) return "subtract";
         return (configuredMode == null || configuredMode.isBlank()) ? "new" : configuredMode;
     }
 

@@ -12,6 +12,7 @@
 
 ### Changed
 
+- GUI 선택 도구·결합 토큰을 표준 이름(`region_select`, `union`/`subtract`)으로 통일하고, 명령 팔레트에서 개별 선택 도구 5종(영역 선택·마법봉·자유 붓·올가미·자)을 바로 검색해 켤 수 있습니다.
 - `custom`, `system`, `world`, `edit light`, `clipboard`, `schematic`, `object`, `ai` 명령을 한 규칙으로 정리했습니다:
   - `/bp custom` 범주를 신설해 사용자 정의 명령(`alias`, `arguments`, `flag`, `macro`, `preset`, 저장한 브러시 `brush save|load|list`)을 모았고, `/bp <이름>` 오타 시 가까운 명령·별칭을 추천합니다.
   - 개인 편집 설정(`fast`, `physics`, `performance`, `limit`, `timeout`, `placement`)을 `/bp system configuration <키> [값]`으로 통합하고 `system menu`를 제거했습니다(`system speed`·`calculate`·`searchitem`·`job`은 유지).

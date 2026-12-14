@@ -221,7 +221,7 @@ public final class ImGuiToolOptionsPanel {
 
         ImGui.separator();
         ImGui.textDisabled(tr("gui.sel.bool_ops"));
-        if (iconTile("##sel_u", GuiIconResources.icon16("union"), 22f, tr("gui.sel.combine.add"), "/bp selection union", false)) {
+        if (iconTile("##sel_u", GuiIconResources.icon16("union"), 22f, tr("gui.sel.combine.union"), "/bp selection union", false)) {
             SelectionCommandHelper.sendSelUnionCommand();
         }
         ImGui.sameLine(0, 3f);
@@ -229,7 +229,7 @@ public final class ImGuiToolOptionsPanel {
             SelectionCommandHelper.sendSelIntersectCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##sel_s", GuiIconResources.icon16("subtract"), 22f, tr("gui.sel.combine.sub"), "/bp selection subtract", false)) {
+        if (iconTile("##sel_s", GuiIconResources.icon16("subtract"), 22f, tr("gui.sel.combine.subtract"), "/bp selection subtract", false)) {
             SelectionCommandHelper.sendSelSubtractCommand();
         }
     }
@@ -237,8 +237,8 @@ public final class ImGuiToolOptionsPanel {
     private static void drawCombineButtons(EditorState st, boolean compact) {
         String[][] ops = {
             {"new", tr("gui.sel.combine.new"), "marquee"},
-            {"add", tr("gui.sel.combine.add"), "plus"},
-            {"sub", tr("gui.sel.combine.sub"), "minus"},
+            {"union", tr("gui.sel.combine.union"), "plus"},
+            {"subtract", tr("gui.sel.combine.subtract"), "minus"},
             {"intersect", tr("gui.sel.combine.intersect"), "intersect"}
         };
         for (int i = 0; i < ops.length; i++) {

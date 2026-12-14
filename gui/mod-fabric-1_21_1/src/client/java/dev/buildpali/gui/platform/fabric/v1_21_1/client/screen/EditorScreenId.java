@@ -13,10 +13,10 @@ import java.util.Map;
 public enum EditorScreenId {
 
     // ── Left Quick Tools (12) ──
-    QUICK_SELECT("quick.tool.select", "gui.tools.select", Presentation.TOOL, Stage.BASIC, null, "sel", "selection", "select"),
+    QUICK_SELECT("quick.tool.select", "gui.tools.select", Presentation.TOOL, Stage.BASIC, null, "sel", "selection", "select", "region_select", "box", "cuboid"),
     QUICK_SHAPE("quick.tool.shape", "gui.tools.shape", Presentation.TOOL, Stage.BASIC, null, "shape", "shapes"),
     QUICK_LINE("quick.tool.line", "gui.tools.line", Presentation.TOOL, Stage.BASIC, null, "line", "curve", "path"),
-    QUICK_SCULPT("quick.brush.sculpt", "gui.tools.brush.sculpt", Presentation.TOOL, Stage.BASIC, null, "sculpt", "brush"),
+    QUICK_SCULPT("quick.brush.sculpt", "gui.tools.brush.sculpt", Presentation.TOOL, Stage.BASIC, null, "sculpt", "brush", "erode", "erosion"),
     QUICK_TERRAIN("quick.brush.terrain", "gui.tools.brush.terrain", Presentation.TOOL, Stage.BASIC, null, "terrain", "trn"),
     QUICK_PAINT("quick.brush.paint", "gui.tools.brush.paint", Presentation.TOOL, Stage.BASIC, null, "paint"),
     QUICK_SCATTER("quick.brush.scatter", "gui.tools.brush.scatter", Presentation.TOOL, Stage.BASIC, null, "scatter"),

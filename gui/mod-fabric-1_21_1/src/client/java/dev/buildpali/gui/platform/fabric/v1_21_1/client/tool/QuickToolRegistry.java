@@ -22,7 +22,7 @@ public final class QuickToolRegistry {
         Consumer<EditorState> activate
     ) {}
 
-    private static String lastSelectionTool = "box_select";
+    private static String lastSelectionTool = "region_select";
     private static String lastSculptBrush = "smooth";
     private static String lastTerrainBrush = "noise";
     private static String lastPaintBrush = "paint";
@@ -133,7 +133,7 @@ public final class QuickToolRegistry {
     private QuickToolRegistry() {}
 
     public static boolean isSelectionTool(String activeTool) {
-        return "box_select".equals(activeTool) || "magic_select".equals(activeTool)
+        return "region_select".equals(activeTool) || "magic_select".equals(activeTool)
             || "freehand_select".equals(activeTool) || "lasso_select".equals(activeTool)
             || "ruler".equals(activeTool);
     }

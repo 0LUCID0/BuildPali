@@ -112,7 +112,7 @@ public final class SelectionGrabHandler {
      * freehand, lasso and the ruler press on the blocks inside a selection: a handle there took the press (a second
      * lasso loop drawn over the first selection grabbed its face).
      */
-    private static final Set<String> SELECTING_TOOLS = Set.of("box_select");
+    private static final Set<String> SELECTING_TOOLS = Set.of("region_select");
 
     /**
      * Whether the gizmo's handles show and take presses: with no tool on or the box tool. A tool that works on blocks
@@ -135,7 +135,7 @@ public final class SelectionGrabHandler {
 
     /** The box select tool on: the gizmo resizes and moves the selection box, not the blocks in it. */
     private static boolean boxEditing() {
-        return "box_select".equals(EditorState.get().activeTool);
+        return "region_select".equals(EditorState.get().activeTool);
     }
 
     /** Set for a harness case: the drag reads Alt as held (stack instead of move). */

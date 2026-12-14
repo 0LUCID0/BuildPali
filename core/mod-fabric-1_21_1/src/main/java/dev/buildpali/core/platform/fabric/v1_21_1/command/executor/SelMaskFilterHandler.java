@@ -142,8 +142,8 @@ public final class SelMaskFilterHandler {
     }
 
     /**
-     * The selection tools' "new / add / subtract": {@code blocks} becomes the selection ("new"), joins it ("add") or
-     * comes out of it ("sub"). What there is to add to or take from: a block set selection as it is, a box its
+     * The selection tools' "new / union / subtract": {@code blocks} becomes the selection ("new"), joins it ("union") or
+     * comes out of it ("subtract"). What there is to add to or take from: a block set selection as it is, a box its
      * non-air blocks. {@code history}: the selection before is kept for undo (a tool's first step, not each piece).
      */
     public static void combineSelection(ServerPlayerEntity player, Collection<BlockPos3i> blocks, String mode,

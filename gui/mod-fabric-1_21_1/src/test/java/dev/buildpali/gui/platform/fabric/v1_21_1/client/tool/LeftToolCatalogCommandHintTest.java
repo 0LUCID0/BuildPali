@@ -63,11 +63,14 @@ class LeftToolCatalogCommandHintTest {
         for (EditorScreenId s : EditorScreenId.values()) {
             knownIds.add(s.id.toLowerCase(Locale.ROOT));
         }
-        // QuickTool / active-tool / section keyword entries also appear under gui.palette.kw.*
+        knownIds.addAll(QuickToolRegistry.toolIds());
+        knownIds.addAll(List.of("region_select", "magic_select", "freehand_select", "lasso_select", "ruler"));
+        // QuickTool / active-tool / selection-tool / screen keyword entries appear under gui.palette.kw.*
         for (String key : lang.keySet()) {
             if (!key.startsWith("gui.palette.kw.")) continue;
             String suffix = key.substring("gui.palette.kw.".length());
             assertEquals(suffix.toLowerCase(Locale.ROOT), suffix, () -> "Palette keyword key must be lowercase: " + key);
+            assertTrue(knownIds.contains(suffix), () -> "Orphan palette keyword key: " + key);
         }
         for (EditorScreenId s : EditorScreenId.values()) {
             if (s.presentation == EditorScreenId.Presentation.RIGHT_PANEL) {
@@ -75,6 +78,8 @@ class LeftToolCatalogCommandHintTest {
                 assertTrue(lang.has(kwKey), () -> "Missing palette keyword key for " + s.name() + ": " + kwKey);
             }
         }
+        assertTrue(QuickToolRegistry.isSelectionTool("region_select"));
+        assertFalse(QuickToolRegistry.isSelectionTool("box_select"));
         assertTrue(knownIds.contains("ai"));
     }
 

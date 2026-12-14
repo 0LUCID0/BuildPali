@@ -2303,7 +2303,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 case "free" -> "freehand_select";
                 case "lasso" -> "lasso_select";
                 case "ruler" -> "ruler";
-                default -> "box_select";
+                default -> "region_select";
             });
             switch (m) {
                 case "magic" -> st.activateMagicSelectTool();

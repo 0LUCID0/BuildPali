@@ -26,20 +26,22 @@ class RegionSetOpsTest {
 
     @Test
     void twoBlockSetsMergeIntoOneSet() {
-        Region r = RegionSetOps.merge(set(A, B), set(B, C), "add");
+        Region r = RegionSetOps.merge(set(A, B), set(B, C), "union");
         assertInstanceOf(BlockSetRegion.class, r);
         assertTrue(r.contains(A) && r.contains(B) && r.contains(C));
-        Region s = RegionSetOps.merge(set(A, B), set(B), "sub");
+        Region s = RegionSetOps.merge(set(A, B), set(B), "subtract");
         assertTrue(s.contains(A) && !s.contains(B));
         Region i = RegionSetOps.merge(set(A, B), set(B, C), "intersect");
         assertTrue(i.contains(B) && !i.contains(A) && !i.contains(C));
-        assertNull(RegionSetOps.merge(set(A), set(A), "sub"), "nothing left");
+        assertNull(RegionSetOps.merge(set(A), set(A), "subtract"), "nothing left");
+        assertNull(RegionSetOps.merge(set(A), set(B), "add"), "retired token is rejected");
+        assertNull(RegionSetOps.merge(set(A), set(B), "sub"), "retired token is rejected");
     }
 
     @Test
     void aBoxCountsAsItsWholeBoxNotItsBlocks() {
         Region box = new CuboidRegion(BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 64, 3));
-        Region r = RegionSetOps.merge(box, set(BlockPos3i.of(10, 64, 10)), "add");
+        Region r = RegionSetOps.merge(box, set(BlockPos3i.of(10, 64, 10)), "union");
         assertTrue(r.contains(BlockPos3i.of(2, 64, 2)), "air or not, inside the box stays selected");
         assertTrue(r.contains(BlockPos3i.of(10, 64, 10)));
     }
@@ -47,8 +49,8 @@ class RegionSetOpsTest {
     @Test
     void dabsOnASphereFoldIntoOneSet() {
         Region sphere = new SphereRegion(BlockPos3i.of(0, 64, 0), 3);
-        Region r = RegionSetOps.merge(sphere, set(BlockPos3i.of(20, 64, 0)), "add");
-        for (int i = 1; i <= 50; i++) r = RegionSetOps.merge(r, set(BlockPos3i.of(20 + i, 64, 0)), "add");
+        Region r = RegionSetOps.merge(sphere, set(BlockPos3i.of(20, 64, 0)), "union");
+        for (int i = 1; i <= 50; i++) r = RegionSetOps.merge(r, set(BlockPos3i.of(20 + i, 64, 0)), "union");
         assertInstanceOf(CompositeRegions.UnionRegion.class, r);
         assertEquals(2, ((CompositeRegions.UnionRegion) r).members().size(), "the sphere and one set, not 51 unions");
         assertTrue(r.contains(BlockPos3i.of(0, 64, 0)) && r.contains(BlockPos3i.of(70, 64, 0)));

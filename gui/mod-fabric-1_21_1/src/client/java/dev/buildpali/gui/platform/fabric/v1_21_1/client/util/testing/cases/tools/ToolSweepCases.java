@@ -686,7 +686,7 @@ public final class ToolSweepCases {
                 });
                 clickId("quick.tool.select");
                 step(6, () -> {
-                    boolean ok = MC.currentScreen instanceof EditorUiSurface scr && "box_select".equals(scr.activeToolId()) && !scr.isLeftCollapsed();
+                    boolean ok = MC.currentScreen instanceof EditorUiSurface scr && "region_select".equals(scr.activeToolId()) && !scr.isLeftCollapsed();
                     seen.append(" then select boxOption ").append(ok).append(" gridVisible ").append(ok);
                     int horzClip = (MC.currentScreen instanceof EditorUiSurface scr && scr.leftDockWidth() >= 130) ? 0 : 1;
                     seen.append(" horzClip ").append(horzClip);
@@ -782,7 +782,7 @@ public final class ToolSweepCases {
                     seen.append(" first ").append(lassoFirst).append(" inner ").append(inner)
                         .append(" hidden ").append(SelectionShapeStore.contains(r.add(5, 0, 8)))
                         .append(" outside ").append(SelectionShapeStore.contains(r.add(5, 1, 3)) || SelectionShapeStore.contains(r.add(11, 1, 8)));
-                    EditorState.get().selToolMode = "sub";
+                    EditorState.get().selToolMode = "subtract";
                 });
                 loop(new double[][]{{4.7, 7.7}, {6.3, 7.7}, {6.3, 8.3}, {4.7, 8.3}});
                 waitMs(2500);

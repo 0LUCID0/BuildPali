@@ -67,6 +67,32 @@ public final class PaletteCatalog {
                     if (screen != null) screen.openScreen(qt.id());
                 }));
         }
+        String[][] selTools = {
+            {"region_select", "gui.sel.mode.box", "marquee"},
+            {"magic_select", "gui.sel.mode.magic", "magic"},
+            {"freehand_select", "gui.sel.mode.free", "freehand"},
+            {"lasso_select", "gui.sel.mode.lasso", "lasso"},
+            {"ruler", "gui.sel.mode.ruler", "ruler"}
+        };
+        for (String[] tool : selTools) {
+            String toolId = tool[0];
+            String label = Text.translatable(tool[1]).getString();
+            out.add(new PaletteEntry(PaletteEntry.Kind.SELECTION, "sel_tool:" + toolId, label,
+                toolId.replace('_', ' ') + localizedKeywords(toolId),
+                Text.translatable("gui.palette.kind.selection").getString(),
+                GuiIconResources.icon16(tool[2]), null, () -> {
+                    EditorState st = EditorState.get();
+                    QuickToolRegistry.rememberSelectionTool(toolId);
+                    switch (toolId) {
+                        case "magic_select" -> st.activateMagicSelectTool();
+                        case "freehand_select" -> st.activateFreehandSelectTool();
+                        case "lasso_select" -> st.activateLassoTool();
+                        case "ruler" -> st.activateRulerTool();
+                        default -> st.activateBoxSelectTool();
+                    }
+                    if (screen != null) screen.openScreen(EditorScreenId.QUICK_SELECT.id);
+                }));
+        }
         for (EditorScreenId s : EditorScreenId.values()) {
             if (s.presentation == EditorScreenId.Presentation.TOOL) continue;
             if (s == EditorScreenId.COMMAND_PALETTE || s == EditorScreenId.DECISION || s == EditorScreenId.SECTION_POPUP) continue;
@@ -231,14 +257,6 @@ public final class PaletteCatalog {
     public static PaletteEntry byId(List<PaletteEntry> all, String id) {
         if (all == null || id == null) return null;
         for (PaletteEntry e : all) if (e.id().equals(id)) return e;
-        if (id.startsWith("section:")) {
-            String legacyTitle = id.substring("section:".length());
-            for (PaletteEntry e : all) {
-                if (e.id().startsWith("section:") && e.label().equals(legacyTitle)) {
-                    return e;
-                }
-            }
-        }
         return null;
     }
 

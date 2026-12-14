@@ -134,7 +134,7 @@ public final class LeftToolCatalog {
                 yield qt != null && qt.isActive().test(st);
             }
             case TOOL_ACTION -> switch (item.target()) {
-                case "panel.sel.mode.box" -> "box_select".equals(st.activeTool);
+                case "panel.sel.mode.box" -> "region_select".equals(st.activeTool);
                 case "panel.sel.mode.magic" -> "magic_select".equals(st.activeTool);
                 case "panel.sel.mode.free" -> "freehand_select".equals(st.activeTool);
                 case "panel.sel.mode.lasso" -> "lasso_select".equals(st.activeTool);

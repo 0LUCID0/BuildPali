@@ -1373,7 +1373,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
 
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.selection .
 
-- `SelectionCombine.java` — The one way a selection is combined with another (new, add, subtract, intersect), for every tool: the box select (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands.
+- `SelectionCombine.java` — The one way a selection is combined with another (new, union, subtract, intersect), for every tool: the box select (box or shape), the magic select, lasso and freehand (sets of blocks), and the set commands.
 - `SelectionHistoryService.java` — Manages selection history for undo/redo of selection changes.
 - `SelectionOperations.java` — SelectionOperations contains the mathematical and algorithmic logic for selection manipulation (expand, contract, shift, inset, outset, smart face, grow).
 - `SelectionPersistenceService.java` — Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.

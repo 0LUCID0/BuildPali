@@ -530,7 +530,7 @@ public final class GuiEditorPackets {
     /** Magic select with the options as words ({@code FuzzySelector.words}), at most {@code limit}, in {@code mode}. */
     public static void magicSelect(BlockPos clicked, String optionWords, int limit, String mode) {
         String opts = "m" + (optionWords == null ? "" : optionWords)
-            + ("add".equals(mode) ? "|add" : "sub".equals(mode) ? "|sub" : "intersect".equals(mode) ? "|intersect" : "");
+            + ("union".equals(mode) ? "|union" : "subtract".equals(mode) ? "|subtract" : "intersect".equals(mode) ? "|intersect" : "");
         send("op", "magic_select", opts, "", 1, Math.max(1, limit), clicked, "");
     }
 
@@ -542,7 +542,7 @@ public final class GuiEditorPackets {
     /**
      * A set of blocks as the selection (the lasso's), new / added / taken out: runs along +x from the set's first
      * block, as big-endian shorts (dx, dy, dz, length) in base64, as many as fit a packet; the first packet carries
-     * the mode, the rest add to it (or take out, for "sub").
+     * the mode, the rest add to it (or take out, for "subtract").
      */
     public static void selSet(Collection<BlockPos> blocks, String mode) {
         if (blocks.isEmpty()) return;
@@ -572,7 +572,7 @@ public final class GuiEditorPackets {
             String b64 = Base64.getEncoder().encodeToString(buf.array());
             String head = b64.length() > 256 ? b64.substring(0, 256) : b64, tail = b64.substring(head.length());
             boolean first = i == 0;
-            send("op", "sel_set", first ? m : ("new".equals(m) ? "add" : m), head, 1, first ? 1 : 0, origin, tail);
+            send("op", "sel_set", first ? m : ("new".equals(m) ? "union" : m), head, 1, first ? 1 : 0, origin, tail);
         }
     }
 

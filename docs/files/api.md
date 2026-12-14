@@ -258,7 +258,7 @@ Represents selection volumes and their set operations.
 - `PolygonRegion.java` — A lasso selection: a polygon on the X/Z plane through the given block columns, extruded from minY to maxY.
 - `Region.java` — Represents a discrete 3D region of blocks.
 - `RegionCodec.java` — A selection's shape as one line of text, and back: what the server sends the editor so it can draw the shape at any size (as blocks, worked out on its side) where a list of the shape's blocks had to stop at 16384.
-- `RegionSetOps.java` — How two selections combine (add, sub, intersect): the one rule the server's selection and the editor's previews both use, so a preview is the selection made.
+- `RegionSetOps.java` — How two selections combine (union, subtract, intersect): the one rule the server's selection and the editor's previews both use, so a preview is the selection made.
 - `SphereRegion.java` — A spherical region defined by a center point and radius.
 
 ## api/src/main/java/dev/buildpali/api/shape

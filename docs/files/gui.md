@@ -323,7 +323,7 @@ Routes pointer and keyboard input to active tools.
 - `PanelTabMouseInteractionHandler.java` — Handles mouse interactions with docked panels, tabs, scrollbars, inventory hotbars, and the player mannequin.
 - `ScreenLasso.java` — The lasso: a loop drawn on the viewport with the mouse; let go, the blocks seen inside it are selected (new, added or taken out, as the tool's mode says).
 - `SculptModeHandler.java` — Client-side Sculpt Mode handler.
-- `SelectionModeResolver.java` — Resolves the effective selection combine mode ("new", "add", "sub", "intersect"), supporting temporary Shift (add), Alt (sub), and Shift+Alt (intersect) overrides while never stealing modifiers owned by the configured...
+- `SelectionModeResolver.java` — Resolves the effective selection combine mode ("new", "union", "subtract", "intersect"), supporting temporary Shift (union), Alt (subtract), and Shift+Alt (intersect) overrides while never stealing modifiers owned by...
 - `ShapedBoxSelect.java` — The box select in a shape mode (sphere, cylinder, ellipsoid), as the wand makes the shape: the block pressed is the centre, the block under the cursor gives its size.
 - `StrokeSurface.java` — A brush (or shape) stroke paints the surface as it was when the stroke began, as Axiom's does.
 - `TabDragHandler.java` — 탭 드래그 처리 - 탭 이동 및 도킹 로직 (좌/우 단일 독)
