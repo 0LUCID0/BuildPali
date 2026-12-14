@@ -1448,6 +1448,7 @@ Provides supporting operations shared across this module.
 - `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
 - `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
+- `VanillaBulkRelighter.java` — Coalesces uniform opaque and open-sky section fills for pure Vanilla servers via official sky-nibble enqueueing.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/world
 
@@ -1579,6 +1580,7 @@ Checks live-world edit services and wand settings.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
+- `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 
 ## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command
 

@@ -287,10 +287,16 @@ public final class EditSpeedBenchmark {
         }
     }
 
-    /** Whether Starlight bulk chunk relighting has pending or running batches (core by reflection). */
+    /** Whether Starlight or Vanilla bulk relighting has pending or running batches (core by reflection). */
     private static boolean relightPending(ServerWorld world) {
+        boolean pending = false;
         try {
-            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
+            pending = (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
+                .getMethod("hasPending", ServerWorld.class).invoke(null, world);
+        } catch (ReflectiveOperationException ignored) {}
+        if (pending) return true;
+        try {
+            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter")
                 .getMethod("hasPending", ServerWorld.class).invoke(null, world);
         } catch (ReflectiveOperationException e) {
             return false;

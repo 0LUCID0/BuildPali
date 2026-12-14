@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 public class BatchQueueImpl implements BatchQueue {
 
     private static final int MICRO_BATCH_SIZE = 8192;
+    private static final int BULK_COLUMN_BATCH_SIZE = 65_536;
 
     private final Scheduler scheduler;
     private final WorldAccess worldAccess;
@@ -110,32 +111,81 @@ public class BatchQueueImpl implements BatchQueue {
     private CompletableFuture<BatchResult> submitBoxFill(BoxFillBatchOperation box) {
         int total = box.getBlockCount();
         blocksSubmitted.addAndGet(total);
+        boolean bulkWrites = worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk();
+        int singleCap = bulkWrites ? BULK_COLUMN_BATCH_SIZE : MICRO_BATCH_SIZE;
         boolean oneChunk = (box.minX >> 4) == (box.maxX >> 4) && (box.minZ >> 4) == (box.maxZ >> 4);
+        List<QueuedBatch> batches;
         CompletableFuture<BatchResult> result;
-        if (oneChunk && total <= MICRO_BATCH_SIZE) {
+        if (oneChunk && total <= singleCap) {
             QueuedBatch qb = new QueuedBatch(box, box);
-            if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue box batch");
-            updateSourceStats(box.getSourceId(), total);
+            batches = Collections.singletonList(qb);
             result = qb.future;
         } else {
-            List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
-                box.getSourceId(), box.getPriority(),
-                box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block);
+            List<BoxFillBatchOperation> slices = bulkWrites
+                ? BoxFillBatchOperation.sliceByChunkColumns(
+                    box.getSourceId(), box.getPriority(),
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block)
+                : BoxFillBatchOperation.sliceByChunkAndSections(
+                    box.getSourceId(), box.getPriority(),
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block);
+            batches = new ArrayList<>(slices.size());
             List<CompletableFuture<BatchResult>> partFutures = new ArrayList<>(slices.size());
             int offset = 0;
             for (BoxFillBatchOperation slice : slices) {
                 int len = slice.getBlockCount();
                 BatchOperation partOp = new ChunkedBatchOperation(box, offset, offset + len);
                 QueuedBatch qb = new QueuedBatch(partOp, slice);
-                if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue split box batch");
-                updateSourceStats(box.getSourceId(), len);
+                batches.add(qb);
                 partFutures.add(qb.future);
                 offset += len;
             }
             result = BatchDataPacker.aggregateFutures(box.getBatchId(), partFutures);
         }
+
+        if (bulkWrites && tryDirectEnqueueBox(box, batches)) {
+            return result;
+        }
+
+        for (QueuedBatch qb : batches) {
+            if (!queue.offer(qb)) {
+                throw new IllegalStateException("Failed to enqueue box batch");
+            }
+            updateSourceStats(qb.batch.getSourceId(), qb.batch.getBlockCount());
+        }
         ensureWorker();
         return result;
+    }
+
+    private boolean tryDirectEnqueueBox(BoxFillBatchOperation box, List<QueuedBatch> batches) {
+        synchronized (workerLock) {
+            if (!queue.isEmpty() || activeCount.get() + batches.size() > maxConcurrent.get()) {
+                return false;
+            }
+            activeCount.addAndGet(batches.size());
+        }
+
+        ((BulkBlockWriter) worldAccess).chunksLoadedBox(box.minX, box.minZ, box.maxX, box.maxZ);
+        BatchStatsTracker.SourceStats stats = sourceStats.computeIfAbsent(
+            box.getSourceId(), k -> new BatchStatsTracker.SourceStats());
+        long now = System.currentTimeMillis();
+        for (QueuedBatch qb : batches) {
+            qb.progressStartMillis = now;
+            qb.lastDisplayMillis = 0L;
+            qb.warmupTicks.set(0);
+            qb.warmupDone = false;
+            qb.ticksElapsed.set(0);
+            qb.emaBps.set(0.0);
+            qb.startTime = now;
+            qb.stats = stats;
+            qb.next = 0;
+            stats.incrementDirectActive(qb.batch.getBlockCount());
+            activeBatches.put(qb.batch.getBatchId(), qb);
+        }
+        for (QueuedBatch qb : batches) {
+            ready.add(qb);
+        }
+        pumpController.kick();
+        return true;
     }
 
     @Override

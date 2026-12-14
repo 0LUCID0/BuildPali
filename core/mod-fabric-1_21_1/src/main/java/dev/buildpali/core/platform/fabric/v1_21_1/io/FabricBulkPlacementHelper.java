@@ -14,7 +14,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.block.Blocks;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerChunkManager;
@@ -111,6 +113,7 @@ class FabricBulkPlacementHelper {
         boolean chunkChanged = false;
         Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
         LightChecks lightChecks = new LightChecks();
+        IntArrayList deferredClearSys = VanillaBulkRelighter.isEligible(world, lighting) ? new IntArrayList(8) : null;
         long[] cells = new long[64];
         int handled = 0, wrote = 0;
         int[] bounds = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
@@ -133,9 +136,13 @@ class FabricBulkPlacementHelper {
             }
             long ck = ChunkPos.toLong(bx >> 4, bz >> 4);
             if (ck != chunkKey) {
-                if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
-                rebuildHeightmaps(chunk);
-                checkLight(light, chunkKey, lightChecks);
+                if (chunk != null) {
+                    if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
+                    rebuildHeightmaps(chunk);
+                    resolveDeferredClearSections(chunk, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey),
+                        deferredClearSys, light, lightChecks, lighting, bp);
+                    checkLight(light, chunkKey, lightChecks);
+                }
                 chunk = world.getChunk(bx >> 4, bz >> 4);
                 chunkKey = ck;
                 holder = holderOf(ck);
@@ -167,8 +174,8 @@ class FabricBulkPlacementHelper {
                         BlockState firstSt = resolveBlockMeta(firstId, firstBlock, x0, y0, z0,
                             states, carriesData, poi, counts);
                         if (!carriesData[firstId] && !firstSt.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
-                            int changed = fillWholeSection(chunk, si, firstSt, firstBlock, bx, by, bz,
-                                heightmaps, lightChecks, lighting, changes, true);
+                            int changed = fillWholeSection(chunk, si, holder, bp, firstSt, firstBlock, bx, by, bz,
+                                heightmaps, lightChecks, lighting, changes, true, true, deferredClearSys);
                             if (changed >= 0) {
                                 if (changed > 0) {
                                     chunkChanged = true;
@@ -193,9 +200,13 @@ class FabricBulkPlacementHelper {
             if (runChanged > 0) chunkChanged = true;
             i = runEnd - 1;
         }
-        if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
-        rebuildHeightmaps(chunk);
-        checkLight(light, chunkKey, lightChecks);
+        if (chunk != null) {
+            if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
+            rebuildHeightmaps(chunk);
+            resolveDeferredClearSections(chunk, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey),
+                deferredClearSys, light, lightChecks, lighting, bp);
+            checkLight(light, chunkKey, lightChecks);
+        }
         worldAccess.addPlaced(wrote);
         if (bounds[0] <= bounds[3] && effects.on(SideEffects.Effect.ENTITY_AI)) {
             repathMobs(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
@@ -251,6 +262,8 @@ class FabricBulkPlacementHelper {
         int minCx = loX >> 4, maxCx = hiX >> 4;
         int minCz = loZ >> 4, maxCz = hiZ >> 4;
         int minSy = y0 >> 4, maxSy = y1 >> 4;
+        IntArrayList deferredClearSys = VanillaBulkRelighter.isEligible(world, lighting)
+            ? new IntArrayList(maxSy - minSy + 1) : null;
 
         for (int cx = minCx; cx <= maxCx; cx++) {
             int cxLo = Math.max(loX, cx << 4), cxHi = Math.min(hiX, (cx << 4) + 15);
@@ -264,6 +277,8 @@ class FabricBulkPlacementHelper {
                 boolean fullColFilled = false;
                 int fullColMinY = Integer.MAX_VALUE;
                 int fullColMaxY = Integer.MIN_VALUE;
+                int runStartSi = -1;
+                int runEndSi = -2;
                 for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
 
                 for (int sy = minSy; sy <= maxSy; sy++) {
@@ -275,11 +290,21 @@ class FabricBulkPlacementHelper {
                             && protectionGuard.mayProtectBox(cx << 4, sy << 4, cz << 4,
                                 (cx << 4) + 15, (sy << 4) + 15, (cz << 4) + 15);
                         if (!sectionProtected) {
-                            int changed = fillWholeSection(chunk, si, st, block, cx << 4, sy << 4, cz << 4,
-                                heightmaps, lightChecks, lighting, changes, false);
+                            int changed = fillWholeSection(chunk, si, holder, bp, st, block, cx << 4, sy << 4, cz << 4,
+                                heightmaps, lightChecks, lighting, changes, false, false, deferredClearSys);
                             if (changed >= 0) {
                                 if (changed > 0) {
                                     chunkChanged = true;
+                                    if (runStartSi < 0) {
+                                        runStartSi = si;
+                                        runEndSi = si;
+                                    } else if (si == runEndSi + 1) {
+                                        runEndSi = si;
+                                    } else {
+                                        FabricChunkUpdatePacer.markSectionRangeFull(world, cx, cz, runStartSi, runEndSi);
+                                        runStartSi = si;
+                                        runEndSi = si;
+                                    }
                                     int bx = cx << 4, by = sy << 4, bz = cz << 4;
                                     expandBounds(bounds, bx, by, bz, bx + 15, by + 15, bz + 15);
                                     fullColFilled = true;
@@ -300,11 +325,15 @@ class FabricBulkPlacementHelper {
                     placedCount += placedHere;
                     if (changedHere > 0) chunkChanged = true;
                 }
+                if (runStartSi >= 0) {
+                    FabricChunkUpdatePacer.markSectionRangeFull(world, cx, cz, runStartSi, runEndSi);
+                }
                 if (fullColFilled) {
                     updateColumnHeightmapsAndSky(chunk, heightmaps, st, fullColMinY, fullColMaxY, bp);
                 }
                 if (chunkChanged) chunkHelper.recordChunkWritten(chunk, ck);
                 rebuildHeightmaps(chunk);
+                resolveDeferredClearSections(chunk, cx, cz, deferredClearSys, light, lightChecks, lighting, bp);
                 checkLight(light, ck, lightChecks);
             }
         }
@@ -487,22 +516,23 @@ class FabricBulkPlacementHelper {
         return true;
     }
 
-    private int fillWholeSection(WorldChunk chunk, int si, BlockState st, Block block,
-                                 int baseX, int baseY, int baseZ, Heightmap[] heightmaps,
-                                 LightChecks lightChecks, SideEffects.State lighting,
-                                 BulkBlockWriter.ChangeSink changes, boolean updateHeightmaps) {
+    private int fillWholeSection(WorldChunk chunk, int si, ChunkHolder holder, BlockPos.Mutable bp,
+                                 BlockState st, Block block, int baseX, int baseY, int baseZ,
+                                 Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
+                                 BulkBlockWriter.ChangeSink changes, boolean updateHeightmaps,
+                                 boolean markClientUpdate, IntArrayList deferredClearSys) {
         ChunkSection old = chunk.getSection(si);
-        if (old.hasAny(BlockState::hasBlockEntity)) return -1;
-        if (old.isEmpty() && st.isAir()) return 0;
+        boolean oldEmpty = old.isEmpty();
+        if (oldEmpty && st.isAir()) return 0;
+        if (!oldEmpty && old.hasAny(BlockState::hasBlockEntity)) return -1;
 
-        BlockPos.Mutable bp = new BlockPos.Mutable();
-        ChunkHolder holder = holderOf(chunk.getPos().toLong());
         var chunks = world.getChunkManager();
         boolean poiTarget = PointOfInterestTypes.isPointOfInterest(st);
 
-        BlockState first = old.getBlockState(0, 0, 0);
-        if (!old.hasAny(s -> s != first)) {
+        BlockState first = oldEmpty ? Blocks.AIR.getDefaultState() : old.getBlockState(0, 0, 0);
+        if (oldEmpty || !old.hasAny(s -> s != first)) {
             if (first == st) return 0;
+            boolean deferSectionStatus = false;
             if (lighting != SideEffects.State.OFF) {
                 bp.set(baseX, baseY, baseZ);
                 boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, first, st);
@@ -519,19 +549,34 @@ class FabricBulkPlacementHelper {
                         && targetKind != SectionLightPlan.LightKind.OTHER
                         && oldKind != SectionLightPlan.LightKind.OTHER
                         && sectionAndNeighborsBlockLightZero(lp, baseX >> 4, baseY >> 4, baseZ >> 4);
-                    queueUniformSectionLighting(baseX, baseY, baseZ, mode, skipBlock, lightChecks, lighting, bp);
+                    if (skipBlock && mode == SectionLightPlan.Mode.SHELL_ONLY
+                            && VanillaBulkRelighter.isEligible(world, lighting)) {
+                        if (targetKind == SectionLightPlan.LightKind.OPAQUE_DARK) {
+                            VanillaBulkRelighter.markOpaqueZero(world, baseX >> 4, baseY >> 4, baseZ >> 4);
+                            deferSectionStatus = true;
+                        } else if (targetKind == SectionLightPlan.LightKind.CLEAR_DARK && deferredClearSys != null) {
+                            deferredClearSys.add(baseY >> 4);
+                            deferSectionStatus = true;
+                        } else {
+                            queueUniformSectionLighting(baseX, baseY, baseZ, mode, true, lightChecks, lighting, bp);
+                        }
+                    } else {
+                        queueUniformSectionLighting(baseX, baseY, baseZ, mode, skipBlock, lightChecks, lighting, bp);
+                    }
                 }
             }
             if (poiTarget || PointOfInterestTypes.isPointOfInterest(first)) {
                 notifyPoiSectionUniform(baseX, baseY, baseZ, first, st, bp);
             }
-            markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
+            if (markClientUpdate) {
+                markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
+            }
             if (changes != null) {
                 Block oldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(first, FabricWorldAccess::blockOf);
                 changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
                     new Block[]{ oldBlock }, null, block, 4096);
             }
-            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps);
+            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps, deferSectionStatus);
             EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, 4096);
             return 4096;
         }
@@ -546,6 +591,7 @@ class FabricBulkPlacementHelper {
             SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
             boolean skipBlock = false;
             boolean[] palLightDirty = null;
+            boolean deferSectionStatus = false;
             if (lighting != SideEffects.State.OFF) {
                 bp.set(baseX, baseY, baseZ);
                 if (useStarlightRelight(lighting)) {
@@ -572,6 +618,19 @@ class FabricBulkPlacementHelper {
                         && st.getLuminance() == 0
                         && !hasAnyLuminance(localPaletteScratch, palSize)
                         && sectionAndNeighborsBlockLightZero(lp, baseX >> 4, baseY >> 4, baseZ >> 4);
+                    if (skipBlock && VanillaBulkRelighter.isEligible(world, lighting)) {
+                        if (targetKind == SectionLightPlan.LightKind.OPAQUE_DARK) {
+                            VanillaBulkRelighter.markOpaqueZero(world, baseX >> 4, baseY >> 4, baseZ >> 4);
+                            lightMode = SectionLightPlan.Mode.NONE;
+                            deferSectionStatus = true;
+                        } else if (targetKind == SectionLightPlan.LightKind.CLEAR_DARK
+                                && lightMode == SectionLightPlan.Mode.SHELL_ONLY
+                                && deferredClearSys != null) {
+                            deferredClearSys.add(baseY >> 4);
+                            lightMode = SectionLightPlan.Mode.NONE;
+                            deferSectionStatus = true;
+                        }
+                    }
                 }
             }
             int idx = 0;
@@ -598,7 +657,9 @@ class FabricBulkPlacementHelper {
                     }
                 }
             }
-            markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
+            if (markClientUpdate) {
+                markSectionForUpdate(holder, chunks, si, baseX, baseY, baseZ, bp);
+            }
             if (changes != null) {
                 Block[] beforeBlocks = new Block[palSize];
                 for (int k = 0; k < palSize; k++) {
@@ -608,7 +669,7 @@ class FabricBulkPlacementHelper {
                 changes.sectionChanged(baseX >> 4, baseY >> 4, baseZ >> 4,
                     beforeBlocks, sectionIndexScratch, block, changed);
             }
-            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps);
+            finishFilledSection(chunk, si, old, st, heightmaps, lightChecks, lighting, bp, updateHeightmaps, deferSectionStatus);
             EditEvents.sectionReplaced(worldAccess.getWorldName(), baseX >> 4, baseY >> 4, baseZ >> 4, changed);
             return changed;
         }
@@ -847,6 +908,7 @@ class FabricBulkPlacementHelper {
         boolean sectionProtected = protectionGuard.isActive()
             && protectionGuard.mayProtectBox(bx, by, bz, bx + 15, by + 15, bz + 15);
         long changed = 0L;
+        boolean deferredRestoreClear = false;
 
         if (!sectionProtected && !toHasBe && !live.hasAny(BlockState::hasBlockEntity)
                 && sectionMatches(live, fromStates, fromIndices)) {
@@ -856,6 +918,7 @@ class FabricBulkPlacementHelper {
                     BlockState was = fromStates[0];
                     if (was == target) return;
                     changed = 4096;
+                    boolean deferSectionStatus = false;
                     if (lighting != SideEffects.State.OFF) {
                         bp.set(bx, by, bz);
                         boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, was, target);
@@ -871,20 +934,34 @@ class FabricBulkPlacementHelper {
                                 && targetKind != SectionLightPlan.LightKind.OTHER
                                 && oldKind != SectionLightPlan.LightKind.OTHER
                                 && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
-                            queueUniformSectionLighting(bx, by, bz, mode, skipBlock, lightChecks, lighting, bp);
+                            if (skipBlock && mode == SectionLightPlan.Mode.SHELL_ONLY
+                                    && VanillaBulkRelighter.isEligible(world, lighting)) {
+                                if (targetKind == SectionLightPlan.LightKind.OPAQUE_DARK) {
+                                    VanillaBulkRelighter.markOpaqueZero(world, sectionX, sectionY, sectionZ);
+                                    deferSectionStatus = true;
+                                } else if (targetKind == SectionLightPlan.LightKind.CLEAR_DARK) {
+                                    deferredRestoreClear = true;
+                                    deferSectionStatus = true;
+                                } else {
+                                    queueUniformSectionLighting(bx, by, bz, mode, true, lightChecks, lighting, bp);
+                                }
+                            } else {
+                                queueUniformSectionLighting(bx, by, bz, mode, skipBlock, lightChecks, lighting, bp);
+                            }
                         }
                     }
                     if (PointOfInterestTypes.isPointOfInterest(target) || PointOfInterestTypes.isPointOfInterest(was)) {
                         notifyPoiSectionUniform(bx, by, bz, was, target, bp);
                     }
                     markSectionForUpdate(holder, chunks, si, bx, by, bz, bp);
-                    finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true);
+                    finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true, deferSectionStatus);
                 } else {
                     boolean poi = PointOfInterestTypes.isPointOfInterest(target)
                         || live.hasAny(PointOfInterestTypes::isPointOfInterest);
                     SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
                     boolean skipBlock = false;
                     boolean[] fromLightDirty = null;
+                    boolean deferSectionStatus = false;
                     if (lighting != SideEffects.State.OFF) {
                         bp.set(bx, by, bz);
                         if (useStarlightRelight(lighting)) {
@@ -903,13 +980,25 @@ class FabricBulkPlacementHelper {
                                 if (dirty) anyLightDirty = true;
                             }
                             boolean internalLight = anyLightDirty && sectionHasInternalLight(light, bx, by, bz);
+                            SectionLightPlan.LightKind targetKind = lightKindOf(chunk, bp, target);
                             SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
-                            lightMode = SectionLightPlan.planSection(
-                                lightKindOf(chunk, bp, target), oldCommon, anyLightDirty, internalLight);
+                            lightMode = SectionLightPlan.planSection(targetKind, oldCommon, anyLightDirty, internalLight);
                             skipBlock = lightMode != SectionLightPlan.Mode.NONE
                                 && target.getLuminance() == 0
                                 && !hasAnyLuminance(fromStates, fromStates.length)
                                 && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
+                            if (skipBlock && VanillaBulkRelighter.isEligible(world, lighting)) {
+                                if (targetKind == SectionLightPlan.LightKind.OPAQUE_DARK) {
+                                    VanillaBulkRelighter.markOpaqueZero(world, sectionX, sectionY, sectionZ);
+                                    lightMode = SectionLightPlan.Mode.NONE;
+                                    deferSectionStatus = true;
+                                } else if (targetKind == SectionLightPlan.LightKind.CLEAR_DARK
+                                        && lightMode == SectionLightPlan.Mode.SHELL_ONLY) {
+                                    deferredRestoreClear = true;
+                                    lightMode = SectionLightPlan.Mode.NONE;
+                                    deferSectionStatus = true;
+                                }
+                            }
                         }
                     }
                     int idx = 0;
@@ -940,7 +1029,7 @@ class FabricBulkPlacementHelper {
                     }
                     if (changed > 0) {
                         markSectionForUpdate(holder, chunks, si, bx, by, bz, bp);
-                        finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true);
+                        finishFilledSection(chunk, si, live, target, heightmaps, lightChecks, lighting, bp, true, deferSectionStatus);
                     }
                 }
             } else {
@@ -1049,6 +1138,16 @@ class FabricBulkPlacementHelper {
             if (changed > 0) {
                 chunkHelper.recordChunkWritten(chunk, ck);
                 rebuildHeightmaps(chunk);
+                if (deferredRestoreClear) {
+                    if (by >= chunkMaxSkySurfaceY(chunk)) {
+                        VanillaBulkRelighter.markSkyFifteen(world, sectionX, sectionY, sectionZ);
+                    } else {
+                        if (chunk.getSection(si).isEmpty()) {
+                            sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(bx, by, bz), true);
+                        }
+                        queueUniformSectionLighting(bx, by, bz, SectionLightPlan.Mode.SHELL_ONLY, true, lightChecks, lighting, bp);
+                    }
+                }
                 checkLight(light, ck, lightChecks);
                 worldAccess.addPlaced(changed);
                 EditEvents.sectionReplaced(worldAccess.getWorldName(), sectionX, sectionY, sectionZ, (int) changed);
@@ -1993,19 +2092,61 @@ class FabricBulkPlacementHelper {
 
     private void finishFilledSection(WorldChunk chunk, int si, ChunkSection old, BlockState st,
                                      Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
-                                     BlockPos.Mutable bp, boolean updateHeightmaps) {
+                                     BlockPos.Mutable bp, boolean updateHeightmaps, boolean deferSectionStatus) {
         ChunkSection filled = new ChunkSection(
             new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, st, PalettedContainer.PaletteProvider.BLOCK_STATE),
             old.getBiomeContainer());
         chunk.getSectionArray()[si] = filled;
         int bottom = chunk.sectionIndexToCoord(si) << 4, top = bottom + 15;
-        if (old.isEmpty() != filled.isEmpty()) {
+        if (!deferSectionStatus && old.isEmpty() != filled.isEmpty()) {
             sectionStatus(world.getChunkManager().getLightingProvider(), lighting, lightChecks, chunk, si,
                 bp.set(chunk.getPos().getStartX(), bottom, chunk.getPos().getStartZ()), filled.isEmpty());
         }
         if (updateHeightmaps) {
             updateColumnHeightmapsAndSky(chunk, heightmaps, st, bottom, top, bp);
         }
+    }
+
+    private void resolveDeferredClearSections(WorldChunk chunk, int cx, int cz, IntArrayList deferredClearSys,
+                                              LightingProvider light, LightChecks lightChecks,
+                                              SideEffects.State lighting, BlockPos.Mutable bp) {
+        if (deferredClearSys == null || deferredClearSys.isEmpty()) {
+            return;
+        }
+        int maxSurfaceY = chunkMaxSkySurfaceY(chunk);
+        int baseX = cx << 4, baseZ = cz << 4;
+        for (int i = 0; i < deferredClearSys.size(); i++) {
+            int sy = deferredClearSys.getInt(i);
+            int baseY = sy << 4;
+            if (baseY >= maxSurfaceY) {
+                VanillaBulkRelighter.markSkyFifteen(world, cx, sy, cz);
+            } else {
+                int si = chunk.getSectionIndex(baseY);
+                if (chunk.getSection(si).isEmpty()) {
+                    sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(baseX, baseY, baseZ), true);
+                }
+                queueUniformSectionLighting(baseX, baseY, baseZ,
+                    SectionLightPlan.Mode.SHELL_ONLY, true, lightChecks, lighting, bp);
+            }
+        }
+        deferredClearSys.clear();
+    }
+
+    private static int chunkMaxSkySurfaceY(WorldChunk chunk) {
+        var sky = chunk.getChunkSkyLight();
+        if (sky == null) {
+            return Integer.MAX_VALUE;
+        }
+        int maxSurfaceY = Integer.MIN_VALUE;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int y = sky.get(lx, lz);
+                if (y > maxSurfaceY) {
+                    maxSurfaceY = y;
+                }
+            }
+        }
+        return maxSurfaceY;
     }
 
     private void updateColumnHeightmapsAndSky(WorldChunk chunk, Heightmap[] heightmaps, BlockState st,

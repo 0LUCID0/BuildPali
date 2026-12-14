@@ -249,6 +249,16 @@ public final class ChunkUpdatePacer {
         getOrCreateChunk(cx, cz, currentTick).getOrCreateSection(sectionIndex).markFull();
     }
 
+    public synchronized void markSectionRangeFull(int cx, int cz, int minSectionIndex, int maxSectionIndex, long currentTick) {
+        if (maxSectionIndex < minSectionIndex) {
+            return;
+        }
+        PendingChunk chunk = getOrCreateChunk(cx, cz, currentTick);
+        for (int si = minSectionIndex; si <= maxSectionIndex; si++) {
+            chunk.getOrCreateSection(si).markFull();
+        }
+    }
+
     public synchronized SectionDelta acquireSectionDelta(int cx, int cz, int sectionIndex, long currentTick) {
         return getOrCreateChunk(cx, cz, currentTick).getOrCreateSection(sectionIndex);
     }

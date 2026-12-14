@@ -99,6 +99,53 @@ public final class BoxFillBatchOperation implements BatchOperation {
         return slices;
     }
 
+    /**
+     * Splits an axis-aligned box by chunk column ({@code cx, cz}) into slices of up to 65,536 blocks (and at most
+     * 256 blocks tall), aligned to section boundaries when splitting tall columns so bulk edits finish in fewer batches.
+     */
+    static List<BoxFillBatchOperation> sliceByChunkColumns(
+            String sourceId,
+            int priority,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ,
+            Block block) {
+        int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
+        int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
+        int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
+
+        int minCx = loX >> 4, maxCx = hiX >> 4;
+        int minCz = loZ >> 4, maxCz = hiZ >> 4;
+
+        List<BoxFillBatchOperation> slices = new ArrayList<>();
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            int sx0 = Math.max(loX, cx << 4);
+            int sx1 = Math.min(hiX, (cx << 4) + 15);
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                int sz0 = Math.max(loZ, cz << 4);
+                int sz1 = Math.min(hiZ, (cz << 4) + 15);
+                int area = (sx1 - sx0 + 1) * (sz1 - sz0 + 1);
+                int maxH = Math.min(256, Math.max(1, 65_536 / area));
+                for (int y = loY; y <= hiY; ) {
+                    int end = Math.min(hiY, y + maxH - 1);
+                    if (end < hiY && maxH >= 16 && (end & 15) != 15) {
+                        int aligned = ((end >> 4) << 4) - 1;
+                        if (aligned >= y) {
+                            end = aligned;
+                        }
+                    }
+                    String id = sourceId + "-box-" + cx + "-" + (y >> 4) + "-" + cz + "-" + ChunkBatcher.nextSequence();
+                    slices.add(new BoxFillBatchOperation(id, sourceId, priority, sx0, y, sz0, sx1, end, sz1, block));
+                    y = end + 1;
+                }
+            }
+        }
+        return slices;
+    }
+
     @Override
     public String getBatchId() {
         return batchId;

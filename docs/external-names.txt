@@ -10,6 +10,7 @@ ChangeUnlockedRecipes
 ChunkDataS2CPacket
 ChunkSkyLight
 ChunkHolder
+ChunkNibbleArray
 ClickSlotC2SPacket
 CloseHandledScreenC2SPacket
 CustomPayload
@@ -55,6 +56,7 @@ RegistryDataS2CPacket
 RenderLayer
 ScreenHandlerSlotUpdateS2CPacket
 SectionBlocksUpdateS2CPacket
+ServerLightingProvider
 ServerMetadataS2CPacket
 UnloadChunkS2CPacket
 

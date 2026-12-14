@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ChunkTicketType;
@@ -30,11 +31,14 @@ import net.minecraft.util.Util;
  * Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
  */
 class FabricChunkAccessHelper {
-    private static final int READ_AHEAD = 64;
-    private static final int COPY_GROUP = 16;
+    private static final int READ_AHEAD = 256;
+    private static final int COPY_GROUP = 64;
     private static final int LOADING_AT_ONCE = 128;
     private static final long LOAD_WAIT_NS = 20_000_000_000L;
     private static final long ANSWER_KEPT_NS = 5_000_000_000L;
+    /** Read-only shared container returned in ChunkCopy snapshots for completely empty sections. */
+    private static final PalettedContainer<BlockState> EMPTY_AIR_CONTAINER = new PalettedContainer<>(
+        net.minecraft.block.Block.STATE_IDS, Blocks.AIR.getDefaultState(), PalettedContainer.PaletteProvider.BLOCK_STATE);
 
     private static final ChunkTicketType<ChunkPos> EDIT_TICKET =
         ChunkTicketType.create("buildpali_edit", Comparator.comparingLong(ChunkPos::toLong), 20 * 30);
@@ -141,17 +145,24 @@ class FabricChunkAccessHelper {
         for (int i = 0; i < rawSections.length; i++) {
             ChunkSection s = rawSections[i];
             int secY = bottomSec + i;
-            sections.add(secY >= minSy && secY <= maxSy ? s.getBlockStateContainer().copy() : null);
+            if (secY >= minSy && secY <= maxSy) {
+                sections.add(s.isEmpty() ? EMPTY_AIR_CONTAINER : s.getBlockStateContainer().copy());
+            } else {
+                sections.add(null);
+            }
             liveSections[i] = s;
             sectionVersions[i] = (s instanceof SectionVersioned v) ? v.buildpali$getSectionVersion() : -1L;
         }
-        Map<BlockPos, NbtCompound> bes = new HashMap<>();
-        for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
-            bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+        Map<BlockPos, NbtCompound> blockEntityMap = chunk.getBlockEntities().isEmpty()
+            ? Collections.emptyMap() : new HashMap<>(chunk.getBlockEntities().size() * 2);
+        if (!chunk.getBlockEntities().isEmpty()) {
+            for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
+                blockEntityMap.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+            }
         }
         long ver = chunkVersions.isEmpty() ? 0L : chunkVersions.getOrDefault(key, 0L);
         return new ChunkCopy(key, ver, world.getBottomSectionCoord(),
-            sections, liveSections, sectionVersions, bes);
+            sections, liveSections, sectionVersions, blockEntityMap);
     }
 
     void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {

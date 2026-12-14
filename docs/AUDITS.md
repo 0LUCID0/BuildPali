@@ -6,6 +6,65 @@
 
 ---
 
+## 2026-12-15 순수 바닐라 섹션 빛 일괄 갱신(`VanillaBulkRelighter`) + `set` 1틱 열 분할·프리페치 가속 점검
+
+**범위**:
+1. **카드 1 — 순수 바닐라 조명 고속화(`VanillaBulkRelighter`)**: 별도 조명 모드 없는 바닐라 서버(`!StarlightChunkRelighter.isAvailable` & `LIGHTING == ON` & `hasSkyLight`)에서 공개 공식 바닐라 API(`ServerLightingProvider.setSectionStatus` + `enqueueSectionData` `ChunkNibbleArray(0)`/`ChunkNibbleArray(15)` + `enqueue` + 외부 노출 6면 경계 셀만 중복 없이 모으는 `collectOutsideFaceCells` → `skyLight.checkBlock`)만 사용해 균일 불투명(`OPAQUE_DARK`) 및 높이맵/하늘빛 표면 재계산 이후(`by >= maxSurfaceY`) 열린 하늘(`CLEAR_DARK`) 섹션의 내부 면 재조명 생략(전·이웃 블록 빛 `0`일 때만; 지붕·돌출부 아래는 기존 `SHELL_ONLY` 폴백). `CoreLifecycleBootstrap`, `FabricBulkPlacementHelper`, `FabricChunkUpdatePacer`, `DedicatedBenchProbe`, `HarnessLight`, `EditSpeedBenchmark`에 연결.
+2. **카드 2 — `set` 1틱 열 분할·직접 적재·프리페치 확장**:
+   - `BoxFillBatchOperation.sliceByChunkColumns` 추가(청크 열당 최대 65,536칸 / 높이 256, 섹션 경계 정렬) 및 `AsyncEditSession.fillBox` → `BatchQueueImpl.tryDirectEnqueueBox` 단일 제출 후 `queue`·`BatchQueue-Worker` 경합 없이 `chunksLoadedBox` 1회 호출 뒤 `ready` 직행(`BatchStatsTracker.incrementDirectActive`).
+   - `SectionHaloExecutor` 병합 높이 상한 `32 → 256`, `FabricChunkAccessHelper` `READ_AHEAD 64 → 256` · `COPY_GROUP 16 → 64` 및 빈 섹션 공유 `EMPTY_AIR_CONTAINER`/빈 블록 엔티티 `Collections.emptyMap()` 재사용.
+   - `ChunkUpdatePacer`/`FabricChunkUpdatePacer.markSectionRangeFull` 및 `FabricBulkPlacementHelper`의 `old.isEmpty()` 빠른 경로 · 열 단위 1회 범위 등록.
+
+**방법**
+- **단위 테스트**: 9개 JUnit 테스트 태스크(`:api:test`, `:core:logic:test`, `:core:mod-fabric-1_21_1:test`, `:gui:common:test`, `:gui:mod-fabric-1_21_1:test`, `:terrain:logic:test`, `:3dio:logic:test`, `:ai:logic:test`, `:ai:mod-fabric-1_21_1:test`, 신규 `VanillaBulkRelighterTest` · `BoxFillFastPathTest.columnSlicingAndDirectBulkEnqueueFinish4MScaleInOnePumpPass` 포함) 전수 통과.
+- **인게임 회귀(바닐라 단독, `-PnoScalableLux`)**: 깨끗한 임시 월드 `bp_vanilla_verify`에서 5건(`history.undo_big_chunk_edit`, `light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`) **5 / 5 PASS**(빛·높이맵·클라이언트 차이 `0`).
+- **인게임 회귀(ScalableLux)**: 깨끗한 임시 월드 `bp_starlight_verify`에서 6건(`shape.sphere`, `edit.replace_exact_and_type`, `light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`) **6 / 6 PASS**(차이 `0`).
+- **전용 서버 벤치마크 (`--suite small`, `4,096,000`칸, 전 단계 `wrong = 0`)**:
+  - **바닐라 단독 (`--no-scalablelux --engines fabric`, 1회)**: `DISK` 및 `HYBRID` 각 1회 실측.
+  - **ScalableLux `DISK` vs FAWE `use-disk=true` 3회 교대 중앙값**: `dedicated_ab_bench.py --suite small --repeats 3 --history-mode disk`.
+
+**결과 1 — 바닐라 단독(`--no-scalablelux --engines fabric`) 전후 비교 (전 단계 `wrong = 0`)**
+
+| 단계 | 모드 | Sample ms (직전 → 후) | Settled ms (직전 → 후) | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | `DISK` | 128 → **88** | 2,060 → **272** | 2 | 76 ms | 33.1 ms | 0 ms | 131 B | 0 | 0 |
+| `undo 4M aligned` | `DISK` | 213 → **185** | 2,013 → **271** | 4 | 65 ms | 19.1 ms | 0 ms | 338 B | 0 | 0 |
+| `set 4M, neighbour mask` | `DISK` | 193 → **224** | 1,943 → **415** | 5 | 60 ms | 13.6 ms | 0 ms | 211 B | 0 | 0 |
+| `undo 4M, neighbour mask` | `DISK` | 188 → **137** | 1,987 → **226** | 3 | 60 ms | 13.4 ms | 0 ms | 349 B | 0 | 0 |
+| `set 4M, watched` | `DISK` | 110 → **107** | 1,809 → **646** | 2 | 61 ms | 13.4 ms | 0 ms | 674,849 B | 104 | 0 |
+| `undo 4M, watched` | `DISK` | 170 → **168** | 1,820 → **620** | 4 | 61 ms | 15.3 ms | 0 ms | 699,010 B | 103 | 0 |
+| `set 4M aligned` | `HYBRID` | 194 → **82** | 1,982 → **269** | 2 | 70 ms | 26.0 ms | 0 ms | 145 B | 1 | 0 |
+| `undo 4M aligned` | `HYBRID` | 236 → **184** | 2,035 → **275** | 4 | 57 ms | 14.4 ms | 0 ms | 357 B | 0 | 0 |
+| `set 4M, neighbour mask` | `HYBRID` | 167 → **227** | 1,970 → **417** | 5 | 59 ms | 14.8 ms | 0 ms | 230 B | 0 | 0 |
+| `undo 4M, neighbour mask` | `HYBRID` | 177 → **138** | 2,026 → **231** | 3 | 58 ms | 11.0 ms | 0 ms | 257 B | 0 | 0 |
+| `set 4M, watched` | `HYBRID` | 108 → **68** | 1,800 → **559** | 2 | 58 ms | 10.6 ms | 0 ms | 674,892 B | 101 | 0 |
+| `undo 4M, watched` | `HYBRID` | 149 → **176** | 1,749 → **621** | 4 | 63 ms | 18.6 ms | 0 ms | 698,546 B | 100 | 0 |
+
+**결과 2 — ScalableLux `DISK` vs FAWE `use-disk=true` (`--suite small`, 3회 중앙값, 전 36단계 `wrong = 0`)**
+
+| 단계 | 엔진 | Sample ms (직전 → 후) | Settled ms | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | BuildPali | 142 → **102** | 849 | 2 | 93 ms | 47.9 ms | 0 ms | 183 B | 0 | 0 |
+| `set 4M aligned` | FAWE | 118 | 217 | 3 | 62 ms | 14.3 ms | 0 ms | 169 B | 0 | 0 |
+| `undo 4M aligned` | BuildPali | 223 → **165** | 921 | 3 | 79 ms | 38.8 ms | 0 ms | 342 B | 0 | 0 |
+| `undo 4M aligned` | FAWE | 296 | 296 | 6 | 60 ms | 11.9 ms | 0 ms | 162 B | 0 | 0 |
+| `set 4M, neighbour mask` | BuildPali | 233 → **180** | 938 | 3 | 78 ms | 36.3 ms | 0 ms | 227 B | 0 | 0 |
+| `set 4M, neighbour mask` | FAWE | 146 | 276 | 3 | 61 ms | 13.7 ms | 0 ms | 199 B | 0 | 0 |
+| `undo 4M, neighbour mask` | BuildPali | 159 → **163** | 918 | 3 | 78 ms | 42.5 ms | 0 ms | 309 B | 0 | 0 |
+| `undo 4M, neighbour mask` | FAWE | 305 | 305 | 7 | 61 ms | 12.7 ms | 0 ms | 181 B | 0 | 0 |
+| `set 4M, watched` | BuildPali | 120 → **124** | 878 | 2 | 83 ms | 47.4 ms | 0 ms | 654,363 B | 101 | 0 |
+| `set 4M, watched` | FAWE | 48 | 152 | 1 | 59 ms | 13.2 ms | 0 ms | 1,079,936 B | 288 | 0 |
+| `undo 4M, watched` | BuildPali | 117 → **160** | 914 | 3 | 79 ms | 38.8 ms | 0 ms | 676,702 B | 100 | 0 |
+| `undo 4M, watched` | FAWE | 271 | 271 | 6 | 58 ms | 12.8 ms | 0 ms | 1,136,932 B | 288 | 0 |
+
+**알게 된 것**
+- **바닐라 단독 조명 Settled 3.1~8.8배 단축(이전 ScalableLux보다도 빠름)**: `VanillaBulkRelighter`가 `enqueueSectionData(0/15)`와 외부 면 단일 `skyLight.checkBlock`만 호출하자 순수 바닐라 4M 편집의 `Settled`가 `1,749~2,060 ms` → **`226~417 ms`**(`watched` `559~646 ms`)로 급락했고(`wrong = 0`), 바닐라 오라클 하네스에서도 빛·높이맵·클라이언트 차이 `0`으로 검증됐다.
+- **`set 4M` 표본 완료 시간 28% 단축**: 열 분할 + 직접 `ready` 적재 + 프리페치 확장으로 ScalableLux `set 4M aligned` Sample `142 → 102 ms`(동일 환경 FAWE `118 ms` 대비 우위, `undo 4M`는 `160~165 ms`로 FAWE `271~305 ms` 대비 ~1.7~1.9배 우위), `set 4M, neighbour mask` `233 → 180 ms`, 바닐라 `set 4M aligned` Sample `82~88 ms`를 달성했다.
+
+**확인하지 않은 것**: `--suite large`(16M+ 블록) A/B 비교, Moonrise 런타임 실측, Forge 빌드/런타임 검증, 다중 플레이어 동시 `watched` 팬아웃.
+
+---
+
 ## 2026-12-15 이진 디스크 이력 저장소(`MEMORY`/`HYBRID`/`DISK`) + 바닐라 블록 빛 분리 점검
 
 **범위**:

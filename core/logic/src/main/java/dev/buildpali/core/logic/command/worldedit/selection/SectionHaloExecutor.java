@@ -147,7 +147,7 @@ final class SectionHaloExecutor {
                                 totalMatched += sectionVolume;
                                 boolean sameBoxBlock = hasPendingBox
                                     && (boxBlock == out || boxBlock.equals(out));
-                                if (sameBoxBlock && boxMaxY + 1 == sy0 && (sy1 - boxMinY + 1) <= 32) {
+                                if (sameBoxBlock && boxMaxY + 1 == sy0 && (sy1 - boxMinY + 1) <= 256) {
                                     boxMaxY = sy1;
                                 } else {
                                     if (hasPendingBox) {

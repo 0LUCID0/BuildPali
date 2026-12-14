@@ -38,6 +38,7 @@ public final class HarnessLight {
             int d = deferredLightCells(w);
             if (d > 0) b += " deferred=" + d;
             if (starlightRelightPending(w)) b += " starlightRelight";
+            if (vanillaRelightPending(w)) b += " vanillaRelight";
             return b;
         }, " server?");
         boolean busy = !why.isEmpty();
@@ -99,6 +100,16 @@ public final class HarnessLight {
     public static boolean starlightRelightPending(ServerWorld w) {
         try {
             return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter")
+                .getMethod("hasPending", ServerWorld.class).invoke(null, w);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /** Whether Vanilla bulk sky relighting has queued or in-flight work. On the server thread. */
+    public static boolean vanillaRelightPending(ServerWorld w) {
+        try {
+            return (boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter")
                 .getMethod("hasPending", ServerWorld.class).invoke(null, w);
         } catch (ReflectiveOperationException e) {
             return false;

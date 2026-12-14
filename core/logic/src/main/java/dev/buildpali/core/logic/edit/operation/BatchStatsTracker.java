@@ -59,6 +59,12 @@ public final class BatchStatsTracker {
         public void incrementActive() { activeCount.incrementAndGet(); }
         public void decrementActive() { activeCount.decrementAndGet(); }
 
+        public void incrementDirectActive(int blockCount) {
+            originalTotalBlocks.addAndGet(blockCount);
+            if (startTimeMs == 0) startTimeMs = System.currentTimeMillis();
+            activeCount.incrementAndGet();
+        }
+
         public void addCompletedBatch(int count) {
             completedBlocks.addAndGet(count);
             long elapsed = System.currentTimeMillis() - startTimeMs;

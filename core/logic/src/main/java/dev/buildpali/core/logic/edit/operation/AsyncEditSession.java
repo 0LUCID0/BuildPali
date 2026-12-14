@@ -207,11 +207,20 @@ public class AsyncEditSession {
         synchronized (buffer) {
             flushInternal();
             flushedAny = true;
-            List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
-                sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
-            for (BoxFillBatchOperation slice : slices) {
-                pendingBatches.add(batchQueue.submit(slice));
-                totalQueued.addAndGet(slice.getBlockCount());
+            if (batchQueue instanceof BatchQueueImpl) {
+                String id = sourceId + "-box-" + (minX >> 4) + "-" + (minY >> 4) + "-" + (minZ >> 4)
+                    + "-" + ChunkBatcher.nextSequence();
+                BoxFillBatchOperation whole = new BoxFillBatchOperation(
+                    id, sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
+                pendingBatches.add(batchQueue.submit(whole));
+                totalQueued.addAndGet(whole.getBlockCount());
+            } else {
+                List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
+                    sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
+                for (BoxFillBatchOperation slice : slices) {
+                    pendingBatches.add(batchQueue.submit(slice));
+                    totalQueued.addAndGet(slice.getBlockCount());
+                }
             }
         }
         return true;

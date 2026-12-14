@@ -444,4 +444,69 @@ class BoxFillFastPathTest {
         undos.get(0).revert(world);
         for (Block b : world.blocks.values()) assertEquals(AIR, b);
     }
+
+    @Test
+    void columnSlicingAndDirectBulkEnqueueFinish4MScaleInOnePumpPass() throws Exception {
+        List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkColumns(
+            "p-col", 0, 0, 0, 0, 159, 159, 159, STONE);
+        assertEquals(100, slices.size());
+        long sum = 0;
+        Set<Long> cols = new HashSet<>();
+        for (BoxFillBatchOperation s : slices) {
+            assertEquals(s.minX >> 4, s.maxX >> 4);
+            assertEquals(s.minZ >> 4, s.maxZ >> 4);
+            assertTrue(s.getBlockCount() <= 65_536);
+            assertEquals(40_960, s.getBlockCount());
+            cols.add(((long) (s.minX >> 4) << 32) | ((s.minZ >> 4) & 0xFFFFFFFFL));
+            sum += s.getBlockCount();
+        }
+        assertEquals(100, cols.size());
+        assertEquals(4_096_000L, sum);
+
+        class SingleTickScheduler implements Scheduler {
+            final ConcurrentLinkedQueue<Runnable> tickEndTasks = new ConcurrentLinkedQueue<>();
+            int tickEndExecutions;
+
+            @Override public CompletableFuture<Void> runAsync(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runSync(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runAtTickEnd(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runLater(Runnable task, int delayTicks) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public void runRepeating(Runnable task, int intervalTicks) { }
+            @Override public CompletableFuture<Void> runAsyncCpu(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public long availableEditBudgetNanos(int capMs) { return 50_000_000L; }
+
+            void drain(CompletableFuture<?> future) {
+                while (!future.isDone()) {
+                    Runnable task = tickEndTasks.poll();
+                    assertNotNull(task, "direct bulk enqueue must keep ready non-empty until pump runs once");
+                    tickEndExecutions++;
+                    task.run();
+                }
+            }
+        }
+
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        SingleTickScheduler scheduler = new SingleTickScheduler();
+        HistoryServiceImpl history = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue queue = new HistoryAwareBatchQueue(scheduler, world, history, true);
+        AsyncEditSession session = new AsyncEditSession("p-direct", queue);
+        assertTrue(session.fillBox(BlockPos3i.of(0, 0, 0), BlockPos3i.of(31, 31, 31), STONE));
+        CompletableFuture<?> future = session.commit();
+        // No wait for BatchQueueWorker needed: direct bulk enqueue already populated ready & kicked pump once.
+        assertFalse(queue.hasWorker(), "direct bulk path should not need to spawn a worker thread");
+        assertEquals(0, queue.getQueueSize());
+        assertEquals(4, queue.getActiveCount());
+
+        scheduler.drain(future);
+        future.get(1, TimeUnit.SECONDS);
+
+        assertEquals(1, scheduler.tickEndExecutions);
+        assertEquals(4, world.fillBoxBulkCalls);
+        assertEquals(32_768, world.blocks.size());
+        List<ChangeSet> undos = history.undoList("p-direct", 1);
+        assertEquals(1, undos.size());
+        assertEquals(32_768, undos.get(0).size());
+        undos.get(0).revert(world);
+        for (Block b : world.blocks.values()) assertEquals(AIR, b);
+    }
 }

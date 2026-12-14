@@ -8,6 +8,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderUpdatesAccessor;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -51,6 +52,10 @@ public final class FabricChunkUpdatePacer {
         pacerFor(world).markSectionFull(cx, cz, sectionIndex, currentTick(world));
     }
 
+    public static void markSectionRangeFull(ServerWorld world, int cx, int cz, int minSectionIndex, int maxSectionIndex) {
+        pacerFor(world).markSectionRangeFull(cx, cz, minSectionIndex, maxSectionIndex, currentTick(world));
+    }
+
     public static ChunkUpdatePacer.SectionDelta acquireSectionDelta(ServerWorld world, int cx, int cz, int sectionIndex) {
         return pacerFor(world).acquireSectionDelta(cx, cz, sectionIndex, currentTick(world));
     }
@@ -84,7 +89,8 @@ public final class FabricChunkUpdatePacer {
         int maxBytes = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
         boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates()
             || DeferredLighting.pending(world) > 0
-            || StarlightChunkRelighter.hasPending(world);
+            || StarlightChunkRelighter.hasPending(world)
+            || VanillaBulkRelighter.hasPending(world);
         long tick = currentTick(world);
         var clm = world.getChunkManager().chunkLoadingManager;
         Map<Long, List<ServerPlayerEntity>> watcherCache = new HashMap<>();
