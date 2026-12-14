@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "defaultContext": "Player position: 0, 64, 0, facing north. Selection: cuboid pos1 0,64,0 pos2 9,70,9 (10x7x10). Clipboard: empty.",
   "categories": ["set", "replace", "modify", "shape", "clipboard", "history", "mask", "terrain", "generation", "selection", "near"],
   "cases": [
@@ -14,7 +14,7 @@
 
     {"id": "replace-01", "category": "replace", "intent": "Replace all the dirt in my selection with grass blocks.", "accept": ["bp edit replace : dirt grass_block"]},
     {"id": "replace-02", "category": "replace", "intent": "Swap the stone for andesite in the selected area.", "accept": ["bp edit replace : stone andesite", "bp edit swap : stone andesite"]},
-    {"id": "replace-03", "category": "replace", "intent": "Change every block that isn't air in the selection into glass.", "accept": ["bp edit replace : glass", "bp edit replace : * glass"]},
+    {"id": "replace-03", "category": "replace", "intent": "Change every block that isn't air in the selection into glass.", "accept": ["bp edit replace : !air glass", "bp edit replace : existing() glass", "bp edit set : glass mask=!air", "bp edit set : glass mask=existing()", "bp edit replace : glass", "bp edit replace : * glass"]},
     {"id": "replace-04", "category": "replace", "intent": "Replace the cobblestone with a mix of stone bricks and cracked stone bricks.", "accept": ["bp edit replace : cobblestone ~cracked_stone_bricks"]},
     {"id": "replace-05", "category": "replace", "intent": "Turn all the water in the selection into air.", "accept": ["bp edit replace : water air"]},
     {"id": "replace-06", "category": "replace", "intent": "Exchange oak logs and spruce logs with each other.", "accept": ["bp edit swap : oak_log spruce_log", "bp edit swap : spruce_log oak_log"]},
@@ -42,7 +42,7 @@
     {"id": "shape-08", "category": "shape", "intent": "Build a hollow stone box 10 wide, 20 tall and 15 deep.", "accept": ["bp generate cuboid : stone 10 20 15 -h|hollow=true"]},
     {"id": "shape-09", "category": "shape", "intent": "Make a stone sphere of radius 10 centered at 100 64 200.", "accept": ["bp generate sphere : stone 10 at=100,64,200"]},
     {"id": "shape-10", "category": "shape", "intent": "Draw a flat stone circle with radius 10 on the ground.", "accept": ["bp generate circle : stone 10"]},
-    {"id": "shape-11", "category": "shape", "intent": "Make an ellipsoid of quartz, 10 by 5 by 10.", "accept": ["bp generate ellipsoid : quartz_block|quartz 10 5 10"]},
+    {"id": "shape-11", "category": "shape", "intent": "Make an ellipsoid of quartz, 10 by 5 by 10.", "accept": ["bp generate ellipsoid : quartz_block 10 5 10"]},
     {"id": "shape-12", "category": "shape", "intent": "Make a stone sphere twice as tall as it is wide, radius 6.", "accept": ["bp generate sphere : stone 6 scale=1,2,1", "bp generate ellipsoid : stone 6 12 6"]},
 
     {"id": "clip-01", "category": "clipboard", "intent": "Copy my selection.", "accept": ["bp clipboard copy"]},
@@ -66,7 +66,7 @@
 
     {"id": "mask-01", "category": "mask", "intent": "From now on, only let my edits change grass blocks.", "accept": ["bp mask set : grass_block"]},
     {"id": "mask-02", "category": "mask", "intent": "Turn off my edit mask.", "accept": ["bp mask set : none"]},
-    {"id": "mask-03", "category": "mask", "intent": "Fill the selection with stone but don't touch any air blocks.", "accept": ["bp edit set : stone mask=!air", "bp edit replace : stone", "bp edit replace : * stone"]},
+    {"id": "mask-03", "category": "mask", "intent": "Fill the selection with stone but don't touch any air blocks.", "accept": ["bp edit set : stone mask=!air", "bp edit set : stone mask=existing()", "bp edit replace : !air stone", "bp edit replace : existing() stone", "bp edit replace : stone", "bp edit replace : * stone"]},
     {"id": "mask-04", "category": "mask", "intent": "Change only the top block of each column in the selection to moss.", "accept": ["bp edit surface : moss_block"]},
     {"id": "mask-05", "category": "mask", "intent": "Lay one layer of gravel on top of the exposed surface in the selection.", "accept": ["bp edit overlay : gravel"]},
     {"id": "mask-06", "category": "mask", "intent": "Set the selection to sand, but only where there is currently dirt.", "accept": ["bp edit replace : dirt sand", "bp edit set : sand mask=dirt"]},
@@ -111,7 +111,7 @@
     {"id": "near-02", "category": "near", "intent": "Put out the fires around me.", "accept": ["bp near extinguish"]},
     {"id": "near-03", "category": "near", "intent": "Kill all the mobs near me.", "accept": ["bp near remove mobs"]},
     {"id": "near-04", "category": "near", "intent": "Clear the blocks above my head.", "accept": ["bp near remove above"]},
-    {"id": "near-05", "category": "near", "intent": "Replace the grass blocks near me with dirt, radius 5.", "accept": ["bp near replace : 5 grass_block dirt"]},
+    {"id": "near-05", "category": "near", "intent": "Replace the grass blocks near me with dirt, radius 5.", "accept": ["bp near replace : grass_block dirt 5"]},
     {"id": "near-06", "category": "near", "intent": "Fill the hole I'm standing next to with dirt.", "accept": ["bp near fill : dirt"]}
   ]
 }

@@ -1,14 +1,20 @@
 package dev.buildpali.core.logic.command.form;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.buildpali.api.type.BasicTypes;
 import dev.buildpali.api.type.TypeRegistry;
 import dev.buildpali.api.type.ValueType;
 import dev.buildpali.core.logic.type.KeywordSet;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -148,6 +154,121 @@ public final class CommandGrammar {
     private static String base(String typeExpr) {
         int open = typeExpr.indexOf('(');
         return open < 0 ? typeExpr : typeExpr.substring(0, open);
+    }
+
+    /**
+     * An Ollama-compatible JSON schema for structured chat responses containing {@code summary} and a list of
+     * {@code {"command", "args"}} entries constrained to {@code commandPaths}.
+     */
+    public static JsonObject commandListJsonSchema(List<String> commandPaths) {
+        Set<String> uniquePaths = new LinkedHashSet<>();
+        if (commandPaths != null) {
+            for (String path : commandPaths) {
+                if (path != null && !path.trim().isEmpty()) {
+                    uniquePaths.add(path.trim());
+                }
+            }
+        }
+        JsonObject commandProp = new JsonObject();
+        commandProp.addProperty("type", "string");
+        if (!uniquePaths.isEmpty()) {
+            JsonArray pathEnum = new JsonArray();
+            for (String path : uniquePaths) pathEnum.add(path);
+            commandProp.add("enum", pathEnum);
+        }
+        JsonObject argsProp = new JsonObject();
+        argsProp.addProperty("type", "string");
+
+        JsonObject itemProps = new JsonObject();
+        itemProps.add("command", commandProp);
+        itemProps.add("args", argsProp);
+        JsonArray itemRequired = new JsonArray();
+        itemRequired.add("command");
+        itemRequired.add("args");
+
+        JsonObject itemSchema = new JsonObject();
+        itemSchema.addProperty("type", "object");
+        itemSchema.add("properties", itemProps);
+        itemSchema.add("required", itemRequired);
+        itemSchema.addProperty("additionalProperties", false);
+
+        JsonObject commandsProp = new JsonObject();
+        commandsProp.addProperty("type", "array");
+        commandsProp.add("items", itemSchema);
+
+        JsonObject summaryProp = new JsonObject();
+        summaryProp.addProperty("type", "string");
+
+        JsonObject rootProps = new JsonObject();
+        rootProps.add("summary", summaryProp);
+        rootProps.add("commands", commandsProp);
+        JsonArray rootRequired = new JsonArray();
+        rootRequired.add("summary");
+        rootRequired.add("commands");
+
+        JsonObject root = new JsonObject();
+        root.addProperty("type", "object");
+        root.add("properties", rootProps);
+        root.add("required", rootRequired);
+        root.addProperty("additionalProperties", false);
+        return root;
+    }
+
+    /**
+     * Extracts command lines from a structured JSON response matching {@link #commandListJsonSchema(List)}, or returns
+     * {@code null} when {@code raw} is not a structured commands JSON object.
+     */
+    public static List<String> parseStructuredCommands(String raw) {
+        JsonObject root = parseStructuredRoot(raw);
+        if (root == null) return null;
+        List<String> out = new ArrayList<>();
+        for (JsonElement elem : root.getAsJsonArray("commands")) {
+            if (!elem.isJsonObject()) continue;
+            JsonObject item = elem.getAsJsonObject();
+            if (!item.has("command") || !item.get("command").isJsonPrimitive()) continue;
+            String cmd = item.get("command").getAsString().trim();
+            if (cmd.startsWith("/")) cmd = cmd.substring(1).trim();
+            if (cmd.isEmpty()) continue;
+            String args = "";
+            if (item.has("args") && item.get("args").isJsonPrimitive()) {
+                args = item.get("args").getAsString().trim();
+                if (args.startsWith("/")) args = args.substring(1).trim();
+                String lowerCmd = cmd.toLowerCase(Locale.ROOT);
+                String lowerArgs = args.toLowerCase(Locale.ROOT);
+                if (lowerArgs.equals(lowerCmd)) {
+                    args = "";
+                } else if (lowerArgs.startsWith(lowerCmd + " ")) {
+                    args = args.substring(cmd.length()).trim();
+                }
+            }
+            out.add(args.isEmpty() ? cmd : cmd + " " + args);
+        }
+        return out;
+    }
+
+    /**
+     * Extracts the natural-language {@code summary} from a structured JSON response matching
+     * {@link #commandListJsonSchema(List)}, or returns {@code null} when {@code raw} is not one.
+     */
+    public static String parseStructuredSummary(String raw) {
+        JsonObject root = parseStructuredRoot(raw);
+        if (root == null || !root.has("summary") || !root.get("summary").isJsonPrimitive()) return null;
+        return root.get("summary").getAsString().trim();
+    }
+
+    private static JsonObject parseStructuredRoot(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (!trimmed.startsWith("{")) return null;
+        try {
+            JsonElement parsed = JsonParser.parseString(trimmed);
+            if (!parsed.isJsonObject()) return null;
+            JsonObject root = parsed.getAsJsonObject();
+            if (!root.has("commands") || !root.get("commands").isJsonArray()) return null;
+            return root;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private static String quote(String text) {

@@ -17,6 +17,7 @@ public final class AiConfig {
     private static final boolean DEFAULT_ENABLE_CHAIN_OF_THOUGHT = true;
     private static final boolean DEFAULT_ENABLE_FEW_SHOT = true;
     private static final boolean DEFAULT_ENABLE_NATIVE_TOOLS = true;
+    private static final boolean DEFAULT_USE_CONSTRAINED_GRAMMAR = false;
 
     private String openAiApiKey = "";
     private String model = DEFAULT_OPENAI_MODEL;
@@ -39,9 +40,17 @@ public final class AiConfig {
     private boolean enableFewShot = DEFAULT_ENABLE_FEW_SHOT;
     /** Enable native OpenAI/Claude tools schema injection */
     private boolean enableNativeTools = DEFAULT_ENABLE_NATIVE_TOOLS;
+    /** Attach the live BuildPali JSON schema to local LLM requests (Ollama format). */
+    private boolean useConstrainedGrammar = DEFAULT_USE_CONSTRAINED_GRAMMAR;
+    /** Optional Ollama {@code think} override ({@code null} leaves the server default). */
+    private Boolean localLlmThink = null;
 
     public boolean isEnableNativeTools() { return enableNativeTools; }
     public void setEnableNativeTools(boolean enableNativeTools) { this.enableNativeTools = enableNativeTools; }
+    public boolean isUseConstrainedGrammar() { return useConstrainedGrammar; }
+    public void setUseConstrainedGrammar(boolean useConstrainedGrammar) { this.useConstrainedGrammar = useConstrainedGrammar; }
+    public Boolean getLocalLlmThink() { return localLlmThink; }
+    public void setLocalLlmThink(Boolean localLlmThink) { this.localLlmThink = localLlmThink; }
 
     public String getOpenAiApiKey() {
         return openAiApiKey;

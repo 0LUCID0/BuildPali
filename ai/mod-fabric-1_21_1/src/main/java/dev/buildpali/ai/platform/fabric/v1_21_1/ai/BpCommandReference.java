@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
+import com.google.gson.JsonObject;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
@@ -9,10 +10,12 @@ import dev.buildpali.api.command.model.ArgumentSpec;
 import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.command.syntax.ArgType;
 import dev.buildpali.core.logic.command.form.CommandCatalog;
+import dev.buildpali.core.logic.command.form.CommandGrammar;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,11 +30,11 @@ import java.util.Set;
 public final class BpCommandReference {
 
     /**
-     * The categories a build request uses; the rest (sys, help, ai, ...) only cost tokens. schem is left out: shown, a
-     * small model saved and pasted the clipboard through schematic files instead of clip (golden set 2026-12-12).
+     * The categories a build request uses; the rest (sys, help, ai, ...) only cost tokens. Includes {@code schematic}
+     * alongside {@code clipboard} so save/load/paste schematic requests resolve directly.
      */
     public static final Set<String> BUILD_CATEGORIES = Set.of(
-        "selection", "edit", "generate", "near", "clipboard", "history", "mask");
+        "selection", "edit", "generate", "near", "clipboard", "schematic", "history", "mask");
 
     private static final int MAX_DEPTH = 10;
 
@@ -66,6 +69,24 @@ public final class BpCommandReference {
     /** @return the reference as one text block for a prompt, or empty until learned. */
     public static String text() {
         return String.join("\n", lines);
+    }
+
+    /** @return sorted unique command paths ({@code bp edit set}) derived from {@link #lines()}. */
+    public static List<String> paths() {
+        if (lines.isEmpty()) return List.of();
+        Set<String> unique = new LinkedHashSet<>();
+        for (String l : lines) {
+            String path = l.startsWith("/") ? l.substring(1) : l;
+            path = path.replaceAll(" [<\\[].*$", "").trim();
+            if (!path.isEmpty()) unique.add(path);
+        }
+        return List.copyOf(unique);
+    }
+
+    /** @return an Ollama JSON schema constraining replies to {@link #paths()}, or null until learned. */
+    public static JsonObject responseJsonSchema() {
+        List<String> cmdPaths = paths();
+        return cmdPaths.isEmpty() ? null : CommandGrammar.commandListJsonSchema(cmdPaths);
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
+import dev.buildpali.core.logic.command.form.CommandGrammar;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +32,10 @@ public final class AiReplySanitizer {
     public static String extractProse(String raw) {
         if (raw == null || raw.isBlank()) {
             return "";
+        }
+        String structuredSummary = CommandGrammar.parseStructuredSummary(raw);
+        if (structuredSummary != null) {
+            return structuredSummary;
         }
 
         String[] lines = NEWLINE_PATTERN.split(raw, -1);

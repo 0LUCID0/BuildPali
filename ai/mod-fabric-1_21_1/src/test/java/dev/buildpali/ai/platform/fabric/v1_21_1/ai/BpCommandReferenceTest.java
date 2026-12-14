@@ -40,8 +40,32 @@ class BpCommandReferenceTest {
     }
 
     @Test
-    void theBuildReferenceShowsMaskAndGenerateCategories() {
-        assertEquals(true, BpCommandReference.BUILD_CATEGORIES.containsAll(Set.of("mask", "generate")));
+    void theBuildReferenceShowsMaskGenerateAndSchematicCategories() {
+        assertEquals(true, BpCommandReference.BUILD_CATEGORIES.containsAll(Set.of("mask", "generate", "schematic")));
+    }
+
+    @Test
+    void responseSchemaListsLearnedBuildPathsAndExtractCommandsReadsStructuredJson() {
+        CommandDispatcher<Object> d = new CommandDispatcher<>();
+        d.register(literal("bp")
+            .then(literal("edit").then(literal("set").executes(c -> 1)))
+            .then(literal("schematic").then(literal("save").executes(c -> 1))));
+        BpCommandReference.learnFrom(d);
+        BpCommandSet.learnFrom(d);
+
+        var schema = BpCommandReference.responseJsonSchema();
+        var cmdEnum = schema.getAsJsonObject("properties")
+            .getAsJsonObject("commands")
+            .getAsJsonObject("items")
+            .getAsJsonObject("properties")
+            .getAsJsonObject("command")
+            .getAsJsonArray("enum");
+        assertEquals(2, cmdEnum.size());
+        assertEquals("bp edit set", cmdEnum.get(0).getAsString());
+        assertEquals("bp schematic save", cmdEnum.get(1).getAsString());
+
+        String json = "{\"summary\":\"Saved house\",\"commands\":[{\"command\":\"bp schematic save\",\"args\":\"house\"}]}";
+        assertEquals(List.of("@offset 0 0 0 bp schematic save house"), AiService.extractCommands(json));
     }
 
     @Test

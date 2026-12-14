@@ -45,6 +45,8 @@ public final class GoldenBaselineRunner {
         String url = arg(argv, "url", "http://localhost:11434/api/chat");
         int limit = Integer.parseInt(arg(argv, "limit", "0"));
         String rescore = arg(argv, "rescore", "");
+        boolean grammar = Boolean.parseBoolean(arg(argv, "grammar", "false"));
+        String thinkArg = arg(argv, "think", "");
         File tree = findUp("docs/spec/command-tree.txt");
         File out = new File(arg(argv, "out", new File(tree.getParentFile().getParentFile().getParentFile(),
                 "build/golden/" + model.replaceAll("[^A-Za-z0-9.]+", "_") + "-" + LocalDate.now() + ".jsonl").getPath()));
@@ -63,6 +65,8 @@ public final class GoldenBaselineRunner {
         config.setUseLocalLlm(true);
         config.setLocalLlmUrl(url);
         config.setLocalLlmModel(model);
+        config.setUseConstrainedGrammar(grammar);
+        if (!thinkArg.isEmpty()) config.setLocalLlmThink(Boolean.parseBoolean(thinkArg));
         AiService service = new AiService();
         Map<String, JsonObject> previous = new java.util.HashMap<>();
         if (!rescore.isEmpty()) {
@@ -74,7 +78,9 @@ public final class GoldenBaselineRunner {
         }
 
         System.out.println("golden set v" + set.version() + ", " + set.cases().size() + " cases; reference "
-                + reference.size() + " lines; model " + model + "; temperature " + config.getTemperature()
+                + reference.size() + " lines; model " + model + "; grammar " + grammar
+                + "; think " + (thinkArg.isEmpty() ? "default" : thinkArg)
+                + "; temperature " + config.getTemperature()
                 + ", max tokens " + config.getMaxTokens());
         out.getParentFile().mkdirs();
         List<GoldenScorer.CaseResult> results = new ArrayList<>();
@@ -155,6 +161,11 @@ public final class GoldenBaselineRunner {
     static List<String> slashLines(String raw) {
         List<String> out = new ArrayList<>();
         if (raw == null) return out;
+        List<String> structured = dev.buildpali.core.logic.command.form.CommandGrammar.parseStructuredCommands(raw);
+        if (structured != null) {
+            for (String s : structured) out.add(s.startsWith("/") ? s : "/" + s);
+            return out;
+        }
         for (String l : raw.split("\\R")) {
             String t = l.trim();
             while (t.startsWith("-") || t.startsWith("*") || t.startsWith("`")) t = t.substring(1).trim();

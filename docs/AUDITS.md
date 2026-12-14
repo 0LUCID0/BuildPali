@@ -6,6 +6,45 @@
 
 ---
 
+## 2026-12-14 골든 세트 재측정: 명령 정리·프롬프트 보강·문법 제한 디코딩 비교
+
+**범위**: [ROADMAP](ROADMAP.md) 2번 2단계(로컬 모델 요청에 JSON 스키마 문법 제한 적용)와 2번 5단계("의도 → 명령" 골든 세트 재측정). 2026-12-12 기준선 이후 진행된 1번(명령·인자·`mask`·`schematic`·`near replace`·`generate maze`·`output.*` 정리), `BpCommandReference`에 `schematic` 범주 포함 및 `AiService` 프롬프트 보강을 반영해 `grammar=false` vs `grammar=true`(Ollama `format` JSON 스키마) A/B 비교를 수행했다.
+
+**방법**
+- 세트: `ai/logic`의 `intent-commands.json` **v2** (100개, 11개 범주). 기존 v1 대비 현재 트리와 맞지 않던 기대값(`near-05` 인자 순서 `<from> <to> <radius>`, `shape-11`의 `quartz_block`)과 동치 표현(`replace-03`·`mask-03`의 `!air`/`existing()` 형태)을 정리했다(`GoldenSetTest` 통과).
+- 측정(`GoldenBaselineRunner`, `:ai:mod-fabric-1_21_1:goldenBaseline`): `docs/spec/command-tree.txt`에서 재구성한 265줄 명령 참조(`selection`, `edit`, `generate`, `near`, `clipboard`, `schematic`, `history`, `mask`)로 Ollama 로컬 `qwen3.5:9b`(RTX 5050 노트북 8 GB, 온도 0.4, 최대 2048 토큰, 문맥 8192, `think=false`)에 사례마다 새 대화를 보내 첫 시도 명령을 채점했다(`out=build/golden/*.jsonl`).
+- 결정 기준(기본값): 문법 제한 ON이 OFF보다 첫 시도 통과 수가 높거나(또는 2건 이내 차이에 없는 `/bp` 경로가 엄격히 적고 지연이 합리적일 때) 기본값을 `true`로 두고, 아니면 `false`(선택 설정 `AiConfig.useConstrainedGrammar`)로 둔다.
+
+**결과** (각 100개 한 번, `qwen3.5:9b`, `think=false`)
+
+| 측정 | 첫 시도 통과 | 모델의 `/` 또는 JSON 명령 | 명령 없음 | 설명 줄 실행 | 없는 `/bp` 경로 | 총 시간 | 중앙 / 최대 지연 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-12 기준선 (`qwen3.5:9b`, 기본 `think`) | 51/100 (재실행 43, mask+terrain 41) | 50/100 | 1 | 157 (후속 수정 후 25) | 3 | 895 s | 7,300 / 47,000 ms |
+| 2026-12-14 **Grammar OFF** (`grammar=false`) | **60/100 (60.0%)** | **59/100** | 0 | 1 | 0 | **149 s** | **966 / 12,524 ms** |
+| 2026-12-14 **Grammar ON** (`grammar=true`, `format` JSON 스키마) | 48/100 (48.0%) | 48/100 | 0 | 0 | 0 | 300 s | 2,838 / 8,203 ms |
+
+범주별 비교 (`2026-12-12 기준선` → `Grammar OFF` / `Grammar ON`):
+- `set`: 1/8 → **7/8** / 5/8
+- `replace`: 5/8 → **5/8** / 2/8
+- `modify`: 4/10 → 3/10 / 3/10
+- `shape`: 5/12 → 4/12 / 5/12
+- `clipboard`: 9/10 → **9/10** / 8/10 (`schematic save`/`load` 포함 상태에서도 유지)
+- `history`: 5/7 → **6/7** / 6/7
+- `mask`: 1/7 → **4/7** / 2/7
+- `terrain`: 7/14 → **8/14** / 7/14
+- `generation`: 2/8 → **4/8** / 3/8
+- `selection`: 8/10 → 5/10 / 4/10
+- `near`: 4/6 → **5/6** / 3/6
+
+**알게 된 것 & 결정**
+- **프롬프트·명령 정리 + `think=false` 효과**: Grammar OFF 기준 첫 시도 통과가 **51 → 60/100(+9%p)**로 올랐고, 없는 `/bp` 경로 **0건**, 설명 줄 오추출 **1건**, 총 시간 **895s → 149s**로 줄었다. 특히 `set`(1/8→7/8), `mask`(1/7→4/7), `generation`(2/8→4/8)이 크게 개선됐고, `schematic`을 참조에 넣어도 `clipboard` 9/10이 유지됐다.
+- **Ollama `format` JSON 스키마(Grammar ON)가 오히려 낮음(48/100, 300s)**: 265개 명령 경로 `enum`으로 `"command"`와 `"args"`를 쪼갠 스키마를 강제하자 9B 모델이 인자를 생각하기 전에 경로를 먼저 확정하거나(`replace-07`에 여러 줄 블록을 덤프, `modify-06`에 `-angle=90 -axis=y`, `set-02`에 빈 인자), 명령 수가 줄어들어 재시도/대안 명령 여지가 줄고 추론 시간도 2배(966ms → 2,838ms)로 늘었다. 따라서 결정 기준에 따라 기본값 `AiConfig.useConstrainedGrammar`는 **`false`로 유지**하고 선택 설정으로만 남긴다(10번 BP 전용 파인튜닝 또는 인자까지 포함한 GBNF/llama.cpp 적용 시 다시 측정).
+- **남은 주요 오답 패턴**: `modify`(3/10)·`selection`(5/10)에서 `bp selection info`·`bp edit clear`·`@amount=5 @dir=y` 등 9B 모델의 명령 선택/인자 이름 혼동과 `bp generate tree ...` vs `bp edit forest` 혼동이 남아 있어, 후속 프롬프트 예시 보강 및 10번 파인튜닝 대상으로 남긴다.
+
+**확인하지 않은 것**: 저장된 답을 실제 월드에서 실행해 판정하는 인게임 실행 채점(`ai.golden_runs`), 사람 대상 첫 사용 과제(`specConfirm` 수동 항목), 실행 실패 결과를 다음 턴에 돌려주고 수정하는 다회전 성공률, `think=true` 전체 100건 실행 및 원격/다른 크기 모델 비교.
+
+---
+
 ## 2026-12-14 FAWE와 빌드빨리의 편집 명령 기호 비교
 
 대상은 FAWE 소스 `44adc13e944bc4e155557efd3c895d15777386ab`와 빌드빨리 `2ad8e629` 기반 조사 당시 작업 트리다. 설치 가능한 플러그인 전체에는 고정된 문법이 없으므로, 기본 배포의 편집 명령, 마스크, 패턴, 변환, 좌표, 별칭, 수식을 기준으로 삼았다. 현재 구현을 집계하고 로드맵은 아래에 따로 적었다.

@@ -4,9 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.buildpali.ai.logic.tools.ToolRegistry;
+import dev.buildpali.core.logic.command.form.CommandGrammar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.ai.logic.tools.ToolRegistry;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -123,35 +124,49 @@ public final class AiService {
                 Context: %s
                 """.formatted(languageName, context == null ? "" : context);
         } else {
+            boolean useTools = !config.isUseLocalLlm() && config.isEnableNativeTools();
+            boolean useGrammar = config.isUseLocalLlm() && config.isUseConstrainedGrammar();
+            String toolsRule = useTools
+                ? "- Tool calls (when tools schema is active): prefer `build_shape`, `fill_cuboid`, `synthesize_parametric_form`, `place_opening`, `place_blocks`, `search_blocks`, `generate_gradient`, `solve_lighting_distribution`, `repair_structural_integrity`, `evaluate_aesthetics`. Run `evaluate_aesthetics` after main structure placement.\n"
+                : "";
+            String grammarRule = useGrammar
+                ? "\n### 4. Structured JSON Output:\n"
+                    + "- Return valid JSON matching the schema: {\"summary\":\"<1-2 sentence explanation>\",\"commands\":[{\"command\":\"<exact bp path from reference>\",\"args\":\"<space-separated concrete argument values, or empty string>\"}]}.\n"
+                    + "- Put ONLY argument values in \"args\" (never repeat the command path or leading slashes).\n"
+                : "";
             systemPrompt = """
                 You are BuildPali AI - an autonomous master architect and helpful co-builder in Minecraft.
                 Respond concisely in %s.
                 Design original, detailed, cohesive Minecraft builds tailored to the user's request with zero hardcoded templates.
 
-                ### 1. BuildPali Commands & Tools:
-                - Tool calls (when tools schema is active): prefer `build_shape`, `fill_cuboid`, `synthesize_parametric_form`, `place_opening`, `place_blocks`, `search_blocks`, `generate_gradient`, `solve_lighting_distribution`, `repair_structural_integrity`, `evaluate_aesthetics`.
-                - Run `evaluate_aesthetics` after placing your main structure to measure facade depth, silhouette, material balance, openings, and detail density, then refine weak areas before finalizing.
-                - `/bp generate <kind> <pattern> <sizes...> [-h] [at=x,y,z]` -> geometric masses and roofs (`-h` = hollow).
-                - `/bp edit replace <from> <to>` -> weighted surface variation (e.g. `stone_bricks weight(60,stone_bricks),weight(25,cobblestone),weight(15,mossy_stone_bricks)`).
-                - `/bp edit walls <pattern>` -> perimeter walls/trim.
+                ### 1. BuildPali Commands & Examples:
+                %s- Always prefer `/bp` commands over vanilla `/fill`/`/setblock` so edits support undo, masks, patterns, and selections.
+                - Use `/bp edit ...` when modifying the player's current selection; use `/bp near ...` only when editing around the player without using the selection.
+                - Never write angle-bracket placeholders (`<radius>`, `<block>`); substitute concrete values and valid Minecraft block IDs (`stone`, `grass_block`, `quartz_block`, `moss_block`, `stone_bricks`).
+                - Pattern & mask syntax examples:
+                  * weighted mix: `weight(70,stone_bricks),weight(30,mossy_stone_bricks)`
+                  * height bands: `height(64..64,bedrock,65..68,stone,69..70,dirt)`
+                  * per-command mask option: `/bp edit set glass mask=air` or `/bp edit set stone mask=!air`
+                  * global masks: `/bp mask set grass_block`, `/bp mask set none`, `/bp mask source stone`
+                  * shapes: `/bp generate sphere stone 10`, `/bp generate sphere glass 15 hollow=true`, `/bp generate sphere stone 10 at=100,64,200`
+                  * schematics: `/bp schematic save house`, `/bp schematic load house`
                 - Use only commands from the reference below; `<opts>` takes `key=value` options and `-x` flags.
                 %s
-                - `/setblock <x> <y> <z> <blockId>[prop=val,...]` & `/fill <x1> <y1> <z1> <x2> <y2> <z2> <blockId> [hollow|replace]` -> precise structural members, oriented stairs/slabs/trapdoors/doors, framing, lighting, and interiors.
+                - `/setblock <x> <y> <z> <blockId>[prop=val,...]` & `/fill <x1> <y1> <z1> <x2> <y2> <z2> <blockId> [hollow|replace]` -> only for fine single-block vanilla details.
 
                 ### 2. Spatial & Architectural Principles (@offset):
                 - Use `@offset <dx> <dy> <dz>` before raw `/bp` commands when stacking or offsetting relative to the player anchor (`@offset 0 0 0` at ground level).
-                - Choose silhouette, scale, proportions, and material palette dynamically to fit the requested theme and biome context.
                 - Build with depth and articulation: separate structural framing from recessed wall infill, vary surface textures organically, add proper openings/stairways, overhangs/roof trim, and grounded supports.
 
                 ### 3. Response Rules:
                 - Write all explanations and summaries in %s.
                 - If the user is asking a question, chatting, or seeking design/critique advice without requesting block edits, answer directly in natural language and emit NO commands.
-                - If the user requests building or editing, output valid tool calls or executable commands (one per line) AND include a brief 1-3 sentence natural-language summary explaining the design, placement, or material choices (never dump raw JSON or explain every command line).
-                - Never output /bp ai commands.
+                - If the user requests building or editing, output executable commands (one per line) AND include a brief 1-3 sentence natural-language summary explaining the design, placement, or material choices.
+                - Never output /bp ai commands.%s
 
                 Context:
                 %s
-                """.formatted(languageName, commandReferenceBlock(), languageName, context == null ? "" : context);
+                """.formatted(languageName, toolsRule, commandReferenceBlock(), languageName, grammarRule, context == null ? "" : context);
         }
 
         systemPrompt = augmentWithStrategyHints(systemPrompt, conversational, strategyId);
@@ -171,6 +186,15 @@ public final class AiService {
         if (config.isUseLocalLlm()) {
             body.addProperty("model", config.getLocalLlmModel());
             body.addProperty("stream", false);
+            if (config.getLocalLlmThink() != null) {
+                body.addProperty("think", config.getLocalLlmThink());
+            }
+            if (!conversational && config.isUseConstrainedGrammar()) {
+                JsonObject schema = BpCommandReference.responseJsonSchema();
+                if (schema != null) {
+                    body.add("format", schema);
+                }
+            }
             JsonObject options = new JsonObject();
             options.addProperty("num_ctx", 8192);
             options.addProperty("num_predict", Math.max(256, config.getMaxTokens()));
@@ -397,70 +421,92 @@ public final class AiService {
             return commands;
         }
 
+        List<String> structured = CommandGrammar.parseStructuredCommands(raw);
+        if (structured != null) {
+            int lineNum = 0;
+            for (String line : structured) {
+                lineNum++;
+                String normalized = normalizeExtractedCommand(line, lineNum, line);
+                if (normalized != null) {
+                    commands.add(normalized);
+                }
+            }
+            return commands;
+        }
+
         int lineNum = 0;
         for (String line : NEWLINE_PATTERN.split(raw)) {
             lineNum++;
-            String trimmed = line.trim();
-            if (trimmed.isEmpty() || trimmed.startsWith("```")) {
-                continue;
+            String normalized = normalizeExtractedCommand(line, lineNum, line);
+            if (normalized != null) {
+                commands.add(normalized);
             }
-
-            if (trimmed.startsWith("-")) trimmed = trimmed.substring(1).trim();
-            if (trimmed.startsWith("*")) trimmed = trimmed.substring(1).trim();
-            if (trimmed.startsWith("`") && trimmed.endsWith("`") && trimmed.length() > 2) {
-                trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
-            }
-
-            if (trimmed.toLowerCase(Locale.ROOT).startsWith("@offset ")) {
-                commands.add(trimmed);
-                continue;
-            }
-
-            if (trimmed.startsWith("/")) {
-                trimmed = trimmed.substring(1).trim();
-            }
-
-            if (trimmed.equalsIgnoreCase("noop") || trimmed.equalsIgnoreCase("bp noop") || trimmed.isEmpty()) {
-                continue;
-            }
-
-            String lowerTrimmed = trimmed.toLowerCase(Locale.ROOT);
-            if (lowerTrimmed.startsWith("bp ai ") || lowerTrimmed.startsWith("ai ")) {
-                continue;
-            }
-
-            if (lowerTrimmed.startsWith("setblock ") || lowerTrimmed.startsWith("fill ") || lowerTrimmed.startsWith("clone ")) {
-                // a vanilla command starts with a coordinate; "Fill the area with dirt" is prose
-                if (VANILLA_COORDS.matcher(trimmed).find()) commands.add(trimmed);
-                else LOG.debug("Skip prose line {}: {}", lineNum, line);
-                continue;
-            }
-
-            if (!trimmed.startsWith("bp ")) {
-                if (trimmed.startsWith("bp")) {
-                    trimmed = "bp " + trimmed.substring(2).trim();
-                } else {
-                    trimmed = "bp " + trimmed;
-                }
-            }
-
-            if (!trimmed.startsWith("bp ")) {
-                LOG.debug("Skip malformed command at line {}: {}", lineNum, line);
-                continue;
-            }
-
-            String sub = trimmed.substring(3).trim();
-            int sp = sub.indexOf(' ');
-            String head = (sp >= 0 ? sub.substring(0, sp) : sub).toLowerCase(Locale.ROOT);
-            if (!BpCommandSet.isKnown(head)) {
-                LOG.debug("Skip non-build line {} (unknown subcommand '{}'): {}", lineNum, head, line);
-                continue;
-            }
-
-            commands.add("@offset 0 0 0 " + trimmed);
         }
 
         return commands;   // keep order and legitimate repeats (no distinct(): identical ops can be intentional)
+    }
+
+    private static String normalizeExtractedCommand(String rawLine, int lineNum, String originalLine) {
+        if (rawLine == null) {
+            return null;
+        }
+        String trimmed = rawLine.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("```")) {
+            return null;
+        }
+
+        if (trimmed.startsWith("-")) trimmed = trimmed.substring(1).trim();
+        if (trimmed.startsWith("*")) trimmed = trimmed.substring(1).trim();
+        if (trimmed.startsWith("`") && trimmed.endsWith("`") && trimmed.length() > 2) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+
+        if (trimmed.toLowerCase(Locale.ROOT).startsWith("@offset ")) {
+            return trimmed;
+        }
+
+        if (trimmed.startsWith("/")) {
+            trimmed = trimmed.substring(1).trim();
+        }
+
+        if (trimmed.equalsIgnoreCase("noop") || trimmed.equalsIgnoreCase("bp noop") || trimmed.isEmpty()) {
+            return null;
+        }
+
+        String lowerTrimmed = trimmed.toLowerCase(Locale.ROOT);
+        if (lowerTrimmed.startsWith("bp ai ") || lowerTrimmed.startsWith("ai ")) {
+            return null;
+        }
+
+        if (lowerTrimmed.startsWith("setblock ") || lowerTrimmed.startsWith("fill ") || lowerTrimmed.startsWith("clone ")) {
+            // a vanilla command starts with a coordinate; "Fill the area with dirt" is prose
+            if (VANILLA_COORDS.matcher(trimmed).find()) return trimmed;
+            LOG.debug("Skip prose line {}: {}", lineNum, originalLine);
+            return null;
+        }
+
+        if (!trimmed.startsWith("bp ")) {
+            if (trimmed.startsWith("bp")) {
+                trimmed = "bp " + trimmed.substring(2).trim();
+            } else {
+                trimmed = "bp " + trimmed;
+            }
+        }
+
+        if (!trimmed.startsWith("bp ")) {
+            LOG.debug("Skip malformed command at line {}: {}", lineNum, originalLine);
+            return null;
+        }
+
+        String sub = trimmed.substring(3).trim();
+        int sp = sub.indexOf(' ');
+        String head = (sp >= 0 ? sub.substring(0, sp) : sub).toLowerCase(Locale.ROOT);
+        if (!BpCommandSet.isKnown(head)) {
+            LOG.debug("Skip non-build line {} (unknown subcommand '{}'): {}", lineNum, head, originalLine);
+            return null;
+        }
+
+        return "@offset 0 0 0 " + trimmed;
     }
 
     private static String languageNameFromLocale(String localeCode) {

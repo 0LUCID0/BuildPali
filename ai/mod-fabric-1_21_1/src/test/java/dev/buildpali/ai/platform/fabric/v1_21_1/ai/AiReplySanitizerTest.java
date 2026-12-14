@@ -70,4 +70,12 @@ class AiReplySanitizerTest {
         assertEquals("", AiReplySanitizer.extractProse(null));
         assertEquals("", AiReplySanitizer.extractProse("   \n  "));
     }
+
+    @Test
+    void extractsSummaryFromStructuredCommandJson() {
+        String structured = """
+            {"summary":"선택 영역을 돌로 채웠습니다.","commands":[{"command":"bp edit set","args":"stone"}]}
+            """;
+        assertEquals("선택 영역을 돌로 채웠습니다.", AiReplySanitizer.extractProse(structured));
+    }
 }

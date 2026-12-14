@@ -62,4 +62,29 @@ class CommandGrammarTest {
         assertEquals("select", any.get(4).getAsJsonObject().getAsJsonObject("properties").getAsJsonObject("select").get("const").getAsString());
         assertFalse(any.get(0).getAsJsonObject().get("additionalProperties").getAsBoolean());
     }
+
+    @Test
+    void commandListSchemaAndStructuredResponseParseStripDuplicatePrefixes() {
+        JsonObject schema = CommandGrammar.commandListJsonSchema(Arrays.asList("bp edit set", "bp generate sphere"));
+        JsonArray cmdEnum = schema.getAsJsonObject("properties")
+            .getAsJsonObject("commands")
+            .getAsJsonObject("items")
+            .getAsJsonObject("properties")
+            .getAsJsonObject("command")
+            .getAsJsonArray("enum");
+        assertEquals(2, cmdEnum.size());
+        assertEquals("bp edit set", cmdEnum.get(0).getAsString());
+
+        String structured = "{\"summary\":\"Filled selection and built sphere.\","
+            + "\"commands\":["
+            + "{\"command\":\"bp edit set\",\"args\":\"/bp edit set stone\"},"
+            + "{\"command\":\"bp generate sphere\",\"args\":\"glass 15 hollow=true\"}"
+            + "]}";
+        assertEquals(
+            Arrays.asList("bp edit set stone", "bp generate sphere glass 15 hollow=true"),
+            CommandGrammar.parseStructuredCommands(structured));
+        assertEquals("Filled selection and built sphere.", CommandGrammar.parseStructuredSummary(structured));
+        assertNull(CommandGrammar.parseStructuredCommands("/bp edit set stone"));
+        assertNull(CommandGrammar.parseStructuredSummary("Plain reply"));
+    }
 }
