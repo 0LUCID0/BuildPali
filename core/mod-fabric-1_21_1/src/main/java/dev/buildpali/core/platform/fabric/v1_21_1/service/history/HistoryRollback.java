@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.logic.history.CompoundChangeSet;
+import dev.buildpali.core.logic.history.DiskBackedChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -38,6 +39,7 @@ public final class HistoryRollback {
         todo.add(cs);
         while (!todo.isEmpty()) {
             ChangeSet c = todo.poll();
+            if (c instanceof DiskBackedChangeSet disk) c = disk.materialize();
             if (c instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
             if (!(c instanceof ChangeSetImpl impl)) continue;
             impl.getBlockChangesInternal().forEach(out);
@@ -60,22 +62,22 @@ public final class HistoryRollback {
      */
     public static int rollback(ServerPlayerEntity caller, String targetId, String targetName, int minutes, int radius) {
         BlockPos3i at = BlockPos3i.of(caller.getBlockX(), caller.getBlockY(), caller.getBlockZ());
-        return apply(caller, targetId, targetName, minutes, p -> near(p, at, radius), false);
+        return apply(caller, targetId, targetName, minutes, p -> near(p, at, radius), false, at, radius);
     }
 
     /**
      * Rollback ({@code rerun} false): {@code targetId}'s entries of the last {@code minutes}, their
      * blocks that {@code where} takes put back as they were before them (the oldest entry's
      * "before" wins). Rerun (FastAsyncWorldEdit's //history rerun): the same blocks as those edits
-     * left them (the newest "after" wins) - the undoing of a rollback, place by place. A rerun only
-     * reads entries from before the caller's last rollback of that player, so the rollback itself
-     * (in the caller's own history when it was their own edits) isn't what gets re-run.
-     * Either goes through the caller's session: undoable, the target's history untouched.
-     *
-     * @return the entries used (0: nothing matched, and the caller was told)
+     * left them (the newest "after" wins) - the undoing of a rollback, place by place.
      */
     public static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
                             Predicate<BlockPos3i> where, boolean rerun) {
+        return apply(caller, targetId, targetName, minutes, where, rerun, null, -1);
+    }
+
+    private static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
+                             Predicate<BlockPos3i> where, boolean rerun, BlockPos3i center, int radius) {
         var history = CommandServices.getHistoryService();
         if (history == null) return 0;
         long now = System.currentTimeMillis();
@@ -91,6 +93,10 @@ public final class HistoryRollback {
             long t = cs.getTimestampMillis();
             if (t < since) break;
             if (t >= until) continue;
+            if (center != null && cs instanceof DiskBackedChangeSet disk
+                    && !disk.intersectsSphere(center.getX(), center.getY(), center.getZ(), radius)) {
+                continue;
+            }
             boolean[] touched = {false};
             forEachChange(cs, (p, change) -> {
                 if (!where.test(p)) return;

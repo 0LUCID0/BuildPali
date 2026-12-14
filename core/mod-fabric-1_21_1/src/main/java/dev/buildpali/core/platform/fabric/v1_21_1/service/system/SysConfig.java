@@ -109,6 +109,15 @@ public final class SysConfig {
             case "maxclientbytespertick" -> {
                 return CommandSource.suggestMatching(List.of("65536", "131072", "262144", "524288", "1048576"), builder);
             }
+            case "historypersistencemode" -> {
+                return CommandSource.suggestMatching(List.of("MEMORY", "HYBRID", "DISK"), builder);
+            }
+            case "historymaxinmemory" -> {
+                return CommandSource.suggestMatching(List.of("2", "4", "8", "16"), builder);
+            }
+            case "historymaxmemorymb" -> {
+                return CommandSource.suggestMatching(List.of("16", "32", "64", "128", "256"), builder);
+            }
             default -> {
                 if (k.startsWith("performance.")) {
                     return CommandSource.suggestMatching(List.of("on", "off"), builder);
@@ -165,6 +174,8 @@ public final class SysConfig {
             fresh.setTickTimeBudgetMs(fresh.getTickTimeBudgetMs());
             fresh.setMaxClientChunksPerTick(fresh.getMaxClientChunksPerTick());
             fresh.setMaxClientBytesPerTick(fresh.getMaxClientBytesPerTick());
+            fresh.setHistoryMaxInMemory(fresh.getHistoryMaxInMemory());
+            fresh.setHistoryMaxMemoryMb(fresh.getHistoryMaxMemoryMb());
             JsonElement back = GSON.toJsonTree(fresh).getAsJsonObject().get(key);
             if (back == null || back.isJsonNull()) throw new IllegalArgumentException("not a value " + key + " takes");   // an enum's unknown name
         } catch (RuntimeException e) {

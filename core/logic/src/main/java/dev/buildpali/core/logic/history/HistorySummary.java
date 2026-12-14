@@ -18,6 +18,10 @@ public final class HistorySummary {
 
     public static String describe(ChangeSet cs) {
         if (cs == null) return "";
+        if (cs instanceof DiskBackedChangeSet) {
+            String d = cs.getDescription();
+            return meaningful(d) ? d : grouped(cs.size()) + " blocks";
+        }
         if (cs instanceof CompoundChangeSet) {
             CompoundChangeSet c = (CompoundChangeSet) cs;
             int n = c.getChildren().size();

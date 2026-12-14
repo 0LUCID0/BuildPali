@@ -366,11 +366,12 @@ def build_steps(suite: str):
     return warmups + small_steps + large_steps, (x0, bz, x0 + 399, bz + 255)
 
 
-def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, round_idx: int):
+def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, round_idx: int,
+                     history_mode: str = "hybrid"):
     is_fabric = engine == "fabric"
     server_dir = os.path.join(work_dir, engine)
     jar_name = "fabric-server-launch.jar" if is_fabric else "paper-1.21.1-133.jar"
-    extra_jvm = ["-Dbuildpali.serverBench=true"] if is_fabric else []
+    extra_jvm = ["-Dbuildpali.serverBench=true", f"-Dbuildpali.historyMode={history_mode.upper()}"] if is_fabric else []
     password = f"bp-{engine}-{round_idx}"
     write_server_config(server_dir, password)
 
@@ -567,6 +568,7 @@ def main():
     p.add_argument("--java", default="")
     p.add_argument("--fresh-world", action="store_true")
     p.add_argument("--no-scalablelux", action="store_true")
+    p.add_argument("--history-mode", choices=("hybrid", "disk", "memory"), default="hybrid")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:
@@ -591,7 +593,7 @@ def main():
     infos = {}
     for r in range(1, args.repeats + 1):
         for eng in engines:
-            info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r)
+            info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r, history_mode=args.history_mode)
             if eng == "fabric":
                 info["platform"] = "Fabric 1.21.1 (Vanilla)" if args.no_scalablelux else "Fabric 1.21.1 (ScalableLux)"
             infos["BuildPali" if eng == "fabric" else "FAWE"] = info

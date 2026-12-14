@@ -172,7 +172,8 @@ public final class DedicatedBenchProbe {
         int chunkCap = cfg != null ? cfg.getMaxClientChunksPerTick() : 16;
         int byteCap = cfg != null ? cfg.getMaxClientBytesPerTick() : 262144;
         boolean fast = cfg == null || cfg.isFastEdits();
-        String histMode = cfg != null ? cfg.getHistoryPersistenceMode().name() : "HYBRID";
+        String histMode = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                .resolveHistoryStorageMode(cfg).name();
         String json = String.format(Locale.ROOT,
             "{\"engine\":\"BuildPali\",\"platform\":\"Fabric 1.21.1\",\"initHeapMb\":%d,\"maxHeapMb\":%d,"
                 + "\"cpus\":%d,\"fast\":%s,\"historyMode\":\"%s\",\"tickTimeBudgetMs\":%d,"

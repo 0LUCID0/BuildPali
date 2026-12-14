@@ -134,7 +134,7 @@ SCH-04의 `BlockEntityTransformer` 회전(상자 180° 슬롯 반전, 표지판 
 | HIS-03 | 기록 목록·찾기·시점 이동 | FAWE `/history`, Axiom 타임라인 | 완료 | 통합 | `history.list_find`, `history.timeline_jump` | `HistoryBrowse`, `HistoryCommands`, `HistoryListStore`, `EditorOpActionDispatcher` |
 | HIS-04 | 반경 되돌리기(블록 기록) | FAWE `//rollback` | 완료 | 통합 | `history.rollback_radius`, `BlockHistoryManagerTest` | `HistoryRollback`, `HistoryCommands` |
 | HIS-05 | 스냅샷 | `/snapshot list/use/sel/before/after` `/restore` | 완료 | 통합 | `history.snap_select_restore`, `SnapshotSelectionTest` | `SnapshotManager`, `HistorySnapshotHandler`, `HistoryCommands` |
-| HIS-06 | 변경 묶음 저장 | (BP) | 완료 | 단위 | `ChangeSetImplTest`, `BlockChangeTableTest`, `SectionHistoryTest` | `ChangeSetImpl`, `BlockChangeTable`, `CompressedSection`, `HistoryServiceImpl`, `FabricWorldAccess`, `FabricBulkPlacementHelper` |
+| HIS-06 | 변경 묶음 저장 | (BP) | 완료 | 단위 | `ChangeSetImplTest`, `BlockChangeTableTest`, `SectionHistoryTest`, `BinaryChangeSetCodecTest`, `HistoryStorageModeTest` | `ChangeSetImpl`, `BlockChangeTable`, `CompressedSection`, `HistoryServiceImpl`, `BinaryChangeSetCodec`, `DiskBackedChangeSet`, `HistoryStorageMode`, `SimpleBlock`, `FabricWorldAccess`, `FabricBulkPlacementHelper` |
 
 ## 7. 마스크·패턴
 

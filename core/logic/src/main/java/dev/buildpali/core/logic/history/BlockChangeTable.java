@@ -29,6 +29,8 @@ import java.util.function.BiConsumer;
  * store a {@link SectionEntry} with compressed before/after snapshots instead of 4096 individual records. A section
  * lives in either the per-cell log or {@link #sections}, never both: mixed edits demote gracefully to the per-cell log.
  * Thread-safe: every mutator and reader takes the table's lock.
+ *
+ * <p>Parts: sparse packed log and whole-section recording · folded snapshots and disk reconstruction · bounds, memory sizing, and Map view
  */
 final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.BlockChange> {
 
@@ -212,6 +214,56 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
         return total;
     }
 
+    synchronized long estimatedMemoryBytes() {
+        return (long) estimatedSectionBytes() + (long) keys.length * 16L + (long) seen.size() * 560L;
+    }
+
+    static BlockChangeTable fromDecoded(List<SectionEntry> decodedSections,
+                                        Block[] sparsePalette,
+                                        long[] sparseKeys,
+                                        int[] sparseBefore,
+                                        int[] sparseAfter) {
+        BlockChangeTable table = new BlockChangeTable();
+        if (decodedSections != null) {
+            for (SectionEntry entry : decodedSections) {
+                long sectionKey = PackedPos.pack(entry.sectionX << 4, entry.sectionY << 4, entry.sectionZ << 4);
+                table.sections.put(sectionKey, entry);
+                table.sectionChangedTotal += entry.changedCount;
+            }
+        }
+        if (sparseKeys != null && sparseKeys.length > 0) {
+            table.keys = sparseKeys;
+            table.before = sparseBefore;
+            table.after = sparseAfter;
+            table.size = sparseKeys.length;
+            table.distinct = sparseKeys.length;
+            table.palette = sparsePalette != null && sparsePalette.length > 0 ? sparsePalette : new Block[8];
+            table.paletteSize = sparsePalette != null ? sparsePalette.length : 0;
+            for (int i = 0; i < table.paletteSize; i++) {
+                Block b = table.palette[i];
+                if (b != null) {
+                    (b instanceof SimpleBlock ? table.paletteIds : table.paletteIdentities).put(b, i);
+                }
+            }
+            for (int i = 0; i < sparseKeys.length; i++) {
+                long packed = sparseKeys[i];
+                long secKey = packed & SECTION_MASK;
+                if (secKey != table.seenSection) {
+                    long[] bits = table.seen.get(secKey);
+                    if (bits == null) {
+                        bits = new long[64];
+                        table.seen.put(secKey, bits);
+                    }
+                    table.seenSection = secKey;
+                    table.seenBits = bits;
+                }
+                int local = (int) (((packed >>> 38) & 15) << 8 | (packed & 15) << 4 | ((packed >>> 12) & 15));
+                table.seenBits[local >>> 6] |= 1L << (local & 63);
+            }
+        }
+        return table;
+    }
+
     /** What {@link #snapshot()} returns. */
     static final class Snapshot {
         final long[] keys;
@@ -262,6 +314,15 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             this.maxLx = maxLx;
             this.maxLy = maxLy;
             this.maxLz = maxLz;
+        }
+
+        static SectionEntry restore(int sx, int sy, int sz,
+                                    CompressedSection before, CompressedSection after,
+                                    int changedCount,
+                                    int minLx, int minLy, int minLz,
+                                    int maxLx, int maxLy, int maxLz) {
+            return new SectionEntry(sx, sy, sz, before, after, changedCount,
+                    minLx, minLy, minLz, maxLx, maxLy, maxLz);
         }
 
         static SectionEntry create(int sx, int sy, int sz, CompressedSection before, CompressedSection after) {

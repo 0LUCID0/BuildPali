@@ -201,6 +201,36 @@ final class CompressedSection {
         return h;
     }
 
+    int encodingKind() {
+        if (rleRuns != null) return 1;
+        if (rawBytes != null) return 2;
+        if (rawShorts != null) return 3;
+        return 0;
+    }
+
+    Block[] paletteRaw() {
+        return palette;
+    }
+
+    int[] rleRunsRaw() {
+        return rleRuns;
+    }
+
+    byte[] rawBytesRaw() {
+        return rawBytes;
+    }
+
+    short[] rawShortsRaw() {
+        return rawShorts;
+    }
+
+    static CompressedSection fromDecoded(Block[] palette, int[] rleRuns, byte[] rawBytes, short[] rawShorts) {
+        if (palette == null || palette.length == 0) {
+            throw new IllegalArgumentException("palette must not be empty");
+        }
+        return new CompressedSection(palette, rleRuns, rawBytes, rawShorts);
+    }
+
     int estimatedBytes() {
         int bytes = 32 + palette.length * 8;
         if (rleRuns != null) {

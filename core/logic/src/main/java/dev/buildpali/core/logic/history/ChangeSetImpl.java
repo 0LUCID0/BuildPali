@@ -63,6 +63,33 @@ public class ChangeSetImpl implements ChangeSet {
         return new ChangeSetImpl(id, description, sourceId, timestampMillis, table, new CopyOnWriteArrayList<>(entities));
     }
 
+    static ChangeSetImpl fromDecoded(String id,
+                                       String description,
+                                       String sourceId,
+                                       long timestampMillis,
+                                       BlockChangeTable table,
+                                       List<EntityChange> entities) {
+        return new ChangeSetImpl(
+                id,
+                description,
+                sourceId,
+                timestampMillis,
+                table != null ? table : new BlockChangeTable(),
+                entities != null ? new CopyOnWriteArrayList<>(entities) : new CopyOnWriteArrayList<EntityChange>());
+    }
+
+    BlockChangeTable tableInternal() {
+        return blockChanges;
+    }
+
+    long estimatedMemoryBytes() {
+        return blockChanges.estimatedMemoryBytes() + (long) entityChanges.size() * 128L + 128L;
+    }
+
+    int[] computeBoundsOrNull() {
+        return blockChanges.bounds();
+    }
+
     public boolean isEmpty() {
         return blockChanges.isEmpty() && entityChanges.isEmpty();
     }

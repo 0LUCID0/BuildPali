@@ -479,17 +479,17 @@ Generates trunks and foliage for procedural trees.
 
 Tracks changes for undo, redo and branching.
 
+- `BinaryChangeSetCodec.java` — Atomic, zlib-compressed binary serializer for ChangeSetImpl and CompoundChangeSet.
 - `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with per-cell palette indices alongside compressed whole-section snapshots when an entire 16³ section changes without block entities.
 - `ChangeSetImpl.java` — One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
-- `ChangeSetSerializer.java` — Writes undo or redo steps that overflow memory to a per-source file and reads the latest one back, for HistoryStore.
 - `CompoundChangeSet.java` — Groups multiple ChangeSets into a single compound unit.
 - `CompressedSection.java` — Adaptive compressed snapshot of one 16x16x16 world section in Y-Z-X order for section-level edit history.
 - `CoreHistoryModule.java` — Main facade for the history system in core:logic.
+- `DiskBackedChangeSet.java` — Metadata-only handle for an edit ChangeSet spilled to compressed binary disk storage until needed.
 - `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
-- `HistoryServiceImpl.java` — Tree-based undo/redo history that supports branching.
-- `HistoryStore.java` — Hybrid persistence store that keeps most recent ChangeSets in memory and spills older ones to disk.
+- `HistoryServiceImpl.java` — Tree-based undo/redo history supporting branching and configurable MEMORY, HYBRID, or DISK persistence.
+- `HistoryStorageMode.java` — Selects where committed edit history steps live between in-memory speed and disk persistence.
 - `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
-- `JsonChangeSetSerializer.java` — JSON-based ChangeSet serializer for history persistence.
 - `SnapshotManager.java` — Per-player named snapshot storage for world-edit undo/restore.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/materials
@@ -846,10 +846,12 @@ Regression tests for core logic edit remap behavior.
 
 Regression tests for core logic history behavior.
 
+- `BinaryChangeSetCodecTest.java` — Verifies lossless binary round-trip of compressed sections, sparse cells, properties, dataKey SNBT, and entities.
 - `BlockChangeTableTest.java` — An edit's history packed into arrays, read as the map its users know, undone in runs.
 - `ChangeSetImplTest.java` — Pins that a change set grows its affected region to every recorded block and keeps entity changes beside block changes.
 - `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
+- `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
 - `SectionHistoryTest.java` — Pins compressed section snapshots, hybrid per-cell/section history tracking, and optimistic whole-section undo/redo with automatic per-cell fallback when a section changes externally.
 - `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.
 

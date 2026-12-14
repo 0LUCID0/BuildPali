@@ -12,6 +12,8 @@ import dev.buildpali.core.logic.clipboard.transform.TransformRegistryBootstrap;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.logic.history.HistoryStorageMode;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRegistryState;
@@ -62,6 +64,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     private BuildPaliConfig config;
     private static BuildPaliConfig staticConfig;
     private HistoryServiceImpl historyService;
+    private static volatile HistoryServiceImpl staticHistoryService;
     private static ProgressDisplay progressDisplay = null;
 
     private static ClipboardManager clipboardManager;
@@ -312,10 +315,42 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         }
     }
 
+    public static HistoryStorageMode resolveHistoryStorageMode(BuildPaliConfig config) {
+        String prop = System.getProperty("buildpali.historyMode");
+        if (prop != null && !prop.isBlank()) {
+            try {
+                return HistoryStorageMode.valueOf(prop.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        BuildPaliConfig.HistoryPersistenceMode mode = config != null
+                ? config.getHistoryPersistenceMode()
+                : BuildPaliConfig.HistoryPersistenceMode.HYBRID;
+        return switch (mode) {
+            case MEMORY -> HistoryStorageMode.MEMORY;
+            case DISK -> HistoryStorageMode.DISK;
+            case HYBRID -> HistoryStorageMode.HYBRID;
+        };
+    }
+
+    public static Path resolveHistoryDiskDir(BuildPaliConfig config) {
+        String raw = config != null ? config.getHistoryDiskPath() : "buildpali/history";
+        Path p = Path.of(raw != null && !raw.isBlank() ? raw : "buildpali/history");
+        return p.isAbsolute() ? p : FabricLoader.getInstance().getConfigDir().resolve(p);
+    }
+
     public static BuildPaliConfig reloadConfig() {
         loadUserFunctions();
         BuildPaliConfig fresh = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir()).load();
         staticConfig = fresh;
+        HistoryServiceImpl hist = staticHistoryService;
+        if (hist != null) {
+            hist.configureStorage(
+                    resolveHistoryStorageMode(fresh),
+                    resolveHistoryDiskDir(fresh),
+                    fresh.getHistoryMaxInMemory(),
+                    (long) fresh.getHistoryMaxMemoryMb() * 1024L * 1024L);
+        }
         return fresh;
     }
 
@@ -345,13 +380,26 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             LOGGER.debug("Could not initialize legacy mapping dir: {}", t.getMessage());
         }
 
-        this.historyService = new HistoryServiceImpl(config.getHistoryMaxUndoCount()) {
+        this.historyService = new HistoryServiceImpl(
+                config.getHistoryMaxUndoCount(),
+                resolveHistoryStorageMode(config),
+                resolveHistoryDiskDir(config),
+                config.getHistoryMaxInMemory(),
+                (long) config.getHistoryMaxMemoryMb() * 1024L * 1024L) {
             @Override
             public void record(String sourceId, ChangeSet changeSet) {
                 super.record(sourceId, changeSet);
                 UnifiedHistoryService.recordBlockEdit(sourceId);
             }
         };
+        staticHistoryService = this.historyService;
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            HistoryServiceImpl hist = staticHistoryService;
+            if (hist != null) {
+                hist.shutdown();
+                hist.clearAll();
+            }
+        });
 
         clipboardManager = new ClipboardManager(FabricLoader.getInstance().getConfigDir());
         clipboardManager.setMaxBlocks(config.getClipboardMaxBlocks());

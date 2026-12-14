@@ -6,6 +6,64 @@
 
 ---
 
+## 2026-12-15 이진 디스크 이력 저장소(`MEMORY`/`HYBRID`/`DISK`) + 바닐라 블록 빛 분리 점검
+
+**범위**:
+1. 사용하지 않던 JSON 이력 직렬화기(`HistoryStore`·`ChangeSetSerializer`·`JsonChangeSetSerializer`)를 제거하고, `SimpleBlock` `dataKey`(SNBT) 보존과 섹션 압축 스냅샷(`CompressedSection`·`BlockChangeTable`·`CompoundChangeSet`)을 그대로 유지하는 빠른 이진 zlib 코덱(`BinaryChangeSetCodec`), 메타데이터 핸들(`DiskBackedChangeSet`, 범위 구면 선별 `intersectsSphere`), 및 `HistoryServiceImpl`의 `MEMORY` / `HYBRID` / `DISK` 저장 정책을 구현해 `BuildPaliConfig`·`BuildPaliCoreFabricMod`·`SysConfig`·`HistoryRollback`·`HistoryBrowse`·`HistoryCommands`·`dedicated_ab_bench.py --history-mode`에 연결.
+2. ScalableLux가 없는 단독 바닐라 서버를 위해 `FabricBulkPlacementHelper`의 `LightChecks`를 하늘 빛(`skyPositions`)과 블록 빛(`blockPositions`)으로 분리하고, 섹션 자신과 6면 인접 섹션 모두 블록 빛이 `0`이고 발광 블록이 관여하지 않을 때 블록 빛 `checkBlock` 큐잉을 생략(V1). *(참고: 수직 연속 섹션의 경계 캡 생략 V2는 바닐라 15단계 BFS 한계상 높이 32+ 내부 칸에 잔여 하늘 빛이 남을 수 있어 수학적 안전성을 위해 제외.)*
+
+**방법**
+- **단위 테스트**: 7개 모듈 JUnit 전체(`BinaryChangeSetCodecTest`, `HistoryStorageModeTest`, `SectionHistoryTest.binaryCodecRoundTripsHybridChangeSet` 포함) 통과.
+- **인게임 회귀(바닐라 단독, `-PnoScalableLux`)**: 깨끗한 임시 월드 `bp_vanilla_verify`에서 5건(`history.undo_big_chunk_edit`, `light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`) 실행.
+- **인게임 회귀(ScalableLux)**: 깨끗한 임시 월드 `bp_starlight_verify`에서 6건(`shape.sphere`, `edit.replace_exact_and_type`, `light.fast_matches_vanilla`, `edit.section_fill`, `edit.section_fill_undo`, `edit.client_update_pacing`) 실행.
+- **전용 서버 벤치마크 (`--suite small`, `4,096,000`칸, 전 단계 `wrong = 0`)**:
+  - **ScalableLux `DISK` vs FAWE (`use-disk=true`) 3회 교대**: `dedicated_ab_bench.py --suite small --repeats 3 --history-mode disk`
+  - **바닐라 단독 (`--no-scalablelux --engines fabric`)**: `HYBRID` 및 `DISK` 각 1회 단독 계측.
+
+**결과 1 — `DISK` 모드 동등 비교: BuildPali `DISK` vs FAWE `use-disk=true` (`--suite small`, 3회 중앙값, 전 36단계 `wrong = 0`)**
+
+| 단계 | 엔진 | Sample ms | Settled ms | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | BuildPali | 142 | 876 | 2 | 92 ms | 51.4 ms | 0 ms | 216 B | 0 | 0 |
+| `set 4M aligned` | FAWE | 50 | 180 | 2 | 63 ms | 14.2 ms | 0 ms | 169 B | 0 | 0 |
+| `undo 4M aligned` | BuildPali | 223 | 969 | 4 | 84 ms | 39.5 ms | 0 ms | 423 B | 0 | 0 |
+| `undo 4M aligned` | FAWE | 309 | 309 | 7 | 63 ms | 16.0 ms | 0 ms | 162 B | 0 | 0 |
+| `set 4M, neighbour mask` | BuildPali | 233 | 985 | 5 | 80 ms | 39.4 ms | 0 ms | 288 B | 0 | 0 |
+| `set 4M, neighbour mask` | FAWE | 144 | 272 | 3 | 61 ms | 12.5 ms | 0 ms | 180 B | 0 | 0 |
+| `undo 4M, neighbour mask` | BuildPali | 159 | 963 | 3 | 80 ms | 40.6 ms | 0 ms | 297 B | 1 | 0 |
+| `undo 4M, neighbour mask` | FAWE | 305 | 305 | 7 | 63 ms | 15.1 ms | 0 ms | 176 B | 0 | 0 |
+| `set 4M, watched` | BuildPali | 120 | 866 | 2 | 81 ms | 37.3 ms | 0 ms | 654,371 B | 102 | 0 |
+| `set 4M, watched` | FAWE | 51 | 201 | 1 | 61 ms | 14.4 ms | 0 ms | 1,079,907 B | 288 | 0 |
+| `undo 4M, watched` | BuildPali | 117 | 869 | 2 | 79 ms | 39.4 ms | 0 ms | 676,703 B | 100 | 0 |
+| `undo 4M, watched` | FAWE | 286 | 317 | 6 | 60 ms | 12.7 ms | 0 ms | 1,136,786 B | 288 | 0 |
+
+**결과 2 — 바닐라 조명 단독(`--no-scalablelux --engines fabric`, 1회) 전후 비교 (전 단계 `wrong = 0`)**
+
+| 단계 | 모드 | Sample ms | Settled ms (직전 → 후) | Ticks | Max tick gap | P99 MSPT | GC ms | Wire bytes | World pkts | 틀린 칸 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `set 4M aligned` | `HYBRID` | 194 | 2,679 → **1,982 ms** | 4 | 69 ms | 23.8 ms | 20 ms | 336 B | 1 | 0 |
+| `undo 4M aligned` | `HYBRID` | 236 | 2,676 → **2,035 ms** | 5 | 53 ms | 7.3 ms | 0 ms | 460 B | 0 | 0 |
+| `set 4M, neighbour mask` | `HYBRID` | 167 | 2,409 → **1,970 ms** | 4 | 61 ms | 18.7 ms | 0 ms | 322 B | 0 | 0 |
+| `undo 4M, neighbour mask` | `HYBRID` | 177 | 2,263 → **2,026 ms** | 4 | 57 ms | 9.5 ms | 0 ms | 449 B | 0 | 0 |
+| `set 4M, watched` | `HYBRID` | 108 | 2,308 → **1,800 ms** | 2 | 62 ms | 14.1 ms | 0 ms | 686,928 B | 103 | 0 |
+| `undo 4M, watched` | `HYBRID` | 149 | 2,257 → **1,749 ms** | 3 | 56 ms | 9.7 ms | 0 ms | 678,957 B | 104 | 0 |
+| `set 4M aligned` | `DISK` | 128 | **2,060 ms** | 3 | 60 ms | 21.6 ms | 0 ms | 242 B | 0 | 0 |
+| `undo 4M aligned` | `DISK` | 213 | **2,013 ms** | 5 | 58 ms | 13.0 ms | 0 ms | 460 B | 0 | 0 |
+| `set 4M, neighbour mask` | `DISK` | 193 | **1,943 ms** | 4 | 64 ms | 30.9 ms | 15 ms | 322 B | 0 | 0 |
+| `undo 4M, neighbour mask` | `DISK` | 188 | **1,987 ms** | 4 | 55 ms | 7.3 ms | 0 ms | 449 B | 0 | 0 |
+| `set 4M, watched` | `DISK` | 110 | **1,809 ms** | 3 | 66 ms | 20.6 ms | 0 ms | 685,055 B | 100 | 0 |
+| `undo 4M, watched` | `DISK` | 170 | **1,820 ms** | 4 | 53 ms | 6.3 ms | 0 ms | 685,374 B | 107 | 0 |
+
+- **인게임 회귀**: 바닐라 단독(`-PnoScalableLux`) **5 / 5 PASS**(`history.undo_big_chunk_edit` 10240/10240·0 diffs, `light.fast_matches_vanilla` 0/5508, `edit.section_fill` 8/8·0 diffs, `edit.section_fill_undo` 6/6·0 diffs, `edit.client_update_pacing` `nearTick=5, farTick=8, spread=3, maxFrame=60.5ms`); ScalableLux **6 / 6 PASS**(`nearTick=9, farTick=12, spread=3, maxFrame=66.5ms`, 차이 0).
+
+**알게 된 것**
+- **`DISK` 모드 실비용 거의 0, `undo`는 FAWE보다 1.4~2.4배 빠름**: 섹션 압축 스냅샷(`CompressedSection`)을 그대로 이진 zlib으로 저장해 디스크 I/O 오버헤드가 사실상 관측되지 않았고(`GC 0 ms`, `P99 MSPT 37.3~51.4 ms`), `undo 4M` 표본 완료 시간(`117~223 ms`)은 `DISK` 모드에서도 FAWE(`286~309 ms`)보다 빠르게 유지됐다.
+- **바닐라 단독 조명 정착 10~26% 단축**: 블록 빛 `0` 영역에서 블록 빛 `checkBlock`을 완전히 생략하자 바닐라 단독 `Settled` 시간이 `2,257~2,679 ms` → `1,749~2,035 ms`(`DISK` `1,809~2,060 ms`)로 줄어든 반면 빛·높이맵·클라이언트 블록 차이는 전수 `0`이었다.
+
+**확인하지 않은 것**: Moonrise 런타임 실측, `--suite large`(16M+ 블록) A/B 비교, 다중 플레이어 동시 `watched` 팬아웃 부하, 서버 재시작 이후 디스크 이력 자동 복구(현 구조는 세션 종료 시 `clearAll`로 임시 `.bph` 파일 정리).
+
+---
+
 ## 2026-12-15 Starlight 공개 API 전용 4×4 타일 재조명 + `set` 고속화(바닐라·ScalableLux 공통) 점검
 
 **범위**:

@@ -1,0 +1,143 @@
+package dev.buildpali.core.logic.history;
+
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.io.WorldAccess;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Metadata-only handle for an edit ChangeSet spilled to compressed binary disk storage until needed.
+ */
+public final class DiskBackedChangeSet implements ChangeSet {
+
+    private static final Logger LOG = LoggerFactory.getLogger("buildpali-history");
+
+    private final String id;
+    private final String description;
+    private final String sourceId;
+    private final long timestampMillis;
+    private final int size;
+    private final int[] bounds;
+    private final Path diskFile;
+    private volatile ChangeSet inflightRef;
+    private volatile CompletableFuture<Void> pendingWrite;
+    private volatile boolean deleted;
+
+    DiskBackedChangeSet(String id,
+                        String description,
+                        String sourceId,
+                        long timestampMillis,
+                        int size,
+                        int[] bounds,
+                        Path diskFile,
+                        ChangeSet inflightRef,
+                        CompletableFuture<Void> pendingWrite) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.description = description != null ? description : "";
+        this.sourceId = sourceId != null ? sourceId : "unknown";
+        this.timestampMillis = timestampMillis;
+        this.size = size;
+        this.bounds = bounds != null ? bounds.clone() : null;
+        this.diskFile = Objects.requireNonNull(diskFile, "diskFile");
+        this.inflightRef = inflightRef;
+        this.pendingWrite = pendingWrite;
+    }
+
+    void completeWrite(boolean succeeded) {
+        if (succeeded) {
+            this.inflightRef = null;
+        }
+        this.pendingWrite = null;
+    }
+
+    /**
+     * Returns whether this edit's affected bounding box intersects the sphere centred at {@code (cx, cy, cz)}.
+     */
+    public boolean intersectsSphere(int cx, int cy, int cz, int radius) {
+        if (radius < 0 || bounds == null) {
+            return true;
+        }
+        long dx = clampDelta(cx, bounds[0], bounds[3]);
+        long dy = clampDelta(cy, bounds[1], bounds[4]);
+        long dz = clampDelta(cz, bounds[2], bounds[5]);
+        long r = radius;
+        return dx * dx + dy * dy + dz * dz <= r * r;
+    }
+
+    private static long clampDelta(int c, int min, int max) {
+        if (c < min) return (long) min - c;
+        if (c > max) return (long) c - max;
+        return 0L;
+    }
+
+    /**
+     * Loads the underlying {@link ChangeSet} from disk (or returns the in-flight reference while spilling).
+     */
+    public ChangeSet materialize() {
+        ChangeSet cached = inflightRef;
+        if (cached != null) {
+            return cached;
+        }
+        CompletableFuture<Void> future = pendingWrite;
+        if (future != null) {
+            try {
+                future.join();
+            } catch (RuntimeException ignored) {
+            }
+            cached = inflightRef;
+            if (cached != null) {
+                return cached;
+            }
+        }
+        try {
+            if (!Files.exists(diskFile)) {
+                return new ChangeSetImpl(description, sourceId);
+            }
+            return BinaryChangeSetCodec.read(diskFile);
+        } catch (IOException e) {
+            LOG.error("Could not load binary history {} from {}", id, diskFile, e);
+            return new ChangeSetImpl(description, sourceId);
+        }
+    }
+
+    void deleteFileQuietly() {
+        deleted = true;
+        CompletableFuture<Void> future = pendingWrite;
+        if (future != null) {
+            try {
+                future.join();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        try {
+            Files.deleteIfExists(diskFile);
+        } catch (IOException ignored) {
+        }
+    }
+
+    boolean isDeleted() {
+        return deleted;
+    }
+
+    boolean hasInflightRef() {
+        return inflightRef != null;
+    }
+
+    Path diskFile() {
+        return diskFile;
+    }
+
+    @Override public int size() { return size; }
+    @Override public void apply(WorldAccess world) { materialize().apply(world); }
+    @Override public void revert(WorldAccess world) { materialize().revert(world); }
+    @Override public long getTimestampMillis() { return timestampMillis; }
+    @Override public String getDescription() { return description; }
+    @Override public String getSourceId() { return sourceId; }
+    @Override public String getId() { return id; }
+}

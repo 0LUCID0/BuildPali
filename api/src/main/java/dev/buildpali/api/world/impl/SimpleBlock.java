@@ -30,6 +30,7 @@ public final class SimpleBlock implements Block {
 
     private final String id;
     private final Map<String, String> properties;
+    private final String dataKey;
 
     /**
      * 블록 ID만으로 생성한다.
@@ -37,7 +38,7 @@ public final class SimpleBlock implements Block {
      * @param id 블록 ID (예: "minecraft:stone")
      */
     public SimpleBlock(String id) {
-        this(id, Collections.emptyMap());
+        this(id, Collections.emptyMap(), null);
     }
 
     /**
@@ -47,10 +48,22 @@ public final class SimpleBlock implements Block {
      * @param properties 블록 속성
      */
     public SimpleBlock(String id, Map<String, String> properties) {
+        this(id, properties, null);
+    }
+
+    /**
+     * 블록 ID, 속성, 인스턴스 데이터 키(SNBT)로 생성한다.
+     *
+     * @param id 블록 ID
+     * @param properties 블록 속성
+     * @param dataKey 블록 엔티티 SNBT 또는 null
+     */
+    public SimpleBlock(String id, Map<String, String> properties, String dataKey) {
         this.id = Objects.requireNonNull(id, "id cannot be null");
-        this.properties = properties.isEmpty()
+        this.properties = properties == null || properties.isEmpty()
             ? Collections.emptyMap()
             : Collections.unmodifiableMap(new HashMap<>(properties));
+        this.dataKey = dataKey;
     }
 
     /**
@@ -75,10 +88,20 @@ public final class SimpleBlock implements Block {
      * @return Block 인스턴스
      */
     public static SimpleBlock of(String id, Map<String, String> properties) {
-        if (properties.isEmpty()) {
+        if (properties == null || properties.isEmpty()) {
             return of(id);
         }
-        return new SimpleBlock(id, properties);
+        return new SimpleBlock(id, properties, null);
+    }
+
+    /**
+     * 블록 ID, 속성, 인스턴스 데이터 키로 생성한다.
+     */
+    public static SimpleBlock of(String id, Map<String, String> properties, String dataKey) {
+        if (dataKey == null) {
+            return of(id, properties);
+        }
+        return new SimpleBlock(id, properties, dataKey);
     }
 
     /**
@@ -132,7 +155,12 @@ public final class SimpleBlock implements Block {
     public Block withProperty(String name, String value) {
         Map<String, String> newProps = new HashMap<>(properties);
         newProps.put(name, value);
-        return new SimpleBlock(id, newProps);
+        return new SimpleBlock(id, newProps, dataKey);
+    }
+
+    @Override
+    public String getDataKey() {
+        return dataKey;
     }
 
     /**
@@ -182,12 +210,12 @@ public final class SimpleBlock implements Block {
         if (this == obj) return true;
         if (!(obj instanceof SimpleBlock)) return false;
         SimpleBlock other = (SimpleBlock) obj;
-        return id.equals(other.id) && properties.equals(other.properties);
+        return id.equals(other.id) && properties.equals(other.properties) && Objects.equals(dataKey, other.dataKey);
     }
 
     @Override
     public int hashCode() {
-        return 31 * id.hashCode() + properties.hashCode();
+        return 31 * (31 * id.hashCode() + properties.hashCode()) + Objects.hashCode(dataKey);
     }
 
     @Override

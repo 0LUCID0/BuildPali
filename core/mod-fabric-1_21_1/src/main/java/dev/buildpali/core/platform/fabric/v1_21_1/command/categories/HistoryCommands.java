@@ -27,6 +27,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.core.logic.history.ChangeSetImpl;
 import dev.buildpali.core.logic.history.CompoundChangeSet;
+import dev.buildpali.core.logic.history.DiskBackedChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryBrowse;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.HistoryRollback;
@@ -258,6 +259,7 @@ public final class HistoryCommands {
                 ArrayDeque<ChangeSet> todo = new ArrayDeque<>(list);
                 while (!todo.isEmpty()) {
                     var cs = todo.poll();
+                    if (cs instanceof DiskBackedChangeSet disk) cs = disk.materialize();
                     if (cs instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
                     if (!(cs instanceof ChangeSetImpl impl)) continue;
                     for (var change : impl.getBlockChangesInternal().values()) {

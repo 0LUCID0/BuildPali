@@ -12,6 +12,9 @@
 
 ### Changed
 
+- 편집 되돌리기 기록이 `historyPersistenceMode`(`MEMORY` · `HYBRID` · `DISK`) 설정을 실제로 사용하도록 연결해, `HYBRID`에서는 `historyMaxInMemory` · `historyMaxMemoryMb` 한도를 넘는 오래된 기록을 섹션 압축 이진 파일로 비동기 스필하고 `DISK`에서는 기록 즉시 디스크에 저장해 대량 편집 시 서버 힙 사용량을 줄였습니다.
+- 별도 조명 모드 없는 바닐라 환경에서도 블록 빛이 없는 영역의 섹션 단위 빠른 편집·실행 취소 시 블록 빛 검사를 건너뛰어 바닐라 조명 정착 속도를 높였습니다.
+
 - Starlight 계열 조명 엔진(ScalableLux·Moonrise)이 있는 서버에서 공개 재조명 API만 사용해 수정 청크와 1청크 테두리를 X·Z 경계 1청크 겹침 4×4 타일(틱당 최대 16청크)로 나눠 재조명함으로써 틱 스파이크를 줄였고, 한 청크의 여러 섹션이 크게 바뀔 때는 단일 전체 청크 패킷으로 보내 시야 내 대량 편집의 정착 시간과 네트워크 전송량을 크게 줄였습니다.
 - 정렬 상자 채우기 연속 슬라이스 병합, 청크 열당 1회 높이맵·하늘빛 표면 갱신, 균일 섹션의 위치 독립 이웃 마스크 O(1) 단축 판정, Y 범위 제한 청크 스냅샷 프리페치를 적용해 바닐라 조명과 ScalableLux 서버 모두에서 `set`과 이웃 마스크 편집 속도를 크게 높였습니다.
 - 이웃 블록을 읽는 대규모 `set`·`replace` 편집(반경 16 이내)이 전체 변경을 메모리에 붙잡지 않고 청크 기둥·섹션 단위로 테두리만 보존해 바로 쓰며, `overlay`·`naturalize`·`smooth`도 청크 기둥 순회와 사전 프리페치로 빠르게 동작합니다.
@@ -83,6 +86,9 @@
 - 브러시 반경/강도 휠 조작을 마우스 설정(`ViewportBindings`)에 통합하고, 12개 GUI 도구 전환 단축키 슬롯과 선택 도구 임시 조합 수정키(`Shift` 추가 / `Alt` 빼기 / `Shift+Alt` 교집합)를 추가했습니다.
 
 ### Changed
+
+- 편집 되돌리기 기록이 `historyPersistenceMode`(`MEMORY` · `HYBRID` · `DISK`) 설정을 실제로 사용하도록 연결해, `HYBRID`에서는 `historyMaxInMemory` · `historyMaxMemoryMb` 한도를 넘는 오래된 기록을 섹션 압축 이진 파일로 비동기 스필하고 `DISK`에서는 기록 즉시 디스크에 저장해 대량 편집 시 서버 힙 사용량을 줄였습니다.
+- 별도 조명 모드 없는 바닐라 환경에서도 블록 빛이 없는 영역의 섹션 단위 빠른 편집·실행 취소 시 블록 빛 검사를 건너뛰어 바닐라 조명 정착 속도를 높였습니다.
 - 고르기와 켜고 끄기의 낱말을 하나로 맞췄습니다: `history clearall` → `history clear all`, `history clip slot` → `history clip use`, `history snapshot select <번호>`는 `history snapshot use <이름|번호>`로 합침, `history branches`·`history switch` → `history branch list`·`history branch use`, `object select` → `object use`, `system preset enable|disable` → `system preset on|off`.
 - 방향·미로 알고리즘·노이즈 인자의 줄임(`u` `d` `n` `s` `e` `w`, `div`, `backtracker`, `growing`, `dungeon`, `cellular`, `worley`)은 이제 기본 별칭 묶음 `short_names`의 낱말 별칭입니다. 별칭 묶음 JSON에 `words` 절을 두면 직접 낱말 별칭을 더할 수 있습니다. 미로 알고리즘의 정식 이름은 `division`입니다.
 - 범주 아래 줄임말 명령을 줄이지 않은 이름으로 바꿨습니다: `edit regenerate`, `selection distribution`, `history distribution`, `history timezone`, `navigate through`, `selection refine boundingbox`, `system calculate`, `system performance`, `system configuration`, `system arguments`, `tool longrangebuild`, `world pregenerate`. `selection expandvert`는 `selection expand vertical`, `near fillr`는 `near fill <패턴> <반경> recursive`가 됐습니다. WorldEdit 별칭 묶음 `we_compat`의 `regen` `distr` `thru` `fill` `fillr` `calc`는 새 경로로 갑니다.

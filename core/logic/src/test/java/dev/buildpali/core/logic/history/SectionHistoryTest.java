@@ -290,9 +290,8 @@ class SectionHistoryTest {
     }
 
     @Test
-    void jsonSerializerRoundTripsHybridChangeSet(@TempDir Path tempDir) throws IOException {
-        JsonChangeSetSerializer serializer = new JsonChangeSetSerializer();
-        Path file = tempDir.resolve("history.json");
+    void binaryCodecRoundTripsHybridChangeSet(@TempDir Path tempDir) throws IOException {
+        Path file = tempDir.resolve("history.bph");
 
         ChangeSetImpl cs = new ChangeSetImpl("serialize-hybrid", "src");
         Block[] beforePal = new Block[]{ AIR, DIRT };
@@ -300,11 +299,12 @@ class SectionHistoryTest {
         beforeIdx[0] = 1;
         cs.recordSectionUniform(0, 0, 0, beforePal, beforeIdx, STONE);
 
-        serializer.append(file, cs, true);
-        ChangeSet loaded = serializer.poll(file, true);
+        BinaryChangeSetCodec.write(file, cs);
+        ChangeSet loaded = BinaryChangeSetCodec.read(file);
         assertNotNull(loaded);
         assertEquals(4096, loaded.size());
         ChangeSetImpl loadedImpl = (ChangeSetImpl) loaded;
+        assertEquals(1, loadedImpl.recordedSectionCount());
         assertEquals(DIRT.getId(), loadedImpl.getBlockChangesInternal().get(new BlockPos3i(0, 0, 0)).getBefore().getId());
         assertEquals(AIR.getId(), loadedImpl.getBlockChangesInternal().get(new BlockPos3i(5, 5, 5)).getBefore().getId());
     }

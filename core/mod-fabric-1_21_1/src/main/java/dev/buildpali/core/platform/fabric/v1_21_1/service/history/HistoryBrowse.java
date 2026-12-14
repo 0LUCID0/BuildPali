@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.history.DiskBackedChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import net.minecraft.server.MinecraftServer;
@@ -103,6 +104,10 @@ public final class HistoryBrowse {
             long newest = 0;
             for (ChangeSet cs : history.undoList(source, 100_000)) {   // newest first
                 if (cs.getTimestampMillis() < since) break;
+                if (cs instanceof DiskBackedChangeSet disk
+                        && !disk.intersectsSphere(at.getX(), at.getY(), at.getZ(), radius)) {
+                    continue;
+                }
                 int[] n = {0};
                 HistoryRollback.forEachChange(cs, (p, change) -> {
                     if (HistoryRollback.near(p, at, radius)) n[0]++;

@@ -92,7 +92,7 @@
 - **높이맵:** 위쪽 블록을 없애는 쓰기는 바닐라가 열마다 한 칸씩 아래로 찾아 내려가 느립니다. 그래서 `FabricBulkPlacementHelper`는 정렬 상자 채우기(`fillBoxBulk`)에서 섹션마다 높이맵을 고치지 않고 청크 열 쓰기가 끝난 뒤 열당 한 번만 높이맵 네 개와 하늘빛 표면(`ChunkSkyLight`)을 다시 계산합니다. 위로 쌓는 낱칸 쓰기는 블록마다 갱신합니다.
 - **하늘빛 표면(`ChunkSkyLight`):** 청크 열 또는 청크마다 한 번 다시 계산한 뒤 빛 검사를 넘깁니다.
 - **빛 검사:**
-  - **바닐라 빛 엔진:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고).
+  - **바닐라 빛 엔진:** 청크마다 빛 엔진 작업 하나에 몰아 넣습니다. 이때 "섹션이 비었다"는 알림은 그 묶음의 빛 검사와 같은 주기에 보내야 합니다. 한 주기 먼저 보내면 없앤 광원의 빛이 이웃 청크에 남습니다(아래 [개발자 함정](DEVELOPER_PITFALLS.md#빛) 참고). 또한 `FabricBulkPlacementHelper`의 `LightChecks`가 하늘 빛과 블록 빛 큐를 분리해, 대상 섹션과 6면 인접 섹션 모두 블록 빛이 0이고 발광 블록 변화가 없으면 블록 빛 `checkBlock`을 건너뛰어 바닐라 조명 부하를 줄입니다.
   - **Starlight 계열(ScalableLux · Moonrise):** `StarlightChunkRelighter`가 `FabricBulkPlacementHelper`의 셀 단위 `checkBlock`·섹션 비움 알림을 건너뛰고 수정된 청크를 모았다가 쓰기 종료 뒤 1청크 테두리와 함께 공개 API(`relightChunks` 또는 `starlight$serverRelightChunks`)로 일괄 재조명합니다. ScalableLux에서는 긴 틱 멈춤을 막기 위해 X·Z 경계가 1청크 겹치는 4×4 타일(`TILE_EDGE`)로 나눠 틱당 16청크 이하로 순차 재조명합니다.
 - **클라이언트 전송 분할 (`FabricChunkUpdatePacer` · `ChunkUpdatePacer`):** 빠른 대량 편집의 블록·섹션 갱신 알림은 바로 전부 보내지 않고 대기열에 모아 두었다가, 매 월드 틱 시작 시 조명 엔진(`DeferredLighting`·`StarlightChunkRelighter` 포함)이 한가해지면(최대 6틱 대기) 감시 플레이어와 가까운 청크부터 `maxClientChunksPerTick`(기본 16) · `maxClientBytesPerTick`(기본 256 KiB) 상한 안에서 나눠 보냅니다([ADM-CFG-05](../spec/USER_OPERATIONS.md#저장-파일-config)). 한 청크에서 2개 이상 전체 섹션(또는 다중 섹션 합계 4,096칸 이상)이 바뀌면 섹션별 델타 패킷 N개 대신 단일 `ChunkDataS2CPacket`으로 묶어 보냅니다.
 - 빠른 편집의 빛이 일반 배치와 똑같다는 것을 하네스(`light.fast_matches_vanilla`, `edit.section_fill`)가 셀 단위로 확인합니다.
@@ -101,7 +101,8 @@
 
 ## 3. 되돌리기 기록
 
-- **기록 방식:** 바꾸기 전 블록을 배열 기반 표(`BlockChangeTable`)에 쓴 순서대로 남깁니다. 섹션마다 비트셋을 두어, 같은 칸이 두 번 바뀌어도 처음 값만 남깁니다.
+- **기록 방식:** 바꾸기 전 블록을 배열 기반 표(`BlockChangeTable`)에 쓴 순서대로 남기며, 큰 섹션 편집은 `CompressedSection` 스냅샷으로 압축합니다. 섹션마다 비트셋을 두어 같은 칸이 두 번 바뀌어도 처음 값만 남깁니다.
+- **메모리·디스크 저장 (`HistoryStorageMode`):** `HistoryServiceImpl`은 `BuildPaliConfig` 설정에 따라 `MEMORY`, `HYBRID`(기본), `DISK` 세 모드로 동작합니다([ADM-CFG-06](../spec/USER_OPERATIONS.md#저장-파일-config)). `DISK`는 기록 즉시 `BinaryChangeSetCodec`(섹션 압축·희소 칸·`SimpleBlock` `dataKey`·엔티티 NBT 포함 zlib 이진 형식)으로 `.bph` 파일에 원자적으로 저장하고 `DiskBackedChangeSet` 메타데이터만 힙에 남깁니다. `HYBRID`는 최근 `historyMaxInMemory`개와 `historyMaxMemoryMb` 한도 안의 항목만 메모리에 두고 초과분(커서 제외 우선)을 백그라운드 단일 데몬 스레드로 비동기 스필하며, 스필 중에도 인메모리 참조(`inflightRef`)로 대기 없이 되돌립니다. `HistoryRollback`과 `HistoryBrowse`는 `DiskBackedChangeSet.intersectsSphere`로 반경 밖 디스크 파일을 열지 않고 건너뛰며, `pruneOldBranches`·`clearHistory`·서버 종료(`clearAll`) 시 `.bph` 파일을 정리합니다.
 - **묶음 번호:** 기록은 묶음 번호로 묶음을 따라갑니다. 그래서 한 세션 안에서 번호가 겹치면 안 됩니다. 2026-09-14 이전에는 큰 묶음을 나눈 조각이 각자 번호를 갖거나 번호가 0부터 다시 시작해서, 큰 편집의 되돌리기가 사라졌습니다.
 - **되돌리기 시점:** 편집 작업이 아직 돌고 있을 때 `/bp history undo`를 하면, 되돌리기를 그 작업 뒤에 줄 세웁니다. 그 순간의 반쯤 된 결과를 되돌리지 않습니다.
 - **되돌리는 범위:** `auto`(기본), `block`, `sel`, `all` 중 하나입니다. 블록 기록과 선택 기록은 따로 쌓입니다.

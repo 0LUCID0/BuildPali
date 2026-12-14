@@ -33,7 +33,8 @@ public class BuildPaliConfig {
     private HistoryPersistenceMode historyPersistenceMode = HistoryPersistenceMode.HYBRID;
     private int historyMaxSize = 20;
     private String historyDiskPath = "buildpali/history";
-    private int historyMaxInMemory = 20;
+    private int historyMaxInMemory = 4;
+    private int historyMaxMemoryMb = 32;
     private int historyMaxUndoCount = 20;
 
     // Clipboard settings
@@ -145,13 +146,22 @@ public class BuildPaliConfig {
     }
 
     public int getHistoryMaxInMemory() {
-        return historyMaxInMemory > 0 ? historyMaxInMemory : historyMaxSize;
+        int val = historyMaxInMemory > 0 ? historyMaxInMemory : 4;
+        return Math.max(1, Math.min(1000, val));
     }
 
     public void setHistoryMaxInMemory(int historyMaxInMemory) {
         if (historyMaxInMemory > 0) {
-            this.historyMaxInMemory = historyMaxInMemory;
+            this.historyMaxInMemory = Math.max(1, Math.min(1000, historyMaxInMemory));
         }
+    }
+
+    public int getHistoryMaxMemoryMb() {
+        return Math.max(4, Math.min(2048, historyMaxMemoryMb));
+    }
+
+    public void setHistoryMaxMemoryMb(int historyMaxMemoryMb) {
+        this.historyMaxMemoryMb = Math.max(4, Math.min(2048, historyMaxMemoryMb));
     }
 
     public String getHistoryDiskPath() {
