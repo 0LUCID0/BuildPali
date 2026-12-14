@@ -38,7 +38,7 @@ Axiom 쪽 설명은 Axiom 공개 문서를 읽고 비교한 것입니다([AUDITS
 | Magic Select | 마술봉 선택 | 같은 블록·같은 상태·단단한 블록·아무 블록, 표면만·위로만·아래로만, 틈 건너뛰기(1~4). 명령은 `/bp selection fuzzy`(`SEL-08`) |
 | Lasso / Freehand | 올가미·자유 선택 | `/bp selection lasso`(`SEL-09`) |
 | 선택 더하기·빼기·교집합 | 모든 선택 도구에 새로·합·교·차 | `/bp selection union`·`intersect`·`subtract`(`SEL-07`) |
-| 선택 키우기·줄이기·부드럽게·일그러뜨리기·감싸는 상자·볼록 껍질 | 선택 패널 "모양 다듬기" | `/bp selection refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀜 |
+| 선택 키우기·줄이기·부드럽게·일그러뜨리기·감싸는 상자·볼록 껍질 | 선택 패널 "모양 다듬기" | `/bp selection refine grow|shrink|smooth|distort|box|convex`. 블록은 그대로이고 선택만 바뀜 |
 | Select › Filter | 선택 필터(마스크 전체를 씀) | 상자를 마스크에 맞춰 줄이기는 `/bp selection trim` |
 
 BuildPali에만 있는 것: 선택 저장과 접속 뒤 유지(`SEL-10`), 선택 변경 되돌리기(`history undo selection`).

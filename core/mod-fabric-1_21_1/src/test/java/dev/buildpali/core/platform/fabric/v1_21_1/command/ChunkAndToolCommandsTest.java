@@ -67,8 +67,9 @@ class ChunkAndToolCommandsTest {
     }
 
     @Test
-    void selectionSizeAndChunkCommandsAreRegistered() {
-        assertNotNull(node("selection", "size").getCommand(), "/bp selection size must execute");
+    void selectionInfoAndChunkCommandsAreRegistered() {
+        assertNotNull(node("selection", "info").getCommand(), "/bp selection info must execute");
+        assertNull(node("selection").getChild("size"), "duplicate selection size must be removed");
         assertNotNull(node("selection", "chunk").getCommand(), "/bp selection chunk must execute");
         assertNotNull(node("selection", "chunk", "opts").getCommand(), "/bp selection chunk tochunks=true must execute");
         assertNull(node("selection").getChild("chunkinfo"));
@@ -77,7 +78,8 @@ class ChunkAndToolCommandsTest {
         assertNull(node("world").getChild("fixlighting"));
         assertNotNull(node("world", "relight").getCommand());
         assertNotNull(node("world", "chunkinfo").getCommand(), "/bp world chunkinfo must execute");
-        assertNotNull(node("selection", "listchunks").getCommand(), "/bp selection listchunks must execute");
+        assertNotNull(node("selection", "chunks").getCommand(), "/bp selection chunks must execute");
+        assertNull(node("selection").getChild("listchunks"));
     }
 
     @Test

@@ -50,6 +50,32 @@ class CommandTreeDocTest {
             + "\n  in the file, not in code (" + extra.size() + "): " + head(extra));
     }
 
+    @Test
+    void theTreeFileIsSortedWithoutDuplicates() throws Exception {
+        Path file = findTreeFile();
+        List<String> raw = new ArrayList<>();
+        TreeSet<String> sorted = new TreeSet<>();
+        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            String t = line.trim();
+            if (!t.isEmpty() && !t.startsWith("#")) {
+                raw.add(t);
+                sorted.add(t);
+            }
+        }
+        List<String> expected = new ArrayList<>(sorted);
+        if (!raw.equals(expected)) {
+            int limit = Math.min(raw.size(), expected.size());
+            for (int i = 0; i < limit; i++) {
+                if (!raw.get(i).equals(expected.get(i))) {
+                    fail("command-tree.txt is out of order or has a duplicate near entry " + (i + 1)
+                        + ": found '" + raw.get(i) + "', expected '" + expected.get(i) + "'");
+                }
+            }
+            fail("command-tree.txt contains duplicate or unexpected entries (raw="
+                + raw.size() + ", unique=" + expected.size() + ")");
+        }
+    }
+
     private static List<String> head(List<String> l) {
         return l.subList(0, Math.min(40, l.size()));
     }

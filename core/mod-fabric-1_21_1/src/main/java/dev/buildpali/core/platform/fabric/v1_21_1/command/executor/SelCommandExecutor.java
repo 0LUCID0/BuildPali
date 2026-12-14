@@ -113,7 +113,11 @@ public final class SelCommandExecutor {
     }
 
     public static int executeExpandVert(CommandContext<ServerCommandSource> ctx) {
-        return SelTransformHandler.executeExpandVert(ctx);
+        return SelTransformHandler.executeExpandMax(ctx, "vertical");
+    }
+
+    public static int executeExpandMax(CommandContext<ServerCommandSource> ctx, String mode) {
+        return SelTransformHandler.executeExpandMax(ctx, mode);
     }
 
     public static int executeExpand(CommandContext<ServerCommandSource> ctx, int amount, String direction) {

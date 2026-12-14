@@ -129,7 +129,7 @@
 | `/bp history compound end` |  | 진행 중인 묶음 편집을 종료하고 하나의 되돌리기 단위로 확정 |
 | `/bp history compound start` | `<name>` | 이후 편집을 하나의 되돌리기 단위로 묶기 시작 |
 | `/bp history distribution` |  | 마지막 편집이 놓고 치운 블록 분포 |
-| `/bp history find` | `<opts>`<br>`<minutes> <radius> <opts>`<br>`<minutes> <opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
+| `/bp history find` | `<minutes> <opts>`<br>`<minutes> <radius> <opts>`<br>`<opts>` | 최근 몇 분 동안 내 주변(또는 at=x,y,z) 블록을 바꾼 편집과 각각의 롤백 |
 | `/bp history info` |  | 기록 정보 |
 | `/bp history list` | `<page>`<br>`<player> <page>` | 내 기록 목록, 최신순 (다른 플레이어 것은 권한 레벨 3 필요) |
 | `/bp history redo` | `<count>` | 다시 실행 |
@@ -139,8 +139,8 @@
 | `/bp history redo clipboard` | `<count>` | 클립보드 변경 다시 실행 |
 | `/bp history redo selection` | `<count>` | 선택 영역 변경 다시 실행 |
 | `/bp history redo tool` | `<count>` | 도구·브러시 변경 다시 실행 |
-| `/bp history rerun` | `<player> <opts>`<br>`<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 편집한 대로 다시 적용합니다. 롤백이 되돌린 것을 다시 놓습니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true). 실행 취소할 수 있습니다 |
-| `/bp history rollback` | `<player> <opts>`<br>`<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>` | 플레이어의 최근 편집을 원래대로 되돌립니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true면 선택 영역). 롤백도 실행 취소할 수 있습니다 |
+| `/bp history rerun` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>`<br>`<player> <opts>` | 플레이어의 최근 편집을 편집한 대로 다시 적용합니다. 롤백이 되돌린 것을 다시 놓습니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true). 실행 취소할 수 있습니다 |
+| `/bp history rollback` | `<player> <minutes> <opts>`<br>`<player> <minutes> <radius> <opts>`<br>`<player> <opts>` | 플레이어의 최근 편집을 원래대로 되돌립니다 (나 또는 at=x,y,z 둘레 반경, 또는 inselection=true면 선택 영역). 롤백도 실행 취소할 수 있습니다 |
 | `/bp history rollback job` | `<tag>` | 특정 작업 ID의 편집을 되돌리기 |
 | `/bp history selection` |  | 선택 기록 정보 |
 | `/bp history snapshot after` | `<time>` | 그 시각 이후의 첫 스냅샷 고르기 |
@@ -224,7 +224,7 @@
 | `/bp near sculpt slopepaint` | `<radius> <strength> <falloff> <pattern> <opts>` | 경사에 따라 칠하기 |
 | `/bp near sculpt smooth` | `<radius> <strength> <falloff> <pattern> <opts>` | 다듬기 |
 | `/bp near sculpt spike` | `<radius> <strength> <falloff> <pattern> <opts>` | 뾰족하게 솟기 |
-| `/bp near sign` | `<line1> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <line3> <line4> <opts>` | 바라보는 표지판 글 쓰기 (따옴표로 묶은 줄 최대 넷) |
+| `/bp near sign` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | 바라보는 표지판 글 쓰기 (따옴표로 묶은 줄 최대 넷) |
 | `/bp near splatter` | `<pattern> <radius> <density> <opts>` | 내 둘레 표면에 블록 뿌려 칠하기 |
 | `/bp near state` | `<property> <opts>` | 바라보는 블록의 상태 하나 바꾸기 (facing, half, open...) |
 
@@ -281,6 +281,7 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
+| `/bp selection chunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection clear` |  | 선택 영역 해제 |
 | `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
@@ -288,7 +289,9 @@
 | `/bp selection distribution` | `<opts>` | 블록 분포 |
 | `/bp selection ellipsoid` | `<rx> <ry> <rz> <opts>` | 내 위치(또는 at=x,y,z) 기준 타원체 선택 |
 | `/bp selection expand` | `<amount> <dir>` | 선택 영역 확장 |
-| `/bp selection expand vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
+| `/bp selection expand max down` |  | 월드 바닥 끝까지 확장 |
+| `/bp selection expand max up` |  | 월드 꼭대기 끝까지 확장 |
+| `/bp selection expand max vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
 | `/bp selection face` | `<maxBlocks>` | 바라보는 면에서 이어진 같은 블록 선택 |
 | `/bp selection fuzzy` | `<maxBlocks>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
 | `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
@@ -301,14 +304,13 @@
 | `/bp selection lasso3d add` | `<point>` | 3D 올가미에 점 추가 |
 | `/bp selection lasso3d clear` |  | 3D 올가미 점 지우기 |
 | `/bp selection lasso3d finish` |  | 3D 올가미를 닫아 선택 |
-| `/bp selection listchunks` |  | 선택 영역이 걸친 청크 목록 |
-| `/bp selection outset` | `<amount>` | 모든 면 바깥으로 넓히기 |
+| `/bp selection outset` | `<amount>` | 전체 방향 밖으로 넓히기 |
 | `/bp selection pos1` | `<point>` | 첫 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos2, x y z |
 | `/bp selection pos2` | `<point>` | 두 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos1, x y z |
-| `/bp selection refine boundingbox` |  | 선택을 감싸는 상자로 바꾸기 |
+| `/bp selection refine box` |  | 선택을 감싸는 상자로 바꾸기 |
+| `/bp selection refine convex` |  | 선택의 오목한 곳 채우기 (볼록 껍질) |
 | `/bp selection refine distort` | `<size> <strength>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |
 | `/bp selection refine grow` | `<amount>` | 선택을 1~8블록 바깥으로 키우기 |
-| `/bp selection refine hull` |  | 선택의 오목한 곳 채우기 (볼록 껍질) |
 | `/bp selection refine shrink` | `<amount>` | 선택을 1~8블록 안쪽으로 줄이기 |
 | `/bp selection refine smooth` | `<radius> <thresholdPercent>` | 선택 다듬기 (반경, 그다음 안으로 칠 비율 %) |
 | `/bp selection region clear` |  | 저장한 영역 모두 지우기 |
@@ -316,7 +318,6 @@
 | `/bp selection region list` |  | 저장한 영역 목록 |
 | `/bp selection region save` | `<name>` | 지금 선택 영역에 이름을 붙여 저장 |
 | `/bp selection shift` | `<amount> <dir>` | 선택 영역 이동 |
-| `/bp selection size` |  | 선택 영역 크기 |
 | `/bp selection sphere` | `<radius> <opts>` | 내 위치(또는 at=x,y,z) 기준 구 선택 |
 | `/bp selection subtract` |  | 선택 영역에서 저장한 영역 빼기 |
 | `/bp selection trim` | `<mask>` | 마스크에 맞는 블록을 감싸는 가장 작은 상자로 줄이기 |

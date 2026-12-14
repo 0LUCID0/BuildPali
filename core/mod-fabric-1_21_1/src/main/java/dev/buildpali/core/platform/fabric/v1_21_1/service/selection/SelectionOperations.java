@@ -245,8 +245,17 @@ public final class SelectionOperations {
     }
 
     public static BlockPos3i[] expandVert(ServerWorld world, BlockPos3i p1, BlockPos3i p2) {
-        int minY = world.getBottomY();
-        int maxY = world.getTopY() - 1;
+        return expandMax(world, p1, p2, "vertical");
+    }
+
+    /** Expands the vertical bounds to the world top ({@code up}), bottom ({@code down}), or both ({@code vertical}). */
+    public static BlockPos3i[] expandMax(ServerWorld world, BlockPos3i p1, BlockPos3i p2, String mode) {
+        int bottom = world.getBottomY();
+        int top = world.getTopY() - 1;
+        int curMinY = Math.min(p1.getY(), p2.getY());
+        int curMaxY = Math.max(p1.getY(), p2.getY());
+        int minY = "up".equalsIgnoreCase(mode) ? curMinY : bottom;
+        int maxY = "down".equalsIgnoreCase(mode) ? curMaxY : top;
         return new BlockPos3i[]{
             new BlockPos3i(p1.getX(), minY, p1.getZ()),
             new BlockPos3i(p2.getX(), maxY, p2.getZ())

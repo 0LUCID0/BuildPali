@@ -13,6 +13,7 @@
 ### Changed
 
 - `regex('…')` 마스크로 네임스페이스를 포함한 블록 ID 전체를 검색하고 FAWE의 ID 정규식 마스크를 가져올 수 있습니다.
+- 선택(`selection`) 명령을 정리했습니다. 중복 경로 `selection size`를 없애고(`selection info`로 단일화), `selection listchunks`를 `selection chunks`로, `selection refine boundingbox|hull`을 `selection refine box|convex`로, `selection expand vertical`을 `selection expand max [up|down|vertical]`(기본 `vertical`)로 바꿨으며, `sphere`·`cylinder`·`ellipsoid` 반경을 서버 `maxWorkloadRadius`(기본 256, 최대 512)에 맞췄습니다.
 
 - 수식에서 `approx(a,b)`로 두 값을 근사 비교할 수 있습니다. FAWE 호환 수식의 `a ~= b`도 같은 기준으로 비교합니다.
 

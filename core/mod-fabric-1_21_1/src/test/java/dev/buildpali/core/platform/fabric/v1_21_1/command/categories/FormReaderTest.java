@@ -86,7 +86,9 @@ class FormReaderTest {
                 "bp tool brush layer grass_block 5 base=stone mid=dirt",
                 "bp history undo block 3",
                 "bp history undo tool 2",
-                "bp history rollback Steve inselection=true")) {
+                "bp history rollback Steve inselection=true",
+                "bp selection expand max up",
+                "bp selection refine convex")) {
             CommandForm form = read(line);
             CommandForm again = read(form.canonical());
             assertEquals(form, again, line);

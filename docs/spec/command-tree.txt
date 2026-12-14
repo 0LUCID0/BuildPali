@@ -31,6 +31,9 @@ bp clipboard scale <factor>
 bp clipboard share
 bp clipboard share <target>
 bp edit
+bp edit autoshade
+bp edit autoshade <palette>
+bp edit autoshade <palette> <light>
 bp edit biome
 bp edit biome set
 bp edit biome set <biome>
@@ -49,6 +52,15 @@ bp edit clone <count> <opts>
 bp edit deform
 bp edit deform <expression>
 bp edit deform <expression> <opts>
+bp edit dilate
+bp edit dilate <opts>
+bp edit distort
+bp edit distort <strength>
+bp edit distort <strength> <scale>
+bp edit erode
+bp edit erode <opts>
+bp edit erode <passes>
+bp edit erode <passes> <opts>
 bp edit extrude
 bp edit extrude <amount>
 bp edit extrude <amount> <dir>
@@ -59,6 +71,9 @@ bp edit faces <pattern>
 bp edit faces <pattern> <opts>
 bp edit fall
 bp edit fall <opts>
+bp edit flatten
+bp edit flatten <y>
+bp edit flatten <y> <opts>
 bp edit flip
 bp edit flip <axis>
 bp edit flip <axis> <opts>
@@ -82,12 +97,20 @@ bp edit hollow
 bp edit hollow <opts>
 bp edit hollow <thickness>
 bp edit hollow <thickness> <opts>
-bp edit surface
-bp edit surface <pattern>
-bp edit surface <pattern> <opts>
 bp edit line
 bp edit line <pattern>
 bp edit line <pattern> <opts>
+bp edit lower
+bp edit lower <amount>
+bp edit lower <amount> <opts>
+bp edit maze
+bp edit maze <wallBlock>
+bp edit maze <wallBlock> <roomSize>
+bp edit maze <wallBlock> <roomSize> <wallThickness>
+bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
+bp edit morph
+bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
 bp edit move
 bp edit move <amount>
 bp edit move <amount> <dir>
@@ -110,6 +133,9 @@ bp edit ores <opts>
 bp edit overlay
 bp edit overlay <pattern>
 bp edit overlay <pattern> <opts>
+bp edit raise
+bp edit raise <amount>
+bp edit raise <amount> <opts>
 bp edit regenerate
 bp edit regenerate <opts>
 bp edit relight
@@ -136,18 +162,15 @@ bp edit rotate <angle>
 bp edit rotate <angle> <axis>
 bp edit rotate <angle> <axis> <opts>
 bp edit rotate <angle> <opts>
-bp edit distort
-bp edit distort <strength>
-bp edit distort <strength> <scale>
-bp edit shatter
-bp edit shatter <pieces>
-bp edit shatter <pieces> <crack>
-bp edit autoshade
-bp edit autoshade <palette>
-bp edit autoshade <palette> <light>
+bp edit scatter
+bp edit scatter <pattern> <density>
+bp edit scatter <pattern> <density> <opts>
 bp edit set
 bp edit set <pattern>
 bp edit set <pattern> <opts>
+bp edit shatter
+bp edit shatter <pieces>
+bp edit shatter <pieces> <crack>
 bp edit smooth
 bp edit smooth <iterations>
 bp edit smooth <iterations> <opts>
@@ -160,11 +183,17 @@ bp edit snowsmooth <iterations> <maxStack>
 bp edit snowsmooth <iterations> <maxStack> <opts>
 bp edit snowsmooth <iterations> <opts>
 bp edit snowsmooth <opts>
+bp edit splatter
+bp edit splatter <pattern> <density>
+bp edit splatter <pattern> <density> <opts>
 bp edit stack
 bp edit stack <count>
 bp edit stack <count> <dir>
 bp edit stack <count> <dir> <opts>
 bp edit stack <count> <opts>
+bp edit surface
+bp edit surface <pattern>
+bp edit surface <pattern> <opts>
 bp edit swap
 bp edit swap <block1>
 bp edit swap <block1> <block2>
@@ -180,20 +209,43 @@ bp edit update shapes <opts>
 bp edit walls
 bp edit walls <pattern>
 bp edit walls <pattern> <opts>
-bp edit raise
-bp edit raise <amount>
-bp edit raise <amount> <opts>
-bp edit lower
-bp edit lower <amount>
-bp edit lower <amount> <opts>
 bp generate
 bp generate blob <pattern> <radius>
 bp generate blob <pattern> <radius> <frequency> <amplitude>
 bp generate blob <pattern> <radius> <frequency> <amplitude> <opts>
 bp generate blob <pattern> <radius> <opts>
-bp generate text
-bp generate text <pattern> <text>
-bp generate text <pattern> <text> <opts>
+bp generate circle
+bp generate circle <pattern> <radius>
+bp generate circle <pattern> <radius> <axis>
+bp generate circle <pattern> <radius> <axis> <opts>
+bp generate circle <pattern> <radius> <opts>
+bp generate cone
+bp generate cone <pattern> <radius> <height>
+bp generate cone <pattern> <radius> <height> <opts>
+bp generate cuboid
+bp generate cuboid <pattern> <width> <height> <depth>
+bp generate cuboid <pattern> <width> <height> <depth> <opts>
+bp generate cylinder
+bp generate cylinder <pattern> <radius> <height>
+bp generate cylinder <pattern> <radius> <height> <opts>
+bp generate dome
+bp generate dome <pattern> <radius>
+bp generate dome <pattern> <radius> <opts>
+bp generate ellipsoid
+bp generate ellipsoid <pattern> <rx> <ry> <rz>
+bp generate ellipsoid <pattern> <rx> <ry> <rz> <opts>
+bp generate feature
+bp generate feature <id>
+bp generate feature <id> <opts>
+bp generate heightmap
+bp generate heightmap <file> <pattern>
+bp generate heightmap <file> <pattern> <maxHeight>
+bp generate heightmap <file> <pattern> <maxHeight> <opts>
+bp generate heightmap <file> <pattern> <opts>
+bp generate image
+bp generate image <file>
+bp generate image <file> <width>
+bp generate image <file> <width> <opts>
 bp generate path
 bp generate path clear
 bp generate path line
@@ -211,105 +263,22 @@ bp generate path surface <type> <pattern>
 bp generate path surface <type> <pattern> <opts>
 bp generate path surface <type> <pattern> <thickness>
 bp generate path surface <type> <pattern> <thickness> <opts>
-bp near sculpt
-bp near sculpt carve
-bp near sculpt carve <radius>
-bp near sculpt carve <radius> <strength>
-bp near sculpt carve <radius> <strength> <falloff>
-bp near sculpt carve <radius> <strength> <falloff> <pattern>
-bp near sculpt carve <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt flatten
-bp near sculpt flatten <radius>
-bp near sculpt flatten <radius> <strength>
-bp near sculpt flatten <radius> <strength> <falloff>
-bp near sculpt flatten <radius> <strength> <falloff> <pattern>
-bp near sculpt flatten <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt inflate
-bp near sculpt inflate <radius>
-bp near sculpt inflate <radius> <strength>
-bp near sculpt inflate <radius> <strength> <falloff>
-bp near sculpt inflate <radius> <strength> <falloff> <pattern>
-bp near sculpt inflate <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt lower
-bp near sculpt lower <radius>
-bp near sculpt lower <radius> <strength>
-bp near sculpt lower <radius> <strength> <falloff>
-bp near sculpt lower <radius> <strength> <falloff> <pattern>
-bp near sculpt lower <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt pinch
-bp near sculpt pinch <radius>
-bp near sculpt pinch <radius> <strength>
-bp near sculpt pinch <radius> <strength> <falloff>
-bp near sculpt pinch <radius> <strength> <falloff> <pattern>
-bp near sculpt pinch <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt raise
-bp near sculpt raise <radius>
-bp near sculpt raise <radius> <strength>
-bp near sculpt raise <radius> <strength> <falloff>
-bp near sculpt raise <radius> <strength> <falloff> <pattern>
-bp near sculpt raise <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt rock
-bp near sculpt rock <radius>
-bp near sculpt rock <radius> <strength>
-bp near sculpt rock <radius> <strength> <falloff>
-bp near sculpt rock <radius> <strength> <falloff> <pattern>
-bp near sculpt rock <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt slopepaint
-bp near sculpt slopepaint <radius>
-bp near sculpt slopepaint <radius> <strength>
-bp near sculpt slopepaint <radius> <strength> <falloff>
-bp near sculpt slopepaint <radius> <strength> <falloff> <pattern>
-bp near sculpt slopepaint <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt smooth
-bp near sculpt smooth <radius>
-bp near sculpt smooth <radius> <strength>
-bp near sculpt smooth <radius> <strength> <falloff>
-bp near sculpt smooth <radius> <strength> <falloff> <pattern>
-bp near sculpt smooth <radius> <strength> <falloff> <pattern> <opts>
-bp near sculpt spike
-bp near sculpt spike <radius>
-bp near sculpt spike <radius> <strength>
-bp near sculpt spike <radius> <strength> <falloff>
-bp near sculpt spike <radius> <strength> <falloff> <pattern>
-bp near sculpt spike <radius> <strength> <falloff> <pattern> <opts>
-bp generate feature
-bp generate feature <id>
-bp generate feature <id> <opts>
-bp generate heightmap
-bp generate heightmap <file> <pattern>
-bp generate heightmap <file> <pattern> <maxHeight>
-bp generate heightmap <file> <pattern> <maxHeight> <opts>
-bp generate heightmap <file> <pattern> <opts>
-bp generate image
-bp generate image <file>
-bp generate image <file> <width>
-bp generate image <file> <width> <opts>
-bp edit maze
-bp edit maze <wallBlock>
-bp edit maze <wallBlock> <roomSize>
-bp edit maze <wallBlock> <roomSize> <wallThickness>
-bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
-bp edit dilate
-bp edit dilate <opts>
-bp edit erode
-bp edit erode <opts>
-bp edit erode <passes>
-bp edit erode <passes> <opts>
-bp edit flatten
-bp edit flatten <y>
-bp edit flatten <y> <opts>
-bp edit morph
-bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
-bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
-bp edit scatter
-bp edit scatter <pattern> <density>
-bp edit scatter <pattern> <density> <opts>
-bp edit splatter
-bp edit splatter <pattern> <density>
-bp edit splatter <pattern> <density> <opts>
+bp generate pyramid
+bp generate pyramid <pattern> <size>
+bp generate pyramid <pattern> <size> <opts>
+bp generate sphere
+bp generate sphere <pattern>
+bp generate sphere <pattern> <radius>
+bp generate sphere <pattern> <radius> <opts>
 bp generate structure
 bp generate structure <id>
 bp generate structure <id> <opts>
+bp generate text
+bp generate text <pattern> <text>
+bp generate text <pattern> <text> <opts>
+bp generate torus
+bp generate torus <pattern> <majorRadius> <minorRadius>
+bp generate torus <pattern> <majorRadius> <minorRadius> <opts>
 bp generate tree
 bp generate tree <type>
 bp generate tree <type> <opts>
@@ -333,11 +302,11 @@ bp history compound end
 bp history compound start <name>
 bp history distribution
 bp history find
-bp history find <opts>
 bp history find <minutes>
+bp history find <minutes> <opts>
 bp history find <minutes> <radius>
 bp history find <minutes> <radius> <opts>
-bp history find <minutes> <opts>
+bp history find <opts>
 bp history info
 bp history list
 bp history list <page>
@@ -358,17 +327,17 @@ bp history redo selection <count>
 bp history redo tool
 bp history redo tool <count>
 bp history rerun <player>
-bp history rerun <player> <opts>
 bp history rerun <player> <minutes>
 bp history rerun <player> <minutes> <opts>
 bp history rerun <player> <minutes> <radius>
 bp history rerun <player> <minutes> <radius> <opts>
+bp history rerun <player> <opts>
 bp history rollback <player>
-bp history rollback <player> <opts>
 bp history rollback <player> <minutes>
 bp history rollback <player> <minutes> <opts>
 bp history rollback <player> <minutes> <radius>
 bp history rollback <player> <minutes> <radius> <opts>
+bp history rollback <player> <opts>
 bp history rollback job
 bp history rollback job <tag>
 bp history selection
@@ -435,6 +404,19 @@ bp near dilate <radius> <opts>
 bp near drain
 bp near drain <radius>
 bp near drain <radius> <opts>
+bp near dress
+bp near dress clear
+bp near dress clear <radius>
+bp near dress clear <radius> <opts>
+bp near dress crops
+bp near dress crops <crop> <radius>
+bp near dress crops <crop> <radius> <opts>
+bp near dress decorations
+bp near dress decorations <radius>
+bp near dress decorations <radius> <opts>
+bp near dress terrain
+bp near dress terrain <radius>
+bp near dress terrain <radius> <opts>
 bp near erode
 bp near erode <radius>
 bp near erode <radius> <opts>
@@ -447,31 +429,6 @@ bp near fill <pattern> <radius>
 bp near fill <pattern> <radius> <depth>
 bp near fill <pattern> <radius> <depth> <opts>
 bp near fill <pattern> <radius> <opts>
-bp near dress
-bp near dress terrain
-bp near dress terrain <radius>
-bp near dress terrain <radius> <opts>
-bp near dress decorations
-bp near dress decorations <radius>
-bp near dress decorations <radius> <opts>
-bp near dress clear
-bp near dress clear <radius>
-bp near dress clear <radius> <opts>
-bp near dress crops
-bp near dress crops <crop> <radius>
-bp near dress crops <crop> <radius> <opts>
-bp near state
-bp near state <property>
-bp near state <property> <opts>
-bp near sign
-bp near sign <line1>
-bp near sign <line1> <opts>
-bp near sign <line1> <line2>
-bp near sign <line1> <line2> <opts>
-bp near sign <line1> <line2> <line3>
-bp near sign <line1> <line2> <line3> <opts>
-bp near sign <line1> <line2> <line3> <line4>
-bp near sign <line1> <line2> <line3> <line4> <opts>
 bp near fixlava
 bp near fixlava <radius>
 bp near fixlava <radius> <opts>
@@ -545,9 +502,82 @@ bp near replace <from> <to> <radius> <opts>
 bp near scatter
 bp near scatter <pattern> <radius> <density>
 bp near scatter <pattern> <radius> <density> <opts>
+bp near sculpt
+bp near sculpt carve
+bp near sculpt carve <radius>
+bp near sculpt carve <radius> <strength>
+bp near sculpt carve <radius> <strength> <falloff>
+bp near sculpt carve <radius> <strength> <falloff> <pattern>
+bp near sculpt carve <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt flatten
+bp near sculpt flatten <radius>
+bp near sculpt flatten <radius> <strength>
+bp near sculpt flatten <radius> <strength> <falloff>
+bp near sculpt flatten <radius> <strength> <falloff> <pattern>
+bp near sculpt flatten <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt inflate
+bp near sculpt inflate <radius>
+bp near sculpt inflate <radius> <strength>
+bp near sculpt inflate <radius> <strength> <falloff>
+bp near sculpt inflate <radius> <strength> <falloff> <pattern>
+bp near sculpt inflate <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt lower
+bp near sculpt lower <radius>
+bp near sculpt lower <radius> <strength>
+bp near sculpt lower <radius> <strength> <falloff>
+bp near sculpt lower <radius> <strength> <falloff> <pattern>
+bp near sculpt lower <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt pinch
+bp near sculpt pinch <radius>
+bp near sculpt pinch <radius> <strength>
+bp near sculpt pinch <radius> <strength> <falloff>
+bp near sculpt pinch <radius> <strength> <falloff> <pattern>
+bp near sculpt pinch <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt raise
+bp near sculpt raise <radius>
+bp near sculpt raise <radius> <strength>
+bp near sculpt raise <radius> <strength> <falloff>
+bp near sculpt raise <radius> <strength> <falloff> <pattern>
+bp near sculpt raise <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt rock
+bp near sculpt rock <radius>
+bp near sculpt rock <radius> <strength>
+bp near sculpt rock <radius> <strength> <falloff>
+bp near sculpt rock <radius> <strength> <falloff> <pattern>
+bp near sculpt rock <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt slopepaint
+bp near sculpt slopepaint <radius>
+bp near sculpt slopepaint <radius> <strength>
+bp near sculpt slopepaint <radius> <strength> <falloff>
+bp near sculpt slopepaint <radius> <strength> <falloff> <pattern>
+bp near sculpt slopepaint <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt smooth
+bp near sculpt smooth <radius>
+bp near sculpt smooth <radius> <strength>
+bp near sculpt smooth <radius> <strength> <falloff>
+bp near sculpt smooth <radius> <strength> <falloff> <pattern>
+bp near sculpt smooth <radius> <strength> <falloff> <pattern> <opts>
+bp near sculpt spike
+bp near sculpt spike <radius>
+bp near sculpt spike <radius> <strength>
+bp near sculpt spike <radius> <strength> <falloff>
+bp near sculpt spike <radius> <strength> <falloff> <pattern>
+bp near sculpt spike <radius> <strength> <falloff> <pattern> <opts>
+bp near sign
+bp near sign <line1>
+bp near sign <line1> <line2>
+bp near sign <line1> <line2> <line3>
+bp near sign <line1> <line2> <line3> <line4>
+bp near sign <line1> <line2> <line3> <line4> <opts>
+bp near sign <line1> <line2> <line3> <opts>
+bp near sign <line1> <line2> <opts>
+bp near sign <line1> <opts>
 bp near splatter
 bp near splatter <pattern> <radius> <density>
 bp near splatter <pattern> <radius> <density> <opts>
+bp near state
+bp near state <property>
+bp near state <property> <opts>
 bp object
 bp object analyze
 bp object archive
@@ -579,8 +609,8 @@ bp object scan
 bp object scan <opts>
 bp object scan <radius>
 bp object scan <radius> <opts>
-bp object use <id>
 bp object target
+bp object use <id>
 bp schematic
 bp schematic clear
 bp schematic code
@@ -611,6 +641,7 @@ bp schematic verify stop
 bp selection
 bp selection chunk
 bp selection chunk <opts>
+bp selection chunks
 bp selection clear
 bp selection contract
 bp selection contract <amount>
@@ -628,7 +659,10 @@ bp selection ellipsoid <rx> <ry> <rz> <opts>
 bp selection expand
 bp selection expand <amount>
 bp selection expand <amount> <dir>
-bp selection expand vertical
+bp selection expand max
+bp selection expand max down
+bp selection expand max up
+bp selection expand max vertical
 bp selection face
 bp selection face <maxBlocks>
 bp selection fuzzy
@@ -649,20 +683,19 @@ bp selection lasso3d add
 bp selection lasso3d add <point>
 bp selection lasso3d clear
 bp selection lasso3d finish
-bp selection listchunks
 bp selection outset
 bp selection outset <amount>
 bp selection pos1
 bp selection pos1 <point>
 bp selection pos2
 bp selection pos2 <point>
-bp selection refine boundingbox
+bp selection refine box
+bp selection refine convex
 bp selection refine distort
 bp selection refine distort <size>
 bp selection refine distort <size> <strength>
 bp selection refine grow
 bp selection refine grow <amount>
-bp selection refine hull
 bp selection refine shrink
 bp selection refine shrink <amount>
 bp selection refine smooth
@@ -678,7 +711,6 @@ bp selection region save <name>
 bp selection shift
 bp selection shift <amount>
 bp selection shift <amount> <dir>
-bp selection size
 bp selection sphere
 bp selection sphere <radius>
 bp selection sphere <radius> <opts>
@@ -691,36 +723,6 @@ bp selection wand mode
 bp selection wand mode <type>
 bp selection wand off
 bp selection wand on
-bp generate circle
-bp generate circle <pattern> <radius>
-bp generate circle <pattern> <radius> <axis>
-bp generate circle <pattern> <radius> <axis> <opts>
-bp generate circle <pattern> <radius> <opts>
-bp generate cone
-bp generate cone <pattern> <radius> <height>
-bp generate cone <pattern> <radius> <height> <opts>
-bp generate cuboid
-bp generate cuboid <pattern> <width> <height> <depth>
-bp generate cuboid <pattern> <width> <height> <depth> <opts>
-bp generate cylinder
-bp generate cylinder <pattern> <radius> <height>
-bp generate cylinder <pattern> <radius> <height> <opts>
-bp generate dome
-bp generate dome <pattern> <radius>
-bp generate dome <pattern> <radius> <opts>
-bp generate ellipsoid
-bp generate ellipsoid <pattern> <rx> <ry> <rz>
-bp generate ellipsoid <pattern> <rx> <ry> <rz> <opts>
-bp generate pyramid
-bp generate pyramid <pattern> <size>
-bp generate pyramid <pattern> <size> <opts>
-bp generate sphere
-bp generate sphere <pattern>
-bp generate sphere <pattern> <radius>
-bp generate sphere <pattern> <radius> <opts>
-bp generate torus
-bp generate torus <pattern> <majorRadius> <minorRadius>
-bp generate torus <pattern> <majorRadius> <minorRadius> <opts>
 bp system
 bp system alias
 bp system alias add
@@ -842,14 +844,14 @@ bp system placement <type>
 bp system placement <type> <dx> <dy> <dz>
 bp system preset
 bp system preset delete <pack>
-bp system preset off <pack>
-bp system preset on <pack>
 bp system preset export <name>
 bp system preset export <name> <types>
 bp system preset import <data>
 bp system preset import overwrite <data>
 bp system preset info <pack>
 bp system preset list
+bp system preset off <pack>
+bp system preset on <pack>
 bp system reload
 bp system report
 bp system searchitem

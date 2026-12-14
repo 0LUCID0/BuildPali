@@ -9,7 +9,7 @@
   "contract": "bp selection contract",
   "shift": "bp selection shift",
   "count": "bp selection count {mask:wemask}",
-  "size": "bp selection size",
+  "size": "bp selection info",
   "distr": "bp selection distribution",
 
   "set": "bp edit set {pattern:wepattern} {args:rest=}",

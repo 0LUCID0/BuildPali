@@ -42,7 +42,7 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("shift <amount> [dir]").desc("help.cmd.selection.shift").build())
                 .cmd(CommandHelp.builder("inset <amount>").desc("help.cmd.selection.inset").build())
                 .cmd(CommandHelp.builder("outset <amount>").desc("help.cmd.selection.outset").build())
-                .cmd(CommandHelp.builder("expand vertical").desc("help.cmd.selection.expand.vertical").build())
+                .cmd(CommandHelp.builder("expand max [up|down|vertical]").desc("help.cmd.selection.expand.max").build())
                 .build())
             .sub("analysis", CategoryHelp.builder()
                 .desc("help.category.sel.analysis.desc")

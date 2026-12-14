@@ -18,11 +18,11 @@ final class HelpFlowRegistry {
         flow("selection pos1 ray").next("selection pos2 ray");
         flow("selection pos2 ray").next("edit", "clipboard copy");
         flow("selection adjust").prev("selection basic").next("edit", "clipboard copy");
-        flow("selection expand").related("selection contract", "selection expand vertical");
+        flow("selection expand").related("selection contract", "selection expand max");
         flow("selection inset").related("selection outset");
         flow("selection trim").related("selection contract");
-        flow("selection chunk").next("edit", "clipboard copy").related("world chunkinfo", "selection listchunks");
-        flow("selection info").related("selection size", "selection region list");
+        flow("selection chunk").next("edit", "clipboard copy").related("world chunkinfo", "selection chunks");
+        flow("selection info").related("selection region list");
         flow("selection clear").related("history undo selection");
         flow("selection region save").next("selection region list", "selection union").related("selection region delete", "selection region clear");
         flow("selection region list").next("selection region delete", "selection region clear").related("selection region save");

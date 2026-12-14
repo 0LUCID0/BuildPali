@@ -119,7 +119,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 - **여러 선택을 합치고 빼기**(`selection union`, `selection intersect`, `selection subtract`), 마술봉 선택(`selection fuzzy`), 올가미 선택(`selection lasso`).
 - **선택을 마스크로 거르기**: `selection trim [마스크]`는 상자를 마스크에 맞는 블록까지 줄입니다(WorldEdit `//trim`). 선택을 맞는 블록만 남은 블록 집합으로 바꾸는 필터는 GUI 선택 패널에 있습니다.
-- **어떤 모양이든 다듬기**: `selection refine grow|shrink|smooth|distort|bbox|hull`. 블록은 그대로이고 선택만 바뀝니다.
+- **어떤 모양이든 다듬기**: `selection refine grow|shrink|smooth|distort|box|convex`. 블록은 그대로이고 선택만 바뀝니다.
 - 선택은 저장하고(`selection region save`) 다시 접속해도 남게 할 수 있습니다(`SEL-10`).
 
 ### 2.8 마스크와 패턴

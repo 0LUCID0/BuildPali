@@ -38,7 +38,7 @@ public final class HarnessCommandAudit {
         "near fill stone 4 recursive", "edit biome set plains",
         // edit
         "edit regenerate", "edit relight", "edit naturalize", "edit smooth 1", "edit update",
-        "tool bind stacker 3 air", "tool unbind", "tool range 256", "tool tracemask", "world chunkinfo", "selection listchunks",
+        "tool bind stacker 3 air", "tool unbind", "tool range 256", "tool tracemask", "world chunkinfo", "selection chunks",
         "system placement", "system toggleplace", "system toggleplace", "history snapshot list", "history timezone",
         "system trace", "system trace", "system report", "selection wand off", "selection wand on", "system reload", "near extinguish 3",
         "system timeout", "system timeout 0", "edit update shapes", "tool bind feature minecraft:oak", "tool unbind",

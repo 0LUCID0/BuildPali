@@ -75,7 +75,7 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendSelExpandVertCommand() {
-        GuiEditorPackets.bpCommand("selection expand vertical");
+        GuiEditorPackets.bpCommand("selection expand max");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.expandvert").getString(), false);
     }
 

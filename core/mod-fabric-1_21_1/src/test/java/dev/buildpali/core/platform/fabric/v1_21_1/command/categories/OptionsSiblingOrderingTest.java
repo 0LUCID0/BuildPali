@@ -328,6 +328,13 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "selection", "region", "list"), parsedNodeNames("bp selection region list"));
         assertEquals(List.of("bp", "selection", "region", "delete", "nameOrIndex"), parsedNodeNames("bp selection region delete foo"));
         assertEquals(List.of("bp", "selection", "region", "clear"), parsedNodeNames("bp selection region clear"));
+        assertEquals(List.of("bp", "selection", "chunks"), parsedNodeNames("bp selection chunks"));
+        assertEquals(List.of("bp", "selection", "expand", "max"), parsedNodeNames("bp selection expand max"));
+        assertEquals(List.of("bp", "selection", "expand", "max", "up"), parsedNodeNames("bp selection expand max up"));
+        assertEquals(List.of("bp", "selection", "expand", "max", "down"), parsedNodeNames("bp selection expand max down"));
+        assertEquals(List.of("bp", "selection", "expand", "max", "vertical"), parsedNodeNames("bp selection expand max vertical"));
+        assertEquals(List.of("bp", "selection", "refine", "box"), parsedNodeNames("bp selection refine box"));
+        assertEquals(List.of("bp", "selection", "refine", "convex"), parsedNodeNames("bp selection refine convex"));
 
         assertEquals(List.of("bp", "near", "sculpt", "slopepaint", "radius"),
             parsedNodeNames("bp near sculpt slopepaint 10"));
@@ -438,6 +445,11 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp tool brush erosion 3");
         assertCannotExecute("bp edit erosion");
         assertCannotExecute("bp near erosion 4");
+        assertCannotExecute("bp selection size");
+        assertCannotExecute("bp selection listchunks");
+        assertCannotExecute("bp selection expand vertical");
+        assertCannotExecute("bp selection refine boundingbox");
+        assertCannotExecute("bp selection refine hull");
         assertCannotExecute("bp selection cyl 0 64 0 5 10");
         assertCannotExecute("bp selection store foo");
         assertCannotExecute("bp selection regions");

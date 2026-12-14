@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
@@ -73,15 +74,17 @@ public final class SelCommands {
             .then(OptionsArgument.slot(OptionsArgument.declare("tochunks", CommandOptions.Kind.BOOLEAN),
                 (ctx, o) -> o.flag("tochunks") ? SelCommandExecutor.executeChunkExpand(ctx) : SelCommandExecutor.executeChunk(ctx))));
 
-        // ========== SIZE ==========
-        sel.then(CommandManager.literal("size")
-            .executes(SelCommandExecutor::executeSelInfo));
-
         // ========== EXPAND ==========
         sel.then(CommandManager.literal("expand")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "expand"))
-            .then(CommandManager.literal("vertical")
-                .executes(SelCommandExecutor::executeExpandVert))
+            .then(CommandManager.literal("max")
+                .executes(ctx -> SelCommandExecutor.executeExpandMax(ctx, "vertical"))
+                .then(CommandManager.literal("up")
+                    .executes(ctx -> SelCommandExecutor.executeExpandMax(ctx, "up")))
+                .then(CommandManager.literal("down")
+                    .executes(ctx -> SelCommandExecutor.executeExpandMax(ctx, "down")))
+                .then(CommandManager.literal("vertical")
+                    .executes(ctx -> SelCommandExecutor.executeExpandMax(ctx, "vertical"))))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> SelCommandExecutor.executeExpand(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
                 .then(CommandManager.argument("dir", DirectionArgumentType.direction())
@@ -91,7 +94,7 @@ public final class SelCommands {
 
         // ========== CONTRACT ==========
 
-        sel.then(CommandManager.literal("listchunks")
+        sel.then(CommandManager.literal("chunks")
             .executes(SelTransformHandler::executeListChunks));
 
         // /bp selection trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
@@ -194,25 +197,25 @@ public final class SelCommands {
         sel.then(CommandManager.literal("sphere")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "sphere"))
             .then(OptionsArgument.attach(
-                CommandManager.argument("radius", IntegerArgumentType.integer(1, 512)),
+                CommandManager.argument("radius", NumberArguments.workloadRadius()),
                 OptionsArgument.AT, (ctx, o) -> {
                     int[] pos = resolveSelCenter(ctx, o);
                     return pos == null ? 0 : SelCommandExecutor.executeSelSphere(ctx,
-                        pos[0], pos[1], pos[2], IntegerArgumentType.getInteger(ctx, "radius"));
+                        pos[0], pos[1], pos[2], NumberArguments.workloadRadius(ctx, "radius"));
                 })));
 
         // ========== CYLINDER SELECTION ==========
         sel.then(CommandManager.literal("cylinder")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "cylinder"))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+            .then(CommandManager.argument("radius", NumberArguments.workloadRadius())
                 .then(OptionsArgument.attach(
-                    CommandManager.argument("height", dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height()),
+                    CommandManager.argument("height", NumberArguments.height()),
                     OptionsArgument.AT, (ctx, o) -> {
                         int[] pos = resolveSelCenter(ctx, o);
                         return pos == null ? 0 : SelCommandExecutor.executeSelCylinder(ctx,
                             pos[0], pos[1], pos[2],
-                            IntegerArgumentType.getInteger(ctx, "radius"),
-                            dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height"));
+                            NumberArguments.workloadRadius(ctx, "radius"),
+                            NumberArguments.height(ctx, "height"));
                     }))));
 
         // ========== FUZZY SELECTION ==========
@@ -225,17 +228,17 @@ public final class SelCommands {
         // ========== ELLIPSOID SELECTION ==========
         sel.then(CommandManager.literal("ellipsoid")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "ellipsoid"))
-            .then(CommandManager.argument("rx", IntegerArgumentType.integer(1, 512))
-                .then(CommandManager.argument("ry", IntegerArgumentType.integer(1, 512))
+            .then(CommandManager.argument("rx", NumberArguments.workloadRadius())
+                .then(CommandManager.argument("ry", NumberArguments.workloadRadius())
                     .then(OptionsArgument.attach(
-                        CommandManager.argument("rz", IntegerArgumentType.integer(1, 512)),
+                        CommandManager.argument("rz", NumberArguments.workloadRadius()),
                         OptionsArgument.AT, (ctx, o) -> {
                             int[] pos = resolveSelCenter(ctx, o);
                             return pos == null ? 0 : SelCommandExecutor.executeSelEllipsoid(ctx,
                                 pos[0], pos[1], pos[2],
-                                IntegerArgumentType.getInteger(ctx, "rx"),
-                                IntegerArgumentType.getInteger(ctx, "ry"),
-                                IntegerArgumentType.getInteger(ctx, "rz"));
+                                NumberArguments.workloadRadius(ctx, "rx"),
+                                NumberArguments.workloadRadius(ctx, "ry"),
+                                NumberArguments.workloadRadius(ctx, "rz"));
                         })))));
 
         // ========== GROW SELECTION ==========
@@ -264,8 +267,8 @@ public final class SelCommands {
                     .then(CommandManager.argument("strength", IntegerArgumentType.integer(1, maxN))
                         .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"),
                             IntegerArgumentType.getInteger(ctx, "strength"))))))
-            .then(CommandManager.literal("boundingbox").executes(ctx -> refine(ctx, "bbox", 0, 0)))
-            .then(CommandManager.literal("hull").executes(ctx -> refine(ctx, "hull", 0, 0))));
+            .then(CommandManager.literal("box").executes(ctx -> refine(ctx, "bbox", 0, 0)))
+            .then(CommandManager.literal("convex").executes(ctx -> refine(ctx, "hull", 0, 0))));
 
         sel.then(CommandManager.literal("grow")
             .executes(ctx -> SelCommandExecutor.executeSelGrow(ctx, 1))

@@ -81,6 +81,10 @@ public final class SelTransformHandler {
     }
 
     public static int executeExpandVert(CommandContext<ServerCommandSource> ctx) {
+        return executeExpandMax(ctx, "vertical");
+    }
+
+    public static int executeExpandMax(CommandContext<ServerCommandSource> ctx, String mode) {
         SelCommandExecutor.SelectionContext selection = SelCommandExecutor.requireSelection(ctx, true);
         if (selection == null) return 0;
 
@@ -88,7 +92,7 @@ public final class SelTransformHandler {
         BlockPos3i p2 = selection.sel().getPos2();
         ServerWorld world = selection.player().getServerWorld();
 
-        BlockPos3i[] newBounds = SelectionOperations.expandVert(world, p1, p2);
+        BlockPos3i[] newBounds = SelectionOperations.expandMax(world, p1, p2, mode);
         dev.buildpali.api.region.Region shapeBefore = selection.sel().getActiveRegion();   // new corners clear it
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);

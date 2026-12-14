@@ -354,10 +354,10 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SELECTION-09 | `selection fuzzy [max]`는 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000) | `FuzzySelectorOptionsTest` | `SelFuzzyHandler`, `SelTransformHandler` |
-| CMD-SELECTION-10 | `selection ellipsoid <rx ry rz> [at=x,y,z]`는 반지름 1~512로 타원체를 선택한다 | `schem.nbt_keeps_copy_shape` | `SelGeometryHandler`, `SelCommands` |
+| CMD-SELECTION-10 | `selection ellipsoid <rx ry rz> [at=x,y,z]`는 서버 작업량 한도 이내(기본 256, 최대 512)의 반지름으로 타원체를 선택한다 | `schem.nbt_keeps_copy_shape` | `SelGeometryHandler`, `SelCommands` |
 | CMD-SELECTION-11 | `selection grow [1~64]`는 선택 영역을 이웃 블록으로 넓힌다 | 수동 | `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-12 | `selection union`/`intersect`/`subtract`는 지금 선택 영역과 저장된 영역(`selection region save`)을 합치고 겹치고 뺀다 | `selection.union_fills_only_boxes` | `SelStorageHandler`, `SelCommands` |
-| CMD-SELECTION-13 | `selection expand vertical`는 선택 영역을 월드 전체 높이로 늘린다 | 수동 | `SelTransformHandler` |
+| CMD-SELECTION-13 | `selection expand max [up/down/vertical]`은 선택 영역을 월드 끝(위·아래 또는 전체 높이, 기본 `vertical`)으로 늘린다 | `OptionsSiblingOrderingTest` | `SelTransformHandler`, `SelectionOperations` |
 
 ### 주변 편집 (`near`)
 

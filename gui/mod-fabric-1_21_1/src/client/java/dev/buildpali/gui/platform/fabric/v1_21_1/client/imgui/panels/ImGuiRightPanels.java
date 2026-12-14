@@ -503,7 +503,7 @@ public final class ImGuiRightPanels {
         ImGui.text(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
         ImGui.text(tr("gui.panel.region_info.dims", w, h, d, vol));
         ImGui.spacing();
-        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp selection size", false)) {
+        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionSizeCommand();
         }
         ImGui.sameLine(0, 4f);
