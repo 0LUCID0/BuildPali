@@ -23,6 +23,7 @@ public final class BuildPaliMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".ServerChunkLoadingManagerCameraMixin")) return !moonrise();
+        if (mixinClassName.endsWith(".ChunkHolderUpdatesAccessor")) return !moonrise();
         if (mixinClassName.endsWith(".MoonriseCameraMixin")) return moonrise();
         return true;
     }

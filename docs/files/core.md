@@ -1229,7 +1229,9 @@ Provides access to block data and lighting for edits.
 - `FabricBulkPlacementHelper.java` — Low-level bulk block mutation, section filling, and fast placement engine.
 - `FabricChunkAccessHelper.java` — Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
 - `FabricWorldAccess.java` — Minimal WorldAccess adapter for Fabric server worlds with bulk placement and section-level history hooks.
+- `FullSectionShortSet.java` — Allocation-free singleton ShortSet representing all 4,096 packed local positions 0..4095 of one 16x16x16 chunk section for ChunkDeltaUpdateS2CPacket.
 - `PlatformBlock.java` — Simple platform Block wrapper that carries a block id string and properties map into core logic, plus the block entity's data (chest contents, sign text, ...) exactly as Minecraft wrote it.
+- `SectionLightPlan.java` — Determines the minimal exact set of cells needing lighting recalculation when a whole 16x16x16 chunk section is replaced.
 - `StructureFileIO.java` — BuildPali's own blueprint format: Minecraft's structure file (.nbt), the one structure blocks save and /place template reads.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin
@@ -1240,6 +1242,7 @@ Hooks game events and rendering for editor behavior.
 - `BrushRecipeCaptureMixin.java` — Saved brushes (/bp tool brush save): a /bp tool brush command that binds a brush is remembered as that brush's binding line.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
+- `ChunkHolderUpdatesAccessor.java` — Exposes ChunkHolder.blockUpdatesBySection and pendingBlockUpdates so whole-section writes can register one full-section delta packet directly without 4,096 per-block hash inserts.
 - `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
@@ -1514,6 +1517,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/io
 
 - `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
+- `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell and emitter pruning rules across whole-section transitions.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 

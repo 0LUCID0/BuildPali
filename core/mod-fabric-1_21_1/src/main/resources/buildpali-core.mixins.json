@@ -22,6 +22,7 @@
     "NoUpdatesFlagsMixin",
     "ScrollSlotMixin",
     "ChunkHolderLookupInvoker",
+    "ChunkHolderUpdatesAccessor",
     "ChunkUnloadStallDebugMixin",
     "ChunkLoadRefDebugMixin",
     "ServerChunkLoadingManagerCameraMixin",

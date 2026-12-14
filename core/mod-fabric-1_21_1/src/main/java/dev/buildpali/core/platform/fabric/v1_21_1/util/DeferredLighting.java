@@ -1,13 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.world.chunk.WorldChunk;
 
@@ -19,7 +18,7 @@ import net.minecraft.world.chunk.WorldChunk;
 public final class DeferredLighting {
 
     private static final class Pending {
-        final Set<BlockPos> cells = new HashSet<>();
+        final LongOpenHashSet cells = new LongOpenHashSet();
         /** Sections a write emptied: marked empty for the light engine just before the checks, never earlier
          *  (see FabricBulkPlacementHelper.sectionStatus). */
         final Map<Long, WorldChunk> emptied = new HashMap<>();
@@ -32,8 +31,12 @@ public final class DeferredLighting {
     private DeferredLighting() {}
 
     public static synchronized void add(ServerWorld world, BlockPos pos) {
+        addLong(world, pos.asLong());
+    }
+
+    public static synchronized void addLong(ServerWorld world, long packedBlockPos) {
         Pending p = PENDING.computeIfAbsent(world, w -> new Pending());
-        p.cells.add(pos.toImmutable());
+        p.cells.add(packedBlockPos);
         p.lastTick = world.getServer().getTicks();
     }
 
@@ -63,7 +66,11 @@ public final class DeferredLighting {
                 light.setSectionStatus(ChunkSectionPos.from(key), true);
             }
         });
-        for (BlockPos pos : p.cells) light.checkBlock(pos);
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        var it = p.cells.iterator();
+        while (it.hasNext()) {
+            light.checkBlock(m.set(it.nextLong()));
+        }
     }
 
     /** Cells still waiting in {@code world} (tests). */
