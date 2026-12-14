@@ -4,7 +4,7 @@
   "actionbar.clear": "",
   "actionbar.complete": "§e{job} §a100% §7done",
   "actionbar.paused": "§6[PAUSED] {job} §a{progress}%",
-  "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {speed}/s",
+  "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {rate}/s",
   "actionbar.resumed": "§e{job} §aresumed",
   "actionbar.start": "§e{job} §astarted",
   "alias.already_exists": "{prefix} §cAn alias named {name} already exists",

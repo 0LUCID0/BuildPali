@@ -5,7 +5,7 @@ import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.SpeedEstimator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.RateEstimator;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -45,7 +45,7 @@ public final class ShapeProgressCoordinator {
                                                           AtomicBoolean isCancelled,
                                                           AtomicBoolean isPaused,
                                                           AtomicBoolean wasPausedRef,
-                                                          SpeedEstimator jobEstimator,
+                                                          RateEstimator jobEstimator,
                                                           int tickBudgetInitial,
                                                           int fallbackBpsInit,
                                                           Scheduler scheduler,
@@ -88,7 +88,7 @@ public final class ShapeProgressCoordinator {
 
                     long completed = placed.getAsLong();
                     double bps = jobEstimator.updateAndGet(completed);
-                    double desiredBpsNow = SpeedEstimator.computeDesiredBps(bps, tickBudgetInitial, fallbackBpsInit);
+                    double desiredBpsNow = RateEstimator.computeDesiredBps(bps, tickBudgetInitial, fallbackBpsInit);
                     try { batchQueue.setRateLimit((int) Math.max(1, Math.round(desiredBpsNow))); } catch (Exception ignored) {}
 
                     long total = jobTotal(batchQueue, totalBlocksRef.get(), completed);
@@ -97,9 +97,9 @@ public final class ShapeProgressCoordinator {
                     final double finalProgress = shownProgress[0];
                     final int finalCompleted = (int) Math.min(Integer.MAX_VALUE, completed);
                     final int finalTotal = (int) Math.min(Integer.MAX_VALUE, total);
-                    final String eta = SpeedEstimator.formatEta(total - completed, bps);
+                    final String eta = RateEstimator.formatEta(total - completed, bps);
                     final String text = String.format("%.0f", finalProgress) + "|" + finalCompleted + "|" + finalTotal + "|"
-                        + SpeedEstimator.formatSpeed(bps) + "|" + eta;
+                        + RateEstimator.formatRate(bps) + "|" + eta;
                     if (text.equals(shownText[0])) return;   // nothing new to say
                     shownText[0] = text;
                     scheduler.runSync(() -> {
@@ -111,7 +111,7 @@ public final class ShapeProgressCoordinator {
                                     "progress", String.format("%.0f", finalProgress),
                                     "completed", String.valueOf(finalCompleted),
                                     "total", String.valueOf(finalTotal),
-                                    "speed", SpeedEstimator.formatSpeed(bps))
+                                    "rate", RateEstimator.formatRate(bps))
                                     .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)));
                         }
                     });
@@ -225,7 +225,7 @@ public final class ShapeProgressCoordinator {
 
         // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
         CompassService.flushHeld(player);   // a click made meanwhile first
-        String rate = SpeedEstimator.formatSpeed(elapsedSeconds > 0.001 ? totalBlocks / elapsedSeconds : totalBlocks) + "/s";
+        String rate = RateEstimator.formatRate(elapsedSeconds > 0.001 ? totalBlocks / elapsedSeconds : totalBlocks) + "/s";
         PlayerOutput.result(source, "job." + jobName,
             BuildPaliCoreFabricMod.msg("msg.set.complete",
                 "job", jobName,

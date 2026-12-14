@@ -176,7 +176,7 @@ public class BuildPaliConfig {
      * Default and bounds: {@link EditTickBudget}.
      */
     public int getTickTimeBudgetMs() {
-        return tickTimeBudgetMs;
+        return EditTickBudget.clamp(tickTimeBudgetMs);
     }
 
     /** The budget of the supplied config, or {@link EditTickBudget#DEFAULT_MS} when none is loaded yet. */

@@ -4,7 +4,7 @@
   "actionbar.clear": "",
   "actionbar.complete": "§e{job} §a100% §7완료",
   "actionbar.paused": "§6[일시정지] {job} §a{progress}%",
-  "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {speed}/s",
+  "actionbar.progress": "§e{job} §a{progress}% §7{completed}/{total} {rate}/s",
   "actionbar.resumed": "§e{job} §a재개",
   "actionbar.start": "§e{job} §a시작",
   "alias.already_exists": "{prefix} §c{name} 별칭이 이미 있습니다",

@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
 import dev.buildpali.core.logic.materials.UnmappedLegacyCollector;
+import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.BuildPaliBridge;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionPersistenceService;
@@ -69,6 +70,7 @@ final class BuildPaliServerLifecycle {
         LogLevels.apply();   // again: for *, the loggers made since launch
         try {
             serverInstance = server;
+            new FabricScheduler(server);
             FabricBlockInfo.setServer(server);
             FabricLandProtectionService.onServerStarted(server);
             logger.debug("Server started - persistence hooks placeholder");

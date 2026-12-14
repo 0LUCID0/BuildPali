@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessChunks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
@@ -9,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorl
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 
 import dev.buildpali.gui.integration.SystemCommandHelper;
@@ -108,6 +110,33 @@ public final class UtilCases {
     public static String rulesSeen = "";
     public static int capTicks, capClicks;
     public static boolean capBefore;
+    private static boolean busyHookRegistered;
+    private static volatile boolean busyTickActive;
+    private static volatile boolean busyTickMeasure;
+    private static long busyTickStartNs;
+    private static final List<Double> BUSY_TICK_MS = new java.util.ArrayList<>();
+    private static int busyChatMark;
+    private static int busyTickWait;
+
+    private static void ensureBusyHook() {
+        if (busyHookRegistered) return;
+        busyHookRegistered = true;
+        ServerTickEvents.START_SERVER_TICK.register(server -> {
+            if (!busyTickActive) return;
+            busyTickStartNs = System.nanoTime();
+            long target = busyTickStartNs + 25_000_000L;
+            while (System.nanoTime() < target) {
+                Thread.onSpinWait();
+            }
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!busyTickActive || !busyTickMeasure || busyTickStartNs == 0L) return;
+            double ms = (System.nanoTime() - busyTickStartNs) / 1_000_000.0;
+            synchronized (BUSY_TICK_MS) {
+                BUSY_TICK_MS.add(ms);
+            }
+        });
+    }
     public static String capSeen = "";
     /** util.timeout_stops_generate: gold after the timed-out generate. */
     public static int timeoutGoldBefore = -1;
@@ -770,5 +799,52 @@ public final class UtilCases {
                     + (jobsModalShowsResume ? ", with its Resume button" : ", no Resume button in the modal")
                     + "; " + jobsQueuedSeen + (ok ? "); resumed from that button" : "");
             }, 2));   // the second set is its own undo step
+
+        HarnessChunks.alsoHold("edit.busy_tick_budget",
+            () -> new BlockPos[]{regionMin(198), regionMin(198).add(31, 0, 31)});
+        CASES.add(new Case("edit.busy_tick_budget", 198,
+            () -> {
+                ensureBusyHook();
+                synchronized (BUSY_TICK_MS) { BUSY_TICK_MS.clear(); }
+                busyTickWait = 0;
+                busyChatMark = CHAT.size();
+                runCommand("system configuration fast off");
+            },
+            () -> {
+                BlockPos r = regionMin(198);
+                int yLo = Math.min(220, r.getY() + 20);
+                GuiEditorPackets.selectPos(1, new BlockPos(r.getX(), yLo, r.getZ()));
+                GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 31, yLo + 15, r.getZ() + 31));
+                busyTickActive = true;
+                busyTickMeasure = true;
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                busyTickMeasure = false;
+                busyTickActive = false;
+            },
+            () -> (chatSince(busyChatMark, "blocks in") || chatSince(busyChatMark, "블록 ("))
+                || ++busyTickWait > 400,
+            () -> {
+                busyTickMeasure = false;
+                busyTickActive = false;
+                runCommand("system configuration fast on");
+                BlockPos r = regionMin(198);
+                int yLo = Math.min(220, r.getY() + 20);
+                boolean placedOk = countIn(
+                    new BlockPos[]{new BlockPos(r.getX(), yLo, r.getZ()), new BlockPos(r.getX() + 31, yLo + 15, r.getZ() + 31)},
+                    "minecraft:stone") == 16_384;
+                List<Double> samples;
+                synchronized (BUSY_TICK_MS) {
+                    samples = new java.util.ArrayList<>(BUSY_TICK_MS);
+                }
+                samples.sort(Double::compareTo);
+                double median = samples.isEmpty() ? 999.0 : samples.get(samples.size() / 2);
+                double limitMs = 50.0 * EditorInteractionTestHarness.perfScale();
+                boolean ok = placedOk && samples.size() >= 3 && median <= limitMs;
+                return (ok ? "PASS " : "FAIL ") + "ticks=" + samples.size()
+                    + ", median=" + String.format(Locale.ROOT, "%.1f", median) + "ms"
+                    + " (limit " + String.format(Locale.ROOT, "%.1f", limitMs) + "ms), placed=" + placedOk;
+            }, 1));
     }
 }

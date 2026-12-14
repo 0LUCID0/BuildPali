@@ -103,8 +103,14 @@ class BatchQueuePumpController {
 
     void pump() {
         long start = System.nanoTime();
+        long tracked = scheduler.availableEditBudgetNanos(msBudgetPerTick.get());
+        boolean useTracked = tracked >= 0L;
+        long allowed = useTracked ? tracked : budgetLeft();
+        long deadlineNs = start + allowed;
         try {
-            long allowed = budgetLeft();
+            if (allowed <= 0L) {
+                return;
+            }
             QueuedBatch qb;
             while ((qb = ready.peek()) != null) {
                 if (qb.batch.isCancelled()) {
@@ -125,13 +131,15 @@ class BatchQueuePumpController {
                                     qb.boxFill.minX, qb.boxFill.minZ, qb.boxFill.maxX, qb.boxFill.maxZ)) {
                             break;
                         }
+                        int nextIdx;
                         try {
-                            processBoxFill(qb, qb.success, qb.failure, qb.stats);
+                            nextIdx = processBoxFill(qb, qb.next, deadlineNs, qb.success, qb.failure, qb.stats);
                         } catch (Exception e) {
                             LOG.error("Error processing box batch", e);
                             qb.failure.addAndGet(total - qb.next);
+                            nextIdx = total;
                         }
-                        qb.next = total;
+                        qb.next = nextIdx;
                         qb.ticksElapsed.incrementAndGet();
                         BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
                     } else {
@@ -140,14 +148,15 @@ class BatchQueuePumpController {
                                 && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, qb.next, end)) {
                             break;
                         }
+                        int nextIdx;
                         try {
-                            processBlockRange(qb, qb.next, end, qb.success, qb.failure, qb.stats);
+                            nextIdx = processBlockRange(qb, qb.next, end, deadlineNs, qb.success, qb.failure, qb.stats);
                         } catch (Exception e) {
                             LOG.error("Error processing batch", e);
                             qb.failure.addAndGet(total - qb.next);
-                            end = total;
+                            nextIdx = total;
                         }
-                        qb.next = end;
+                        qb.next = nextIdx;
                         qb.ticksElapsed.incrementAndGet();
                         BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
                     }
@@ -158,7 +167,12 @@ class BatchQueuePumpController {
                 }
             }
         } finally {
-            spend(System.nanoTime() - start);
+            long elapsed = System.nanoTime() - start;
+            if (useTracked) {
+                scheduler.recordEditTimeSpent(elapsed);
+            } else {
+                spend(elapsed);
+            }
             pumpScheduled.set(false);
             if (!ready.isEmpty()) {
                 kick();
@@ -171,22 +185,22 @@ class BatchQueuePumpController {
             ? blockChangeListener::onBlockChange : null;
     }
 
-    private void processBlockRange(QueuedBatch qb, int start, int end,
-                                   AtomicInteger success, AtomicInteger failure, BatchStatsTracker.SourceStats stats) {
+    private int processBlockRange(QueuedBatch qb, int start, int end, long deadlineNs,
+                                  AtomicInteger success, AtomicInteger failure, BatchStatsTracker.SourceStats stats) {
         String batchId = qb.batch instanceof ChunkedBatchOperation
             ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
         BulkBlockWriter.ChangeSink sink = changeSinkFunction != null ? changeSinkFunction.apply(batchId) : null;
-        BatchBlockWriter.processBlockRange(worldAccess, qb, start, end, success, failure, blocksWritten, stats,
-                sink, callbackIfNeeded());
+        return BatchBlockWriter.processBlockRange(worldAccess, qb, start, end, deadlineNs, success, failure, blocksWritten,
+                stats, sink, callbackIfNeeded());
     }
 
-    private void processBoxFill(QueuedBatch qb,
-                                AtomicInteger success, AtomicInteger failure, BatchStatsTracker.SourceStats stats) {
+    private int processBoxFill(QueuedBatch qb, int startIndex, long deadlineNs,
+                               AtomicInteger success, AtomicInteger failure, BatchStatsTracker.SourceStats stats) {
         String batchId = qb.batch instanceof ChunkedBatchOperation
             ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
         BulkBlockWriter.ChangeSink sink = changeSinkFunction != null ? changeSinkFunction.apply(batchId) : null;
-        BatchBlockWriter.processBoxFill(worldAccess, qb, success, failure, blocksWritten, stats,
-                sink, callbackIfNeeded());
+        return BatchBlockWriter.processBoxFill(worldAccess, qb, startIndex, deadlineNs, success, failure, blocksWritten,
+                stats, sink, callbackIfNeeded());
     }
 
     void finishBatch(QueuedBatch qb, long startTime, BatchStatsTracker.SourceStats stats,

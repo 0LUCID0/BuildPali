@@ -51,7 +51,7 @@
    ChunkBatcher.packByChunk   → 청크별·섹션 높이순으로 정렬해 묶음(batch)으로
    BatchQueueImpl             → 묶음 대기열
 ⑤ 월드에 쓰기 (서버 스레드, 틱 끝)
-   Scheduler.runAtTickEnd     → 틱마다 tickTimeBudgetMs 안에서만 씀
+   Scheduler.runAtTickEnd     → TickBudgetTracker의 남은 틱 시간 안에서만 씀 (상한 tickTimeBudgetMs)
    BulkBlockWriter / FabricWorldAccess
    ├ 빠른 편집: 청크 섹션에 바로 기록, 섹션 하나가 통째로 같은 블록이면 섹션째 교체
    └ 일반 편집: 블록마다 setBlockState
@@ -81,7 +81,7 @@
 
 ### ④·⑤ 틱 예산과 틱 끝 처리
 
-- 쓰기는 서버 스레드에서만 일어나고, 한 틱에 `tickTimeBudgetMs`(기본 40ms, 5~45, 값의 원본은 `EditTickBudget`)까지만 씁니다. 큰 편집 중에도 서버가 20TPS를 유지하는 이유입니다.
+- 쓰기는 서버 스레드에서만 일어나며, `TickBudgetTracker`와 `FabricScheduler`가 `50ms` 틱 주기에서 이번 틱에 이미 쓴 시간·안전 여유(전용 4ms, 통합 6ms)·최근 8틱 부작용 평균(상한 15ms)을 뺀 남은 시간을 계산합니다. 한도는 `tickTimeBudgetMs`(기본 40ms, 5~45, 값의 원본은 `EditTickBudget`)로 제한되며, 바닐라 서버 작업 큐가 밀리면 양보하고 과부하 틱에서도 최소 2ms를 보장하며, 비-벌크 쓰기도 `BatchBlockWriter`가 마감 시간에 맞춰 다음 틱으로 넘깁니다. 큰 편집 중에도 서버가 20TPS를 유지하는 이유입니다.
 - 쓰기는 틱 끝(`END_SERVER_TICK`)에 몰아서 합니다. 바쁜 틱에 만든 `server.execute` 작업은 최대 3틱을 기다리기 때문입니다(`MinecraftServer.canExecute`).
 - 아직 로드되지 않은 청크에 쓸 때는 묶음이 시작될 때 청크 로드를 요청하고, 로드될 때까지 그 묶음만 기다립니다(`BulkBlockWriter.chunksLoaded`). 편집용 청크 티켓(`EDIT_TICKET`, 600틱 후 만료)으로 한 번에 128개까지 로드합니다. 로드는 서버 스레드 밖에서 요청합니다.
 

@@ -2440,8 +2440,6 @@
   "gui.settings.core.ray_distance.label": "Max aim distance",
   "gui.settings.core.ray_distance.tip": "Maximum block reach distance for wand and //hpos commands (16 ~ 1024m)",
   "gui.settings.core.sec.engine": "Core Module Engine & Performance",
-  "gui.settings.core.tick_budget.label": "Time per tick for edits",
-  "gui.settings.core.tick_budget.tip": "Most time each server tick spends placing blocks (5 ~ 45ms, 40ms recommended)",
   "gui.settings.core.undo_count.label": "Max undo steps",
   "gui.settings.core.undo_count.tip": "Maximum number of operations that can be undone in a session",
   "gui.settings.core.unknown_policy.label": "Unknown old blocks",

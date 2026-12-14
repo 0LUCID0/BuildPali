@@ -12,6 +12,7 @@ import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.protection.LandProtectionGuard;
 import dev.buildpali.core.logic.protection.ProtectedWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
@@ -162,7 +163,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             if (drainRegistered) return;
             drainRegistered = true;
         }
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> drain(budgetNanos()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> drainWithinBudget());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             for (FabricWorldAccess a : WITH_WRITES) {
                 a.writes.clear();
@@ -172,8 +173,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         });
     }
 
-    private static long budgetNanos() {
-        return BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier()) * 1_000_000L;
+    private static void drainWithinBudget() {
+        if (WITH_WRITES.isEmpty()) return;
+        long allowed = FabricScheduler.currentAvailableEditBudgetNanos(
+            BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier()));
+        if (allowed <= 0L) return;
+        long start = System.nanoTime();
+        drain(allowed);
+        FabricScheduler.recordCurrentEditTimeSpent(System.nanoTime() - start);
     }
 
     /** Which access the next drain serves first; server thread only. */
@@ -322,7 +329,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                     }
                 });
                 WITH_WRITES.add(this);
-                if (first) srv.execute(() -> drain(budgetNanos()));
+                if (first) srv.execute(FabricWorldAccess::drainWithinBudget);
             } else {
                 place(bp, state, beData, idStr, beActor);
             }
@@ -399,7 +406,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 }
             }));
             WITH_WRITES.add(this);
-            if (first) srv.execute(() -> drain(budgetNanos()));
+            if (first) srv.execute(FabricWorldAccess::drainWithinBudget);
             return handled;
         }
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
@@ -456,7 +463,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 }
             }));
             WITH_WRITES.add(this);
-            if (first) srv.execute(() -> drain(budgetNanos()));
+            if (first) srv.execute(FabricWorldAccess::drainWithinBudget);
             return;
         }
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
@@ -497,7 +504,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 }
             }));
             WITH_WRITES.add(this);
-            if (first) srv.execute(() -> drain(budgetNanos()));
+            if (first) srv.execute(FabricWorldAccess::drainWithinBudget);
             return n;
         }
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {

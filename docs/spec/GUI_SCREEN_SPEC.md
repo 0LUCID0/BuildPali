@@ -781,4 +781,4 @@
 | 팝업 | `command_palette`, `picker`, `clipboard_history`, `section_popup` | 통합 검색 칸(초성·화면 ID·`/bp` 자동완성), 브러시 37종·모드 격자, 클립보드 슬롯 목록, 섹션 치환 `from`/`to` |
 | 모달 | `settings`, `mask_builder`, `schematic_browser`, `export`, `decision` | 설정 8카테고리(`keys`/`theme`/`camera`/`build`/`ai`/`perf`/`layout`/`about`), 마스크 조건 행(`!`·종류·인자), 스키매틱 검색·저장 이름, 내보내기 형식(`schematic`/`litematic`/`obj`/`gltf`)·파일명 |
 | 창 | `pattern`, `keybind_sheet`, `deform_studio`, `scatter_studio`, `multi_gradient`, `action_studio`, `entity_editor`, `block_entity_editor` | 가중치 비율(`0–100%`/`정수`), 단축키 필터, `x`/`y`/`z` 수식 + 사용자 슬롯, 재료 가중치(`1–100`), 다중 정지점(최대 6), 매크로 녹화/단계 실행, 엔티티 좌표·회전·크기·빌보드·관절 6축·SNBT, 표지판 4줄 + SNBT |
-| 설정 범위 | `CAT_THEME` · `CAT_CAMERA` · `CAT_BUILD` · `CAT_PERF` | 배율(`auto`/`1.0–4.0`), 유리 투명도(`0–100%`), 카메라 속도·가속배율, 고스트 단순화 한계(`500–50,000`), 틱 예산(`10–100ms`), 기록 수(`5–200`), 레이아웃 JSON 공유 |
+| 설정 범위 | `CAT_THEME` · `CAT_CAMERA` · `CAT_BUILD` · `CAT_PERF` | 배율(`auto`/`1.0–4.0`), 유리 투명도(`0–100%`), 카메라 속도·가속배율, 고스트 단순화 한계(`500–50,000`), 틱 예산(`5–45ms`), 기록 수(`5–200`), 레이아웃 JSON 공유 |

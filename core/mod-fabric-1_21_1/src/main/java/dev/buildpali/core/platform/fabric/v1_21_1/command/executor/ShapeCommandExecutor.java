@@ -20,7 +20,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobFootprint;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.SpeedEstimator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.RateEstimator;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
@@ -192,7 +192,7 @@ public final class ShapeCommandExecutor {
                 int tickBudgetInitial = BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier());
                 int fallbackBpsInit = Math.max(1, tickBudgetInitial * 40000);
 
-                final SpeedEstimator jobEstimator = new SpeedEstimator();
+                final RateEstimator jobEstimator = new RateEstimator();
                 batchQueue.setRateLimit(fallbackBpsInit);
                 // what the job has put in the world, whichever way (batches, or an undo's writes)
                 final LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount

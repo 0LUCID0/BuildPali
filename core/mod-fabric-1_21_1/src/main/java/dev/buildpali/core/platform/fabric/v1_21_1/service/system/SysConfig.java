@@ -100,6 +100,9 @@ public final class SysConfig {
             case "output.coalesce", "output.error_hints" -> {
                 return CommandSource.suggestMatching(List.of("on", "off", "toggle"), builder);
             }
+            case "ticktimebudgetms" -> {
+                return CommandSource.suggestMatching(List.of("10", "20", "30", "40", "45"), builder);
+            }
             default -> {
                 if (k.startsWith("performance.")) {
                     return CommandSource.suggestMatching(List.of("on", "off"), builder);
@@ -153,6 +156,7 @@ public final class SysConfig {
                 json.add(key, new JsonPrimitive(v));
             }
             fresh = GSON.fromJson(json, BuildPaliConfig.class);
+            fresh.setTickTimeBudgetMs(fresh.getTickTimeBudgetMs());
             JsonElement back = GSON.toJsonTree(fresh).getAsJsonObject().get(key);
             if (back == null || back.isJsonNull()) throw new IllegalArgumentException("not a value " + key + " takes");   // an enum's unknown name
         } catch (RuntimeException e) {

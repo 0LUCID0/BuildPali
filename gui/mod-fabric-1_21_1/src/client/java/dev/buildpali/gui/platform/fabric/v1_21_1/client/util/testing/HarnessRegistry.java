@@ -355,6 +355,7 @@ final class HarnessRegistry {
         "viewport.cursor_ray_on_cursor",
         "util.pregen",
         "jobs.monitor_live",
+        "edit.busy_tick_budget",
     };
 
     static void buildCases() {

@@ -3,6 +3,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 
 import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.core.logic.edit.operation.TickBudgetTracker;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.Objects;
@@ -34,8 +35,10 @@ public class FabricScheduler implements Scheduler {
         return t;
     });
 
-    // Tick counter for getCurrentTick()
+    // Tick counter and remaining-tick-time edit budget tracker
     private static final AtomicInteger currentTick = new AtomicInteger(0);
+    private static final TickBudgetTracker TICK_BUDGET = new TickBudgetTracker();
+    private static volatile MinecraftServer activeServer;
     private static volatile boolean tickHandlerRegistered = false;
     private static final Object registrationLock = new Object();
 
@@ -54,6 +57,8 @@ public class FabricScheduler implements Scheduler {
     public static void reset() {
         synchronized (registrationLock) {
             currentTick.set(0);
+            TICK_BUDGET.reset();
+            activeServer = null;
             tickHandlerRegistered = false;
         }
     }
@@ -65,6 +70,10 @@ public class FabricScheduler implements Scheduler {
             }
             tickHandlerRegistered = true;
 
+            ServerTickEvents.START_SERVER_TICK.register(s -> {
+                activeServer = s;
+                TICK_BUDGET.onTickStart(System.nanoTime());
+            });
             // the tick count, and the tasks due at this tick's end
             ServerTickEvents.END_SERVER_TICK.register(s -> {
                 currentTick.incrementAndGet();
@@ -76,7 +85,11 @@ public class FabricScheduler implements Scheduler {
                 }
             });
             // a stopped server's are dropped, not run in the next one
-            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> TICK_END.clear());
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
+                TICK_END.clear();
+                TICK_BUDGET.reset();
+                activeServer = null;
+            });
         }
     }
 
@@ -164,5 +177,26 @@ public class FabricScheduler implements Scheduler {
     @Override
     public int getCurrentTick() {
         return currentTick.get();
+    }
+
+    public static long currentAvailableEditBudgetNanos(int capMs) {
+        MinecraftServer s = activeServer;
+        int pendingTasks = s != null ? s.getTaskCount() : 0;
+        boolean integrated = s != null && !s.isDedicated();
+        return TICK_BUDGET.availableBudgetNanos(System.nanoTime(), capMs, pendingTasks, integrated);
+    }
+
+    public static void recordCurrentEditTimeSpent(long nanos) {
+        TICK_BUDGET.recordEditSpent(nanos);
+    }
+
+    @Override
+    public long availableEditBudgetNanos(int capMs) {
+        return currentAvailableEditBudgetNanos(capMs);
+    }
+
+    @Override
+    public void recordEditTimeSpent(long nanos) {
+        recordCurrentEditTimeSpent(nanos);
     }
 }

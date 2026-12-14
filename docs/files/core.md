@@ -350,7 +350,6 @@ Batches block changes and coordinates edit execution.
 - `OperationContextInternal.java` — Internal extension of OperationContext exposing the CancellationToken.
 - `OperationExecutorImpl.java` — SPI implementation of OperationExecutor.
 - `PackedBatchOperation.java` — A batch already in the form the queue runs: positions as PackedPos longs, blocks as GlobalBlockPalette ids, one chunk's worth, made straight from an edit's changes (ChunkBatcher#packByChunk).
-- `PerformanceMonitor.java` — Performance monitor for tracking block placement metrics.
 - `PersistentBatchQueue.java` — Provides persistence for batch queue state across server restarts.
 - `PreEditValues.java` — The blocks an edit's cells held before the edit wrote them, kept per 16x16x16 section so neighbour reads of a large edit still see the pre-edit world after its first changes were handed to the queue.
 - `PreEditWorldView.java` — The world as an edit's masks and patterns must read it: cells the edit already handed to the queue answer with their pre-edit block (PreEditValues), every other read and every write goes to the real world unchanged.
@@ -358,6 +357,7 @@ Batches block changes and coordinates edit execution.
 - `QueueManager.java` — Thread-safe first-in first-out queue whose take blocks until an item is available.
 - `QueuedBatch.java` — Encapsulates a batch operation queued for execution.
 - `SimpleBatchOperation.java` — Simple implementation of BatchOperation for grouping block changes.
+- `TickBudgetTracker.java` — Tracks the remaining server-tick time (50 ms minus elapsed tick work, safety margin, and rolling side-effect overhead) within a configured upper bound and minimum floor so edits yield automatically on busy ticks.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/pattern
 
@@ -800,6 +800,7 @@ Regression tests for core logic edit operation behavior.
 - `OffThreadSectionPrepareTest.java` — Verifies off-thread BulkBlockWriter#prepareBulk dispatch in BatchQueueImpl, mixed-section compressed history routing through HistoryAwareBatchQueue, and EditEvents#sectionReplaced notifications.
 - `PackByChunkTest.java` — An edit's changes packed per chunk as the queue runs them.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
+- `TickBudgetTrackerTest.java` — Verifies remaining-tick-time budgeting, minimum floor, vanilla backlog yielding, and rolling overhead clamping.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
 
@@ -1005,8 +1006,8 @@ Registers and dispatches editor commands.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
+- `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 - `SchematicManagerState.java` — Manages schematic storage state.
-- `SpeedEstimator.java` — A job's speed: blocks placed per second over the last few seconds of its writes, for its ETA.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
 
@@ -1296,12 +1297,6 @@ Server-side voxel objects: each player's recognized objects and selection, and s
 - `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
 - `VoxelObjectSessionManager.java` — Session manager for recognized and manipulated VoxelObjects per player.
 
-## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/performance
-
-Measures editing latency and resource consumption.
-
-- `PerformanceMonitor.java` — Monitors server performance (TPS/Memory) and automatically adjusts BuildPali speed.
-
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
 
 Applies editing services to the live game world.
@@ -1489,7 +1484,7 @@ Checks the availability of localized core messages.
 
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
-- `SpeedEstimatorTest.java` — A job's speed for its ETA: measured from its writes, never guessed.
+- `RateEstimatorTest.java` — A job's write rate for its ETA: measured from its writes, never guessed.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
 

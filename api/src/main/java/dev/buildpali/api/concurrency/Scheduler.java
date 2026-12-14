@@ -57,5 +57,16 @@ public interface Scheduler {
     default int getCurrentTick() {
         return 0;
     }
+
+    /**
+     * Remaining edit budget in nanoseconds for the current tick, capped at {@code capMs}, or {@code < 0} when this
+     * scheduler does not track tick timing.
+     */
+    default long availableEditBudgetNanos(int capMs) {
+        return -1L;
+    }
+
+    /** Records edit time spent on the server thread during the current tick. */
+    default void recordEditTimeSpent(long nanos) {}
 }
 

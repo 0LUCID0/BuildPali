@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -271,5 +272,123 @@ class BoxFillFastPathTest {
         queue.submit(op).get(30, TimeUnit.SECONDS);
         assertEquals(0, world.fillBoxBulkCalls);
         assertEquals(0, world.blocks.size());
+    }
+
+    @Test
+    void nonBulkBoxFillAndPackedRangeStopOnDeadlineAndResumeAcrossTicks() throws Exception {
+        class TickedScheduler implements Scheduler {
+            final ConcurrentLinkedQueue<Runnable> tickEndTasks = new ConcurrentLinkedQueue<>();
+            final long tickBudgetNs;
+            int tick;
+
+            TickedScheduler(long tickBudgetNs) {
+                this.tickBudgetNs = tickBudgetNs;
+            }
+
+            @Override public CompletableFuture<Void> runAsync(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runSync(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runAtTickEnd(Runnable task) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public CompletableFuture<Void> runLater(Runnable task, int delayTicks) { tickEndTasks.add(task); return CompletableFuture.completedFuture(null); }
+            @Override public void runRepeating(Runnable task, int intervalTicks) { }
+            @Override public CompletableFuture<Void> runAsyncCpu(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+            @Override public int getCurrentTick() { return tick; }
+            @Override public long availableEditBudgetNanos(int capMs) { return tickBudgetNs; }
+
+            int drainUntilDone(CompletableFuture<?> future) throws InterruptedException {
+                int ticksRun = 0;
+                long deadline = System.currentTimeMillis() + 10_000L;
+                while (!future.isDone()) {
+                    assertTrue(System.currentTimeMillis() < deadline, "timed out waiting for sliced batch");
+                    Runnable task = tickEndTasks.poll();
+                    if (task != null) {
+                        tick++;
+                        ticksRun++;
+                        task.run();
+                    } else {
+                        Thread.sleep(1L);
+                    }
+                }
+                return ticksRun;
+            }
+        }
+
+        class RecordingNonBulkWorld implements WorldAccess, BulkBlockWriter {
+            final Map<Long, Block> blocks = new HashMap<>();
+            final Map<Long, Integer> writeCounts = new HashMap<>();
+
+            @Override public boolean writesInBulk() { return false; }
+
+            @Override
+            public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes) {
+                throw new AssertionError("non-bulk world must not use writeBulk");
+            }
+
+            @Override
+            public Block getBlock(BlockPos3i pos) {
+                return blocks.getOrDefault(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), AIR);
+            }
+
+            @Override
+            public void setBlock(BlockPos3i pos, Block block) {
+                long t0 = System.nanoTime();
+                while (System.nanoTime() == t0) {
+                    // Advance past 1ns clock tick so deadline slicing triggers deterministically on Java 8
+                }
+                long p = PackedPos.pack(pos.getX(), pos.getY(), pos.getZ());
+                blocks.put(p, block);
+                writeCounts.merge(p, 1, Integer::sum);
+            }
+
+            @Override public String getWorldName() { return "test-nonbulk"; }
+            @Override public void flush() { }
+        }
+
+        BlockProvider blocks = id -> SimpleBlock.of(id.contains(":") ? id : "minecraft:" + id);
+
+        // 1. BoxFillBatchOperation (fast off equivalent: BulkBlockWriter with writesInBulk() == false)
+        RecordingNonBulkWorld boxWorld = new RecordingNonBulkWorld();
+        TickedScheduler boxScheduler = new TickedScheduler(1L);
+        HistoryServiceImpl boxHistory = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue boxQueue = new HistoryAwareBatchQueue(boxScheduler, boxWorld, boxHistory, true);
+        AsyncEditSession boxSession = new AsyncEditSession("p-slice", boxQueue);
+        SelectionCommandContext boxCtx = new SelectionCommandContext(
+            matchSet("stone"), boxSession, blocks, boxWorld,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 7), null, null);
+        CompletableFuture<?> boxFuture = new SetSelectionCommand().execute(boxCtx);
+        int boxTicks = boxScheduler.drainUntilDone(boxFuture);
+        boxFuture.get(1, TimeUnit.SECONDS);
+
+        assertTrue(boxTicks >= 3, "non-bulk box fill should yield across ticks on deadline, ticks=" + boxTicks);
+        assertEquals(128, boxWorld.blocks.size());
+        assertEquals(128, boxWorld.writeCounts.size());
+        for (int c : boxWorld.writeCounts.values()) assertEquals(1, c);
+        List<ChangeSet> boxUndos = boxHistory.undoList("p-slice", 1);
+        assertEquals(1, boxUndos.size());
+        assertEquals(128, boxUndos.get(0).size());
+        boxUndos.get(0).revert(boxWorld);
+        for (Block b : boxWorld.blocks.values()) assertEquals(AIR, b);
+
+        // 2. Packed positions range (mixed pattern, writesInBulk() == false)
+        RecordingNonBulkWorld rangeWorld = new RecordingNonBulkWorld();
+        TickedScheduler rangeScheduler = new TickedScheduler(1L);
+        HistoryServiceImpl rangeHistory = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue rangeQueue = new HistoryAwareBatchQueue(rangeScheduler, rangeWorld, rangeHistory, true);
+        AsyncEditSession rangeSession = new AsyncEditSession("p-range", rangeQueue);
+        SelectionCommandContext rangeCtx = new SelectionCommandContext(
+            matchSet("stone,dirt"), rangeSession, blocks, rangeWorld,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 7), null, null);
+        CompletableFuture<?> rangeFuture = new SetSelectionCommand().execute(rangeCtx);
+        int rangeTicks = rangeScheduler.drainUntilDone(rangeFuture);
+        rangeFuture.get(1, TimeUnit.SECONDS);
+
+        assertTrue(rangeTicks >= 3, "non-bulk packed range should yield across ticks on deadline, ticks=" + rangeTicks);
+        assertEquals(128, rangeWorld.blocks.size());
+        assertEquals(128, rangeWorld.writeCounts.size());
+        for (int c : rangeWorld.writeCounts.values()) assertEquals(1, c);
+        List<ChangeSet> rangeUndos = rangeHistory.undoList("p-range", 1);
+        assertEquals(1, rangeUndos.size());
+        assertEquals(128, rangeUndos.get(0).size());
+        rangeUndos.get(0).revert(rangeWorld);
+        for (Block b : rangeWorld.blocks.values()) assertEquals(AIR, b);
     }
 }
