@@ -1,0 +1,275 @@
+package dev.buildpali.core.logic.edit.operation;
+
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.command.worldedit.BlockProvider;
+import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext;
+import dev.buildpali.core.logic.command.worldedit.selection.SetSelectionCommand;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
+import dev.buildpali.core.logic.pos.PackedPos;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Verifies the box-by-single-block fast path (ROADMAP 3 step 2a): chunk-and-section slicing, direct dispatch through
+ * {@link BulkBlockWriter#fillBoxBulk}, full undo history recording, fallbacks, and cancellation.
+ */
+class BoxFillFastPathTest {
+
+    private static final Block AIR = SimpleBlock.of("minecraft:air");
+    private static final Block STONE = SimpleBlock.of("minecraft:stone");
+    private static final Block DIRT = SimpleBlock.of("minecraft:dirt");
+
+    private static final class NowScheduler implements Scheduler {
+        @Override public CompletableFuture<Void> runAsync(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+        @Override public CompletableFuture<Void> runSync(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+        @Override public CompletableFuture<Void> runLater(Runnable task, int delayTicks) { task.run(); return CompletableFuture.completedFuture(null); }
+        @Override public void runRepeating(Runnable task, int intervalTicks) { }
+        @Override public CompletableFuture<Void> runAsyncCpu(Runnable task) { task.run(); return CompletableFuture.completedFuture(null); }
+    }
+
+    private static final class RecordingBulkWorld implements WorldAccess, BulkBlockWriter {
+        final Map<Long, Block> blocks = new HashMap<>();
+        int fillBoxBulkCalls;
+        int writeBulkCalls;
+        int setBlockCalls;
+        int getBlockCalls;
+
+        @Override public boolean writesInBulk() { return true; }
+
+        @Override
+        public int fillBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block, ChangeSink changes) {
+            fillBoxBulkCalls++;
+            int count = 0;
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        long p = PackedPos.pack(x, y, z);
+                        Block prev = blocks.getOrDefault(p, AIR);
+                        if (!prev.equals(block)) {
+                            blocks.put(p, block);
+                            if (changes != null) changes.changed(p, prev, block);
+                        }
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        @Override
+        public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes) {
+            writeBulkCalls++;
+            for (int i = from; i < to; i++) {
+                long p = positions[i];
+                Block after = palette[ids[i]];
+                Block prev = blocks.getOrDefault(p, AIR);
+                if (!prev.equals(after)) {
+                    blocks.put(p, after);
+                    if (changes != null) changes.changed(p, prev, after);
+                }
+            }
+            return to - from;
+        }
+
+        @Override public Block getBlock(BlockPos3i pos) { getBlockCalls++; return blocks.getOrDefault(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), AIR); }
+        @Override public void setBlock(BlockPos3i pos, Block block) { setBlockCalls++; blocks.put(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), block); }
+        @Override public String getWorldName() { return "test"; }
+        @Override public void flush() { }
+    }
+
+    private static final class LegacyBulkWorld implements WorldAccess, BulkBlockWriter {
+        int writeBulkCalls;
+        int blocksWritten;
+
+        @Override public boolean writesInBulk() { return true; }
+
+        @Override
+        public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes) {
+            writeBulkCalls++;
+            blocksWritten += (to - from);
+            return to - from;
+        }
+
+        @Override public Block getBlock(BlockPos3i pos) { return AIR; }
+        @Override public void setBlock(BlockPos3i pos, Block block) { throw new AssertionError("legacy bulk uses writeBulk"); }
+        @Override public String getWorldName() { return "test"; }
+        @Override public void flush() { }
+    }
+
+    private static final class DirectFillWorld implements WorldAccess {
+        int fillBoxCalls;
+        int setBlockCalls;
+
+        @Override
+        public int fillBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
+            fillBoxCalls++;
+            return (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        }
+
+        @Override public Block getBlock(BlockPos3i pos) { return AIR; }
+        @Override public void setBlock(BlockPos3i pos, Block block) { setBlockCalls++; }
+        @Override public String getWorldName() { return "test"; }
+        @Override public void flush() { }
+    }
+
+    private static Matcher matchSet(String patternArg) {
+        SetSelectionCommand cmd = new SetSelectionCommand();
+        Matcher m = Pattern.compile(cmd.getPatternString()).matcher("set " + patternArg);
+        assertTrue(m.matches(), "pattern did not match: " + patternArg);
+        return m;
+    }
+
+    @Test
+    void slicesCoverBoxWithoutOverlapKeepMax8192AndKeepInteriorSectionsWhole() {
+        List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
+            "p1", 0, -8, 60, 0, 40, 111, 31, STONE);
+        int expectedVolume = 49 * 52 * 32;
+        int totalVolume = 0;
+        Set<Long> seen = new HashSet<>();
+        Map<Long, Integer> wholeSectionCoverage = new HashMap<>();
+
+        for (BoxFillBatchOperation s : slices) {
+            assertTrue(s.getBlockCount() <= 8192, "slice exceeds micro batch size: " + s.getBlockCount());
+            assertEquals(s.minX >> 4, s.maxX >> 4);
+            assertEquals(s.minZ >> 4, s.maxZ >> 4);
+            totalVolume += s.getBlockCount();
+            for (int x = s.minX; x <= s.maxX; x++) {
+                for (int y = s.minY; y <= s.maxY; y++) {
+                    for (int z = s.minZ; z <= s.maxZ; z++) {
+                        long pk = PackedPos.pack(x, y, z);
+                        assertTrue(seen.add(pk), "duplicate coordinate in slices");
+                    }
+                }
+            }
+            if ((s.minX & 15) == 0 && (s.maxX & 15) == 15 && (s.minZ & 15) == 0 && (s.maxZ & 15) == 15) {
+                for (int sy = s.minY >> 4; sy <= s.maxY >> 4; sy++) {
+                    int y0 = Math.max(s.minY, sy << 4), y1 = Math.min(s.maxY, (sy << 4) + 15);
+                    if (y1 - y0 == 15) {
+                        wholeSectionCoverage.merge(PackedPos.pack(s.minX, sy << 4, s.minZ), 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        assertEquals(expectedVolume, totalVolume);
+        assertEquals(expectedVolume, seen.size());
+        // interior chunk columns (0..15, 16..31) in z=(0..15, 16..31) and y=(64..79, 80..95, 96..111) => 2 * 2 * 3 = 12
+        assertEquals(12, wholeSectionCoverage.size());
+        for (Integer c : wholeSectionCoverage.values()) assertEquals(1, c.intValue());
+    }
+
+    @Test
+    void setSelectionSingleBlockCuboidUsesBoxFastPathAndRecordsCompleteUndo() throws Exception {
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        HistoryServiceImpl history = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue queue = new HistoryAwareBatchQueue(new NowScheduler(), world, history, true);
+        AsyncEditSession session = new AsyncEditSession("player", queue);
+        BlockProvider blocks = id -> SimpleBlock.of(id.contains(":") ? id : "minecraft:" + id);
+        SelectionCommandContext ctx = new SelectionCommandContext(
+            matchSet("stone"), session, blocks, world,
+            BlockPos3i.of(-4, 60, 0), BlockPos3i.of(20, 99, 18), null, null);
+
+        new SetSelectionCommand().execute(ctx).get(30, TimeUnit.SECONDS);
+
+        int expected = 25 * 40 * 19;
+        assertTrue(world.fillBoxBulkCalls > 0);
+        assertEquals(0, world.writeBulkCalls, "fast path must bypass array packing");
+        assertEquals(0, world.setBlockCalls);
+        assertEquals(0, world.getBlockCalls);
+        assertEquals(expected, world.blocks.size());
+
+        List<ChangeSet> undos = history.undoList("player", 1);
+        assertEquals(1, undos.size());
+        assertEquals(expected, undos.get(0).size());
+
+        undos.get(0).revert(world);
+        for (Block b : world.blocks.values()) assertEquals(AIR, b);
+    }
+
+    @Test
+    void maskedNonCuboidAndMixedPatternsFallBackWithoutSkippingFilters() throws Exception {
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        BatchQueueImpl queue = new BatchQueueImpl(new NowScheduler(), world);
+        BlockProvider blocks = id -> SimpleBlock.of(id.contains(":") ? id : "minecraft:" + id);
+
+        // 1. Mixed pattern falls back to per-cell path
+        AsyncEditSession mixedSession = new AsyncEditSession("p1", queue);
+        SelectionCommandContext mixedCtx = new SelectionCommandContext(
+            matchSet("stone,dirt"), mixedSession, blocks, world,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 3), null, null);
+        new SetSelectionCommand().execute(mixedCtx).get(30, TimeUnit.SECONDS);
+        assertEquals(0, world.fillBoxBulkCalls);
+        assertEquals(1, world.writeBulkCalls);
+
+        // 2. Active mask falls back to per-cell path
+        Mask dirtOnly = (pos, id) -> DIRT.getId().equals(id);
+        AsyncEditSession maskSession = new AsyncEditSession("p1", queue);
+        maskSession.setWriteFilter(pos -> dirtOnly.test(pos, world.getBlock(pos).getId()));
+        SelectionCommandContext maskCtx = new SelectionCommandContext(
+            matchSet("stone"), maskSession, blocks, world,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 3), dirtOnly, null);
+        new SetSelectionCommand().execute(maskCtx).get(30, TimeUnit.SECONDS);
+        assertEquals(0, world.fillBoxBulkCalls);
+
+        // 3. Non-cuboid selection region falls back and filters positions
+        Predicate<BlockPos3i> cornerOnly = pos -> pos.getX() == 0 && pos.getY() == 64 && pos.getZ() == 0;
+        RecordingBulkWorld world2 = new RecordingBulkWorld();
+        BatchQueueImpl queue2 = new BatchQueueImpl(new NowScheduler(), world2);
+        AsyncEditSession regSession = new AsyncEditSession("p2", queue2);
+        regSession.setWriteFilter(cornerOnly);
+        SelectionCommandContext regCtx = new SelectionCommandContext(
+            matchSet("stone"), regSession, blocks, world2,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 3), null, null).withRegion(cornerOnly);
+        new SetSelectionCommand().execute(regCtx).get(30, TimeUnit.SECONDS);
+        assertEquals(0, world2.fillBoxBulkCalls);
+        assertEquals(1, world2.blocks.size());
+    }
+
+    @Test
+    void fallsBackToWriteBulkAndWorldAccessFillBoxWhenAppropriate() throws Exception {
+        LegacyBulkWorld legacy = new LegacyBulkWorld();
+        BatchQueueImpl legacyQueue = new BatchQueueImpl(new NowScheduler(), legacy);
+        AsyncEditSession s1 = new AsyncEditSession("p1", legacyQueue);
+        assertTrue(s1.fillBox(BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 3), STONE));
+        s1.commit().get(30, TimeUnit.SECONDS);
+        assertEquals(1, legacy.writeBulkCalls);
+        assertEquals(64, legacy.blocksWritten);
+
+        DirectFillWorld direct = new DirectFillWorld();
+        BatchQueueImpl directQueue = new BatchQueueImpl(new NowScheduler(), direct);
+        AsyncEditSession s2 = new AsyncEditSession("p2", directQueue);
+        assertTrue(s2.fillBox(BlockPos3i.of(0, 64, 0), BlockPos3i.of(3, 67, 3), STONE));
+        s2.commit().get(30, TimeUnit.SECONDS);
+        assertEquals(1, direct.fillBoxCalls);
+        assertEquals(0, direct.setBlockCalls);
+    }
+
+    @Test
+    void cancellationStopsRemainingBoxFillSlices() throws Exception {
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        BatchQueueImpl queue = new BatchQueueImpl(new NowScheduler(), world);
+        BoxFillBatchOperation op = new BoxFillBatchOperation(
+            "b-cancel", "p-cancel", 0, 0, 64, 0, 31, 95, 31, STONE);
+        op.cancel();
+        queue.submit(op).get(30, TimeUnit.SECONDS);
+        assertEquals(0, world.fillBoxBulkCalls);
+        assertEquals(0, world.blocks.size());
+    }
+}

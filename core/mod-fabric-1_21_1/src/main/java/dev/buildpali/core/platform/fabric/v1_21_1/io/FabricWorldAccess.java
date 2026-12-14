@@ -199,7 +199,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 FabricWorldAccess a = order.get(i);
                 Runnable r = a.writes.peek();
                 if (r == null) continue;
-                if (r instanceof ChunkWait w && !a.chunksLoaded(w.positions(), w.from(), w.to())) {
+                if (r instanceof ChunkWait w && !w.ready().getAsBoolean()) {
                     waiting[i] = true;
                     continue;
                 }
@@ -360,6 +360,56 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
+    public boolean chunksLoadedBox(int minX, int minZ, int maxX, int maxZ) {
+        return chunkHelper.chunksLoadedBox(minX, minZ, maxX, maxZ);
+    }
+
+    @Override
+    public int fillBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
+        if (fast) {
+            return fillBoxBulk(minX, minY, minZ, maxX, maxY, maxZ, block, null);
+        }
+        return WorldAccess.super.fillBox(minX, minY, minZ, maxX, maxY, maxZ, block);
+    }
+
+    @Override
+    public int fillBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                           Block block, BulkBlockWriter.ChangeSink changes) {
+        if (!fast) return -1;
+        if (block == null) return 0;
+        int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
+        int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
+        int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
+        long vol = (long) (hiX - loX + 1) * (hiY - loY + 1) * (hiZ - loZ + 1);
+        if (vol <= 0) return 0;
+        int handled = (int) Math.min(Integer.MAX_VALUE, vol);
+        final BlockEntityActor actor = writeActor();
+        var srv = world.getServer();
+        if (srv != null && !srv.isOnThread()) {
+            boolean first = pending.getAndAdd(handled) == 0;
+            chunksLoadedBox(loX, loZ, hiX, hiZ);
+            writes.add(new ChunkWait(() -> chunksLoadedBox(loX, loZ, hiX, hiZ), () -> {
+                try {
+                    bulkHelper.fillBoxNow(loX, loY, loZ, hiX, hiY, hiZ, block, changes, actor);
+                } finally {
+                    pending.addAndGet(-handled);
+                }
+            }));
+            WITH_WRITES.add(this);
+            if (first) srv.execute(() -> drain(budgetNanos()));
+            return handled;
+        }
+        if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
+            final int[] written = new int[1];
+            PlacementPhysics.withoutPhysics(() -> {
+                written[0] = bulkHelper.fillBoxNow(loX, loY, loZ, hiX, hiY, hiZ, block, changes, actor);
+            });
+            return written[0];
+        }
+        return bulkHelper.fillBoxNow(loX, loY, loZ, hiX, hiY, hiZ, block, changes, actor);
+    }
+
+    @Override
     public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
         int n = to - from;
         if (n <= 0) return 0;
@@ -368,7 +418,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         if (srv != null && !srv.isOnThread()) {
             boolean first = pending.getAndAdd(n) == 0;
             chunksLoaded(positions, from, to);
-            writes.add(new ChunkWait(positions, from, to, () -> {
+            writes.add(new ChunkWait(() -> chunksLoaded(positions, from, to), () -> {
                 try {
                     bulkHelper.writeBulkNow(positions, ids, palette, from, to, changes, actor);
                 } finally {

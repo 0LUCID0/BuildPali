@@ -112,4 +112,77 @@ class BatchBlockWriter {
             stats.addCompletedBatch(successCount);
         }
     }
+
+    static void processBoxFill(WorldAccess worldAccess, QueuedBatch qb,
+                               AtomicInteger success, AtomicInteger failure,
+                               AtomicLong blocksWritten, BatchStatsTracker.SourceStats stats,
+                               BulkBlockWriter.ChangeSink changeSink,
+                               BlockChangeCallback callback) {
+        BoxFillBatchOperation box = qb.boxFill;
+        if (box == null) return;
+        final int total = box.getBlockCount();
+        String batchId = qb.batch instanceof ChunkedBatchOperation
+            ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
+        int successCount = 0;
+
+        if (worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk()) {
+            BulkBlockWriter bulk = (BulkBlockWriter) worldAccess;
+            try {
+                int written = bulk.fillBoxBulk(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
+                    box.block, changeSink);
+                if (written >= 0) {
+                    successCount = written;
+                } else {
+                    final long[] positions = new long[total];
+                    final int[] blockIds = new int[total];
+                    final int[] idx = {0};
+                    final int id = GlobalBlockPalette.getOrCreateId(box.block);
+                    PackedPos.forEachBySection(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
+                        (x, y, z) -> {
+                            int k = idx[0]++;
+                            positions[k] = PackedPos.pack(x, y, z);
+                            blockIds[k] = id;
+                        });
+                    successCount = bulk.writeBulk(positions, blockIds, paletteFor(blockIds, 0, total),
+                        0, total, changeSink);
+                }
+            } catch (Exception e) {
+                LOG.error("Bulk box fill of {} blocks failed", total, e);
+            }
+        } else if (callback == null && !(worldAccess instanceof ProtectedWorldAccess
+                && ((ProtectedWorldAccess) worldAccess).isProtectionActive())) {
+            try {
+                successCount = worldAccess.fillBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block);
+            } catch (Exception e) {
+                LOG.error("Box fill of {} blocks failed", total, e);
+            }
+        } else {
+            ProtectedWorldAccess pwa = (worldAccess instanceof ProtectedWorldAccess
+                && ((ProtectedWorldAccess) worldAccess).isProtectionActive())
+                ? (ProtectedWorldAccess) worldAccess : null;
+            for (int x = box.minX; x <= box.maxX; x++) {
+                for (int y = box.minY; y <= box.maxY; y++) {
+                    for (int z = box.minZ; z <= box.maxZ; z++) {
+                        try {
+                            if (pwa != null && !pwa.canWriteBlock(x, y, z)) continue;
+                            BlockPos3i pos = new BlockPos3i(x, y, z);
+                            Block before = worldAccess.getBlock(pos);
+                            worldAccess.setBlock(pos, box.block);
+                            if (callback != null) callback.onBlockChange(batchId, pos, before, box.block);
+                            successCount++;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+        }
+
+        int failureCount = Math.max(0, total - successCount);
+        success.addAndGet(successCount);
+        blocksWritten.addAndGet(successCount);
+        failure.addAndGet(failureCount);
+        if (stats != null && successCount > 0) {
+            stats.addCompletedBatch(successCount);
+        }
+    }
 }

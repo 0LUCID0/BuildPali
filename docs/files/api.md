@@ -368,6 +368,10 @@ Provides simple block values for offline callers.
 
 - `CommandModelContractTest.java` — Contract tests for :api command specification models and SPI default methods.
 
+## api/src/test/java/dev/buildpali/api/io
+
+- `WorldAccessFillBoxTest.java` — Checks the default WorldAccess#fillBox contract on empty, null, and inclusive boxes.
+
 ## api/src/test/java/dev/buildpali/api/nbt
 
 - `NbtCompatTest.java` — Contract tests for NbtCompat.

@@ -23,6 +23,23 @@ public interface BulkBlockWriter {
     int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes);
 
     /**
+     * Fills an axis-aligned single-block box ({@code [minX..maxX] x [minY..maxY] x [minZ..maxZ]}), sending every
+     * changed cell to {@code changes} (null: no history). Returns {@code -1} when not supported so callers can fall back
+     * to packed arrays via {@link #writeBulk}.
+     */
+    default int fillBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block, ChangeSink changes) {
+        return -1;
+    }
+
+    /**
+     * Whether the chunks covered by {@code [minX..maxX] x [minZ..maxZ]} are loaded, triggering background loads for
+     * missing ones.
+     */
+    default boolean chunksLoadedBox(int minX, int minZ, int maxX, int maxZ) {
+        return true;
+    }
+
+    /**
      * Whether the chunks of {@code positions[from, to)} are loaded, so writing there won't load them first. One that
      * isn't is asked for (loaded, or generated, in the background) and false comes back until it is; one that can't be
      * had counts as loaded (the write loads it). Asked as a batch starts, it loads the batch's chunks ahead. Any thread.

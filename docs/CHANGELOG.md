@@ -12,6 +12,7 @@
 
 ### Changed
 
+- 마스크 없는 직육면체 단일 블록 채우기(`/bp edit set <블록>`)가 위치·블록 배열 할당 없이 섹션 단위로 직접 쓰도록 개선했습니다.
 - AI 로컬 모델 요청에 `schematic` 명령 참조와 예시·규칙을 보강하고 선택형 JSON 스키마 문법 제한(`useConstrainedGrammar`)을 추가했습니다.
 - 명령 옵션(`<opts>`)과 주요 인자(`direction`·`axis`·`point`·`mask`·`pattern`)의 탭 완성을 선언 기반으로 보강해, 불리언 `true`/`false`, `dir=`·`mask=`·`ground=`·`mid=`·`base=`·선택형 옵션 값 완성과 중복 옵션 제외, 타입·용법 툴팁을 제공합니다.
 - GUI 선택 도구·결합 토큰을 표준 이름(`region_select`, `union`/`subtract`)으로 통일하고, 명령 팔레트에서 개별 선택 도구 5종(영역 선택·마법봉·자유 붓·올가미·자)을 바로 검색해 켤 수 있습니다.

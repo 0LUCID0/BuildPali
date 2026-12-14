@@ -82,7 +82,7 @@
 | REG-08 | 속 비우기 | `//hollow` | 완료 | 통합 | `clipboard.apply_hollow` | `HollowSelectionCommand`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | REG-09 | 선·곡선 | `//line` `//curve` | 완료 | 통합 | `tool.path_curve` | `LineSelectionCommand`, `CurveCommandHandler`, `CurveGenerator`, `GenPathCommandHandler` |
 | REG-10 | 숲·식물 | `//forest` `//flora` | 완료 | 통합 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `FeatureScatter`, `EditCommandExecutors` |
-| REG-11 | 큰 편집의 섹션 단위 쓰기 | (BP) 속도 | 완료 | 통합 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest` | `EditSessionSectionFlusher`, `BulkBlockWriter`, `BatchBlockWriter`, `AsyncEditSession` |
+| REG-11 | 큰 편집의 섹션 단위 쓰기 | (BP) 속도 | 완료 | 통합 | `edit.section_fill`, `edit.section_fill_undo`, `SectionRunsTest`, `BoxFillFastPathTest` | `WorldAccess`, `BoxFillBatchOperation`, `EditSessionSectionFlusher`, `BulkBlockWriter`, `BatchBlockWriter`, `AsyncEditSession`, `FabricBulkPlacementHelper` |
 | REG-12 | 편집 작업 순서와 대기 | (BP) 비동기 작업 | 완료 | 단위 | `BatchQueuePackedTest`, `HistoryAwareBatchQueueSplitTest` | `BatchQueueImpl`, `HistoryAwareBatchQueue`, `PlayerWorkQueue` |
 
 ## 3. 생성

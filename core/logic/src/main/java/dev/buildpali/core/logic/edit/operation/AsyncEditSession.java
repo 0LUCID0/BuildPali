@@ -146,6 +146,38 @@ public class AsyncEditSession {
         queue(pos, block);
     }
 
+    /**
+     * Submits a single-block axis-aligned box directly to the queue without buffering per-block change objects.
+     * Returns {@code false} when filters, transforms, neighbour reads, or non-chunk batching require per-cell handling.
+     */
+    public boolean fillBox(BlockPos3i pos1, BlockPos3i pos2, Block block) {
+        if (pos1 == null || pos2 == null || block == null
+                || writeFilter != null || writeTransform != null || readDistance > 0 || !chunkBatching) {
+            return false;
+        }
+        int minX = Math.min(pos1.getX(), pos2.getX());
+        int minY = Math.min(pos1.getY(), pos2.getY());
+        int minZ = Math.min(pos1.getZ(), pos2.getZ());
+        int maxX = Math.max(pos1.getX(), pos2.getX());
+        int maxY = Math.max(pos1.getY(), pos2.getY());
+        int maxZ = Math.max(pos1.getZ(), pos2.getZ());
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume <= 0 || volume > Integer.MAX_VALUE) {
+            return false;
+        }
+        synchronized (buffer) {
+            flushInternal();
+            flushedAny = true;
+            List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
+                sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, block);
+            for (BoxFillBatchOperation slice : slices) {
+                pendingBatches.add(batchQueue.submit(slice));
+                totalQueued.addAndGet(slice.getBlockCount());
+            }
+        }
+        return true;
+    }
+
     private void queue(BlockPos3i pos, Block block) {
         if (writeFilter != null && !writeFilter.test(pos)) {
             return;

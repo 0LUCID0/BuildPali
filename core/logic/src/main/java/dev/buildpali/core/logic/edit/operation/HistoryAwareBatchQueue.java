@@ -125,6 +125,11 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
     }
 
     @Override
+    protected boolean recordsBlockChanges() {
+        return historyEnabled || super.recordsBlockChanges();
+    }
+
+    @Override
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
         if (!historyEnabled) return;
 

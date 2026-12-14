@@ -13,9 +13,9 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -78,6 +78,7 @@ public class BatchQueueImpl implements BatchQueue {
             this.workerLock,
             () -> rateLimitBps,
             this::changeSink,
+            this::recordsBlockChanges,
             this::onBlockChange
         );
     }
@@ -92,6 +93,9 @@ public class BatchQueueImpl implements BatchQueue {
     @Override
     public CompletableFuture<BatchResult> submit(BatchOperation batch) {
         Objects.requireNonNull(batch, "batch");
+        if (batch instanceof BoxFillBatchOperation) {
+            return submitBoxFill((BoxFillBatchOperation) batch);
+        }
         BatchDataPacker.PackedBatchData packedData = BatchDataPacker.pack(batch);
 
         LOG.trace("Submitting batch {}, {} blocks", batch.getBatchId(), packedData.total);
@@ -99,6 +103,37 @@ public class BatchQueueImpl implements BatchQueue {
 
         CompletableFuture<BatchResult> result = packedData.total <= MICRO_BATCH_SIZE
             ? submitSingleBatch(batch, packedData) : submitSplitBatches(batch, packedData);
+        ensureWorker();
+        return result;
+    }
+
+    private CompletableFuture<BatchResult> submitBoxFill(BoxFillBatchOperation box) {
+        int total = box.getBlockCount();
+        blocksSubmitted.addAndGet(total);
+        boolean oneChunk = (box.minX >> 4) == (box.maxX >> 4) && (box.minZ >> 4) == (box.maxZ >> 4);
+        CompletableFuture<BatchResult> result;
+        if (oneChunk && total <= MICRO_BATCH_SIZE) {
+            QueuedBatch qb = new QueuedBatch(box, box);
+            if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue box batch");
+            updateSourceStats(box.getSourceId(), total);
+            result = qb.future;
+        } else {
+            List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
+                box.getSourceId(), box.getPriority(),
+                box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block);
+            List<CompletableFuture<BatchResult>> partFutures = new ArrayList<>(slices.size());
+            int offset = 0;
+            for (BoxFillBatchOperation slice : slices) {
+                int len = slice.getBlockCount();
+                BatchOperation partOp = new ChunkedBatchOperation(box, offset, offset + len);
+                QueuedBatch qb = new QueuedBatch(partOp, slice);
+                if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue split box batch");
+                updateSourceStats(box.getSourceId(), len);
+                partFutures.add(qb.future);
+                offset += len;
+            }
+            result = BatchDataPacker.aggregateFutures(box.getBatchId(), partFutures);
+        }
         ensureWorker();
         return result;
     }
@@ -182,6 +217,11 @@ public class BatchQueueImpl implements BatchQueue {
         return workerLifecycle.hasWorker();
     }
 
+    /** Whether non-bulk writes need per-block before/after callbacks (history or trace logging). */
+    protected boolean recordsBlockChanges() {
+        return LOG.isTraceEnabled();
+    }
+
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
         if (LOG.isTraceEnabled()) LOG.trace("Block changed in batch {} at {}: {} -> {}", batchId, pos, before, after);
     }
@@ -249,8 +289,13 @@ public class BatchQueueImpl implements BatchQueue {
         qb.next = 0;
         // chunks of the batch not loaded are asked for now, to load in the background in the edit's order; the pump
         // waits for them
-        if (worldAccess instanceof BulkBlockWriter && qb.packedPositions != null) {
-            ((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, 0, qb.size());
+        if (worldAccess instanceof BulkBlockWriter) {
+            if (qb.boxFill != null) {
+                ((BulkBlockWriter) worldAccess).chunksLoadedBox(
+                    qb.boxFill.minX, qb.boxFill.minZ, qb.boxFill.maxX, qb.boxFill.maxZ);
+            } else if (qb.packedPositions != null) {
+                ((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, 0, qb.size());
+            }
         }
         ready.add(qb);
         pumpController.kick();

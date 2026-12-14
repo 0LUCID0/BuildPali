@@ -197,43 +197,69 @@ class FabricChunkAccessHelper {
     boolean chunksLoaded(long[] positions, int from, int to) {
         var srv = world.getServer();
         if (srv == null || !LOAD_AHEAD) return true;
-        boolean onThread = srv.isOnThread(), all = true, queued = false;
+        boolean onThread = srv.isOnThread(), all = true;
+        boolean[] queued = {false};
+        long now = System.nanoTime();
         long last = Long.MIN_VALUE;
         for (int i = from; i < to; i++) {
             long key = chunkKey(PackedPos.unpackX(positions[i]), PackedPos.unpackZ(positions[i]));
             if (key == last) continue;
             last = key;
-            long now = System.nanoTime();
-            Loading l = loading.get(key);
-            if (l != null && l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS) {
-                loading.remove(key, l);
-                l = null;
+            if (!checkChunkLoaded(key, onThread, now, queued)) {
+                all = false;
             }
-            if (l == null) {
-                if (onThread && world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)) != null) {
-                    continue;
-                }
-                Loading asked = new Loading();
-                l = loading.putIfAbsent(key, asked);
-                if (l == null) {
-                    l = asked;
-                    if (!onThread) {
-                        toLoad.add(key);
-                        queued = true;
-                    }
-                }
-            }
-            if (l.doneAt != 0) continue;
-            if (onThread && l.started == 0) startLoading(key, l);
-            if (l.doneAt != 0) continue;
-            if (l.started != 0 && now - l.started > LOAD_WAIT_NS) {
-                l.finish();
-                continue;
-            }
-            all = false;
         }
-        if (queued) srv.execute(this::startLoads);
+        if (queued[0]) srv.execute(this::startLoads);
         return all;
+    }
+
+    boolean chunksLoadedBox(int minX, int minZ, int maxX, int maxZ) {
+        var srv = world.getServer();
+        if (srv == null || !LOAD_AHEAD) return true;
+        boolean onThread = srv.isOnThread(), all = true;
+        boolean[] queued = {false};
+        long now = System.nanoTime();
+        int minCx = Math.min(minX, maxX) >> 4, maxCx = Math.max(minX, maxX) >> 4;
+        int minCz = Math.min(minZ, maxZ) >> 4, maxCz = Math.max(minZ, maxZ) >> 4;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!checkChunkLoaded(ChunkPos.toLong(cx, cz), onThread, now, queued)) {
+                    all = false;
+                }
+            }
+        }
+        if (queued[0]) srv.execute(this::startLoads);
+        return all;
+    }
+
+    private boolean checkChunkLoaded(long key, boolean onThread, long now, boolean[] queued) {
+        Loading l = loading.get(key);
+        if (l != null && l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS) {
+            loading.remove(key, l);
+            l = null;
+        }
+        if (l == null) {
+            if (onThread && world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)) != null) {
+                return true;
+            }
+            Loading asked = new Loading();
+            l = loading.putIfAbsent(key, asked);
+            if (l == null) {
+                l = asked;
+                if (!onThread) {
+                    toLoad.add(key);
+                    queued[0] = true;
+                }
+            }
+        }
+        if (l.doneAt != 0) return true;
+        if (onThread && l.started == 0) startLoading(key, l);
+        if (l.doneAt != 0) return true;
+        if (l.started != 0 && now - l.started > LOAD_WAIT_NS) {
+            l.finish();
+            return true;
+        }
+        return false;
     }
 
     private void startLoads() {

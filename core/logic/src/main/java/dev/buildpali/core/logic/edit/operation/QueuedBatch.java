@@ -15,6 +15,7 @@ class QueuedBatch {
     final CompletableFuture<BatchQueue.BatchResult> future;
     final long[] packedPositions;
     final int[] blockIds;
+    final BoxFillBatchOperation boxFill;
     final int totalBlocks;
     final AtomicInteger warmupTicks = new AtomicInteger(0);
     final AtomicInteger ticksElapsed = new AtomicInteger(0);
@@ -34,11 +35,22 @@ class QueuedBatch {
         this.future = new CompletableFuture<>();
         this.packedPositions = positions;
         this.blockIds = blockIds;
+        this.boxFill = null;
         this.totalBlocks = positions != null ? positions.length : 0;
     }
 
+    QueuedBatch(BatchOperation batch, BoxFillBatchOperation boxFill) {
+        this.batch = batch;
+        this.future = new CompletableFuture<>();
+        this.packedPositions = null;
+        this.blockIds = null;
+        this.boxFill = boxFill;
+        this.totalBlocks = boxFill != null ? boxFill.getBlockCount() : 0;
+    }
+
     int size() {
-        return packedPositions != null ? packedPositions.length : 0;
+        return boxFill != null ? boxFill.getBlockCount()
+            : (packedPositions != null ? packedPositions.length : 0);
     }
 
     void complete(boolean cancelled, int success, int failure, long time) {

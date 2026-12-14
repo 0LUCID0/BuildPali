@@ -330,6 +330,7 @@ Batches block changes and coordinates edit execution.
 - `BatchQueueWorkerLifecycle.java` — Manages the worker thread lifecycle and queue polling loop for BatchQueueImpl.
 - `BatchResultImpl.java` — Immutable implementation of BatchQueue.BatchResult.
 - `BatchStatsTracker.java` — Tracks batch throughput metrics, per-source statistics, and global running average blocks-per-second.
+- `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
 - `ChunkedBatchOperation.java` — Sub-slice representation of a larger BatchOperation.
@@ -790,6 +791,7 @@ Regression tests for core logic edit mask behavior.
 Regression tests for core logic edit operation behavior.
 
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
+- `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path (ROADMAP 3 step 2a): chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...

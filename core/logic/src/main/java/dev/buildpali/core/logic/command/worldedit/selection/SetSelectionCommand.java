@@ -3,8 +3,10 @@ package dev.buildpali.core.logic.command.worldedit.selection;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
 
 import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
 import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
@@ -66,12 +68,31 @@ public class SetSelectionCommand implements SelectionCommand {
         }
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
+        Predicate<BlockPos3i> region = context.getRegion();
+        if (region == null && context.getActiveMask() == null && context.getGlobalMask() == null
+                && pattern instanceof SingleBlockPattern) {
+            long totalVolume = (long) (bounds.maxX() - bounds.minX() + 1)
+                * (bounds.maxY() - bounds.minY() + 1)
+                * (bounds.maxZ() - bounds.minZ() + 1);
+            if (totalVolume > 0 && totalVolume <= Integer.MAX_VALUE) {
+                Block singleBlock = ((SingleBlockPattern) pattern).getBlock();
+                if (context.getSession().fillBox(
+                        BlockPos3i.of(bounds.minX(), bounds.minY(), bounds.minZ()),
+                        BlockPos3i.of(bounds.maxX(), bounds.maxY(), bounds.maxZ()),
+                        singleBlock)) {
+                    final int count = (int) totalVolume;
+                    return context.getSession().commit().thenApply(result ->
+                        new CommandResult(true, String.format("Set %d blocks", count))
+                    );
+                }
+            }
+        }
+
         int[] blockCount = {0};
         if (pattern.readsCurrentBlock() && context.getWorldAccess() != null) {   // ^type reads each block it replaces
             context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
         }
 
-        Predicate<BlockPos3i> region = context.getRegion();
         // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
             (x, y, z) -> {

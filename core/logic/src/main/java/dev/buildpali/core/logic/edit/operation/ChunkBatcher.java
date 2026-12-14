@@ -22,6 +22,10 @@ public class ChunkBatcher {
      */
     private static final AtomicLong SEQUENCE = new AtomicLong();
 
+    static long nextSequence() {
+        return SEQUENCE.getAndIncrement();
+    }
+
     /**
      * Groups block changes into chunk-aligned batches for better performance.
      *

@@ -29,6 +29,27 @@ public interface WorldAccess {
     void setBlock(BlockPos3i pos, Block block);
 
     /**
+     * Fills an axis-aligned box ({@code [minX..maxX] x [minY..maxY] x [minZ..maxZ]}) with a single {@code block}.
+     * Default implementation delegates block-by-block to {@link #setBlock}; platform implementations may override to
+     * replace interior chunk sections directly without per-block allocations.
+     *
+     * @return number of blocks handled (written or already matching)
+     */
+    default int fillBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
+        if (block == null || minX > maxX || minY > maxY || minZ > maxZ) return 0;
+        int handled = 0;
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    setBlock(new BlockPos3i(x, y, z), block);
+                    handled++;
+                }
+            }
+        }
+        return handled;
+    }
+
+    /**
      * Packed API: set block using packed position and palette id.
      * Default implementation falls back to unpacking and calling setBlock(pos, block).
      */
