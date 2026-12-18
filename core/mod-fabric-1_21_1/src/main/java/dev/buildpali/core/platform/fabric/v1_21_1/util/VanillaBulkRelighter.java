@@ -38,6 +38,13 @@ public final class VanillaBulkRelighter {
         final LongOpenHashSet skyFifteen = new LongOpenHashSet();
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
+        final Map<Long, List<ChunkChecks>> deferred = new HashMap<>();
+    }
+
+    /** A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines directly. */
+    @FunctionalInterface
+    public interface ChunkChecks {
+        void run(ServerLightingProvider server, boolean lightThread);
     }
 
     private static final Map<ServerWorld, WorldState> STATES = new WeakHashMap<>();
@@ -85,6 +92,16 @@ public final class VanillaBulkRelighter {
         state.lastWriteTick = currentTick(world);
     }
 
+    /**
+     * Holds a chunk's per-cell checks until the next flush, so a roof's partial sections are checked after the shadow
+     * pre-zero instead of darkening whole columns cell by cell first.
+     */
+    public static synchronized void deferChecks(ServerWorld world, long chunkKey, ChunkChecks checks) {
+        WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
+        state.deferred.computeIfAbsent(chunkKey, ignored -> new ArrayList<>()).add(checks);
+        state.lastWriteTick = currentTick(world);
+    }
+
     /** Returns whether {@code world} has queued Vanilla bulk sections or in-flight boundary checks. */
     public static synchronized boolean hasPending(ServerWorld world) {
         if (world == null) {
@@ -92,7 +109,8 @@ public final class VanillaBulkRelighter {
         }
         WorldState state = STATES.get(world);
         return state != null
-            && (!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || state.inFlight.get() > 0);
+            && (!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty()
+                || state.inFlight.get() > 0);
     }
 
     /** Clears all per-world Vanilla bulk-relight queues. */
@@ -188,6 +206,7 @@ public final class VanillaBulkRelighter {
             WorldState state;
             LongOpenHashSet opaqueSnap = null;
             LongOpenHashSet skySnap = null;
+            Map<Long, List<ChunkChecks>> deferredSnap = null;
             boolean tickInFlight = false;
             synchronized (VanillaBulkRelighter.class) {
                 state = STATES.get(world);
@@ -196,15 +215,17 @@ public final class VanillaBulkRelighter {
                 }
                 if (state.inFlight.get() > 0) {
                     tickInFlight = true;
-                } else if ((!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty())
+                } else if ((!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty())
                         && !writesPending) {
                     // An idle queue needs no extra tick. Active jobs still get the existing coalescing window.
                     int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
                     if (activeJobs == 0 || now - state.lastWriteTick >= 2) {
                         opaqueSnap = new LongOpenHashSet(state.opaqueZero);
                         skySnap = new LongOpenHashSet(state.skyFifteen);
+                        deferredSnap = new HashMap<>(state.deferred);
                         state.opaqueZero.clear();
                         state.skyFifteen.clear();
+                        state.deferred.clear();
                     }
                 }
             }
@@ -213,7 +234,7 @@ public final class VanillaBulkRelighter {
                 serverLight.tick();
             }
             if (opaqueSnap != null || skySnap != null) {
-                flush(world, state, serverLight, opaqueSnap, skySnap);
+                flush(world, state, serverLight, opaqueSnap, skySnap, deferredSnap);
             }
         }
     }
@@ -222,7 +243,8 @@ public final class VanillaBulkRelighter {
                               WorldState state,
                               ServerLightingProvider serverLight,
                               LongOpenHashSet opaqueSnap,
-                              LongOpenHashSet skySnap) {
+                              LongOpenHashSet skySnap,
+                              Map<Long, List<ChunkChecks>> deferredSnap) {
         var cm = world.getChunkManager();
         LongOpenHashSet allHandled = new LongOpenHashSet(opaqueSnap.size() + skySnap.size());
 
@@ -258,7 +280,7 @@ public final class VanillaBulkRelighter {
             allHandled.add(secKey);
         }
 
-        if (allHandled.isEmpty()) {
+        if (allHandled.isEmpty() && deferredSnap.isEmpty()) {
             return;
         }
 
@@ -283,6 +305,15 @@ public final class VanillaBulkRelighter {
                 // No task queue: the checks below go through checkBlock's own scheduling.
             }
         }
+        for (Long chunkKey : deferredSnap.keySet()) {
+            if (loaded.containsKey(chunkKey)) continue;
+            loaded.put(chunkKey, null);
+            try {
+                cycles.add(serverLight.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)));
+            } catch (UnsupportedOperationException noQueue) {
+                // No task queue: the deferred checks below schedule themselves.
+            }
+        }
         if (loaded.isEmpty()) {
             return;
         }
@@ -300,8 +331,12 @@ public final class VanillaBulkRelighter {
                     prezero.apply(sky);
                 }
                 for (Map.Entry<Long, BoundaryChunk> entry : loaded.entrySet()) {
+                    if (entry.getValue() == null) continue;
                     entry.getValue().forEachCell(entry.getKey(), minY, maxY,
                         lightThread ? sky::checkBlock : serverLight::checkBlock);
+                }
+                for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
+                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread);
                 }
                 CompletableFuture<?> drainBarrier = serverLight.enqueue(
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));

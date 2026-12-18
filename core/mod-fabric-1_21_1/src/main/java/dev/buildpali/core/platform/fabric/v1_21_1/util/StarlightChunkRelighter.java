@@ -44,21 +44,31 @@ public final class StarlightChunkRelighter {
     /** Tile width/height in chunks (max 16 chunks/tick) for incremental Starlight border relighting. */
     static final int TILE_EDGE = 4;
 
+    /**
+     * Tile edge for ScalableLux tasks run on its own workers: a 3x3 tile plus the one-chunk ring a relight touches is
+     * the 5x5 chunk area such a task holds, so tiles that do not overlap relight in parallel off the server thread.
+     */
+    static final int WORKER_TILE_EDGE = 3;
+
     private enum Kind { NONE, MOONRISE, SCALABLELUX }
 
     private static final class Backend {
-        static final Backend NONE = new Backend(Kind.NONE, null, null, null);
+        static final Backend NONE = new Backend(Kind.NONE, null, null, null, null);
 
         final Kind kind;
         final Method moonriseServerRelightChunks;
         final Method slGetLightEngine;
         final Method slRelightChunks;
+        /** {@code StarLightInterface.scheduleChunkLight}: runs a task on ScalableLux's worker for that chunk's area. */
+        final Method slScheduleChunkLight;
 
-        private Backend(Kind kind, Method moonriseServerRelightChunks, Method slGetLightEngine, Method slRelightChunks) {
+        private Backend(Kind kind, Method moonriseServerRelightChunks, Method slGetLightEngine, Method slRelightChunks,
+                        Method slScheduleChunkLight) {
             this.kind = kind;
             this.moonriseServerRelightChunks = moonriseServerRelightChunks;
             this.slGetLightEngine = slGetLightEngine;
             this.slRelightChunks = slRelightChunks;
+            this.slScheduleChunkLight = slScheduleChunkLight;
         }
     }
 
@@ -266,6 +276,8 @@ public final class StarlightChunkRelighter {
                     if (!batch.isEmpty()) {
                         dispatchMoonrise(world, state, backend, batch);
                     }
+                } else if (backend.kind == Kind.SCALABLELUX && backend.slScheduleChunkLight != null) {
+                    dispatchScalableLux(world, state, backend, halo);
                 } else if (backend.kind == Kind.SCALABLELUX) {
                     List<LongSet> stripes = planOverlappingTiles(halo, TILE_EDGE);
                     if (!stripes.isEmpty()) {
@@ -327,6 +339,50 @@ public final class StarlightChunkRelighter {
         }
     }
 
+    /**
+     * Queues each tile's relight as a ScalableLux task centred on the tile, so its workers run the relight under their
+     * own area lock, in parallel where tiles do not overlap, instead of inside a server tick.
+     */
+    private static void dispatchScalableLux(ServerWorld world, WorldState state, Backend backend, LongSet halo) {
+        Object lightEngine;
+        try {
+            lightEngine = backend.slGetLightEngine.invoke(world.getChunkManager().getLightingProvider());
+        } catch (Throwable t) {
+            LOGGER.warn("ScalableLux light engine unavailable for bulk relight", t);
+            return;
+        }
+        if (lightEngine == null) return;
+        for (LongSet tile : planOverlappingTiles(halo, WORKER_TILE_EDGE)) {
+            Set<ChunkPos> batch = filterLightReadyChunks(world, tile);
+            if (batch.isEmpty()) continue;
+            int minCx = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE, minCz = Integer.MAX_VALUE, maxCz = Integer.MIN_VALUE;
+            for (ChunkPos pos : batch) {
+                minCx = Math.min(minCx, pos.x);
+                maxCx = Math.max(maxCx, pos.x);
+                minCz = Math.min(minCz, pos.z);
+                maxCz = Math.max(maxCz, pos.z);
+            }
+            ChunkPos centre = new ChunkPos((minCx + maxCx) >> 1, (minCz + maxCz) >> 1);
+            state.inFlight.incrementAndGet();
+            Runnable relight = () -> {
+                try {
+                    backend.slRelightChunks.invoke(lightEngine, batch, (Consumer<ChunkPos>) null, (IntConsumer) n -> {});
+                } catch (Throwable t) {
+                    LOGGER.warn("ScalableLux public relightChunks task failed for {} chunks", batch.size(), t);
+                } finally {
+                    state.inFlight.decrementAndGet();
+                }
+            };
+            try {
+                backend.slScheduleChunkLight.invoke(lightEngine, centre, relight);
+            } catch (Throwable t) {
+                state.inFlight.decrementAndGet();
+                LOGGER.warn("ScalableLux scheduleChunkLight failed; relighting {} chunks on the server thread", batch.size(), t);
+                runScalableLuxStripe(world, backend, tile);
+            }
+        }
+    }
+
     private static void runScalableLuxStripe(ServerWorld world, Backend backend, LongSet stripeKeys) {
         Set<ChunkPos> batch = filterLightReadyChunks(world, stripeKeys);
         if (batch.isEmpty()) {
@@ -355,7 +411,7 @@ public final class StarlightChunkRelighter {
             if (moonriseIface.isAssignableFrom(providerClass)) {
                 Method relight = moonriseIface.getMethod(
                     "starlight$serverRelightChunks", Collection.class, Consumer.class, IntConsumer.class);
-                return new Backend(Kind.MOONRISE, relight, null, null);
+                return new Backend(Kind.MOONRISE, relight, null, null, null);
             }
         } catch (Throwable ignored) {}
 
@@ -368,7 +424,13 @@ public final class StarlightChunkRelighter {
                     "ca.spottedleaf.starlight.common.light.StarLightInterface", false, cl);
                 Method relightChunks = slEngineClass.getMethod(
                     "relightChunks", Set.class, Consumer.class, IntConsumer.class);
-                return new Backend(Kind.SCALABLELUX, null, getLightEngine, relightChunks);
+                Method schedule = null;
+                try {
+                    schedule = slEngineClass.getMethod("scheduleChunkLight", ChunkPos.class, Runnable.class);
+                } catch (NoSuchMethodException absent) {
+                    // Older builds: relight on the server thread in small stripes instead.
+                }
+                return new Backend(Kind.SCALABLELUX, null, getLightEngine, relightChunks, schedule);
             }
         } catch (Throwable t) {
             LOGGER.warn("ScalableLux public relight API unavailable; falling back to per-block checks", t);

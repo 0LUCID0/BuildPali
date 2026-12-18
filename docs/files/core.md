@@ -1271,7 +1271,6 @@ Hooks game events and rendering for editor behavior.
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
 - `LightStorageAccess.java` — Section-level light storage access on the light thread, so a proven-dark area is written once per section, not per cell.
 - `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system performance lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
-- `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.
 - `NoUpdatesBreakMixin.java` — No Updates (Axiom's capability), breaking: a block the player breaks leaves its neighbours as they are — a torch on it stays, water beside it doesn't flow in.

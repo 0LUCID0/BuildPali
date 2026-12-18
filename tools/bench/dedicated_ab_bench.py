@@ -209,9 +209,12 @@ def ensure_paper_probe(java_exe: str, paper_dir: str):
 
     plugins_dir = os.path.join(paper_dir, "plugins")
     os.makedirs(plugins_dir, exist_ok=True)
-    fawe_src = os.path.join(REPO_ROOT, "libs", "FastAsyncWorldEdit-Bukkit-2.15.4.jar")
-    fawe_dst = os.path.join(plugins_dir, "FastAsyncWorldEdit-Bukkit-2.15.4.jar")
-    shutil.copy2(fawe_src, fawe_dst)
+    fawe_name = "FastAsyncWorldEdit-Paper-2.16.3.jar"
+    for old in glob.glob(os.path.join(plugins_dir, "FastAsyncWorldEdit-*.jar")):
+        if os.path.basename(old) != fawe_name:
+            os.remove(old)
+    fawe_dst = os.path.join(plugins_dir, fawe_name)
+    shutil.copy2(os.path.join(REPO_ROOT, "libs", fawe_name), fawe_dst)
 
     # First-boot Paper briefly if libraries/ or versions/ are not unpacked yet
     versions_dir = os.path.join(paper_dir, "versions")

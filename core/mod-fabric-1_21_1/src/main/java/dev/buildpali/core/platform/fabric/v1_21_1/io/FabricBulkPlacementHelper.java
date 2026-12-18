@@ -433,6 +433,23 @@ class FabricBulkPlacementHelper {
             }
             return;
         }
+        if (VanillaBulkRelighter.isEligible(world, SideEffects.State.ON)) {
+            // Checked in the relighter's pass, after the shadow under a new roof is pre-zeroed.
+            VanillaBulkRelighter.deferChecks(world, chunkKey, (srv, lightThread) -> {
+                BlockPos.Mutable m = new BlockPos.Mutable();
+                sendEmptied.run();
+                if (!lightThread) {
+                    checkCombinedLight(srv, m, skyBoxes, boxSize, skyPositions, blockPositions);
+                    return;
+                }
+                var skyLight = srv.get(LightType.SKY);
+                var blockLight = srv.get(LightType.BLOCK);
+                if (boxSize > 0) checkSkyBoxes(skyBoxes, boxSize, m, skyLight::checkBlock);
+                for (long p : skyPositions) skyLight.checkBlock(m.set(p));
+                for (long p : blockPositions) blockLight.checkBlock(m.set(p));
+            });
+            return;
+        }
         final Thread caller = Thread.currentThread();
         CompletableFuture<?> cycle;
         try {

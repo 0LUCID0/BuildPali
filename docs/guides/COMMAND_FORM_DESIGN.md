@@ -110,7 +110,7 @@ sys alias add wall "edit set $b $..." b=pattern(default=stone)
 
 - **타입 식**: 타입 이름(`integer`, `pattern`, `direction` …), 범위 `integer(1..64)`, 기본값 `integer(default=5)`, 같은 타입 여러 개 `list(pattern)`(맨 위의 쉼표로 나눠 받음; 지금의 타입 없는 `rest` 대신). 패턴은 그 자체가 쉼표 목록일 수 있으므로(`stone,dirt`는 섞은 패턴 하나) 목록 안의 섞은 패턴은 괄호로 묶습니다: `(stone,dirt),glass`. 기본값에 쉼표나 괄호가 있으면 따옴표로 감쌉니다: `pattern(default='stone,dirt')`. 타입 이름은 줄이지 않은 영어 단어입니다(`integer`, `boolean`; 명령 구조 원칙 7). 타입 이름과 인자는 타입 레지스트리가 정합니다.
 - **선언하지 않은 `$이름`**: 한 단어를 그대로 받는 자리(지금의 `{name}` = `string`).
-- **채우는 순서**: 이름 자리는 본문에 처음 나온 순서로, `이름=값`으로 쓰면 그 자리로(ROADMAP 2). 위치 자리 `{0}`, `{1}`은 없앱니다. 처음 나온 순서로 채우는 이름 자리가 같은 일을 합니다.
+- **채우는 순서**: 이름 자리는 본문에 처음 나온 순서로, `이름=값`으로 쓰면 그 자리로(ROADMAP 3). 위치 자리 `{0}`, `{1}`은 없앱니다. 처음 나온 순서로 채우는 이름 자리가 같은 일을 합니다.
 - **저장할 때 거절**: 본문에 없는 이름의 선언, 상황 값 이름의 선언, 식 엔진 이름과 같은 이름, 모르는 타입, `$...`가 둘 이상인 틀.
 
 | 지금 | 정함 |
@@ -131,12 +131,12 @@ sys alias add wall "edit set $b $..." b=pattern(default=stone)
 
 | 지금 | 정함 | 고치는 곳 |
 |---|---|---|
-| 별칭 `{d:direction}`, `{0}`, `{@pos}` | 3·5장의 `$` 표기와 선언 | ROADMAP 2 (`AliasArgs`, `AliasParameterParser`, 저장된 프리셋) |
+| 별칭 `{d:direction}`, `{0}`, `{@pos}` | 3·5장의 `$` 표기와 선언 | ROADMAP 3 (`AliasArgs`, `AliasParameterParser`, 저장된 프리셋) |
 | `$wall[2]`, `$wall?` | `$wall.2`, `pick($wall)` | `ArgsService` |
 | 모르는 `$이름`은 글자로 남김 | 오류와 가까운 이름 | `ArgsService` |
 | 마스크 `y=64..128`, `y>64` | `y(64..128)`, `y(65..)` | `MaskParser`, `PATTERN_GRAMMAR_DESIGN.md` 2.2·2.3 |
 | 별칭 단어의 `\"` | `""` | `AliasArgs` |
-| 수식을 칸마다 다시 해석 | 한 번 컴파일 | ROADMAP 1 (`ExpressionParser`) |
+| 수식을 칸마다 다시 해석 | 한 번 컴파일 | ROADMAP 2 (`ExpressionParser`) |
 
 ## 7. 아직 보지 않은 것
 

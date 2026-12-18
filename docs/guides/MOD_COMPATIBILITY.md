@@ -33,7 +33,7 @@ BuildPali가 함께 쓰는 모드와 어디서 부딪히는지, 어떻게 처리
    - gui 믹스인은 `defaultRequire: 1`입니다. 대상이 없으면 게임이 시작되지 않습니다.
    - 다른 모드가 메서드를 통째로 바꾸면(overwrite), 그 안으로 들어가는 `@Redirect`는 optional이어도 오류로 멈춥니다. 이런 믹스인은 플러그인에서 미리 뺍니다(아래 3절).
 2. **빛 엔진:** `FabricBulkPlacementHelper`(빠른 편집의 빛 검사), `LightEdits`(`setblocklight`, `setskylight`, `removelighting`)
-3. **청크 로딩:** 자유 카메라 주변 청크(`ServerChunkLoadingManagerCameraMixin`/`MoonriseCameraMixin`), 편집용 청크 티켓(`FabricChunkAccessHelper`)
+3. **청크 로딩:** 자유 카메라 주변 청크(`ServerChunkLoadingManagerCameraMixin`), 편집용 청크 티켓(`FabricChunkAccessHelper`)
 4. **명령 트리:** 별칭 루트 명령(`DynamicRootCommandManager`)
 
 ---
@@ -43,7 +43,6 @@ BuildPali가 함께 쓰는 모드와 어디서 부딪히는지, 어떻게 처리
 | 플러그인 | 조건 | 빼는 믹스인 | 이유 |
 |---|---|---|---|
 | `BuildPaliMixinPlugin` (core) | `moonrise`가 있으면 | `ServerChunkLoadingManagerCameraMixin` | Moonrise가 `sendWatchPackets`를 자기 코드로 합쳐서 대상이 없음 |
-| | `moonrise`가 없으면 | `MoonriseCameraMixin` | 대상 클래스가 없음 |
 | `GuiMixinPlugin` (gui) | `sodium`이 있으면 | `WorldRendererCameraCentreMixin` | Sodium이 `setupTerrain`을 바꿈. Sodium 렌더러는 카메라 주변을 스스로 그림 |
 
 새 모드 때문에 믹스인을 빼야 할 때는 이 두 플러그인의 `shouldApplyMixin`에 조건을 더합니다. 모드 id는 `FabricLoader.isModLoaded`로 확인합니다.
@@ -83,14 +82,14 @@ BuildPali가 함께 쓰는 모드와 어디서 부딪히는지, 어떻게 처리
 ## 5. Moonrise의 청크 로딩
 
 Moonrise는 플레이어 주변 청크를 자기 로더(`RegionizedPlayerChunkLoader`)로 관리합니다. 바닐라의 "플레이어 위치 → 보이는 청크" 계산이 거기로 옮겨갑니다.
-- **자유 카메라:** BuildPali 편집기의 자유 카메라는 플레이어 몸과 떨어져 움직입니다. 그래서 바닐라에서는 청크 기준 위치를 카메라 위치로 바꾸는 믹스인을 씁니다. Moonrise에서는 `MoonriseCameraMixin`(`@Pseudo`)이 `PlayerChunkLoaderData`의 add/update에서 `getChunkPos`를 카메라 위치로 바꿉니다.
+- **자유 카메라:** BuildPali 편집기의 자유 카메라는 플레이어 몸과 떨어져 움직입니다. 바닐라에서는 청크 기준 위치를 카메라 위치로 바꾸는 믹스인을 씁니다. Moonrise의 로더는 공개 API가 없는 내부 코드라 건드리지 않습니다. 그래서 Moonrise에서는 카메라가 멀리 가도 플레이어 주변 청크만 불러오고 보냅니다.
 - **Fabric API 범위:** Moonrise는 1.21.1에서 Fabric API 0.110~0.115.x가 필요합니다.
   - 더 낮은 버전에는 `CHUNK_GENERATE` 이벤트가 없습니다.
   - 0.116 이상은 `ChunkHolderMixin`이 Moonrise와 충돌합니다.
   - 그래서 `gradle.properties`의 `mc_1_21_1_fabric_api`를 0.115.6으로 고정했습니다.
 
 **하네스로 확인한 것:**
-- 빛, 편집, 자유 카메라 케이스
+- 빛, 편집 케이스 (자유 카메라가 먼 곳을 볼 때의 청크는 위 제한 때문에 제외)
 - 넓은 편집 케이스 116/117
 - `setblocklight`/`setskylight`/`removelighting`
 

@@ -66,14 +66,13 @@ final class BenchLightProbe {
             (now[0] - then[0]) / 1e6, (now[1] - then[1]) / 1e6, (now[2] - then[2]) / 1e6);
     }
 
-    // the game's provider keeps its pending tasks in a list; a light mod's own provider may not (-1: not known)
+    // The game's provider keeps its pending tasks in a list. A light mod's own fields stay closed (-1: not known).
     private static int queueSize(Object light) {
         if (!queueLooked) {
             queueLooked = true;
-            for (Class<?> c = light.getClass(); c != null && queueField == null; c = c.getSuperclass()) {
-                for (Field f : c.getDeclaredFields()) {
-                    if (Collection.class.isAssignableFrom(f.getType()) && (c == ServerLightingProvider.class
-                            || f.getName().toLowerCase().contains("task"))) {
+            if (light instanceof ServerLightingProvider) {
+                for (Field f : ServerLightingProvider.class.getDeclaredFields()) {
+                    if (Collection.class.isAssignableFrom(f.getType())) {
                         f.setAccessible(true);
                         queueField = f;
                         break;

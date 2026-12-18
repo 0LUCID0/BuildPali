@@ -28,8 +28,7 @@
     "ChunkSectionVersionMixin",
     "ChunkUnloadStallDebugMixin",
     "ChunkLoadRefDebugMixin",
-    "ServerChunkLoadingManagerCameraMixin",
-    "MoonriseCameraMixin"
+    "ServerChunkLoadingManagerCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 0

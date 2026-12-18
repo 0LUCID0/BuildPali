@@ -11,8 +11,8 @@ import java.util.Set;
 /**
  * Which of BuildPali's mixins apply beside other mods that replace the same game code. Moonrise replaces the chunk
  * loading manager's player code (sendWatchPackets merged into its own): the vanilla camera mixin cannot apply there
- * (it failed with an error each launch) and its Moonrise counterpart takes over; without Moonrise, the counterpart
- * has nothing to apply to.
+ * (it failed with an error each launch). Moonrise's own loader is internal, so the editor camera's chunks follow the
+ * player there.
  */
 public final class BuildPaliMixinPlugin implements IMixinConfigPlugin {
 
@@ -24,7 +24,6 @@ public final class BuildPaliMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".ServerChunkLoadingManagerCameraMixin")) return !moonrise();
         if (mixinClassName.endsWith(".ChunkHolderUpdatesAccessor")) return !moonrise();
-        if (mixinClassName.endsWith(".MoonriseCameraMixin")) return moonrise();
         return true;
     }
 
