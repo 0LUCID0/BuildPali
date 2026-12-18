@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ChunkHolder;
@@ -31,6 +32,8 @@ import java.util.WeakHashMap;
  */
 public final class FabricChunkUpdatePacer {
 
+    // BuildPaliMixinPlugin skips this accessor on Moonrise. Even instanceof would load the disabled mixin.
+    private static final boolean DIRECT_SECTION_UPDATES = !FabricLoader.getInstance().isModLoaded("moonrise");
     private static final Map<ServerWorld, ChunkUpdatePacer> PACERS = new WeakHashMap<>();
 
     private FabricChunkUpdatePacer() {}
@@ -123,17 +126,17 @@ public final class FabricChunkUpdatePacer {
         };
 
         pacer.drainTick(tick, lightBusy, maxChunks, maxBytes, ClientUpdateBudget.DEFAULT_LIGHT_WAIT_TICKS,
-            query, pending -> flushChunk(world, pending));
+            query, pending -> flushChunk(world, pending,
+                watcherCache.get(ChunkPos.toLong(pending.cx(), pending.cz()))));
     }
 
-    private static void flushChunk(ServerWorld world, ChunkUpdatePacer.PendingChunk pending) {
+    private static void flushChunk(ServerWorld world, ChunkUpdatePacer.PendingChunk pending,
+                                   List<ServerPlayerEntity> watchers) {
         WorldChunk chunk = world.getChunkManager().getWorldChunk(pending.cx(), pending.cz());
         if (chunk == null) {
             return;
         }
         if (pending.shouldSendFullChunk()) {
-            List<ServerPlayerEntity> watchers = world.getChunkManager().chunkLoadingManager
-                .getPlayersWatchingChunk(chunk.getPos(), false);
             if (!watchers.isEmpty()) {
                 ChunkDataS2CPacket packet = new ChunkDataS2CPacket(
                     chunk, world.getChunkManager().getLightingProvider(), null, null);
@@ -155,7 +158,7 @@ public final class FabricChunkUpdatePacer {
         int baseZ = pending.cz() << 4;
         BlockPos.Mutable bp = new BlockPos.Mutable();
 
-        if (holder instanceof ChunkHolderUpdatesAccessor acc) {
+        if (DIRECT_SECTION_UPDATES && holder instanceof ChunkHolderUpdatesAccessor acc) {
             ShortSet[] bySection = acc.buildpali$getBlockUpdatesBySection();
             if (bySection != null) {
                 boolean any = false;

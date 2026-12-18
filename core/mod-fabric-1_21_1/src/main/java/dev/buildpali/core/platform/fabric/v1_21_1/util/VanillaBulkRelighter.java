@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.util;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -17,18 +16,20 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.world.LightType;
-import net.minecraft.world.chunk.ChunkNibbleArray;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.LightingProvider;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
- * Coalesces uniform opaque and open-sky section fills for pure Vanilla servers via official sky-nibble enqueueing.
+ * Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
  */
 public final class VanillaBulkRelighter {
 
@@ -99,97 +100,75 @@ public final class VanillaBulkRelighter {
         STATES.clear();
     }
 
-    /**
-     * Collects deduplicated outside face-neighbor block positions (grouped by neighbor chunk key) for every
-     * section face not bordered by another section in {@code sections}.
-     */
-    static Map<Long, LongArrayList> collectOutsideFaceCells(LongSet sections, int minWorldY, int maxWorldY) {
-        if (sections == null || sections.isEmpty()) {
-            return Map.of();
-        }
-        Map<Long, LongOpenHashSet> byChunkSet = new HashMap<>();
-        LongIterator it = sections.iterator();
-        while (it.hasNext()) {
-            long secKey = it.nextLong();
-            int cx = ChunkSectionPos.unpackX(secKey);
-            int sy = ChunkSectionPos.unpackY(secKey);
-            int cz = ChunkSectionPos.unpackZ(secKey);
-            int bx = cx << 4;
-            int by = sy << 4;
-            int bz = cz << 4;
-            int yLo = Math.max(minWorldY, by);
-            int yHi = Math.min(maxWorldY, by + 15);
-            if (yLo > yHi) {
-                continue;
-            }
+    /** Exterior faces in one destination chunk. Edges shared by several faces are visited once. */
+    static final class BoundaryChunk {
+        private static final int WEST = 1, EAST = 2, NORTH = 4, SOUTH = 8, DOWN = 16, UP = 32;
+        private final Map<Integer, Integer> facesBySection = new HashMap<>();
 
-            if (!sections.contains(ChunkSectionPos.asLong(cx - 1, sy, cz))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx - 1, cz);
-                int ox = bx - 1;
-                for (int y = yLo; y <= yHi; y++) {
-                    for (int z = bz; z <= bz + 15; z++) {
-                        dst.add(BlockPos.asLong(ox, y, z));
+        void forEachCell(long chunk, int minY, int maxY, Consumer<BlockPos> check) {
+            int bx = ChunkPos.getPackedX(chunk) << 4;
+            int bz = ChunkPos.getPackedZ(chunk) << 4;
+            BlockPos.Mutable pos = new BlockPos.Mutable();
+            facesBySection.forEach((sy, faces) -> {
+                int by = sy << 4;
+                for (int y = Math.max(by, minY); y <= Math.min(by + 15, maxY); y++) {
+                    boolean cap = (y == by && (faces & DOWN) != 0)
+                        || (y == by + 15 && (faces & UP) != 0);
+                    for (int z = 0; z < 16; z++) {
+                        if (cap || (z == 0 && (faces & NORTH) != 0) || (z == 15 && (faces & SOUTH) != 0)) {
+                            for (int x = 0; x < 16; x++) check.accept(pos.set(bx + x, y, bz + z));
+                        } else {
+                            if ((faces & WEST) != 0) check.accept(pos.set(bx, y, bz + z));
+                            if ((faces & EAST) != 0) check.accept(pos.set(bx + 15, y, bz + z));
+                        }
                     }
                 }
-            }
-            if (!sections.contains(ChunkSectionPos.asLong(cx + 1, sy, cz))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx + 1, cz);
-                int ox = bx + 16;
-                for (int y = yLo; y <= yHi; y++) {
-                    for (int z = bz; z <= bz + 15; z++) {
-                        dst.add(BlockPos.asLong(ox, y, z));
-                    }
-                }
-            }
-            if (!sections.contains(ChunkSectionPos.asLong(cx, sy, cz - 1))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx, cz - 1);
-                int oz = bz - 1;
-                for (int y = yLo; y <= yHi; y++) {
-                    for (int x = bx; x <= bx + 15; x++) {
-                        dst.add(BlockPos.asLong(x, y, oz));
-                    }
-                }
-            }
-            if (!sections.contains(ChunkSectionPos.asLong(cx, sy, cz + 1))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx, cz + 1);
-                int oz = bz + 16;
-                for (int y = yLo; y <= yHi; y++) {
-                    for (int x = bx; x <= bx + 15; x++) {
-                        dst.add(BlockPos.asLong(x, y, oz));
-                    }
-                }
-            }
-            int belowY = by - 1;
-            if (belowY >= minWorldY && !sections.contains(ChunkSectionPos.asLong(cx, sy - 1, cz))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx, cz);
-                for (int x = bx; x <= bx + 15; x++) {
-                    for (int z = bz; z <= bz + 15; z++) {
-                        dst.add(BlockPos.asLong(x, belowY, z));
-                    }
-                }
-            }
-            int aboveY = by + 16;
-            if (aboveY <= maxWorldY && !sections.contains(ChunkSectionPos.asLong(cx, sy + 1, cz))) {
-                LongOpenHashSet dst = chunkSet(byChunkSet, cx, cz);
-                for (int x = bx; x <= bx + 15; x++) {
-                    for (int z = bz; z <= bz + 15; z++) {
-                        dst.add(BlockPos.asLong(x, aboveY, z));
-                    }
-                }
-            }
+            });
         }
-
-        Map<Long, LongArrayList> result = new HashMap<>(byChunkSet.size() * 2);
-        for (Map.Entry<Long, LongOpenHashSet> entry : byChunkSet.entrySet()) {
-            if (!entry.getValue().isEmpty()) {
-                result.put(entry.getKey(), new LongArrayList(entry.getValue()));
-            }
-        }
-        return result;
     }
 
-    private static LongOpenHashSet chunkSet(Map<Long, LongOpenHashSet> map, int cx, int cz) {
-        return map.computeIfAbsent(ChunkPos.toLong(cx, cz), ignored -> new LongOpenHashSet(256));
+    /** Groups exposed faces by destination section before the lighting queue expands them into block checks. */
+    static Map<Long, BoundaryChunk> collectOutsideFaces(LongSet sections, int minY, int maxY) {
+        Map<Long, BoundaryChunk> chunks = new HashMap<>();
+        if (sections == null) return chunks;
+        LongIterator it = sections.iterator();
+        while (it.hasNext()) {
+            long key = it.nextLong();
+            int cx = ChunkSectionPos.unpackX(key), sy = ChunkSectionPos.unpackY(key), cz = ChunkSectionPos.unpackZ(key);
+            int by = sy << 4;
+            if (by > maxY || by + 15 < minY) continue;
+            addOutsideFace(chunks, sections, cx - 1, sy, cz, BoundaryChunk.EAST);
+            addOutsideFace(chunks, sections, cx + 1, sy, cz, BoundaryChunk.WEST);
+            addOutsideFace(chunks, sections, cx, sy, cz - 1, BoundaryChunk.SOUTH);
+            addOutsideFace(chunks, sections, cx, sy, cz + 1, BoundaryChunk.NORTH);
+            if (by > minY) addOutsideFace(chunks, sections, cx, sy - 1, cz, BoundaryChunk.UP);
+            if (by + 15 < maxY) addOutsideFace(chunks, sections, cx, sy + 1, cz, BoundaryChunk.DOWN);
+        }
+        return chunks;
+    }
+
+    // Overwriting sky arrays loses the old levels Vanilla needs to propagate shadows below a roof.
+    // Seed both faces of each end section, including a transition between opaque and open sections.
+    static void addColumnEnds(Map<Long, BoundaryChunk> chunks, LongSet handled, LongSet opaque) {
+        LongIterator it = handled.iterator();
+        while (it.hasNext()) {
+            long key = it.nextLong();
+            int cx = ChunkSectionPos.unpackX(key), sy = ChunkSectionPos.unpackY(key), cz = ChunkSectionPos.unpackZ(key);
+            long above = ChunkSectionPos.asLong(cx, sy + 1, cz);
+            long below = ChunkSectionPos.asLong(cx, sy - 1, cz);
+            boolean dark = opaque.contains(key);
+            if (handled.contains(above) && handled.contains(below)
+                    && dark == opaque.contains(above) && dark == opaque.contains(below)) continue;
+            chunks.computeIfAbsent(ChunkPos.toLong(cx, cz), ignored -> new BoundaryChunk())
+                .facesBySection.put(sy, BoundaryChunk.UP | BoundaryChunk.DOWN);
+        }
+    }
+
+    private static void addOutsideFace(Map<Long, BoundaryChunk> chunks, LongSet sections,
+                                       int cx, int sy, int cz, int face) {
+        if (sections.contains(ChunkSectionPos.asLong(cx, sy, cz))) return;
+        BoundaryChunk chunk = chunks.computeIfAbsent(ChunkPos.toLong(cx, cz), ignored -> new BoundaryChunk());
+        chunk.facesBySection.merge(sy, face, (a, b) -> a | b);
     }
 
     private static long currentTick(ServerWorld world) {
@@ -218,7 +197,8 @@ public final class VanillaBulkRelighter {
                 if (state.inFlight.get() > 0) {
                     tickInFlight = true;
                 } else if ((!state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty())
-                        && !writesPending && now > state.lastWriteTick) {
+                        && !writesPending) {
+                    // An idle queue needs no extra tick. Active jobs still get the existing coalescing window.
                     int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
                     if (activeJobs == 0 || now - state.lastWriteTick >= 2) {
                         opaqueSnap = new LongOpenHashSet(state.opaqueZero);
@@ -256,7 +236,6 @@ public final class VanillaBulkRelighter {
             }
             ChunkSectionPos secPos = ChunkSectionPos.from(secKey);
             serverLight.setSectionStatus(secPos, false);
-            serverLight.enqueueSectionData(LightType.SKY, secPos, new ChunkNibbleArray(0));
             markLightDirty(world, secPos);
             allHandled.add(secKey);
         }
@@ -275,7 +254,6 @@ public final class VanillaBulkRelighter {
             int si = chunk.getSectionIndex(sy << 4);
             boolean empty = si >= 0 && si < chunk.getSectionArray().length && chunk.getSection(si).isEmpty();
             serverLight.setSectionStatus(secPos, empty);
-            serverLight.enqueueSectionData(LightType.SKY, secPos, new ChunkNibbleArray(15));
             markLightDirty(world, secPos);
             allHandled.add(secKey);
         }
@@ -284,61 +262,59 @@ public final class VanillaBulkRelighter {
             return;
         }
 
-        Map<Long, LongArrayList> outsideByChunk = collectOutsideFaceCells(
-            allHandled, world.getBottomY(), world.getTopY() - 1);
+        int minY = world.getBottomY();
+        int maxY = world.getTopY() - 1;
+        Map<Long, BoundaryChunk> outsideByChunk = collectOutsideFaces(allHandled, minY, maxY);
+        addColumnEnds(outsideByChunk, allHandled, opaqueSnap);
         final Thread caller = Thread.currentThread();
 
-        for (Map.Entry<Long, LongArrayList> entry : outsideByChunk.entrySet()) {
+        Map<Long, BoundaryChunk> loaded = new HashMap<>();
+        List<CompletableFuture<?>> cycles = new ArrayList<>();
+        for (Map.Entry<Long, BoundaryChunk> entry : outsideByChunk.entrySet()) {
             long chunkKey = entry.getKey();
-            int ncx = ChunkPos.getPackedX(chunkKey);
-            int ncz = ChunkPos.getPackedZ(chunkKey);
-            if (cm.getWorldChunk(ncx, ncz) == null) {
+            if (cm.getWorldChunk(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)) == null) {
                 continue;
             }
-            long[] positions = entry.getValue().toLongArray();
-            if (positions.length == 0) {
-                continue;
-            }
-            state.inFlight.incrementAndGet();
+            loaded.put(chunkKey, entry.getValue());
             try {
-                CompletableFuture<?> cycle = serverLight.enqueue(ncx, ncz);
-                cycle.whenComplete((ignored, err) -> {
-                    boolean barrierScheduled = false;
-                    try {
-                        if (err == null) {
-                            BlockPos.Mutable m = new BlockPos.Mutable();
-                            if (Thread.currentThread() == caller) {
-                                for (long p : positions) {
-                                    serverLight.checkBlock(m.set(p));
-                                }
-                            } else {
-                                var skyLight = serverLight.get(LightType.SKY);
-                                for (long p : positions) {
-                                    skyLight.checkBlock(m.set(p));
-                                }
-                            }
-                            CompletableFuture<?> drainBarrier = serverLight.enqueue(ncx, ncz);
-                            drainBarrier.whenComplete((v2, e2) -> state.inFlight.decrementAndGet());
-                            barrierScheduled = true;
-                        }
-                    } catch (Throwable ignored2) {
-                        // Release inFlight below if the drain barrier could not be scheduled.
-                    } finally {
-                        if (!barrierScheduled) {
-                            state.inFlight.decrementAndGet();
-                        }
-                    }
-                });
+                // Completes on the light thread once this chunk's earlier section updates have run.
+                cycles.add(serverLight.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)));
             } catch (UnsupportedOperationException noQueue) {
-                BlockPos.Mutable m = new BlockPos.Mutable();
-                for (long p : positions) {
-                    serverLight.checkBlock(m.set(p));
-                }
-                state.inFlight.decrementAndGet();
-            } catch (Throwable t) {
-                state.inFlight.decrementAndGet();
+                // No task queue: the checks below go through checkBlock's own scheduling.
             }
         }
+        if (loaded.isEmpty()) {
+            return;
+        }
+        SkyShadowPrezero prezero = opaqueSnap.isEmpty() ? null : SkyShadowPrezero.prepare(world, opaqueSnap);
+        long barrierChunk = loaded.keySet().iterator().next();
+        state.inFlight.incrementAndGet();
+        // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
+        // column together instead of decreases and increases undoing each other across separate passes.
+        CompletableFuture.allOf(cycles.toArray(CompletableFuture[]::new)).whenComplete((ignored, err) -> {
+            boolean barrierScheduled = false;
+            try {
+                var sky = serverLight.get(LightType.SKY);
+                boolean lightThread = err == null && !cycles.isEmpty() && Thread.currentThread() != caller;
+                if (lightThread && prezero != null) {
+                    prezero.apply(sky);
+                }
+                for (Map.Entry<Long, BoundaryChunk> entry : loaded.entrySet()) {
+                    entry.getValue().forEachCell(entry.getKey(), minY, maxY,
+                        lightThread ? sky::checkBlock : serverLight::checkBlock);
+                }
+                CompletableFuture<?> drainBarrier = serverLight.enqueue(
+                    ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));
+                drainBarrier.whenComplete((v2, e2) -> state.inFlight.decrementAndGet());
+                barrierScheduled = true;
+            } catch (Throwable ignored2) {
+                // Release inFlight below if the drain barrier could not be scheduled.
+            } finally {
+                if (!barrierScheduled) {
+                    state.inFlight.decrementAndGet();
+                }
+            }
+        });
         serverLight.tick();
     }
 

@@ -259,7 +259,7 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-// Golden-set baseline (ROADMAP 2.5): first-try success of a local model on the "intent -> command" set.
+// Golden-set baseline: first-try success of a local model on the "intent -> command" set.
 // Needs Ollama on localhost; options pass through, e.g. -Pgolden="model=qwen3.5:9b limit=10".
 tasks.register<JavaExec>("goldenBaseline") {
     group = "verification"

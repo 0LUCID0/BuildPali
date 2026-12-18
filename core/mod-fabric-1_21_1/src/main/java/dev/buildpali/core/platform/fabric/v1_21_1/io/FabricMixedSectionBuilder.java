@@ -5,8 +5,6 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EmptyBlockView;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.poi.PointOfInterestTypes;
@@ -36,15 +34,14 @@ final class FabricMixedSectionBuilder {
         final short[] afterIndices;
         final BlockState[] afterStates;
         final boolean hasPoi;
-        final boolean[] afterPoi;
-        final boolean allOpaqueDark;
+        final int[] frequencies;
         final ChunkSection expectedLiveSection;
         final long expectedSectionVersion;
 
         PreparedSection(int startIndex, int sectionX, int sectionY, int sectionZ,
                         PalettedContainer<BlockState> container,
                         Block[] afterPalette, short[] afterIndices, BlockState[] afterStates,
-                        boolean hasPoi, boolean[] afterPoi, boolean allOpaqueDark,
+                        boolean hasPoi, int[] frequencies,
                         ChunkSection expectedLiveSection, long expectedSectionVersion) {
             this.startIndex = startIndex;
             this.sectionX = sectionX;
@@ -55,8 +52,7 @@ final class FabricMixedSectionBuilder {
             this.afterIndices = afterIndices;
             this.afterStates = afterStates;
             this.hasPoi = hasPoi;
-            this.afterPoi = afterPoi;
-            this.allOpaqueDark = allOpaqueDark;
+            this.frequencies = frequencies;
             this.expectedLiveSection = expectedLiveSection;
             this.expectedSectionVersion = expectedSectionVersion;
         }
@@ -144,6 +140,7 @@ final class FabricMixedSectionBuilder {
         Block[] localBlocks = new Block[16];
         BlockState[] localStates = new BlockState[16];
         int palSize = 0;
+        int[] frequencies = new int[localBlocks.length];
         IdentityHashMap<Block, Integer> localMap = null;
         short[] yzxIndices = new short[SECTION_SIZE];
         BlockPos3i origin = new BlockPos3i(bx, by, bz);
@@ -181,6 +178,7 @@ final class FabricMixedSectionBuilder {
                 if (palSize == localBlocks.length) {
                     localBlocks = Arrays.copyOf(localBlocks, palSize * 2);
                     localStates = Arrays.copyOf(localStates, palSize * 2);
+                    frequencies = Arrays.copyOf(frequencies, palSize * 2);
                 }
                 if (localMap == null && palSize == 16) {
                     localMap = new IdentityHashMap<>(32);
@@ -195,6 +193,7 @@ final class FabricMixedSectionBuilder {
                     localMap.put(b, lid);
                 }
             }
+            frequencies[lid]++;
             long p = positions[k];
             int lx = PackedPos.unpackX(p) & 15;
             int ly = PackedPos.unpackY(p) & 15;
@@ -207,23 +206,13 @@ final class FabricMixedSectionBuilder {
         }
         Block[] afterPalette = Arrays.copyOf(localBlocks, palSize);
         BlockState[] afterStates = Arrays.copyOf(localStates, palSize);
-        boolean[] afterPoi = new boolean[palSize];
         boolean hasPoi = false;
-        boolean allOpaqueDark = true;
+        int mostCommon = 0;
         for (int k = 0; k < palSize; k++) {
-            BlockState st = afterStates[k];
-            boolean poi = PointOfInterestTypes.isPointOfInterest(st);
-            afterPoi[k] = poi;
-            if (poi) hasPoi = true;
-            if (allOpaqueDark && SectionLightPlan.classify(
-                    st.getOpacity(EmptyBlockView.INSTANCE, BlockPos.ORIGIN),
-                    st.getLuminance(),
-                    st.hasSidedTransparency()) != SectionLightPlan.LightKind.OPAQUE_DARK) {
-                allOpaqueDark = false;
-            }
+            hasPoi |= PointOfInterestTypes.isPointOfInterest(afterStates[k]);
+            if (frequencies[k] > frequencies[mostCommon]) mostCommon = k;
         }
-
-        BlockState initState = afterStates[0];
+        BlockState initState = afterStates[mostCommon];
         PalettedContainer<BlockState> container = new PalettedContainer<>(
             net.minecraft.block.Block.STATE_IDS, initState, PalettedContainer.PaletteProvider.BLOCK_STATE);
         int idx = 0;
@@ -252,7 +241,7 @@ final class FabricMixedSectionBuilder {
         return new PreparedSection(
             startIndex, sx, sy, sz, container,
             afterPalette, yzxIndices, afterStates,
-            hasPoi, afterPoi, allOpaqueDark,
+            hasPoi, frequencies,
             expectedSection, expectedVersion);
     }
 }

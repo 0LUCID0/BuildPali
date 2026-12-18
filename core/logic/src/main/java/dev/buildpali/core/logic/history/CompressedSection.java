@@ -49,26 +49,25 @@ final class CompressedSection {
             throw new IllegalArgumentException("indices length must be 4096, got " + indicesOrNull.length);
         }
 
+        int rawSize = palette.length <= 256 ? SECTION_SIZE : SECTION_SIZE * 2;
         int firstIdx = indicesOrNull[0] & 0xFFFF;
         int runs = 1;
         int prevIdx = firstIdx;
         int maxIdx = firstIdx;
-        boolean uniform = true;
         for (int i = 1; i < SECTION_SIZE; i++) {
             int cur = indicesOrNull[i] & 0xFFFF;
-            if (cur != firstIdx) uniform = false;
             if (cur != prevIdx) {
-                runs++;
+                // Once RLE cannot win, the raw copy needs no further run or maximum tracking.
+                if (++runs * 4 >= rawSize) break;
                 prevIdx = cur;
             }
             if (cur > maxIdx) maxIdx = cur;
         }
-        if (uniform) {
+        if (runs == 1) {
             return uniform(palette[firstIdx]);
         }
 
         Block[] paletteCopy = Arrays.copyOf(palette, palette.length);
-        int rawSize = paletteCopy.length <= 256 ? SECTION_SIZE : SECTION_SIZE * 2;
         if (maxIdx <= INDEX_MASK && runs * 4 < rawSize) {
             int[] encodedRuns = new int[runs];
             int out = 0;

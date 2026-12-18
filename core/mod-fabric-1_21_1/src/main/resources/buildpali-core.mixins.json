@@ -23,6 +23,8 @@
     "ScrollSlotMixin",
     "ChunkHolderLookupInvoker",
     "ChunkHolderUpdatesAccessor",
+    "SkyLightProviderAccess",
+    "LightStorageAccess",
     "ChunkSectionVersionMixin",
     "ChunkUnloadStallDebugMixin",
     "ChunkLoadRefDebugMixin",

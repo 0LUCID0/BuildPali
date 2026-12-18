@@ -7,6 +7,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.ChunkSectionPos;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,11 +18,31 @@ import static org.junit.jupiter.api.Assertions.*;
 class VanillaBulkRelighterTest {
 
     @Test
+    void columnEndsSeedSkyAcrossTransitionsAndSkipInteriorSections() {
+        LongOpenHashSet handled = new LongOpenHashSet();
+        LongOpenHashSet opaque = new LongOpenHashSet();
+        for (int sy = -3; sy <= 2; sy++) {
+            long key = ChunkSectionPos.asLong(-1, sy, 3);
+            handled.add(key);
+            if (sy < 0) opaque.add(key);
+        }
+        Map<Long, VanillaBulkRelighter.BoundaryChunk> chunks = new HashMap<>();
+        VanillaBulkRelighter.addColumnEnds(chunks, handled, opaque);
+        long chunk = ChunkPos.toLong(-1, 3);
+        LongOpenHashSet cells = new LongOpenHashSet();
+        chunks.get(chunk).forEachCell(chunk, -64, 319, pos -> assertTrue(cells.add(pos.asLong())));
+        assertEquals(8 * 256, cells.size());
+        for (int y : new int[]{-48, -33, -16, -1, 0, 15, 32, 47}) {
+            assertTrue(cells.contains(BlockPos.asLong(-16, y, 48)));
+        }
+    }
+
+    @Test
     void singleSectionCollectsAllSixOutsideFaces() {
         LongOpenHashSet sections = new LongOpenHashSet();
         sections.add(ChunkSectionPos.asLong(0, 4, 0));
 
-        Map<Long, LongArrayList> byChunk = VanillaBulkRelighter.collectOutsideFaceCells(sections, -64, 319);
+        Map<Long, LongArrayList> byChunk = collectOutsideFaceCells(sections, -64, 319);
         assertEquals(5, byChunk.size());
         assertEquals(512, byChunk.get(ChunkPos.toLong(0, 0)).size());
         assertEquals(256, byChunk.get(ChunkPos.toLong(-1, 0)).size());
@@ -42,7 +63,7 @@ class VanillaBulkRelighterTest {
             }
         }
 
-        Map<Long, LongArrayList> byChunk = VanillaBulkRelighter.collectOutsideFaceCells(sections, -64, 319);
+        Map<Long, LongArrayList> byChunk = collectOutsideFaceCells(sections, -64, 319);
         assertEquals(6 * 4 * 256, totalCells(byChunk));
 
         for (LongArrayList list : byChunk.values()) {
@@ -68,7 +89,7 @@ class VanillaBulkRelighterTest {
             }
         }
 
-        Map<Long, LongArrayList> byChunk = VanillaBulkRelighter.collectOutsideFaceCells(sections, -64, 319);
+        Map<Long, LongArrayList> byChunk = collectOutsideFaceCells(sections, -64, 319);
         assertEquals(6 * 100 * 256, totalCells(byChunk));
 
         LongOpenHashSet dedupCheck = new LongOpenHashSet();
@@ -90,7 +111,7 @@ class VanillaBulkRelighterTest {
         LongOpenHashSet sections = new LongOpenHashSet();
         sections.add(ChunkSectionPos.asLong(0, 0, 0));
 
-        Map<Long, LongArrayList> byChunk = VanillaBulkRelighter.collectOutsideFaceCells(sections, 0, 15);
+        Map<Long, LongArrayList> byChunk = collectOutsideFaceCells(sections, 0, 15);
         assertFalse(byChunk.containsKey(ChunkPos.toLong(0, 0)), "out-of-bounds bottom and top faces should be skipped");
         assertEquals(4 * 256, totalCells(byChunk));
     }
@@ -102,7 +123,35 @@ class VanillaBulkRelighterTest {
         VanillaBulkRelighter.markOpaqueZero(null, 0, 0, 0);
         VanillaBulkRelighter.markSkyFifteen(null, 0, 0, 0);
         VanillaBulkRelighter.clearAll();
-        assertTrue(VanillaBulkRelighter.collectOutsideFaceCells(new LongOpenHashSet(), -64, 319).isEmpty());
+        assertTrue(collectOutsideFaceCells(new LongOpenHashSet(), -64, 319).isEmpty());
+    }
+
+    @Test
+    void convergingFacesVisitSharedEdgesAndCornersOnlyOnce() {
+        LongOpenHashSet sections = new LongOpenHashSet();
+        sections.add(ChunkSectionPos.asLong(-1, 0, 0));
+        sections.add(ChunkSectionPos.asLong(0, -1, 0));
+        sections.add(ChunkSectionPos.asLong(0, 0, -1));
+        LongArrayList cells = collectOutsideFaceCells(sections, -64, 319).get(ChunkPos.toLong(0, 0));
+        LongOpenHashSet center = new LongOpenHashSet();
+        for (long cell : cells) {
+            int y = BlockPos.unpackLongY(cell);
+            if (y >= 0 && y < 16) {
+                assertTrue(BlockPos.unpackLongX(cell) == 0 || y == 0 || BlockPos.unpackLongZ(cell) == 0);
+                assertTrue(center.add(cell));
+            }
+        }
+        assertEquals(3 * 256 - 3 * 16 + 1, center.size());
+    }
+
+    private static Map<Long, LongArrayList> collectOutsideFaceCells(LongOpenHashSet sections, int minY, int maxY) {
+        Map<Long, LongArrayList> cells = new HashMap<>();
+        VanillaBulkRelighter.collectOutsideFaces(sections, minY, maxY).forEach((key, boundary) -> {
+            LongArrayList list = new LongArrayList();
+            boundary.forEachCell(key, minY, maxY, pos -> list.add(pos.asLong()));
+            cells.put(key, list);
+        });
+        return cells;
     }
 
     private static int totalCells(Map<Long, LongArrayList> byChunk) {

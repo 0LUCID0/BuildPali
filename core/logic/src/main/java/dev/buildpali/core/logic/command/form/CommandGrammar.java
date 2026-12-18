@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Grammars for constrained decoding made from the typed command list (ROADMAP item 2 step 2): GBNF for llama.cpp and
+ * Grammars for constrained decoding made from the typed command list: GBNF for llama.cpp and
  * a JSON schema for Ollama's {@code format}, so a local model can only write commands and argument kinds that exist.
  *
  * <p>Parts: {@link #gbnf} (one alternative per command line, one rule per argument type), {@link #jsonSchema} (one

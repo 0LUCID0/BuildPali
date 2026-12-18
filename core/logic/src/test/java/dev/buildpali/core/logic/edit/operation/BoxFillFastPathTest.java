@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies the box-by-single-block fast path (ROADMAP 3 step 2a): chunk-and-section slicing, direct dispatch through
+ * Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through
  * {@link BulkBlockWriter#fillBoxBulk}, full undo history recording, fallbacks, and cancellation.
  */
 class BoxFillFastPathTest {

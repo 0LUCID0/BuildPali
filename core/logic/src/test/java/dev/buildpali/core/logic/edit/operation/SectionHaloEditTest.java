@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.edit.operation;
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.edit.operation.BatchQueue;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -14,6 +15,8 @@ import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.OffsetMask;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import org.junit.jupiter.api.Test;
 
@@ -152,6 +155,38 @@ class SectionHaloEditTest {
     private static WorldEditCommands newCommands(MapWorld world, WriteNowQueue queue) {
         AsyncEditSession session = new AsyncEditSession("p", queue);
         return new WorldEditCommands(session, BLOCKS, world, "p", new HistoryServiceImpl(10));
+    }
+
+    @Test
+    void materialOnlyEqualityCannotCollapseRandomStatesIntoSectionBoxes() throws Exception {
+        // Like anystate(log), the choices share an ID and differ only in their properties.
+        class Log implements Block {
+            final String axis;
+            Log(String axis) { this.axis = axis; }
+            public String getId() { return "minecraft:oak_log"; }
+            public Map<String, String> getProperties() { return java.util.Collections.singletonMap("axis", axis); }
+            public Block withProperty(String key, String value) { return new Log(value); }
+            public boolean equals(Object other) { return other instanceof Log; }
+            public int hashCode() { return getId().hashCode(); }
+        }
+        MapWorld world = new MapWorld();
+        WriteNowQueue queue = new WriteNowQueue(world);
+        BlockProvider logs = axis -> new Log(axis);
+        WorldEditCommands cmds = new WorldEditCommands(new AsyncEditSession("p", queue), logs, world, "p",
+            new HistoryServiceImpl(10));
+        Pattern scalar = PatternParser.parse("x,y,z", logs::getBlock);
+        SessionPatternContext context = SessionPatternContext.of(world, "p", 123L);
+        cmds.setSelection(BlockPos3i.of(-16, 15, 0), BlockPos3i.of(15, 32, 15));
+        CommandResult result = cmds.execute("set x,y,z seed=123").get(30, TimeUnit.SECONDS);
+        assertTrue(result.isSuccess(), result.getMessage());
+        for (int x = -16; x < 16; x++) {
+            for (int y = 15; y <= 32; y++) {
+                for (int z = 0; z < 16; z++) {
+                    BlockPos3i pos = BlockPos3i.of(x, y, z);
+                    assertEquals(scalar.apply(context, pos, null).getProperties(), world.getBlock(pos).getProperties());
+                }
+            }
+        }
     }
 
     @Test

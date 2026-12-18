@@ -17,6 +17,7 @@ The one rules file for every coding agent (Claude Code reads it through `CLAUDE.
 - **NEVER reverse-engineer third-party JARs or access private internals.**
   - Do not run `javap`, decompilers, or bytecode inspection tools on external/third-party JARs (including `libs/`, downloaded mods/plugins, or competing projects).
   - Do not reflect private fields or internal implementation classes (`setAccessible(true)`) of third-party mods; use only documented public APIs or official interfaces compatible with project licensing.
+  - The one exception is Minecraft itself: its Yarn-named sources from Loom `genSources` may be read locally to understand the game's behaviour (the usual Fabric practice; Yarn is CC0). Decompiled code is never committed or copied into the repository; designs are written independently. Other mods, Paper and FAWE stay closed.
 
 ## Docs
 One source per topic; the index is `docs/README.md` (read it before looking for or changing docs). Most used: `docs/spec/FEATURES.md` (feature state and evidence), `docs/AUDITS.md`, `docs/guides/DEVELOPER_PITFALLS.md`, `docs/STRUCTURE.md`, `docs/guides/dev-environment.md`.

@@ -8,7 +8,15 @@
 
 ## 명세 찾기
 
-[기능 명세](spec/FEATURES.md)는 제품 범위와 구현 진행도, [사용자 동작 명세](spec/USER_OPERATIONS.md)는 명령·도구·서버 설정의 입력과 결과, [GUI 화면 명세](spec/GUI_SCREEN_SPEC.md)는 화면 동작을 정의합니다. 사용자 가이드에는 사용법과 예시를 씁니다. [검증 상태표](spec/STATUS.md#명세-원본별-검증-상태)는 세 원본의 ID와 증거를 모아 자동 생성합니다.
+| 찾는 내용 | 원본 |
+|---|---|
+| 제품 범위·원칙, 기능별 구현 진행도 | [기능 명세](spec/FEATURES.md) |
+| 명령·도구·서버 설정의 입력과 결과 | [사용자 동작 명세](spec/USER_OPERATIONS.md) |
+| 화면 표시·조작·단축키 | [GUI 화면 명세](spec/GUI_SCREEN_SPEC.md) |
+| 등록된 명령 경로와 인자 | 하네스가 추출한 [명령 트리](spec/command-tree.txt). [명령 참조](spec/COMMANDS.md)는 이 트리와 게임 안 도움말에서 생성합니다. |
+| 항목별 최근 검증 결과 | [명세 상태표](spec/STATUS.md). 세 명세의 ID와 검증 기록에서 생성합니다. |
+
+여러 화면이나 명령이 같은 규칙을 사용하면 담당 명세에 한 번 기록하고, 다른 문서에서는 그 ID를 참조합니다.
 
 ## 1. 아키텍처 & 개발 표준
 
@@ -24,9 +32,10 @@
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
 | [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
 | [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |
-| [`docs/CHANGELOG.md`](CHANGELOG.md) | 버전별 사용자에게 보이는 변화 요약(Unreleased → 배포 시 버전), 0.1.0 이전 개발 기록 |
+| [`docs/CHANGELOG.md`](CHANGELOG.md) | 사용자에게 보이는 주요 변경 사항 |
 | [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(평가 세트 확장·파인튜닝, 에디터 마무리, 오브젝트 분류기, 다버전, 헤드리스 하네스 CI). 완료 현황은 FEATURES.md·CHANGELOG.md |
+| [최신 벤치마크](BENCHMARK.md) | 조명 엔진·이력 모드·편집 작업별 전용 서버 틱·처리량·자원 사용량·패킷 비교 |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
 
 ## 2. 서브시스템 기술 명세

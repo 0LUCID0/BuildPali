@@ -241,6 +241,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             }
         }
         for (FabricWorldAccess a : order) {
+            a.bulkHelper.finishSectionColumn();   // the tick that follows sees every written column finished
             if (!a.writes.isEmpty()) continue;
             WITH_WRITES.remove(a);
             if (!a.writes.isEmpty()) WITH_WRITES.add(a);   // a write came in meanwhile
@@ -256,6 +257,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 r.run();
             }
         }
+        bulkHelper.finishSectionColumn();
     }
 
     @Override
@@ -573,9 +575,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         }
         if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
             PlacementPhysics.withoutPhysics(action);
-            return;
+        } else {
+            action.run();
         }
-        action.run();
+        // on the server thread the caller's next step may read the world: no column stays open
+        bulkHelper.finishSectionColumn();
     }
 
     @Override

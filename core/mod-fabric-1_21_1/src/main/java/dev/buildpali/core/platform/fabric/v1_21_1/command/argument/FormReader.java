@@ -36,8 +36,8 @@ import net.minecraft.server.command.ServerCommandSource;
  * ({@link #validate}) come from the same naming.
  *
  * <p>Parts: {@link #type} (argument to registry type expression), {@link #read} (parsed command to form),
- * {@link #signatures} (the typed command list, the frame of the generated spec, ROADMAP item 2 step 2),
- * {@link #validate} (pre-execution command and option validation, ROADMAP item 2 step 3).
+ * {@link #signatures} (the typed command list, the frame of the generated spec),
+ * {@link #validate} (pre-execution command and option validation).
  */
 public final class FormReader {
 

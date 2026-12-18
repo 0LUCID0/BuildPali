@@ -19,6 +19,27 @@ import static org.junit.jupiter.api.Assertions.*;
 class ChunkUpdatePacerTest {
 
     @Test
+    void cuboidUpdatesMatchIndividualPacketPositionsAcrossSparseAndDenseOverlaps() {
+        ChunkUpdatePacer.SectionDelta delta = new ChunkUpdatePacer.SectionDelta();
+        Set<Short> expected = new HashSet<>();
+        delta.addLocal((short) 4095);
+        expected.add((short) 4095);
+        int[][] boxes = {{1, 3, 2, 1, 5, 2}, {0, 1, 1, 8, 14, 8}, {4, 5, 4, 15, 15, 15}};
+        for (int[] box : boxes) {
+            delta.addBox(box[0], box[1], box[2], box[3], box[4], box[5]);
+            for (int x = box[0]; x <= box[3]; x++)
+                for (int z = box[2]; z <= box[5]; z++)
+                    for (int y = box[1]; y <= box[4]; y++) expected.add((short) (x << 8 | z << 4 | y));
+            Set<Short> actual = new HashSet<>();
+            delta.forEachLocal(actual::add);
+            assertEquals(expected, actual);
+            assertEquals(expected.size(), delta.size());
+        }
+        delta.addBox(0, 0, 0, 15, 15, 15);
+        assertTrue(delta.isFull());
+    }
+
+    @Test
     void budgetClampsAndEstimatesSectionBytes() {
         assertEquals(ClientUpdateBudget.MIN_CHUNKS_PER_TICK, ClientUpdateBudget.clampChunks(0));
         assertEquals(ClientUpdateBudget.MAX_CHUNKS_PER_TICK, ClientUpdateBudget.clampChunks(999));

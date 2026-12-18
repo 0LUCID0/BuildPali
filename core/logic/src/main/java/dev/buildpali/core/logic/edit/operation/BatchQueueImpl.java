@@ -296,13 +296,8 @@ public class BatchQueueImpl implements BatchQueue {
             end = PackedPos.runEnd(data.positions, start, data.total, MICRO_BATCH_SIZE);
             int len = end - start;
 
-            long[] partPos = new long[len];
-            int[] partIds = new int[len];
-            System.arraycopy(data.positions, start, partPos, 0, len);
-            System.arraycopy(data.blockIds, start, partIds, 0, len);
-
             BatchOperation partOp = new ChunkedBatchOperation(batch, start, end);
-            QueuedBatch qb = new QueuedBatch(partOp, partPos, partIds);
+            QueuedBatch qb = new QueuedBatch(partOp, data.positions, data.blockIds, start, len);
             if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue split batch");
             updateSourceStats(batch.getSourceId(), len);
             partFutures.add(qb.future);
@@ -345,11 +340,12 @@ public class BatchQueueImpl implements BatchQueue {
                 bulk.chunksLoadedBox(
                     qb.boxFill.minX, qb.boxFill.minZ, qb.boxFill.maxX, qb.boxFill.maxZ);
             } else if (qb.packedPositions != null) {
-                bulk.chunksLoaded(qb.packedPositions, 0, qb.size());
+                int end = qb.offset + qb.size();
+                bulk.chunksLoaded(qb.packedPositions, qb.offset, end);
                 if (bulk.writesInBulk()) {
-                    Block[] pal = BatchBlockWriter.paletteFor(qb.blockIds, 0, qb.size());
+                    Block[] pal = BatchBlockWriter.paletteFor(qb.blockIds, qb.offset, end);
                     qb.preparedPalette = pal;
-                    qb.preparedBulk = bulk.prepareBulk(qb.packedPositions, qb.blockIds, pal, 0, qb.size());
+                    qb.preparedBulk = bulk.prepareBulk(qb.packedPositions, qb.blockIds, pal, qb.offset, end);
                 }
             }
         }

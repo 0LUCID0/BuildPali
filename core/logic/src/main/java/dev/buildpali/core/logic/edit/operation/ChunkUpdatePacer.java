@@ -71,18 +71,51 @@ public final class ChunkUpdatePacer {
                 small[count++] = packedLocal;
                 return;
             }
-            bits = new long[64];
-            for (int i = 0; i < count; i++) {
-                short s = small[i];
-                bits[s >>> 6] |= (1L << (s & 63));
-            }
-            small = null;
+            promoteToBits();
             int word = packedLocal >>> 6;
             long bit = 1L << (packedLocal & 63);
             if ((bits[word] & bit) == 0L) {
                 bits[word] |= bit;
                 count++;
             }
+        }
+
+        private void promoteToBits() {
+            bits = new long[64];
+            for (int i = 0; i < count; i++) {
+                short s = small[i];
+                bits[s >>> 6] |= (1L << (s & 63));
+            }
+            small = null;
+        }
+
+        /** Adds a changed cuboid using the packet's X/Z/Y packing, including any prior sparse changes. */
+        public void addBox(int x0, int y0, int z0, int x1, int y1, int z1) {
+            if ((x0 | y0 | z0) < 0 || x1 > 15 || y1 > 15 || z1 > 15 || x0 > x1 || y0 > y1 || z0 > z1) {
+                throw new IllegalArgumentException("Expected ordered section-local bounds within 0..15");
+            }
+            if (full) return;
+            int volume = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
+            if (volume == TOTAL_CELLS) {
+                markFull();
+                return;
+            }
+            long column = ((1L << (y1 - y0 + 1)) - 1) << y0;
+            if (bits == null && count + volume > SMALL_CAP) promoteToBits();
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    int base = (x << 8) | (z << 4);
+                    if (bits == null) {
+                        for (int y = y0; y <= y1; y++) addLocal((short) (base | y));
+                    } else {
+                        int word = base >>> 6;
+                        long mask = column << (base & 63);
+                        count += Long.bitCount(mask & ~bits[word]);
+                        bits[word] |= mask;
+                    }
+                }
+            }
+            if (count == TOTAL_CELLS) markFull();
         }
 
         public boolean isFull() {

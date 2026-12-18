@@ -11,6 +11,7 @@ import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.edit.operation.SectionHaloReader;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
@@ -19,6 +20,7 @@ import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -84,12 +86,14 @@ final class SectionHaloExecutor {
         Predicate<BlockPos3i> region = context.getRegion();
 
         BlockPos3i.Mutable mpos = new BlockPos3i.Mutable();
-        long[] secPos = new long[4096];
-        int[] secIds = new int[4096];
         long[] colPos = new long[4096];
         int[] colIds = new int[4096];
         List<BatchOperation> colBatches = new ArrayList<>();
 
+        // Two-state patterns stay on the register path. Bound retention for patterns producing fresh blocks.
+        IdentityHashMap<Block, Integer> states = new IdentityHashMap<>();
+        Block previousBlock = null;
+        int previousId = 0;
         Block lastBlock = null;
         int lastPaletteId = 0;
         int totalMatched = 0;
@@ -141,12 +145,12 @@ final class SectionHaloExecutor {
                                     continue;
                                 }
                                 Block out = ((SingleBlockPattern) pattern).getBlock();
-                                if (out == null || (passCurrentToPattern && out.equals(worldBlock))) {
+                                if (out == null || (passCurrentToPattern && BulkBlockWriter.sameBlock(out, worldBlock))) {
                                     continue;
                                 }
                                 totalMatched += sectionVolume;
                                 boolean sameBoxBlock = hasPendingBox
-                                    && (boxBlock == out || boxBlock.equals(out));
+                                    && BulkBlockWriter.sameBlock(boxBlock, out);
                                 if (sameBoxBlock && boxMaxY + 1 == sy0 && (sy1 - boxMinY + 1) <= 256) {
                                     boxMaxY = sy1;
                                 } else {
@@ -161,6 +165,12 @@ final class SectionHaloExecutor {
                                 }
                                 continue;
                             }
+                        }
+                        int needed = colCount + 4096;
+                        if (needed > colPos.length) {
+                            int grown = Math.max(colPos.length * 2, needed);
+                            colPos = Arrays.copyOf(colPos, grown);
+                            colIds = Arrays.copyOf(colIds, grown);
                         }
                         int secCount = 0;
                         Block uniformBlock = null;
@@ -195,15 +205,27 @@ final class SectionHaloExecutor {
                                     }
                                     if (secCount == 0) {
                                         uniformBlock = out;
-                                    } else if (allUniform && out != uniformBlock && !out.equals(uniformBlock)) {
-                                        allUniform = false;
                                     }
-                                    if (out != lastBlock || lastBlock == null) {
+                                    if (out != lastBlock) {
+                                        int id;
+                                        if (out == previousBlock) {
+                                            id = previousId;
+                                        } else if (previousBlock == null) {
+                                            id = GlobalBlockPalette.getOrCreateId(out);
+                                        } else {
+                                            Integer known = states.get(out);
+                                            id = known != null ? known : GlobalBlockPalette.getOrCreateId(out);
+                                            if (known == null && states.size() < 256) states.put(out, id);
+                                        }
+                                        previousBlock = lastBlock;
+                                        previousId = lastPaletteId;
                                         lastBlock = out;
-                                        lastPaletteId = GlobalBlockPalette.getOrCreateId(out);
+                                        lastPaletteId = id;
                                     }
-                                    secPos[secCount] = PackedPos.pack(x, y, z);
-                                    secIds[secCount] = lastPaletteId;
+                                    // Block.equals may compare only material names. Palette IDs include properties and data.
+                                    if (allUniform && secCount != 0 && lastPaletteId != colIds[colCount]) allUniform = false;
+                                    colPos[colCount + secCount] = PackedPos.pack(x, y, z);
+                                    colIds[colCount + secCount] = lastPaletteId;
                                     secCount++;
                                 }
                             }
@@ -215,7 +237,7 @@ final class SectionHaloExecutor {
                         }
                         if (allUniform && secCount == sectionVolume) {
                             boolean sameBoxBlock = hasPendingBox
-                                && (boxBlock == uniformBlock || boxBlock.equals(uniformBlock));
+                                && BulkBlockWriter.sameBlock(boxBlock, uniformBlock);
                             if (sameBoxBlock && boxMaxY + 1 == sy0 && (sy1 - boxMinY + 1) <= 32) {
                                 boxMaxY = sy1;
                             } else {
@@ -229,14 +251,6 @@ final class SectionHaloExecutor {
                                 boxBlock = uniformBlock;
                             }
                         } else {
-                            int needed = colCount + secCount;
-                            if (needed > colPos.length) {
-                                int grown = Math.max(colPos.length * 2, needed);
-                                colPos = Arrays.copyOf(colPos, grown);
-                                colIds = Arrays.copyOf(colIds, grown);
-                            }
-                            System.arraycopy(secPos, 0, colPos, colCount, secCount);
-                            System.arraycopy(secIds, 0, colIds, colCount, secCount);
                             colCount += secCount;
                         }
                     }
@@ -278,7 +292,7 @@ final class SectionHaloExecutor {
                     }
                     if (uniform == null) {
                         uniform = b;
-                    } else if (!uniform.equals(b)) {
+                    } else if (!BulkBlockWriter.sameBlock(uniform, b)) {
                         return null;
                     }
                 }

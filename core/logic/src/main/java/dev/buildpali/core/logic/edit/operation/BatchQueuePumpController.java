@@ -150,14 +150,15 @@ class BatchQueuePumpController {
                             qb.ticksElapsed.incrementAndGet();
                             BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
                         } else {
-                        int end = PackedPos.runEnd(qb.packedPositions, qb.next, total, MICRO_BATCH_SIZE);
+                        int startIndex = qb.offset + qb.next;
+                        int end = PackedPos.runEnd(qb.packedPositions, startIndex, qb.offset + total, MICRO_BATCH_SIZE);
                         if (worldAccess instanceof BulkBlockWriter
-                                && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, qb.next, end)) {
+                                && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, startIndex, end)) {
                             break;
                         }
                         int nextIdx;
                         try {
-                            nextIdx = processBlockRange(qb, qb.next, end, deadlineNs, qb.success, qb.failure, qb.stats);
+                            nextIdx = processBlockRange(qb, startIndex, end, deadlineNs, qb.success, qb.failure, qb.stats) - qb.offset;
                         } catch (Exception e) {
                             LOG.error("Error processing batch", e);
                             qb.failure.addAndGet(total - qb.next);

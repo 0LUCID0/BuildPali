@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.api.edit.operation.BatchQueue.BatchResult;
 
 
@@ -71,7 +72,7 @@ class BatchQueuePackedTest {
 
         @Override
         public void setBlock(BlockPos3i pos, Block block) {
-            // Not used in packed path for this test
+            positions.add(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()));
             placed.incrementAndGet();
         }
 
@@ -120,7 +121,7 @@ class BatchQueuePackedTest {
         BatchQueueImpl queue = new BatchQueueImpl(scheduler, world);
 
         TestBatch batch = new TestBatch("test-1", "player");
-        final int total = 200;
+        final int total = 2 * 8192 + 37;
         for (int i = 0; i < total; i++) {
             final int x = i;
             BlockPos3i pos = new BlockPos3i(x, 64, 0);
@@ -138,5 +139,6 @@ class BatchQueuePackedTest {
         assertEquals(total, res.getSuccessCount());
         assertEquals(0, res.getFailureCount());
         assertEquals(total, world.placed.get());
+        assertEquals(total, world.positions.stream().distinct().count());
     }
 }

@@ -77,6 +77,15 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
     private long gcMs0;
     private long gcCountEnd;
     private long gcMsEnd;
+    private long heapStartMb;
+    private long heapPeakMb;
+    private long allocationStart;
+    private long allocatedBytes;
+    private double tickSumMs;
+    private double gapSumMs;
+    private int wholeTicks;
+    private int fullGaps;
+    private long confirmedNs;
     private long liveMbEnd;
     private double lightIdleMs = -1;
     private double queueIdleMs = -1;
@@ -159,6 +168,16 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         long now = System.nanoTime();
         double mspt = tickStartNs > t0Ns && now >= tickStartNs ? (now - tickStartNs) / 1e6 : 0.0;
         double gap = prevTickEndNs >= t0Ns ? (now - prevTickEndNs) / 1e6 : 0.0;
+        // Exclude the partial tick in which the probe was armed from the new means.
+        if (tickStartNs > t0Ns) {
+            tickSumMs += mspt;
+            wholeTicks++;
+        }
+        if (ticks > 0) {
+            gapSumMs += gap;
+            fullGaps++;
+        }
+        heapPeakMb = Math.max(heapPeakMb, usedHeapMb());
         prevTickEndNs = now;
 
         ticks++;
@@ -199,6 +218,9 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
                     gcCountEnd = gc[0] - gcCount0;
                     gcMsEnd = gc[1] - gcMs0;
                     liveMbEnd = usedHeapMb();
+                    confirmedNs = now;
+                    long allocated = allocatedHeapBytes();
+                    if (allocationStart >= 0 && allocated >= allocationStart) allocatedBytes = allocated - allocationStart;
                     active = false;
                 }
             } else {
@@ -345,6 +367,12 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         settledNs = 0;
         lightIdleMs = -1;
         queueIdleMs = -1;
+        heapStartMb = heapPeakMb = usedHeapMb();
+        allocationStart = allocatedHeapBytes();
+        allocatedBytes = -1L;
+        tickSumMs = gapSumMs = 0;
+        wholeTicks = fullGaps = 0;
+        confirmedNs = 0;
         t0Ns = System.nanoTime();
         prevTickEndNs = t0Ns;
         active = true;
@@ -363,10 +391,14 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
                 + "\"sampleMaxTickGapMs\":%.2f,\"settleMaxTickGapMs\":%.2f,"
                 + "\"sampleMaxMsptMs\":%.2f,\"settleMaxMsptMs\":%.2f,\"p99MsptMs\":%.2f,"
                 + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":-1.0,"
+                + "\"meanMsptMs\":%.3f,\"meanGapMs\":%.3f,\"confirmedMs\":%.2f,\"observedTicks\":%d,"
+                + "\"heapStartMb\":%d,\"heapPeakMb\":%d,\"allocatedBytes\":%d,"
                 + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":%s,\"queueHookOk\":%s}",
             sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
             sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
-            lightIdleMs, queueIdleMs, gcC, gcM, liveMb, lightHookOk, queueHookOk);
+            lightIdleMs, queueIdleMs, wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
+            fullGaps == 0 ? -1 : gapSumMs / fullGaps, settled ? (confirmedNs - t0Ns) / 1e6 : -1,
+            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb, lightHookOk, queueHookOk);
     }
 
     private String cmdVerify(int x1, int y1, int z1, int x2, int y2, int z2, String expect) {
@@ -618,6 +650,14 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             if (t > 0) ms += t;
         }
         return new long[]{count, ms};
+    }
+
+    private static long allocatedHeapBytes() {
+        if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean
+                && bean.isThreadAllocatedMemorySupported() && bean.isThreadAllocatedMemoryEnabled()) {
+            return bean.getTotalThreadAllocatedBytes();
+        }
+        return -1;
     }
 
     private static long usedHeapMb() {

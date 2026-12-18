@@ -19,6 +19,8 @@ class QueuedBatch {
     final BoxFillBatchOperation boxFill;
     volatile Block[] preparedPalette;
     volatile Object preparedBulk;
+    // Split batches retain a read-only range of the parent arrays. Progress remains relative to this range.
+    final int offset;
     final int totalBlocks;
     final AtomicInteger warmupTicks = new AtomicInteger(0);
     final AtomicInteger ticksElapsed = new AtomicInteger(0);
@@ -34,17 +36,23 @@ class QueuedBatch {
     final AtomicInteger failure = new AtomicInteger();
 
     QueuedBatch(BatchOperation batch, long[] positions, int[] blockIds) {
+        this(batch, positions, blockIds, 0, positions != null ? positions.length : 0);
+    }
+
+    QueuedBatch(BatchOperation batch, long[] positions, int[] blockIds, int offset, int length) {
+        this.offset = offset;
         this.batch = batch;
         this.future = new CompletableFuture<>();
         this.packedPositions = positions;
         this.blockIds = blockIds;
         this.boxFill = null;
-        this.totalBlocks = positions != null ? positions.length : 0;
+        this.totalBlocks = length;
     }
 
     QueuedBatch(BatchOperation batch, BoxFillBatchOperation boxFill) {
         this.batch = batch;
         this.future = new CompletableFuture<>();
+        this.offset = 0;
         this.packedPositions = null;
         this.blockIds = null;
         this.boxFill = boxFill;
@@ -52,8 +60,7 @@ class QueuedBatch {
     }
 
     int size() {
-        return boxFill != null ? boxFill.getBlockCount()
-            : (packedPositions != null ? packedPositions.length : 0);
+        return totalBlocks;
     }
 
     void clearPrepared() {

@@ -142,7 +142,7 @@ The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its pat
 
 - `CommandCatalog.java` — The typed command list of a live command tree (bp edit replace ), reachable from modules that cannot see the platform's command code (the ai module reads it through here).
 - `CommandForm.java` — One command in the standard form: the path of words, the slots each with a registry type, and the options, with one canonical line, so the same edit typed, clicked or sent by an AI compares and prints the same.
-- `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list (ROADMAP item 2 step 2): GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that ex...
+- `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list: GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that exist.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
@@ -644,7 +644,7 @@ Measures what a block face looks like from its picture, without the game: the cl
 Registers the built-in types that need core's languages (pattern, mask) or game words (player) into the one type registry of dev.buildpali.api.type.
 
 - `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every direction word, which means its axis (north = z).
-- `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction and axis keyword sets; other key...
+- `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction, axis, point, and keyword sets).
 - `Direction.java` — The direction set: the six block directions plus me, used where the sign matters (move, stack, expand, shape facing); #fromLook is the one place me becomes a block direction.
 - `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
 - `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (any case) plus extra words that mean one of them, read as the enum constant; other words for them come from the alias packs' word aliases (n =...
@@ -796,7 +796,7 @@ Regression tests for core logic edit mask behavior.
 Regression tests for core logic edit operation behavior.
 
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
-- `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path (ROADMAP 3 step 2a): chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
+- `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
@@ -1269,6 +1269,7 @@ Hooks game events and rendering for editor behavior.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
+- `LightStorageAccess.java` — Section-level light storage access on the light thread, so a proven-dark area is written once per section, not per cell.
 - `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system performance lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
 - `MoonriseCameraMixin.java` — With Moonrise, a player's chunks are loaded and sent by its player chunk loader, centred where add() and update() read the player's chunk: the editor camera's is given there while it is away from the player (ServerChu...
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
@@ -1281,6 +1282,7 @@ Hooks game events and rendering for editor behavior.
 - `ScheduledTickSuppressionMixin.java` — Drops block and fluid ticks scheduled while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
 - `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
+- `SkyLightProviderAccess.java` — Lets the light thread write proven-dark sky cells and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
 - `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1447,8 +1449,9 @@ Provides supporting operations shared across this module.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
+- `SkyShadowPrezero.java` — Zeroes the sky light a new opaque roof provably cuts off, so Vanilla's roof checks only walk the lit edge band.
 - `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
-- `VanillaBulkRelighter.java` — Coalesces uniform opaque and open-sky section fills for pure Vanilla servers via official sky-nibble enqueueing.
+- `VanillaBulkRelighter.java` — Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/world
 
@@ -1548,7 +1551,7 @@ Checks the availability of localized core messages.
 
 Checks live-world edit services and wand settings.
 
-- `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat (ROADMAP item 1).
+- `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat.
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
 
@@ -1579,6 +1582,7 @@ Checks live-world edit services and wand settings.
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
+- `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#darkColumns: only columns REACH steps from every light entry count as dark.
 - `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 

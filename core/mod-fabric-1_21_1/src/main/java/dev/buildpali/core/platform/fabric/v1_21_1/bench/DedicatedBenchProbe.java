@@ -23,6 +23,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
 import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.WorldChunk;
 
@@ -38,6 +39,11 @@ import java.util.Set;
 
 /**
  * Opt-in dedicated-server `/bpbench` probe measuring nanosecond edit settle times, tick gaps, GC, and full-box accuracy.
+ *
+ * Parts:
+ * - Command registration and snapshots establish the edit bounds and expected block states.
+ * - Tick observations record completion timing and server load.
+ * - Full-box scans check the final block states independently of timing samples.
  */
 public final class DedicatedBenchProbe {
 
@@ -73,6 +79,15 @@ public final class DedicatedBenchProbe {
     private static long gcMs0;
     private static long gcCountEnd;
     private static long gcMsEnd;
+    private static long heapStartMb;
+    private static long heapPeakMb;
+    private static long allocationStart;
+    private static long allocatedBytes;
+    private static double tickSumMs;
+    private static double gapSumMs;
+    private static int wholeTicks;
+    private static int fullGaps;
+    private static long confirmedNs;
     private static long liveMbEnd;
     private static double lightIdleMs = -1;
     private static double queueIdleMs = -1;
@@ -161,7 +176,43 @@ public final class DedicatedBenchProbe {
                         IntegerArgumentType.getInteger(ctx, "x2"),
                         IntegerArgumentType.getInteger(ctx, "y2"),
                         IntegerArgumentType.getInteger(ctx, "z2"),
-                        StringArgumentType.getString(ctx, "expect"))))))))))));
+                        StringArgumentType.getString(ctx, "expect")))))))))))
+            .then(CommandManager.literal("lighthash")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                    .executes(ctx -> lightHash(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "y1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "y2"),
+                        IntegerArgumentType.getInteger(ctx, "z2")))))))))));
+    }
+
+    /** Hashes the stored sky and block light of a box so two edit paths can be compared cell for cell. */
+    private static int lightHash(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2) {
+        ServerWorld world = src.getWorld();
+        long sky = 1469598103934665603L, block = 1469598103934665603L, lit = 0;
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+            for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
+                for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+                    m.set(x, y, z);
+                    int s = world.getLightLevel(LightType.SKY, m);
+                    int b = world.getLightLevel(LightType.BLOCK, m);
+                    sky = (sky ^ s) * 1099511628211L;
+                    block = (block ^ b) * 1099511628211L;
+                    if (s > 0) lit++;
+                }
+            }
+        }
+        String json = String.format(Locale.ROOT, "{\"sky\":\"%016x\",\"block\":\"%016x\",\"skyLit\":%d}", sky, block, lit);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
     }
 
     private static int info(ServerCommandSource src) {
@@ -262,6 +313,12 @@ public final class DedicatedBenchProbe {
         pacerIdleMs = -1;
         historyRecorded = false;
         needRecord = !"undo".equalsIgnoreCase(mode);
+        heapStartMb = heapPeakMb = usedHeapMb();
+        allocationStart = allocatedHeapBytes();
+        allocatedBytes = -1L;
+        tickSumMs = gapSumMs = 0;
+        wholeTicks = fullGaps = 0;
+        confirmedNs = 0;
         t0Ns = System.nanoTime();
         prevTickEndNs = t0Ns;
         active = true;
@@ -281,10 +338,14 @@ public final class DedicatedBenchProbe {
                 + "\"sampleMaxTickGapMs\":%.2f,\"settleMaxTickGapMs\":%.2f,"
                 + "\"sampleMaxMsptMs\":%.2f,\"settleMaxMsptMs\":%.2f,\"p99MsptMs\":%.2f,"
                 + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":%.2f,"
+                + "\"meanMsptMs\":%.3f,\"meanGapMs\":%.3f,\"confirmedMs\":%.2f,\"observedTicks\":%d,"
+                + "\"heapStartMb\":%d,\"heapPeakMb\":%d,\"allocatedBytes\":%d,"
                 + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true}",
             sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
             sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
-            lightIdleMs, queueIdleMs, pacerIdleMs, gcC, gcM, liveMb);
+            lightIdleMs, queueIdleMs, pacerIdleMs, wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
+            fullGaps == 0 ? -1 : gapSumMs / fullGaps, settled ? (confirmedNs - t0Ns) / 1e6 : -1,
+            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb);
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
     }
@@ -346,6 +407,16 @@ public final class DedicatedBenchProbe {
         long now = System.nanoTime();
         double mspt = tickStartNs > t0Ns && now >= tickStartNs ? (now - tickStartNs) / 1e6 : 0.0;
         double gap = prevTickEndNs >= t0Ns ? (now - prevTickEndNs) / 1e6 : 0.0;
+        // Exclude the partial tick in which the probe was armed from the new means.
+        if (tickStartNs > t0Ns) {
+            tickSumMs += mspt;
+            wholeTicks++;
+        }
+        if (ticks > 0) {
+            gapSumMs += gap;
+            fullGaps++;
+        }
+        heapPeakMb = Math.max(heapPeakMb, usedHeapMb());
         prevTickEndNs = now;
 
         ticks++;
@@ -394,6 +465,9 @@ public final class DedicatedBenchProbe {
                     gcCountEnd = gc[0] - gcCount0;
                     gcMsEnd = gc[1] - gcMs0;
                     liveMbEnd = usedHeapMb();
+                    confirmedNs = now;
+                    long allocated = allocatedHeapBytes();
+                    if (allocationStart >= 0 && allocated >= allocationStart) allocatedBytes = allocated - allocationStart;
                     active = false;
                 }
             } else {
@@ -563,6 +637,14 @@ public final class DedicatedBenchProbe {
             if (t > 0) ms += t;
         }
         return new long[]{count, ms};
+    }
+
+    private static long allocatedHeapBytes() {
+        if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean bean
+                && bean.isThreadAllocatedMemorySupported() && bean.isThreadAllocatedMemoryEnabled()) {
+            return bean.getTotalThreadAllocatedBytes();
+        }
+        return -1;
     }
 
     private static long usedHeapMb() {

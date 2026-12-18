@@ -17,6 +17,11 @@ import urllib.request
 
 from mc1211_bot import Mc1211Bot
 
+try:
+    import psutil  # Optional host counters for the dedicated server process.
+except ImportError:
+    psutil = None
+
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_JAVA21 = r"C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe"
 
@@ -381,6 +386,7 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
     write_server_config(server_dir, password)
 
     proc, lf = start_server(java_exe, server_dir, jar_name, extra_jvm, f"console-r{round_idx}.log")
+    server_process = psutil.Process(proc.pid) if psutil is not None else None
     rc = RconClient("127.0.0.1", RCON_PORT, password)
     bot = Mc1211Bot("127.0.0.1", SERVER_PORT, "BenchPlayer")
     try:
@@ -449,6 +455,13 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "replace_stone_dirt": "//replace stone dirt",
                     "undo": "//undo",
                 }
+            process_metrics = {}
+            if server_process is not None:
+                cpu_start = server_process.cpu_times()
+                io_start = server_process.io_counters()
+                rss_start = server_process.memory_info().rss
+                peak_rss = rss_start
+                started = time.perf_counter()
             bot.send_command(cmd_map[step["kind"]])
 
             deadline = time.perf_counter() + 180.0
@@ -456,9 +469,31 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
             while time.perf_counter() < deadline:
                 time.sleep(0.25)
                 status = rc.cmd_json("bpbench status")
+                if server_process is not None:
+                    rss_end = server_process.memory_info().rss
+                    peak_rss = max(peak_rss, rss_end)
                 if status["settled"]:
                     break
 
+            if server_process is not None:
+                elapsed = time.perf_counter() - started
+                cpu_end = server_process.cpu_times()
+                io_end = server_process.io_counters()
+                user_ms = (cpu_end.user - cpu_start.user) * 1000
+                kernel_ms = (cpu_end.system - cpu_start.system) * 1000
+                process_metrics = {
+                    "processWindowMs": elapsed * 1000,
+                    "cpuUserMs": user_ms,
+                    "cpuKernelMs": kernel_ms,
+                    "cpuCorePercent": (user_ms + kernel_ms) / (elapsed * 10),
+                    "rssStartBytes": rss_start,
+                    "rssEndBytes": rss_end,
+                    "rssObservedPeakBytes": peak_rss,
+                    "processReadBytes": io_end.read_bytes - io_start.read_bytes,
+                    "processWriteBytes": io_end.write_bytes - io_start.write_bytes,
+                    "processReadOps": io_end.read_count - io_start.read_count,
+                    "processWriteOps": io_end.write_count - io_start.write_count,
+                }
             time.sleep(0.5)
             net = bot.get_metrics()
             verify = rc.cmd_json(f'bpbench verify {x1} {y1} {z1} {x2} {y2} {z2} "{step["expect"]}"')
@@ -471,27 +506,10 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 "round": round_idx,
                 "step": step["name"],
                 "blocks": (x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1),
-                "done": bool(status and status["done"]),
-                "settled": bool(status and status["settled"]),
-                "sampleMs": status["sampleMs"] if status else -1.0,
-                "settledMs": status["settledMs"] if status else -1.0,
-                "lightIdleMs": status["lightIdleMs"] if status else -1.0,
-                "queueIdleMs": status["queueIdleMs"] if status else -1.0,
-                "ticks": status["ticks"] if status else -1,
-                "sampleMaxTickGapMs": status["sampleMaxTickGapMs"] if status else -1.0,
-                "settleMaxTickGapMs": status["settleMaxTickGapMs"] if status else -1.0,
-                "settleMaxMsptMs": status["settleMaxMsptMs"] if status else -1.0,
-                "p99MsptMs": status["p99MsptMs"] if status else -1.0,
-                "gcCount": status["gcCount"] if status else -1,
-                "gcMs": status["gcMs"] if status else -1,
-                "liveMb": status["liveMb"] if status else -1,
-                "wireBytes": net["wireBytes"],
-                "uncompressedBytes": net["uncompressedBytes"],
-                "worldPackets": net["worldPackets"],
-                "chunkPackets": net["chunkPackets"],
-                "sectionDeltaPackets": net["sectionDeltaPackets"],
-                "wrong": verify["wrong"],
-                "verifiedAll": verify["verifiedAll"],
+                **status,
+                **net,
+                **verify,
+                **process_metrics,
             }
             print(
                 f"[{row['engine']} r{round_idx}] {row['step']}: "
@@ -561,6 +579,32 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
             f"{r['ticks']} | {r['settleMaxTickGapMs']:.0f} ms | {r['p99MsptMs']:.1f} ms | "
             f"{r['gcCount']} ({r['gcMs']} ms) | {r['wireBytes']:,} B | {r['worldPackets']:,} | {r['wrong']} |"
         )
+    # Keep every probe and bot measurement visible when collectors gain new fields.
+    # Missing observations (for example no light packet) have no numeric median.
+    for step in step_order:
+        step_rows = [row for row in rows if row["step"] == step]
+        engines = list(dict.fromkeys(row["engine"] for row in step_rows))
+        fields = dict.fromkeys(key for row in step_rows for key in row
+                               if key not in ("round", "step", "engine"))
+        lines.extend(["", f"## All measurements: `{step}`", "",
+                      "| Measurement | " + " | ".join(engines) + " |",
+                      "|---|" + "---:|" * len(engines)])
+        for key in fields:
+            cells = []
+            for engine in engines:
+                group = [row for row in step_rows if row["engine"] == engine]
+                values = [row[key] for row in group if row.get(key) is not None and row[key] >= 0]
+                if not values:
+                    cells.append("n/a")
+                elif isinstance(values[0], bool):
+                    cells.append(f"{sum(values)}/{len(group)}")
+                else:
+                    value = sum(values) if key == "wrong" else statistics.median(values)
+                    cell = f"{value:,.2f}".rstrip("0").rstrip(".")
+                    if len(values) < len(group):
+                        cell += f" ({len(values)}/{len(group)})"
+                    cells.append(cell)
+            lines.append(f"| `{key}` | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

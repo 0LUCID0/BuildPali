@@ -2,7 +2,7 @@
 
 제품이 할 일을 기능 단위로 적고, 각 기능이 코드에 있는지와 무엇으로 검증되는지를 증거로 남깁니다. 진행도는 이 표에서 계산합니다. 인상 서술은 쓰지 않습니다.
 
-이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작의 원본 문서와 마지막 검증 결과는 [전체 명세 원본과 검증 상태](STATUS.md#명세-원본별-검증-상태)에서 확인할 수 있습니다.
+이 표의 구현 진행도는 기능 범위를 기준으로 합니다. 세부 동작은 [사용자 동작 명세](USER_OPERATIONS.md)와 [GUI 화면 명세](GUI_SCREEN_SPEC.md)에 기록합니다. 최근 검증 결과는 [명세 상태표](STATUS.md#명세-원본별-검증-상태)에서 확인합니다.
 
 ## 제품 원칙 [정함]
 
@@ -253,7 +253,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고, 나머지(`clipboard`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
 | AI-08 | 골든 세트를 모델 답의 실제 실행 결과로 채점(사례의 맥락대로 월드를 꾸미고 모든 명령이 성공하면 통과, `-PgoldenReplies`) | (BP) | 완료 | 하네스 | `ai.golden_runs` | `GoldenRunCases`, `AiCommandRunner`, `GoldenBaselineRunner` |
 
-AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 10번입니다.
+AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 7번입니다.
 
 ## 15. AI 도구 서버 (MCP)
 
