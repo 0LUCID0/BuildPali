@@ -390,6 +390,104 @@ final class EditCommandExecutors {
         return UtilCommandExecutor.executeFixLighting(ctx, box);
     }
 
+    static final java.util.Map<String, CommandOptions.Kind> LIGHT_PLACE = OptionsArgument.declare(
+        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.VALUE, "mount", CommandOptions.Kind.VALUE,
+        "cells", CommandOptions.Kind.VALUE, "preview", CommandOptions.Kind.BOOLEAN, "box", CommandOptions.Kind.VALUE);
+    static final java.util.Map<String, CommandOptions.Kind> LIGHT_DARK = OptionsArgument.declare(
+        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.VALUE, "cells", CommandOptions.Kind.VALUE,
+        "box", CommandOptions.Kind.VALUE);
+    static final java.util.Map<String, String[]> LIGHT_VALUES = java.util.Map.of(
+        "side", new String[]{"both", "inside", "outside"}, "mount", new String[]{"on", "flush"},
+        "cells", new String[]{"spawn", "air"}, "target", new String[]{"1", "8", "15"});
+
+    /** {@code /bp edit light place <block> [opts]}: the fewest sources of {@code block} that meet the target. */
+    static int executeLightPlace(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        ServerCommandSource source = ctx.getSource();
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        LightOptions lo = lightOptions(ctx, options, true);
+        if (lo == null) return 0;
+        String text = PatternArgumentType.getPattern(ctx, "block").trim();
+        net.minecraft.block.BlockState state;
+        try {
+            state = net.minecraft.command.argument.BlockArgumentParser
+                .block(net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), text, false).blockState();
+        } catch (CommandSyntaxException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.light.place.bad_block", "block", text));
+            return 0;
+        }
+        var mount = "flush".equals(options.value("mount", "on"))
+            ? dev.buildpali.core.logic.edit.light.LightGrid.Mount.FLUSH : dev.buildpali.core.logic.edit.light.LightGrid.Mount.ON;
+        int r = LightPlacement.place(player,
+            new LightPlacement.Options(state, lo.side, mount, lo.target, lo.spawnOnly, options.flag("preview")), box);
+        return lightError(source, r, text, mount) ? 0 : 1;
+    }
+
+    /** {@code /bp edit light dark [opts]}: counts and marks the cells below the target by the game's light now. */
+    static int executeLightDark(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        ServerCommandSource source = ctx.getSource();
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        LightOptions lo = lightOptions(ctx, options, false);
+        if (lo == null) return 0;
+        int r = LightPlacement.dark(player, lo.side, lo.spawnOnly, lo.target, box);
+        if (lightError(source, r, "", null)) return 0;
+        return Math.max(1, r);
+    }
+
+    private record LightOptions(dev.buildpali.core.logic.edit.light.LightGrid.Side side, int target, boolean spawnOnly) {}
+
+    private static LightOptions lightOptions(CommandContext<ServerCommandSource> ctx, CommandOptions options, boolean place) {
+        String side = OptionsArgument.choice(ctx, options, "side", "both", "both", "inside", "outside");
+        String cells = OptionsArgument.choice(ctx, options, "cells", "spawn", "spawn", "air");
+        if (side == null || cells == null) return null;
+        if (place && OptionsArgument.choice(ctx, options, "mount", "on", "on", "flush") == null) return null;
+        String t = options.value("target", "1");
+        int target;
+        try {
+            target = Integer.parseInt(t);
+        } catch (NumberFormatException e) {
+            target = -1;
+        }
+        if (target < 1 || target > 15) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "target=" + t, "allowed", "1..15"));
+            return null;
+        }
+        var s = switch (side) {
+            case "inside" -> dev.buildpali.core.logic.edit.light.LightGrid.Side.INSIDE;
+            case "outside" -> dev.buildpali.core.logic.edit.light.LightGrid.Side.OUTSIDE;
+            default -> dev.buildpali.core.logic.edit.light.LightGrid.Side.BOTH;
+        };
+        return new LightOptions(s, target, "spawn".equals(cells));
+    }
+
+    /** Tells the player what a negative {@link LightPlacement} code means; true when it was one. */
+    private static boolean lightError(ServerCommandSource source, int r, String block,
+                                      dev.buildpali.core.logic.edit.light.LightGrid.Mount mount) {
+        switch (r) {
+            case LightPlacement.ERR_NO_SELECTION -> source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+            case LightPlacement.ERR_TOO_LARGE -> source.sendError(BuildPaliCoreFabricMod.msg("msg.light.place.too_large",
+                "max", LightPlacement.MAX_VOLUME));
+            case LightPlacement.ERR_NOT_A_LIGHT -> source.sendError(BuildPaliCoreFabricMod.msg("msg.light.place.not_light",
+                "block", block));
+            case LightPlacement.ERR_CANT_MOUNT -> source.sendError(BuildPaliCoreFabricMod.msg(
+                mount == dev.buildpali.core.logic.edit.light.LightGrid.Mount.FLUSH
+                    ? "msg.light.place.cant_flush" : "msg.light.place.cant_on", "block", block));
+            default -> { return false; }
+        }
+        return true;
+    }
+
     static int executeSwap(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String block1 = PatternArgumentType.getPattern(ctx, "block1");
         String block2 = PatternArgumentType.getPattern(ctx, "block2");

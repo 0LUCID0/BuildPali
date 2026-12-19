@@ -275,6 +275,15 @@ Applies editing tools over a region around a target.
 - `BrushRegistryImpl.java` — Thread-safe lookup of brushes by id, seeded with the built-in sphere brush.
 - `SphereBrush.java` — Simple sphere brush implementation.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/light
+
+Light placement: choosing where light sources go so a target minimum block light is met with as few as possible.
+
+- `LightCover.java` — Picks the light sources that bring every target cell to the target level with as few sources as it can find.
+- `LightFlood.java` — Spreads one source's block light over a LightGrid by the game's rule, so coverage comes from paths, not distance.
+- `LightGrid.java` — What light placement knows about a box of the world: each cell's light cost, blocked faces, openness and block light.
+- `SurfaceEvenness.java` — Measures how evenly light falls on the surface, separately for convex and concave parts, since they light differently.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/mask
 
 Decides which positions an edit may affect.
@@ -783,6 +792,10 @@ Regression tests for core logic clipboard transform behavior.
 - `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
 - `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.
 - `UserFunctionsTest.java` — Exercises user function signatures, lexical binding and failed reloads through both parsers.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/light
+
+- `LightCoverTest.java` — Light placement on fixed shapes: fewest sources where the optimum is known, every target lit, the game's light rule.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/mask
 
@@ -1347,6 +1360,7 @@ Applies editing services to the live game world.
 - `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp generate heightmap.
 - `ImageBlocks.java` — /bp generate image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels sta...
 - `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
+- `LightPlacement.java` — /bp edit light place|dark: fills a LightGrid from the world with the game's own light and spawn rules, places what LightCover picks through an undoable session, and counts dark cells by the game's light.
 - `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...
 - `PatternBindings.java` — Binds what per-player patterns read before an edit: the block in hand (hand, #hand) and the clipboard (#clipboard, #copy).
 - `PatternBiomes.java` — FAWE's $biome pattern, the platform half: the biomes a player's edit noted (PlayerEditState) are painted when that edit's job ends, as one step in their history.

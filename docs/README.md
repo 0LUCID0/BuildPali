@@ -49,7 +49,7 @@
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |
 | [`docs/guides/COMMAND_STRUCTURE_DESIGN.md`](guides/COMMAND_STRUCTURE_DESIGN.md) | (설계 제안) `/bp` 명령 트리 정리: 명령 하나에 경로 하나, `util` 나누기, 옵션 표기 통일, 정할 것과 단계 |
 | [`docs/guides/COMMAND_FORM_DESIGN.md`](guides/COMMAND_FORM_DESIGN.md) | (설계, 정함) 명령 표준 형태(도메인 축 AST)와 `/bp` 한 줄 전체의 기호 표: `$` 치환, 값 식 두 층의 경계, 별칭 선언 |
-| [`docs/guides/LIGHT_PLACEMENT_DESIGN.md`](guides/LIGHT_PLACEMENT_DESIGN.md) | (설계 제안) 광원 배치 도구: 목표 최소 블록 빛을 가장 적은 광원으로, 실제 빛 퍼뜨리기로 잰 범위의 집합 덮기, 곡면 안팎, 빛 정확성 검증 |
+| [`docs/guides/LIGHT_PLACEMENT_DESIGN.md`](guides/LIGHT_PLACEMENT_DESIGN.md) | (설계, 1차 구현) 광원 배치 도구: 목표 최소 블록 빛을 가장 적은 광원으로, 실제 빛 퍼뜨리기로 잰 범위의 집합 덮기, 잰 품질, 곡면 안팎, 빛 정확성 검증 |
 | [`docs/guides/networking/PACKET_SPECIFICATION.md`](guides/networking/PACKET_SPECIFICATION.md) | 클라이언트-서버 CustomPayload 패킷 규격, 청크 분할 전송, Netty 버퍼 한도 |
 | [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 명령 사용법(내부 구조는 `ai/README.md`) |
 | [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama / 로컬 LLM 및 VLM 엔드포인트 연동 설정 |

@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.FaceTableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.HistoryCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightFillCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.LightPlacementCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.PatternMaskCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
@@ -278,6 +279,7 @@ final class HarnessRegistry {
         "light.fast_matches_vanilla",
         "edit.section_fill",
         "edit.section_fill_undo",
+        "light.place_meets_target",
         "edit.gradient_and_scatter",
         "chat.number_grouping",
         "chat.pos_feedback_order",
@@ -366,6 +368,7 @@ final class HarnessRegistry {
         ToolCases.add(defined);
         EditCases.add(defined);
         LightFillCases.add(defined);
+        LightPlacementCases.add(defined);
         SchemCases.add(defined);
         ClipboardCases.add(defined);
         SelectionCases.add(defined);

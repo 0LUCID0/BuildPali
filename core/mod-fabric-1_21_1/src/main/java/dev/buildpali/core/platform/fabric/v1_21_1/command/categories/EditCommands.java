@@ -491,6 +491,14 @@ public final class EditCommands {
                 BlockPos3i[] box = OptionsArgument.box(ctx, o);
                 return box == OptionsArgument.INVALID_BOX ? 0 : UtilSubcommandExecutors.setLight(ctx, null, 0, box);
             }));
+        // /bp edit light place <block> [side=] [target=] [mount=] [cells=] [preview=] [box=]
+        light.then(CommandManager.literal("place")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "light place"))
+            .then(OptionsArgument.attach(CommandManager.argument("block", PatternArgumentType.pattern()),
+                EditCommandExecutors.LIGHT_PLACE, EditCommandExecutors.LIGHT_VALUES, EditCommandExecutors::executeLightPlace)));
+        // /bp edit light dark [side=] [target=] [cells=] [box=]
+        light.then(OptionsArgument.attach(CommandManager.literal("dark"),
+            EditCommandExecutors.LIGHT_DARK, EditCommandExecutors.LIGHT_VALUES, EditCommandExecutors::executeLightDark));
         edit.then(light);
 
         // ========== SWAP/REMAP ==========

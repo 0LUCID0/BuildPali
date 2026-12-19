@@ -113,6 +113,9 @@ final class HelpDefaultCategories {
                 .cmd(CommandHelp.builder("light block <0-15> [box=]").desc("help.cmd.edit.light.block").build())
                 .cmd(CommandHelp.builder("light sky <0-15> [box=]").desc("help.cmd.edit.light.sky").build())
                 .cmd(CommandHelp.builder("light clear [box=]").desc("help.cmd.edit.light.clear").build())
+                .cmd(CommandHelp.builder("light place <block> [side=] [target=] [mount=] [cells=] [preview=] [box=]")
+                    .desc("help.cmd.edit.light.place").build())
+                .cmd(CommandHelp.builder("light dark [side=] [target=] [cells=] [box=]").desc("help.cmd.edit.light.dark").build())
                 .build())
             .build());
 

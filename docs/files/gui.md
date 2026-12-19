@@ -735,6 +735,7 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 - `FaceTableCases.java` — Editor harness cases: the block face table measured from the vanilla pack, and the server colour tables built from it.
 - `HistoryCases.java` — Editor harness cases: Undo, redo and the history commands.
 - `LightFillCases.java` — Editor harness cases: section-aligned fills, their undo, and the light they leave (fast build vs vanilla).
+- `LightPlacementCases.java` — Editor harness case for light placement against the game's real light: no dark floor cell left, light as vanilla's.
 - `PatternMaskCases.java` — Editor harness cases: Pattern and mask syntax, FAWE extensions included.
 - `SelectionCases.java` — Editor harness cases: selection commands (set, walls, stack, move, expand, clone) and gizmo rotate, flip, extrude, drag.
 - `SelectionViewportCases.java` — Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate, builder ghosts.

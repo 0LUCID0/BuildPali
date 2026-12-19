@@ -143,6 +143,11 @@
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
 | CMD-EDIT-23 | `edit update`(=`shapes`, `we_compat`의 `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
 | CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `EditOperations`, `LightEdits` |
+| CMD-EDIT-LIGHT-PLACE-01 | `edit light place <광원> [side=] [target=] [mount=] [cells=] [box=]`은 선택 영역(또는 상자)에서 목표 블록 빛보다 어두운 칸을 실제 빛 퍼짐으로 덮는 가장 적은 광원을 골라 놓는다. 빛이 다 계산된 뒤 게임의 빛 값으로 목표 미만 칸 수를 보고한다 | `LightCoverTest`, `light.place_meets_target` | `LightCover`, `LightGrid`, `LightFlood`, `LightPlacement`, `EditCommandExecutors` |
+| CMD-EDIT-LIGHT-PLACE-02 | 어떤 후보 자리로도 빛이 닿지 않는 칸은 빼놓지 않고 세어 알리고 표시한다 | `LightCoverTest` | `LightCover`, `LightPlacement` |
+| CMD-EDIT-LIGHT-PLACE-03 | `preview=true`는 월드를 바꾸지 않고 광원 수·하한·밝힐 수 없는 칸만 보여 준다. 빛을 내지 않는 블록, `mount=on`에 빛을 막는 블록, `mount=flush`에 꽉 찬 불투명 블록이 아닌 블록은 거절한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
+| CMD-EDIT-LIGHT-PLACE-04 | 광원 배치는 한 번의 편집으로 기록되어 되돌릴 수 있고, 빛은 다른 편집과 같은 경로로 갱신되어 바닐라로 같은 블록을 놓은 결과와 빛이 같다 | `light.place_meets_target` | `LightPlacement`, `SessionEditRunner` |
+| CMD-EDIT-LIGHT-DARK-01 | `edit light dark [side=] [target=] [cells=] [box=]`은 지금 게임의 블록 빛으로 목표보다 어두운 칸을 세고 표시한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
 | CMD-EDIT-25 | `edit regenerate`은 선택 영역을 월드 시드로 처음 지형으로 되돌린다 | `edit.regen_restores_terrain` | `EditCommandExecutors`, `EditCommands` |
 
 #### 7. 변형 및 교환 (Deform / Swap / Remap)
