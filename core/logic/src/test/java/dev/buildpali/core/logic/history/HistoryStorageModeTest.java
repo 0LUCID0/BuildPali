@@ -29,7 +29,7 @@ class HistoryStorageModeTest {
     private static final Block STONE = SimpleBlock.of("minecraft:stone");
 
     @Test
-    void diskModeSpillsImmediatelyRestoresSectionsAndDeletesFilesOnClear(@TempDir Path diskDir) throws Exception {
+    void diskModeWritesInBackgroundRestoresSectionsAndDeletesFilesOnClear(@TempDir Path diskDir) throws Exception {
         HistoryServiceImpl history = new HistoryServiceImpl(10, HistoryStorageMode.DISK, diskDir, 2, 1024L * 1024L);
         try {
             FakeWorld world = new FakeWorld();
@@ -41,8 +41,10 @@ class HistoryStorageModeTest {
             assertEquals(1, listed.size());
             assertTrue(listed.get(0) instanceof DiskBackedChangeSet);
             DiskBackedChangeSet handle = (DiskBackedChangeSet) listed.get(0);
+            // the file is written on the history thread, so recording doesn't hold up the edit
+            handle.awaitWrite();
             assertTrue(Files.exists(handle.diskFile()));
-            assertFalse(handle.hasInflightRef(), "DISK mode must drop in-memory table immediately");
+            assertFalse(handle.hasInflightRef(), "DISK mode drops the in-memory table once the file is written");
 
             // Sphere culling checks bounding box without loading from disk.
             assertTrue(handle.intersectsSphere(8, 8, 8, 2));

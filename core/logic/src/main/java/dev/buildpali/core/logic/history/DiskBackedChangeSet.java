@@ -121,6 +121,12 @@ public final class DiskBackedChangeSet implements ChangeSet {
         }
     }
 
+    /** Waits until the background write of this entry has finished (tests and shutdown checks). */
+    void awaitWrite() {
+        CompletableFuture<Void> future = pendingWrite;
+        if (future != null) future.join();
+    }
+
     boolean isDeleted() {
         return deleted;
     }

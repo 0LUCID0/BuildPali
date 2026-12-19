@@ -6,7 +6,6 @@ import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.io.WorldAccess;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -163,7 +162,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 h.activeCompounds.peek().items.add(changeSet);
                 return;
             }
-            Node newNode = new Node(prepareForStorage(changeSet), h.cursor);
+            Node newNode = new Node(changeSet, h.cursor);
             h.cursor.children.add(newNode);
             h.cursor = newNode;
             h.redoBranchIndex = -1;
@@ -202,7 +201,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
             if (!h.activeCompounds.isEmpty()) {
                 h.activeCompounds.peek().items.add(toCommit);
             } else {
-                Node newNode = new Node(prepareForStorage(toCommit), h.cursor);
+                Node newNode = new Node(toCommit, h.cursor);
                 h.cursor.children.add(newNode);
                 h.cursor = newNode;
                 h.redoBranchIndex = -1;
@@ -464,34 +463,16 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
-    private ChangeSet prepareForStorage(ChangeSet cs) {
-        if (storageMode != HistoryStorageMode.DISK || diskDir == null || !BinaryChangeSetCodec.supports(cs)
-                || cs instanceof DiskBackedChangeSet) {
-            return cs;
-        }
-        Path file = nextDiskFile(cs.getSourceId(), cs.getId());
-        try {
-            BinaryChangeSetCodec.write(file, cs);
-            return new DiskBackedChangeSet(cs.getId(), cs.getDescription(), cs.getSourceId(),
-                    cs.getTimestampMillis(), cs.size(), boundsOf(cs), file, null, null);
-        } catch (IOException e) {
-            LOGGER.error("Failed to write DISK history {} to {}; keeping in memory", cs.getId(), file, e);
-            return cs;
-        }
-    }
-
     private void enforceStoragePolicy(SourceHistory h) {
         HistoryStorageMode mode = this.storageMode;
         if (mode == HistoryStorageMode.MEMORY || diskDir == null) {
             return;
         }
         if (mode == HistoryStorageMode.DISK) {
-            List<Node> all = collectAllNodes(h.root);
-            for (Node n : all) {
-                if (n.changeSet != null && !(n.changeSet instanceof DiskBackedChangeSet)
-                        && BinaryChangeSetCodec.supports(n.changeSet)) {
-                    n.changeSet = prepareForStorage(n.changeSet);
-                }
+            // written on the history thread: the edit ends without waiting for the file, and undo reads the
+            // in-memory copy until the write is done
+            for (Node n : collectAllNodes(h.root)) {
+                spillNodeAsync(n);
             }
             return;
         }
