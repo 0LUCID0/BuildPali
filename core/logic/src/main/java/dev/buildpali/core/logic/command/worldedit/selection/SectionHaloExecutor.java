@@ -13,6 +13,7 @@ import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.edit.operation.SectionHaloReader;
+import dev.buildpali.core.logic.edit.pattern.RandomPattern;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
@@ -84,6 +85,12 @@ final class SectionHaloExecutor {
 
         PatternContext patternCtx = SessionPatternContext.of(haloReader, sourceId, seed);
         Predicate<BlockPos3i> region = context.getRegion();
+
+        if (region == null && fromMask == null && activeMask == null && globalMask == null && !needCurrent
+                && RandomFillStreamer.handles(pattern)) {
+            haloReader.clear();
+            return RandomFillStreamer.execute(session, (RandomPattern) pattern, seed, minX, minY, minZ, maxX, maxY, maxZ);
+        }
 
         BlockPos3i.Mutable mpos = new BlockPos3i.Mutable();
         long[] colPos = new long[4096];

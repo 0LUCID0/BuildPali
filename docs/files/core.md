@@ -206,6 +206,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `OresSelectionCommand.java` — FastAsyncWorldEdit's //ores: the overworld's ores through the selection, about as the world generator spreads them — per 16×16 column, in each ore's height band, in veins that grow through the blocks the mask allows (...
 - `OutlineSelectionCommand.java` — Outline command - the selection's six faces (the same as faces).
 - `OverlaySelectionCommand.java` — Places a pattern on top of each surface column in the selection, to lay a cover over terrain.
+- `RandomFillStreamer.java` — Fills a box with a random choice of fixed blocks, generating chunk columns in parallel because each cell's choice depends only on its position and the seed; columns are submitted in the same order and with the same ce...
 - `RemapSelectionCommand.java` — Changes material or form across a selection while retaining unmatched blocks.
 - `ReplaceSelectionCommand.java` — Replace command - replaces blocks in the selection.
 - `SectionHaloExecutor.java` — Streams bounded neighbour-reading selection edits column by column using SectionHaloReader and whole-section boxes.
@@ -768,6 +769,7 @@ Regression tests for core logic clipboard transform behavior.
 - `DeformSelectionCommandTest.java` — Tests DeformSelectionCommand option headers (raw=true, origin=true) and verifies that legacy inline -r / -o flags are no longer parsed as deform flags.
 - `FloraSelectionCommandTest.java` — //flora was routed to an engine command that didn't exist; this is WorldEdit's.
 - `MazeSelectionCommandTest.java` — The maze command line: options in any order, block places with negative coordinates, the aim point last.
+- `RandomFillStreamerTest.java` — Verifies RandomFillStreamer: a column holds every cell of the box inside it in the sequential path's order, each with the block RandomPattern#apply picks there, and only distinct fixed blocks are streamed.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit
 

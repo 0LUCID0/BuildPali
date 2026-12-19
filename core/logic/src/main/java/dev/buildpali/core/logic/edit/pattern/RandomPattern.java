@@ -78,8 +78,13 @@ public class RandomPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        long h = PositionRandom.hash(ctx, salt, pos);
-        return patternArray[PositionRandom.nextInt(h, patternArray.length)].apply(ctx, pos, currentBlock);
+        int choice = choiceAt(PositionRandom.seedOf(ctx), pos.getX(), pos.getY(), pos.getZ());
+        return patternArray[choice].apply(ctx, pos, currentBlock);
+    }
+
+    /** Index of the choice made at a cell for a seed; the one rule {@link #apply} and bulk fills share. */
+    public int choiceAt(long seed, int x, int y, int z) {
+        return PositionRandom.nextInt(PositionRandom.hash(seed, salt, x, y, z), patternArray.length);
     }
 
     public List<Block> getBlocks() {
