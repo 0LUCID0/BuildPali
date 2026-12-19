@@ -1,0 +1,583 @@
+package dev.buildpali.core.logic.edit.terrain;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Smooths a surface's small defects (a lone raised or missing block, uneven terrace steps) without shrinking it, keeping
+ * edges and materials: the one rule behind the smooth brush and {@code edit smooth} (SMOOTH_BRUSH_DESIGN).
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>snapshot and fixed cells: read once with a read-only halo; block entities, fluids and fixtures never change</li>
+ *   <li>heightmap mode: column tops low-passed in 2D, each column's top layers rebuilt from its own profile</li>
+ *   <li>3D mode: signed distance low-passed near the surface, thin parts kept, new cells take the commonest neighbour</li>
+ *   <li>passes: repeated while the roughness drops; only cells that differ from the snapshot are written</li>
+ * </ul>
+ */
+public final class SurfaceSmoothing {
+
+    /** How the surface is read: decided from the area, as column heights, or as a solid in 3D. */
+    public enum Mode {
+        AUTO, HEIGHT, VOLUME;
+
+        /** {@code auto}, {@code height} or {@code 3d}; null for anything else. */
+        public static Mode parse(String s) {
+            if (s == null) return null;
+            switch (s.toLowerCase(Locale.ROOT)) {
+                case "auto": return AUTO;
+                case "height": return HEIGHT;
+                case "3d": return VOLUME;
+                default: return null;
+            }
+        }
+    }
+
+    /** Cells read past the area on each side, read-only, so the rim has neighbours and leaves no seam. */
+    static final int HALO = 3;
+    /** Only cells this close to the surface (in cells) may change. */
+    static final float BAND = 3f;
+    /** The cut level moves at most this far from the surface to keep the volume. */
+    static final double MAX_SHIFT = 0.15;
+    /** Neighbouring columns this many blocks apart or more are a cliff, an edge to keep. */
+    static final int EDGE_STEP = 3;
+    /** Top layers of a column (grass, dirt...) rebuilt from its profile after its height changes. */
+    static final int LAYER_DEPTH = 4;
+    /** Taubin λ/μ pairs per pass. */
+    static final int PAIRS = 6;
+    /** In 3D a cell flips only when its smoothed value is this far past the cut: creases and corners move less. */
+    static final float MARGIN = 0.25f;
+    /** Reading more cells than this is refused. */
+    public static final int MAX_CELLS = 2_000_000;
+    /** The 3D mode refuses more cells than this (it keeps several fields). */
+    public static final int MAX_3D_CELLS = 700_000;
+
+    private static final int OPEN = 0, GROUND = 1, FLUID = 2, PLANT = 3, FIXTURE = 4;
+
+    private SurfaceSmoothing() {}
+
+    /**
+     * Smooths the surface in {@code area} (a sphere or a box), at most {@code maxPasses} passes.
+     *
+     * @return the blocks changed, or -1 when the area is too large to read
+     */
+    public static int apply(TerrainArea area, TerrainCells cells, Mode mode, int maxPasses) {
+        Grid g = Grid.read(area, cells);
+        if (g == null) return -1;
+        boolean height = mode == Mode.HEIGHT || (mode == Mode.AUTO && !g.hasOverhang());
+        if (!height && g.size() > MAX_3D_CELLS) return -1;
+        Map<Integer, Block> writes = height ? heightmap(g, Math.max(1, maxPasses)) : volume(g, Math.max(1, maxPasses));
+        int changed = 0;
+        for (Map.Entry<Integer, Block> e : writes.entrySet()) {
+            int i = e.getKey();
+            if (TerrainFaces.same(g.snap[i], e.getValue())) continue;
+            cells.set(g.pos(i), e.getValue());
+            changed++;
+        }
+        return changed;
+    }
+
+    // ---------------------------------------------------------------- heightmap mode
+
+    private static Map<Integer, Block> heightmap(Grid g, int maxPasses) {
+        int nx = g.nx, ny = g.ny, nz = g.nz;
+        int cols = nx * nz;
+        int[] top = new int[cols];
+        boolean[] has = new boolean[cols];
+        boolean[] active = new boolean[cols];
+        double[] strength = new double[cols];
+        for (int x = 0; x < nx; x++) {
+            for (int z = 0; z < nz; z++) {
+                int c = x * nz + z;
+                top[c] = -1;
+                for (int y = ny - 1; y >= 0; y--) {
+                    if (g.kind[g.index(x, y, z)] == GROUND) { top[c] = y; break; }
+                }
+                int t = top[c];
+                has[c] = t > 0 && t < ny - 1;
+                if (!has[c]) continue;
+                strength[c] = Math.max(g.strength[g.index(x, t, z)], g.strength[g.index(x, t + 1, z)]);
+                active[c] = strength[c] > 0 && !columnPinned(g, x, z, t);
+            }
+        }
+        int[] h = top.clone();
+        long target = 0;
+        for (int c = 0; c < cols; c++) if (active[c]) target += h[c];
+        double energy = roughness2d(toDouble(h), has, active, top, nx, nz);
+        for (int pass = 0; pass < maxPasses; pass++) {
+            double[] f = toDouble(h);
+            SmoothingField.taubin2d(f, has, active, strength, top, EDGE_STEP, nx, nz, PAIRS);
+            double shift = SmoothingField.heightShift(f, active, target, MAX_SHIFT);
+            int[] next = h.clone();
+            boolean moved = false;
+            for (int c = 0; c < cols; c++) {
+                if (!active[c]) continue;
+                int v = (int) Math.round(f[c] + shift);
+                v = Math.max(1, Math.min(ny - 2, Math.min(v, ceiling(g, c / nz, c % nz, top[c]))));
+                if (v != next[c]) { next[c] = v; moved = true; }
+            }
+            if (!moved) break;
+            double e = roughness2d(toDouble(next), has, active, top, nx, nz);
+            if (e >= energy) break;
+            boolean small = e > energy * 0.98;
+            h = next;
+            energy = e;
+            if (small) break;
+        }
+        Map<Integer, Block> writes = new TreeMap<Integer, Block>();
+        for (int c = 0; c < cols; c++) {
+            if (active[c] && h[c] != top[c]) rebuildColumn(g, top, has, c / nz, c % nz, top[c], h[c], writes);
+        }
+        return writes;
+    }
+
+    /** A column stays as it is when a block that must not move is near its top: a block entity, fluid, fixture. */
+    private static boolean columnPinned(Grid g, int x, int z, int t) {
+        for (int y = Math.max(0, t - LAYER_DEPTH); y <= Math.min(g.ny - 1, t + 2); y++) {
+            int i = g.index(x, y, z);
+            if (g.blockEntity[i] || g.kind[i] == FLUID || g.kind[i] == FIXTURE || g.nearFluid[i] || !g.inBounds[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The highest top a column may rise to: two below the first block above it that is neither open nor a plant. */
+    private static int ceiling(Grid g, int x, int z, int t) {
+        for (int y = t + 1; y < g.ny; y++) {
+            int k = g.kind[g.index(x, y, z)];
+            if (k != OPEN && k != PLANT) return y - 2;
+        }
+        return g.ny - 2;
+    }
+
+    /**
+     * Moves a column's top from {@code from} to {@code to}: the top {@link #LAYER_DEPTH} blocks (plus any new ones)
+     * take the old ground profile by depth (the commonest of this column and its eight neighbours, this column winning
+     * a tie), so grass stays on top and stone below, and a dug pit gets its grass back; a plant on top moves with it.
+     */
+    private static void rebuildColumn(Grid g, int[] top, boolean[] has, int x, int z, int from, int to,
+                                      Map<Integer, Block> writes) {
+        Block[] profile = new Block[LAYER_DEPTH + Math.max(0, to - from)];
+        for (int k = 0; k < profile.length; k++) profile[k] = profileAt(g, top, has, x, z, k);
+        for (int k = 0; k < profile.length; k++) {
+            if (profile[k] != null) continue;
+            // nothing spreadable at this depth (an ore, a pocket): reuse the nearest depth that has one
+            for (int j = k - 1; j >= 0 && profile[k] == null; j--) profile[k] = profile[j];
+            for (int j = k + 1; j < profile.length && profile[k] == null; j++) profile[k] = profile[j];
+        }
+        for (int y = to + 1; y <= from; y++) {
+            int i = g.index(x, y, z);
+            if (!g.blockEntity[i]) writes.put(i, null);
+        }
+        for (int k = 0; k < profile.length; k++) {
+            int y = to - k;
+            if (y < 0 || profile[k] == null) continue;
+            int i = g.index(x, y, z);
+            if (g.blockEntity[i] || (g.kind[i] == GROUND && !spreadable(g.snap[i]))) continue;
+            writes.put(i, profile[k]);
+        }
+        int above = g.index(x, from + 1, z);
+        if (g.kind[above] == PLANT) {
+            if (to < from) writes.put(above, null);
+            if (to + 1 < g.ny) writes.put(g.index(x, to + 1, z), g.snap[above]);
+        }
+    }
+
+    /** The commonest spreadable ground block {@code depth} below the tops of a column and its neighbours. */
+    private static Block profileAt(Grid g, int[] top, boolean[] has, int x, int z, int depth) {
+        Map<String, int[]> count = new TreeMap<String, int[]>();
+        Map<String, Block> sample = new TreeMap<String, Block>();
+        String own = null;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int xx = x + dx, zz = z + dz;
+                if (xx < 0 || zz < 0 || xx >= g.nx || zz >= g.nz) continue;
+                int c = xx * g.nz + zz;
+                if (!has[c] || top[c] - depth < 0) continue;
+                int i = g.index(xx, top[c] - depth, zz);
+                Block b = g.snap[i];
+                if (g.kind[i] != GROUND || !spreadable(b)) continue;
+                String key = b.getId() + b.getProperties();
+                int[] n = count.get(key);
+                if (n == null) { n = new int[1]; count.put(key, n); sample.put(key, b); }
+                n[0]++;
+                if (dx == 0 && dz == 0) own = key;
+            }
+        }
+        String best = own;
+        int bestCount = own == null ? 0 : count.get(own)[0];
+        for (Map.Entry<String, int[]> e : count.entrySet()) {
+            if (e.getValue()[0] > bestCount) { best = e.getKey(); bestCount = e.getValue()[0]; }
+        }
+        return best == null ? null : sample.get(best);
+    }
+
+    private static double roughness2d(double[] h, boolean[] has, boolean[] active, int[] edgeRef, int nx, int nz) {
+        double e = 0;
+        for (int x = 0; x < nx; x++) {
+            for (int z = 0; z < nz; z++) {
+                if (!active[x * nz + z]) continue;
+                double l = SmoothingField.laplacian2d(h, has, edgeRef, EDGE_STEP, x, z, nx, nz);
+                e += l * l;
+            }
+        }
+        return e;
+    }
+
+    private static double[] toDouble(int[] a) {
+        double[] d = new double[a.length];
+        for (int i = 0; i < a.length; i++) d[i] = a[i];
+        return d;
+    }
+
+    // ---------------------------------------------------------------- 3D mode
+
+    private static Map<Integer, Block> volume(Grid g, int maxPasses) {
+        int n = g.size();
+        boolean[] occ = new boolean[n];
+        boolean[] movable = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            occ[i] = g.kind[i] == GROUND;
+            movable[i] = !g.fixed(i);
+        }
+        float clamp = BAND + 1;
+        float[] phi = SmoothingField.signedDistance(occ, g.nx, g.ny, g.nz, clamp);
+        double energy = roughness3d(g, phi, movable);
+        for (int pass = 0; pass < maxPasses; pass++) {
+            float[] normals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+            boolean[] active = new boolean[n];
+            int[] list = new int[n];
+            int count = 0, solid = 0;
+            for (int i = 0; i < n; i++) {
+                if (movable[i] && Math.abs(phi[i]) <= BAND) {
+                    active[i] = true;
+                    list[count++] = i;
+                    if (occ[i]) solid++;
+                }
+            }
+            if (count == 0) break;
+            float[] f = phi.clone();
+            SmoothingField.taubin3d(f, active, g.strength, normals, g.nx, g.ny, g.nz, PAIRS);
+            double cut = SmoothingField.cutLevel(f, list, count, solid, MAX_SHIFT);
+            boolean[] next = occ.clone();
+            boolean moved = false;
+            for (int k = 0; k < count; k++) {
+                int i = list[k];
+                if (lone(g, occ, i)) continue;   // handled below, outside the roughness check
+                boolean want = occ[i] ? f[i] < cut + MARGIN : f[i] < cut - MARGIN;
+                if (want == occ[i] || !onSurface(g, occ, i) || keptThin(g, occ, i)) continue;
+                if (want && fillWith(g, i) == null) continue;
+                next[i] = want;
+                moved = true;
+            }
+            boolean loneFixed = fixLone(g, occ, next, movable);
+            if (!moved && !loneFixed) break;
+            float[] nextPhi = SmoothingField.signedDistance(next, g.nx, g.ny, g.nz, clamp);
+            double e = roughness3d(g, nextPhi, movable);
+            if (moved && e >= energy) {
+                // the field's changes made it rougher: keep only the lone-cell fixes, then stop
+                next = occ.clone();
+                if (!fixLone(g, occ, next, movable)) break;
+                occ = next;
+                break;
+            }
+            boolean small = e > energy * 0.98;
+            occ = next;
+            phi = nextPhi;
+            energy = e;
+            if (small) break;
+        }
+        for (int k = 0; k < 4; k++) {
+            // the last field pass can leave a new lone cell: clear those too
+            boolean[] next = occ.clone();
+            if (!fixLone(g, occ, next, movable)) break;
+            occ = next;
+        }
+        Map<Integer, Block> writes = new TreeMap<Integer, Block>();
+        for (int i = 0; i < n; i++) {
+            boolean was = g.kind[i] == GROUND;
+            if (occ[i] == was) continue;
+            writes.put(i, occ[i] ? fillWith(g, i) : null);
+        }
+        return writes;
+    }
+
+    /**
+     * A one-cell defect: a block with at most one solid face (a lone bump, or a block floating on its own), or an open
+     * cell with five or more (a lone pit). Told apart by faces, not by the field: the field moves a lone bump about as
+     * far as it moves a box corner.
+     */
+    private static boolean lone(Grid g, boolean[] occ, int i) {
+        int faces = solidFaces(g, occ, i);
+        return occ[i] ? faces <= 1 : faces >= 5;
+    }
+
+    /** Flips into {@code next} every movable lone cell of {@code occ} that is not part of a thin piece. */
+    private static boolean fixLone(Grid g, boolean[] occ, boolean[] next, boolean[] movable) {
+        boolean moved = false;
+        for (int i = 0; i < occ.length; i++) {
+            if (!movable[i] || !lone(g, occ, i) || pillarTip(g, occ, i)) continue;
+            if (!occ[i] && fillWith(g, i) == null) continue;
+            next[i] = !occ[i];
+            moved = true;
+        }
+        return moved;
+    }
+
+    /**
+     * Whether a lone cell is the end of a thin line at least three long (a pillar's top, a deep narrow hole's bottom):
+     * its one face neighbour of its own kind and the next cell on in that direction are both thin. A two-block spike
+     * is not one, and goes.
+     */
+    private static boolean pillarTip(Grid g, boolean[] occ, int i) {
+        int x = g.x(i), y = g.y(i), z = g.z(i);
+        for (int[] f : TerrainFaces.FACES) {
+            int x1 = x + f[0], y1 = y + f[1], z1 = z + f[2], x2 = x1 + f[0], y2 = y1 + f[1], z2 = z1 + f[2];
+            if (!g.contains(x1, y1, z1) || !g.contains(x2, y2, z2)) continue;
+            int j = g.index(x1, y1, z1), k = g.index(x2, y2, z2);
+            if (occ[j] == occ[i] && occ[k] == occ[i] && thin(g, occ, j) && thin(g, occ, k)) return true;
+        }
+        return false;
+    }
+
+    /** How many of the cell's six faces are against a solid cell. */
+    private static int solidFaces(Grid g, boolean[] occ, int i) {
+        int x = g.x(i), y = g.y(i), z = g.z(i), n = 0;
+        for (int[] f : TerrainFaces.FACES) {
+            int xx = x + f[0], yy = y + f[1], zz = z + f[2];
+            if (g.contains(xx, yy, zz) && occ[g.index(xx, yy, zz)]) n++;
+        }
+        return n;
+    }
+
+    /** Whether the cell has a face against the other kind (solid against open), i.e. it is on the surface. */
+    private static boolean onSurface(Grid g, boolean[] occ, int i) {
+        int x = g.x(i), y = g.y(i), z = g.z(i);
+        for (int[] f : TerrainFaces.FACES) {
+            int xx = x + f[0], yy = y + f[1], zz = z + f[2];
+            if (!g.contains(xx, yy, zz)) continue;
+            if (occ[g.index(xx, yy, zz)] != occ[i]) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether the cell is part of a thin piece worth keeping: at most two cells across along some axis, with a face
+     * neighbour of its own kind that is thin too. A wall, a pillar or a tunnel is kept; a lone bump or pit is not.
+     */
+    private static boolean keptThin(Grid g, boolean[] occ, int i) {
+        if (!thin(g, occ, i)) return false;
+        int x = g.x(i), y = g.y(i), z = g.z(i);
+        for (int[] f : TerrainFaces.FACES) {
+            int xx = x + f[0], yy = y + f[1], zz = z + f[2];
+            if (!g.contains(xx, yy, zz)) continue;
+            int j = g.index(xx, yy, zz);
+            if (occ[j] == occ[i] && thin(g, occ, j)) return true;
+        }
+        return false;
+    }
+
+    private static boolean thin(Grid g, boolean[] occ, int i) {
+        int x = g.x(i), y = g.y(i), z = g.z(i);
+        for (int axis = 0; axis < 3; axis++) {
+            int run = 1;
+            boolean bounded = true;
+            for (int dir = -1; dir <= 1; dir += 2) {
+                int s = 1;
+                while (true) {
+                    int xx = x + (axis == 0 ? dir * s : 0), yy = y + (axis == 1 ? dir * s : 0), zz = z + (axis == 2 ? dir * s : 0);
+                    if (!g.contains(xx, yy, zz)) { bounded = false; break; }
+                    if (occ[g.index(xx, yy, zz)] != occ[i]) break;
+                    run++;
+                    s++;
+                    if (run > 2) break;
+                }
+                if (run > 2) break;
+            }
+            if (bounded && run <= 2) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The block a newly filled cell takes: the commonest spreadable block among the 26 cells around it that were
+     * ground before; the lowest id wins a tie. Null when there is none.
+     */
+    private static Block fillWith(Grid g, int i) {
+        int x = g.x(i), y = g.y(i), z = g.z(i);
+        Map<String, int[]> count = new TreeMap<String, int[]>();
+        Map<String, Block> sample = new TreeMap<String, Block>();
+        boolean openBelow = y == 0 || g.kind[g.index(x, y - 1, z)] != GROUND;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    int xx = x + dx, yy = y + dy, zz = z + dz;
+                    if (!g.contains(xx, yy, zz)) continue;
+                    int j = g.index(xx, yy, zz);
+                    Block b = g.snap[j];
+                    if (g.kind[j] != GROUND || !spreadable(b)) continue;
+                    if (openBelow && falls(b)) continue;
+                    String key = b.getId() + b.getProperties();
+                    int[] c = count.get(key);
+                    if (c == null) { count.put(key, new int[] {1}); sample.put(key, b); } else c[0]++;
+                }
+            }
+        }
+        String best = null;
+        int bestCount = 0;
+        for (Map.Entry<String, int[]> e : count.entrySet()) {
+            if (e.getValue()[0] > bestCount) { best = e.getKey(); bestCount = e.getValue()[0]; }
+        }
+        return best == null ? null : sample.get(best);
+    }
+
+    private static double roughness3d(Grid g, float[] phi, boolean[] movable) {
+        float[] normals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+        double e = 0;
+        for (int i = 0; i < phi.length; i++) {
+            if (!movable[i] || Math.abs(phi[i]) > 1.5f) continue;
+            double l = SmoothingField.laplacian3d(phi, normals, g.x(i), g.y(i), g.z(i), g.nx, g.ny, g.nz);
+            e += l * l;
+        }
+        return e;
+    }
+
+    // ---------------------------------------------------------------- blocks
+
+    /** May be copied into a new cell: not an ore, not a block entity. */
+    static boolean spreadable(Block b) {
+        if (b == null || b.getDataKey() != null) return false;
+        return !name(b).endsWith("_ore") && !name(b).equals("ancient_debris");
+    }
+
+    private static boolean falls(Block b) {
+        String n = name(b);
+        return n.endsWith("sand") || n.equals("gravel") || n.endsWith("concrete_powder");
+    }
+
+    private static String name(Block b) {
+        String id = b.getId();
+        int colon = id.indexOf(':');
+        return colon >= 0 ? id.substring(colon + 1) : id;
+    }
+
+    /** What a block is to the smoothing: open, ground, fluid, a plant that moves with the ground, or a fixture. */
+    static int kind(Block b) {
+        if (TerrainFaces.isAir(b)) return OPEN;
+        String n = name(b);
+        if (n.equals("water") || n.equals("lava") || n.equals("bubble_column")
+            || "true".equals(b.getProperties().get("waterlogged"))) {
+            return FLUID;
+        }
+        if (n.endsWith("grass") || n.endsWith("fern") || n.endsWith("flower") || n.endsWith("tulip")
+            || n.endsWith("_bush") || n.equals("dead_bush") || n.endsWith("sapling") || n.equals("snow")
+            || n.equals("poppy") || n.equals("dandelion") || n.equals("blue_orchid") || n.equals("allium")
+            || n.equals("azure_bluet") || n.equals("oxeye_daisy") || n.equals("cornflower")
+            || n.equals("lily_of_the_valley") || n.endsWith("_carpet") || n.endsWith("mushroom")
+            || n.endsWith("_roots") || n.equals("pink_petals")) {
+            return PLANT;
+        }
+        if (n.endsWith("_log") || n.endsWith("_leaves") || n.endsWith("_wood") || n.endsWith("_stem")
+            || n.endsWith("_hyphae") || n.endsWith("mushroom_block") || n.contains("torch") || n.contains("lantern")
+            || n.endsWith("_button") || n.equals("lever") || n.endsWith("pressure_plate") || n.endsWith("rail")
+            || n.equals("vine") || n.equals("sugar_cane") || n.equals("cactus") || n.equals("bamboo")
+            || n.equals("kelp") || n.equals("kelp_plant") || n.endsWith("seagrass") || n.equals("lily_pad")
+            || n.equals("cobweb") || n.equals("ladder")) {
+            return FIXTURE;
+        }
+        return GROUND;
+    }
+
+    /** The snapshot: the area plus a halo, each cell's block, kind, strength and whether it may change. */
+    private static final class Grid {
+        final int x0, y0, z0, nx, ny, nz;
+        final Block[] snap;
+        final int[] kind;
+        final float[] strength;
+        final boolean[] blockEntity, nearFluid, inBounds;
+
+        private Grid(int x0, int y0, int z0, int nx, int ny, int nz) {
+            this.x0 = x0; this.y0 = y0; this.z0 = z0; this.nx = nx; this.ny = ny; this.nz = nz;
+            int n = nx * ny * nz;
+            snap = new Block[n];
+            kind = new int[n];
+            strength = new float[n];
+            blockEntity = new boolean[n];
+            nearFluid = new boolean[n];
+            inBounds = new boolean[n];
+        }
+
+        static Grid read(TerrainArea area, TerrainCells cells) {
+            final int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
+                Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+            area.forEachCell((x, y, z, w) -> {
+                b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z);
+                b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z);
+            });
+            if (b[0] > b[3]) return null;
+            long nx = b[3] - b[0] + 1L + 2 * HALO, ny = b[4] - b[1] + 1L + 2 * HALO, nz = b[5] - b[2] + 1L + 2 * HALO;
+            if (nx * ny * nz > MAX_CELLS) return null;
+            final Grid g = new Grid(b[0] - HALO, b[1] - HALO, b[2] - HALO, (int) nx, (int) ny, (int) nz);
+            area.forEachCell((x, y, z, w) -> {
+                // the outer half of a falloff fades 1 to 0; the inner half is full strength
+                g.strength[g.index(x - g.x0, y - g.y0, z - g.z0)] = (float) Math.min(1.0, 2.0 * w);
+            });
+            for (int i = 0; i < g.size(); i++) {
+                BlockPos3i p = g.pos(i);
+                Block block = cells.get(p);
+                g.snap[i] = block;
+                g.kind[i] = kind(block);
+                g.blockEntity[i] = block != null && block.getDataKey() != null;
+                g.inBounds[i] = cells.inBounds(p);
+            }
+            for (int i = 0; i < g.size(); i++) {
+                if (g.kind[i] != FLUID) continue;
+                int x = g.x(i), y = g.y(i), z = g.z(i);
+                for (int[] f : TerrainFaces.FACES) {
+                    if (g.contains(x + f[0], y + f[1], z + f[2])) g.nearFluid[g.index(x + f[0], y + f[1], z + f[2])] = true;
+                }
+            }
+            return g;
+        }
+
+        /** Whether the 3D mode must leave this cell as it is. */
+        boolean fixed(int i) {
+            if (strength[i] <= 0 || blockEntity[i] || nearFluid[i] || !inBounds[i]) return true;
+            if (kind[i] != OPEN && kind[i] != GROUND) return true;
+            int above = y(i) + 1 < ny ? i + nz : -1;
+            return above >= 0 && kind[above] != OPEN && kind[above] != GROUND;   // holds up a plant or a fixture
+        }
+
+        /** Whether some column has open space under ground inside the area (an overhang, arch or cave). */
+        boolean hasOverhang() {
+            for (int x = 0; x < nx; x++) {
+                for (int z = 0; z < nz; z++) {
+                    boolean groundAbove = false, gapBelowGround = false, inArea = false;
+                    for (int y = ny - 1; y >= 0; y--) {
+                        int i = index(x, y, z);
+                        if (strength[i] > 0) inArea = true;
+                        boolean ground = kind[i] == GROUND;
+                        if (ground && gapBelowGround && inArea) return true;
+                        if (ground) groundAbove = true;
+                        else if (groundAbove && kind[i] == OPEN && strength[i] > 0) gapBelowGround = true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        int size() { return nx * ny * nz; }
+        int index(int x, int y, int z) { return SmoothingField.index(x, y, z, ny, nz); }
+        int x(int i) { return i / (ny * nz); }
+        int y(int i) { return (i / nz) % ny; }
+        int z(int i) { return i % nz; }
+        boolean contains(int x, int y, int z) { return x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nz; }
+        BlockPos3i pos(int i) { return BlockPos3i.of(x0 + x(i), y0 + y(i), z0 + z(i)); }
+    }
+}

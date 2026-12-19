@@ -49,7 +49,7 @@
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |
 | [`docs/guides/COMMAND_STRUCTURE_DESIGN.md`](guides/COMMAND_STRUCTURE_DESIGN.md) | (설계 제안) `/bp` 명령 트리 정리: 명령 하나에 경로 하나, `util` 나누기, 옵션 표기 통일, 정할 것과 단계 |
 | [`docs/guides/COMMAND_FORM_DESIGN.md`](guides/COMMAND_FORM_DESIGN.md) | (설계, 정함) 명령 표준 형태(도메인 축 AST)와 `/bp` 한 줄 전체의 기호 표: `$` 치환, 값 식 두 층의 경계, 별칭 선언 |
-| [`docs/guides/SMOOTH_BRUSH_DESIGN.md`](guides/SMOOTH_BRUSH_DESIGN.md) | (설계 제안) 표면 다듬기 브러시: 결함만 고치고 부피·모서리·재료를 지키는 파이프라인, 높이맵·3D 방식, 검증 기준과 정할 것 |
+| [`docs/guides/SMOOTH_BRUSH_DESIGN.md`](guides/SMOOTH_BRUSH_DESIGN.md) | (설계, 구현) 표면 다듬기 브러시: 결함만 고치고 부피·모서리·재료를 지키는 이유, 높이맵·3D 방식, 만들며 바꾼 것과 남은 것 |
 | [`docs/guides/networking/PACKET_SPECIFICATION.md`](guides/networking/PACKET_SPECIFICATION.md) | 클라이언트-서버 CustomPayload 패킷 규격, 청크 분할 전송, Netty 버퍼 한도 |
 | [`docs/guides/ai/AI_AGENT_GUIDE.md`](guides/ai/AI_AGENT_GUIDE.md) | `/bp ai` 명령 사용법(내부 구조는 `ai/README.md`) |
 | [`docs/guides/ai/LOCAL_LLM_GUIDE.md`](guides/ai/LOCAL_LLM_GUIDE.md) | Ollama / 로컬 LLM 및 VLM 엔드포인트 연동 설정 |

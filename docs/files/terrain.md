@@ -29,7 +29,6 @@ Applies editing tools over a region around a target.
 - `ErodeBrush.java` — Erode 브러시 - 지형을 침식시킨다.
 - `LowerBrush.java` — Lower 브러시 - 지형을 낮춘다.
 - `RaiseBrush.java` — Raise 브러시 - 지형을 높인다.
-- `SmoothBrush.java` — Smooth 브러시 - 지형을 부드럽게 만든다.
 - `TerrainBrushAdapter.java` — Core SPI Brush 인터페이스를 구현하는 Terrain 브러시 래퍼.
 
 ## terrain/logic/src/main/resources/META-INF/services

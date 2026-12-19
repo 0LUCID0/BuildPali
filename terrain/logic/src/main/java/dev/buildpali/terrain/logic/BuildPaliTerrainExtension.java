@@ -7,7 +7,6 @@ import dev.buildpali.api.spi.CoreServices;
 import dev.buildpali.terrain.logic.brush.ErodeBrush;
 import dev.buildpali.terrain.logic.brush.LowerBrush;
 import dev.buildpali.terrain.logic.brush.RaiseBrush;
-import dev.buildpali.terrain.logic.brush.SmoothBrush;
 import dev.buildpali.api.terrain.brush.TerrainBrush;
 import dev.buildpali.terrain.logic.brush.TerrainBrushAdapter;
 
@@ -64,7 +63,6 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
 
         // Terrain 브러시 생성
         TerrainBrush[] terrainBrushes = {
-            new SmoothBrush(),
             new ErodeBrush(),
             new RaiseBrush(),
             new LowerBrush()

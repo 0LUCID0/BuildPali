@@ -83,29 +83,7 @@ class TerrainBrushesTest {
         TerrainBrush.HeightProvider none = flat(-1);
         assertTrue(run(new RaiseBrush(), 3, 1.0, none).isEmpty());
         assertTrue(run(new LowerBrush(), 3, 1.0, none).isEmpty());
-        assertTrue(run(new SmoothBrush(), 3, 1.0, none).isEmpty());
         assertTrue(run(new ErodeBrush(), 3, 1.0, none).isEmpty());
-    }
-
-    @Test
-    void smoothLeavesFlatGroundAloneAndFlattensASpike() {
-        assertTrue(run(new SmoothBrush(), 3, 1.0, flat(64)).isEmpty(), "flat ground has nothing to smooth");
-
-        TerrainBrush.HeightProvider spike = (x, z) -> x == 0 && z == 0 ? 74 : 64;
-        List<TerrainChange> cs = run(new SmoothBrush(), 3, 1.0, spike);
-        int removedAtSpike = 0;
-        for (TerrainChange c : cs) {
-            BlockPos3i p = c.getPosition();
-            if (p.getX() == 0 && p.getZ() == 0 && c.getType() == ChangeType.REMOVE) removedAtSpike++;
-        }
-        // the 3x3 average around the spike is 64 + 10/9: it comes down to 65
-        assertEquals(9, removedAtSpike, "spike lowered from 74 to 65");
-    }
-
-    @Test
-    void smoothWithZeroIntensityChangesNothing() {
-        TerrainBrush.HeightProvider bumpy = (x, z) -> 64 + ((x + z) & 3);
-        assertTrue(run(new SmoothBrush(), 3, 0.0, bumpy).isEmpty());
     }
 
     @Test

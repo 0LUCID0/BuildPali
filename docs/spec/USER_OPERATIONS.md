@@ -133,7 +133,7 @@
 |----|------|------|-----------|
 | CMD-EDIT-18 | `edit green`은 노출된 흙을 잔디로, `edit snow`는 노출된 표면에 눈 한 겹, `edit thaw`는 눈과 얼음만 없앤다 | `SelectionAndEnvCommandsTest` | `GreenSelectionCommand`, `SnowSelectionCommand`, `ThawSelectionCommand` |
 | CMD-EDIT-19 | `edit flora [1~100, 기본 10]`은 땅 위에 꽃·풀을, `edit forest [수종, 기본 tree] [0~100, 기본 5]`는 나무를 심는다 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `EditCommands` |
-| CMD-EDIT-20 | `edit smooth [1~10, 기본 1]`은 지형 표면 높낮이를 그 횟수만큼 고른다 | 수동 | `SmoothSelectionCommand`, `EditCommands` |
+| CMD-EDIT-20 | `edit smooth [1~10, 기본 1]`은 선택 영역의 표면을 많아야 그 횟수만큼 다듬고(규칙은 `BRG-SMOOTH-01`~`04`), 읽기에 너무 큰 영역은 거절한다 | 수동 | `SmoothSelectionCommand`, `EditCommands` |
 | CMD-EDIT-21 | `edit snowsmooth [반복 1~10] [최대적재 0~8]`은 눈 층 높이를 고른다 | `edit.snowsmooth`, `SnowSmootherTest` | `SnowSmoother`, `EditCommands` |
 
 #### 6. 월드 상태 및 물리 갱신
@@ -661,7 +661,10 @@
 | BRG-CLIP-01 | 클립보드 브러시는 클립보드를 그 가운데가 클릭한 블록에 오도록 붙여 넣는다 | `brush.gravity_clipboard_fall` | `BrushApplyExecutor`, `ClipboardBrush`, `ClipboardPool` |
 | BRG-CLIP-02 | 클립보드가 없으면 `/bp tool brush clipboard`는 브러시를 걸지 않고 클립보드가 없다고 알린다 | 수동 | `BrushCommandExecutor` |
 | BRG-RAISE-01 | 높이기/낮추기 브러시는 반지름 안 지형 표면을 올리거나 내린다 | `brush.raise` | `core/logic/src/main/java/dev/buildpali/core/logic/brush/RaiseBrush.java`, `ProceduralBrushHandler`, `BrushCommands` |
-| BRG-SMOOTH-01 | 스무스 브러시는 반지름 안 지형 높이를 고르게 다듬는다 | 수동 | `core/logic/src/main/java/dev/buildpali/core/logic/brush/SmoothBrush.java`, `BrushCommandExecutor` |
+| BRG-SMOOTH-01 | smooth 브러시와 `edit smooth`는 혼자 솟은 블록과 혼자 빈 칸을 없애고(빈 칸은 둘레 땅의 재료로 채움), 평평한 땅, 높이 차 3 이상인 절벽, 상자의 모서리와 꼭짓점, 고른 구는 바꾸지 않는다 | `SurfaceSmoothingTest` | `SurfaceSmoothing`, `SmoothingField`, `SmoothBrush`, `SmoothSelectionCommand` |
+| BRG-SMOOTH-02 | 다듬은 뒤 고체 블록 수는 원래와 2칸 또는 1% 중 큰 쪽 안이고, 같은 곳을 다시 다듬으면 첫 번째에 바뀐 블록의 5% 이하만 바뀌며, 같은 블록이면 결과도 같다 | `SurfaceSmoothingTest` | `SurfaceSmoothing`, `SmoothingField` |
+| BRG-SMOOTH-03 | 다듬기는 블록 엔티티를 지우거나 복사하지 않고, 유체와 맞닿은 칸은 건드리지 않으며, 새 칸에 광석을 놓지 않고, 지형은 잔디·흙·돌 층을 깊이대로 다시 놓으며 꽃은 땅과 함께 옮긴다 | `SurfaceSmoothingTest` | `SurfaceSmoothing` |
+| BRG-SMOOTH-04 | 범위 안에 땅 밑 빈 공간(돌출부, 아치, 굴)이 있으면 3D로 다듬어 그 공간과 한 칸 두께 벽, 기둥, 두 칸 폭 굴을 남기고, 없으면 기둥 높이로 다듬는다. 브러시는 반지름 바깥 절반에서 세기가 0으로 줄어 반지름 밖은 바꾸지 않는다 | `SurfaceSmoothingTest` | `SurfaceSmoothing`, `SmoothBrush` |
 
 ### 효과·편집 브러시
 
@@ -691,7 +694,6 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | BRG-TER-02 | raise는 반지름 안 표면 위에 블록을 쌓고, lower는 위에서부터 깎으며, 땅이 없는 열은 건너뛴다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/RaiseBrush.java`, `LowerBrush`, `TerrainCommands` |
-| BRG-TER-03 | 강도 0의 smooth는 아무것도 바꾸지 않고, smooth는 평평한 땅은 두고 솟은 곳만 깎는다 | `TerrainBrushesTest` | `terrain/logic/src/main/java/dev/buildpali/terrain/logic/brush/SmoothBrush.java`, `TerrainCommands` |
 
 ### 브러시 바인딩 (아이템별 설정)
 

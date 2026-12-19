@@ -63,7 +63,7 @@ Applies editing tools over a region around a target.
 - `ScriptBrush.java` — Script brush (Axiom's): places the pattern wherever an expression of x, y, z — the offset from the clicked block — is true, inside a cube of the brush radius.
 - `SculptSnapshot.java` — The blocks in a brush's sphere (plus a one-block margin) as they were before the dab, so passes read a fixed picture instead of their own writes.
 - `ShatterBrush.java` — FastAsyncWorldEdit's shatter brush: the ground in the sphere breaks into pieces fragments, with the pattern (air by default) along the cracks between them.
-- `SmoothBrush.java` — Smooth brush - smooths terrain in the target area.
+- `SmoothBrush.java` — Smooth brush: removes small surface defects in its sphere without shrinking the ground or build, by running SurfaceSmoothing (the same rule as edit smooth) with a falloff toward the rim.
 - `SnowBrush.java` — Snow brush — places a snow layer (minecraft:snow) on top of exposed surfaces within the brush radius.
 - `SnowSmoothBrush.java` — WorldEdit's snowsmooth brush: SnowSmoother over the disc under the brush, the brush's radius up and down from the clicked block.
 - `SphereBrush.java` — Sphere brush - fills blocks within a spherical radius or places a single block when radius is 0.
@@ -214,7 +214,7 @@ Package dev.buildpali.core.logic.command.worldedit.selection .
 - `SelectionCommandContext.java` — Context object passed to SelectionCommand implementations.
 - `SelectionCommandRegistry.java` — Registry for all selection-based commands.
 - `SetSelectionCommand.java` — Set command - fills the selection with a pattern.
-- `SmoothSelectionCommand.java` — Evens out bumps in the terrain surface of the selection over a number of passes.
+- `SmoothSelectionCommand.java` — edit smooth [passes 1-10] [auto|height|3d]: removes small surface defects in the selection without shrinking it, by the same SurfaceSmoothing rule as the smooth brush.
 - `SnowSelectionCommand.java` — Covers the exposed surface blocks in the selection with a snow layer.
 - `StackSelectionCommand.java` — Repeats the selection's blocks end to end a number of times in a direction, optionally moving the selection.
 - `SwapSelectionCommand.java` — Swap command - exchanges two block types in the selection.
@@ -413,6 +413,8 @@ Replaces material identifiers and reports unmapped blocks.
 
 Terrain operations written once over an area (which columns, how strongly): a brush passes its circle, an edit command passes the selection (COMMAND_STRUCTURE_DESIGN 2.9), so the brush and the command cannot drift apart.
 
+- `SmoothingField.java` — The numbers behind surface smoothing, kept apart from the block rules in SurfaceSmoothing: a signed distance field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that ke...
+- `SurfaceSmoothing.java` — Smooths a surface's small defects (a lone raised or missing block, uneven terrace steps) without shrinking it, keeping edges and materials: the one rule behind the smooth brush and edit smooth (SMOOTH_BRUSH_DESIGN).
 - `TerrainArea.java` — Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere (weakening toward its rim by a falloff), or a selection's box (even, fading over edge border columns).
 - `TerrainCells.java` — The blocks a terrain operation reads and writes: a brush's context or an edit session over the world.
 - `TerrainErosion.java` — Wears the ground away: each pass, a column's top block may be cleared, more likely the more of its faces are open and the stronger the column.
@@ -715,6 +717,7 @@ Regression tests for core logic brush behavior.
 - `RaiseBrushTest.java` — Pins what the raise and lower brushes do to uneven ground, so moving them onto the shared terrain operation (COMMAND_STRUCTURE_DESIGN 2.9) cannot change a brush stroke.
 - `ScriptBrushWorldTest.java` — Proves the script brush's is() reads the world around the clicked block, and reads it as it was before the stroke (a block the stroke places does not change what the rest of the stroke sees).
 - `ShatterBrushTest.java` — FastAsyncWorldEdit's shatter brush: cracks between fragments.
+- `SmoothBrushTest.java` — Checks one click of the smooth brush on a hill: a lone bump goes, the hill keeps its volume and height (the old brush rounded every average down and lowered the ground on each click), and grass stays a single layer on...
 - `SplineBrushTest.java` — FastAsyncWorldEdit's spline brush: shapes traced from a click, joined by curves through matching points.
 - `SurfaceSplineBrushTest.java` — FastAsyncWorldEdit's surfacespline brush: a path that lies on the ground.
 - `SweepPathTest.java` — The sweep brush's copies: places along the curve and its heading there.
@@ -833,6 +836,7 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
+- `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
 - `TerrainOperationsTest.java` — Checks the terrain operations over a selection's box: the whole height searched, the edge fade, and each result.
 - `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.
 

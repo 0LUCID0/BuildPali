@@ -6,7 +6,7 @@
 
 ### `:terrain:logic` (`dev.buildpali.terrain.logic`)
 순수 Java, `:api`에만 의존합니다.
-- `brush/`: 지형 브러시(`RaiseBrush`, `LowerBrush`, `SmoothBrush`, `ErodeBrush`)와, 이들을 `:api` 브러시 계약에 잇는 `TerrainBrushAdapter`
+- `brush/`: 지형 브러시(`RaiseBrush`, `LowerBrush`, `ErodeBrush`)와, 이들을 `:api` 브러시 계약에 잇는 `TerrainBrushAdapter`
 - `analysis/`: 하이트맵에서 노이즈 매개변수를 추정(`InverseNoiseEstimator`)
 - `BuildPaliTerrainExtension`: 확장 등록 진입점
 

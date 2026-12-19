@@ -2,18 +2,31 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import java.util.Arrays;
+import dev.buildpali.core.logic.edit.terrain.SurfaceSmoothing;
+import dev.buildpali.core.logic.edit.terrain.TerrainArea;
 
 /**
- * Smooth brush - smooths terrain in the target area.
- * Averages the height of blocks within the radius.
+ * Smooth brush: removes small surface defects in its sphere without shrinking the ground or build, by running
+ * {@link SurfaceSmoothing} (the same rule as {@code edit smooth}) with a falloff toward the rim.
  */
 public class SmoothBrush extends AbstractBrush implements BrushTool {
 
+    /** Larger spheres are refused by the smoothing; the brush clamps to this. */
+    public static final int MAX_RADIUS = 32;
+    /** Passes per click; the smoothing stops earlier once the surface stops getting smoother. */
+    static final int PASSES = 4;
+
     private Block material;
+    private SurfaceSmoothing.Mode mode = SurfaceSmoothing.Mode.AUTO;
 
     public SmoothBrush(int radius) {
-        this.size = Math.max(1, radius);
+        this.size = Math.max(1, Math.min(MAX_RADIUS, radius));
+    }
+
+    /** How the surface is read; {@code AUTO} picks columns for plain ground and 3D where there is an overhang. */
+    public SmoothBrush withMode(SurfaceSmoothing.Mode mode) {
+        this.mode = mode == null ? SurfaceSmoothing.Mode.AUTO : mode;
+        return this;
     }
 
     @Override
@@ -28,97 +41,9 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext context) {
-        BlockPos3i center = context.getTargetPos();
-        int cx = center.getX();
-        int cy = center.getY();
-        int cz = center.getZ();
-
-        // Build height map
-        int diameter = size * 2 + 1;
-        int sizeSq = size * size;
-        int[] heightMap = new int[diameter * diameter];
-        Arrays.fill(heightMap, Integer.MIN_VALUE);
-
-        // Scan for heights
-        for (int dx = -size; dx <= size; dx++) {
-            int dxSq = dx * dx;
-            int row = (dx + size) * diameter;
-            for (int dz = -size; dz <= size; dz++) {
-                if (dxSq + dz * dz > sizeSq) continue; // Circular brush check
-
-                // Find highest solid block in a column (search up to 10 blocks up/down)
-                for (int dy = 5; dy >= -5; dy--) {
-                    BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
-                    Block block = context.getBlock(pos);
-                    if (block != null && !Block.isAirId(block.getId())) {
-                        heightMap[row + (dz + size)] = cy + dy;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Apply smoothing
-        int[] newHeightMap = new int[diameter * diameter];
-        for (int x = 0; x < diameter; x++) {
-            int row = x * diameter;
-            for (int z = 0; z < diameter; z++) {
-                int oldH = heightMap[row + z];
-                if (oldH == Integer.MIN_VALUE) continue;
-
-                int sum = 0;
-                int count = 0;
-                for (int dx = -1; dx <= 1; dx++) {
-                    int nx = x + dx;
-                    if (nx < 0 || nx >= diameter) continue;
-                    int nRow = nx * diameter;
-                    for (int dz = -1; dz <= 1; dz++) {
-                        int nz = z + dz;
-                        if (nz < 0 || nz >= diameter) continue;
-                        int nh = heightMap[nRow + nz];
-                        if (nh != Integer.MIN_VALUE) {
-                            sum += nh;
-                            count++;
-                        }
-                    }
-                }
-                newHeightMap[row + z] = count > 0 ? sum / count : oldH;
-            }
-        }
-
-        // Apply height changes
-        int changed = 0;
-        for (int x = 0; x < diameter; x++) {
-            int row = x * diameter;
-            for (int z = 0; z < diameter; z++) {
-                int oldHeight = heightMap[row + z];
-                if (oldHeight == Integer.MIN_VALUE) continue;
-
-                int newHeight = newHeightMap[row + z];
-                int worldX = cx + (x - size);
-                int worldZ = cz + (z - size);
-
-                if (newHeight > oldHeight) {
-                    // Raise terrain
-                    Block topBlock = context.getBlock(BlockPos3i.of(worldX, oldHeight, worldZ));
-                    for (int y = oldHeight + 1; y <= newHeight; y++) {
-                        if (context.isWithinBounds(BlockPos3i.of(worldX, y, worldZ))) {
-                            context.setBlock(BlockPos3i.of(worldX, y, worldZ), topBlock);
-                            changed++;
-                        }
-                    }
-                } else if (newHeight < oldHeight) {
-                    // Lower terrain
-                    for (int y = oldHeight; y > newHeight; y--) {
-                        if (context.isWithinBounds(BlockPos3i.of(worldX, y, worldZ))) {
-                            context.setBlock(BlockPos3i.of(worldX, y, worldZ), null); // Air
-                            changed++;
-                        }
-                    }
-                }
-            }
-        }
-
+        BlockPos3i c = context.getTargetPos();
+        TerrainArea area = TerrainArea.sphere(c.getX(), c.getY(), c.getZ(), size, 1.0);
+        int changed = Math.max(0, SurfaceSmoothing.apply(area, cells(context), mode, PASSES));
         context.sendKey("msg.brush.smooth.done", "count", changed);
     }
 
@@ -139,7 +64,6 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public BrushTool copy() {
-        return new SmoothBrush(size);
+        return new SmoothBrush(size).withMode(mode);
     }
 }
-

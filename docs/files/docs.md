@@ -22,7 +22,7 @@
 - `MULTIPLATFORM_TOOLING.md` — 멀티버전·멀티로더 개발 도구 선택 가이드
 - `OBJECT_CLASSIFIER_DESIGN.md` — 오브젝트 분류기 계획 (제안)
 - `PATTERN_GRAMMAR_DESIGN.md` — 패턴·마스크 문법 설계 (제안)
-- `SMOOTH_BRUSH_DESIGN.md` — 표면 다듬기 브러시 설계 (제안)
+- `SMOOTH_BRUSH_DESIGN.md` — 표면 다듬기 브러시 설계
 - `TEXTURE_FEATURES.md` — 블록 텍스처 특징 명세 (구현판)
 - `dev-environment.md` — 빌드빨리 (BuildPali) 개발 환경 설정 가이드
 
