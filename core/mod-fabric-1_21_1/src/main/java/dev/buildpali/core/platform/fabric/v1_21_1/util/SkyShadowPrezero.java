@@ -45,6 +45,9 @@ final class SkyShadowPrezero {
     private final LongSet roofed;
     private final Long2ObjectOpenHashMap<WorldChunk> chunks;
     private final int minCx, minCz, width, depth;
+    private int[] surface;
+    private boolean[] zone;
+    private boolean[] known;
 
     /** Receives Vanilla decrease seeds: a block position and the level it had before zeroing. */
     @FunctionalInterface
@@ -111,7 +114,8 @@ final class SkyShadowPrezero {
             int n = width * depth;
             int[] surface = new int[n];
             boolean[] zone = new boolean[n];
-            readSurfaces(surface, zone);
+            boolean[] known = new boolean[n];
+            readSurfaces(surface, zone, known);
             SkyLightProviderAccess provider = (SkyLightProviderAccess) (Object) sky;
             LightStorageAccess storage = (LightStorageAccess) (Object) provider.buildpali$lightStorage();
             DecreaseSink sink = (pos, old) ->
@@ -127,6 +131,9 @@ final class SkyShadowPrezero {
                     sec -> storage.buildpali$workingSection(sec, true), storage::buildpali$writableSection,
                     storage::buildpali$notifyAround, sink);
             }
+            this.surface = surface;
+            this.zone = zone;
+            this.known = known;
             return zeroed;
         } catch (Throwable t) {
             LOGGER.warn("Sky shadow pre-zero skipped; Vanilla checks relight the area", t);
@@ -134,7 +141,20 @@ final class SkyShadowPrezero {
         }
     }
 
-    private void readSurfaces(int[] surface, boolean[] zone) {
+    /**
+     * Whether a boundary check at a cell can still change light after {@link #apply} finished: not for a zone cell
+     * (zeroed, and its edge seeded) nor for a cell at or above its column's sky surface (15 whatever its neighbours
+     * are). Only valid while the flush changes no surface outside the roofed chunks; true for unknown cells.
+     */
+    boolean needsCheck(int x, int y, int z) {
+        if (surface == null) return true;
+        int gx = x - (minCx << 4), gz = z - (minCz << 4);
+        if (gx < 0 || gz < 0 || gx >= width || gz >= depth) return true;
+        int i = gz * width + gx;
+        return !known[i] || (!zone[i] && y < surface[i]);
+    }
+
+    private void readSurfaces(int[] surface, boolean[] zone, boolean[] known) {
         int bottom = world.getBottomY();
         for (int gcz = 0; gcz < depth >> 4; gcz++) {
             for (int gcx = 0; gcx < width >> 4; gcx++) {
@@ -146,6 +166,7 @@ final class SkyShadowPrezero {
                     for (int lx = 0; lx < 16; lx++) {
                         int i = ((gcz << 4) + lz) * width + (gcx << 4) + lx;
                         zone[i] = inRoof;
+                        known[i] = skyLight != null;
                         surface[i] = skyLight != null ? skyLight.get(lx, lz) : bottom;
                     }
                 }

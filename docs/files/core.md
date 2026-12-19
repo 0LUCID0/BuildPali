@@ -1283,7 +1283,7 @@ Hooks game events and rendering for editor behavior.
 - `ScheduledTickSuppressionMixin.java` — Drops block and fluid ticks scheduled while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
 - `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
-- `SkyLightProviderAccess.java` — Lets the light thread zero sky cells below a new roof and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
+- `SkyLightProviderAccess.java` — Lets the light thread write sky cells below a new roof or a reopened sky and queue Vanilla's own decrease or increase (see SkyShadowPrezero, SkyOpenFill).
 - `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1450,6 +1450,7 @@ Provides supporting operations shared across this module.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
+- `SkyOpenFill.java` — Lights the columns an undo reopens to the sky in one array pass, doing for every column what Vanilla's check does for one: set each stored cell from the sky surface up to the first 15 to 15, and queue Vanilla's increa...
 - `SkyShadowPrezero.java` — Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only instead of first walking every lit cell down with its own decrease.
 - `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
 - `VanillaBulkRelighter.java` — Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
@@ -1583,6 +1584,7 @@ Checks live-world edit services and wand settings.
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
+- `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
 - `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
 - `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.

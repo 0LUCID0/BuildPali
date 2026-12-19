@@ -318,6 +318,7 @@ public final class VanillaBulkRelighter {
             return;
         }
         SkyShadowPrezero prezero = opaqueSnap.isEmpty() ? null : SkyShadowPrezero.prepare(world, opaqueSnap);
+        SkyOpenFill open = !opaqueSnap.isEmpty() || skySnap.isEmpty() ? null : SkyOpenFill.prepare(world, skySnap);
         long barrierChunk = loaded.keySet().iterator().next();
         state.inFlight.incrementAndGet();
         // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
@@ -330,10 +331,26 @@ public final class VanillaBulkRelighter {
                 if (lightThread && prezero != null) {
                     prezero.apply(sky);
                 }
+                if (lightThread && open != null) {
+                    open.apply(sky);
+                }
+                Consumer<BlockPos> check = lightThread ? sky::checkBlock : serverLight::checkBlock;
+                Consumer<BlockPos> boundaryCheck = check;
+                if (lightThread && prezero != null && skySnap.isEmpty()) {
+                    // Only new roofs: the zero pass covers zone cells, and direct-sky cells keep 15.
+                    boundaryCheck = p -> {
+                        if (prezero.needsCheck(p.getX(), p.getY(), p.getZ())) check.accept(p);
+                    };
+                } else if (lightThread && open != null && open.applied()) {
+                    // Only reopened sky: the fill already lit every cell at or above a surface.
+                    boundaryCheck = p -> {
+                        int surface = open.surfaceAt(p.getX(), p.getZ());
+                        if (surface == Integer.MIN_VALUE || p.getY() < surface) check.accept(p);
+                    };
+                }
                 for (Map.Entry<Long, BoundaryChunk> entry : loaded.entrySet()) {
                     if (entry.getValue() == null) continue;
-                    entry.getValue().forEachCell(entry.getKey(), minY, maxY,
-                        lightThread ? sky::checkBlock : serverLight::checkBlock);
+                    entry.getValue().forEachCell(entry.getKey(), minY, maxY, boundaryCheck);
                 }
                 for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
                     for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread);
