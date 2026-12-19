@@ -46,6 +46,7 @@
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
+| [`docs/guides/OBJECT_TRANSFORM_DESIGN.md`](guides/OBJECT_TRANSFORM_DESIGN.md) | (설계 제안) 오브젝트·클립보드·도형의 원본을 지키는 변환과 손실 없는 회전(전단 세 번), 반 칸 피벗, 밑그림, 어긋남, `:api` 변경 |
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |
 | [`docs/guides/COMMAND_STRUCTURE_DESIGN.md`](guides/COMMAND_STRUCTURE_DESIGN.md) | (설계 제안) `/bp` 명령 트리 정리: 명령 하나에 경로 하나, `util` 나누기, 옵션 표기 통일, 정할 것과 단계 |
 | [`docs/guides/COMMAND_FORM_DESIGN.md`](guides/COMMAND_FORM_DESIGN.md) | (설계, 정함) 명령 표준 형태(도메인 축 AST)와 `/bp` 한 줄 전체의 기호 표: `$` 치환, 값 식 두 층의 경계, 별칭 선언 |
