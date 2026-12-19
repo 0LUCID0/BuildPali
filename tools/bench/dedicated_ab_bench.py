@@ -327,6 +327,30 @@ def wait_for_forceload(rc: RconClient, x0: int, bz: int, x1: int, z1: int):
     time.sleep(3.0)
 
 
+# Extra line (--settle-world): before measuring, wait until the probe reports lighting and queues idle.
+SETTLE_WORLD = False
+
+
+def wait_world_idle(rc: "RconClient", label: str, stable_s: float = 2.0, timeout_s: float = 120.0) -> float:
+    """Waits until bpbench idle has held for stable_s; returns the seconds waited (timeout_s when it never settled)."""
+    t0 = time.perf_counter()
+    idle_since = None
+    while time.perf_counter() - t0 < timeout_s:
+        idle = bool(rc.cmd_json("bpbench idle").get("idle"))
+        now = time.perf_counter()
+        if not idle:
+            idle_since = None
+        elif idle_since is None:
+            idle_since = now
+        elif now - idle_since >= stable_s:
+            waited = now - t0
+            print(f"[world] idle after {label}: {waited:.1f}s", flush=True)
+            return waited
+        time.sleep(0.25)
+    print(f"[world] not idle {timeout_s:.0f}s after {label}", flush=True)
+    return timeout_s
+
+
 def wait_bot_quiet(bot: Mc1211Bot, quiet_s: float = 2.0, timeout_s: float = 30.0):
     t0 = time.perf_counter()
     prev_total = -1
@@ -418,6 +442,8 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
 
         steps, fl_bounds = build_steps(suite)
         wait_for_forceload(rc, *fl_bounds)
+        if SETTLE_WORLD:
+            wait_world_idle(rc, "forceload")
 
         records = []
         for step in steps:
@@ -426,6 +452,8 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 tx, ty, tz = step["tp"]
                 rc.cmd(f"tp BenchPlayer {tx} {ty} {tz}")
                 wait_bot_quiet(bot, quiet_s=2.0, timeout_s=30.0)
+                if SETTLE_WORLD:
+                    wait_world_idle(rc, "teleport")
 
             if step["select"]:
                 rc.cmd_json(f"bpbench snapshot {x1} {y1} {z1} {x2} {y2} {z2}")
@@ -623,6 +651,8 @@ def main():
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
+    p.add_argument("--settle-world", action="store_true",
+                   help="extra line: wait for lighting/queues to go idle after world prep and teleports")
     p.add_argument("--compact-headers", action="store_true",
                    help="secondary line: add -XX:+UseCompactObjectHeaders (needs JDK 25+ via --java)")
     p.add_argument("--fresh-world", action="store_true")
@@ -644,6 +674,9 @@ def main():
     }[light_engine]
 
     java_exe = resolve_java21(args.java)
+    if args.settle_world:
+        global SETTLE_WORLD
+        SETTLE_WORLD = True
     if args.compact_headers:
         EXTRA_JVM_FLAGS.append("-XX:+UseCompactObjectHeaders")
     engines = [e.strip().lower() for e in args.engines.split(",") if e.strip()]

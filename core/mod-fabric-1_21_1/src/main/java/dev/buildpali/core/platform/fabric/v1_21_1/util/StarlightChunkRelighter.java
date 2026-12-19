@@ -119,6 +119,15 @@ public final class StarlightChunkRelighter {
             && (!state.dirtyChunks.isEmpty() || !state.pendingStripes.isEmpty() || state.inFlight.get() > 0);
     }
 
+    /** Names what keeps {@link #hasPending} true ("dirty", "stripes", "inflight"), or null; for the bench probe. */
+    public static synchronized String pendingReason(ServerWorld world) {
+        WorldState state = world == null ? null : STATES.get(world);
+        if (state == null) return null;
+        if (state.inFlight.get() > 0) return "inflight";
+        if (!state.pendingStripes.isEmpty()) return "stripes";
+        return state.dirtyChunks.isEmpty() ? null : "dirty";
+    }
+
     /** Clears all queued per-world dirty sets and pending stripes. */
     public static synchronized void clearAll() {
         STATES.clear();

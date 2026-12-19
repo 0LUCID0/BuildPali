@@ -90,6 +90,8 @@ public final class DedicatedBenchProbe {
     private static long confirmedNs;
     private static long liveMbEnd;
     private static double lightIdleMs = -1;
+    /** Per light-wait source, the elapsed ms it was last seen busy (shows which one held the settle). */
+    private static final java.util.Map<String, Double> LIGHT_LAST_BUSY = new java.util.TreeMap<>();
     private static double queueIdleMs = -1;
     private static double pacerIdleMs = -1;
     private static volatile boolean historyRecorded;
@@ -129,6 +131,8 @@ public final class DedicatedBenchProbe {
                 .executes(ctx -> info(ctx.getSource())))
             .then(CommandManager.literal("status")
                 .executes(ctx -> status(ctx.getSource())))
+            .then(CommandManager.literal("idle")
+                .executes(ctx -> idle(ctx.getSource())))
             .then(CommandManager.literal("snapshot")
                 .then(CommandManager.argument("x1", IntegerArgumentType.integer())
                 .then(CommandManager.argument("y1", IntegerArgumentType.integer())
@@ -309,6 +313,7 @@ public final class DedicatedBenchProbe {
         idleSinceNs = 0;
         settledNs = 0;
         lightIdleMs = -1;
+        LIGHT_LAST_BUSY.clear();
         queueIdleMs = -1;
         pacerIdleMs = -1;
         historyRecorded = false;
@@ -326,6 +331,18 @@ public final class DedicatedBenchProbe {
         return 1;
     }
 
+    /** Pre-measure check: lighting, deferred light work and edit jobs have nothing left (world preparation finished). */
+    private static int idle(ServerCommandSource src) {
+        ServerWorld world = src.getServer().getOverworld();
+        boolean idle = !world.getChunkManager().getLightingProvider().hasUpdates()
+            && DeferredLighting.pending(world) == 0
+            && !StarlightChunkRelighter.hasPending(world)
+            && !VanillaBulkRelighter.hasPending(world)
+            && PlayerWorkQueue.getServerActiveJobs().get() == 0;
+        src.sendFeedback(() -> Text.literal("{\"idle\":" + idle + "}"), false);
+        return 1;
+    }
+
     private static int status(ServerCommandSource src) {
         double sampleMs = sampleDone ? (sampleDoneNs - t0Ns) / 1e6 : -1.0;
         double settledMs = settled ? (settledNs - t0Ns) / 1e6 : -1.0;
@@ -340,14 +357,23 @@ public final class DedicatedBenchProbe {
                 + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":%.2f,"
                 + "\"meanMsptMs\":%.3f,\"meanGapMs\":%.3f,\"confirmedMs\":%.2f,\"observedTicks\":%d,"
                 + "\"heapStartMb\":%d,\"heapPeakMb\":%d,\"allocatedBytes\":%d,"
-                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true}",
+                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true,\"lightLastBusy\":%s}",
             sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
             sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
             lightIdleMs, queueIdleMs, pacerIdleMs, wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
             fullGaps == 0 ? -1 : gapSumMs / fullGaps, settled ? (confirmedNs - t0Ns) / 1e6 : -1,
-            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb);
+            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb, lastBusyJson());
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
+    }
+
+    private static String lastBusyJson() {
+        StringBuilder sb = new StringBuilder("{");
+        for (var e : LIGHT_LAST_BUSY.entrySet()) {
+            if (sb.length() > 1) sb.append(',');
+            sb.append('"').append(e.getKey()).append("\":").append(String.format(Locale.ROOT, "%.1f", e.getValue()));
+        }
+        return sb.append('}').toString();
     }
 
     private static int verify(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2, String expect) {
@@ -437,10 +463,15 @@ public final class DedicatedBenchProbe {
 
         if (sampleDone) {
             double elapsedMs = (now - t0Ns) / 1e6;
-            boolean lightIdle = !world.getChunkManager().getLightingProvider().hasUpdates()
-                && DeferredLighting.pending(world) == 0
-                && !StarlightChunkRelighter.hasPending(world)
-                && !VanillaBulkRelighter.hasPending(world);
+            boolean providerBusy = world.getChunkManager().getLightingProvider().hasUpdates();
+            boolean deferredBusy = DeferredLighting.pending(world) > 0;
+            String starlightReason = StarlightChunkRelighter.pendingReason(world);
+            boolean bulkBusy = VanillaBulkRelighter.hasPending(world);
+            boolean lightIdle = !providerBusy && !deferredBusy && starlightReason == null && !bulkBusy;
+            if (providerBusy) LIGHT_LAST_BUSY.put("provider", elapsedMs);
+            if (deferredBusy) LIGHT_LAST_BUSY.put("deferred", elapsedMs);
+            if (starlightReason != null) LIGHT_LAST_BUSY.put("starlight_" + starlightReason, elapsedMs);
+            if (bulkBusy) LIGHT_LAST_BUSY.put("vanillaBulk", elapsedMs);
             int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
             int waitingJobs = PlayerWorkQueue.waitingJobs().size();
             boolean queueIdle = (activeJobs + waitingJobs) == 0 && (!needRecord || historyRecorded);

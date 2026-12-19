@@ -242,6 +242,10 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             case "status":
                 sender.sendMessage(cmdStatus());
                 return true;
+            case "idle":
+                // Pre-measure check: lighting and the FAWE queue have nothing left (world preparation finished).
+                sender.sendMessage("{\"idle\":" + (isLightIdle() && isFaweQueueIdle()) + "}");
+                return true;
             case "snapshot":
                 if (args.length < 7) {
                     sender.sendMessage("{\"error\":\"usage: snapshot x1 y1 z1 x2 y2 z2\"}");
