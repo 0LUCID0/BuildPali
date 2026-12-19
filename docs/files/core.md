@@ -1271,7 +1271,7 @@ Hooks game events and rendering for editor behavior.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
-- `LightStorageAccess.java` — Section-level light storage access on the light thread, so a proven-dark area is written once per section, not per cell.
+- `LightStorageAccess.java` — Section-level light storage access on the light thread, so a shadow zone is written once per section, not per cell.
 - `LightingSideEffectMixin.java` — Lighting side effect off or delayed (/bp system performance lighting): the light check a chunk queues for every changed block, whatever the setBlockState flags, is dropped while BuildPali places a block for that player.
 - `NeighborUpdateSuppressionMixin.java` — Drops neighbor updates raised while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `NoClipCapabilityMixin.java` — No Clip (Axiom's capability): a flying player with it on passes through blocks, like a spectator.
@@ -1283,7 +1283,7 @@ Hooks game events and rendering for editor behavior.
 - `ScheduledTickSuppressionMixin.java` — Drops block and fluid ticks scheduled while BuildPali places a block with physics off (PlacementPhysics#withoutPhysics).
 - `ScrollSlotMixin.java` — FastAsyncWorldEdit's /scroll: the mouse wheel reaches the server only as a hotbar change.
 - `ServerChunkLoadingManagerCameraMixin.java` — The chunks a player is sent, and their chunk tickets, centred on their editor camera while it is away from them (EditorCameraChunks): where the player's position is read to place them, the camera's is given instead.
-- `SkyLightProviderAccess.java` — Lets the light thread write proven-dark sky cells and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
+- `SkyLightProviderAccess.java` — Lets the light thread zero sky cells below a new roof and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
 - `TrampleFarmlandRuleMixin.java` — With buildpaliDoTrampleFarmland off, nothing tramples farmland.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1450,7 +1450,7 @@ Provides supporting operations shared across this module.
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
 - `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
-- `SkyShadowPrezero.java` — Zeroes the sky light a new opaque roof provably cuts off, so Vanilla's roof checks only walk the lit edge band.
+- `SkyShadowPrezero.java` — Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only instead of first walking every lit cell down with its own decrease.
 - `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
 - `VanillaBulkRelighter.java` — Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
 
@@ -1583,7 +1583,7 @@ Checks live-world edit services and wand settings.
 - `LegacyNbtFixerTest.java` — Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
-- `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#darkColumns: only columns REACH steps from every light entry count as dark.
+- `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
 - `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 

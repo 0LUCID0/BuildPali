@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.block.BlockState;
 import net.minecraft.server.world.ServerChunkManager;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -21,18 +20,24 @@ import net.minecraft.world.chunk.light.ChunkSkyLightProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.LongConsumer;
+import java.util.function.LongFunction;
+
 /**
- * Zeroes the sky light a new opaque roof provably cuts off, so Vanilla's roof checks only walk the lit edge band.
+ * Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only
+ * instead of first walking every lit cell down with its own decrease.
  *
- * <p>Bound: below its column's sky surface a cell is reached only through an entry column (its surface block lets
- * light in, or a neighbour's surface is lower), an entry cell holds at most 14 and every horizontal step costs at
- * least one level. A column {@link #REACH} or more steps from every entry column is therefore dark below its surface.
- * Zeroed cells on the edge of that area queue Vanilla's own decrease with their old level, so light that leaked
- * from them into other cells is removed exactly as when Vanilla darkens the column itself.
+ * <p>Exactness: every sky cell below its column's surface in the roofed chunks (the zone) is set to 0, and Vanilla's
+ * own decrease is queued, with the old level, from each zone cell that had light and touches a cell outside the zone
+ * (or the surface above it). That is the state Vanilla's checks reach when they zero the same cells one by one: light
+ * that leaked out of the zone is removed by the queued decreases, and every brighter neighbour they meet queues the
+ * increase that relights the zone. Interior zone cells only touch zone cells, which are already 0.
+ *
+ * <p>Sections without stored light read as the bottom layer of the nearest stored section above (Vanilla's sky
+ * storage rule), so their old level is tracked per column while walking down, and their edge cells get decreases too.
  */
 final class SkyShadowPrezero {
 
-    static final int REACH = 14;
     private static final long MAX_COLUMNS = 1L << 22;
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-light");
 
@@ -40,6 +45,12 @@ final class SkyShadowPrezero {
     private final LongSet roofed;
     private final Long2ObjectOpenHashMap<WorldChunk> chunks;
     private final int minCx, minCz, width, depth;
+
+    /** Receives Vanilla decrease seeds: a block position and the level it had before zeroing. */
+    @FunctionalInterface
+    interface DecreaseSink {
+        void queue(long blockPos, int oldLevel);
+    }
 
     private SkyShadowPrezero(ServerWorld world, LongSet roofed, Long2ObjectOpenHashMap<WorldChunk> chunks,
                              int minCx, int minCz, int width, int depth) {
@@ -53,8 +64,8 @@ final class SkyShadowPrezero {
     }
 
     /**
-     * Captures the chunks around the roofed sections on the server thread; null when there is nothing to prove.
-     * The bound itself is computed on the light thread from the surfaces the checks will also read.
+     * Captures the chunks around the roofed sections on the server thread; null when there is nothing to zero.
+     * The surfaces are read on the light thread, where the checks will read them too.
      */
     static SkyShadowPrezero prepare(ServerWorld world, LongSet opaqueSections) {
         LongOpenHashSet roofed = new LongOpenHashSet();
@@ -71,7 +82,7 @@ final class SkyShadowPrezero {
             }
         }
         if (roofed.isEmpty()) return null;
-        // One chunk of margin: REACH is below 16, so every column a dark cell depends on is inside the grid.
+        // One chunk of margin, so every zone cell's horizontal neighbours have a surface in the grid.
         minCx--;
         minCz--;
         maxCx++;
@@ -91,139 +102,133 @@ final class SkyShadowPrezero {
     }
 
     /**
-     * Returns, per column of a {@code width × depth} grid, whether every cell below its surface is provably sky-dark.
-     * A column is an entry when it is not sealed (unknown, empty, or its surface block lets light through), when a
-     * neighbour's surface is lower, or when it lies on the grid edge (its outside neighbours are unknown).
-     */
-    static boolean[] darkColumns(int[] surface, boolean[] sealed, int width, int depth) {
-        int n = width * depth;
-        int[] dist = new int[n];
-        for (int z = 0, i = 0; z < depth; z++) {
-            for (int x = 0; x < width; x++, i++) {
-                int s = surface[i];
-                boolean entry = !sealed[i] || x == 0 || z == 0 || x == width - 1 || z == depth - 1
-                    || surface[i - 1] < s || surface[i + 1] < s || surface[i - width] < s || surface[i + width] < s;
-                dist[i] = entry ? 0 : REACH;
-            }
-        }
-        // Two-pass city-block distance, capped at REACH: only "at least REACH" matters.
-        for (int z = 0, i = 0; z < depth; z++) {
-            for (int x = 0; x < width; x++, i++) {
-                if (x > 0) dist[i] = Math.min(dist[i], dist[i - 1] + 1);
-                if (z > 0) dist[i] = Math.min(dist[i], dist[i - width] + 1);
-            }
-        }
-        for (int z = depth - 1, i = n - 1; z >= 0; z--) {
-            for (int x = width - 1; x >= 0; x--, i--) {
-                if (x < width - 1) dist[i] = Math.min(dist[i], dist[i + 1] + 1);
-                if (z < depth - 1) dist[i] = Math.min(dist[i], dist[i + width] + 1);
-            }
-        }
-        boolean[] dark = new boolean[n];
-        for (int i = 0; i < n; i++) dark[i] = dist[i] >= REACH;
-        return dark;
-    }
-
-    /**
-     * Writes the proven-dark cells of the roofed chunks on the light thread, before the queued checks run.
-     * Returns the number of cells zeroed; any failure leaves the remaining work to Vanilla's checks.
+     * Zeroes the zone of the roofed chunks on the light thread, before the queued checks run.
+     * Returns the number of stored cells zeroed; any failure leaves the remaining work to Vanilla's checks.
      */
     int apply(ChunkLightingView skyView) {
         if (!(skyView instanceof ChunkSkyLightProvider sky)) return 0;
         try {
             int n = width * depth;
             int[] surface = new int[n];
-            boolean[] sealed = new boolean[n];
-            boolean[] roofedColumn = new boolean[n];
-            readSurfaces(surface, sealed, roofedColumn);
-            boolean[] dark = darkColumns(surface, sealed, width, depth);
-            for (int i = 0; i < n; i++) dark[i] &= roofedColumn[i];
-            return zero(sky, surface, dark);
+            boolean[] zone = new boolean[n];
+            readSurfaces(surface, zone);
+            SkyLightProviderAccess provider = (SkyLightProviderAccess) (Object) sky;
+            LightStorageAccess storage = (LightStorageAccess) (Object) provider.buildpali$lightStorage();
+            DecreaseSink sink = (pos, old) ->
+                provider.buildpali$queueDecrease(pos, ChunkLightProvider.class_8531.packWithAllDirectionsSet(old));
+            int zeroed = 0;
+            LongIterator it = roofed.iterator();
+            while (it.hasNext()) {
+                long key = it.nextLong();
+                int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+                if (!chunks.containsKey(key)) continue;
+                zeroed += zeroChunk(cx, cz, (cx - minCx) << 4, (cz - minCz) << 4, width, surface, zone,
+                    world.getBottomSectionCoord(), world.getTopSectionCoord(),
+                    sec -> storage.buildpali$workingSection(sec, true), storage::buildpali$writableSection,
+                    storage::buildpali$notifyAround, sink);
+            }
+            return zeroed;
         } catch (Throwable t) {
             LOGGER.warn("Sky shadow pre-zero skipped; Vanilla checks relight the area", t);
             return 0;
         }
     }
 
-    private void readSurfaces(int[] surface, boolean[] sealed, boolean[] roofedColumn) {
+    private void readSurfaces(int[] surface, boolean[] zone) {
         int bottom = world.getBottomY();
-        BlockPos.Mutable pos = new BlockPos.Mutable();
         for (int gcz = 0; gcz < depth >> 4; gcz++) {
             for (int gcx = 0; gcx < width >> 4; gcx++) {
                 long key = ChunkPos.toLong(minCx + gcx, minCz + gcz);
                 WorldChunk chunk = chunks.get(key);
                 ChunkSkyLight skyLight = chunk != null ? chunk.getChunkSkyLight() : null;
-                boolean inRoof = roofed.contains(key);
+                boolean inRoof = skyLight != null && roofed.contains(key);
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
                         int i = ((gcz << 4) + lz) * width + (gcx << 4) + lx;
-                        roofedColumn[i] = inRoof;
-                        if (skyLight == null) {
-                            surface[i] = bottom;
-                            continue;
-                        }
-                        int s = skyLight.get(lx, lz);
-                        surface[i] = s;
-                        if (s > bottom) {
-                            pos.set(((minCx + gcx) << 4) + lx, s - 1, ((minCz + gcz) << 4) + lz);
-                            BlockState top = chunk.getBlockState(pos);
-                            // Opacity 15 means no propagation step can enter the block, so it seals the column.
-                            sealed[i] = top.getOpacity(chunk, pos) >= 15;
-                        }
+                        zone[i] = inRoof;
+                        surface[i] = skyLight != null ? skyLight.get(lx, lz) : bottom;
                     }
                 }
             }
         }
     }
 
-    private int zero(ChunkSkyLightProvider sky, int[] surface, boolean[] dark) {
-        SkyLightProviderAccess provider = (SkyLightProviderAccess) (Object) sky;
-        LightStorageAccess storage = (LightStorageAccess) (Object) provider.buildpali$lightStorage();
-        int bottomSection = world.getBottomSectionCoord();
-        int topSection = world.getTopSectionCoord();
+    /** Whether zone cell {@code (i, y)} touches a cell outside the zone: the surface above or a non-zone neighbour. */
+    static boolean isZoneEdge(int[] surface, boolean[] zone, int width, int i, int y) {
+        if (y == surface[i] - 1) return true;
+        return outside(surface, zone, i - 1, y) || outside(surface, zone, i + 1, y)
+            || outside(surface, zone, i - width, y) || outside(surface, zone, i + width, y);
+    }
+
+    private static boolean outside(int[] surface, boolean[] zone, int j, int y) {
+        return !zone[j] || y >= surface[j];
+    }
+
+    /**
+     * Zeroes one roofed chunk's zone cells and seeds the edge decreases. {@code working} returns a section's current
+     * array or null when the section has no stored light; {@code writable} returns the array to write.
+     */
+    static int zeroChunk(int cx, int cz, int gx0, int gz0, int width, int[] surface, boolean[] zone,
+                         int bottomSection, int topSection, LongFunction<ChunkNibbleArray> working,
+                         LongFunction<ChunkNibbleArray> writable, LongConsumer notify, DecreaseSink sink) {
+        int maxSurface = Integer.MIN_VALUE;
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                int i = (gz0 + lz) * width + gx0 + lx;
+                if (zone[i]) maxSurface = Math.max(maxSurface, surface[i]);
+            }
+        }
+        if (maxSurface == Integer.MIN_VALUE) return 0;
+        int highest = Math.min(topSection - 1, (maxSurface - 1) >> 4);
+        // Old level a section without stored light shows per column: the bottom layer of the stored section above,
+        // or 15 when there is none up to the top.
+        int[] implied = new int[256];
+        java.util.Arrays.fill(implied, 15);
+        for (int sy = topSection - 1; sy > highest; sy--) {
+            ChunkNibbleArray above = working.apply(ChunkSectionPos.asLong(cx, sy, cz));
+            if (above != null) readBottomLayer(above, implied);
+        }
         int zeroed = 0;
-        LongIterator it = roofed.iterator();
-        while (it.hasNext()) {
-            long key = it.nextLong();
-            int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
-            int gx0 = (cx - minCx) << 4, gz0 = (cz - minCz) << 4;
-            int maxSurface = Integer.MIN_VALUE;
+        for (int sy = highest; sy >= bottomSection; sy--) {
+            long sec = ChunkSectionPos.asLong(cx, sy, cz);
+            ChunkNibbleArray stored = working.apply(sec);
+            if (stored != null && stored.isUninitialized()) {
+                java.util.Arrays.fill(implied, 0);
+                continue;
+            }
+            ChunkNibbleArray write = null;
+            int by = sy << 4;
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
                     int i = (gz0 + lz) * width + gx0 + lx;
-                    if (dark[i]) maxSurface = Math.max(maxSurface, surface[i]);
-                }
-            }
-            if (maxSurface == Integer.MIN_VALUE) continue;
-            int highest = Math.min(topSection - 1, (maxSurface - 1) >> 4);
-            for (int sy = bottomSection; sy <= highest; sy++) {
-                long sec = ChunkSectionPos.asLong(cx, sy, cz);
-                ChunkNibbleArray working = storage.buildpali$workingSection(sec, true);
-                if (working == null) continue;
-                ChunkNibbleArray writable = null;
-                int by = sy << 4;
-                for (int lz = 0; lz < 16; lz++) {
-                    for (int lx = 0; lx < 16; lx++) {
-                        int i = (gz0 + lz) * width + gx0 + lx;
-                        if (!dark[i]) continue;
+                    int column = (lz << 4) | lx;
+                    int keepImplied = stored != null ? stored.get(lx, 0, lz) : implied[column];
+                    if (zone[i]) {
                         int top = Math.min(15, surface[i] - 1 - by);
-                        boolean edge = !dark[i - 1] || !dark[i + 1] || !dark[i - width] || !dark[i + width];
-                        for (int ly = 0; ly <= top; ly++) {
-                            int old = (writable != null ? writable : working).get(lx, ly, lz);
+                        for (int ly = top; ly >= 0; ly--) {
+                            int old = stored != null ? (write != null ? write : stored).get(lx, ly, lz) : implied[column];
                             if (old == 0) continue;
-                            if (writable == null) writable = storage.buildpali$writableSection(sec);
-                            writable.set(lx, ly, lz, 0);
-                            zeroed++;
-                            if (edge) {
-                                provider.buildpali$queueDecrease(BlockPos.asLong((cx << 4) + lx, by + ly, (cz << 4) + lz),
-                                    ChunkLightProvider.class_8531.packWithAllDirectionsSet(old));
+                            if (stored != null) {
+                                if (write == null) write = writable.apply(sec);
+                                write.set(lx, ly, lz, 0);
+                                zeroed++;
+                            }
+                            if (isZoneEdge(surface, zone, width, i, by + ly)) {
+                                sink.queue(BlockPos.asLong((cx << 4) + lx, by + ly, (cz << 4) + lz), old);
                             }
                         }
                     }
+                    implied[column] = keepImplied;
                 }
-                if (writable != null) storage.buildpali$notifyAround(sec);
             }
+            if (write != null) notify.accept(sec);
         }
         return zeroed;
+    }
+
+    private static void readBottomLayer(ChunkNibbleArray section, int[] implied) {
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) implied[(lz << 4) | lx] = section.get(lx, 0, lz);
+        }
     }
 }

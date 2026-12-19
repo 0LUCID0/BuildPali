@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
- * Section-level light storage access on the light thread, so a proven-dark area is written once per section, not per cell.
+ * Section-level light storage access on the light thread, so a shadow zone is written once per section, not per cell.
  */
 @Mixin(LightStorage.class)
 public interface LightStorageAccess {

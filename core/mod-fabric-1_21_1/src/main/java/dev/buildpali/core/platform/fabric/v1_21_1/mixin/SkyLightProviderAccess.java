@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
- * Lets the light thread write proven-dark sky cells and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
+ * Lets the light thread zero sky cells below a new roof and queue Vanilla's own decrease from their edge (see SkyShadowPrezero).
  */
 @Mixin(ChunkLightProvider.class)
 public interface SkyLightProviderAccess {

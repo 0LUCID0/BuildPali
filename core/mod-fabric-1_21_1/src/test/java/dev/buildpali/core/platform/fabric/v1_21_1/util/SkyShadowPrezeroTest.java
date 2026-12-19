@@ -1,65 +1,119 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.world.chunk.ChunkNibbleArray;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies {@link SkyShadowPrezero#darkColumns}: only columns REACH steps from every light entry count as dark.
+ * Verifies {@link SkyShadowPrezero#zeroChunk}: the whole zone below a roof is zeroed, decreases start only at its
+ * edge, and sections without stored light count with the bottom layer of the stored section above them.
  */
 class SkyShadowPrezeroTest {
 
-    private static final int W = 40;
+    private static final int W = 48;
+    private static final int ROOF = 100;
+    private static final int GROUND = 64;
 
-    private static int[] terrainWithRoof(int roofFrom, int roofTo) {
+    /** A 3×3 chunk grid whose middle chunk is roofed at {@link #ROOF}; the ring is open down to {@link #GROUND}. */
+    private static int[] surfaces() {
         int[] surface = new int[W * W];
         for (int z = 0; z < W; z++) {
-            for (int x = 0; x < W; x++) {
-                boolean roof = x >= roofFrom && x <= roofTo && z >= roofFrom && z <= roofTo;
-                surface[z * W + x] = roof ? 100 : 64;
-            }
+            for (int x = 0; x < W; x++) surface[z * W + x] = inMiddle(x, z) ? ROOF : GROUND;
         }
         return surface;
     }
 
-    private static boolean[] allSealed() {
-        boolean[] sealed = new boolean[W * W];
-        Arrays.fill(sealed, true);
-        return sealed;
-    }
-
-    @Test
-    void onlyTheCoreFourteenStepsInsideTheRoofEdgeIsDark() {
-        boolean[] dark = SkyShadowPrezero.darkColumns(terrainWithRoof(5, 34), allSealed(), W, W);
-        int count = 0;
+    private static boolean[] zone() {
+        boolean[] zone = new boolean[W * W];
         for (int z = 0; z < W; z++) {
-            for (int x = 0; x < W; x++) {
-                boolean expected = x >= 19 && x <= 20 && z >= 19 && z <= 20;
-                assertEquals(expected, dark[z * W + x], "column " + x + "," + z);
-                if (dark[z * W + x]) count++;
-            }
+            for (int x = 0; x < W; x++) zone[z * W + x] = inMiddle(x, z);
         }
-        assertEquals(4, count);
+        return zone;
+    }
+
+    private static boolean inMiddle(int x, int z) {
+        return x >= 16 && x < 32 && z >= 16 && z < 32;
+    }
+
+    private record Seed(long pos, int old) {}
+
+    private static List<Seed> run(Long2ObjectOpenHashMap<ChunkNibbleArray> sections, int[] zeroed) {
+        List<Seed> seeds = new ArrayList<>();
+        zeroed[0] = SkyShadowPrezero.zeroChunk(1, 1, 16, 16, W, surfaces(), zone(), 4, 7,
+            sections::get, sections::get, sec -> { }, (pos, old) -> seeds.add(new Seed(pos, old)));
+        return seeds;
+    }
+
+    private static long sec(int sy) {
+        return ChunkSectionPos.asLong(1, sy, 1);
     }
 
     @Test
-    void anUnsealedSurfaceBlockLetsLightInAndClearsItsSurroundings() {
-        boolean[] sealed = allSealed();
-        sealed[20 * W + 20] = false;
-        boolean[] dark = SkyShadowPrezero.darkColumns(terrainWithRoof(5, 34), sealed, W, W);
-        for (boolean d : dark) assertFalse(d);
+    void zeroesTheWholeZoneAndSeedsOnlyItsEdge() {
+        Long2ObjectOpenHashMap<ChunkNibbleArray> sections = new Long2ObjectOpenHashMap<>();
+        for (int sy = 4; sy <= 6; sy++) sections.put(sec(sy), new ChunkNibbleArray(15));
+        int[] zeroed = new int[1];
+        List<Seed> seeds = run(sections, zeroed);
+
+        assertEquals(256 * (ROOF - GROUND), zeroed[0]);
+        assertEquals(0, sections.get(sec(5)).get(7, 3, 7));
+        assertEquals(15, sections.get(sec(6)).get(7, ROOF - 96, 7), "the roof surface itself stays lit");
+        // 60 chunk-edge columns over the 36 zone layers, plus the top layer of the 196 inner columns.
+        assertEquals(60 * (ROOF - GROUND) + 196, seeds.size());
+        assertTrue(seeds.stream().allMatch(s -> s.old() == 15));
+        assertFalse(seeds.stream().anyMatch(s -> BlockPos.unpackLongX(s.pos()) == 16 + 7
+            && BlockPos.unpackLongZ(s.pos()) == 16 + 7 && BlockPos.unpackLongY(s.pos()) < ROOF - 1),
+            "an inner column below its top cell only touches zone cells");
     }
 
     @Test
-    void aLowerNeighbourSurfaceInsideTheRoofIsAnEntry() {
-        int[] surface = terrainWithRoof(0, 39);
-        surface[20 * W + 5] = 90;
-        boolean[] dark = SkyShadowPrezero.darkColumns(surface, allSealed(), W, W);
-        // Neighbours of the dip are entries; a column 13 steps from them stays lit, 14 steps is dark.
-        assertFalse(dark[20 * W + 5 + 14]);
-        assertEquals(true, dark[20 * W + 5 + 15]);
+    void sectionWithoutStoredLightUsesTheBottomLayerAbove() {
+        Long2ObjectOpenHashMap<ChunkNibbleArray> sections = new Long2ObjectOpenHashMap<>();
+        sections.put(sec(4), new ChunkNibbleArray(15));
+        ChunkNibbleArray upper = new ChunkNibbleArray(15);
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) upper.set(x, 0, z, 7);
+        }
+        sections.put(sec(6), upper);
+        int[] zeroed = new int[1];
+        List<Seed> seeds = run(sections, zeroed);
+
+        assertEquals(256 * 16 + 256 * (ROOF - 96), zeroed[0], "only stored cells are written");
+        long implied = seeds.stream().filter(s -> BlockPos.unpackLongY(s.pos()) >= 80
+            && BlockPos.unpackLongY(s.pos()) < 96).peek(s -> assertEquals(7, s.old())).count();
+        assertEquals(60 * 16, implied);
+    }
+
+    @Test
+    void darkSectionIsSkippedAndDarkensTheMissingOneBelow() {
+        Long2ObjectOpenHashMap<ChunkNibbleArray> sections = new Long2ObjectOpenHashMap<>();
+        sections.put(sec(4), new ChunkNibbleArray(15));
+        sections.put(sec(6), new ChunkNibbleArray());
+        int[] zeroed = new int[1];
+        List<Seed> seeds = run(sections, zeroed);
+
+        assertEquals(256 * 16, zeroed[0]);
+        assertTrue(seeds.stream().allMatch(s -> BlockPos.unpackLongY(s.pos()) < 80));
+        assertEquals(60 * 16, seeds.size());
+    }
+
+    @Test
+    void lowerNeighbourSurfaceIsAnEdge() {
+        int[] surface = surfaces();
+        boolean[] zone = zone();
+        int i = 20 * W + 20;
+        assertFalse(SkyShadowPrezero.isZoneEdge(surface, zone, W, i, 90));
+        surface[i + 1] = 80;
+        assertTrue(SkyShadowPrezero.isZoneEdge(surface, zone, W, i, 90));
+        assertFalse(SkyShadowPrezero.isZoneEdge(surface, zone, W, i, 79));
     }
 }
