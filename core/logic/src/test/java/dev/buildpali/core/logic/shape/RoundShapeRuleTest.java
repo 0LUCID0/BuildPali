@@ -200,18 +200,11 @@ class RoundShapeRuleTest {
     @Test
     void noIsolatedBlocks() {
         for (double r = 1; r <= 24; r += 0.5) {
-            Set<Long> s = cells(new SphereShape(r, false));
-            for (long k : s) {
-                int x = (int) (k >> 40) - 2048, y = (int) ((k >> 20) & 0xFFFFF) - 2048, z = (int) (k & 0xFFFFF) - 2048;
-                int empty = 0;
-                if (!s.contains(key(x + 1, y, z))) empty++;
-                if (!s.contains(key(x - 1, y, z))) empty++;
-                if (!s.contains(key(x, y + 1, z))) empty++;
-                if (!s.contains(key(x, y - 1, z))) empty++;
-                if (!s.contains(key(x, y, z + 1))) empty++;
-                if (!s.contains(key(x, y, z - 1))) empty++;
-                assertTrue(empty < 5, "isolated block at " + x + "," + y + "," + z + " r=" + r);
-            }
+            SphereShape shape = new SphereShape(r, false);
+            Set<Long> s = cells(shape);
+            int[] e = extent(shape);
+            assertEquals(0, SurfaceChecks.isolatedBlocks((x, y, z) -> s.contains(key(x, y, z)), e[0], e[1], e[2], e[3], e[4], e[5]),
+                "isolated blocks at r=" + r);
         }
     }
 
@@ -227,17 +220,7 @@ class RoundShapeRuleTest {
                 int i = p.getX() - e[0], j = p.getZ() - e[2];
                 top[i][j] = Math.max(top[i][j], p.getY());
             });
-            for (int i = 1; i < w - 1; i++) {
-                for (int j = 1; j < w - 1; j++) {
-                    if (top[i][j] == Integer.MIN_VALUE) continue;
-                    int a = top[i - 1][j], b = top[i + 1][j], c = top[i][j - 1], d = top[i][j + 1];
-                    if (a == Integer.MIN_VALUE || b == Integer.MIN_VALUE || c == Integer.MIN_VALUE || d == Integer.MIN_VALUE) {
-                        continue;
-                    }
-                    assertFalse(top[i][j] < Math.min(Math.min(a, b), Math.min(c, d)), "pit r=" + r + " at " + i + "," + j);
-                    assertFalse(top[i][j] > Math.max(Math.max(a, b), Math.max(c, d)), "pimple r=" + r + " at " + i + "," + j);
-                }
-            }
+            assertEquals(0, SurfaceChecks.topPitsAndPimples(top), "pits or pimples at r=" + r);
             // Each upper layer's footprint lies inside the one below: no single-layer band sticks out.
             Set<Long> c = cells(s);
             for (long k : c) {
@@ -256,18 +239,9 @@ class RoundShapeRuleTest {
         for (Shape s : shapes) {
             Set<Long> c = cells(s);
             Shape.ShapeBounds b = s.getBounds();
-            for (int x = b.getMinX(); x <= b.getMaxX(); x++) {
-                for (int z = b.getMinZ(); z <= b.getMaxZ(); z++) {
-                    int runs = 0;
-                    boolean in = false;
-                    for (int y = b.getMinY(); y <= b.getMaxY(); y++) {
-                        boolean now = c.contains(key(x, y, z));
-                        if (now && !in) runs++;
-                        in = now;
-                    }
-                    assertTrue(runs <= 1, s.getShapeType() + ": two runs in the column " + x + "," + z);
-                }
-            }
+            assertEquals(0, SurfaceChecks.columnsWithTwoRuns((x, y, z) -> c.contains(key(x, y, z)),
+                b.getMinX(), b.getMinY(), b.getMinZ(), b.getMaxX(), b.getMaxY(), b.getMaxZ()),
+                s.getShapeType() + ": columns with two runs");
         }
     }
 

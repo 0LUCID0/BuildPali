@@ -904,6 +904,7 @@ Regression tests for core logic pos behavior.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
 - `RoundShapeRuleTest.java` — Checks the one block rule of round shapes: sizes and counts, even widths, closed shells, and smoothness metrics.
 - `ShapeTransformTest.java` — Checks that dir= turns a shape's top to the named side without mirroring, and that scale= stretches it without gaps.
+- `SurfaceChecks.java` — Surface smoothness checks shared by the round-shape rule tests and the smoothing tests, so both judge a surface the same way: isolated blocks, pits and pimples on the top surface, and columns the solid crosses more th...
 - `SurfaceGeneratorTest.java` — Axiom's modelling surfaces through control points.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/shape/maze

@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.terrain.SurfaceSmoothing.Mode;
+import dev.buildpali.core.logic.shape.SphereShape;
+import dev.buildpali.core.logic.shape.SurfaceChecks;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -105,6 +107,9 @@ class SurfaceSmoothingTest {
         int changed = run(box(size, 40), Mode.HEIGHT, 4);
         assertTrue(changed > 0);
         assertTrue(roughness(size) < roughBefore * 0.7, "rougher: " + roughBefore + " -> " + roughness(size));
+        int[][] tops = new int[size + 1][size + 1];
+        for (int x = 0; x <= size; x++) for (int z = 0; z <= size; z++) tops[x][z] = top(x, z);
+        assertEquals(0, SurfaceChecks.topPitsAndPimples(tops), "no pit or pimple left on the hill");
         assertTrue(Math.abs(world.size() - before) <= Math.max(2, before / 100),
             "volume " + before + " -> " + world.size());
         assertTrue(top(size / 2, size / 2) >= peak(h) - 2, "the hill keeps its height");
@@ -218,25 +223,47 @@ class SurfaceSmoothingTest {
 
     @Test
     void roundSpheresAreAlreadySmooth() {
-        for (int r = 4; r <= 10; r += 3) {
-            world.clear();
-            int c = 16;
+        for (double r : new double[] {4, 6.5, 9, 12}) {
+            int c = 20;
+            sphere(r, c);
             int surface = 0;
-            for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
-                if (inBall(x, y, z, r)) {
-                    put(c + x, c + y, c + z, "stone");
-                    if (!inBall(x + 1, y, z, r) || !inBall(x, y + 1, z, r) || !inBall(x, y, z + 1, r)) surface++;
-                }
+            for (BlockPos3i p : world.keySet()) {
+                int x = p.getX(), y = p.getY(), z = p.getZ();
+                if (!solid(x + 1, y, z) || !solid(x - 1, y, z) || !solid(x, y + 1, z) || !solid(x, y - 1, z)
+                    || !solid(x, y, z + 1) || !solid(x, y, z - 1)) surface++;
             }
-            int changed = run(TerrainArea.box(c - r - 1, c - r - 1, c - r - 1, c + r + 1, c + r + 1, c + r + 1, 0),
-                Mode.VOLUME, 4);
+            int span = (int) Math.ceil(r) + 1;
+            int changed = run(TerrainArea.box(c - span, c - span, c - span, c + span, c + span, c + span, 0), Mode.VOLUME, 4);
             assertTrue(changed <= Math.max(1, surface / 100), "r " + r + ": " + changed + " of " + surface);
+            assertSmooth(c, span, "r " + r);
         }
     }
 
-    /** The round-shape rule: a block is in the ball when its centre is within r + 0.5 of the centre block's. */
-    private static boolean inBall(int x, int y, int z, int r) {
-        return x * x + y * y + z * z <= (r + 0.5) * (r + 0.5);
+    /** A solid ball of stone by the round-shape rule ({@code SphereShape}), centred on ({@code c, c, c}). */
+    private void sphere(double r, int c) {
+        world.clear();
+        new SphereShape(r, false, BlockPos3i.of(c, c, c)).generatePositions().forEach(p -> world.put(p, b("stone")));
+    }
+
+    /** The round-shape rule tests' smoothness checks ({@code SurfaceChecks}) on the box of {@code span} around c. */
+    private void assertSmooth(int c, int span, String what) {
+        int lo = c - span, hi = c + span;
+        assertEquals(0, SurfaceChecks.isolatedBlocks(this::solid, lo, lo, lo, hi, hi, hi), what + ": isolated blocks");
+        assertEquals(0, SurfaceChecks.isolatedBlocks((x, y, z) -> !solid(x, y, z), lo, lo, lo, hi, hi, hi),
+            what + ": lone pits");
+        assertEquals(0, SurfaceChecks.topPitsAndPimples(tops(lo, hi)), what + ": pits or pimples on top");
+    }
+
+    /** Top heights over x, z in [lo, hi], indexed from lo; MIN_VALUE where a column is empty. */
+    private int[][] tops(int lo, int hi) {
+        int[][] t = new int[hi - lo + 1][hi - lo + 1];
+        for (int x = lo; x <= hi; x++) {
+            for (int z = lo; z <= hi; z++) {
+                t[x - lo][z - lo] = Integer.MIN_VALUE;
+                for (int y = hi + 2; y >= lo - 2; y--) if (solid(x, y, z)) { t[x - lo][z - lo] = y; break; }
+            }
+        }
+        return t;
     }
 
     @Test
@@ -286,22 +313,25 @@ class SurfaceSmoothingTest {
 
     @Test
     void aRoughSculptGetsSmootherAndASecondPassChangesLittle() {
-        world.clear();
-        Random rnd = new Random(5);
         int c = 16, r = 9;
-        for (int x = -r - 1; x <= r + 1; x++) for (int y = -r - 1; y <= r + 1; y++) for (int z = -r - 1; z <= r + 1; z++) {
-            boolean in = inBall(x, y, z, r);
-            boolean surface = in != inBall(x + 1, y, z, r) || in != inBall(x, y + 1, z, r) || in != inBall(x, y, z + 1, r);
-            if (surface && rnd.nextInt(8) == 0) in = !in;
-            if (in) put(c + x, c + y, c + z, "stone");
+        sphere(r, c);
+        java.util.Set<BlockPos3i> ball = new java.util.HashSet<>(world.keySet());
+        Random rnd = new Random(5);
+        for (int x = c - r - 1; x <= c + r + 1; x++) for (int y = c - r - 1; y <= c + r + 1; y++) for (int z = c - r - 1; z <= c + r + 1; z++) {
+            BlockPos3i p = BlockPos3i.of(x, y, z);
+            boolean in = ball.contains(p);
+            boolean surface = in != ball.contains(BlockPos3i.of(x + 1, y, z)) || in != ball.contains(BlockPos3i.of(x, y + 1, z))
+                || in != ball.contains(BlockPos3i.of(x, y, z + 1));
+            if (surface && rnd.nextInt(8) == 0) { if (in) world.remove(p); else put(x, y, z, "stone"); }
         }
         int before = world.size();
-        int span = r + 3;
-        assertTrue(loneCells(c, span) > 0, "the noise made lone bumps and pits");
-        TerrainArea area = TerrainArea.box(c - span, c - span, c - span, c + span, c + span, c + span, 0);
+        int span = r + 3, lo = c - span, hi = c + span;
+        assertTrue(SurfaceChecks.isolatedBlocks(this::solid, lo, lo, lo, hi, hi, hi)
+            + SurfaceChecks.isolatedBlocks((x, y, z) -> !solid(x, y, z), lo, lo, lo, hi, hi, hi) > 0, "the noise made lone bumps and pits");
+        TerrainArea area = TerrainArea.box(lo, lo, lo, hi, hi, hi, 0);
         int first = run(area, Mode.VOLUME, 4);
         assertTrue(first > 0);
-        assertEquals(0, loneCells(c, span), "no lone bump or pit is left");
+        assertSmooth(c, span, "rough sculpt");
         assertTrue(Math.abs(world.size() - before) <= Math.max(2, before / 100), "volume " + before + " -> " + world.size());
         int second = run(area, Mode.VOLUME, 4);
         assertTrue(second <= Math.max(2, first / 20), "first " + first + ", second " + second);
@@ -330,17 +360,6 @@ class SurfaceSmoothingTest {
     private static int peak(int[][] h) {
         int c = h.length / 2;
         return h[c][c];
-    }
-
-    /** Solid blocks with at most one solid face and open cells with five or more, within {@code span} of {@code c}. */
-    private int loneCells(int c, int span) {
-        int n = 0;
-        for (int x = c - span; x <= c + span; x++) for (int y = c - span; y <= c + span; y++) for (int z = c - span; z <= c + span; z++) {
-            int faces = (solid(x + 1, y, z) ? 1 : 0) + (solid(x - 1, y, z) ? 1 : 0) + (solid(x, y + 1, z) ? 1 : 0)
-                + (solid(x, y - 1, z) ? 1 : 0) + (solid(x, y, z + 1) ? 1 : 0) + (solid(x, y, z - 1) ? 1 : 0);
-            if (solid(x, y, z) ? faces <= 1 : faces >= 5) n++;
-        }
-        return n;
     }
 
     /** Sum of squared 4-neighbour Laplacians of the tops, inside the border. */
