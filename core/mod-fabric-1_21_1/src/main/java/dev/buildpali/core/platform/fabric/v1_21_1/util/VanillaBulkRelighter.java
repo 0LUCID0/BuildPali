@@ -36,15 +36,27 @@ public final class VanillaBulkRelighter {
     private static final class WorldState {
         final LongOpenHashSet opaqueZero = new LongOpenHashSet();
         final LongOpenHashSet skyFifteen = new LongOpenHashSet();
+        final LongOpenHashSet roofChunks = new LongOpenHashSet();
+        /** Whether some deferred checks come from anything but an opaque roof placed into air. */
+        boolean deferredNotRoof;
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
         final Map<Long, List<ChunkChecks>> deferred = new HashMap<>();
     }
 
-    /** A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines directly. */
+    /**
+     * A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines
+     * directly, and {@code skyKeep}, when not null, which sky cells still need a check.
+     */
     @FunctionalInterface
     public interface ChunkChecks {
-        void run(ServerLightingProvider server, boolean lightThread);
+        void run(ServerLightingProvider server, boolean lightThread, CellFilter skyKeep);
+    }
+
+    /** Which cells keep their check. */
+    @FunctionalInterface
+    public interface CellFilter {
+        boolean keep(int x, int y, int z);
     }
 
     private static final Map<ServerWorld, WorldState> STATES = new WeakHashMap<>();
@@ -93,11 +105,25 @@ public final class VanillaBulkRelighter {
     }
 
     /**
+     * Marks a chunk that got an opaque roof in a partial section, so its shadow joins the one-pass zero
+     * ({@link SkyShadowPrezero}) like chunks with a whole opaque section.
+     */
+    public static synchronized void markRoofChunk(ServerWorld world, int cx, int cz) {
+        if (world == null) {
+            return;
+        }
+        WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
+        state.roofChunks.add(ChunkPos.toLong(cx, cz));
+        state.lastWriteTick = currentTick(world);
+    }
+
+    /**
      * Holds a chunk's per-cell checks until the next flush, so a roof's partial sections are checked after the shadow
      * pre-zero instead of darkening whole columns cell by cell first.
      */
-    public static synchronized void deferChecks(ServerWorld world, long chunkKey, ChunkChecks checks) {
+    public static synchronized void deferChecks(ServerWorld world, long chunkKey, boolean roofOnly, ChunkChecks checks) {
         WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
+        if (!roofOnly) state.deferredNotRoof = true;
         state.deferred.computeIfAbsent(chunkKey, ignored -> new ArrayList<>()).add(checks);
         state.lastWriteTick = currentTick(world);
     }
@@ -206,6 +232,8 @@ public final class VanillaBulkRelighter {
             WorldState state;
             LongOpenHashSet opaqueSnap = null;
             LongOpenHashSet skySnap = null;
+            LongOpenHashSet roofSnap = null;
+            boolean deferredNotRoof = false;
             Map<Long, List<ChunkChecks>> deferredSnap = null;
             boolean tickInFlight = false;
             synchronized (VanillaBulkRelighter.class) {
@@ -222,9 +250,13 @@ public final class VanillaBulkRelighter {
                     if (activeJobs == 0 || now - state.lastWriteTick >= 2) {
                         opaqueSnap = new LongOpenHashSet(state.opaqueZero);
                         skySnap = new LongOpenHashSet(state.skyFifteen);
+                        roofSnap = new LongOpenHashSet(state.roofChunks);
+                        deferredNotRoof = state.deferredNotRoof;
                         deferredSnap = new HashMap<>(state.deferred);
                         state.opaqueZero.clear();
                         state.skyFifteen.clear();
+                        state.roofChunks.clear();
+                        state.deferredNotRoof = false;
                         state.deferred.clear();
                     }
                 }
@@ -234,7 +266,7 @@ public final class VanillaBulkRelighter {
                 serverLight.tick();
             }
             if (opaqueSnap != null || skySnap != null) {
-                flush(world, state, serverLight, opaqueSnap, skySnap, deferredSnap);
+                flush(world, state, serverLight, opaqueSnap, skySnap, roofSnap, deferredNotRoof, deferredSnap);
             }
         }
     }
@@ -244,6 +276,8 @@ public final class VanillaBulkRelighter {
                               ServerLightingProvider serverLight,
                               LongOpenHashSet opaqueSnap,
                               LongOpenHashSet skySnap,
+                              LongOpenHashSet roofSnap,
+                              boolean deferredNotRoof,
                               Map<Long, List<ChunkChecks>> deferredSnap) {
         var cm = world.getChunkManager();
         LongOpenHashSet allHandled = new LongOpenHashSet(opaqueSnap.size() + skySnap.size());
@@ -317,8 +351,9 @@ public final class VanillaBulkRelighter {
         if (loaded.isEmpty()) {
             return;
         }
-        SkyShadowPrezero prezero = opaqueSnap.isEmpty() ? null : SkyShadowPrezero.prepare(world, opaqueSnap);
-        SkyOpenFill open = !opaqueSnap.isEmpty() || skySnap.isEmpty() ? null : SkyOpenFill.prepare(world, skySnap);
+        boolean roofs = !opaqueSnap.isEmpty() || !roofSnap.isEmpty();
+        SkyShadowPrezero prezero = roofs ? SkyShadowPrezero.prepare(world, opaqueSnap, roofSnap) : null;
+        SkyOpenFill open = roofs || skySnap.isEmpty() ? null : SkyOpenFill.prepare(world, skySnap);
         long barrierChunk = loaded.keySet().iterator().next();
         state.inFlight.incrementAndGet();
         // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
@@ -352,8 +387,11 @@ public final class VanillaBulkRelighter {
                     if (entry.getValue() == null) continue;
                     entry.getValue().forEachCell(entry.getKey(), minY, maxY, boundaryCheck);
                 }
+                // Only new roofs: a zone cell is zeroed with its edge seeded, so its own check changes nothing.
+                CellFilter deferredKeep = lightThread && prezero != null && skySnap.isEmpty() && !deferredNotRoof
+                    ? prezero::needsRoofCheck : null;
                 for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
-                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread);
+                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread, deferredKeep);
                 }
                 CompletableFuture<?> drainBarrier = serverLight.enqueue(
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));

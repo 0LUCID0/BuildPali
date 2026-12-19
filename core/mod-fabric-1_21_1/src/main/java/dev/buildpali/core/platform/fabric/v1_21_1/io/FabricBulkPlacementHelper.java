@@ -393,6 +393,8 @@ class FabricBulkPlacementHelper {
         final int boxSize = checks.boxSize;
         checks.skyBoxes = LightChecks.EMPTY;
         checks.boxSize = 0;
+        final boolean roofOnly = !checks.notRoof;
+        checks.notRoof = false;
         final long[] skyPositions = checks.skySize == 0 ? LightChecks.EMPTY : Arrays.copyOf(checks.skyPositions, checks.skySize);
         final long[] blockPositions = checks.blockSize == 0 ? LightChecks.EMPTY : Arrays.copyOf(checks.blockPositions, checks.blockSize);
         final WorldChunk[] emptiedChunks = Arrays.copyOf(checks.emptiedChunks, checks.emptiedCount);
@@ -435,7 +437,7 @@ class FabricBulkPlacementHelper {
         }
         if (VanillaBulkRelighter.isEligible(world, SideEffects.State.ON)) {
             // Checked in the relighter's pass, after the shadow under a new roof is pre-zeroed.
-            VanillaBulkRelighter.deferChecks(world, chunkKey, (srv, lightThread) -> {
+            VanillaBulkRelighter.deferChecks(world, chunkKey, roofOnly, (srv, lightThread, skyKeep) -> {
                 BlockPos.Mutable m = new BlockPos.Mutable();
                 sendEmptied.run();
                 if (!lightThread) {
@@ -444,8 +446,10 @@ class FabricBulkPlacementHelper {
                 }
                 var skyLight = srv.get(LightType.SKY);
                 var blockLight = srv.get(LightType.BLOCK);
-                if (boxSize > 0) checkSkyBoxes(skyBoxes, boxSize, m, skyLight::checkBlock);
-                for (long p : skyPositions) skyLight.checkBlock(m.set(p));
+                java.util.function.Consumer<BlockPos> skyCheck = skyKeep == null ? skyLight::checkBlock
+                    : p -> { if (skyKeep.keep(p.getX(), p.getY(), p.getZ())) skyLight.checkBlock(p); };
+                if (boxSize > 0) checkSkyBoxes(skyBoxes, boxSize, m, skyCheck);
+                for (long p : skyPositions) skyCheck.accept(m.set(p));
                 for (long p : blockPositions) blockLight.checkBlock(m.set(p));
             });
             return;
@@ -516,15 +520,24 @@ class FabricBulkPlacementHelper {
 
         // Six disjoint faces for an opaque box replacing uniformly lit air. The caps cover every column.
         void addSkyShell(int x0, int y0, int z0, int x1, int y1, int z1) {
-            addSkyBox(BlockPos.asLong(x0, y0, z0), BlockPos.asLong(x1, y0, z1));
-            addSkyBox(BlockPos.asLong(x0, y1, z0), BlockPos.asLong(x1, y1, z1));
-            addSkyBox(BlockPos.asLong(x0, y0 + 1, z0), BlockPos.asLong(x1, y1 - 1, z0));
-            addSkyBox(BlockPos.asLong(x0, y0 + 1, z1), BlockPos.asLong(x1, y1 - 1, z1));
-            addSkyBox(BlockPos.asLong(x0, y0 + 1, z0 + 1), BlockPos.asLong(x0, y1 - 1, z1 - 1));
-            addSkyBox(BlockPos.asLong(x1, y0 + 1, z0 + 1), BlockPos.asLong(x1, y1 - 1, z1 - 1));
+            addRoofBox(BlockPos.asLong(x0, y0, z0), BlockPos.asLong(x1, y0, z1));
+            addRoofBox(BlockPos.asLong(x0, y1, z0), BlockPos.asLong(x1, y1, z1));
+            addRoofBox(BlockPos.asLong(x0, y0 + 1, z0), BlockPos.asLong(x1, y1 - 1, z0));
+            addRoofBox(BlockPos.asLong(x0, y0 + 1, z1), BlockPos.asLong(x1, y1 - 1, z1));
+            addRoofBox(BlockPos.asLong(x0, y0 + 1, z0 + 1), BlockPos.asLong(x0, y1 - 1, z1 - 1));
+            addRoofBox(BlockPos.asLong(x1, y0 + 1, z0 + 1), BlockPos.asLong(x1, y1 - 1, z1 - 1));
         }
 
+        /** Whether any check here comes from something other than an opaque roof placed into air. */
+        boolean notRoof;
+
         void addSkyBox(long lo, long hi) {
+            notRoof = true;
+            addRoofBox(lo, hi);
+        }
+
+        /** A face of an opaque box placed into lit air, in a chunk marked with {@link VanillaBulkRelighter#markRoofChunk}. */
+        void addRoofBox(long lo, long hi) {
             if (boxSize == skyBoxes.length) skyBoxes = Arrays.copyOf(skyBoxes, Math.max(8, boxSize * 2));
             skyBoxes[boxSize++] = lo;
             skyBoxes[boxSize++] = hi;
@@ -547,16 +560,19 @@ class FabricBulkPlacementHelper {
         }
 
         void addSkyOnly(long pos) {
+            notRoof = true;
             if (skySize == skyPositions.length) skyPositions = Arrays.copyOf(skyPositions, Math.max(256, skySize * 2));
             skyPositions[skySize++] = pos;
         }
 
         void addBlockOnly(long pos) {
+            notRoof = true;
             if (blockSize == blockPositions.length) blockPositions = Arrays.copyOf(blockPositions, Math.max(256, blockSize * 2));
             blockPositions[blockSize++] = pos;
         }
 
         void emptied(WorldChunk chunk, int sectionIndex, long sectionKey) {
+            notRoof = true;
             for (int k = 0; k < emptiedCount; k++) if (emptiedKey[k] == sectionKey) return;
             if (emptiedCount == emptiedKey.length) {
                 emptiedChunks = Arrays.copyOf(emptiedChunks, emptiedCount * 2);
@@ -1621,10 +1637,11 @@ class FabricBulkPlacementHelper {
                     && !sectionHasInternalLight(light, cxLo, syLo, czLo)) {
                 // Direct skylight is removed down each column. Keep both ends of the new shadow,
                 // but retain all six faces under a roof where light can enter laterally.
+                VanillaBulkRelighter.markRoofChunk(world, cx, cz);
                 if (chunkMaxSkySurfaceY(chunk) <= syLo
                         && world.getLightLevel(LightType.SKY, bp.set(cxLo, syLo, czLo)) == 15) {
-                    lightChecks.addSkyBox(BlockPos.asLong(cxLo, syLo, czLo), BlockPos.asLong(cxHi, syLo, czHi));
-                    lightChecks.addSkyBox(BlockPos.asLong(cxLo, syHi, czLo), BlockPos.asLong(cxHi, syHi, czHi));
+                    lightChecks.addRoofBox(BlockPos.asLong(cxLo, syLo, czLo), BlockPos.asLong(cxHi, syLo, czHi));
+                    lightChecks.addRoofBox(BlockPos.asLong(cxLo, syHi, czLo), BlockPos.asLong(cxHi, syHi, czHi));
                 } else {
                     lightChecks.addSkyShell(cxLo, syLo, czLo, cxHi, syHi, czHi);
                 }

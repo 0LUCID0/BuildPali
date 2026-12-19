@@ -67,22 +67,25 @@ final class SkyShadowPrezero {
     }
 
     /**
-     * Captures the chunks around the roofed sections on the server thread; null when there is nothing to zero.
+     * Captures the chunks around the roofed sections and roof chunks on the server thread; null when there is nothing to zero.
      * The surfaces are read on the light thread, where the checks will read them too.
      */
-    static SkyShadowPrezero prepare(ServerWorld world, LongSet opaqueSections) {
-        LongOpenHashSet roofed = new LongOpenHashSet();
-        LongIterator it = opaqueSections.iterator();
+    static SkyShadowPrezero prepare(ServerWorld world, LongSet opaqueSections, LongSet roofChunks) {
+        LongOpenHashSet roofed = new LongOpenHashSet(roofChunks);
+        LongIterator sections = opaqueSections.iterator();
+        while (sections.hasNext()) {
+            long sec = sections.nextLong();
+            roofed.add(ChunkPos.toLong(ChunkSectionPos.unpackX(sec), ChunkSectionPos.unpackZ(sec)));
+        }
+        LongIterator it = roofed.iterator();
         int minCx = Integer.MAX_VALUE, minCz = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE, maxCz = Integer.MIN_VALUE;
         while (it.hasNext()) {
-            long sec = it.nextLong();
-            int cx = ChunkSectionPos.unpackX(sec), cz = ChunkSectionPos.unpackZ(sec);
-            if (roofed.add(ChunkPos.toLong(cx, cz))) {
-                minCx = Math.min(minCx, cx);
-                minCz = Math.min(minCz, cz);
-                maxCx = Math.max(maxCx, cx);
-                maxCz = Math.max(maxCz, cz);
-            }
+            long key = it.nextLong();
+            int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+            minCx = Math.min(minCx, cx);
+            minCz = Math.min(minCz, cz);
+            maxCx = Math.max(maxCx, cx);
+            maxCz = Math.max(maxCz, cz);
         }
         if (roofed.isEmpty()) return null;
         // One chunk of margin, so every zone cell's horizontal neighbours have a surface in the grid.
@@ -152,6 +155,18 @@ final class SkyShadowPrezero {
         if (gx < 0 || gz < 0 || gx >= width || gz >= depth) return true;
         int i = gz * width + gx;
         return !known[i] || (!zone[i] && y < surface[i]);
+    }
+
+    /**
+     * Whether a roof cell's own check can still change light after {@link #apply} finished: not for a cell below its
+     * column's surface in the zone (zeroed, and its edge seeded); every other cell keeps its check.
+     */
+    boolean needsRoofCheck(int x, int y, int z) {
+        if (surface == null) return true;
+        int gx = x - (minCx << 4), gz = z - (minCz << 4);
+        if (gx < 0 || gz < 0 || gx >= width || gz >= depth) return true;
+        int i = gz * width + gx;
+        return !known[i] || !zone[i] || y >= surface[i];
     }
 
     private void readSurfaces(int[] surface, boolean[] zone, boolean[] known) {
