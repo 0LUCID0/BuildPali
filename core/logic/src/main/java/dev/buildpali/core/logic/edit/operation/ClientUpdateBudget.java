@@ -5,11 +5,14 @@ package dev.buildpali.core.logic.edit.operation;
  */
 public final class ClientUpdateBudget {
 
-    public static final int DEFAULT_CHUNKS_PER_TICK = 16;
+    /** Default ceiling: vanilla's own highest client chunk batch rate. */
+    public static final int DEFAULT_CHUNKS_PER_TICK = 64;
+    /** Rate never gone below while a client reports a slower one (the former fixed default). */
+    public static final int FLOOR_CHUNKS_PER_TICK = 16;
     public static final int MIN_CHUNKS_PER_TICK = 1;
     public static final int MAX_CHUNKS_PER_TICK = 256;
 
-    public static final int DEFAULT_BYTES_PER_TICK = 262_144;
+    public static final int DEFAULT_BYTES_PER_TICK = 1_048_576;
     public static final int MIN_BYTES_PER_TICK = 16_384;
     public static final int MAX_BYTES_PER_TICK = 16_777_216;
 
@@ -28,6 +31,24 @@ public final class ClientUpdateBudget {
         if (bytesPerTick < MIN_BYTES_PER_TICK) return MIN_BYTES_PER_TICK;
         if (bytesPerTick > MAX_BYTES_PER_TICK) return MAX_BYTES_PER_TICK;
         return bytesPerTick;
+    }
+
+    /**
+     * Chunks to send this tick: the slowest watching client's reported batch rate (rounded up), kept between
+     * {@link #FLOOR_CHUNKS_PER_TICK} and the configured ceiling. A NaN rate means no watching client was ever asked
+     * for one (a chunk loader that bypasses vanilla batching sends without flow control itself), so the ceiling applies.
+     */
+    public static int effectiveChunks(int configuredMax, float slowestClientRate) {
+        int max = clampChunks(configuredMax);
+        int floor = Math.min(FLOOR_CHUNKS_PER_TICK, max);
+        if (Float.isNaN(slowestClientRate)) return max;
+        return Math.max(floor, Math.min(max, (int) Math.ceil(slowestClientRate)));
+    }
+
+    /** Byte cap scaled by the same share of the configured ceiling as {@link #effectiveChunks}. */
+    public static int effectiveBytes(int configuredBytes, int configuredMaxChunks, int effectiveChunks) {
+        long scaled = (long) clampBytes(configuredBytes) * effectiveChunks / clampChunks(configuredMaxChunks);
+        return clampBytes((int) Math.min(Integer.MAX_VALUE, scaled));
     }
 
     /**

@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
+import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkDataSenderAccessor;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderUpdatesAccessor;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
@@ -88,8 +89,10 @@ public final class FabricChunkUpdatePacer {
             return;
         }
         BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
-        int maxChunks = cfg != null ? cfg.getMaxClientChunksPerTick() : ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
-        int maxBytes = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
+        int ceilingChunks = cfg != null ? cfg.getMaxClientChunksPerTick() : ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
+        int ceilingBytes = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
+        int maxChunks = ClientUpdateBudget.effectiveChunks(ceilingChunks, slowestClientRate(world));
+        int maxBytes = ClientUpdateBudget.effectiveBytes(ceilingBytes, ceilingChunks, maxChunks);
         boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates()
             || DeferredLighting.pending(world) > 0
             || StarlightChunkRelighter.hasPending(world)
@@ -128,6 +131,22 @@ public final class FabricChunkUpdatePacer {
         pacer.drainTick(tick, lightBusy, maxChunks, maxBytes, ClientUpdateBudget.DEFAULT_LIGHT_WAIT_TICKS,
             query, pending -> flushChunk(world, pending,
                 watcherCache.get(ChunkPos.toLong(pending.cx(), pending.cz()))));
+    }
+
+    /**
+     * Lowest chunks-per-tick rate a player in {@code world} reported to vanilla's chunk batching; NaN when no player has
+     * acknowledged a batch yet (vanilla raises the unacknowledged-batch limit above 1 on the first acknowledgement).
+     */
+    public static float slowestClientRate(ServerWorld world) {
+        float slowest = Float.NaN;
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            if (player.networkHandler == null) continue;
+            ChunkDataSenderAccessor sender = (ChunkDataSenderAccessor) player.networkHandler.chunkDataSender;
+            if (sender.buildpali$getMaxUnacknowledgedBatches() <= 1) continue;
+            float rate = sender.buildpali$getDesiredBatchSize();
+            if (Float.isNaN(slowest) || rate < slowest) slowest = rate;
+        }
+        return slowest;
     }
 
     private static void flushChunk(ServerWorld world, ChunkUpdatePacer.PendingChunk pending,

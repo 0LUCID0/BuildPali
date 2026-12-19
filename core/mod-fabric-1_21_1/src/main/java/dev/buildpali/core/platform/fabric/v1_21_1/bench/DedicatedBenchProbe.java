@@ -7,6 +7,7 @@ import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
+import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
@@ -225,8 +226,8 @@ public final class DedicatedBenchProbe {
         int cpus = Runtime.getRuntime().availableProcessors();
         BuildPaliConfig cfg = CommandServices.getConfigSupplier() != null ? CommandServices.getConfigSupplier().get() : null;
         int tickBudget = BuildPaliConfig.tickTimeBudgetMs(CommandServices.getConfigSupplier());
-        int chunkCap = cfg != null ? cfg.getMaxClientChunksPerTick() : 16;
-        int byteCap = cfg != null ? cfg.getMaxClientBytesPerTick() : 262144;
+        int chunkCap = cfg != null ? cfg.getMaxClientChunksPerTick() : ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK;
+        int byteCap = cfg != null ? cfg.getMaxClientBytesPerTick() : ClientUpdateBudget.DEFAULT_BYTES_PER_TICK;
         boolean fast = cfg == null || cfg.isFastEdits();
         String histMode = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
                 .resolveHistoryStorageMode(cfg).name();
@@ -357,12 +358,13 @@ public final class DedicatedBenchProbe {
                 + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":%.2f,"
                 + "\"meanMsptMs\":%.3f,\"meanGapMs\":%.3f,\"confirmedMs\":%.2f,\"observedTicks\":%d,"
                 + "\"heapStartMb\":%d,\"heapPeakMb\":%d,\"allocatedBytes\":%d,"
-                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true,\"lightLastBusy\":%s}",
+                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":true,\"queueHookOk\":true,\"lightLastBusy\":%s,\"clientChunkRate\":%.2f}",
             sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
             sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
             lightIdleMs, queueIdleMs, pacerIdleMs, wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
             fullGaps == 0 ? -1 : gapSumMs / fullGaps, settled ? (confirmedNs - t0Ns) / 1e6 : -1,
-            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb, lastBusyJson());
+            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb, lastBusyJson(),
+            FabricChunkUpdatePacer.slowestClientRate(src.getServer().getOverworld()));
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
     }

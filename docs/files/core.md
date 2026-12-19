@@ -798,6 +798,7 @@ Regression tests for core logic edit operation behavior.
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
+- `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
@@ -1260,6 +1261,7 @@ Hooks game events and rendering for editor behavior.
 - `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
 - `BrushRecipeCaptureMixin.java` — Saved brushes (/bp tool brush save): a /bp tool brush command that binds a brush is remembered as that brush's binding line.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
+- `ChunkDataSenderAccessor.java` — Exposes the chunks-per-tick rate a client last reported to vanilla's chunk batching, so edit resends follow the same per-client flow control instead of a fixed rate.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
 - `ChunkHolderUpdatesAccessor.java` — Exposes ChunkHolder.blockUpdatesBySection and pendingBlockUpdates so whole-section writes can register one full-section delta packet directly without 4,096 per-block hash inserts.
 - `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.logic.edit.operation.ClientUpdateBudget;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessChunks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
@@ -925,7 +926,7 @@ public final class UtilCases {
             () -> farArrivedTick > 0 || ++pacingPollWait > 300,
             () -> {
                 pacingFrameActive = false;
-                runCommand("system configuration maxClientChunksPerTick 16");
+                runCommand("system configuration maxClientChunksPerTick " + ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK);
                 BlockPos r = regionMin(199);
                 int x0 = (r.getX() >> 4) << 4, z0 = (r.getZ() >> 4) << 4;
                 boolean placedOk = countIn(
