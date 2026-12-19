@@ -70,17 +70,35 @@ public final class PatternBindings {
         ClipboardPattern.bind(id, tiled, BlockPos3i.of(0, 0, 0));   // world coordinates, tiled
     }
 
+    /**
+     * The clipboard tiled over world coordinates. The block map is built on the first read, so
+     * commands that never use {@code #clipboard} (a paste, a set) don't copy the clipboard.
+     */
     private static final class Tiled implements ClipboardPattern.ClipboardAccessor {
         final Clipboard source;
-        final Map<Long, Block> blocks = new HashMap<>();
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int sizeX, sizeY, sizeZ;
+        private volatile Map<Long, Block> blocks;
+        private int sizeX, sizeY, sizeZ;
 
         Tiled(Clipboard cb) {
             this.source = cb;
+        }
+
+        private Map<Long, Block> blocks() {
+            Map<Long, Block> b = blocks;
+            if (b == null) {
+                synchronized (this) {
+                    b = blocks;
+                    if (b == null) blocks = b = build();
+                }
+            }
+            return b;
+        }
+
+        private Map<Long, Block> build() {
+            int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
             int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
             List<ClipboardBlockEntry> entries = new ArrayList<>();
-            cb.streamBlocks().forEach(entries::add);
+            source.streamBlocks().forEach(entries::add);
             for (var e : entries) {
                 BlockPos3i p = e.position();
                 if (p == null || e.block() == null) continue;
@@ -91,11 +109,13 @@ public final class PatternBindings {
             sizeX = Math.max(1, maxX - minX + 1);
             sizeY = Math.max(1, maxY - minY + 1);
             sizeZ = Math.max(1, maxZ - minZ + 1);
+            Map<Long, Block> map = new HashMap<>(entries.size() * 2);
             for (var e : entries) {
                 BlockPos3i p = e.position();
                 if (p == null || e.block() == null) continue;
-                blocks.put(key(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), e.block());
+                map.put(key(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), e.block());
             }
+            return map;
         }
 
         private static long key(int x, int y, int z) {
@@ -104,7 +124,8 @@ public final class PatternBindings {
 
         @Override
         public Block getFullBlockAt(BlockPos3i rel) {
-            Block b = blocks.get(key(Math.floorMod(rel.getX(), sizeX), Math.floorMod(rel.getY(), sizeY),
+            Map<Long, Block> map = blocks();
+            Block b = map.get(key(Math.floorMod(rel.getX(), sizeX), Math.floorMod(rel.getY(), sizeY),
                 Math.floorMod(rel.getZ(), sizeZ)));
             return b != null ? b : AIR;   // a cell the clipboard didn't keep was air
         }
