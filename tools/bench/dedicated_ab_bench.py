@@ -157,6 +157,10 @@ def write_server_config(server_dir: str, rcon_password: str):
             f.write(f"{k}={v}\n")
 
 
+# JVM flags added to every server of a run (the Java 25 secondary line sets compact object headers here).
+EXTRA_JVM_FLAGS: list = []
+
+
 def start_server(java_exe: str, server_dir: str, jar_name: str, extra_jvm: list, log_name: str):
     log_path = os.path.join(server_dir, log_name)
     cmd = [
@@ -165,6 +169,7 @@ def start_server(java_exe: str, server_dir: str, jar_name: str, extra_jvm: list,
         "-Xmx8g",
         "-XX:+UseG1GC",
         "-Xlog:gc*:file=gc.log:time,uptime,level,tags",
+        *EXTRA_JVM_FLAGS,
         *extra_jvm,
         "-jar",
         jar_name,
@@ -618,6 +623,8 @@ def main():
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
+    p.add_argument("--compact-headers", action="store_true",
+                   help="secondary line: add -XX:+UseCompactObjectHeaders (needs JDK 25+ via --java)")
     p.add_argument("--fresh-world", action="store_true")
     p.add_argument("--no-scalablelux", action="store_true")
     p.add_argument("--moonrise", action="store_true")
@@ -637,6 +644,8 @@ def main():
     }[light_engine]
 
     java_exe = resolve_java21(args.java)
+    if args.compact_headers:
+        EXTRA_JVM_FLAGS.append("-XX:+UseCompactObjectHeaders")
     engines = [e.strip().lower() for e in args.engines.split(",") if e.strip()]
     os.makedirs(args.work_dir, exist_ok=True)
 
