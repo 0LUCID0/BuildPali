@@ -266,6 +266,8 @@ Represents selection volumes and their set operations.
 
 Describes and generates block geometry.
 
+- `BlockSampling.java` — The one rule that turns a round shape into blocks: a block is solid when its centre lies inside the shape's field.
+- `Sdf.java` — A signed distance field in block units, negative inside, which round shapes use to say where they are solid.
 - `Shape.java` — Represents a 3D shape that can generate block positions.
 - `ShapeRegistry.java` — Registry for shape generators.
 

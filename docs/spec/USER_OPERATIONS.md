@@ -225,6 +225,9 @@
 | CMD-SHAPE-05 | 모든 도형은 `dir=up/down/north/south/east/west/me`로 윗면(원기둥·원뿔·피라미드·돔이 자라는 쪽, 원·원환의 법선)을 그쪽으로 돌린다. 기준점은 `at=` 자리이고, 거울상 없이 회전만 한다. `me`는 바라보는 방향이며, `shape circle`의 위치 인자 축(x, y, z)은 예전 표기로 남는다 | `ShapeTransformTest`, `OptionsSiblingOrderingTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `WorldEditCommands`, `ShapeCommands`, `ShapeCommandExecutor` |
 | CMD-SHAPE-06 | 모든 도형은 `scale=<배율>` 또는 `scale=x,y,z`(각 0.1~8)로 도형 자신의 축을 따라 늘이거나 줄인 뒤 `dir=`로 돌린다. 늘인 껍질에도 빈틈이 없고, 늘린 경계 상자가 64Mi 칸을 넘으면 거절한다 | `ShapeTransformTest`, `shape.dir_and_scale` | `ShapeTransform`, `WorldEditCommandsHelper`, `ShapeCommands` |
 | CMD-SHAPE-07 | `generate pyramid <패턴> <밑변> [height=1~500]`은 높이를 따로 받고, 없으면 밑변과 같다 | `CavesAndOreCommandTest`, `OptionsSiblingOrderingTest` | `PyramidShapeCommand`, `ShapeCommands` |
+| CMD-SHAPE-08 | 둥근 도형(구·타원체·원기둥·원뿔·돔·원·토러스)과 둥근 브러시·선택 영역은 블록 중심이 도형 중심에서 반지름+0.5 안에 드는 블록을 채운다. 반지름 r은 폭 2r+1이고, 폭이 짝수(반지름 4.5 = 폭 10)면 중심이 블록 모서리(+X/+Y/+Z 쪽 반 블록)에 온다. 반지름 0은 한 블록이다 | `RoundShapeRuleTest` | `BlockSampling`, `Sdf`, `SdfShape`, `SphereShape`, `SphereRegion`, `SphereBrush` |
+| CMD-SHAPE-09 | 속이 빈 둥근 도형은 여섯 이웃 중 하나라도 바깥인 블록만 남겨 면으로 닫히고, 돔은 바닥이 열리고 원은 테두리만 남는다 | `RoundShapeRuleTest` | `BlockSampling`, `SdfShape`, `DomeShape`, `CircleShape` |
+| CMD-SHAPE-10 | 둥근 도형에 `diameter=true`를 붙이면 크기 인자가 반지름 대신 폭(블록 수)이 되어 짝수 폭도 만들 수 있다. 타원체는 축마다, 토러스는 관 두께에 적용된다 | 수동 | `ShapeCommands`, `BlockSampling`, `OptionsArgument` |
 
 #### 노이즈 지형 (Noise) — 선택 영역 필요
 

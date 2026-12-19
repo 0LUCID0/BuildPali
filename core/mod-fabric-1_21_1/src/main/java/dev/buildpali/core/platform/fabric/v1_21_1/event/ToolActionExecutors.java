@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.identity.Player;
@@ -264,7 +265,7 @@ final class ToolActionExecutors {
                 }
             }
             case "recursive" -> {
-                long rSq = (long) r * r;
+                long rSq = BlockSampling.reachSquared(r);
                 toRemove = connected(world, startPos, MAX_FLOOD_BLOCKS, s -> s.getBlock() == targetBlock,
                     p -> p.getSquaredDistance(startPos) <= rSq);
             }
@@ -305,7 +306,7 @@ final class ToolActionExecutors {
         }
         Block target = world.getBlockState(start).getBlock();
         int r = range;
-        long rSq = (long) r * r;
+        long rSq = BlockSampling.reachSquared(r);
         List<BlockPos> fill = connected(world, start, MAX_FLOOD_BLOCKS,
                 s -> s.getBlock() == target, p -> p.getSquaredDistance(start) <= rSq);
         writePattern(player, world, fill, pattern);

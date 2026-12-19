@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -44,7 +45,7 @@ public class WeldBrush extends AbstractBrush implements BrushTool {
                 }
             }
         }
-        double r2 = (double) r * r;
+        double r2 = BlockSampling.reachSquared(r);
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {

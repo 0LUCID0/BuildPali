@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -26,7 +27,7 @@ public class SnowBrush extends AbstractBrush implements BrushTool {
         if (snowBlock == null) return;
         BlockPos3i center = ctx.getTargetPos();
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        int radiusSq = size * size;
+        long radiusSq = BlockSampling.reachSquared(size);
 
         for (int x = -size; x <= size; x++) {
             int px = cx + x;

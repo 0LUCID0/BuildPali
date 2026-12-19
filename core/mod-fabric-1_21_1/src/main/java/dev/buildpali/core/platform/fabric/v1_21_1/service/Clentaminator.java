@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
@@ -112,7 +113,7 @@ public final class Clentaminator {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     for (int dy = r; dy >= -r; dy--) {
-                        if (dx * dx + dy * dy + dz * dz > r * r) continue;
+                        if (dx * dx + dy * dy + dz * dz > BlockSampling.reachSquared(r)) continue;
                         bp.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                         BlockState st = world.getBlockState(bp);
                         switch (m) {

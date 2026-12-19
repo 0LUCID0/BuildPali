@@ -1,5 +1,6 @@
 package dev.buildpali.api.region;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Iterator;
@@ -8,9 +9,8 @@ import java.util.NoSuchElementException;
 /**
  * A spherical region defined by a center point and radius.
  *
- * <p>All block positions within distance {@code radius} (inclusive) from the
- * center are contained in this region. Iteration visits positions inside the
- * bounding box that satisfy the sphere equation.</p>
+ * <p>Contains the blocks {@link BlockSampling} gives a sphere of this radius, {@code 2r + 1} blocks across: those
+ * whose centre lies within {@code r + 0.5} of the centre. Iteration visits them inside the bounding box.</p>
  *
  * @author BuildPali
  * @since 0.4.0
@@ -57,14 +57,14 @@ public class SphereRegion implements Region {
         long dx = pos.getX() - center.getX();
         long dy = pos.getY() - center.getY();
         long dz = pos.getZ() - center.getZ();
-        return dx * dx + dy * dy + dz * dz <= (long) radius * radius;
+        return dx * dx + dy * dy + dz * dz <= BlockSampling.reachSquared(radius);
     }
 
     /**
      * Returns the exact number of discrete block positions contained in this sphere.
      *
      * <p>Unlike the continuous formula {@code 4/3 * π * r³}, this counts every integer
-     * coordinate (dx, dy, dz) that satisfies {@code dx² + dy² + dz² ≤ r²}, which is
+     * coordinate (dx, dy, dz) that satisfies {@code dx² + dy² + dz² ≤ r² + r}, which is
      * the same test used by {@link #contains}. The result matches the iterator count
      * exactly — no floating-point approximation error.</p>
      *
@@ -75,7 +75,7 @@ public class SphereRegion implements Region {
      */
     public long getVolume() {
         long totalCount = 0;
-        long r2 = (long) radius * radius;
+        long r2 = BlockSampling.reachSquared(radius);
         for (int dy = 0; dy <= radius; dy++) {
             long remaining_y = r2 - (long) dy * dy;
             if (remaining_y < 0) continue;
@@ -126,7 +126,7 @@ public class SphereRegion implements Region {
             this.cy = center.getY();
             this.cz = center.getZ();
             this.r  = radius;
-            this.r2 = (long) radius * radius;
+            this.r2 = BlockSampling.reachSquared(radius);
             this.x  = cx - r;
             this.y  = cy - r;
             this.z  = cz - r;

@@ -43,7 +43,8 @@ class TerrainBrushesTest {
         assertFalse(cs.isEmpty());
         for (TerrainChange c : cs) {
             BlockPos3i p = c.getPosition();
-            assertTrue(p.getX() * p.getX() + p.getZ() * p.getZ() <= 9, "outside the radius: " + p);
+            // A column belongs to the brush when its centre is within radius + 0.5 (3 * 3 + 3).
+            assertTrue(p.getX() * p.getX() + p.getZ() * p.getZ() <= 12, "outside the radius: " + p);
             if (c.getType() == ChangeType.PLACE) assertTrue(p.getY() > 64, "placed at or below the surface: " + p);
             else assertEquals(ChangeType.REPLACE, c.getType());
         }

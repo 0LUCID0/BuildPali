@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.expression.DeformExpression;
@@ -39,7 +40,7 @@ public class DeformBrush extends AbstractBrush implements BrushTool {
     @Override
     public void apply(BrushContext ctx) {
         BlockPos3i c = ctx.getTargetPos();
-        double r2 = (double) size * size;
+        double r2 = BlockSampling.reachSquared(size);
         Map<BlockPos3i, Block> writes = new LinkedHashMap<BlockPos3i, Block>();
         double[] p = new double[3];
         for (int x = -size; x <= size; x++) {

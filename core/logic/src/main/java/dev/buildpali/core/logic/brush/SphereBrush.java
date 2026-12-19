@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
+import dev.buildpali.api.shape.Sdf;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -88,30 +90,14 @@ public class SphereBrush extends AbstractBrush implements BrushTool {
         int cy = center.getY();
         int cz = center.getZ();
 
-        // Standard voxel grid half-block offset: dx² + dy² + dz² <= (radius + 0.5)²
-        double radiusBound = size + 0.5;
-        double radiusSq = radiusBound * radiusBound;
-        double innerRadiusBound = hollow ? Math.max(0, size - 0.5) : -1;
-        double innerRadiusSq = hollow ? innerRadiusBound * innerRadiusBound : -1;
-
-        for (int x = -size; x <= size; x++) {
-            double x2 = (double) x * x;
-            for (int z = -size; z <= size; z++) {
-                double xzSq = x2 + (double) z * z;
-                if (xzSq > radiusSq) continue;
-
-                for (int y = -size; y <= size; y++) {
-                    double distSq = xzSq + (double) y * y;
-                    if (distSq > radiusSq) continue;
-                    if (hollow && distSq < innerRadiusSq) continue;
-
-                    BlockPos3i pos = BlockPos3i.of(cx + x, cy + y, cz + z);
-                    if (context.isWithinBounds(pos)) {
-                        applyBlockAt(context, pos);
-                    }
+        Sdf ball = Sdf.sphere(BlockSampling.halfExtent(size));
+        BlockSampling.sample(ball, hollow ? ball : null, -size, -size, -size, size, size, size, 0, 0, 0,
+            (x, y, z) -> {
+                BlockPos3i pos = BlockPos3i.of(cx + x, cy + y, cz + z);
+                if (context.isWithinBounds(pos)) {
+                    applyBlockAt(context, pos);
                 }
-            }
-        }
+            });
     }
 
     private void applyBlockAt(BrushContext context, BlockPos3i pos) {

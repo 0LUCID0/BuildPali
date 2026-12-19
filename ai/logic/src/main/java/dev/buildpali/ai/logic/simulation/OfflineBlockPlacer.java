@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.simulation;
 
+import dev.buildpali.api.shape.BlockSampling;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ public class OfflineBlockPlacer {
         long startTime = System.currentTimeMillis();
         int count = 0;
 
-        int radiusSquared = radius * radius;
+        int radiusSquared = (int) BlockSampling.reachSquared(radius);
         VirtualWorldContext.VirtualBlockState state = new VirtualWorldContext.VirtualBlockState(material);
 
         for (int dx = -radius; dx <= radius; dx++) {
@@ -72,7 +73,7 @@ public class OfflineBlockPlacer {
         long startTime = System.currentTimeMillis();
         int count = 0;
 
-        int radiusSquared = radius * radius;
+        int radiusSquared = (int) BlockSampling.reachSquared(radius);
         for (int x = center.x - radius; x <= center.x + radius; x++) {
             for (int y = center.y; y < center.y + height; y++) {
                 for (int z = center.z - radius; z <= center.z + radius; z++) {

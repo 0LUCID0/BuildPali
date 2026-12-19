@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -222,7 +223,7 @@ public final class UtilEditEngine {
         Deque<BlockPos3i> queue = new ArrayDeque<>();
         queue.add(start);
         int visits = 0;
-        long r2 = (long) radius * radius;
+        long r2 = BlockSampling.reachSquared(radius);
 
         while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
             BlockPos3i p = queue.poll();
@@ -281,7 +282,7 @@ public final class UtilEditEngine {
         Deque<BlockPos3i> queue = new ArrayDeque<>();
         queue.add(start);
         int visits = 0;
-        long r2 = (long) radius * radius;
+        long r2 = BlockSampling.reachSquared(radius);
 
         while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
             BlockPos3i p = queue.poll();
@@ -350,7 +351,7 @@ public final class UtilEditEngine {
         Mask bound = MaskBinding.bind(combined, access,
             hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centre, playerId, seed);
         List<PendingWrite> hits = new ArrayList<>();
-        int r2 = radius * radius;
+        long r2 = BlockSampling.reachSquared(radius);
         int bottom = world.getBottomY();
         int top = world.getTopY() - 1;
 

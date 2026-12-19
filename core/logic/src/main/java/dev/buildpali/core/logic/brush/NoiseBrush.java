@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.core.logic.edit.NoiseKind;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -45,7 +46,7 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         int amplitude = height > 0 ? height : Math.max(1, (int)(size * 0.5 * intensity));
 
-        int radiusSq = size * size;
+        long radiusSq = BlockSampling.reachSquared(size);
         double scaleFactor = scale * 0.1;
 
         for (int x = -size; x <= size; x++) {

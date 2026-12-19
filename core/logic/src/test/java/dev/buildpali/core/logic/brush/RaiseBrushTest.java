@@ -71,8 +71,8 @@ class RaiseBrushTest {
         String lowered = digest(print());
         assertNotEquals(untouched, raised);
         assertNotEquals(untouched, lowered);
-        // taken from the brush before it moved onto TerrainRaise (2026-12-13)
-        assertEquals("211378d8df58fca9 5d6d01c0a6cc1ab6", raised + " " + lowered);
+        // taken after brush footprints moved onto the shared block rule, radius + 0.5 (2026-12-20)
+        assertEquals("deb2f39fa677f91d c32c02048c082368", raised + " " + lowered);
     }
 
     @Test

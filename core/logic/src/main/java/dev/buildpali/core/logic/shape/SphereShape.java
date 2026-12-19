@@ -1,32 +1,29 @@
 package dev.buildpali.core.logic.shape;
 
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.shape.BlockSampling;
+import dev.buildpali.api.shape.Sdf;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.List;
-import java.util.stream.Stream;
-
 /**
- * Sphere shape generator.
- * Generates filled or hollow spheres.
+ * A filled or hollow sphere {@code 2r + 1} blocks across, sampled from a ball field by BlockSampling.
  */
-public class SphereShape extends AbstractShape {
+public class SphereShape extends SdfShape {
 
     private final double radius;
-    private final boolean hollow;
-    private final BlockPos3i center;
 
     public SphereShape(double radius, boolean hollow) {
         this(radius, hollow, BlockPos3i.ZERO);
     }
 
     public SphereShape(double radius, boolean hollow, BlockPos3i center) {
-        if (radius <= 0) {
-            throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
-        }
-        this.radius = radius;
-        this.hollow = hollow;
-        this.center = center;
+        super(center, hollow);
+        this.radius = positive(radius);
+        double a = BlockSampling.halfExtent(radius);
+        double o = BlockSampling.centreOffset(radius);
+        int lo = BlockSampling.minCell(a, o), hi = BlockSampling.maxCell(a, o);
+        Sdf f = Sdf.sphere(a);
+        define(f, f, o, o, o, lo, lo, lo, hi, hi, hi, "y");
     }
 
     @Override
@@ -35,84 +32,15 @@ public class SphereShape extends AbstractShape {
     }
 
     @Override
-    public Stream<BlockPos3i> generatePositions() {
-        if (hollow) {
-            return generateSurface();
-        }
-
-        List<BlockPos3i> positions = positions();
-        positions.clear();
-        int r = (int) Math.ceil(radius);
-        double radiusSquared = radius * radius;
-
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                double xzSq = (double) x * x + (double) z * z;
-                if (xzSq > radiusSquared) continue; // Column pruning: 21.5% skip
-
-                int maxY = (int) Math.sqrt(radiusSquared - xzSq);
-                for (int y = -maxY; y <= maxY; y++) {
-                    positions.add(center.add(x, y, z));
-                }
-            }
-        }
-
-        return stream();
-    }
-
-    @Override
-    public Stream<BlockPos3i> generateSurface() {
-        List<BlockPos3i> positions = positions();
-        positions.clear();
-        int r = (int) Math.ceil(radius);
-        double radiusSquared = radius * radius;
-        double innerRadiusSquared = (radius - 1) * (radius - 1);
-
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                double xzSq = (double) x * x + (double) z * z;
-                if (xzSq > radiusSquared) continue;
-
-                for (int y = -r; y <= r; y++) {
-                    double distSquared = xzSq + (double) y * y;
-                    if (distSquared <= radiusSquared && distSquared > innerRadiusSquared) {
-                        positions.add(center.add(x, y, z));
-                    }
-                }
-            }
-        }
-
-        return stream();
-    }
-
-    @Override
     public long estimateBlockCount() {
-        if (hollow) {
-            // Surface area: 4πr²
-            return (long) (4 * Math.PI * radius * radius);
-        } else {
-            // Volume: 4/3πr³
-            return (long) (4.0 / 3.0 * Math.PI * radius * radius * radius);
+        double a = BlockSampling.halfExtent(radius);
+        return (long) (hollow ? 4 * Math.PI * a * a : 4.0 / 3.0 * Math.PI * a * a * a);
+    }
+
+    private static double positive(double radius) {
+        if (radius < 0 || Double.isNaN(radius)) {
+            throw new InputException("msg.parse.shape.radius_must_not_be_negative", "Radius must not be negative");
         }
+        return radius;
     }
-
-    @Override
-    public boolean contains(BlockPos3i pos) {
-        int dx = pos.getX() - center.getX();
-        int dy = pos.getY() - center.getY();
-        int dz = pos.getZ() - center.getZ();
-        double distSquared = dx * dx + dy * dy + dz * dz;
-        return distSquared <= radius * radius;
-    }
-
-    @Override
-    public ShapeBounds getBounds() {
-        int r = (int) Math.ceil(radius);
-        return bounds(
-            center.getX() - r, center.getY() - r, center.getZ() - r,
-            center.getX() + r, center.getY() + r, center.getZ() + r
-        );
-    }
-
 }
-

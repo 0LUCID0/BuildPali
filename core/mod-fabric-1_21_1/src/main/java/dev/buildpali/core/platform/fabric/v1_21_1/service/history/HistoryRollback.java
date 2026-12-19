@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -50,7 +51,7 @@ public final class HistoryRollback {
     public static boolean near(BlockPos3i p, BlockPos3i at, int radius) {
         if (radius < 0) return true;
         long dx = p.getX() - at.getX(), dy = p.getY() - at.getY(), dz = p.getZ() - at.getZ();
-        return dx * dx + dy * dy + dz * dz <= (long) radius * radius;
+        return dx * dx + dy * dy + dz * dz <= BlockSampling.reachSquared(radius);
     }
 
     /** When each caller last rolled back each player ("caller:target" -> ms): a rerun stops there. */

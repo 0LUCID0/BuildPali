@@ -1,6 +1,7 @@
 package dev.buildpali.terrain.platform.fabric.v1_21_1;
 
 
+import dev.buildpali.api.shape.BlockSampling;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -148,7 +149,7 @@ public class TerrainCommands {
 
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dz * dz > radius * radius) continue;
+                    if (dx * dx + dz * dz > BlockSampling.reachSquared(radius)) continue;
 
                     int x = centerPos.getX() + dx;
                     int z = centerPos.getZ() + dz;

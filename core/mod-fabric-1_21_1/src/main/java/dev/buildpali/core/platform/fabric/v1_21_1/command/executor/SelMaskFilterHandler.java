@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.shape.BlockSampling;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.region.BlockSetRegion;
 import dev.buildpali.api.world.BlockPos3i;
@@ -187,7 +188,7 @@ public final class SelMaskFilterHandler {
         int r = Math.clamp(radius, 1, 16);
         BlockPos.Mutable bp = new BlockPos.Mutable();
         for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
-            if (x * x + y * y + z * z > r * r) continue;
+            if (x * x + y * y + z * z > BlockSampling.reachSquared(r)) continue;
             if (!world.getBlockState(bp.set(center.getX() + x, center.getY() + y, center.getZ() + z)).isAir())
                 out.add(BlockPos3i.of(bp.getX(), bp.getY(), bp.getZ()));
         }
@@ -206,7 +207,7 @@ public final class SelMaskFilterHandler {
         int r = Math.clamp(radius, 1, 16);
         BlockPos.Mutable bp = new BlockPos.Mutable();
         for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
-            if (x * x + y * y + z * z > r * r) continue;
+            if (x * x + y * y + z * z > BlockSampling.reachSquared(r)) continue;
             bp.set(center.getX() + x, center.getY() + y, center.getZ() + z);
             if (!world.getBlockState(bp).isAir()) blocks.add(BlockPos3i.of(bp.getX(), bp.getY(), bp.getZ()));
         }

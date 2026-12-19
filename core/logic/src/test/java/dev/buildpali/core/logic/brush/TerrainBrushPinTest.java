@@ -89,8 +89,8 @@ class TerrainBrushPinTest {
             stroke(() -> new LayerBrush(4, b("sand")), 0, 60, 0),
             stroke(() -> new LayerBrush(4, b("grass_block"), b("dirt"), b("stone")), 1, 61, 1),
         };
-        // taken from the brushes before they moved onto the terrain operations (2026-12-13)
-        assertEquals("42919de4720c60f1 2b27081268d085a7 22fc7fa600eafcd1 f063de2072d11d78 a62cf48c848cdd39 "
-            + "1f111b96066eaa63 b0aa3c4eb804979b 097309d9d26a1831 09ef0b4fb7cc75ff", String.join(" ", got));
+        // taken after brush footprints moved onto the shared block rule, radius + 0.5 (2026-12-20)
+        assertEquals("9ce3cdb08efd6657 aa882cc44fa1cc50 22fc7fa600eafcd1 8252bf9246a78a10 698fc2350124a520 "
+            + "95c0e09cfd8fbbe4 5fa8562fc97b9c6a 2716ca35fed03de9 40aa812949a49a89", String.join(" ", got));
     }
 }

@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -91,7 +92,7 @@ public class SurfaceSplineBrush extends AbstractBrush implements BrushTool {
         for (BlockPos3i c : CurveGenerator.catmullRom(points, tension, 0)) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dz * dz > radius * radius) continue;
+                    if (dx * dx + dz * dz > BlockSampling.reachSquared(radius)) continue;
                     Integer y = surfaceNear(ground, c.getX() + dx, c.getY(), c.getZ() + dz);
                     if (y != null) out.add(BlockPos3i.of(c.getX() + dx, y, c.getZ() + dz));
                 }

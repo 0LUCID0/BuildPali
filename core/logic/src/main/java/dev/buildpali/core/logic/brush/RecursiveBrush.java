@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -44,7 +45,7 @@ public class RecursiveBrush extends AbstractBrush implements BrushTool {
         Block first = ctx.getBlock(start);
         if (SculptSnapshot.isAir(first)) return;
         String id = first.getId();
-        long r2 = (long) size * size;
+        long r2 = BlockSampling.reachSquared(size);
         Set<BlockPos3i> seen = new HashSet<BlockPos3i>();
         ArrayDeque<BlockPos3i> queue = new ArrayDeque<BlockPos3i>();
         queue.add(start);

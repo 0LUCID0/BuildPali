@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.core.logic.shape.ShapeTransform;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
@@ -131,6 +132,15 @@ public final class ShapeCommands {
 
     }
 
+    /**
+     * A round shape's size argument as a radius: with {@code diameter=true} the number is the width in blocks
+     * ({@link BlockSampling#radiusForDiameter}), so an even width such as 10 is possible.
+     */
+    private static double size(CommandContext<ServerCommandSource> ctx, CommandOptions options, String name) {
+        double value = DoubleArgumentType.getDouble(ctx, name);
+        return options.flag("diameter") ? BlockSampling.radiusForDiameter(Math.max(1.0, value)) : value;
+    }
+
     // ========== Helper Methods ==========
 
     private static int executeShape(CommandContext<ServerCommandSource> ctx, String commandPrefix,
@@ -180,7 +190,7 @@ public final class ShapeCommands {
 
     private static int executeSphere(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = size(ctx, options, "radius");
         return executeGenericShape(ctx, pattern, "sphere", options, String.valueOf(radius));
     }
 
@@ -194,7 +204,7 @@ public final class ShapeCommands {
 
     private static int executeCylinder(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = size(ctx, options, "radius");
         int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         return executeGenericShape(ctx, pattern, "cylinder", options, radius + " " + height);
     }
@@ -207,7 +217,7 @@ public final class ShapeCommands {
 
     private static int executeCone(CommandContext<ServerCommandSource> ctx, CommandOptions options) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = size(ctx, options, "radius");
         int height = dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments.height(ctx, "height");
         return executeGenericShape(ctx, pattern, "cone", options, radius + " " + height);
     }
@@ -215,27 +225,27 @@ public final class ShapeCommands {
     private static int executeTorus(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         double majorRadius = DoubleArgumentType.getDouble(ctx, "majorRadius");
-        double minorRadius = DoubleArgumentType.getDouble(ctx, "minorRadius");
+        double minorRadius = size(ctx, options, "minorRadius");
         return executeGenericShape(ctx, pattern, "torus", options, majorRadius + " " + minorRadius);
     }
 
     private static int executeDome(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = size(ctx, options, "radius");
         return executeGenericShape(ctx, pattern, "dome", options, String.valueOf(radius));
     }
 
     private static int executeEllipsoid(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double rx = DoubleArgumentType.getDouble(ctx, "rx");
-        double ry = DoubleArgumentType.getDouble(ctx, "ry");
-        double rz = DoubleArgumentType.getDouble(ctx, "rz");
+        double rx = size(ctx, options, "rx");
+        double ry = size(ctx, options, "ry");
+        double rz = size(ctx, options, "rz");
         return executeGenericShape(ctx, pattern, "ellipsoid", options, rx + " " + ry + " " + rz);
     }
 
     private static int executeCircle(CommandContext<ServerCommandSource> ctx, String axis, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double radius = DoubleArgumentType.getDouble(ctx, "radius");
+        double radius = size(ctx, options, "radius");
         return executeGenericShape(ctx, pattern, "circle", options, radius + " " + axis);
     }
 }

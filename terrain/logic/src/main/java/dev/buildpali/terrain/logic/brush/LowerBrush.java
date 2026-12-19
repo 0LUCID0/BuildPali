@@ -1,5 +1,6 @@
 package dev.buildpali.terrain.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.terrain.brush.TerrainBrush;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -55,7 +56,7 @@ public class LowerBrush implements TerrainBrush {
 
         // 높이 감소량 계산 (intensity 기반)
         int maxLower = Math.max(1, (int) Math.ceil(intensity * 5));
-        double radiusSq = (double) radius * radius;
+        double radiusSq = BlockSampling.reachSquared(radius);
         double invRadiusSq = 1.0 / radiusSq;
 
         for (int dx = -radius; dx <= radius; dx++) {

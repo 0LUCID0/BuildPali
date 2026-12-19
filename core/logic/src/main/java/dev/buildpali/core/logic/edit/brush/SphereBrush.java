@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.edit.brush;
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.identity.Player;
 
 
@@ -73,7 +74,7 @@ public class SphereBrush implements Brush {
             }
         };
 
-        int radiusSq = radius * radius;
+        long radiusSq = BlockSampling.reachSquared(radius);
         for (int x = center.getX() - radius; x <= center.getX() + radius; x++) {
             for (int y = center.getY() - radius; y <= center.getY() + radius; y++) {
                 for (int z = center.getZ() - radius; z <= center.getZ() + radius; z++) {

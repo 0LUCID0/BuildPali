@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -40,7 +41,7 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
         int cz = center.getZ();
 
         int changed = 0;
-        double radiusSq = size * size;
+        double radiusSq = BlockSampling.reachSquared(size);
 
         double invSize = 1.0 / size;
 

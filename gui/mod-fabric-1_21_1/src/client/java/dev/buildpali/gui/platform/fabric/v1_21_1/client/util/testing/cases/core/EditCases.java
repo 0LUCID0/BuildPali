@@ -108,14 +108,14 @@ public final class EditCases {
             }, 1));
 
         // 9g) 속 빈 도형 — "h" 접두사 파싱 + hollow 플래그가 실제로 먹는지.
-        //     같은 반경의 꽉 찬 구(shape.sphere)가 515 이므로 확실히 적어야 한다.
+        //     같은 반경의 꽉 찬 구(shape.sphere)가 739, 껍질은 278 이므로 확실히 적어야 한다.
         CASES.add(new Case("shape.hollow_sphere", 16,
             () -> {},
             () -> GuiEditorPackets.applyShape("hsphere", "stone", 5, 0, regionCenter(16)),
             () -> {
                 int solid = solidCount(MC, 16);
                 return (solid >= 100 && solid <= 400)
-                    ? "PASS solid=" + solid + " (shell only; solid r5 = 515)"
+                    ? "PASS solid=" + solid + " (shell only; solid r5 = 739)"
                     : "FAIL solid=" + solid + " (expected 100..400)";
             }, 1));
 

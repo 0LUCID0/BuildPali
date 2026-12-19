@@ -1172,6 +1172,7 @@
   "msg.parse.shape.minor_radius_must_be_less_than_major_rad": "작은 반지름은 큰 반지름보다 작아야 합니다",
   "msg.parse.shape.minor_radius_must_be_positive": "작은 반지름은 0보다 커야 합니다",
   "msg.parse.shape.radius_must_be_positive": "반지름은 0보다 커야 합니다",
+  "msg.parse.shape.radius_must_not_be_negative": "반지름은 0 이상이어야 합니다",
   "msg.parse.transform.empty_transform": "변환이 비어 있습니다",
   "msg.parse.transform.invalid_axis_allowed": "잘못된 축: {axis} (가능: {allowed})",
   "msg.parse.transform.missing_closing_transform_args": "변환 인자에 닫는 ']'가 없습니다",

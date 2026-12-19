@@ -1,5 +1,6 @@
 package dev.buildpali.terrain.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.terrain.brush.TerrainBrush;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -70,7 +71,7 @@ public class SmoothBrush implements TerrainBrush {
 
         int centerX = center.getX();
         int centerZ = center.getZ();
-        int radiusSq = radius * radius;
+        int radiusSq = (int) BlockSampling.reachSquared(radius);
         boolean hasHeights = false;
 
         // 1. 반경 내 모든 위치의 현재 높이 수집 (Zero Allocation 플랫 배열)

@@ -373,8 +373,8 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
 
     /**
      * Whether {@code expect} names a per-cell rule instead of fixed blocks: {@code map:A=B} (the original with A
-     * replaced by B), {@code sphere:cx,cy,cz,r:B} (B within r-1 of the centre, the original beyond r+1, either in
-     * between) or {@code copyof} (the last {@code source} box cell for cell). Same rules as the Fabric probe.
+     * replaced by B), {@code sphere:cx,cy,cz,r:B} (B where a block centre is within r+0.5 of the centre, the
+     * original elsewhere) or {@code copyof} (the last {@code source} box cell for cell). Same rules as the Fabric probe.
      */
     private static boolean isCellRule(String expect) {
         return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.equals("copyof");
@@ -399,9 +399,8 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         double dx = x - Integer.parseInt(c[0]), dy = y - Integer.parseInt(c[1]), dz = z - Integer.parseInt(c[2]);
         double r = Double.parseDouble(c[3]);
         double d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 <= (r - 1) * (r - 1)) return normalizeId(parts[1]);
-        if (d2 > (r + 1) * (r + 1)) return original;
-        return "*";
+        // Both engines fill the blocks whose centre is within r + 0.5 of the centre block's centre.
+        return d2 <= (r + 0.5) * (r + 0.5) ? normalizeId(parts[1]) : original;
     }
 
     private String cmdStart(int x1, int y1, int z1, int x2, int y2, int z2, String expect) {

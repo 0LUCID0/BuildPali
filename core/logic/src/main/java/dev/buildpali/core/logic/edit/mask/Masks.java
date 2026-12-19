@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.edit.mask;
+import dev.buildpali.api.shape.BlockSampling;
 import java.util.function.BiFunction;
 
 
@@ -81,7 +82,7 @@ public final class Masks {
      * Creates a mask that only passes for blocks within a spherical radius.
      */
     public static Mask sphere(BlockPos3i center, double radius) {
-        double radiusSq = radius * radius;
+        double radiusSq = BlockSampling.reachSquared(radius);
         return (pos, blockId) -> {
             double dx = pos.getX() - center.getX();
             double dy = pos.getY() - center.getY();
@@ -94,7 +95,7 @@ public final class Masks {
      * Creates a mask that only passes for blocks within a cylindrical radius.
      */
     public static Mask cylinder(BlockPos3i center, double radius, int minY, int maxY) {
-        double radiusSq = radius * radius;
+        double radiusSq = BlockSampling.reachSquared(radius);
         return (pos, blockId) -> {
             if (pos.getY() < minY || pos.getY() > maxY) return false;
             double dx = pos.getX() - center.getX();

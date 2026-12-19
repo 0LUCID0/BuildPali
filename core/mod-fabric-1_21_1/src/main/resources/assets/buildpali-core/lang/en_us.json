@@ -1172,6 +1172,7 @@
   "msg.parse.shape.minor_radius_must_be_less_than_major_rad": "Minor radius must be less than major radius",
   "msg.parse.shape.minor_radius_must_be_positive": "Minor radius must be positive",
   "msg.parse.shape.radius_must_be_positive": "Radius must be positive",
+  "msg.parse.shape.radius_must_not_be_negative": "Radius must not be negative",
   "msg.parse.transform.empty_transform": "Empty transform",
   "msg.parse.transform.invalid_axis_allowed": "Invalid axis: {axis} (allowed: {allowed})",
   "msg.parse.transform.missing_closing_transform_args": "Missing closing ']' in transform args",

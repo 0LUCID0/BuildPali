@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.SnowSmoother;
@@ -43,7 +44,7 @@ public class SnowSmoothBrush extends AbstractBrush implements BrushTool {
             },
             BlockPos3i.of(c.getX() - r, c.getY() - r, c.getZ() - r),
             BlockPos3i.of(c.getX() + r, c.getY() + r, c.getZ() + r),
-            (x, z) -> (long) (x - c.getX()) * (x - c.getX()) + (long) (z - c.getZ()) * (z - c.getZ()) <= (long) r * r,
+            (x, z) -> (long) (x - c.getX()) * (x - c.getX()) + (long) (z - c.getZ()) * (z - c.getZ()) <= BlockSampling.reachSquared(r),
             SnowSmoothBrush::holdsSnow, iterations, maxStack,
             (p, b) -> ctx.setBlock(p, b));   // null: air
     }

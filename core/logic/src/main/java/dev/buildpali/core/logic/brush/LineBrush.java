@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.math.MathUtil;
@@ -85,7 +86,7 @@ public class LineBrush extends AbstractBrush implements BrushTool {
             if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, material);
         } else {
             int r = thickness - 1;
-            int r2 = r * r;
+            long r2 = BlockSampling.reachSquared(r);
             for (int dx = -r; dx <= r; dx++) {
                 int px = x + dx;
                 int dx2 = dx * dx;

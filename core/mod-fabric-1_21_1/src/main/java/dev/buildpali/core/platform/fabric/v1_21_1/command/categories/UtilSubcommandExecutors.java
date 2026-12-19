@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.api.shape.BlockSampling;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
@@ -195,7 +196,7 @@ final class UtilSubcommandExecutors {
                 session.declareReads(ReadDistance.of(mask));
             }
             var air = new FabricBlockImpl("minecraft:air");
-            long r2 = (long) radius * radius;
+            long r2 = BlockSampling.reachSquared(radius);
             int n = 0;
             for (BlockPos p : BlockPos.iterate(
                     centre.add(-radius, -radius, -radius), centre.add(radius, radius, radius))) {

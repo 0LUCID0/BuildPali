@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -38,7 +39,7 @@ public class PaintBrush extends AbstractBrush implements BrushTool {
         int cy = center.getY();
         int cz = center.getZ();
 
-        double radiusSq = (double) size * size;
+        double radiusSq = BlockSampling.reachSquared(size);
         int painted = 0;
 
         for (int dx = -size; dx <= size; dx++) {

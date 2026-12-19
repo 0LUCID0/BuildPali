@@ -567,24 +567,25 @@ Describes and generates block geometry.
 - `AbstractShape.java` — Base helper for shapes that accumulate positions into a list and expose a stream.
 - `BlobShape.java` — FastAsyncWorldEdit's blob: a sphere whose edge the noise pushes in and out — at amplitude 0 a plain sphere, at 1 the edge moves by up to the radius.
 - `BlockText.java` — Text made of blocks (Axiom's text tool): a built-in 5x7 dot-matrix font, scaled and extruded, standing like a sign or lying on the floor.
-- `CircleShape.java` — Circle shape generator with axis support.
-- `ConeShape.java` — Cone shape generator.
+- `CircleShape.java` — A one-block-thick disc 2r + 1 blocks across, flat across the given axis; hollow gives its ring.
+- `ConeShape.java` — A filled or hollow cone whose base, 2r + 1 blocks across, sits on the centre block and narrows to a tip height layers away along +X, +Y or +Z; a hollow one keeps its base.
 - `CuboidShape.java` — Cube/Cuboid shape generator.
 - `CurveGenerator.java` — Generates block positions along a smooth cubic Catmull-Rom spline through a series of waypoints.
-- `CylinderShape.java` — Cylinder shape generator.
-- `DomeShape.java` — Dome (half sphere) shape generator.
+- `CylinderShape.java` — A filled or hollow cylinder 2r + 1 blocks across and height blocks long, from its centre block toward +X, +Y or +Z; a hollow one keeps both end caps.
+- `DomeShape.java` — Half of a sphere 2r + 1 blocks across, its flat base on the centre block's layer, facing up, down, north, south, east or west; a hollow dome is an open shell with no floor.
 - `EditorShapes.java` — The editor's shape tool's shapes, one place for both sides: the server places them (EditorBrushActionDispatcher.applyShape) and the client's ghost previews them from the same call, so the ghost is the shape that will...
-- `EllipsoidShape.java` — Ellipsoid shape generator.
+- `EllipsoidShape.java` — A filled or hollow ellipsoid 2r + 1 blocks across on each axis, sampled from an ellipsoid field.
 - `MeshDeform3DAlgorithms.java` — 3D volume sculpting algorithms for MeshDeformEngine.
 - `MeshDeformEngine.java` — Mesh-deformation engine for smooth terrain sculpting.
 - `MeshDeformHeightmapAlgorithms.java` — Heightmap column-based deformation algorithms (RAISE, LOWER, SPIKE, FLATTEN).
 - `MeshDeformMaskFilter.java` — Block mask and protection filter for sculpt operations.
 - `PyramidShape.java` — Pyramid shape generator.
+- `SdfShape.java` — Base of every round shape: a subclass gives a field, an offset box and a centre, and blocks come from BlockSampling.
 - `ShapeRegistryImpl.java` — Implementation of ShapeRegistry with built-in shape generators.
 - `ShapeTransform.java` — Turns and stretches a shape's blocks around its anchor (dir=, scale=), so every shape gets both from one place instead of each generator taking its own axis and size arguments.
-- `SphereShape.java` — Sphere shape generator.
+- `SphereShape.java` — A filled or hollow sphere 2r + 1 blocks across, sampled from a ball field by BlockSampling.
 - `SurfaceGenerator.java` — Axiom's modelling surfaces, through clicked control points: flat — the plane that fits the points best, filled over their outline (convex hull); smart — a smooth sheet through every point: a thin-plate spline height o...
-- `TorusShape.java` — Torus (donut) shape generator.
+- `TorusShape.java` — A filled or hollow ring in the XZ plane: a tube 2r + 1 blocks thick around a centre line of the major radius.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/shape/maze
 
@@ -897,6 +898,7 @@ Regression tests for core logic pos behavior.
 - `BlockTextTest.java` — Pins the block font's letter shapes and how text is laid out standing or flat, scaled, and thickened away from the reader.
 - `MeshDeformEngineTest.java` — Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
 - `PolygonRegionTest.java` — Pins that a lasso polygon holds its edges and inside within its Y range, cuts off corners, and needs three points.
+- `RoundShapeRuleTest.java` — Checks the one block rule of round shapes: sizes and counts, even widths, closed shells, and smoothness metrics.
 - `ShapeTransformTest.java` — Checks that dir= turns a shape's top to the named side without mirroring, and that scale= stretches it without gaps.
 - `SurfaceGeneratorTest.java` — Axiom's modelling surfaces through control points.
 

@@ -54,7 +54,7 @@ class TerrainOperationsTest {
             cellsSeen[0]++;
             if (x == 0 && y == 0 && z == 0) assertEquals(1.0, w);
         });
-        assertEquals(33, cellsSeen[0], "cells within distance 2");
+        assertEquals(81, cellsSeen[0], "cells whose centre is within 2.5");
     }
 
     @Test

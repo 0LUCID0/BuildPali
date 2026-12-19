@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -40,7 +41,7 @@ public final class PullBrush implements BrushTool {
         Vec3d eye = ctx.player().getCameraPosVec(1f);
         BlockPos3i c = ctx.getTargetPos();
         Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
-        long r2 = (long) size * size;
+        long r2 = BlockSampling.reachSquared(size);
         for (int dx = -size; dx <= size; dx++) {
             for (int dy = -size; dy <= size; dy++) {
                 for (int dz = -size; dz <= size; dz++) {

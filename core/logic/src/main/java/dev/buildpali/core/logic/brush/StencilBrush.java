@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
@@ -47,7 +48,7 @@ public class StencilBrush extends AbstractBrush implements BrushTool {
         int r = size;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                if (dx * dx + dz * dz > r * r) continue;
+                if (dx * dx + dz * dz > BlockSampling.reachSquared(r)) continue;
                 double g = HeightmapBrush.sampleImage(grey, dx, dz, r, 0);
                 if (onlyWhite ? g < 0.5 : random.nextDouble() >= g) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;

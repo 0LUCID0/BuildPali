@@ -1,5 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.api.shape.Shape;
+import dev.buildpali.core.logic.shape.ConeShape;
+import dev.buildpali.core.logic.shape.CylinderShape;
+import dev.buildpali.core.logic.shape.DomeShape;
+import dev.buildpali.core.logic.shape.SphereShape;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.block.BlockState;
@@ -189,51 +194,22 @@ public final class AiStructureGhostPreview {
     }
 
     private static void addCylinder(int ox, int oy, int oz, int r, int h, boolean hollow, BlockState state, Map<BlockPos, BlockState> out) {
-        int r2 = r * r;
-        int innerR2 = Math.max(0, (r - 1) * (r - 1));
-        for (int dy = 0; dy < h && out.size() < MAX_PREVIEW_BLOCKS; dy++) {
-            for (int dx = -r; dx <= r && out.size() < MAX_PREVIEW_BLOCKS; dx++) {
-                for (int dz = -r; dz <= r && out.size() < MAX_PREVIEW_BLOCKS; dz++) {
-                    int d2 = dx * dx + dz * dz;
-                    if (d2 <= r2 && (!hollow || d2 >= innerR2 || dy == 0 || dy == h - 1)) {
-                        out.put(new BlockPos(ox + dx, oy + dy, oz + dz), state);
-                    }
-                }
-            }
-        }
+        addShape(new CylinderShape(Math.max(r, 0), h, hollow), ox, oy, oz, state, out);
     }
 
     private static void addCone(int ox, int oy, int oz, int r, int h, BlockState state, Map<BlockPos, BlockState> out) {
-        for (int dy = 0; dy < h && out.size() < MAX_PREVIEW_BLOCKS; dy++) {
-            double layerR = Math.max(0.5, r * (1.0 - (double) dy / Math.max(1, h)));
-            double r2 = layerR * layerR;
-            double innerR2 = Math.max(0.0, (layerR - 1.0) * (layerR - 1.0));
-            int ir = (int) Math.ceil(layerR);
-            for (int dx = -ir; dx <= ir && out.size() < MAX_PREVIEW_BLOCKS; dx++) {
-                for (int dz = -ir; dz <= ir && out.size() < MAX_PREVIEW_BLOCKS; dz++) {
-                    int d2 = dx * dx + dz * dz;
-                    if (d2 <= r2 && d2 >= innerR2) {
-                        out.put(new BlockPos(ox + dx, oy + dy, oz + dz), state);
-                    }
-                }
-            }
-        }
+        addShape(new ConeShape(Math.max(r, 0), h, true), ox, oy, oz, state, out);
     }
 
     private static void addDomeOrSphere(int ox, int oy, int oz, int r, boolean domeOnly, BlockState state, Map<BlockPos, BlockState> out) {
-        int r2 = r * r;
-        int innerR2 = Math.max(0, (r - 1) * (r - 1));
-        int minY = domeOnly ? 0 : -r;
-        for (int dy = minY; dy <= r && out.size() < MAX_PREVIEW_BLOCKS; dy++) {
-            for (int dx = -r; dx <= r && out.size() < MAX_PREVIEW_BLOCKS; dx++) {
-                for (int dz = -r; dz <= r && out.size() < MAX_PREVIEW_BLOCKS; dz++) {
-                    int d2 = dx * dx + dy * dy + dz * dz;
-                    if (d2 <= r2 && d2 >= innerR2) {
-                        out.put(new BlockPos(ox + dx, oy + dy, oz + dz), state);
-                    }
-                }
-            }
-        }
+        double radius = Math.max(r, 0);
+        addShape(domeOnly ? new DomeShape(radius, true) : new SphereShape(radius, true), ox, oy, oz, state, out);
+    }
+
+    /** Shows the same blocks the command would place (shells only, to keep the preview light). */
+    private static void addShape(Shape shape, int ox, int oy, int oz, BlockState state, Map<BlockPos, BlockState> out) {
+        shape.generatePositions().limit(Math.max(0, MAX_PREVIEW_BLOCKS - out.size()))
+            .forEach(p -> out.put(new BlockPos(ox + p.getX(), oy + p.getY(), oz + p.getZ()), state));
     }
 
     private static void addBox(int x1, int y1, int z1, int x2, int y2, int z2, boolean hollow, BlockState state, Map<BlockPos, BlockState> out) {

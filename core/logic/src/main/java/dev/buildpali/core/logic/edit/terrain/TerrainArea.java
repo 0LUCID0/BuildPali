@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit.terrain;
 
+import dev.buildpali.api.shape.BlockSampling;
+
 /**
  * Which columns or cells a terrain operation works on and how strongly in each: a brush's circle, square or sphere
  * (weakening toward its rim by a falloff), or a selection's box (even, fading over {@code edge} border columns).
@@ -63,7 +65,7 @@ public final class TerrainArea {
     /** Visits the columns x by x, z within x. */
     public void forEachColumn(Column c) {
         if (shape == Shape.SPHERE) throw new IllegalStateException("a sphere has cells, not columns");
-        double radiusSq = (double) radius * radius;
+        double radiusSq = BlockSampling.reachSquared(radius);
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 if (shape == Shape.CIRCLE) {
@@ -82,7 +84,7 @@ public final class TerrainArea {
     /** Visits the cells x by x, z within x, y within z. */
     public void forEachCell(Cell c) {
         if (shape == Shape.SPHERE) {
-            double radiusSq = (double) radius * radius;
+            double radiusSq = BlockSampling.reachSquared(radius);
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     double xzSq = (double) dx * dx + (double) dz * dz;

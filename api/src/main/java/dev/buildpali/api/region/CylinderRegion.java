@@ -1,5 +1,6 @@
 package dev.buildpali.api.region;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Iterator;
@@ -11,7 +12,7 @@ import java.util.NoSuchElementException;
  *
  * <p>A block at (x, y, z) is contained when:
  * <pre>
- *   (x - cx)² + (z - cz)² ≤ radius²
+ *   (x - cx)² + (z - cz)² ≤ radius² + radius   (BlockSampling: within radius + 0.5)
  *   bottomCenter.y ≤ y ≤ bottomCenter.y + height - 1
  * </pre>
  *
@@ -79,14 +80,14 @@ public class CylinderRegion implements Region {
         if (pos.getY() < minY || pos.getY() > maxY) return false;
         long dx = pos.getX() - bottomCenter.getX();
         long dz = pos.getZ() - bottomCenter.getZ();
-        return dx * dx + dz * dz <= (long) radius * radius;
+        return dx * dx + dz * dz <= BlockSampling.reachSquared(radius);
     }
 
     /**
      * Returns the exact number of discrete block positions contained in this cylinder.
      *
      * <p>Unlike the continuous formula {@code π * r² * h}, this counts every integer
-     * coordinate (dx, dz) satisfying {@code dx² + dz² ≤ r²} per Y layer, then
+     * coordinate (dx, dz) satisfying {@code dx² + dz² ≤ r² + r} per Y layer, then
      * multiplies by {@link #height}. This exactly matches {@link #contains} and the
      * iterator — no floating-point approximation error.</p>
      *
@@ -96,7 +97,7 @@ public class CylinderRegion implements Region {
      */
     public long getVolume() {
         long circleCount = 0;
-        long r2 = (long) radius * radius;
+        long r2 = BlockSampling.reachSquared(radius);
         for (int dx = 0; dx <= radius; dx++) {
             long remaining = r2 - (long) dx * dx;
             if (remaining < 0) continue;
@@ -139,7 +140,7 @@ public class CylinderRegion implements Region {
             this.baseY = bottomCenter.getY();
             this.cz    = bottomCenter.getZ();
             this.r     = radius;
-            this.r2    = (long) radius * radius;
+            this.r2    = BlockSampling.reachSquared(radius);
             this.maxY  = baseY + height - 1;
             this.x     = cx - radius;
             this.y     = baseY;

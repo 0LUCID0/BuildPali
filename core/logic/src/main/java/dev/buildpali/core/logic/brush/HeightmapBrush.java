@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -73,7 +74,7 @@ public class HeightmapBrush extends AbstractBrush implements BrushTool {
         int turns = randomRotation ? random.nextInt(4) : 0;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                if (dx * dx + dz * dz > r * r) continue;
+                if (dx * dx + dz * dz > BlockSampling.reachSquared(r)) continue;
                 int rise = (int) Math.round(sample(dx, dz, r, turns) * intensity);
                 if (rise <= 0) continue;
                 int x = c.getX() + dx, z = c.getZ() + dz;

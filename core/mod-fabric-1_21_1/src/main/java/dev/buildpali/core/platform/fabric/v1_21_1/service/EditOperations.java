@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -66,7 +67,7 @@ public final class EditOperations {
         BlockPos.Mutable p = new BlockPos.Mutable();
         if (radius > 0) {
             int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-            long r2 = (long) radius * radius;
+            long r2 = BlockSampling.reachSquared(radius);
             for (int dx = -radius; dx <= radius; dx++) {
                 int px = cx + dx;
                 long dx2 = (long) dx * dx;
@@ -183,7 +184,7 @@ public final class EditOperations {
         BlockPos.Mutable p = new BlockPos.Mutable();
         if (radius > 0) {
             int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-            long r2 = (long) radius * radius;
+            long r2 = BlockSampling.reachSquared(radius);
             for (int dx = -radius; dx <= radius; dx++) {
                 int px = cx + dx;
                 long dx2 = (long) dx * dx;

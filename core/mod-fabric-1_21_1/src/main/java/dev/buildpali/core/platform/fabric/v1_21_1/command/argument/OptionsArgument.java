@@ -181,10 +181,14 @@ public final class OptionsArgument {
     public static final Map<String, CommandOptions.Kind> AT_MASK =
         declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
 
-    /** {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points) and {@code scale=} on shapes, {@code seed=} for random patterns. */
+    /**
+     * {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points), {@code scale=} and
+     * {@code diameter=true} (sizes are widths, not radii) on shapes, {@code seed=} for random patterns.
+     */
     public static final Map<String, CommandOptions.Kind> SHAPE =
         declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.VALUE,
-            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
+            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE,
+            "diameter", CommandOptions.Kind.BOOLEAN);
 
     /** Sentinel returned by {@link #at} when {@code at=} fails validation and the error has been sent. */
     public static final int[] INVALID_POS = new int[0];

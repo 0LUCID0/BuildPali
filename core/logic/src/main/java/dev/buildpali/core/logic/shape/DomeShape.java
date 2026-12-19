@@ -1,23 +1,19 @@
 package dev.buildpali.core.logic.shape;
 
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.shape.BlockSampling;
+import dev.buildpali.api.shape.Sdf;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.List;
-import java.util.stream.Stream;
 import java.util.Locale;
-
 /**
- * Dome (half sphere) shape generator.
- * Generates half of a sphere in any direction.
- * Directions: up (default), down, north, south, east, west
+ * Half of a sphere {@code 2r + 1} blocks across, its flat base on the centre block's layer, facing up, down, north,
+ * south, east or west; a hollow dome is an open shell with no floor.
  */
-public class DomeShape extends AbstractShape {
+public class DomeShape extends SdfShape {
 
     private final double radius;
-    private final boolean hollow;
-    private final String direction; // "up", "down", "north", "south", "east", "west"
-    private final BlockPos3i center;
+    private final String direction;
 
     public DomeShape(double radius, boolean hollow) {
         this(radius, hollow, "up", BlockPos3i.ZERO);
@@ -32,79 +28,28 @@ public class DomeShape extends AbstractShape {
     }
 
     public DomeShape(double radius, boolean hollow, String direction, BlockPos3i center) {
-        if (radius <= 0) {
-            throw new InputException("msg.parse.shape.radius_must_be_positive", "Radius must be positive");
-        }
-        this.radius = radius;
-        this.hollow = hollow;
+        super(center, hollow);
+        this.radius = positive(radius);
         this.direction = direction != null ? direction.toLowerCase(Locale.ROOT) : "up";
-        this.center = center;
+        String axis = "up".equals(this.direction) || "down".equals(this.direction) ? "y"
+            : "east".equals(this.direction) || "west".equals(this.direction) ? "x" : "z";
+        int sign = "down".equals(this.direction) || "north".equals(this.direction)
+            || "west".equals(this.direction) ? -1 : 1;
+        double a = BlockSampling.halfExtent(radius);
+        double o = BlockSampling.centreOffset(radius);
+        // Along the axis the sphere's centre moves half a block toward the base, so the base stays on layer 0.
+        double oy = -sign * o;
+        Sdf ball = Sdf.sphere(a);
+        Sdf f = ball.intersect((x, y, z) -> -sign * y);
+        int lo = BlockSampling.minCell(a, o), hi = BlockSampling.maxCell(a, o);
+        int axLo = sign > 0 ? 0 : BlockSampling.minCell(a, oy);
+        int axHi = sign > 0 ? BlockSampling.maxCell(a, oy) : 0;
+        define(f, ball, o, oy, o, lo, axLo, lo, hi, axHi, hi, axis);
     }
 
     @Override
     public String getShapeType() {
         return "dome";
-    }
-
-    @Override
-    public Stream<BlockPos3i> generatePositions() {
-        List<BlockPos3i> positions = positions();
-        positions.clear();
-        int r = (int) Math.ceil(radius);
-        double radiusSquared = radius * radius;
-        double innerRadiusSquared = hollow ? (radius - 1) * (radius - 1) : 0;
-
-        int minX = -r, maxX = r;
-        int minY = -r, maxY = r;
-        int minZ = -r, maxZ = r;
-
-        switch (direction) {
-            case "down":  maxY = 0; break;
-            case "north": maxZ = 0; break;
-            case "south": minZ = 0; break;
-            case "east":  minX = 0; break;
-            case "west":  maxX = 0; break;
-            default:      minY = 0; break; // "up"
-        }
-
-        for (int x = minX; x <= maxX; x++) {
-            double x2 = (double) x * x;
-            for (int z = minZ; z <= maxZ; z++) {
-                double xzSq = x2 + (double) z * z;
-                if (xzSq > radiusSquared) continue; // Column pruning
-
-                if (!hollow && (minY >= 0 || maxY <= 0)) {
-                    int boundY = (int) Math.sqrt(radiusSquared - xzSq);
-                    int curMinY = Math.max(minY, -boundY);
-                    int curMaxY = Math.min(maxY, boundY);
-                    for (int y = curMinY; y <= curMaxY; y++) {
-                        positions.add(center.add(x, y, z));
-                    }
-                } else {
-                    for (int y = minY; y <= maxY; y++) {
-                        double distSquared = xzSq + (double) y * y;
-                        if (distSquared <= radiusSquared) {
-                            if (!hollow || distSquared >= innerRadiusSquared) {
-                                positions.add(center.add(x, y, z));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return stream();
-    }
-
-    private boolean isInHalf(int x, int y, int z) {
-        switch (direction) {
-            case "down": return y <= 0;
-            case "north": return z <= 0;
-            case "south": return z >= 0;
-            case "east": return x >= 0;
-            case "west": return x <= 0;
-            default: return y >= 0; // "up"
-        }
     }
 
     public double getRadius() {
@@ -120,65 +65,15 @@ public class DomeShape extends AbstractShape {
     }
 
     @Override
-    public Stream<BlockPos3i> generateSurface() {
-        return new DomeShape(radius, true, direction, center).generatePositions();
-    }
-
-    @Override
     public long estimateBlockCount() {
-        if (hollow) {
-            return (long) (2 * Math.PI * radius * radius);
-        } else {
-            return (long) (2.0 / 3.0 * Math.PI * radius * radius * radius);
+        double a = BlockSampling.halfExtent(radius);
+        return (long) (hollow ? 2 * Math.PI * a * a : 2.0 / 3.0 * Math.PI * a * a * a);
+    }
+
+    private static double positive(double radius) {
+        if (radius < 0 || Double.isNaN(radius)) {
+            throw new InputException("msg.parse.shape.radius_must_not_be_negative", "Radius must not be negative");
         }
+        return radius;
     }
-
-    @Override
-    public boolean contains(BlockPos3i pos) {
-        int dx = pos.getX() - center.getX();
-        int dy = pos.getY() - center.getY();
-        int dz = pos.getZ() - center.getZ();
-        if (!isInHalf(dx, dy, dz)) return false;
-        double distSquared = dx * dx + dy * dy + dz * dz;
-        return distSquared <= radius * radius;
-    }
-
-    @Override
-    public ShapeBounds getBounds() {
-        int r = (int) Math.ceil(radius);
-        switch (direction) {
-            case "down":
-                return bounds(
-                    center.getX() - r, center.getY() - r, center.getZ() - r,
-                    center.getX() + r, center.getY(), center.getZ() + r
-                );
-            case "north":
-                return bounds(
-                    center.getX() - r, center.getY() - r, center.getZ() - r,
-                    center.getX() + r, center.getY() + r, center.getZ()
-                );
-            case "south":
-                return bounds(
-                    center.getX() - r, center.getY() - r, center.getZ(),
-                    center.getX() + r, center.getY() + r, center.getZ() + r
-                );
-            case "east":
-                return bounds(
-                    center.getX(), center.getY() - r, center.getZ() - r,
-                    center.getX() + r, center.getY() + r, center.getZ() + r
-                );
-            case "west":
-                return bounds(
-                    center.getX() - r, center.getY() - r, center.getZ() - r,
-                    center.getX(), center.getY() + r, center.getZ() + r
-                );
-            default: // "up"
-                return bounds(
-                    center.getX() - r, center.getY(), center.getZ() - r,
-                    center.getX() + r, center.getY() + r, center.getZ() + r
-                );
-        }
-    }
-
 }
-

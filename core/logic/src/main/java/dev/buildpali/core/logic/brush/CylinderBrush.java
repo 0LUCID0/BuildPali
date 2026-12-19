@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.core.logic.shape.CylinderShape;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -54,48 +55,13 @@ public class CylinderBrush extends AbstractBrush implements BrushTool {
         int cy = center.getY();
         int cz = center.getZ();
 
-        double radiusSq = size * size;
-        double innerRadiusSq = hollow ? (size - 1) * (size - 1) : -1;
-
-        // Center the height on target position
-        int startY = cy - height / 2;
-        int endY = startY + height - 1;
-
-        // Iterate through bounding box
-        for (int x = -size; x <= size; x++) {
-            int px = cx + x;
-            double xSq = x * x;
-            for (int z = -size; z <= size; z++) {
-                double distSq = xSq + z * z;
-
-                // Check if within cylinder radius
-                if (distSq <= radiusSq) {
-                    int pz = cz + z;
-                    // For hollow, skip inner cylinder (but not top/bottom caps)
-                    boolean isInner = hollow && distSq < innerRadiusSq;
-
-                    if (isInner) {
-                        BlockPos3i cap1 = BlockPos3i.of(px, startY, pz);
-                        if (context.isWithinBounds(cap1)) {
-                            context.setBlock(cap1);
-                        }
-                        if (endY != startY) {
-                            BlockPos3i cap2 = BlockPos3i.of(px, endY, pz);
-                            if (context.isWithinBounds(cap2)) {
-                                context.setBlock(cap2);
-                            }
-                        }
-                    } else {
-                        for (int y = startY; y <= endY; y++) {
-                            BlockPos3i pos = BlockPos3i.of(px, y, pz);
-                            if (context.isWithinBounds(pos)) {
-                                context.setBlock(pos);
-                            }
-                        }
-                    }
-                }
+        // Centre the height on the target block; the shape (and its hollow shell with caps) is CylinderShape's.
+        BlockPos3i base = BlockPos3i.of(cx, cy - height / 2, cz);
+        new CylinderShape(Math.max(size, 0), height, hollow, base).generatePositions().forEach(pos -> {
+            if (context.isWithinBounds(pos)) {
+                context.setBlock(pos);
             }
-        }
+        });
     }
 
     @Override

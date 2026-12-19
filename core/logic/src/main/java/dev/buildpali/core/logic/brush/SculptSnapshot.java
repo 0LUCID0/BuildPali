@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.brush;
 
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.core.logic.edit.terrain.TerrainFaces;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -27,7 +28,7 @@ final class SculptSnapshot {
     SculptSnapshot(BrushTool.BrushContext context, int radius) {
         this.center = context.getTargetPos();
         this.radius = radius;
-        double r2 = (double) radius * radius;
+        double r2 = BlockSampling.reachSquared(radius);
         for (int x = -radius - 1; x <= radius + 1; x++) {
             for (int y = -radius - 1; y <= radius + 1; y++) {
                 for (int z = -radius - 1; z <= radius + 1; z++) {
