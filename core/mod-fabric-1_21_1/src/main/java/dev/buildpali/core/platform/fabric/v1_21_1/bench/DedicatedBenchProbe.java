@@ -104,6 +104,9 @@ public final class DedicatedBenchProbe {
     private static final List<String> ORIGINAL_SAMPLES = new ArrayList<>();
     private static int[] originalBoxRawIds;
     private static boolean originalBoxAllAir;
+    /** Raw state ids of the last `source` box (x, then y, then z), for `copyof` checks of a paste. */
+    private static int[] sourceRawIds;
+    private static int sourceDx, sourceDy, sourceDz;
 
     public static synchronized void registerEvents() {
         if (!isEnabled() || eventsRegistered) {
@@ -142,6 +145,20 @@ public final class DedicatedBenchProbe {
                 .then(CommandManager.argument("y2", IntegerArgumentType.integer())
                 .then(CommandManager.argument("z2", IntegerArgumentType.integer())
                     .executes(ctx -> snapshot(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "y1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "y2"),
+                        IntegerArgumentType.getInteger(ctx, "z2"))))))))))
+            .then(CommandManager.literal("source")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                    .executes(ctx -> source(ctx.getSource(),
                         IntegerArgumentType.getInteger(ctx, "x1"),
                         IntegerArgumentType.getInteger(ctx, "y1"),
                         IntegerArgumentType.getInteger(ctx, "z1"),
@@ -280,14 +297,84 @@ public final class DedicatedBenchProbe {
         return 1;
     }
 
+    private static int source(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2) {
+        ServerWorld world = src.getWorld();
+        int ax = Math.min(x1, x2), ay = Math.min(y1, y2), az = Math.min(z1, z2);
+        sourceDx = Math.abs(x2 - x1) + 1;
+        sourceDy = Math.abs(y2 - y1) + 1;
+        sourceDz = Math.abs(z2 - z1) + 1;
+        long vol = (long) sourceDx * sourceDy * sourceDz;
+        sourceRawIds = null;
+        if (vol <= 12_000_000L) {
+            int[] raw = new int[(int) vol];
+            int idx = 0;
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            for (int x = 0; x < sourceDx; x++) {
+                for (int y = 0; y < sourceDy; y++) {
+                    for (int z = 0; z < sourceDz; z++) {
+                        raw[idx++] = Block.getRawIdFromState(world.getBlockState(m.set(ax + x, ay + y, az + z)));
+                    }
+                }
+            }
+            sourceRawIds = raw;
+        }
+        String json = String.format(Locale.ROOT, "{\"source\":%d,\"stored\":%s}", vol, sourceRawIds != null);
+        src.sendFeedback(() -> Text.literal(json), false);
+        return 1;
+    }
+
+    /**
+     * Whether {@code expect} names a per-cell rule instead of fixed blocks: {@code map:A=B} (the original with A
+     * replaced by B), {@code sphere:cx,cy,cz,r:B} (B within r-1 of the centre, the original beyond r+1, either in
+     * between) or {@code copyof} (the last {@code source} box cell for cell).
+     */
+    private static boolean isCellRule(String expect) {
+        return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.equals("copyof");
+    }
+
+    /** The raw state id a box cell must hold under a cell rule; -2 when any block is fine, -1 when it is unknown. */
+    private static int expectedRaw(String expect, int x, int y, int z) {
+        int idx = ((x - minX) * (maxY - minY + 1) + (y - minY)) * (maxZ - minZ + 1) + (z - minZ);
+        int original = originalBoxAllAir ? Block.getRawIdFromState(Blocks.AIR.getDefaultState())
+            : originalBoxRawIds != null ? originalBoxRawIds[idx] : -1;
+        if (expect.equals("copyof")) {
+            boolean sameSize = sourceRawIds != null && sourceDx == maxX - minX + 1
+                && sourceDy == maxY - minY + 1 && sourceDz == maxZ - minZ + 1;
+            return sameSize ? sourceRawIds[idx] : -1;
+        }
+        if (expect.startsWith("map:")) {
+            String[] pair = expect.substring(4).split("=", 2);
+            Block from = Registries.BLOCK.get(Identifier.of(normalizeId(pair[0])));
+            Block to = Registries.BLOCK.get(Identifier.of(normalizeId(pair[1])));
+            if (original < 0) return -1;
+            return Block.getStateFromRawId(original).getBlock() == from
+                ? Block.getRawIdFromState(to.getDefaultState()) : original;
+        }
+        String[] parts = expect.substring(7).split(":", 2);
+        String[] c = parts[0].split(",");
+        double dx = x - Integer.parseInt(c[0]), dy = y - Integer.parseInt(c[1]), dz = z - Integer.parseInt(c[2]);
+        double r = Double.parseDouble(c[3]);
+        double d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 <= (r - 1) * (r - 1)) {
+            return Block.getRawIdFromState(Registries.BLOCK.get(Identifier.of(normalizeId(parts[1]))).getDefaultState());
+        }
+        if (d2 > (r + 1) * (r + 1)) return original;
+        return -2;
+    }
+
     private static int start(ServerCommandSource src, int x1, int y1, int z1, int x2, int y2, int z2,
                              String mode, String expect) {
         setBoxBounds(x1, y1, z1, x2, y2, z2);
         samplePositions = computeSamples(minX, minY, minZ, maxX, maxY, maxZ);
         sampleExpectIds = new ArrayList<>(samplePositions.size());
         boolean useOriginal = "original".equalsIgnoreCase(expect);
+        boolean cellRule = isCellRule(expect);
         for (int i = 0; i < samplePositions.size(); i++) {
-            if (useOriginal) {
+            if (cellRule) {
+                BlockPos sp = samplePositions.get(i);
+                int raw = expectedRaw(expect, sp.getX(), sp.getY(), sp.getZ());
+                sampleExpectIds.add(raw < 0 ? "*" : blockId(Block.getStateFromRawId(raw).getBlock()));
+            } else if (useOriginal) {
                 sampleExpectIds.add(i < ORIGINAL_SAMPLES.size() ? ORIGINAL_SAMPLES.get(i) : "minecraft:air");
             } else {
                 sampleExpectIds.add(expect);
@@ -384,6 +471,8 @@ public final class DedicatedBenchProbe {
         long total = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         long wrong = 0;
         boolean verifiedAll = true;
+        String counts = "{}";
+        StringBuilder mismatches = new StringBuilder();
 
         if ("original".equalsIgnoreCase(expect)) {
             if (originalBoxAllAir) {
@@ -394,8 +483,11 @@ public final class DedicatedBenchProbe {
                 for (int x = minX; x <= maxX; x++) {
                     for (int y = minY; y <= maxY; y++) {
                         for (int z = minZ; z <= maxZ; z++) {
-                            if (Block.getRawIdFromState(world.getBlockState(m.set(x, y, z))) != originalBoxRawIds[idx++]) {
+                            int actual = Block.getRawIdFromState(world.getBlockState(m.set(x, y, z)));
+                            int want = originalBoxRawIds[idx++];
+                            if (actual != want) {
                                 wrong++;
+                                noteMismatch(mismatches, x, y, z, want, actual);
                             }
                         }
                     }
@@ -410,19 +502,39 @@ public final class DedicatedBenchProbe {
                     }
                 }
             }
+        } else if (isCellRule(expect)) {
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            for (int x = minX; x <= maxX && verifiedAll; x++) {
+                for (int y = minY; y <= maxY && verifiedAll; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        int want = expectedRaw(expect, x, y, z);
+                        if (want == -1) {
+                            verifiedAll = false;
+                            break;
+                        }
+                        int actual = Block.getRawIdFromState(world.getBlockState(m.set(x, y, z)));
+                        if (want >= 0 && actual != want) {
+                            wrong++;
+                            noteMismatch(mismatches, x, y, z, want, actual);
+                        }
+                    }
+                }
+            }
         } else if (expect.contains(",")) {
             Set<Block> allowed = new HashSet<>();
             for (String s : expect.split(",")) {
                 allowed.add(Registries.BLOCK.get(Identifier.of(normalizeId(s))));
             }
             wrong = countWrongAllowedSet(world, allowed);
+            counts = countBlocks(world, allowed);
         } else {
             Block want = Registries.BLOCK.get(Identifier.of(normalizeId(expect)));
             wrong = countWrongSingleBlock(world, want);
         }
 
         String json = String.format(Locale.ROOT,
-            "{\"total\":%d,\"wrong\":%d,\"verifiedAll\":%s}", total, wrong, verifiedAll);
+            "{\"total\":%d,\"wrong\":%d,\"verifiedAll\":%s,\"counts\":%s,\"mismatches\":[%s]}",
+            total, wrong, verifiedAll, counts, mismatches);
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
     }
@@ -513,6 +625,7 @@ public final class DedicatedBenchProbe {
         for (int i = 0; i < samplePositions.size(); i++) {
             String actual = blockId(world.getBlockState(samplePositions.get(i)).getBlock());
             String want = sampleExpectIds.get(i);
+            if (want.equals("*")) continue;
             boolean ok = false;
             if (want.contains(",")) {
                 for (String part : want.split(",")) {
@@ -529,6 +642,36 @@ public final class DedicatedBenchProbe {
             }
         }
         return true;
+    }
+
+    /** Adds one of the first five wrong cells (position, wanted and actual state) to the verify report. */
+    private static void noteMismatch(StringBuilder out, int x, int y, int z, int want, int actual) {
+        if (out.toString().split("\"pos\"", -1).length > 5) return;
+        if (out.length() > 0) out.append(',');
+        out.append(String.format(Locale.ROOT, "{\"pos\":\"%d %d %d\",\"want\":\"%s\",\"actual\":\"%s\"}", x, y, z,
+            Block.getStateFromRawId(want), Block.getStateFromRawId(actual)));
+    }
+
+    /** How many cells of the box hold each block of {@code blocks}, as a JSON object, to check a pattern's mix. */
+    private static String countBlocks(ServerWorld world, Set<Block> blocks) {
+        java.util.Map<Block, Long> n = new java.util.LinkedHashMap<>();
+        for (Block b : blocks) n.put(b, 0L);
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    Block b = world.getBlockState(m.set(x, y, z)).getBlock();
+                    Long c = n.get(b);
+                    if (c != null) n.put(b, c + 1);
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder("{");
+        for (java.util.Map.Entry<Block, Long> e : n.entrySet()) {
+            if (sb.length() > 1) sb.append(',');
+            sb.append('"').append(blockId(e.getKey())).append("\":").append(e.getValue());
+        }
+        return sb.append('}').toString();
     }
 
     private static long countWrongSingleBlock(ServerWorld world, Block want) {

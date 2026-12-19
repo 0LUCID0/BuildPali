@@ -401,15 +401,86 @@ def build_steps(suite: str):
         {"name": "set 9.8M aligned", "box": s10, "select": True, "kind": "set", "expect": "minecraft:stone", "warmup": False},
         {"name": "undo 9.8M aligned", "box": s10, "select": False, "kind": "undo", "expect": "original", "warmup": False},
     ]
+    if suite == "work":
+        return with_positions(work_steps()), (WORK_X0, bz, WORK_X0 + 255, bz + 255)
     if suite == "small":
-        return warmups + small_steps, (x0, bz, x0 + 359, bz + 211)
+        return with_positions(warmups + small_steps), (x0, bz, x0 + 359, bz + 211)
     if suite == "large":
-        return warmups + large_steps, (x0, bz, x0 + 399, bz + 255)
-    return warmups + small_steps + large_steps, (x0, bz, x0 + 399, bz + 255)
+        return with_positions(warmups + large_steps), (x0, bz, x0 + 399, bz + 255)
+    return with_positions(warmups + small_steps + large_steps), (x0, bz, x0 + 399, bz + 255)
+
+
+HOME = (0, 200, 0)
+WORK_X0 = 1600
+# Above the middle of the work area, so every work task is watched like the sphere and paste, which need the player.
+WORK_HOME = (WORK_X0 + 128, 150, 1152 + 128)
+
+
+def with_positions(steps):
+    """Gives every step the player position it has in the listed order, so a reordered step keeps its conditions."""
+    pos = HOME
+    for step in steps:
+        pos = step.get("tp", pos)
+        step["pos"] = pos
+    return steps
+
+
+def work_steps():
+    """Edits in natural terrain, watched by the player: replace, a sphere, a paste, small sets, each then undone."""
+    xw, bz = WORK_X0, 1152
+    region = (xw, -16, bz, xw + 159, 143, bz + 159)
+    cx, cy, cz, r = xw + 80, 40, bz + 80, 48
+    sphere_box = (cx - r, cy - r, cz - r, cx + r, cy + r, cz + r)
+    src = (xw + 170, 20, bz + 10, xw + 249, 99, bz + 89)
+    dst = (xw + 170, 20, bz + 130, xw + 249, 99, bz + 209)
+    w_src = (xw + 200, 40, bz + 230, xw + 215, 55, bz + 245)
+    w_dst = (xw + 230, 40, bz + 230, xw + 245, 55, bz + 245)
+    w_box = (xw + 10, 40, bz + 200, xw + 41, 71, bz + 231)
+
+    def pair(name, box, kind, expect, warmup, **extra):
+        where = extra.pop("tp", WORK_HOME)
+        first = {"name": name, "box": box, "select": True, "kind": kind, "expect": expect, "warmup": warmup,
+                 "tp": where, **extra}
+        undo = {"name": "undo " + name, "box": box, "select": False, "kind": "undo", "expect": "original",
+                "warmup": warmup, "tp": where}
+        return [first, undo]
+
+    steps = []
+    steps += pair("warm-up replace 32k terrain", w_box, "replace_stone_dirt", "map:minecraft:stone=minecraft:dirt", True)
+    steps += pair("warm-up sphere r8 terrain", (cx - 8, cy - 8, cz - 8, cx + 8, cy + 8, cz + 8), "sphere8",
+                  f"sphere:{cx},{cy},{cz},8:minecraft:stone", True, tp=(cx, cy, cz))
+    steps += pair("warm-up paste 4k terrain", w_dst, "paste", "copyof", True, tp=w_dst[:3], copy_from=w_src)
+    steps += pair("replace 4M terrain", region, "replace_stone_dirt", "map:minecraft:stone=minecraft:dirt", False)
+    steps += pair("sphere r48 terrain", sphere_box, "sphere48", f"sphere:{cx},{cy},{cz},{r}:minecraft:stone", False,
+                  tp=(cx, cy, cz))
+    steps += pair("paste 512k terrain", dst, "paste", "copyof", False, tp=dst[:3], copy_from=src)
+    for i in range(5):
+        x = xw + 10 + i * 40
+        steps += pair(f"set 32k terrain #{i + 1}", (x, 48, bz + 220, x + 31, 79, bz + 251), "set", "minecraft:stone",
+                      False)
+    return steps
+
+
+def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
+    """Warm-ups first, then the measured set/undo pairs: rotated by round, repeated, with an optional discarded pair."""
+    warm = [s for s in steps if s["warmup"]]
+    measured = [s for s in steps if not s["warmup"]]
+    pairs = [measured[i:i + 2] for i in range(0, len(measured), 2)]
+    if rotate and pairs:
+        k = (round_idx - 1) % len(pairs)
+        pairs = pairs[k:] + pairs[:k]
+    out = list(warm)
+    if discard_first and pairs:
+        out += [dict(s, warmup=True, name="discard " + s["name"]) for s in pairs[0]]
+    for rep_idx in range(1, inner_reps + 1):
+        for pr in pairs:
+            out += [dict(s, rep=rep_idx) for s in pr]
+    return out
 
 
 def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, round_idx: int,
-                     history_mode: str = "hybrid"):
+                     history_mode: str = "hybrid", rotate: bool = False, inner_reps: int = 1,
+                     discard_first: bool = False):
     is_fabric = engine == "fabric"
     server_dir = os.path.join(work_dir, engine)
     jar_name = "fabric-server-launch.jar" if is_fabric else "paper-1.21.1-133.jar"
@@ -425,6 +496,8 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
         rc.cmd("gamerule doDaylightCycle false")
         rc.cmd("gamerule doMobSpawning false")
         rc.cmd("gamerule doWeatherCycle false")
+        # No random ticks: grass spreading or buds growing during a task would change blocks the checks compare.
+        rc.cmd("gamerule randomTickSpeed 0")
         rc.cmd("time set noon")
 
         bot.connect(timeout_s=30.0)
@@ -441,16 +514,38 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
         print(f"[{engine} r{round_idx}] info={info}", flush=True)
 
         steps, fl_bounds = build_steps(suite)
+        steps = measured_order(steps, round_idx, rotate, inner_reps, discard_first)
         wait_for_forceload(rc, *fl_bounds)
         if SETTLE_WORLD:
             wait_world_idle(rc, "forceload")
 
         records = []
+        here = HOME
         for step in steps:
             x1, y1, z1, x2, y2, z2 = step["box"]
-            if step.get("tp"):
-                tx, ty, tz = step["tp"]
+            if step.get("copy_from"):
+                # Untimed setup: copy the source with the player on its lowest corner, so both engines paste the
+                # clipboard's lowest corner where the player then stands.
+                sx1, sy1, sz1, sx2, sy2, sz2 = step["copy_from"]
+                rc.cmd(f"tp BenchPlayer {sx1} {sy1} {sz1}")
+                here = (sx1, sy1, sz1)
+                wait_bot_quiet(bot, quiet_s=2.0, timeout_s=30.0)
+                if is_fabric:
+                    bot.send_command(f"/bp selection pos1 {sx1} {sy1} {sz1}")
+                    bot.send_command(f"/bp selection pos2 {sx2} {sy2} {sz2}")
+                    time.sleep(0.4)
+                    bot.send_command("/bp clipboard copy")
+                else:
+                    bot.send_command(f"//pos1 {sx1},{sy1},{sz1}")
+                    bot.send_command(f"//pos2 {sx2},{sy2},{sz2}")
+                    time.sleep(0.4)
+                    bot.send_command("//copy")
+                time.sleep(3.0)
+                rc.cmd_json(f"bpbench source {sx1} {sy1} {sz1} {sx2} {sy2} {sz2}")
+            if step["pos"] != here:
+                tx, ty, tz = step["pos"]
                 rc.cmd(f"tp BenchPlayer {tx} {ty} {tz}")
+                here = step["pos"]
                 wait_bot_quiet(bot, quiet_s=2.0, timeout_s=30.0)
                 if SETTLE_WORLD:
                     wait_world_idle(rc, "teleport")
@@ -481,6 +576,9 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "set_mixed": "/bp edit set stone,cobblestone",
                     "set_above_bedrock": "/bp edit set stone mask=!above(bedrock)",
                     "replace_stone_dirt": "/bp edit replace stone dirt",
+                    "sphere8": "/bp generate sphere stone 8",
+                    "sphere48": "/bp generate sphere stone 48",
+                    "paste": "/bp clipboard paste",
                     "undo": "/bp history undo",
                 }
             else:
@@ -489,6 +587,9 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "set_mixed": "//set stone,cobblestone",
                     "set_above_bedrock": "//set stone",
                     "replace_stone_dirt": "//replace stone dirt",
+                    "sphere8": "//sphere stone 8",
+                    "sphere48": "//sphere stone 48",
+                    "paste": "//paste",
                     "undo": "//undo",
                 }
             process_metrics = {}
@@ -537,9 +638,17 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 bot.send_command("//gmask")
                 time.sleep(0.3)
 
+            counts = verify.get("counts") or {}
+            if len(counts) > 1:
+                # A pattern of n blocks should give each about 1/n of the box; off by more than 1 point is a fault.
+                total_counted = sum(counts.values())
+                worst = max(abs(c / total_counted - 1 / len(counts)) for c in counts.values()) if total_counted else 1.0
+                verify["mixOff"] = round(worst, 4)
+                verify["mixOk"] = worst <= 0.01
             row = {
                 "engine": "BuildPali" if is_fabric else "FAWE",
                 "round": round_idx,
+                "rep": step.get("rep", 1),
                 "step": step["name"],
                 "blocks": (x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1),
                 **status,
@@ -551,7 +660,8 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 f"[{row['engine']} r{round_idx}] {row['step']}: "
                 f"sample={row['sampleMs']:.0f}ms settled={row['settledMs']:.0f}ms "
                 f"ticks={row['ticks']} maxGap={row['settleMaxTickGapMs']:.0f}ms "
-                f"wire={row['wireBytes']/1024:.1f}KiB pkts={row['worldPackets']} wrong={row['wrong']}",
+                f"wire={row['wireBytes']/1024:.1f}KiB pkts={row['worldPackets']} wrong={row['wrong']}"
+                f" verifiedAll={row.get('verifiedAll')}" + (f" mixOff={row['mixOff']}" if "mixOff" in row else ""),
                 flush=True,
             )
             if not step["warmup"]:
@@ -647,7 +757,10 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
 def main():
     p = argparse.ArgumentParser(description="Dedicated-server A/B benchmark for BuildPali vs FAWE")
     p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab")
-    p.add_argument("--suite", choices=("small", "large", "all"), default="small")
+    p.add_argument("--suite", choices=("small", "large", "all", "work"), default="small")
+    p.add_argument("--rotate", action="store_true", help="rotate the measured set/undo pairs by round")
+    p.add_argument("--inner-reps", type=int, default=1, help="repeat the measured pairs this many times per round")
+    p.add_argument("--discard-first", action="store_true", help="run the first measured pair once, unrecorded")
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
@@ -697,7 +810,9 @@ def main():
     infos = {}
     for r in range(1, args.repeats + 1):
         for eng in engines:
-            info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r, history_mode=args.history_mode)
+            info, rows = run_engine_round(java_exe, args.work_dir, eng, args.suite, r, history_mode=args.history_mode,
+                                          rotate=args.rotate, inner_reps=args.inner_reps,
+                                          discard_first=args.discard_first)
             if eng == "fabric":
                 info["platform"] = platform_label
             infos["BuildPali" if eng == "fabric" else "FAWE"] = info
