@@ -1,6 +1,6 @@
 # 빌드빨리 (BuildPali) 로드맵
 
-방향과 순서만 적습니다. 기능 구현·검증 현황은 [FEATURES](spec/FEATURES.md)와 [명세 상태](spec/STATUS.md)가 원본이며, 완료된 사용자 변화는 [CHANGELOG](CHANGELOG.md)에 있습니다. 이 문서는 **아직 남은 방향과 순서**만 유지합니다.
+방향과 순서만 적습니다. 기능 구현·검증 현황은 [FEATURES](spec/FEATURES.md)와 명세 상태(`docs/spec/STATUS.md`)가 원본이며, 완료된 사용자 변화는 [CHANGELOG](CHANGELOG.md)에 있습니다. 이 문서는 **아직 남은 방향과 순서**만 유지합니다.
 
 ## 목표
 
@@ -98,7 +98,7 @@ CLI 표준 이름을 GUI·패킷·아이콘이 따릅니다. 1단계(표준 ID·
 - 미리보기에서 결과 색을 보여 주고, 같은 그림·같은 설정이면 결과가 같은지 JUnit으로 확인합니다.
 
 ### 6. 에디터 화면 구조·명세 마무리
-[GUI 화면 명세](spec/GUI_SCREEN_SPEC.md) 기준의 고정 도크·빠른 줄·시점 탭 구조와 옛 명세 서술을 마무리하고, [명세 상태](spec/STATUS.md)의 수동 확인 항목(`specConfirm`)을 정리합니다.
+[GUI 화면 명세](spec/GUI_SCREEN_SPEC.md) 기준의 고정 도크·빠른 줄·시점 탭 구조와 옛 명세 서술을 마무리하고, 명세 상태(`docs/spec/STATUS.md`)의 수동 확인 항목(`specConfirm`)을 정리합니다.
 
 ### 7. 오브젝트 분류기
 스캔한 블록 덩어리를 나무 한 그루, 집 한 채, 길 하나 같은 오브젝트로 나누고 종류를 붙입니다. 정답이 정해진 일(땅 분리, 나무 나누기, 규칙 분류)은 `core`에서 AI 없이 하고, 해석이 필요한 일(이름·설명, 부분 나누기, 다시 분류)은 `ai` 모듈이 덧붙입니다. 평가 세트를 먼저 만들고 규칙을 그 수치로 다듬습니다. 계획: [오브젝트 분류기 계획](guides/OBJECT_CLASSIFIER_DESIGN.md).

@@ -14,7 +14,7 @@
 | 명령·도구·서버 설정의 입력과 결과 | [사용자 동작 명세](spec/USER_OPERATIONS.md) |
 | 화면 표시·조작·단축키 | [GUI 화면 명세](spec/GUI_SCREEN_SPEC.md) |
 | 등록된 명령 경로와 인자 | 하네스가 추출한 [명령 트리](spec/command-tree.txt). [명령 참조](spec/COMMANDS.md)는 이 트리와 게임 안 도움말에서 생성합니다. |
-| 항목별 최근 검증 결과 | [명세 상태표](spec/STATUS.md). 세 명세의 ID와 검증 기록에서 생성합니다. |
+| 항목별 최근 검증 결과 | 명세 상태표 `docs/spec/STATUS.md`(로컬 생성 파일, `./gradlew specStatus`로 만듦). 세 명세의 ID와 검증 기록에서 생성합니다. |
 
 여러 화면이나 명령이 같은 규칙을 사용하면 담당 명세에 한 번 기록하고, 다른 문서에서는 그 ID를 참조합니다.
 
@@ -23,7 +23,7 @@
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
 | [파일 지도 `docs/files/`](files/README.md) | (생성됨, 손대지 않음) 모든 추적 파일이 무엇인지. 원본은 각 파일의 머리 설명·package-info·`FILES.md`이고 `./gradlew fileMap`이 만듦. 규칙은 AGENTS.md "Docs" |
-| [명세 상태 `docs/spec/`](spec/STATUS.md) | (생성됨, 손대지 않음, git에 없는 로컬 파일) 문서의 명세 항목(`ID`·`증거`·`관련 코드` 표)마다 마지막 확인 시각, 확인 뒤 코드가 바뀐 항목, 의심 신호, 파일별 명세. `specVerify`(테스트·하네스 뒤 자동)·`specConfirm`·`specStatus`가 만듦 |
+| 명세 상태 `docs/spec/STATUS.md` | (생성됨, 손대지 않음, git에 없는 로컬 파일) 문서의 명세 항목(`ID`·`증거`·`관련 코드` 표)마다 마지막 확인 시각, 확인 뒤 코드가 바뀐 항목, 의심 신호, 파일별 명세. `specVerify`(테스트·하네스 뒤 자동)·`specConfirm`·`specStatus`가 만듦 |
 | [명령 참조 `docs/spec/COMMANDS.md`](spec/COMMANDS.md) | (생성됨, 손대지 않음) 모든 `/bp` 명령 경로·인자 형태·한 줄 설명. 하네스 `docs.command_tree_dump`가 쓴 `spec/command-tree.txt`와 게임 안 도움말에서 `commandRef`(하네스 뒤 자동)가 만듦. staticAudit는 문서의 `/bp` 명령이 이 트리에 있는지 검사함 |
 | [`docs/external-names.txt`](external-names.txt) | 문서가 언급해도 되는 저장소 밖 클래스 이름(Minecraft·라이브러리). staticAudit 이름 검사가 읽음 |
 | [`docs/STRUCTURE.md`](STRUCTURE.md) | 모듈·플랫폼 경계, 의존 방향, 패키지 배치와 책임 분리 기준의 원본 |
