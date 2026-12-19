@@ -364,6 +364,15 @@ Batches block changes and coordinates edit execution.
 - `SimpleBatchOperation.java` — Simple implementation of BatchOperation for grouping block changes.
 - `TickBudgetTracker.java` — Tracks the remaining server-tick time (50 ms minus elapsed tick work, safety margin, and rolling side-effect overhead) within a configured upper bound and minimum floor so edits yield automatically on busy ticks.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/edit/paint
+
+Surface painting: recolours a surface's ground by its shape through opt-in presets, deterministic and physical (SURFACE_PAINT_DESIGN).
+
+- `BlueNoise.java` — The dither thresholds surface painting picks blocks with: one tiling 64x64 blue-noise table, made once from a fixed seed by void-and-cluster, so thresholds scatter evenly with no axis pattern and never depend on the o...
+- `PaintPhysics.java` — Whether a painted block survives where it is put, and what replaces it when it would not (sand falling off an overhang, grass going to dirt under cover, powder setting in water): the correctness step every preset passes.
+- `PaintPreset.java` — The style half of surface painting as data: which surface measures move the score, by how much, and which blocks the score maps to, layer by layer, so no look is baked into the rule and each preset is opt-in by name.
+- `SurfacePaint.java` — Recolours a surface's ground by its shape (SURFACE_PAINT_DESIGN): one score per cell from the normal, hollowness, depth, noise and a painted light, mapped through a preset's block ramp with blue-noise dither, then kep...
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/pattern
 
 Selects which block an edit places at a position.
@@ -394,6 +403,7 @@ Selects which block an edit places at a position.
 - `SingleBlockPattern.java` — Simple single-block pattern implementation.
 - `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
 - `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
+- `SurfacePaintPattern.java` — surfacepaint(preset, seed=, depth=, shade=): paints the surface of whatever the edit covers with SurfacePaint, keeping one painter per edit so its tiles are read once and the player's colours apply.
 - `TypeOrStateApplyPattern.java` — WorldEdit's ^ patterns, which change what is there instead of replacing it: ^spruce_stairs — the type changes, the state (facing, half...) stays; ^[facing=north] — those properties change, the type stays; ^spruce_stai...
 - `TypeSwapPattern.java` — FastAsyncWorldEdit's #typeswap[from][to] (also #ts, #swaptype): each block's id with from changed to to, its state kept — #typeswap[oak][spruce] turns oak stairs into spruce stairs facing the same way.
 - `WeightedPattern.java` — Pattern that picks one of several blocks or patterns by weight, from the cell's position and the seed.
@@ -814,6 +824,10 @@ Regression tests for core logic edit operation behavior.
 - `SectionHaloEditTest.java` — Verifies chunk-column section-halo streaming parity, box-fill coalescing, border eviction, fallback, and column commands.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 - `TickBudgetTrackerTest.java` — Verifies remaining-tick-time budgeting, minimum floor, vanilla backlog yielding, and rolling overhead clamping.
+
+## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
+
+- `SurfacePaintTest.java` — Surface painting is deterministic, seamless across strokes and physical, and its blue-noise dither beats plain rounding on banding, terrace-edge alignment and colour error (SURFACE_PAINT_DESIGN, 검증).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
 

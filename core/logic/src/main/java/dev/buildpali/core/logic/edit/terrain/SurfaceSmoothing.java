@@ -467,6 +467,17 @@ public final class SurfaceSmoothing {
         return colon >= 0 ? id.substring(colon + 1) : id;
     }
 
+    /** Ground the smoothing may move and surface painting may recolour (not a plant, fixture, fluid or air). */
+    public static boolean isGround(Block b) {
+        return kind(b) == GROUND;
+    }
+
+    /** Fills its cell for a surface: ground or a fixture (a log, leaves, a torch); plants, fluids and air leave it open. */
+    public static boolean fillsCell(Block b) {
+        int k = kind(b);
+        return k == GROUND || k == FIXTURE;
+    }
+
     /** What a block is to the smoothing: open, ground, fluid, a plant that moves with the ground, or a fixture. */
     static int kind(Block b) {
         if (TerrainFaces.isAir(b)) return OPEN;

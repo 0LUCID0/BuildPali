@@ -5,6 +5,7 @@ import java.util.Arrays;
 /**
  * The numbers behind surface smoothing, kept apart from the block rules in {@link SurfaceSmoothing}: a signed distance
  * field from occupancy, a Taubin low-pass that leaves planes and broad curves alone, and the cut level that keeps volume.
+ * Surface painting reads the same distance field and normals, so both tools see one surface.
  *
  * <p>Parts:
  * <ul>
@@ -14,7 +15,7 @@ import java.util.Arrays;
  *   <li>cut level: the shift, within a bound, whose rounding keeps the count closest to the original</li>
  * </ul>
  */
-final class SmoothingField {
+public final class SmoothingField {
 
     /** Taubin's shrinking step and the slightly larger inflating step that undoes the shrink of broad shapes. */
     static final double LAMBDA = 0.6;
@@ -27,7 +28,7 @@ final class SmoothingField {
     private SmoothingField() {}
 
     /** Cell index in an {@code nx * ny * nz} grid, z fastest. */
-    static int index(int x, int y, int z, int ny, int nz) {
+    public static int index(int x, int y, int z, int ny, int nz) {
         return (x * ny + y) * nz + z;
     }
 
@@ -35,7 +36,7 @@ final class SmoothingField {
      * Signed distance in cells, negative inside: a solid cell touching an open one is -0.5, an open cell touching a
      * solid one is +0.5, so the surface sits at 0. Clamped to {@code [-clamp, clamp]}.
      */
-    static float[] signedDistance(boolean[] solid, int nx, int ny, int nz, float clamp) {
+    public static float[] signedDistance(boolean[] solid, int nx, int ny, int nz, float clamp) {
         int n = solid.length;
         float[] toOpen = new float[n];
         float[] toSolid = new float[n];
@@ -126,9 +127,18 @@ final class SmoothingField {
 
     /** Unit normals (3 floats per cell) of the field after a 3x3x3 box blur, so a lone bump barely tilts them. */
     static float[] blurredNormals(float[] f, int nx, int ny, int nz) {
+        return blurredNormals(f, nx, ny, nz, 1);
+    }
+
+    /**
+     * The same after {@code passes} 3x3x3 box blurs (reach {@code passes} cells): two keep a terrace step from tilting
+     * the normal at its edge, which surface painting needs so material edges do not follow the steps.
+     */
+    public static float[] blurredNormals(float[] f, int nx, int ny, int nz, int passes) {
         float[] a = f.clone();
         float[] b = new float[f.length];
-        for (int axis = 0; axis < 3; axis++) {
+        for (int pass = 0; pass < 3 * Math.max(1, passes); pass++) {
+            int axis = pass % 3;
             for (int x = 0; x < nx; x++) {
                 for (int y = 0; y < ny; y++) {
                     for (int z = 0; z < nz; z++) {

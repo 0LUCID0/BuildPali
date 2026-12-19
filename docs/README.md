@@ -47,7 +47,7 @@
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |
-| [`docs/guides/SURFACE_PAINT_DESIGN.md`](guides/SURFACE_PAINT_DESIGN.md) | (설계 제안) 곡면 재료 칠하기: 법선·곡률·깊이 점수, Oklab 팔레트 램프, 블루 노이즈 떨림, 물리 거르기, 결정성 (선택 프리셋) |
+| [`docs/guides/SURFACE_PAINT_DESIGN.md`](guides/SURFACE_PAINT_DESIGN.md) | (설계, 1·2단계 구현) 곡면 재료 칠하기: 법선·곡률·깊이 점수, Oklab 팔레트 램프, 블루 노이즈 떨림, 물리 거르기, 결정성 (선택 프리셋) |
 | [`docs/guides/COMMAND_STRUCTURE_DESIGN.md`](guides/COMMAND_STRUCTURE_DESIGN.md) | (설계 제안) `/bp` 명령 트리 정리: 명령 하나에 경로 하나, `util` 나누기, 옵션 표기 통일, 정할 것과 단계 |
 | [`docs/guides/COMMAND_FORM_DESIGN.md`](guides/COMMAND_FORM_DESIGN.md) | (설계, 정함) 명령 표준 형태(도메인 축 AST)와 `/bp` 한 줄 전체의 기호 표: `$` 치환, 값 식 두 층의 경계, 별칭 선언 |
 | [`docs/guides/SMOOTH_BRUSH_DESIGN.md`](guides/SMOOTH_BRUSH_DESIGN.md) | (설계, 구현) 표면 다듬기 브러시: 결함만 고치고 부피·모서리·재료를 지키는 이유, 높이맵·3D 방식, 만들며 바꾼 것과 남은 것 |

@@ -199,6 +199,9 @@
 | CMD-PAT-07 | 아직 없는 패턴 함수(`offhand()`, `slot()`, `pos1()`, `fullcopy()`, `expr()`)는 "아직 지원하지 않음"으로 거절된다. 괄호 없이 쓴 함수 이름(`hand`)은 괄호를 붙인 형태(`hand()`)를 알려 주며 거절된다 | `FawePatternSyntaxTest` | `PatternParser`, `PatternFunctions` |
 | CMD-PAT-08 | 블록을 맞춰 보는 자리(`mask` 인자, `edit replace`·`near replace`·`object replace`의 `<from>`)는 마스크 인자 타입이다. 패턴처럼 괄호 밖 공백까지가 한 인자라 뒤에 옵션을 붙일 수 있고(`#solid&!stone`, 괄호 안 공백은 그대로), Tab은 마스크 함수(`above(`, `solid()`)와 블록 id를 낸다 | `MaskCompletionTest` | `MaskArgumentType`, `MaskCompletion`, `PatternArgumentType`, `PatternSuggestionProvider` |
 | CMD-PAT-09 | `height(min..max,패턴,...)`은 높이 구간마다 그 패턴을 놓는다: 양 끝 포함, 음수 Y 허용, 겹치면 먼저 적은 구간, 어느 구간에도 없는 높이는 그대로 둔다. 역순 범위와 짝이 안 맞는 인자는 거절한다 | `HeightPatternTest`, `SelectionAndEnvCommandsTest` | `HeightPattern`, `PatternFunctions` |
+| CMD-PAT-10 | `surfacepaint(프리셋,seed=,depth=1~4,shade=)`(shade는 off 또는 compensate)은 덮은 범위의 겉 땅만 모양(경사·오목함·깊이·노이즈·빛)에 따라 프리셋의 블록 줄로 다시 칠한다. 프리셋은 `natural_hill`, `mossy_stone`, `sandstone_mesa`이고 이름을 쓸 때만 쓰인다. 차 있는 칸은 바뀌지 않고, 식물·나무·유체·블록 엔티티는 그대로 둔다. 없는 프리셋과 범위 밖 옵션은 거절한다. 경계는 블루 노이즈로 흩어져 계단 가장자리를 따르지 않는다 | `SurfacePaintTest` | `SurfacePaint`, `PaintPreset`, `BlueNoise`, `SurfacePaintPattern`, `PatternFunctions` |
+| CMD-PAT-11 | `surfacepaint`의 결과는 칠하기 전 9칸 안의 점유(재료가 아님), 프리셋, 패턴의 `seed`(기본 0, 명령 시드가 아님)로만 정해져, 처리 순서·스레드·겹쳐 칠한 붓질이 모두 같은 블록을 낸다 | `SurfacePaintTest` | `SurfacePaint`, `SmoothingField`, `PositionRandom`, `SurfacePaintPattern` |
+| CMD-PAT-12 | `surfacepaint`가 놓는 블록은 그 자리에서 살아남는다: 아래가 빈 모래·자갈·콘크리트 가루는 사암·조약돌·콘크리트로, 위가 막히거나 물인 잔디·균사체·회백토는 흙으로, 물에 닿은 콘크리트 가루는 콘크리트로 바뀌고, 잎은 `persistent=true`로 놓인다 | `SurfacePaintTest` | `PaintPhysics`, `SurfacePaint` |
 
 #### 마스크 (Mask) — 편집 필터
 

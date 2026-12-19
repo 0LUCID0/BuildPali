@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.paint.PaintPreset;
 import dev.buildpali.core.logic.edit.FunctionValues;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -40,6 +41,7 @@ public final class PatternFunctions {
         m.put("gradient", Arrays.asList("from", "to", "dither", "curve", "cut"));
         m.put("linear2d", Arrays.asList("x", "z"));
         m.put("linear3d", Arrays.asList("x", "y", "z"));
+        m.put("surfacepaint", Arrays.asList("seed", "depth", "shade"));
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
 
@@ -66,6 +68,7 @@ public final class PatternFunctions {
         u.put("noise", "noise(simplex|perlin|ridged|voronoi,pattern...,size=blocks)");
         u.put("scatter", "scatter(chance,pattern)");
         u.put("surfacelayer", "surfacelayer(depth,pattern)");
+        u.put("surfacepaint", "surfacepaint(natural_hill|mossy_stone|sandstone_mesa,seed=,depth=,shade=compensate)");
         u.put("gradient", "gradient(axis,pattern...,from=,to=,dither=,curve=,cut=)");
         u.put("spread", "spread(dx,dy,dz,pattern)");
         u.put("solidspread", "solidspread(dx,dy,dz,pattern)");
@@ -187,6 +190,17 @@ public final class PatternFunctions {
                 int depth = MaskFunctions.intArg(a.get(0), token);
                 if (depth < 1) throw usage(fn, token);
                 return new SurfaceLayerPattern(depth, PatternParser.parse(a.get(1), r));
+            }
+            case "surfacepaint": {
+                requireCount(fn, a, 1, 1, token);
+                PaintPreset preset = PaintPreset.named(a.get(0).trim());
+                if (preset == null) throw usage(fn, token);
+                long seed = opt.containsKey("seed") ? MaskFunctions.intArg(opt.get("seed"), token) : 0L;
+                int depth = opt.containsKey("depth") ? MaskFunctions.intArg(opt.get("depth"), token) : 1;
+                if (depth < 1 || depth > 4) throw usage(fn, token);
+                String shade = opt.getOrDefault("shade", "off").toLowerCase(Locale.ROOT);
+                if (!shade.equals("off") && !shade.equals("compensate")) throw usage(fn, token);
+                return new SurfacePaintPattern(preset, seed, depth, shade.equals("compensate"), r);
             }
             case "gradient":
                 return parseGradient(a, opt, r, token);
