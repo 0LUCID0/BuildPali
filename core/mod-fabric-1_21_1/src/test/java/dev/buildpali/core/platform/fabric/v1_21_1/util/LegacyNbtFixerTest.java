@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read.
+ * Pins that old chest item, sign text and item stack NBT goes through the legacy fixer into data 1.21 can read, and
+ * that data this game wrote (unstamped, no old keys) is not run through the upgrade.
  */
 class LegacyNbtFixerTest {
 
@@ -62,5 +63,44 @@ class LegacyNbtFixerTest {
         NbtCompound fixed = LegacyNbtFixer.fixItemStack(raw);
         assertNotNull(fixed);
         assertTrue(fixed.contains("count") || fixed.contains("Count"));
+    }
+
+    @Test
+    void unstampedModernDataCountsAsCurrent() throws Exception {
+        // what history and clipboards hold: copied from the live world, no DataVersion
+        NbtCompound sensor = StringNbtReader.parse("{id:\"minecraft:sculk_sensor\",last_vibration_frequency:0,listener:{event_delay:0}}");
+        NbtCompound chest = StringNbtReader.parse("{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"minecraft:stone\",count:64}]}");
+        int current = LegacyNbtFixer.getCurrentDataVersion();
+        assertEquals(current, LegacyNbtFixer.sourceVersion(sensor));
+        assertEquals(current, LegacyNbtFixer.sourceVersion(chest));
+        assertEquals(chest, LegacyNbtFixer.fixBlockEntity(chest, "minecraft:chest"));
+    }
+
+    @Test
+    void oldKeysAndStampsPickTheSourceVersion() throws Exception {
+        assertEquals(LegacyNbtFixer.VERSION_1_20_4, LegacyNbtFixer.sourceVersion(StringNbtReader.parse(
+            "{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"minecraft:stone\",Count:64b}]}")));
+        assertEquals(LegacyNbtFixer.VERSION_1_19_4, LegacyNbtFixer.sourceVersion(StringNbtReader.parse(
+            "{id:\"minecraft:sign\",Text1:\"{}\"}")));
+        assertEquals(1343, LegacyNbtFixer.sourceVersion(StringNbtReader.parse("{id:\"minecraft:chest\",DataVersion:1343}")));
+    }
+
+    @Test
+    void fileStampUsesTheFileVersionOrAssumes1204() throws Exception {
+        int current = LegacyNbtFixer.getCurrentDataVersion();
+        assertEquals(2586, LegacyNbtFixer.stampFileVersion(new NbtCompound(), 2586).getInt("DataVersion"));
+        assertEquals(LegacyNbtFixer.VERSION_1_20_4, LegacyNbtFixer.stampFileVersion(new NbtCompound(), 0).getInt("DataVersion"));
+        assertFalse(LegacyNbtFixer.stampFileVersion(new NbtCompound(), current).contains("DataVersion"));
+        NbtCompound stamped = StringNbtReader.parse("{DataVersion:1500}");
+        assertEquals(1500, LegacyNbtFixer.stampFileVersion(stamped, 2586).getInt("DataVersion"));
+    }
+
+    @Test
+    void stampedFileChestIsUpgraded() throws Exception {
+        // a 1.20.4 file's chest, unstamped keys look modern except the count: the stamp makes the fixer run
+        NbtCompound raw = LegacyNbtFixer.stampFileVersion(StringNbtReader.parse(
+            "{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"minecraft:diamond_sword\",Count:1b,tag:{Damage:15}}]}"), 3700);
+        NbtCompound item = LegacyNbtFixer.fixBlockEntity(raw, "minecraft:chest").getList("Items", 10).getCompound(0);
+        assertTrue(item.getCompound("components").contains("minecraft:damage"));
     }
 }

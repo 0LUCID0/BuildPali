@@ -8,7 +8,7 @@
 | [.codex](.codex.md) | 4 |
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
-| [3dio](3dio.md) | 34 |
+| [3dio](3dio.md) | 35 |
 | [ai](ai.md) | 325 |
 | [api](api.md) | 195 |
 | [core](core.md) | 1079 |

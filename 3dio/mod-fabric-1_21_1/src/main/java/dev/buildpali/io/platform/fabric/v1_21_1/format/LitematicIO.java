@@ -77,7 +77,7 @@ public final class LitematicIO implements ClipboardIO {
                 NbtCompound t = tiles.getCompound(i).copy();
                 long key = key(t.getInt("x"), t.getInt("y"), t.getInt("z"));
                 for (String k : new String[]{"x", "y", "z"}) t.remove(k);
-                blockEntities.put(key, t);
+                blockEntities.put(key, NbtBlocks.stampFileVersion(t, root.getInt("MinecraftDataVersion")));
             }
 
             long[] packed = r.getLongArray("BlockStates");

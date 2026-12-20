@@ -86,7 +86,7 @@ public final class SpongeSchemIO implements ClipboardIO {
             // legacy MCEdit .schematic (numeric ids) has neither
             throw new IOException("Unsupported schematic (no Sponge palette; legacy MCEdit format?)");
         }
-        Map<BlockPos3i, NbtCompound> blockEntityAt = blockEntitiesByPos(blockEntities);
+        Map<BlockPos3i, NbtCompound> blockEntityAt = blockEntitiesByPos(blockEntities, schem.getInt("DataVersion"));
         Map<Integer, String> palette = new HashMap<>();
         for (String state : paletteTag.getKeys()) palette.put(paletteTag.getInt(state), state);
 
@@ -117,7 +117,7 @@ public final class SpongeSchemIO implements ClipboardIO {
     }
 
     /** Block-entity data by position. v3 nests it as {Pos, Id, Data}; v1/v2 put the fields beside Pos and Id. */
-    private static Map<BlockPos3i, NbtCompound> blockEntitiesByPos(NbtList list) {
+    private static Map<BlockPos3i, NbtCompound> blockEntitiesByPos(NbtList list, int fileVersion) {
         Map<BlockPos3i, NbtCompound> out = new HashMap<>();
         for (int i = 0; i < list.size(); i++) {
             NbtCompound entry = list.getCompound(i);
@@ -133,7 +133,7 @@ public final class SpongeSchemIO implements ClipboardIO {
             }
             String id = entry.getString("Id");
             if (!id.isEmpty()) nbt.putString("id", id);
-            out.put(BlockPos3i.of(pos[0], pos[1], pos[2]), nbt);
+            out.put(BlockPos3i.of(pos[0], pos[1], pos[2]), NbtBlocks.stampFileVersion(nbt, fileVersion));
         }
         return out;
     }

@@ -13,6 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 
 import net.minecraft.SharedConstants;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtHelper;
@@ -146,6 +147,7 @@ public final class StructureFileIO implements ClipboardIO {
             throw new IOException("Not a structure file (no palette)");
         }
         NbtList blocks = root.getList("blocks", NbtElement.COMPOUND_TYPE);
+        int fileVersion = root.getInt(SharedConstants.DATA_VERSION_KEY);
         List<FabricBlockImpl> states = new ArrayList<>(palette.size());
         for (int i = 0; i < palette.size(); i++) {
             NbtCompound e = palette.getCompound(i);
@@ -179,7 +181,8 @@ public final class StructureFileIO implements ClipboardIO {
             if (pos == null) continue;
             BlockPos3i at = BlockPos3i.of(pos[0] + min[0], pos[1] + min[1], pos[2] + min[2]);
             Block block = b.contains("nbt", NbtElement.COMPOUND_TYPE)
-                ? new PlatformBlock(state.getId(), state.getProperties(), b.getCompound("nbt"))
+                ? new PlatformBlock(state.getId(), state.getProperties(),
+                    LegacyNbtFixer.stampFileVersion(b.getCompound("nbt").copy(), fileVersion))
                 : state;
             clipboard.set(at, block, null);
         }

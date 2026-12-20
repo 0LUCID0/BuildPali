@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.clipboard.StoredBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import net.minecraft.state.property.Property;
@@ -24,6 +26,24 @@ final class NbtBlocks {
     /** A clipboard block from a file: state string and optional block-entity data (kept as SNBT, with its "id"). */
     static Block block(String state, NbtCompound blockEntity) {
         return StoredBlock.parse(state, blockEntity == null ? null : blockEntity.asString());
+    }
+
+    /** Data version of 1.20.4, assumed for a file that records none (the placement fixer upgrades from it). */
+    private static final int UNKNOWN_FILE_VERSION = 3837;
+
+    /**
+     * Block-entity data from a file, stamped with the file's data version when that is older than this game, so
+     * placement upgrades it from there; data without a stamp counts as current.
+     */
+    static NbtCompound stampFileVersion(NbtCompound blockEntity, int fileDataVersion) {
+        if (blockEntity == null || blockEntity.contains(SharedConstants.DATA_VERSION_KEY, NbtElement.NUMBER_TYPE)) {
+            return blockEntity;
+        }
+        int version = fileDataVersion > 0 ? fileDataVersion : UNKNOWN_FILE_VERSION;
+        if (version < SharedConstants.getGameVersion().getSaveVersion().getId()) {
+            blockEntity.putInt(SharedConstants.DATA_VERSION_KEY, version);
+        }
+        return blockEntity;
     }
 
     /** The block's data as NBT (see {@link Block#getDataKey()}), or null. */

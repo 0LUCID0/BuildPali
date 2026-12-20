@@ -63,9 +63,7 @@ public final class LegacyNbtFixer {
         }
 
         int currentVersion = getCurrentDataVersion();
-        int fromVersion = working.contains(SharedConstants.DATA_VERSION_KEY, NbtElement.NUMBER_TYPE)
-                ? working.getInt(SharedConstants.DATA_VERSION_KEY)
-                : detectOldVersion(working);
+        int fromVersion = sourceVersion(working);
 
         if (fromVersion >= currentVersion) {
             return working;
@@ -117,8 +115,15 @@ public final class LegacyNbtFixer {
         return working;
     }
 
+    /** The data version the block-entity data was written by: its stamp, else read from its keys. */
+    static int sourceVersion(NbtCompound nbt) {
+        return nbt.contains(SharedConstants.DATA_VERSION_KEY, NbtElement.NUMBER_TYPE)
+                ? nbt.getInt(SharedConstants.DATA_VERSION_KEY)
+                : detectOldVersion(nbt);
+    }
+
     /**
-     * Heuristically estimates the originating DataVersion if not specified in NBT.
+     * The originating DataVersion of unstamped data: old only when it carries keys an older version wrote.
      */
     private static int detectOldVersion(NbtCompound nbt) {
         // If it has Text1, Text2, Text3, Text4, it's 1.19.4 or older (before 1.20 double-sided signs)
@@ -135,7 +140,19 @@ public final class LegacyNbtFixer {
                 }
             }
         }
-        // Default to pre-component version
-        return VERSION_1_20_4;
+        // Unstamped data without old keys came from this game: the world, history, a clipboard or a typed pattern.
+        // Files from older versions are stamped by their reader (see stampFileVersion).
+        return getCurrentDataVersion();
+    }
+
+    /**
+     * Stamps block-entity data read from a file with the file's data version, so the fixer upgrades it from there;
+     * a file that records none counts as 1.20.4. Data already at the current version is left unstamped.
+     */
+    public static NbtCompound stampFileVersion(NbtCompound nbt, int fileDataVersion) {
+        if (nbt == null || nbt.contains(SharedConstants.DATA_VERSION_KEY, NbtElement.NUMBER_TYPE)) return nbt;
+        int version = fileDataVersion > 0 ? fileDataVersion : VERSION_1_20_4;
+        if (version < getCurrentDataVersion()) nbt.putInt(SharedConstants.DATA_VERSION_KEY, version);
+        return nbt;
     }
 }
