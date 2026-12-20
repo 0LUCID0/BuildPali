@@ -125,7 +125,7 @@ public final class BuilderGhosts {
 
     /**
      * The selection's cells turned by any angle, as the server turns them: quarter turns exactly
-     * ({@link #rotated}), others each turned cell taking its nearest source cell ({@link ClipboardTransform#freeSource}),
+     * ({@link #rotated}), others by three shears, each source cell moving to exactly one cell ({@link ClipboardTransform#freeSource}),
      * the states turned by the nearest quarter turn.
      */
     public static Map<BlockPos, BlockState> rotatedFree(Map<BlockPos, Integer> cells, int[] size, RotationAxis axis, double degrees) {

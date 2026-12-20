@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Rotation by any angle: each turned cell takes its nearest source cell; states the nearest quarter turn. */
+/** Rotation by any angle: three shears move each block to exactly one cell, undone by the opposite turn; states take the nearest quarter turn. */
 class ClipboardFreeRotationTest {
 
     private static TransformedClipboard solid(int w, int h, int l, String state) {
@@ -33,7 +33,6 @@ class ClipboardFreeRotationTest {
     void fortyFiveDegreesLaysARowOnTheDiagonal() {
         TransformedClipboard row = solid(9, 1, 1, "minecraft:stone");
         TransformedClipboard t = ClipboardTransform.rotateFree(row, RotationAxis.Y, 45.0, ClipboardTransform.DEFAULT_STATES);
-        assertArrayEquals(new int[]{7, 1, 7}, ClipboardTransform.freeRotatedSize(9, 1, 1, RotationAxis.Y, 45.0));
         int cells = 0;
         for (int x = 0; x < t.getWidth(); x++) {
             for (int z = 0; z < t.getLength(); z++) {
@@ -43,7 +42,41 @@ class ClipboardFreeRotationTest {
                 }
             }
         }
-        assertTrue(cells >= 7, "the row kept its length: " + cells);
+        assertEquals(9, cells, "every block of the row is kept, none doubled");
+    }
+
+    @Test
+    void anyAngleKeepsEveryBlockAndTurningBackRestoresIt() {
+        // odd and even sides, so the centre sits on a block and on a block corner
+        int[][] sizes = {{5, 3, 4}, {6, 2, 7}};
+        for (int[] s : sizes) {
+            TransformedClipboard src = new TransformedClipboard(s[0], s[1], s[2]);
+            int n = 0;
+            for (int x = 0; x < s[0]; x++) for (int y = 0; y < s[1]; y++) for (int z = 0; z < s[2]; z++) {
+                src.setBlock(x, y, z, "minecraft:block_" + (n++));   // each block different, so a swap shows
+            }
+            for (RotationAxis axis : RotationAxis.values()) {
+                for (int deg = -359; deg <= 359; deg += 7) {
+                    TransformedClipboard t = ClipboardTransform.rotateFree(src, axis, deg, ClipboardTransform.DEFAULT_STATES);
+                    assertEquals(n, solidCells(t), axis + " " + deg);
+                    if (Math.abs(deg) >= 45 || ClipboardTransform.isQuarterTurn(deg)) continue;
+                    TransformedClipboard back = ClipboardTransform.rotateFree(t, axis, -deg, ClipboardTransform.DEFAULT_STATES);
+                    int ox = (back.getWidth() - s[0]) / 2, oy = (back.getHeight() - s[1]) / 2, oz = (back.getLength() - s[2]) / 2;
+                    for (int x = 0; x < s[0]; x++) for (int y = 0; y < s[1]; y++) for (int z = 0; z < s[2]; z++) {
+                        assertEquals(src.getBlock(x, y, z), back.getBlock(x + ox, y + oy, z + oz), axis + " " + deg + " back");
+                    }
+                }
+            }
+        }
+    }
+
+    private static int solidCells(TransformedClipboard t) {
+        int c = 0;
+        for (int x = 0; x < t.getWidth(); x++) for (int y = 0; y < t.getHeight(); y++) for (int z = 0; z < t.getLength(); z++) {
+            String b = t.getBlock(x, y, z);
+            if (b != null && !"minecraft:air".equals(b)) c++;
+        }
+        return c;
     }
 
     @Test

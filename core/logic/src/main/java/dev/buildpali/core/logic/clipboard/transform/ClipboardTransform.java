@@ -338,44 +338,54 @@ public final class ClipboardTransform {
         return Math.abs(q - Math.rint(q)) < 1e-9;
     }
 
-    /** The nearest quarter turn to {@code degrees}: the turn block states take when the cells turn by any angle. */
+    /**
+     * The nearest quarter turn to {@code degrees} (exactly 45 rounds away from zero): the turn block states take when
+     * the cells turn by any angle, the same quarter turns the cells take before their shears.
+     */
     public static Rotation nearestQuarter(double degrees) {
-        return Rotation.fromDegrees((int) (Math.round(degrees / 90.0) * 90));
+        return Rotation.fromDegrees(ShearTurn.quarters(degrees) * 90);
     }
 
     /**
-     * The clipboard's size after turning {@code degrees} about {@code axis}: the turned box's bounds, in whole cells.
-     * A quarter turn is {@link #rotatedSize}.
+     * The clipboard's size after turning {@code degrees} about {@code axis} ({@link ShearTurn}, about the box's
+     * centre): the smallest box, centred the same way, that holds every turned cell. A quarter turn is
+     * {@link #rotatedSize}.
      */
     public static int[] freeRotatedSize(int width, int height, int length, RotationAxis axis, double degrees) {
         if (isQuarterTurn(degrees)) return rotatedSize(width, height, length, axis, Rotation.fromDegrees((int) Math.rint(degrees)));
         int[] d = {width, height, length};
         int a = planeA(axis), b = planeB(axis);
-        double r = Math.toRadians(degrees), c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
-        double na = c * d[a] + s * d[b], nb = s * d[a] + c * d[b];
+        int maxA = 0, maxB = 0;
+        // the turn is odd, so the turned cells lie symmetric about the centre: their largest coordinates set the box
+        for (int i = 0; i < d[a]; i++) {
+            for (int j = 0; j < d[b]; j++) {
+                int[] p = ShearTurn.turn(2 * i - (d[a] - 1), 2 * j - (d[b] - 1), degrees);
+                maxA = Math.max(maxA, Math.abs(p[0]));
+                maxB = Math.max(maxB, Math.abs(p[1]));
+            }
+        }
         int[] out = d.clone();
-        out[a] = Math.max(1, (int) Math.round(na - 1e-6));
-        out[b] = Math.max(1, (int) Math.round(nb - 1e-6));
+        out[a] = maxA + 1;
+        out[b] = maxB + 1;
         return out;
     }
 
     /**
-     * Which cell of the source a cell of the turned clipboard takes: the turned box's cell (x, y, z) turned back about
-     * the centres and rounded to the nearest source cell (nearest neighbour - every turned cell asks once, so nothing
-     * is left a hole), or null if that falls outside the source. A turn is the quarter turns' sense continued: about
-     * Y east towards south, about X up towards south, about Z east towards up.
+     * Which cell of the source a cell of the turned clipboard takes, or null if none does: the exact inverse of the
+     * turn ({@link ShearTurn#inverse}), so every source cell lands in exactly one turned cell - no block is doubled or
+     * lost and turning back restores the source. A turn is the quarter turns' sense continued: about Y east towards
+     * south, about X up towards south, about Z east towards up.
      */
     public static int[] freeSource(int x, int y, int z, int[] sourceSize, int[] turnedSize, RotationAxis axis, double degrees) {
         int a = planeA(axis), b = planeB(axis);
-        double[] p = {x - (turnedSize[0] - 1) / 2.0, y - (turnedSize[1] - 1) / 2.0, z - (turnedSize[2] - 1) / 2.0};
-        double r = Math.toRadians(degrees), c = Math.cos(r), s = Math.sin(r);
-        double pa = p[a], pb = p[b];
-        double[] q = p.clone();
-        q[a] = pa * c + pb * s;      // the inverse of (a, b) -> (a cos - b sin, a sin + b cos)
-        q[b] = -pa * s + pb * c;
-        int[] src = new int[3];
+        int[] p = {x, y, z};
+        int[] u = ShearTurn.inverse(2 * p[a] - (turnedSize[a] - 1), 2 * p[b] - (turnedSize[b] - 1), degrees);
+        int[] src = p.clone();
+        int ia = u[0] + (sourceSize[a] - 1), ib = u[1] + (sourceSize[b] - 1);
+        if ((ia & 1) != 0 || (ib & 1) != 0) return null;   // between the turned cells' grid
+        src[a] = ia / 2;
+        src[b] = ib / 2;
         for (int i = 0; i < 3; i++) {
-            src[i] = (int) Math.floor(q[i] + (sourceSize[i] - 1) / 2.0 + 0.5 + 1e-9);
             if (src[i] < 0 || src[i] >= sourceSize[i]) return null;
         }
         return src;
@@ -392,8 +402,8 @@ public final class ClipboardTransform {
     }
 
     /**
-     * Rotates clipboard data by any angle about {@code axis}: each cell of the turned box takes its nearest source
-     * cell ({@link #freeSource}); block states take the nearest quarter turn. A quarter turn is the exact
+     * Rotates clipboard data by any angle about {@code axis} without losing or doubling a block: each source cell moves
+     * to exactly one cell ({@link #freeSource}, three shears); block states take the nearest quarter turn. A quarter turn is the exact
      * {@link #rotate(ClipboardData, RotationAxis, Rotation, StateTransformer)}.
      */
     public static TransformedClipboard rotateFree(ClipboardData source, RotationAxis axis, double degrees, final StateTransformer states) {

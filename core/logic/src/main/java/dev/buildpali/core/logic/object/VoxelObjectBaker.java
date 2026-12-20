@@ -9,6 +9,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
+import dev.buildpali.core.logic.clipboard.transform.ShearTurn;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
@@ -214,46 +215,32 @@ public final class VoxelObjectBaker {
         }
     }
 
-    /** Whole quarter turns in {@code degrees}, rounding a half away from zero, so the rest lies in [-45, 45]. */
+    /** Whole quarter turns in {@code degrees} ({@link ShearTurn#quarters}). */
     static int quarters(double degrees) {
-        return roundSym(degrees / 90.0);
+        return ShearTurn.quarters(degrees);
     }
 
-    /** Rounds to the nearest integer, a half away from zero, so {@code roundSym(-v) == -roundSym(v)}. */
+    /** {@link ShearTurn#roundSym}: a half rounds away from zero. */
     static int roundSym(double v) {
-        return v >= 0 ? (int) Math.floor(v + 0.5) : -(int) Math.floor(-v + 0.5);
+        return ShearTurn.roundSym(v);
     }
 
-    /** Turns (f, s) to (-s, f) {@code k} times (mod 4): the clockwise quarter turn the block-state rules use. */
+    /** Turns every cell by {@code k} quarter turns ({@link ShearTurn#quarterTurn}). */
     private static void quarterTurn(Cells c, int f, int s, int k) {
-        int q = Math.floorMod(k, 4);
+        if (Math.floorMod(k, 4) == 0) return;
         for (int i = 0; i < c.n; i++) {
-            int a = c.u[f][i], b = c.u[s][i];
-            for (int j = 0; j < q; j++) {
-                int t = a;
-                a = -b;
-                b = t;
-            }
-            c.u[f][i] = a;
-            c.u[s][i] = b;
+            int[] p = ShearTurn.quarterTurn(c.u[f][i], c.u[s][i], k);
+            c.u[f][i] = p[0];
+            c.u[s][i] = p[1];
         }
     }
 
-    /**
-     * Turns by {@code phi} (at most 45 degrees either way) as three shears: f by -tan(phi/2)·s, s by sin(phi)·f,
-     * f by -tan(phi/2)·s. Each shift depends only on the coordinate it does not change and is a whole block.
-     */
+    /** Turns every cell by {@code phi} (at most 45 degrees either way) as three shears ({@link ShearTurn#shear}). */
     static void shearTurn(Cells c, int f, int s, double phi) {
-        double r = Math.toRadians(phi);
-        double a = -Math.tan(r / 2.0);
-        double b = Math.sin(r);
         for (int i = 0; i < c.n; i++) {
-            int x = c.u[f][i], y = c.u[s][i];
-            x += 2 * roundSym(a * y / 2.0);
-            y += 2 * roundSym(b * x / 2.0);
-            x += 2 * roundSym(a * y / 2.0);
-            c.u[f][i] = x;
-            c.u[s][i] = y;
+            int[] p = ShearTurn.shear(c.u[f][i], c.u[s][i], phi);
+            c.u[f][i] = p[0];
+            c.u[s][i] = p[1];
         }
     }
 

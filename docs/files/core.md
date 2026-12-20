@@ -113,6 +113,7 @@ Transforms clipboard geometry and directional block states.
 - `ScaleTransform.java` — Scale uniformly by integer factor (e.g., 2) - simplistic transform marker
 - `ShearParser.java` — Parses the integer factor of the shear clipboard transform token into a ShearTransform.
 - `ShearTransform.java` — Simple shear transform shifting X by factor*Z (for example).
+- `ShearTurn.java` — The lossless turn of a grid by any angle (quarter turns plus three integer shears), shared by objects and clipboards.
 - `TransformParseUtils.java` — Common parsing helpers for clipboard transform parsers.
 - `TransformParser.java` — Functional interface to parse a transform from a string representation.
 - `TransformRegistry.java` — Registry for transform parsers.
@@ -734,7 +735,7 @@ Regression tests for core logic clipboard behavior.
 Regression tests for core logic clipboard transform behavior.
 
 - `ClipboardAxisRotationTest.java` — Rotation about X and Z: cells, sizes and block states, each a quarter turn of its own plane as the Y turn is.
-- `ClipboardFreeRotationTest.java` — Rotation by any angle: each turned cell takes its nearest source cell; states the nearest quarter turn.
+- `ClipboardFreeRotationTest.java` — Rotation by any angle: three shears move each block to exactly one cell, undone by the opposite turn; states take the nearest quarter turn.
 - `ClipboardTransformTest.java` — Unit tests for ClipboardTransform (rotate, flip).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command
