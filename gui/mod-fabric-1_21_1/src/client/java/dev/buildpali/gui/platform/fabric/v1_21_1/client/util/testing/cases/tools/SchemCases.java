@@ -115,6 +115,42 @@ public final class SchemCases {
     public static int dispPhase = 0;
     public static UUID dispId = null;
 
+    /** Polls of {@code object.shape_keeps_field} before its check gives up waiting for the tilted cylinder. */
+    public static int shapeObjectPolls = 0;
+    /** The kept cylinder's centre block (its pivot: radius 4 has an odd width) from the region's corner. */
+    private static final int[] SHAPE_PIVOT = {6, 6, 5};
+
+    /** Every gold block in region {@code idx}, read on the server. */
+    private static Set<BlockPos> regionGold(int idx) {
+        BlockPos min = regionMin(idx);
+        return onServer(sv -> {
+            Set<BlockPos> out = new HashSet<>();
+            for (int x = 0; x < REGION; x++) for (int y = 0; y < REGION; y++) for (int z = 0; z < REGION; z++) {
+                BlockPos p = min.add(x, y, z);
+                if (sv.getOverworld().getBlockState(p).isOf(Blocks.GOLD_BLOCK)) out.add(p);
+            }
+            return out;
+        }, new HashSet<>());
+    }
+
+    /**
+     * The oracle for {@code object.shape_keeps_field}, written from the geometry alone: a cylinder of radius 4 (block
+     * centres within 4.5 of its axis) and 3 layers (-0.5..2.5 along the axis) from the pivot, its axis +Y turned 90
+     * degrees about X (to +Z) and then 37 about Y, so it runs along (-sin 37, 0, cos 37).
+     */
+    private static Set<BlockPos> tiltedCylinder(int idx) {
+        BlockPos c = regionMin(idx).add(SHAPE_PIVOT[0], SHAPE_PIVOT[1], SHAPE_PIVOT[2]);
+        double r = Math.toRadians(37), ux = -Math.sin(r), uz = Math.cos(r);
+        Set<BlockPos> out = new HashSet<>();
+        for (int x = -8; x <= 8; x++) for (int y = -8; y <= 8; y++) for (int z = -8; z <= 8; z++) {
+            double t = x * ux + z * uz;
+            if (t < -0.5 || t > 2.5) continue;
+            double rx = x - t * ux, rz = z - t * uz;
+            if (rx * rx + y * y + rz * rz <= 4.5 * 4.5) out.add(c.add(x, y, z));
+        }
+        return out;
+    }
+
     /** Whether schem.browser_thumbnail expanded the right sidebar (and must collapse it again). */
     public static boolean thumbSidebarOpened = false;
 
@@ -417,6 +453,38 @@ public final class SchemCases {
                     ? "PASS the object moved +3 with its stairs still facing east; the old place is clear (undo checked next)"
                     : "FAIL eastStairsAtNewPlace=" + movedEast + " (want 9) stairsLeftBehind=" + oldLeft;
             }, 2));
+
+        // 도형 오브젝트(CMD-OBJECT-19, 20) — object=true 로 남긴 원기둥(반지름 4, 길이 3)을 X로 90도, Y로 37도 돌리면
+        //     블록을 옮기지 않고 도형을 다시 그려, 기울어진 축의 원기둥과 칸 하나까지 같다. 옵션이 없으면 아무것도
+        //     안 놓이고, 전단 회전으로 블록을 옮기면 테두리 칸이 다르다. 되돌리기 세 번(놓기, 두 회전)이면 처음대로.
+        CASES.add(new Case("object.shape_keeps_field", 378,
+            () -> { shapeObjectPolls = 0; },
+            () -> {
+                BlockPos c = regionMin(378).add(SHAPE_PIVOT[0], SHAPE_PIVOT[1], SHAPE_PIVOT[2]);
+                runCommand("generate cylinder gold_block 4 3 at=" + xyz(c) + " object=true");
+                runCommand("object rotate 90 x");
+                runCommand("object rotate 37");
+            },
+            () -> { },
+            // the three edits run in the player's edit order: checked once the region's gold is the tilted cylinder,
+            // or after ~10 s (2 ticks a poll) so a wrong result fails instead of waiting out the gate
+            () -> bpJobs() == 0 && (regionGold(378).equals(tiltedCylinder(378)) || ++shapeObjectPolls > 100),
+            () -> {
+                Set<BlockPos> want = tiltedCylinder(378);
+                Set<BlockPos> got = regionGold(378);
+                BlockPos lo = regionMin(378), hi = lo.add(REGION - 1, REGION - 1, REGION - 1);
+                if (!want.stream().allMatch(p -> p.getX() >= lo.getX() && p.getY() >= lo.getY() && p.getZ() >= lo.getZ()
+                        && p.getX() <= hi.getX() && p.getY() <= hi.getY() && p.getZ() <= hi.getZ())) {
+                    return "FAIL the expected cylinder leaves region 378";
+                }
+                Set<BlockPos> missing = new HashSet<>(want);
+                missing.removeAll(got);
+                Set<BlockPos> extra = new HashSet<>(got);
+                extra.removeAll(want);
+                return missing.isEmpty() && extra.isEmpty()
+                    ? "PASS the kept cylinder, turned 90 about X then 37 about Y, is the tilted cylinder (" + got.size() + " blocks)"
+                    : "FAIL gold=" + got.size() + " want=" + want.size() + " missing=" + missing.size() + " extra=" + extra.size();
+            }, 3));
 
         // 디스플레이 엔티티 — Axiom 의 디스플레이 편집. 금 블록 디스플레이를 놓고 → 없애고 → 되돌리면
         //     다시 생긴다(엔티티도 되돌리기가 된다). 끝나면 치운다.

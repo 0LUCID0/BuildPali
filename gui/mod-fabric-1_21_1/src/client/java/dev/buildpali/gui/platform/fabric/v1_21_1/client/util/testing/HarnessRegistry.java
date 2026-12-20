@@ -206,6 +206,7 @@ final class HarnessRegistry {
         "edit.distort_wall",
         "tool.path_curve",
         "object.move_keeps_state_and_undoes",
+        "object.shape_keeps_field",
         "edit.shatter_block",
         "display.place_remove_undo",
         "display.rotate_selection",
