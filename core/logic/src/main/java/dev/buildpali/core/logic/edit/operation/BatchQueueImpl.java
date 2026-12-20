@@ -345,7 +345,13 @@ public class BatchQueueImpl implements BatchQueue {
                 if (bulk.writesInBulk()) {
                     Block[] pal = BatchBlockWriter.paletteFor(qb.blockIds, qb.offset, end);
                     qb.preparedPalette = pal;
-                    qb.preparedBulk = bulk.prepareBulk(qb.packedPositions, qb.blockIds, pal, qb.offset, end);
+                    try {
+                        qb.preparedBulk = bulk.prepareBulk(qb.packedPositions, qb.blockIds, pal, qb.offset, end);
+                    } catch (RuntimeException e) {
+                        // preparing is only a shortcut: the batch is written cell by cell rather than lost
+                        LOG.warn("Preparing a batch of {} blocks failed; writing it without", end - qb.offset, e);
+                        qb.preparedBulk = null;
+                    }
                 }
             }
         }

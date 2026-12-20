@@ -1152,7 +1152,8 @@ class FabricBulkPlacementHelper {
                             for (int lx = 0; lx < 16; lx++) {
                                 int tid = toIndices[idx++] & 0xFFFF;
                                 BlockState target = toStates[tid];
-                                if (!target.isAir()) {
+                                // only plain air is the new section's fill: cave and void air are air too, but other blocks
+                                if (!target.isOf(Blocks.AIR)) {
                                     restored.setBlockState(lx, ly, lz, target, false);
                                 }
                                 BlockState was = uniformFrom ? fromStates[0] : fromStates[fromIndices[idx - 1] & 0xFFFF];

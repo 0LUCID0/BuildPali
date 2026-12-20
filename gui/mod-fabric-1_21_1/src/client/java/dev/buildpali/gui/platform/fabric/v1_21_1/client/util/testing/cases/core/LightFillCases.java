@@ -179,6 +179,10 @@ public final class LightFillCases {
     public static int fillClientDiff = -1, fillUndoDiffA = -1, fillUndoDiffB = -1, fillUndoWholeA = -1, fillUndoClientDiff = -1;
     /** Where the undone sites' light differs from before, when it does (a few cells of it). */
     public static String fillUndoWhere = "";
+    /** Where in each box edit.section_fill puts its cave air (x; y and z one less), beside the setup's stone. */
+    public static final int FILL_CAVE = 21;
+    /** The fast box's cave air was cave air again after edit.section_fill_undo's undo. */
+    public static boolean fillCaveKept = false;
     /** Both fills were still standing when edit.section_fill_undo began. */
     public static boolean fillUndoStood = false;
     public static int[] fillMapsBefore = {-1, -1}, fillMapsBeforeB = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
@@ -404,6 +408,10 @@ public final class LightFillCases {
                 for (int k = 0; k < 2; k++) {
                     setOneBlock(fillBox(k).add(8, 8, 8), "glowstone");
                     setOneBlock(fillBox(k).add(20, 20, 20), "stone");
+                    // cave air beside it (outside history): the fast undo rebuilds this mixed section and must bring
+                    // the cave air back as cave air, not plain air
+                    BlockPos cave = fillBox(k).add(FILL_CAVE, FILL_CAVE - 1, FILL_CAVE - 1);
+                    runRaw("setblock " + cave.getX() + " " + cave.getY() + " " + cave.getZ() + " minecraft:cave_air");
                 }
             },
             () -> { },
@@ -475,6 +483,7 @@ public final class LightFillCases {
                 fillStep = 10;
                 fillWait = 0;
                 fillUndoWhere = "";
+                fillCaveKept = false;
                 // both fills must still be standing: a case run in between would have undone them (see the note above)
                 fillUndoStood = isServerBlock(fillBox(0), "minecraft:stone") && isServerBlock(fillBox(1), "minecraft:stone");
                 runCommand("system configuration fast on");
@@ -494,6 +503,11 @@ public final class LightFillCases {
                         + (fillUndoDiffB > 0 ? " vanilla:" + lightDiffWhere(lightB, fillBeforeB, b, 6) : "");
                     fillMapsUndone = fillMaps(a);
                     fillUndoWholeA = fillWholeSections(a, Blocks.AIR);
+                    fillCaveKept = isServerBlock(a.add(FILL_CAVE, FILL_CAVE - 1, FILL_CAVE - 1), "minecraft:cave_air");
+                    for (BlockPos box : new BlockPos[]{a, b}) {
+                        BlockPos cave = box.add(FILL_CAVE, FILL_CAVE - 1, FILL_CAVE - 1);
+                        runRaw("setblock " + cave.getX() + " " + cave.getY() + " " + cave.getZ() + " minecraft:air");
+                    }
                     fillStep = 11;
                     fillWait = 0;
                     return false;
@@ -503,7 +517,7 @@ public final class LightFillCases {
             },
             () -> {
                 boolean ok = fillUndoStood && fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
-                    && noneNewOff(fillMapsUndone, fillMapsBefore) && fillUndoClientDiff == 0;
+                    && noneNewOff(fillMapsUndone, fillMapsBefore) && fillUndoClientDiff == 0 && fillCaveKept;
                 if (!fillUndoStood) {
                     return "FAIL the fills were already undone before this case ran — a case between it and"
                         + " edit.section_fill undid them (every case undoes 2 more than it asks for, see runUndo)";
@@ -512,7 +526,8 @@ public final class LightFillCases {
                     + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
                     + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1] + " (before the fill "
                     + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ")"
-                    + "; client blocks differing " + fillUndoClientDiff + fillUndoWhere;
+                    + "; client blocks differing " + fillUndoClientDiff
+                    + (fillCaveKept ? "" : "; the fast site's cave air came back as another block") + fillUndoWhere;
             }, 0));
     }
 }
