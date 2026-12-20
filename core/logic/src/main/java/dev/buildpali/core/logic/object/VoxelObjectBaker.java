@@ -1,139 +1,440 @@
 package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
 
-import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Translates a VoxelObject and its Transform3d into absolute world position block entries
- * or directly into a {@link PackedBatchOperation} for queue submission.
+ * The one rule that turns a block source and its total transform into world blocks, without losing or doubling a block.
+ *
+ * <p>Coordinates are block centres measured from the pivot and kept doubled as integers, so a pivot on a block corner
+ * stays exact. A turn is split into whole quarter turns (exact) and a rest of at most 45 degrees, which
+ * {@link RotationMode#SHEAR} applies as three shears: each moves whole rows by a whole number of blocks with rounding
+ * symmetric about zero, so the result is a bijection and the same shears with the opposite angle undo it exactly.
+ * {@link RotationMode#NEAREST} and a scale other than 1 take the nearest source block instead, so data-carrying
+ * blocks are counted and a bake that doubles or drops one is reported as not {@link Bake#ok()}.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>entry points: {@link #bake(VoxelObject)}, {@link #bake(Map, HalfBlockPos, Transform3d, RotationMode, Options)};</li>
+ *   <li>geometry: mirror, scale, quarter turns, shears, nearest-source turn, offset;</li>
+ *   <li>block states: {@link #worldState}, {@link #sourceState};</li>
+ *   <li>result: {@link Bake} with the world blocks, where each came from and the data checks.</li>
+ * </ul>
  */
 public final class VoxelObjectBaker {
 
     private VoxelObjectBaker() {}
 
-    /**
-     * Calculates absolute world block entries by applying Transform3d (pivot + offset, rotation, scale) to VoxelObject.
-     */
-    public static Map<BlockPos3i, ClipboardBlockEntry> bakeToWorld(VoxelObject voxelObject) {
-        if (voxelObject == null) {
-            return Collections.emptyMap();
+    /** Whether a source block carries data that must exist exactly once (a block entity's contents). */
+    public interface DataProbe {
+        boolean carriesData(ClipboardBlockEntry entry);
+    }
+
+    /** Blocks with block-entity data ({@link Block#getDataKey()}) or entity data attached. */
+    public static final DataProbe ENTITY_DATA = e -> e.entityData() != null
+        || (e.block() != null && e.block().getDataKey() != null);
+
+    /** The block-state rules and the data probe a bake uses. */
+    public static final class Options {
+        final ClipboardTransform.StateTransformer states;
+        final DataProbe probe;
+
+        public Options(ClipboardTransform.StateTransformer states, DataProbe probe) {
+            this.states = states != null ? states : ClipboardTransform.DEFAULT_STATES;
+            this.probe = probe != null ? probe : ENTITY_DATA;
         }
 
-        Transform3d transform = voxelObject.transform();
-        BlockPos3i pivot = voxelObject.pivot();
-        BlockPos3i offset = transform.offset();
-        int rotY = transform.rotationY();
-        BlockPos3i scale = transform.scale();
-        int scaleX = Math.max(1, scale.getX());
-        int scaleY = Math.max(1, scale.getY());
-        int scaleZ = Math.max(1, scale.getZ());
+        public static Options defaults() {
+            return new Options(ClipboardTransform.DEFAULT_STATES, ENTITY_DATA);
+        }
+    }
 
-        int targetPivotX = pivot.getX() + offset.getX();
-        int targetPivotY = pivot.getY() + offset.getY();
-        int targetPivotZ = pivot.getZ() + offset.getZ();
+    /** A baked placement: world blocks, the source key each came from, and what went wrong if anything. */
+    public static final class Bake {
+        private final Map<BlockPos3i, ClipboardBlockEntry> blocks;
+        private final Map<BlockPos3i, BlockPos3i> sourceOf;
+        private final boolean bijective;
+        private final int dataDuplicates;
+        private final int dataLosses;
+        private final int collisions;
 
-        Map<BlockPos3i, ClipboardBlockEntry> result = new HashMap<>(voxelObject.blockCount() * 2);
-
-        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : voxelObject.blocks().entrySet()) {
-            BlockPos3i rel = entry.getKey();
-            int sx = rel.getX() * scaleX;
-            int sy = rel.getY() * scaleY;
-            int sz = rel.getZ() * scaleZ;
-
-            int worldX = targetPivotX + rotateX(sx, sz, rotY);
-            int worldY = targetPivotY + sy;
-            int worldZ = targetPivotZ + rotateZ(sx, sz, rotY);
-
-            BlockPos3i worldPos = new BlockPos3i(worldX, worldY, worldZ);
-            ClipboardBlockEntry bakedEntry = new ClipboardBlockEntry(worldPos, entry.getValue().block(), entry.getValue().entityData());
-            result.put(worldPos, bakedEntry);
+        Bake(Map<BlockPos3i, ClipboardBlockEntry> blocks, Map<BlockPos3i, BlockPos3i> sourceOf, boolean bijective,
+             int dataDuplicates, int dataLosses, int collisions) {
+            this.blocks = blocks;
+            this.sourceOf = sourceOf;
+            this.bijective = bijective;
+            this.dataDuplicates = dataDuplicates;
+            this.dataLosses = dataLosses;
+            this.collisions = collisions;
         }
 
-        return result;
+        /** World position to block, in a stable order. */
+        public Map<BlockPos3i, ClipboardBlockEntry> blocks() { return blocks; }
+        /** World position to the source key it was made from. */
+        public Map<BlockPos3i, BlockPos3i> sourceOf() { return sourceOf; }
+        /** Whether every source block appears exactly once (shears without scale always). */
+        public boolean bijective() { return bijective; }
+        /** Data-carrying source blocks placed more than once (extra copies). */
+        public int dataDuplicates() { return dataDuplicates; }
+        /** Data-carrying source blocks not placed at all. */
+        public int dataLosses() { return dataLosses; }
+        /** Source blocks that landed on a cell another one already took (never for shears). */
+        public int collisions() { return collisions; }
+        /** Whether the bake may be written: no data doubled or lost and no collision. */
+        public boolean ok() { return dataDuplicates == 0 && dataLosses == 0 && collisions == 0; }
+    }
+
+    public static Bake bake(VoxelObject obj) {
+        return bake(obj, Options.defaults());
+    }
+
+    public static Bake bake(VoxelObject obj, Options options) {
+        return bake(obj.blocks(), obj.pivot(), obj.transform(), obj.rotationMode(), options);
     }
 
     /**
-     * Bakes a {@link VoxelObject} directly into a {@link PackedBatchOperation} using primitive
-     * arrays ({@link PackedPos} and {@link GlobalBlockPalette}), avoiding intermediate HashMap allocation.
+     * Bakes {@code source} (keyed by offset from {@code pivot.floorBlock()}) turned about {@code pivot} by {@code t}.
      */
-    public static PackedBatchOperation bakeToPackedBatch(
-        VoxelObject voxelObject,
-        String batchId,
-        String sourceId,
-        int priority
-    ) {
+    public static Bake bake(Map<BlockPos3i, ClipboardBlockEntry> source, HalfBlockPos pivot, Transform3d t,
+                            RotationMode mode, Options options) {
+        Options o = options != null ? options : Options.defaults();
+        Transform3d tr = t != null ? t : Transform3d.identity();
+        RotationMode m = mode != null ? mode : RotationMode.SHEAR;
+        int n = source.size();
+        BlockPos3i[] keys = source.keySet().toArray(new BlockPos3i[0]);
+        BlockPos3i anchor = pivot.floorBlock();
+        int[] p2 = {pivot.x2(), pivot.y2(), pivot.z2()};
+
+        Cells c = new Cells(n);
+        for (int i = 0; i < n; i++) {
+            BlockPos3i k = keys[i];
+            c.u[0][i] = 2 * (anchor.getX() + k.getX()) - p2[0];
+            c.u[1][i] = 2 * (anchor.getY() + k.getY()) - p2[1];
+            c.u[2][i] = 2 * (anchor.getZ() + k.getZ()) - p2[2];
+            c.src[i] = i;
+        }
+
+        // 1. mirror (exact: a doubled coordinate keeps its parity when negated)
+        boolean[] mirror = {tr.mirrorX(), tr.mirrorY(), tr.mirrorZ()};
+        for (int a = 0; a < 3; a++) {
+            if (!mirror[a]) continue;
+            for (int i = 0; i < c.n; i++) c.u[a][i] = -c.u[a][i];
+        }
+
+        // 2. scale (nearest source block, not a bijection)
+        boolean exact = tr.unscaled() && (m == RotationMode.SHEAR || tr.quarterTurnsOnly());
+        if (!tr.unscaled()) c = scale(c, p2, new double[]{tr.scaleX(), tr.scaleY(), tr.scaleZ()});
+
+        // 3. turns about Z, X, then Y (Y outermost: a turn about Y is about the world's vertical)
+        for (Transform3d.Axis axis : TURN_ORDER) {
+            double theta = tr.angle(axis);
+            if (theta == 0) continue;
+            int f = axis == Transform3d.Axis.X ? 1 : 0;
+            int s = axis == Transform3d.Axis.Y ? 2 : axis == Transform3d.Axis.X ? 2 : 1;
+            int k = quarters(theta);
+            double phi = theta - 90.0 * k;
+            if ((k & 1) != 0 && ((p2[f] ^ p2[s]) & 1) != 0) {
+                // A quarter turn swaps the two axes' grids: move the pivot half a block on the whole-block axis
+                // (toward +) so both sit on the same grid. The cells do not move.
+                int even = (p2[f] & 1) == 0 ? f : s;
+                p2[even] += 1;
+                for (int i = 0; i < c.n; i++) c.u[even][i] -= 1;
+            }
+            quarterTurn(c, f, s, k);
+            if (phi != 0) {
+                if (m == RotationMode.SHEAR) shearTurn(c, f, s, phi);
+                else c = nearestTurn(c, p2, f, s, phi);
+            }
+        }
+
+        // 4. offset and world positions
+        int ox = roundSym(tr.offsetX()), oy = roundSym(tr.offsetY()), oz = roundSym(tr.offsetZ());
+        Map<String, String> stateCache = new HashMap<>();
+        Map<BlockPos3i, ClipboardBlockEntry> out = new LinkedHashMap<>(c.n * 2);
+        Map<BlockPos3i, BlockPos3i> from = new HashMap<>(c.n * 2);
+        int[] used = new int[n];
+        int collisions = 0;
+        for (int i = 0; i < c.n; i++) {
+            BlockPos3i w = new BlockPos3i((p2[0] + c.u[0][i]) / 2 + ox, (p2[1] + c.u[1][i]) / 2 + oy,
+                (p2[2] + c.u[2][i]) / 2 + oz);
+            if (out.containsKey(w)) {
+                collisions++;
+                continue;
+            }
+            int si = c.src[i];
+            used[si]++;
+            ClipboardBlockEntry e = source.get(keys[si]);
+            Block b = e.block();
+            if (b != null) {
+                String st = ClipboardTransformAdapters.toBlockState(b);
+                String ws = stateCache.computeIfAbsent(st, x -> worldState(x, tr, o.states));
+                if (!ws.equals(st)) b = ClipboardTransformAdapters.withState(b, ws);
+            }
+            out.put(w, new ClipboardBlockEntry(w, b, e.entityData()));
+            from.put(w, keys[si]);
+        }
+
+        int dup = 0, lost = 0;
+        boolean everyOnce = collisions == 0;
+        for (int i = 0; i < n; i++) {
+            if (used[i] != 1) everyOnce = false;
+            if (!o.probe.carriesData(source.get(keys[i]))) continue;
+            if (used[i] == 0) lost++;
+            else if (used[i] > 1) dup += used[i] - 1;
+        }
+        return new Bake(out, from, exact ? collisions == 0 : everyOnce, dup, lost, collisions);
+    }
+
+    private static final Transform3d.Axis[] TURN_ORDER = {Transform3d.Axis.Z, Transform3d.Axis.X, Transform3d.Axis.Y};
+
+    /** Cells being baked: doubled coordinates from the pivot and the source index of each. */
+    private static final class Cells {
+        final int n;
+        final int[][] u;
+        final int[] src;
+
+        Cells(int n) {
+            this.n = n;
+            this.u = new int[3][n];
+            this.src = new int[n];
+        }
+    }
+
+    /** Whole quarter turns in {@code degrees}, rounding a half away from zero, so the rest lies in [-45, 45]. */
+    static int quarters(double degrees) {
+        return roundSym(degrees / 90.0);
+    }
+
+    /** Rounds to the nearest integer, a half away from zero, so {@code roundSym(-v) == -roundSym(v)}. */
+    static int roundSym(double v) {
+        return v >= 0 ? (int) Math.floor(v + 0.5) : -(int) Math.floor(-v + 0.5);
+    }
+
+    /** Turns (f, s) to (-s, f) {@code k} times (mod 4): the clockwise quarter turn the block-state rules use. */
+    private static void quarterTurn(Cells c, int f, int s, int k) {
+        int q = Math.floorMod(k, 4);
+        for (int i = 0; i < c.n; i++) {
+            int a = c.u[f][i], b = c.u[s][i];
+            for (int j = 0; j < q; j++) {
+                int t = a;
+                a = -b;
+                b = t;
+            }
+            c.u[f][i] = a;
+            c.u[s][i] = b;
+        }
+    }
+
+    /**
+     * Turns by {@code phi} (at most 45 degrees either way) as three shears: f by -tan(phi/2)·s, s by sin(phi)·f,
+     * f by -tan(phi/2)·s. Each shift depends only on the coordinate it does not change and is a whole block.
+     */
+    static void shearTurn(Cells c, int f, int s, double phi) {
+        double r = Math.toRadians(phi);
+        double a = -Math.tan(r / 2.0);
+        double b = Math.sin(r);
+        for (int i = 0; i < c.n; i++) {
+            int x = c.u[f][i], y = c.u[s][i];
+            x += 2 * roundSym(a * y / 2.0);
+            y += 2 * roundSym(b * x / 2.0);
+            x += 2 * roundSym(a * y / 2.0);
+            c.u[f][i] = x;
+            c.u[s][i] = y;
+        }
+    }
+
+    /** Index of every cell by its packed doubled coordinates. */
+    private static Map<Long, Integer> index(Cells c) {
+        Map<Long, Integer> at = new HashMap<>(c.n * 2);
+        for (int i = 0; i < c.n; i++) at.put(pack(c.u[0][i], c.u[1][i], c.u[2][i]), i);
+        return at;
+    }
+
+    private static long pack(int x, int y, int z) {
+        return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
+    }
+
+    /** The cell of parity {@code par} nearest to the doubled coordinate {@code v}. */
+    private static int nearestOnGrid(double v, int par) {
+        return par + 2 * roundSym((v - par) / 2.0);
+    }
+
+    /** Scales by {@code k} per axis: every target cell takes the nearest source cell. */
+    private static Cells scale(Cells c, int[] p2, double[] k) {
+        if (c.n == 0) return c;
+        Map<Long, Integer> at = index(c);
+        int[] lo = new int[3], hi = new int[3], par = new int[3];
+        for (int a = 0; a < 3; a++) {
+            int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+            for (int i = 0; i < c.n; i++) {
+                min = Math.min(min, c.u[a][i]);
+                max = Math.max(max, c.u[a][i]);
+            }
+            par[a] = p2[a] & 1;
+            lo[a] = (int) Math.floor((min - 1) * k[a]) - 2;
+            hi[a] = (int) Math.ceil((max + 1) * k[a]) + 2;
+        }
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (int x = firstOnGrid(lo[0], par[0]); x <= hi[0]; x += 2) {
+            int sx = nearestOnGrid(x / k[0], par[0]);
+            for (int y = firstOnGrid(lo[1], par[1]); y <= hi[1]; y += 2) {
+                int sy = nearestOnGrid(y / k[1], par[1]);
+                for (int z = firstOnGrid(lo[2], par[2]); z <= hi[2]; z += 2) {
+                    Integer i = at.get(pack(sx, sy, nearestOnGrid(z / k[2], par[2])));
+                    if (i != null) cells.add(new int[]{x, y, z, c.src[i]});
+                }
+            }
+        }
+        return fromList(cells);
+    }
+
+    /** Turns by {@code phi} in the (f, s) plane: every target cell takes the nearest source cell. */
+    private static Cells nearestTurn(Cells c, int[] p2, int f, int s, double phi) {
+        if (c.n == 0) return c;
+        Map<Long, Integer> at = index(c);
+        double r = Math.toRadians(phi), cos = Math.cos(r), sin = Math.sin(r);
+        int reach = 0;
+        for (int i = 0; i < c.n; i++) reach = Math.max(reach, Math.abs(c.u[f][i]) + Math.abs(c.u[s][i]));
+        reach += 2;
+        int other = 3 - f - s;
+        int pf = p2[f] & 1, ps = p2[s] & 1;
+        java.util.Set<Integer> layers = new java.util.TreeSet<>();
+        for (int i = 0; i < c.n; i++) layers.add(c.u[other][i]);
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (int x = firstOnGrid(-reach, pf); x <= reach; x += 2) {
+            for (int y = firstOnGrid(-reach, ps); y <= reach; y += 2) {
+                int sf = nearestOnGrid(x * cos + y * sin, pf);
+                int ss = nearestOnGrid(-x * sin + y * cos, ps);
+                for (int layer : layers) {
+                    int[] v = new int[3];
+                    v[f] = sf;
+                    v[s] = ss;
+                    v[other] = layer;
+                    Integer i = at.get(pack(v[0], v[1], v[2]));
+                    if (i == null) continue;
+                    int[] cell = new int[4];
+                    cell[f] = x;
+                    cell[s] = y;
+                    cell[other] = layer;
+                    cell[3] = c.src[i];
+                    cells.add(cell);
+                }
+            }
+        }
+        return fromList(cells);
+    }
+
+    private static int firstOnGrid(int lo, int par) {
+        return ((lo & 1) == par) ? lo : lo + 1;
+    }
+
+    private static Cells fromList(java.util.List<int[]> cells) {
+        Cells out = new Cells(cells.size());
+        for (int i = 0; i < cells.size(); i++) {
+            int[] v = cells.get(i);
+            out.u[0][i] = v[0];
+            out.u[1][i] = v[1];
+            out.u[2][i] = v[2];
+            out.src[i] = v[3];
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ block states
+
+    /**
+     * The state a source block takes once placed with {@code t}: mirrored, then turned by the nearest quarter turn
+     * about Z, X and Y; a 16-step {@code rotation} (signs, banners, heads) also takes the rest of the Y turn in
+     * 22.5-degree steps. The intended angle lives in the transform, so every bake quantises it afresh.
+     */
+    public static String worldState(String state, Transform3d t, ClipboardTransform.StateTransformer states) {
+        String s = state;
+        if (t.mirrorX()) s = states.flip(s, ClipboardTransform.FlipAxis.X);
+        if (t.mirrorY()) s = states.flip(s, ClipboardTransform.FlipAxis.Y);
+        if (t.mirrorZ()) s = states.flip(s, ClipboardTransform.FlipAxis.Z);
+        s = turnState(s, ClipboardTransform.RotationAxis.Z, quarters(t.angleZ()), states);
+        s = turnState(s, ClipboardTransform.RotationAxis.X, quarters(t.angleX()), states);
+        s = turnState(s, ClipboardTransform.RotationAxis.Y, quarters(t.angleY()), states);
+        double restY = t.angleY() - 90.0 * quarters(t.angleY());
+        if (restY != 0) s = turnSixteenth(s, roundSym(restY / 22.5));
+        return s;
+    }
+
+    /** The source state that {@link #worldState} would turn into {@code state}: used to absorb world edits. */
+    public static String sourceState(String state, Transform3d t, ClipboardTransform.StateTransformer states) {
+        String s = state;
+        double restY = t.angleY() - 90.0 * quarters(t.angleY());
+        if (restY != 0) s = turnSixteenth(s, -roundSym(restY / 22.5));
+        s = turnState(s, ClipboardTransform.RotationAxis.Y, -quarters(t.angleY()), states);
+        s = turnState(s, ClipboardTransform.RotationAxis.X, -quarters(t.angleX()), states);
+        s = turnState(s, ClipboardTransform.RotationAxis.Z, -quarters(t.angleZ()), states);
+        if (t.mirrorZ()) s = states.flip(s, ClipboardTransform.FlipAxis.Z);
+        if (t.mirrorY()) s = states.flip(s, ClipboardTransform.FlipAxis.Y);
+        if (t.mirrorX()) s = states.flip(s, ClipboardTransform.FlipAxis.X);
+        return s;
+    }
+
+    private static String turnState(String s, ClipboardTransform.RotationAxis axis, int k,
+                                    ClipboardTransform.StateTransformer states) {
+        int q = Math.floorMod(k, 4);
+        if (q == 0) return s;
+        return states.rotate(s, axis, ClipboardTransform.Rotation.fromDegrees(q * 90));
+    }
+
+    /** Adds {@code steps} to a 0-15 {@code rotation} property, if the state has one. */
+    private static String turnSixteenth(String s, int steps) {
+        if (steps == 0 || !s.contains("rotation=")) return s;
+        ClipboardTransformAdapters.ParsedState p = ClipboardTransformAdapters.parseBlockState(s);
+        String r = p.properties.get("rotation");
+        if (r == null) return s;
+        try {
+            p.properties.put("rotation", Integer.toString(Math.floorMod(Integer.parseInt(r) + steps, 16)));
+        } catch (NumberFormatException e) {
+            return s;
+        }
+        StringBuilder sb = new StringBuilder(p.id).append('[');
+        boolean first = true;
+        for (Map.Entry<String, String> e : new java.util.TreeMap<>(p.properties).entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
+    // ------------------------------------------------------------------ packed output
+
+    /** {@link #bake(VoxelObject)} as a packed batch for the edit queue (only when the bake is {@link Bake#ok()}). */
+    public static PackedBatchOperation bakeToPackedBatch(VoxelObject voxelObject, String batchId, String sourceId,
+                                                         int priority) {
         if (voxelObject == null || voxelObject.blocks().isEmpty()) {
             return new PackedBatchOperation(batchId, sourceId, priority, new long[0], new int[0]);
         }
-
-        Transform3d transform = voxelObject.transform();
-        BlockPos3i pivot = voxelObject.pivot();
-        BlockPos3i offset = transform.offset();
-        int rotY = transform.rotationY();
-        BlockPos3i scale = transform.scale();
-        int scaleX = Math.max(1, scale.getX());
-        int scaleY = Math.max(1, scale.getY());
-        int scaleZ = Math.max(1, scale.getZ());
-
-        int targetPivotX = pivot.getX() + offset.getX();
-        int targetPivotY = pivot.getY() + offset.getY();
-        int targetPivotZ = pivot.getZ() + offset.getZ();
-
-        int count = voxelObject.blockCount();
+        Bake bake = bake(voxelObject);
+        int count = bake.blocks().size();
         long[] positions = new long[count];
         int[] ids = new int[count];
         int idx = 0;
-
-        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : voxelObject.blocks().entrySet()) {
-            BlockPos3i rel = entry.getKey();
-            int sx = rel.getX() * scaleX;
-            int sy = rel.getY() * scaleY;
-            int sz = rel.getZ() * scaleZ;
-
-            int worldX = targetPivotX + rotateX(sx, sz, rotY);
-            int worldY = targetPivotY + sy;
-            int worldZ = targetPivotZ + rotateZ(sx, sz, rotY);
-
-            positions[idx] = PackedPos.pack(worldX, worldY, worldZ);
-            ids[idx] = GlobalBlockPalette.getOrCreateId(entry.getValue().block());
+        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> e : bake.blocks().entrySet()) {
+            BlockPos3i p = e.getKey();
+            positions[idx] = PackedPos.pack(p.getX(), p.getY(), p.getZ());
+            ids[idx] = GlobalBlockPalette.getOrCreateId(e.getValue().block());
             idx++;
         }
-
         return new PackedBatchOperation(batchId, sourceId, priority, positions, ids);
-    }
-
-    public static int rotateX(int sx, int sz, int rotationY) {
-        switch (rotationY) {
-            case 90:
-                return -sz;
-            case 180:
-                return -sx;
-            case 270:
-                return sz;
-            default:
-                return sx;
-        }
-    }
-
-    public static int rotateZ(int sx, int sz, int rotationY) {
-        switch (rotationY) {
-            case 90:
-                return sx;
-            case 180:
-                return -sz;
-            case 270:
-                return -sx;
-            default:
-                return sz;
-        }
     }
 }

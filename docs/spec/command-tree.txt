@@ -721,6 +721,7 @@ bp near state <property>
 bp near state <property> <opts>
 bp object
 bp object analyze
+bp object bake
 bp object clear
 bp object clone
 bp object clone <dx> <dy> <dz>
@@ -736,9 +737,15 @@ bp object prev
 bp object repeat
 bp object repeat <count>
 bp object replace <from> <to>
+bp object reset
 bp object rotate
 bp object rotate <angle>
 bp object rotate <angle> <axis>
+bp object rotate <angle> <axis> <opts>
+bp object rotate <angle> <opts>
+bp object scale
+bp object scale <x>
+bp object scale <x> <y> <z>
 bp object scan
 bp object scan <opts>
 bp object scan <radius>

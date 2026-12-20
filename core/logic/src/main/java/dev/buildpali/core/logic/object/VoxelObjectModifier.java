@@ -1,156 +1,74 @@
 package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
 import dev.buildpali.api.object.ProceduralRecipe;
+import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 
 import java.util.*;
 
 /**
- * Mathematical transformation and manipulation engine for VoxelObjects.
- * Supports translation, Y-axis rotation (with block state adjustment),
- * axis flipping, material swapping, and procedural shape grammar expansion.
+ * Object edits: placement edits only change the total transform (the source stays as scanned), source edits change blocks.
+ *
+ * <p>Move, turn, mirror, scale and reset are lossless because the world is always re-baked from the source by
+ * {@link VoxelObjectBaker}; only {@link #bake} writes the current placement into the source, on purpose.
+ * Material swaps and grammar repeats edit the source itself.
  */
 public final class VoxelObjectModifier {
 
     private VoxelObjectModifier() {}
 
-    /**
-     * Translates a VoxelObject by (dx, dy, dz) by offsetting its world pivot.
-     * Relative block coordinates remain perfectly intact.
-     */
+    /** Moved by whole blocks. */
     public static VoxelObject translate(VoxelObject obj, int dx, int dy, int dz) {
-        if (dx == 0 && dy == 0 && dz == 0) {
-            return obj;
-        }
-        BlockPos3i oldPivot = obj.pivot();
-        BlockPos3i newPivot = new BlockPos3i(oldPivot.getX() + dx, oldPivot.getY() + dy, oldPivot.getZ() + dz);
-        return obj.withPivot(newPivot);
+        if (dx == 0 && dy == 0 && dz == 0) return obj;
+        return obj.withTransform(obj.transform().translated(dx, dy, dz));
+    }
+
+    /** Turned a further {@code degrees} (any angle) about {@code axis} through the pivot. */
+    public static VoxelObject rotate(VoxelObject obj, double degrees, Transform3d.Axis axis) {
+        if (degrees == 0) return obj;
+        return obj.withTransform(obj.transform().rotated(axis != null ? axis : Transform3d.Axis.Y, degrees));
+    }
+
+    /** Mirrored across the plane through the pivot normal to {@code axis}. */
+    public static VoxelObject flip(VoxelObject obj, Transform3d.Axis axis) {
+        return obj.withTransform(obj.transform().mirrored(axis));
+    }
+
+    /** Scaled by {@code sx, sy, sz} relative to the source. */
+    public static VoxelObject scale(VoxelObject obj, double sx, double sy, double sz) {
+        return obj.withTransform(obj.transform().withScale(sx, sy, sz));
+    }
+
+    /** Back to the source as scanned. */
+    public static VoxelObject reset(VoxelObject obj) {
+        return obj.withTransform(Transform3d.identity());
     }
 
     /**
-     * Rotates a VoxelObject around the Y-axis (centered at its pivot).
-     * Directional block properties (facing, axis, stairs, etc.) are transformed automatically.
+     * Writes the current placement into the source and clears the transform: the only lossy object edit, used only
+     * when asked. The pivot follows the offset (rounded to whole blocks, as the bake does). Returns null when the bake
+     * would double or lose data.
      */
-    public static VoxelObject rotate(VoxelObject obj, ClipboardTransform.Rotation rotation) {
-        return rotate(obj, rotation, ClipboardTransform.RotationAxis.Y);
-    }
-
-    /**
-     * Rotates a VoxelObject around {@code axis} (centered at its pivot).
-     * Directional block properties (facing, axis, stairs, etc.) are transformed automatically.
-     */
-    public static VoxelObject rotate(VoxelObject obj, ClipboardTransform.Rotation rotation,
-                                     ClipboardTransform.RotationAxis axis) {
-        ClipboardTransform.RotationAxis rotAxis = axis != null ? axis : ClipboardTransform.RotationAxis.Y;
-        if (rotation == ClipboardTransform.Rotation.NONE || obj.blocks().isEmpty()) {
-            return obj;
+    public static VoxelObject bake(VoxelObject obj, VoxelObjectBaker.Options options) {
+        VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(obj, options);
+        if (!bake.ok()) return null;
+        Transform3d t = obj.transform();
+        HalfBlockPos pivot = obj.pivot().plus(VoxelObjectBaker.roundSym(t.offsetX()),
+            VoxelObjectBaker.roundSym(t.offsetY()), VoxelObjectBaker.roundSym(t.offsetZ()));
+        BlockPos3i a = pivot.floorBlock();
+        Map<BlockPos3i, ClipboardBlockEntry> source = new HashMap<>(bake.blocks().size() * 2);
+        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> e : bake.blocks().entrySet()) {
+            BlockPos3i w = e.getKey();
+            BlockPos3i k = new BlockPos3i(w.getX() - a.getX(), w.getY() - a.getY(), w.getZ() - a.getZ());
+            source.put(k, new ClipboardBlockEntry(k, e.getValue().block(), e.getValue().entityData()));
         }
-
-        int quarters = rotation.getDegrees() / 90;
-        Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
-        Map<BlockPos3i, ClipboardBlockEntry> newBlocks = new HashMap<>(oldBlocks.size());
-        Map<String, String> stateCache = new HashMap<>();
-
-        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : oldBlocks.entrySet()) {
-            BlockPos3i rel = entry.getKey();
-            int rx = rel.getX();
-            int ry = rel.getY();
-            int rz = rel.getZ();
-
-            for (int q = 0; q < quarters; q++) {
-                int nx = rx, ny = ry, nz = rz;
-                switch (rotAxis) {
-                    case X:
-                        ny = -rz;
-                        nz = ry;
-                        break;
-                    case Z:
-                        nx = -ry;
-                        ny = rx;
-                        break;
-                    case Y:
-                    default:
-                        nx = -rz;
-                        nz = rx;
-                        break;
-                }
-                rx = nx;
-                ry = ny;
-                rz = nz;
-            }
-
-            BlockPos3i newRel = new BlockPos3i(rx, ry, rz);
-            ClipboardBlockEntry oldEntry = entry.getValue();
-            Block oldBlock = oldEntry.block();
-            String rotatedState = stateCache.computeIfAbsent(ClipboardTransformAdapters.toBlockState(oldBlock),
-                s -> ClipboardTransform.DEFAULT_STATES.rotate(s, rotAxis, rotation));
-            Block newBlock = ClipboardTransformAdapters.withState(oldBlock, rotatedState);
-
-            newBlocks.put(newRel, new ClipboardBlockEntry(newRel, newBlock, oldEntry.entityData()));
-        }
-
-        return new VoxelObject(
-                obj.id(),
-                obj.name(),
-                obj.pivot(),
-                newBlocks,
-                obj.transform(),
-                obj.metadata(),
-                obj.objectType(),
-                obj.recipe()
-        );
-    }
-
-    /**
-     * Flips a VoxelObject along the given axis (X, Y, or Z).
-     */
-    public static VoxelObject flip(VoxelObject obj, ClipboardTransform.FlipAxis axis) {
-        if (obj.blocks().isEmpty()) {
-            return obj;
-        }
-
-        Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
-        Map<BlockPos3i, ClipboardBlockEntry> newBlocks = new HashMap<>(oldBlocks.size());
-        Map<String, String> stateCache = new HashMap<>();
-
-        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : oldBlocks.entrySet()) {
-            BlockPos3i rel = entry.getKey();
-            int rx = rel.getX();
-            int ry = rel.getY();
-            int rz = rel.getZ();
-
-            switch (axis) {
-                case X: rx = -rx; break;
-                case Y: ry = -ry; break;
-                case Z: rz = -rz; break;
-            }
-
-            BlockPos3i newRel = new BlockPos3i(rx, ry, rz);
-            ClipboardBlockEntry oldEntry = entry.getValue();
-            Block oldBlock = oldEntry.block();
-            String flippedState = stateCache.computeIfAbsent(ClipboardTransformAdapters.toBlockState(oldBlock),
-                s -> ClipboardTransform.flipBlockState(s, axis));
-            Block newBlock = ClipboardTransformAdapters.withState(oldBlock, flippedState);
-
-            newBlocks.put(newRel, new ClipboardBlockEntry(newRel, newBlock, oldEntry.entityData()));
-        }
-
-        return new VoxelObject(
-                obj.id(),
-                obj.name(),
-                obj.pivot(),
-                newBlocks,
-                obj.transform(),
-                obj.metadata(),
-                obj.objectType(),
-                obj.recipe()
-        );
+        return new VoxelObject(obj.id(), obj.name(), pivot, source, Transform3d.identity(), obj.metadata(),
+            obj.objectType(), obj.recipe(), obj.rotationMode(), VoxelObject.CURRENT_BAKE_RULE);
     }
 
     /**
@@ -171,16 +89,7 @@ public final class VoxelObjectModifier {
             }
         }
 
-        return new VoxelObject(
-                obj.id(),
-                obj.name(),
-                obj.pivot(),
-                newBlocks,
-                obj.transform(),
-                obj.metadata(),
-                obj.objectType(),
-                obj.recipe()
-        );
+        return obj.withBlocks(newBlocks);
     }
 
     /**
@@ -247,15 +156,6 @@ public final class VoxelObjectModifier {
                 alongX ? sg.getRepeatCountZ() : targetRepeatCount
         );
 
-        return new VoxelObject(
-                obj.id(),
-                obj.name(),
-                obj.pivot(),
-                newBlocks,
-                obj.transform(),
-                obj.metadata(),
-                obj.objectType(),
-                newRecipe
-        );
+        return obj.withBlocks(newBlocks).withRecipe(newRecipe);
     }
 }

@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -80,22 +82,22 @@ class VoxelObjectArchiveServiceTest {
         VoxelObject wall = new VoxelObject(
             "obj-wall-01",
             "Wall Segment",
-            BlockPos3i.of(10, 64, 20),
+            HalfBlockPos.of(BlockPos3i.of(10, 64, 20)),
             blocksA,
             Transform3d.identity(),
             new VoxelObjectMetadata("Structure", true, false, 1700000000000L),
             VoxelObjectType.BUILDING,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
         VoxelObject hiddenPillar = new VoxelObject(
             "obj-pillar-02",
             "Hidden Pillar",
-            BlockPos3i.of(14, 64, 20),
+            HalfBlockPos.of(BlockPos3i.of(14, 64, 20)),
             blocksB,
             Transform3d.identity(),
             new VoxelObjectMetadata("Prop", false, true, 1700000001000L),
             VoxelObjectType.DECORATION,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
 
         VoxelObjectArchiveService.SaveResult saveResult =
@@ -151,12 +153,12 @@ class VoxelObjectArchiveServiceTest {
         VoxelObject obj = new VoxelObject(
             "obj-thumb",
             "Thumb Box",
-            BlockPos3i.of(0, 0, 0),
+            HalfBlockPos.of(BlockPos3i.of(0, 0, 0)),
             blocks,
             Transform3d.identity(),
             VoxelObjectMetadata.createDefault("Default"),
             VoxelObjectType.DECORATION,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
 
         Path target = service.resolveArchivePath("thumb_test");
@@ -202,12 +204,12 @@ class VoxelObjectArchiveServiceTest {
         VoxelObject obj = new VoxelObject(
             "obj-hybrid",
             "Brick House",
-            BlockPos3i.of(0, 0, 0),
+            HalfBlockPos.of(BlockPos3i.of(0, 0, 0)),
             blocks,
             Transform3d.identity(),
             VoxelObjectMetadata.createDefault("Default"),
             VoxelObjectType.BUILDING,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
 
         service.saveSessionObjects("hybrid_house", List.of(obj), false, "player-hybrid");

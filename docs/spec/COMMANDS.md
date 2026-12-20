@@ -285,6 +285,7 @@
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
 | `/bp object analyze` |  | 선택 영역 크기와 복셀 수 |
+| `/bp object bake` |  | 선택한 오브젝트의 지금 배치를 원본 블록에 굳히기 (reset으로 되돌릴 수 없음) |
 | `/bp object clear` |  | 선택한 오브젝트 해제 |
 | `/bp object clone` | `<dx> <dy> <dz>` | 선택한 오브젝트 복제 |
 | `/bp object delete` |  | 선택한 오브젝트 지우기 |
@@ -296,7 +297,9 @@
 | `/bp object prev` |  | 이전 오브젝트 선택 |
 | `/bp object repeat` | `<count>` | 오브젝트의 반복 무늬를 N번 더 이어 붙이기 |
 | `/bp object replace` | `<from> <to>` | 선택한 오브젝트 안의 블록 바꾸기 |
-| `/bp object rotate` | `<angle> <axis>` | 선택한 오브젝트 회전 (축 x, y, z 생략 가능) |
+| `/bp object reset` |  | 선택한 오브젝트를 스캔하거나 불러온 처음 모습으로 되돌리기 |
+| `/bp object rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택한 오브젝트를 아무 각도로 회전 (축 x, y, z와 mode=shear\|smooth 생략 가능) |
+| `/bp object scale` | `<x> <y> <z>` | 선택한 오브젝트 크기 바꾸기 (0.25~4, 축별 y z 생략 가능) |
 | `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
 | `/bp object use` | `<id>` | ID로 오브젝트 선택 |

@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.ProceduralRecipe;
+import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -53,7 +55,7 @@ import java.util.TreeMap;
 public final class VoxelObjectArchiveCodec {
 
     private static final byte[] MAGIC = new byte[]{'B', 'P', 'O', '1'};
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;  // 2: half-block pivot, continuous transform, rotation mode, bake rule
 
     private static final String TAG_HEAD = "HEAD";
     private static final String TAG_PALT = "PALT";
@@ -190,7 +192,9 @@ public final class VoxelObjectArchiveCodec {
                 spec.transform,
                 spec.metadata,
                 spec.objectType,
-                spec.recipe
+                spec.recipe,
+                spec.rotationMode,
+                spec.bakeRule
             );
             entries.add(new ObjectEntry(obj, spec.parentId, spec.assetIndex));
         }
@@ -272,27 +276,29 @@ public final class VoxelObjectArchiveCodec {
             long[] positions = new long[n];
             int[] ids = new int[n];
 
-            Transform3d transform = spec.transform;
-            BlockPos3i offset = transform.offset();
-            int rotY = transform.rotationY();
-            BlockPos3i scale = transform.scale();
-            int scaleX = Math.max(1, scale.getX());
-            int scaleY = Math.max(1, scale.getY());
-            int scaleZ = Math.max(1, scale.getZ());
-
-            int targetPivotX = spec.pivot.getX() + offset.getX();
-            int targetPivotY = spec.pivot.getY() + offset.getY();
-            int targetPivotZ = spec.pivot.getZ() + offset.getZ();
-
-            for (int k = 0; k < n; k++) {
-                int sx = prim.relX[k] * scaleX;
-                int sy = prim.relY[k] * scaleY;
-                int sz = prim.relZ[k] * scaleZ;
-                int wx = targetPivotX + VoxelObjectBaker.rotateX(sx, sz, rotY);
-                int wy = targetPivotY + sy;
-                int wz = targetPivotZ + VoxelObjectBaker.rotateZ(sx, sz, rotY);
-                positions[k] = PackedPos.pack(wx, wy, wz);
-                ids[k] = globalPaletteIds[prim.paletteIndices[k]];
+            BlockPos3i anchor = spec.pivot.floorBlock();
+            if (spec.transform.isIdentity()) {
+                for (int k = 0; k < n; k++) {
+                    positions[k] = PackedPos.pack(anchor.getX() + prim.relX[k], anchor.getY() + prim.relY[k], anchor.getZ() + prim.relZ[k]);
+                    ids[k] = globalPaletteIds[prim.paletteIndices[k]];
+                }
+            } else {
+                // Placed objects go through the one bake rule (exact turns, block states turned too).
+                Map<BlockPos3i, ClipboardBlockEntry> source = new HashMap<>(n * 2);
+                for (int k = 0; k < n; k++) {
+                    BlockPos3i rel = new BlockPos3i(prim.relX[k], prim.relY[k], prim.relZ[k]);
+                    source.put(rel, new ClipboardBlockEntry(rel, palette[prim.paletteIndices[k]]));
+                }
+                VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(source, spec.pivot, spec.transform,
+                    spec.rotationMode, VoxelObjectBaker.Options.defaults());
+                positions = new long[bake.blocks().size()];
+                ids = new int[positions.length];
+                int k = 0;
+                for (Map.Entry<BlockPos3i, ClipboardBlockEntry> e : bake.blocks().entrySet()) {
+                    BlockPos3i w = e.getKey();
+                    positions[k] = PackedPos.pack(w.getX(), w.getY(), w.getZ());
+                    ids[k++] = GlobalBlockPalette.getOrCreateId(e.getValue().block());
+                }
             }
 
             String batchId = (batchIdPrefix != null ? batchIdPrefix : "bpo") + "-" + spec.id;
@@ -383,8 +389,8 @@ public final class VoxelObjectArchiveCodec {
     private static ArchiveHeader decodeHead(SectionSlice slice) throws IOException {
         FastByteReader in = slice.reader();
         int version = in.readVarInt();
-        if (version > FORMAT_VERSION) {
-            throw new IOException("Unsupported BPO1 HEAD version: " + version);
+        if (version != FORMAT_VERSION) {
+            throw new IOException("Unsupported BPO1 HEAD version: " + version + " (this build reads " + FORMAT_VERSION + ")");
         }
         int dataVersion = in.readVarInt();
         long createdAt = in.readLongBE();
@@ -630,19 +636,24 @@ public final class VoxelObjectArchiveCodec {
             out.writeVarInt(assetIndices[i]);
             out.writeVarInt(obj.blockCount());
 
-            BlockPos3i pivot = obj.pivot();
-            out.writeZigZagVarInt(pivot.getX());
-            out.writeZigZagVarInt(pivot.getY());
-            out.writeZigZagVarInt(pivot.getZ());
+            HalfBlockPos pivot = obj.pivot();
+            out.writeZigZagVarInt(pivot.x2());
+            out.writeZigZagVarInt(pivot.y2());
+            out.writeZigZagVarInt(pivot.z2());
 
             Transform3d tr = obj.transform();
-            out.writeZigZagVarInt(tr.offset().getX());
-            out.writeZigZagVarInt(tr.offset().getY());
-            out.writeZigZagVarInt(tr.offset().getZ());
-            out.writeZigZagVarInt(tr.rotationY());
-            out.writeZigZagVarInt(tr.scale().getX());
-            out.writeZigZagVarInt(tr.scale().getY());
-            out.writeZigZagVarInt(tr.scale().getZ());
+            out.writeDouble(tr.offsetX());
+            out.writeDouble(tr.offsetY());
+            out.writeDouble(tr.offsetZ());
+            out.writeDouble(tr.angleX());
+            out.writeDouble(tr.angleY());
+            out.writeDouble(tr.angleZ());
+            out.writeDouble(tr.scaleX());
+            out.writeDouble(tr.scaleY());
+            out.writeDouble(tr.scaleZ());
+            out.writeVarInt((tr.mirrorX() ? 1 : 0) | (tr.mirrorY() ? 2 : 0) | (tr.mirrorZ() ? 4 : 0));
+            out.writeString(obj.rotationMode().name());
+            out.writeVarInt(obj.bakeRule());
 
             VoxelObjectMetadata meta = obj.metadata();
             out.writeString(meta.layerName());
@@ -667,11 +678,15 @@ public final class VoxelObjectArchiveCodec {
             int assetIdx = in.readVarInt();
             int blockCount = in.readVarInt();
 
-            BlockPos3i pivot = new BlockPos3i(in.readZigZagVarInt(), in.readZigZagVarInt(), in.readZigZagVarInt());
-            BlockPos3i offset = new BlockPos3i(in.readZigZagVarInt(), in.readZigZagVarInt(), in.readZigZagVarInt());
-            int rotY = in.readZigZagVarInt();
-            BlockPos3i scale = new BlockPos3i(in.readZigZagVarInt(), in.readZigZagVarInt(), in.readZigZagVarInt());
-            Transform3d transform = new Transform3d(offset, rotY, scale);
+            HalfBlockPos pivot = HalfBlockPos.ofDoubled(in.readZigZagVarInt(), in.readZigZagVarInt(), in.readZigZagVarInt());
+            double ox = in.readDouble(), oy = in.readDouble(), oz = in.readDouble();
+            double ax = in.readDouble(), ay = in.readDouble(), az = in.readDouble();
+            double sx = in.readDouble(), sy = in.readDouble(), sz = in.readDouble();
+            int mirrors = in.readVarInt();
+            Transform3d transform = new Transform3d(ox, oy, oz, ax, ay, az, sx, sy, sz,
+                (mirrors & 1) != 0, (mirrors & 2) != 0, (mirrors & 4) != 0);
+            RotationMode rotationMode = parseRotationMode(in.readString());
+            int bakeRule = in.readVarInt();
 
             String layerName = in.readString();
             boolean visible = in.readBoolean();
@@ -683,7 +698,7 @@ public final class VoxelObjectArchiveCodec {
             ProceduralRecipe recipe = readRecipe(in);
 
             specs.add(new ParsedObjectSpec(
-                id, name, parentId, assetIdx, blockCount, pivot, transform, metadata, objectType, recipe
+                id, name, parentId, assetIdx, blockCount, pivot, transform, rotationMode, bakeRule, metadata, objectType, recipe
             ));
         }
         return specs;
@@ -940,6 +955,11 @@ public final class VoxelObjectArchiveCodec {
         }
     }
 
+    private static RotationMode parseRotationMode(String s) {
+        for (RotationMode m : RotationMode.values()) if (m.name().equals(s)) return m;
+        return RotationMode.SHEAR;
+    }
+
     private static final class DecodedPrimitives {
         final int count;
         final int[] relX;
@@ -962,8 +982,10 @@ public final class VoxelObjectArchiveCodec {
         final String parentId;
         final int assetIndex;
         final int blockCount;
-        final BlockPos3i pivot;
+        final HalfBlockPos pivot;
         final Transform3d transform;
+        final RotationMode rotationMode;
+        final int bakeRule;
         final VoxelObjectMetadata metadata;
         final VoxelObjectType objectType;
         final ProceduralRecipe recipe;
@@ -974,8 +996,10 @@ public final class VoxelObjectArchiveCodec {
             String parentId,
             int assetIndex,
             int blockCount,
-            BlockPos3i pivot,
+            HalfBlockPos pivot,
             Transform3d transform,
+            RotationMode rotationMode,
+            int bakeRule,
             VoxelObjectMetadata metadata,
             VoxelObjectType objectType,
             ProceduralRecipe recipe
@@ -987,6 +1011,8 @@ public final class VoxelObjectArchiveCodec {
             this.blockCount = blockCount;
             this.pivot = pivot;
             this.transform = transform;
+            this.rotationMode = rotationMode;
+            this.bakeRule = bakeRule;
             this.metadata = metadata;
             this.objectType = objectType;
             this.recipe = recipe;

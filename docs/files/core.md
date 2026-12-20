@@ -514,9 +514,10 @@ Represents voxel objects, metadata and spatial transformations.
 - `VoxelInstanceSegmenter.java` — High-performance 3D connected-component voxel instance segmenter.
 - `VoxelObjectArchive.java` — In-memory representation of a BuildPali object-centric archive (.bpobj / BPO1).
 - `VoxelObjectArchiveCodec.java` — Reads and writes .bpobj object archives (BPO1) and bakes their objects into world edit batches.
-- `VoxelObjectBaker.java` — Translates a VoxelObject and its Transform3d into absolute world position block entries or directly into a PackedBatchOperation for queue submission.
-- `VoxelObjectExtractor.java` — Extracts block entries from region bounds and creates a VoxelObject with calculated center pivot.
-- `VoxelObjectModifier.java` — Mathematical transformation and manipulation engine for VoxelObjects.
+- `VoxelObjectBaker.java` — The one rule that turns a block source and its total transform into world blocks, without losing or doubling a block.
+- `VoxelObjectExtractor.java` — Extracts block entries from region bounds and creates a VoxelObject with its exact centre as pivot.
+- `VoxelObjectModifier.java` — Object edits: placement edits only change the total transform (the source stays as scanned), source edits change blocks.
+- `VoxelObjectPlacement.java` — What a placed object last wrote and what lay beneath it, so a re-bake writes only what changed and moving restores the ground.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/palette
 
@@ -866,7 +867,9 @@ Regression tests for core logic history behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/object
 
 - `VoxelObjectArchiveCodecTest.java` — Pins that object archives round-trip hierarchy, recipes and entities, store shared assets once, and bake like the baker.
-- `VoxelObjectModifierTest.java` — Pins that object modifiers move, rotate (turning facing too), mirror, swap materials and repeat a grammar module correctly.
+- `VoxelObjectBakerTest.java` — Pins the bake rule's guarantees: shear turns keep every block exactly once, undo exactly, centre even widths, and keep data.
+- `VoxelObjectModifierTest.java` — Pins that object placement edits only change the transform (source untouched, world re-baked) and source edits change blocks.
+- `VoxelObjectPlacementTest.java` — Pins that a re-bake writes only changed cells, gives the ground back where the object leaves, and absorbs or refuses drift.
 - `VoxelObjectTest.java` — Pins that extracting an object centres its pivot and baking it back after an offset puts each block at the moved spot.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/palette
@@ -1071,7 +1074,7 @@ Registers editor command families with the game dispatcher.
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
-- `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, flip, clone, delete, replace, repeat, analyze, info).
+- `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, replace, repeat, analyze, info).
 - `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp custom preset list | info | import [overwrite] | export [types...|all] | on | off | delete
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
@@ -1119,7 +1122,7 @@ Runs history, snapshot and branching actions.
 Subcommand handlers for /bp object command category.
 
 - `ObjectArchiveCommandHandler.java` — Handles /bp object archive save|load|paste|info|list|delete subcommands backed by VoxelObjectArchiveService.
-- `ObjectModificationCommandHandler.java` — Handles object spatial transforms (move, rotate, flip), replacement, deletion, and recipe repetition.
+- `ObjectModificationCommandHandler.java` — Turns object commands into edits of the selected object's transform or source and reports what the re-bake did.
 - `ObjectScanCommandHandler.java` — Handles /bp object scan and segmentation execution.
 - `ObjectSelectionCommandHandler.java` — Handles object selection, cycling, targeting, and inspection commands.
 
@@ -1317,7 +1320,7 @@ Exchanges editor messages across the platform boundary.
 Server-side voxel objects: each player's recognized objects and selection, and saving or placing .bpobj archives.
 
 - `VoxelObjectArchiveService.java` — Manages persistence, summary inspection, and Track B streaming placement of BuildPali .bpobj (BPO1) object-centric archives under config/buildpali/objects/.
-- `VoxelObjectSessionManager.java` — Session manager for recognized and manipulated VoxelObjects per player.
+- `VoxelObjectSessionManager.java` — Each player's objects, the selected one, and where each now stands in the world (its placement), so edits re-bake losslessly.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service
 

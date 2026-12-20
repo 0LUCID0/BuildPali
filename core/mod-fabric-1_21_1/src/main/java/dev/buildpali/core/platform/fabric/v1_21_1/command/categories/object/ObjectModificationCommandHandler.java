@@ -1,153 +1,159 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object;
 
 import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.object.RotationMode;
+import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.object.VoxelObjectModifier;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.EditResult;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.formatCount;
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.say;
 
 /**
- * Handles object spatial transforms (move, rotate, flip), replacement, deletion, and recipe repetition.
+ * Turns object commands into edits of the selected object's transform or source and reports what the re-bake did.
  */
 public final class ObjectModificationCommandHandler {
 
     private ObjectModificationCommandHandler() {}
 
+    /**
+     * Runs {@code edit} through the session manager as the player's next edit; once it has run, tells the player why
+     * nothing was written or hands the result to {@code done}.
+     */
+    private static int run(CommandContext<ServerCommandSource> ctx, UnaryOperator<VoxelObject> edit, boolean copy,
+                           Consumer<EditResult> done) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        ServerCommandSource src = ctx.getSource();
+        VoxelObjectSessionManager.getInstance().edit(player, edit, copy, r -> {
+                switch (r.status) {
+                    case NOTHING_SELECTED:
+                        say(src, "msg.object.nothing_selected");
+                        break;
+                    case DRIFT_REFUSED:
+                        say(src, "msg.object.drift_refused", "count", formatCount(r.drifted));
+                        break;
+                    case DATA_REFUSED:
+                        say(src, "msg.object.data_refused", "dup", r.dataDuplicates, "lost", r.dataLosses);
+                        break;
+                    default:
+                        if (r.absorbed > 0) say(src, "msg.object.absorbed", "count", formatCount(r.absorbed));
+                        done.accept(r);
+                }
+        });
+        return 1;
+    }
+
+    private static Transform3d.Axis axisOf(String word) {
+        String w = word == null ? "y" : word.trim().toLowerCase(Locale.ROOT);
+        return "x".equals(w) ? Transform3d.Axis.X : "z".equals(w) ? Transform3d.Axis.Z : Transform3d.Axis.Y;
+    }
+
+    private static String number(double v) {
+        return v == Math.rint(v) ? Long.toString((long) v) : String.format(Locale.ROOT, "%.3f", v).replaceAll("0+$", "");
+    }
+
     public static int executeMove(CommandContext<ServerCommandSource> ctx, int dx, int dy, int dz, boolean isCopy) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        ServerWorld world = ctx.getSource().getWorld();
-        VoxelObject transformed = VoxelObjectModifier.translate(obj, dx, dy, dz);
-        int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, isCopy);
-
-        say(ctx.getSource(), isCopy ? "msg.object.cloned" : "msg.object.moved",
-            "offset", String.format(Locale.ROOT, "%+d, %+d, %+d", dx, dy, dz), "count", formatCount(placed), "pivot", transformed.pivot());
-        return placed;
+        ServerCommandSource src = ctx.getSource();
+        return run(ctx, o -> VoxelObjectModifier.translate(o, dx, dy, dz), isCopy, r -> {
+            Transform3d t = r.object.transform();
+            say(src, isCopy ? "msg.object.cloned" : "msg.object.moved",
+                "offset", String.format(Locale.ROOT, "%+d, %+d, %+d", dx, dy, dz), "count", formatCount(r.placed),
+                "pivot", String.format(Locale.ROOT, "%s, %s, %s", number(r.object.pivot().x() + t.offsetX()),
+                    number(r.object.pivot().y() + t.offsetY()), number(r.object.pivot().z() + t.offsetZ())));
+        });
     }
 
-    public static int executeRotate(CommandContext<ServerCommandSource> ctx, int deg) {
-        return executeRotate(ctx, deg, "y");
+    /**
+     * {@code object rotate <angle> [axis] [mode=shear|smooth]}: adds the angle to the object's turn about that axis.
+     * The mode is kept on the object, so later bakes turn the same way.
+     */
+    public static int executeRotate(CommandContext<ServerCommandSource> ctx, double deg, String axisStr, CommandOptions o) {
+        ServerCommandSource src = ctx.getSource();
+        String mode = OptionsArgument.choice(ctx, o, "mode", "", "", "shear", "smooth");
+        if (mode == null) return 0;
+        Transform3d.Axis axis = axisOf(axisStr);
+        return run(ctx, obj -> {
+            VoxelObject m = mode.isEmpty() ? obj
+                : obj.withRotationMode("smooth".equals(mode) ? RotationMode.NEAREST : RotationMode.SHEAR);
+            return VoxelObjectModifier.rotate(m, deg, axis);
+        }, false, r -> {
+            say(src, "msg.object.rotated", "deg", number(deg), "axis", axis.name(),
+                "total", number(r.object.transform().angle(axis)), "count", formatCount(r.placed), "written", formatCount(r.written));
+        });
     }
 
-    public static int executeRotate(CommandContext<ServerCommandSource> ctx, int deg, String axisStr) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
+    public static int executeScale(CommandContext<ServerCommandSource> ctx, double x, double y, double z) {
+        ServerCommandSource src = ctx.getSource();
+        return run(ctx, o -> VoxelObjectModifier.scale(o, x, y, z), false, r -> {
+            say(src, "msg.object.scaled", "x", number(x), "y", number(y), "z", number(z), "count", formatCount(r.placed));
+        });
+    }
 
-        String normAxis = axisStr == null ? "y" : axisStr.trim().toLowerCase(Locale.ROOT);
-        if (!"x".equals(normAxis) && !"y".equals(normAxis) && !"z".equals(normAxis)) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value",
-                "word", "axis=" + axisStr, "allowed", "x, y, z"));
-            return 0;
-        }
+    public static int executeReset(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource src = ctx.getSource();
+        return run(ctx, VoxelObjectModifier::reset, false, r -> {
+            say(src, "msg.object.reset", "count", formatCount(r.placed));
+        });
+    }
 
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        ClipboardTransform.Rotation rot = ClipboardTransform.Rotation.fromDegrees(deg);
-        ClipboardTransform.RotationAxis rotAxis = ClipboardTransform.RotationAxis.parse(normAxis);
-        VoxelObject transformed = VoxelObjectModifier.rotate(obj, rot, rotAxis);
-        ServerWorld world = ctx.getSource().getWorld();
-        int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
-
-        say(ctx.getSource(), "msg.object.rotated", "deg", rot.getDegrees(), "count", formatCount(placed));
-        return placed;
+    /** {@code object bake}: the current placement becomes the source; refused when it would double or lose data. */
+    public static int executeBake(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource src = ctx.getSource();
+        return run(ctx, o -> {
+            VoxelObject baked = VoxelObjectModifier.bake(o, VoxelObjectSessionManager.bakeOptions());
+            return baked != null ? baked : o;   // a refused bake is reported by the re-bake's own data check
+        }, false, r -> {
+            say(src, "msg.object.baked", "count", formatCount(r.placed));
+        });
     }
 
     public static int executeFlip(CommandContext<ServerCommandSource> ctx, String axis) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        ClipboardTransform.FlipAxis flipAxis = ClipboardTransform.FlipAxis.valueOf(axis.toUpperCase(Locale.ROOT));
-
-        VoxelObject transformed = VoxelObjectModifier.flip(obj, flipAxis);
-        ServerWorld world = ctx.getSource().getWorld();
-        int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
-
-        say(ctx.getSource(), "msg.object.flipped", "axis", flipAxis.name(), "count", formatCount(placed));
-        return placed;
+        ServerCommandSource src = ctx.getSource();
+        Transform3d.Axis a = axisOf(axis);
+        return run(ctx, o -> VoxelObjectModifier.flip(o, a), false, r -> {
+            say(src, "msg.object.flipped", "axis", a.name(), "count", formatCount(r.placed));
+        });
     }
 
     public static int executeDelete(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        ServerWorld world = ctx.getSource().getWorld();
-        int cleared = VoxelObjectSessionManager.getInstance().deleteObject(player, world, obj);
-
-        say(ctx.getSource(), "msg.object.deleted", "count", formatCount(cleared));
-        return cleared;
+        ServerCommandSource src = ctx.getSource();
+        VoxelObjectSessionManager.getInstance().deleteObject(player, cleared -> {
+            if (cleared < 0) say(src, "msg.object.nothing_selected");
+            else say(src, "msg.object.deleted", "count", formatCount(cleared));
+        });
+        return 1;
     }
 
-    public static int executeReplace(CommandContext<ServerCommandSource> ctx, String from, String to) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        if (!from.contains(":")) from = "minecraft:" + from;
-        if (!to.contains(":")) to = "minecraft:" + to;
-
-        VoxelObject transformed = VoxelObjectModifier.replaceMaterial(obj, from, to);
-        ServerWorld world = ctx.getSource().getWorld();
-        int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
-
-        say(ctx.getSource(), "msg.object.replaced", "from", from, "to", to, "count", formatCount(placed));
-        return placed;
+    public static int executeReplace(CommandContext<ServerCommandSource> ctx, String fromArg, String toArg) {
+        ServerCommandSource src = ctx.getSource();
+        String from = fromArg.contains(":") ? fromArg : "minecraft:" + fromArg;
+        String to = toArg.contains(":") ? toArg : "minecraft:" + toArg;
+        return run(ctx, o -> VoxelObjectModifier.replaceMaterial(o, from, to), false, r -> {
+            say(src, "msg.object.replaced", "from", from, "to", to, "count", formatCount(r.placed));
+        });
     }
 
     public static int executeRecipeRepeat(CommandContext<ServerCommandSource> ctx, int repeatCount) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-
-        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
-        if (obj == null) {
-            say(ctx.getSource(), "msg.object.nothing_selected");
-            return 0;
-        }
-
-        VoxelObject transformed = VoxelObjectModifier.extendShapeGrammar(obj, repeatCount);
-        ServerWorld world = ctx.getSource().getWorld();
-        int placed = VoxelObjectSessionManager.getInstance().applyModification(player, world, obj, transformed, false);
-
-        say(ctx.getSource(), "msg.object.recipe_extended", "repeat", repeatCount, "count", formatCount(placed));
-        return placed;
+        ServerCommandSource src = ctx.getSource();
+        return run(ctx, o -> VoxelObjectModifier.extendShapeGrammar(o, repeatCount), false, r -> {
+            say(src, "msg.object.recipe_extended", "repeat", repeatCount, "count", formatCount(r.placed));
+        });
     }
 
     public static int executeAnalyze(CommandContext<ServerCommandSource> ctx) {

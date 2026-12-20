@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -95,10 +97,9 @@ public final class VoxelInstanceSegmenter {
 
             // 3. Filter noise and extract VoxelObject
             if (cluster.size() >= minClusterSize) {
-                int pivotX = (minX + maxX) / 2;
-                int pivotY = minY; // Base of object as pivot Y
-                int pivotZ = (minZ + maxZ) / 2;
-                BlockPos3i pivot = new BlockPos3i(pivotX, pivotY, pivotZ);
+                HalfBlockPos pivot = HalfBlockPos.centreOf(new BlockPos3i(minX, minY, minZ), new BlockPos3i(maxX, maxY, maxZ));
+                BlockPos3i anchor = pivot.floorBlock();
+                int pivotX = anchor.getX(), pivotY = anchor.getY(), pivotZ = anchor.getZ();
 
                 Map<BlockPos3i, ClipboardBlockEntry> relMap = new HashMap<>(cluster.size());
                 for (long packed : cluster) {
@@ -123,7 +124,9 @@ public final class VoxelInstanceSegmenter {
                     Transform3d.identity(),
                     metadata,
                     VoxelObjectType.UNKNOWN,
-                    null
+                    null,
+                    RotationMode.SHEAR,
+                    VoxelObject.CURRENT_BAKE_RULE
                 ));
             }
         }

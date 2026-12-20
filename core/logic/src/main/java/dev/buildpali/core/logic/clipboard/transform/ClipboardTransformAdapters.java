@@ -38,6 +38,21 @@ public final class ClipboardTransformAdapters {
         return sb.append(']').toString();
     }
 
+    /** {@link #toBlockState} with the properties in name order, so two blocks in the same state compare equal. */
+    public static String toBlockStateSorted(Block block) {
+        if (block == null) return "minecraft:air";
+        Map<String, String> props = block.getProperties();
+        if (props == null || props.isEmpty()) return block.getId() != null ? block.getId() : "minecraft:air";
+        StringBuilder sb = new StringBuilder(block.getId()).append('[');
+        boolean first = true;
+        for (Map.Entry<String, String> e : new java.util.TreeMap<>(props).entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
     /** Parses {@code id[k=v,...]} back into an id plus property map. */
     public static ParsedState parseBlockState(String state) {
         if (state == null || state.isEmpty()) return new ParsedState("minecraft:air", new HashMap<String, String>());

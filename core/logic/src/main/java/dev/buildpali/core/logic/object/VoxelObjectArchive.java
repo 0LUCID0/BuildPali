@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.object;
 
+import dev.buildpali.api.object.HalfBlockPos;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -170,7 +171,7 @@ public final class VoxelObjectArchive {
         private final String parentId;
         private final int assetIndex;
         private final int blockCount;
-        private final BlockPos3i pivot;
+        private final HalfBlockPos pivot;
         private final Transform3d transform;
         private final VoxelObjectMetadata metadata;
         private final VoxelObjectType objectType;
@@ -182,7 +183,7 @@ public final class VoxelObjectArchive {
             String parentId,
             int assetIndex,
             int blockCount,
-            BlockPos3i pivot,
+            HalfBlockPos pivot,
             Transform3d transform,
             VoxelObjectMetadata metadata,
             VoxelObjectType objectType,
@@ -220,7 +221,7 @@ public final class VoxelObjectArchive {
             return blockCount;
         }
 
-        public BlockPos3i pivot() {
+        public HalfBlockPos pivot() {
             return pivot;
         }
 

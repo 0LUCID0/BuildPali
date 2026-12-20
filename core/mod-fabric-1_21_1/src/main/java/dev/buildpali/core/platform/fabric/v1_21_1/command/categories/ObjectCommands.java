@@ -7,6 +7,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -18,7 +19,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * World Objectification commands (/bp object scan, use, target, move, rotate, flip, clone, delete, replace, repeat, analyze, info).
+ * World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, replace, repeat, analyze, info).
  * Registers command structure and delegates to specialized subcategory handlers.
  */
 public final class ObjectCommands {
@@ -92,20 +93,41 @@ public final class ObjectCommands {
                                 IntegerArgumentType.getInteger(ctx, "dy"),
                                 IntegerArgumentType.getInteger(ctx, "dz"), o.flag("copy"))))))));
 
-        // /bp object rotate <angle> [axis]
+        // /bp object rotate <angle> [axis] [mode=shear|smooth]: any angle; only the transform changes, the world is re-baked
+        var rotateOpts = OptionsArgument.declare("mode", CommandOptions.Kind.VALUE);
         obj.then(CommandManager.literal("rotate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "rotate"))
-            .then(CommandManager.argument("angle", IntegerArgumentType.integer(-360, 360))
+            .then(CommandManager.argument("angle", DoubleArgumentType.doubleArg(-360, 360))
                 .suggests((ctx, builder) -> {
-                    builder.suggest("90").suggest("180").suggest("270").suggest("-90");
+                    builder.suggest("90").suggest("180").suggest("270").suggest("-90").suggest("22.5");
                     return builder.buildFuture();
                 })
                 .executes(ctx -> ObjectModificationCommandHandler.executeRotate(ctx,
-                    IntegerArgumentType.getInteger(ctx, "angle"), "y"))
-                .then(CommandManager.argument("axis", AxisArgumentType.axis())
-                    .executes(ctx -> ObjectModificationCommandHandler.executeRotate(ctx,
-                        IntegerArgumentType.getInteger(ctx, "angle"),
-                        AxisArgumentType.getAxis(ctx, "axis"))))));
+                    DoubleArgumentType.getDouble(ctx, "angle"), "y", CommandOptions.none()))
+                .then(OptionsArgument.attach(CommandManager.argument("axis", AxisArgumentType.axis()),
+                    rotateOpts, (ctx, o) -> ObjectModificationCommandHandler.executeRotate(ctx,
+                        DoubleArgumentType.getDouble(ctx, "angle"), AxisArgumentType.getAxis(ctx, "axis"), o)))
+                .then(OptionsArgument.slot(rotateOpts, (ctx, o) -> ObjectModificationCommandHandler.executeRotate(ctx,
+                    DoubleArgumentType.getDouble(ctx, "angle"), "y", o)))));
+
+        // /bp object scale <factor> [y z]: 0.25..4 per axis relative to the source, nearest block
+        obj.then(CommandManager.literal("scale")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "scale"))
+            .then(CommandManager.argument("x", DoubleArgumentType.doubleArg(0.25, 4.0))
+                .executes(ctx -> ObjectModificationCommandHandler.executeScale(ctx, DoubleArgumentType.getDouble(ctx, "x"),
+                    DoubleArgumentType.getDouble(ctx, "x"), DoubleArgumentType.getDouble(ctx, "x")))
+                .then(CommandManager.argument("y", DoubleArgumentType.doubleArg(0.25, 4.0))
+                    .then(CommandManager.argument("z", DoubleArgumentType.doubleArg(0.25, 4.0))
+                        .executes(ctx -> ObjectModificationCommandHandler.executeScale(ctx, DoubleArgumentType.getDouble(ctx, "x"),
+                            DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z")))))));
+
+        // /bp object reset: back to the source as scanned or loaded
+        obj.then(CommandManager.literal("reset")
+            .executes(ObjectModificationCommandHandler::executeReset));
+
+        // /bp object bake: writes the current placement into the source (the one lossy object edit)
+        obj.then(CommandManager.literal("bake")
+            .executes(ObjectModificationCommandHandler::executeBake));
 
         // /bp object flip [axis]
         obj.then(CommandManager.literal("flip")
