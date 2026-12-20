@@ -16,6 +16,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
@@ -103,6 +106,12 @@ public final class DedicatedBenchProbe {
     private static List<String> sampleExpectIds = Collections.emptyList();
     private static final List<String> ORIGINAL_SAMPLES = new ArrayList<>();
     private static int[] originalBoxRawIds;
+    /** The snapshot box's container contents by packed position, to check that an undo brings them back. */
+    private static final java.util.Map<Long, String> ORIGINAL_CONTENTS = new java.util.HashMap<>();
+    /** The one-block shell around the snapshot box (raw ids, in shell order), to see damage outside the box. */
+    private static int[] ORIGINAL_SHELL;
+    /** Largest box whose every cell the snapshot keeps (raw ids, 4 bytes a cell). */
+    private static final long SNAPSHOT_MAX_CELLS = 32_000_000L;
     private static boolean originalBoxAllAir;
     /** Raw state ids of the last `source` box (x, then y, then z), for `copyof` checks of a paste. */
     private static int[] sourceRawIds;
@@ -199,6 +208,16 @@ public final class DedicatedBenchProbe {
                         IntegerArgumentType.getInteger(ctx, "y2"),
                         IntegerArgumentType.getInteger(ctx, "z2"),
                         StringArgumentType.getString(ctx, "expect")))))))))))
+            .then(CommandManager.literal("loaded")
+                .then(CommandManager.argument("x1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
+                .then(CommandManager.argument("x2", IntegerArgumentType.integer())
+                .then(CommandManager.argument("z2", IntegerArgumentType.integer())
+                    .executes(ctx -> loaded(ctx.getSource(),
+                        IntegerArgumentType.getInteger(ctx, "x1"),
+                        IntegerArgumentType.getInteger(ctx, "z1"),
+                        IntegerArgumentType.getInteger(ctx, "x2"),
+                        IntegerArgumentType.getInteger(ctx, "z2"))))))))
             .then(CommandManager.literal("lighthash")
                 .then(CommandManager.argument("x1", IntegerArgumentType.integer())
                 .then(CommandManager.argument("y1", IntegerArgumentType.integer())
@@ -275,7 +294,7 @@ public final class DedicatedBenchProbe {
             originalBoxRawIds = null;
         } else {
             long vol = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-            if (vol > 0 && vol <= 12_000_000L) {
+            if (vol > 0 && vol <= SNAPSHOT_MAX_CELLS) {
                 int[] raw = new int[(int) vol];
                 int idx = 0;
                 BlockPos.Mutable m = new BlockPos.Mutable();
@@ -291,8 +310,12 @@ public final class DedicatedBenchProbe {
                 originalBoxRawIds = null;
             }
         }
+        ORIGINAL_CONTENTS.clear();
+        ORIGINAL_CONTENTS.putAll(containerContents(world));
+        ORIGINAL_SHELL = shellRawIds(world);
         String json = String.format(Locale.ROOT,
-            "{\"nonAir\":%d,\"samples\":%d,\"allAir\":%s}", nonAir, pts.size(), originalBoxAllAir);
+            "{\"nonAir\":%d,\"samples\":%d,\"allAir\":%s,\"containers\":%d}", nonAir, pts.size(),
+            originalBoxAllAir, ORIGINAL_CONTENTS.size());
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
     }
@@ -329,7 +352,9 @@ public final class DedicatedBenchProbe {
      * original elsewhere) or {@code copyof} (the last {@code source} box cell for cell).
      */
     private static boolean isCellRule(String expect) {
-        return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.equals("copyof");
+        return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.startsWith("spheres:")
+            || expect.startsWith("walls:") || expect.startsWith("hcyl:") || expect.startsWith("overlay:")
+            || expect.equals("copyof") || expect.equals("tilex") || expect.equals("any");
     }
 
     /** The raw state id a box cell must hold under a cell rule; -2 when any block is fine, -1 when it is unknown. */
@@ -349,6 +374,69 @@ public final class DedicatedBenchProbe {
             if (original < 0) return -1;
             return Block.getStateFromRawId(original).getBlock() == from
                 ? Block.getRawIdFromState(to.getDefaultState()) : original;
+        }
+        if (expect.equals("any")) {
+            return -2;   // a result engines may shape differently (smooth): only its undo and the outside are checked
+        }
+        if (expect.equals("tilex")) {
+            // the last source box repeated along +x (a stack): same height and depth as the box
+            if (sourceRawIds == null || sourceDy != maxY - minY + 1 || sourceDz != maxZ - minZ + 1) return -1;
+            int sx = (x - minX) % sourceDx;
+            return sourceRawIds[(sx * sourceDy + (y - minY)) * sourceDz + (z - minZ)];
+        }
+        if (expect.startsWith("walls:")) {
+            // walls:B - B on the four side faces of the box, the original inside
+            boolean side = x == minX || x == maxX || z == minZ || z == maxZ;
+            return side ? Block.getRawIdFromState(Registries.BLOCK.get(Identifier.of(normalizeId(expect.substring(6)))).getDefaultState())
+                : original;
+        }
+        if (expect.startsWith("hcyl:")) {
+            // hcyl:cx,y0,cz,r,h[,caps]:B - a hollow cylinder from y0 up h blocks: a cell within r+0.5 of the axis
+            // with a side neighbour outside it, plus the whole bottom and top layers with caps
+            String[] hp = expect.substring(5).split(":", 2);
+            String[] c = hp[0].split(",");
+            int hx = Integer.parseInt(c[0]), y0 = Integer.parseInt(c[1]), hz = Integer.parseInt(c[2]);
+            double lim = (Double.parseDouble(c[3]) + 0.5) * (Double.parseDouble(c[3]) + 0.5);
+            int h = Integer.parseInt(c[4]);
+            if (y < y0 || y >= y0 + h || !inDisc(x - hx, z - hz, lim)) return original;
+            boolean edge = !inDisc(x + 1 - hx, z - hz, lim) || !inDisc(x - 1 - hx, z - hz, lim)
+                || !inDisc(x - hx, z + 1 - hz, lim) || !inDisc(x - hx, z - 1 - hz, lim)
+                || (c.length > 5 && (y == y0 || y == y0 + h - 1));
+            return edge ? Block.getRawIdFromState(Registries.BLOCK.get(Identifier.of(normalizeId(hp[1]))).getDefaultState())
+                : original;
+        }
+        if (expect.startsWith("overlay:")) {
+            // overlay:B - B on the cell above each column's highest non-air block in the box
+            if (originalBoxRawIds == null && !originalBoxAllAir) return -1;
+            if (originalBoxAllAir || y == minY) return original;
+            int column = ((x - minX) * (maxY - minY + 1)) * (maxZ - minZ + 1) + (z - minZ);
+            int stride = maxZ - minZ + 1;
+            int top = -1;
+            for (int yy = maxY; yy >= minY; yy--) {
+                if (!Block.getStateFromRawId(originalBoxRawIds[column + (yy - minY) * stride]).isAir()) {
+                    top = yy;
+                    break;
+                }
+            }
+            return top >= 0 && y == top + 1
+                ? Block.getRawIdFromState(Registries.BLOCK.get(Identifier.of(normalizeId(expect.substring(8)))).getDefaultState())
+                : original;
+        }
+        if (expect.startsWith("spheres:")) {
+            // spheres:r:B:x,y,z;x,y,z;... - B where a block centre is within r+0.5 of any centre
+            // the block id holds a colon itself, so the centres follow the last one
+            String rest = expect.substring(8);
+            int a = rest.indexOf(':'), b = rest.lastIndexOf(':');
+            String[] sp = {rest.substring(0, a), rest.substring(a + 1, b), rest.substring(b + 1)};
+            double r = Double.parseDouble(sp[0]);
+            for (String cs : sp[2].split(";")) {
+                String[] c = cs.split(",");
+                double dx = x - Integer.parseInt(c[0]), dy = y - Integer.parseInt(c[1]), dz = z - Integer.parseInt(c[2]);
+                if (dx * dx + dy * dy + dz * dz <= (r + 0.5) * (r + 0.5)) {
+                    return Block.getRawIdFromState(Registries.BLOCK.get(Identifier.of(normalizeId(sp[1]))).getDefaultState());
+                }
+            }
+            return original;
         }
         String[] parts = expect.substring(7).split(":", 2);
         String[] c = parts[0].split(",");
@@ -474,7 +562,21 @@ public final class DedicatedBenchProbe {
         String counts = "{}";
         StringBuilder mismatches = new StringBuilder();
 
+        long wrongContents = 0;
+        long wrongOutside = -1;
+        if (ORIGINAL_SHELL != null) {
+            int[] now = shellRawIds(world);
+            wrongOutside = 0;
+            for (int i = 0; i < now.length; i++) if (now[i] != ORIGINAL_SHELL[i]) wrongOutside++;
+        }
         if ("original".equalsIgnoreCase(expect)) {
+            java.util.Map<Long, String> now = containerContents(world);
+            for (var e : ORIGINAL_CONTENTS.entrySet()) {
+                if (!e.getValue().equals(now.get(e.getKey()))) wrongContents++;
+            }
+            for (Long k : now.keySet()) {
+                if (!ORIGINAL_CONTENTS.containsKey(k)) wrongContents++;
+            }
             if (originalBoxAllAir) {
                 wrong = countWrongSingleBlock(world, Blocks.AIR);
             } else if (originalBoxRawIds != null && originalBoxRawIds.length == total) {
@@ -533,8 +635,8 @@ public final class DedicatedBenchProbe {
         }
 
         String json = String.format(Locale.ROOT,
-            "{\"total\":%d,\"wrong\":%d,\"verifiedAll\":%s,\"counts\":%s,\"mismatches\":[%s]}",
-            total, wrong, verifiedAll, counts, mismatches);
+            "{\"total\":%d,\"wrong\":%d,\"wrongContents\":%d,\"wrongOutside\":%d,\"verifiedAll\":%s,\"counts\":%s,\"mismatches\":[%s]}",
+            total, wrong, wrongContents, wrongOutside, verifiedAll, counts, mismatches);
         src.sendFeedback(() -> Text.literal(json), false);
         return 1;
     }
@@ -622,7 +724,11 @@ public final class DedicatedBenchProbe {
     }
 
     private static boolean allSamplesMatch(ServerWorld world) {
+        boolean jobsRunning = PlayerWorkQueue.getServerActiveJobs().get() + PlayerWorkQueue.waitingJobs().size() > 0;
         for (int i = 0; i < samplePositions.size(); i++) {
+            BlockPos sp = samplePositions.get(i);
+            // reading an unloaded chunk would load it for the engine: wait until the engine has finished instead
+            if (jobsRunning && !world.getChunkManager().isChunkLoaded(sp.getX() >> 4, sp.getZ() >> 4)) return false;
             String actual = blockId(world.getBlockState(samplePositions.get(i)).getBlock());
             String want = sampleExpectIds.get(i);
             if (want.equals("*")) continue;
@@ -642,6 +748,67 @@ public final class DedicatedBenchProbe {
             }
         }
         return true;
+    }
+
+    /** The one-block shell around the box (faces, edges and corners), or null past 8M cells. */
+    private static int[] shellRawIds(ServerWorld world) {
+        long dx = maxX - minX + 3, dy = maxY - minY + 3, dz = maxZ - minZ + 3;
+        long n = dx * dy * dz - (dx - 2) * (dy - 2) * (dz - 2);
+        if (n > 8_000_000L) return null;
+        int[] out = new int[(int) n];
+        int i = 0;
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        for (int x = minX - 1; x <= maxX + 1; x++) {
+            for (int y = minY - 1; y <= maxY + 1; y++) {
+                for (int z = minZ - 1; z <= maxZ + 1; z++) {
+                    boolean inside = x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+                    if (!inside) out[i++] = Block.getRawIdFromState(world.getBlockState(m.set(x, y, z)));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean inDisc(int dx, int dz, double lim) {
+        return (double) dx * dx + (double) dz * dz <= lim;
+    }
+
+    /** How many chunks of the column range are loaded, so a step can start with its chunks unloaded. */
+    private static int loaded(ServerCommandSource src, int x1, int z1, int x2, int z2) {
+        ServerWorld world = src.getWorld();
+        int n = 0;
+        for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
+            for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) {
+                if (world.getChunkManager().isChunkLoaded(cx, cz)) n++;
+            }
+        }
+        int count = n;
+        src.sendFeedback(() -> Text.literal("{\"loaded\":" + count + "}"), false);
+        return 1;
+    }
+
+    /** The box's containers as "slot:item:count" lists, by packed position (engine-neutral, like the Paper probe). */
+    private static java.util.Map<Long, String> containerContents(ServerWorld world) {
+        java.util.Map<Long, String> out = new java.util.HashMap<>();
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                WorldChunk chunk = world.getChunk(cx, cz);
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    BlockPos p = be.getPos();
+                    if (p.getX() < minX || p.getX() > maxX || p.getY() < minY || p.getY() > maxY
+                        || p.getZ() < minZ || p.getZ() > maxZ || !(be instanceof Inventory inv)) continue;
+                    StringBuilder s = new StringBuilder();
+                    for (int slot = 0; slot < inv.size(); slot++) {
+                        ItemStack st = inv.getStack(slot);
+                        if (st.isEmpty()) continue;
+                        s.append(slot).append(':').append(Registries.ITEM.getId(st.getItem())).append(':')
+                            .append(st.getCount()).append(';');
+                    }
+                    out.put(p.asLong(), s.toString());
+                }
+            }
+        }
+        return out;
     }
 
     /** Adds one of the first five wrong cells (position, wanted and actual state) to the verify report. */

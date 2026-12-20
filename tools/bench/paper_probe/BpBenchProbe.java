@@ -8,6 +8,9 @@ import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -277,6 +280,14 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
                     Integer.parseInt(args[4]), Integer.parseInt(args[5]), Integer.parseInt(args[6]),
                     args[8]));
                 return true;
+            case "loaded":
+                if (args.length < 5) {
+                    sender.sendMessage("{\"error\":\"usage: loaded x1 z1 x2 z2\"}");
+                    return true;
+                }
+                sender.sendMessage(cmdLoaded(Integer.parseInt(args[1]), Integer.parseInt(args[2]),
+                    Integer.parseInt(args[3]), Integer.parseInt(args[4])));
+                return true;
             case "verify":
                 if (args.length < 8) {
                     sender.sendMessage("{\"error\":\"usage: verify x1 y1 z1 x2 y2 z2 expect\"}");
@@ -329,7 +340,7 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             originalBoxIds = null;
         } else {
             long vol = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
-            if (vol > 0 && vol <= 12_000_000L) {
+            if (vol > 0 && vol <= SNAPSHOT_MAX_CELLS) {
                 String[] ids = new String[(int) vol];
                 int idx = 0;
                 for (int x = minX; x <= maxX; x++) {
@@ -344,8 +355,12 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
                 originalBoxIds = null;
             }
         }
+        originalContents.clear();
+        originalContents.putAll(containerContents(world));
+        originalShell = shellIds(world);
         return String.format(Locale.ROOT,
-            "{\"nonAir\":%d,\"samples\":%d,\"allAir\":%s}", nonAir, pts.size(), originalBoxAllAir);
+            "{\"nonAir\":%d,\"samples\":%d,\"allAir\":%s,\"containers\":%d}", nonAir, pts.size(),
+            originalBoxAllAir, originalContents.size());
     }
 
     private String cmdSource(int x1, int y1, int z1, int x2, int y2, int z2) {
@@ -377,7 +392,77 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
      * original elsewhere) or {@code copyof} (the last {@code source} box cell for cell). Same rules as the Fabric probe.
      */
     private static boolean isCellRule(String expect) {
-        return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.equals("copyof");
+        return expect.startsWith("map:") || expect.startsWith("sphere:") || expect.startsWith("spheres:")
+            || expect.startsWith("walls:") || expect.startsWith("hcyl:") || expect.startsWith("overlay:")
+            || expect.equals("copyof") || expect.equals("tilex") || expect.equals("any");
+    }
+
+    /** Largest box whose every cell the snapshot keeps. */
+    private static final long SNAPSHOT_MAX_CELLS = 32_000_000L;
+    /** The snapshot box's container contents by position key, to check that an undo brings them back. */
+    private final java.util.Map<String, String> originalContents = new java.util.HashMap<>();
+
+    /** The box's containers as "slot:item:count" lists, by "x y z" (engine-neutral, like the Fabric probe). */
+    private java.util.Map<String, String> containerContents(World world) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                for (BlockState bs : world.getChunkAt(cx, cz).getTileEntities()) {
+                    if (bs.getX() < minX || bs.getX() > maxX || bs.getY() < minY || bs.getY() > maxY
+                        || bs.getZ() < minZ || bs.getZ() > maxZ || !(bs instanceof Container c)) continue;
+                    StringBuilder s = new StringBuilder();
+                    ItemStack[] items = c.getSnapshotInventory().getContents();
+                    for (int slot = 0; slot < items.length; slot++) {
+                        ItemStack st = items[slot];
+                        if (st == null || st.getType().isAir() || st.getAmount() == 0) continue;
+                        s.append(slot).append(':').append(st.getType().getKey()).append(':').append(st.getAmount()).append(';');
+                    }
+                    out.put(bs.getX() + " " + bs.getY() + " " + bs.getZ(), s.toString());
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean inDisc(int dx, int dz, double lim) {
+        return (double) dx * dx + (double) dz * dz <= lim;
+    }
+
+    private static boolean isAirId(String id) {
+        return id.equals("minecraft:air") || id.equals("minecraft:cave_air") || id.equals("minecraft:void_air");
+    }
+
+    /** The one-block shell around the box (faces, edges and corners), or null past 8M cells. */
+    private String[] shellIds(World world) {
+        long dx = maxX - minX + 3, dy = maxY - minY + 3, dz = maxZ - minZ + 3;
+        long n = dx * dy * dz - (dx - 2) * (dy - 2) * (dz - 2);
+        if (n > 8_000_000L) return null;
+        String[] out = new String[(int) n];
+        int i = 0;
+        for (int x = minX - 1; x <= maxX + 1; x++) {
+            for (int y = minY - 1; y <= maxY + 1; y++) {
+                for (int z = minZ - 1; z <= maxZ + 1; z++) {
+                    boolean inside = x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+                    if (!inside) out[i++] = materialId(world.getBlockAt(x, y, z).getType());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The one-block shell around the snapshot box, to see damage outside the box. */
+    private String[] originalShell;
+
+    /** How many chunks of the column range are loaded, so a step can start with its chunks unloaded. */
+    private String cmdLoaded(int x1, int z1, int x2, int z2) {
+        World world = primaryWorld();
+        int n = 0;
+        for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
+            for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) {
+                if (world.isChunkLoaded(cx, cz)) n++;
+            }
+        }
+        return "{\"loaded\":" + n + "}";
     }
 
     /** The block id a box cell must hold under a cell rule; "*" when any block is fine, null when it is unknown. */
@@ -393,6 +478,59 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             String[] pair = expect.substring(4).split("=", 2);
             if (original == null) return null;
             return original.equals(normalizeId(pair[0])) ? normalizeId(pair[1]) : original;
+        }
+        if (expect.equals("any")) {
+            return "*";   // a result engines may shape differently (smooth): only its undo and the outside are checked
+        }
+        if (expect.equals("tilex")) {
+            // the last source box repeated along +x (a stack): same height and depth as the box
+            if (sourceIds == null || sourceDy != maxY - minY + 1 || sourceDz != maxZ - minZ + 1) return null;
+            int sx = (x - minX) % sourceDx;
+            return sourceIds[(sx * sourceDy + (y - minY)) * sourceDz + (z - minZ)];
+        }
+        if (expect.startsWith("walls:")) {
+            boolean side = x == minX || x == maxX || z == minZ || z == maxZ;
+            return side ? normalizeId(expect.substring(6)) : original;
+        }
+        if (expect.startsWith("hcyl:")) {
+            String[] hp = expect.substring(5).split(":", 2);
+            String[] hc = hp[0].split(",");
+            int hx = Integer.parseInt(hc[0]), y0 = Integer.parseInt(hc[1]), hz = Integer.parseInt(hc[2]);
+            double lim = (Double.parseDouble(hc[3]) + 0.5) * (Double.parseDouble(hc[3]) + 0.5);
+            int h = Integer.parseInt(hc[4]);
+            if (y < y0 || y >= y0 + h || !inDisc(x - hx, z - hz, lim)) return original;
+            boolean edge = !inDisc(x + 1 - hx, z - hz, lim) || !inDisc(x - 1 - hx, z - hz, lim)
+                || !inDisc(x - hx, z + 1 - hz, lim) || !inDisc(x - hx, z - 1 - hz, lim)
+                || (hc.length > 5 && (y == y0 || y == y0 + h - 1));
+            return edge ? normalizeId(hp[1]) : original;
+        }
+        if (expect.startsWith("overlay:")) {
+            if (originalBoxIds == null && !originalBoxAllAir) return null;
+            if (originalBoxAllAir || y == minY) return original;
+            int column = ((x - minX) * (maxY - minY + 1)) * (maxZ - minZ + 1) + (z - minZ);
+            int stride = maxZ - minZ + 1;
+            int top = -1;
+            for (int yy = maxY; yy >= minY; yy--) {
+                if (!isAirId(originalBoxIds[column + (yy - minY) * stride])) {
+                    top = yy;
+                    break;
+                }
+            }
+            return top >= 0 && y == top + 1 ? normalizeId(expect.substring(8)) : original;
+        }
+        if (expect.startsWith("spheres:")) {
+            // spheres:r:B:x,y,z;x,y,z;... - B where a block centre is within r+0.5 of any centre
+            // the block id holds a colon itself, so the centres follow the last one
+            String rest = expect.substring(8);
+            int a = rest.indexOf(':'), b = rest.lastIndexOf(':');
+            String[] sp = {rest.substring(0, a), rest.substring(a + 1, b), rest.substring(b + 1)};
+            double rr = Double.parseDouble(sp[0]);
+            for (String cs : sp[2].split(";")) {
+                String[] cc = cs.split(",");
+                double ex = x - Integer.parseInt(cc[0]), ey = y - Integer.parseInt(cc[1]), ez = z - Integer.parseInt(cc[2]);
+                if (ex * ex + ey * ey + ez * ez <= (rr + 0.5) * (rr + 0.5)) return normalizeId(sp[1]);
+            }
+            return original;
         }
         String[] parts = expect.substring(7).split(":", 2);
         String[] c = parts[0].split(",");
@@ -487,7 +625,21 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         String counts = "{}";
         StringBuilder mismatches = new StringBuilder();
 
+        long wrongContents = 0;
+        long wrongOutside = -1;
+        if (originalShell != null) {
+            String[] now = shellIds(world);
+            wrongOutside = 0;
+            for (int i = 0; i < now.length; i++) if (!now[i].equals(originalShell[i])) wrongOutside++;
+        }
         if ("original".equalsIgnoreCase(expect)) {
+            java.util.Map<String, String> now = containerContents(world);
+            for (var e : originalContents.entrySet()) {
+                if (!e.getValue().equals(now.get(e.getKey()))) wrongContents++;
+            }
+            for (String k : now.keySet()) {
+                if (!originalContents.containsKey(k)) wrongContents++;
+            }
             if (originalBoxAllAir) {
                 wrong = countWrongAllowed(world, Collections.singleton(Material.AIR));
             } else if (originalBoxIds != null && originalBoxIds.length == total) {
@@ -544,16 +696,32 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             if (allowed.size() > 1) counts = countMaterials(world, allowed);
         }
         return String.format(Locale.ROOT,
-            "{\"total\":%d,\"wrong\":%d,\"verifiedAll\":%s,\"counts\":%s,\"mismatches\":[%s]}",
-            total, wrong, verifiedAll, counts, mismatches);
+            "{\"total\":%d,\"wrong\":%d,\"wrongContents\":%d,\"wrongOutside\":%d,\"verifiedAll\":%s,\"counts\":%s,\"mismatches\":[%s]}",
+            total, wrong, wrongContents, wrongOutside, verifiedAll, counts, mismatches);
     }
 
     /** Adds one of the first five wrong cells (position, wanted and actual block) to the verify report. */
-    private static void noteMismatch(StringBuilder out, int x, int y, int z, String want, String actual) {
+    private void noteMismatch(StringBuilder out, int x, int y, int z, String want, String actual) {
         if (out.toString().split("\"pos\"", -1).length > 5) return;
         if (out.length() > 0) out.append(',');
-        out.append(String.format(Locale.ROOT, "{\"pos\":\"%d %d %d\",\"want\":\"%s\",\"actual\":\"%s\"}", x, y, z,
-            want, actual));
+        out.append(String.format(Locale.ROOT, "{\"pos\":\"%d %d %d\",\"want\":\"%s\",\"actual\":\"%s\",\"column\":\"%s\"}", x, y, z,
+            want, actual, columnTop(x, z)));
+    }
+
+    /** The snapshot's highest non-air blocks of a column, top first, to tell which block a shape rule stood on. */
+    private String columnTop(int x, int z) {
+        if (originalBoxIds == null || x < minX || x > maxX || z < minZ || z > maxZ) return "";
+        int stride = maxZ - minZ + 1;
+        int column = ((x - minX) * (maxY - minY + 1)) * stride + (z - minZ);
+        StringBuilder top = new StringBuilder();
+        int n = 0;
+        for (int yy = maxY; yy >= minY && n < 4; yy--) {
+            String id = originalBoxIds[column + (yy - minY) * stride];
+            if (isAirId(id)) continue;
+            top.append(yy).append('=').append(id).append(' ');
+            n++;
+        }
+        return top.toString().trim();
     }
 
     /** How many cells of the box hold each material of {@code materials}, as a JSON object, to check a pattern's mix. */
@@ -691,8 +859,11 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
     }
 
     private boolean allSamplesMatch(World world) {
+        boolean jobsRunning = !isFaweQueueIdle();
         for (int i = 0; i < samplePositions.size(); i++) {
             int[] p = samplePositions.get(i);
+            // reading an unloaded chunk would load it for the engine: wait until the engine has finished instead
+            if (jobsRunning && !world.isChunkLoaded(p[0] >> 4, p[2] >> 4)) return false;
             String actual = materialId(world.getBlockAt(p[0], p[1], p[2]).getType());
             String want = sampleExpectIds.get(i);
             if (want.equals("*")) continue;

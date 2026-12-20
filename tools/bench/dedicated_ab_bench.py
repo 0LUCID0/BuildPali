@@ -3,6 +3,7 @@ import argparse
 import glob
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -403,6 +404,8 @@ def build_steps(suite: str):
     ]
     if suite == "work":
         return with_positions(work_steps()), (WORK_X0, bz, WORK_X0 + 255, bz + 255)
+    if suite == "real":
+        return with_positions(real_steps()), (REAL_X0, bz, REAL_X0 + 255, bz + 255)
     if suite == "small":
         return with_positions(warmups + small_steps), (x0, bz, x0 + 359, bz + 211)
     if suite == "large":
@@ -461,6 +464,155 @@ def work_steps():
     return steps
 
 
+REAL_X0 = 1856
+REAL_HOME = (REAL_X0 + 128, 150, 1152 + 128)
+# The contents box: barrels and furnaces with items, sand and gravel, contained water (built untimed each round).
+REAL_CONTENTS = (REAL_X0 + 16, 16, 1152 + 16, REAL_X0 + 111, 47, 1152 + 111)
+# Far terrain: 432 x 64 x 432 (11.9M), 320 blocks from the player, beyond view and simulation distance. Larger boxes
+# stall the server thread while the probe snapshots and checks every cell, and a stall over 15 s drops the bot.
+REAL_FAR = (2304, -16, 1152, 2735, 47, 1583)
+# A brush stroke: radius-4 spheres 5 blocks apart, sent one after another.
+REAL_STROKE_R = 4
+REAL_STROKE = [(REAL_X0 + 130 + 5 * i, 40, 1152 + 180) for i in range(20)]
+BARREL = 'minecraft:barrel{Items:[{Slot:0b,id:"minecraft:diamond",count:3},{Slot:5b,id:"minecraft:oak_log",count:64}]}'
+FURNACE = 'minecraft:furnace{Items:[{Slot:0b,id:"minecraft:iron_ore",count:5}]}'
+
+
+REAL_OVERLAY = (REAL_X0 + 16, 60, 1152 + 120, REAL_X0 + 111, 140, 1152 + 170)
+# Cleared from the overlay box in setup: FAWE's overlay treats snow layers, plants and leaves as not ground and
+# BuildPali's treats them as ground, so on bare ground both mean the same cells.
+REAL_OVERLAY_CLEAR = ("#minecraft:leaves", "#minecraft:logs", "#minecraft:replaceable", "#minecraft:flowers",
+                      "#minecraft:saplings")
+
+
+def real_steps():
+    """Workloads real servers see: containers and fluids, far unloaded terrain, and a brush stroke, each undone."""
+    def pair(name, box, kind, expect, warmup, undo_kind="undo", **extra):
+        where = extra.pop("tp", REAL_HOME)
+        first = {"name": name, "box": box, "select": True, "kind": kind, "expect": expect, "warmup": warmup,
+                 "tp": where, **extra}
+        undo = {"name": "undo " + name, "box": box, "select": False, "kind": undo_kind, "expect": "original",
+                "warmup": warmup, "tp": where, **{k: v for k, v in extra.items() if k == "unloaded"}}
+        return [first, undo]
+    xs = [c[0] for c in REAL_STROKE]
+    r = REAL_STROKE_R
+    cy, cz = REAL_STROKE[0][1], REAL_STROKE[0][2]
+    stroke_box = (min(xs) - r, cy - r, cz - r, max(xs) + r, cy + r, cz + r)
+    centres = ";".join(f"{x},{y},{z}" for x, y, z in REAL_STROKE)
+    wx = REAL_X0 + 150
+    steps = []
+    steps += pair("warm-up set 32k contents", (wx, 48, 1152 + 20, wx + 31, 79, 1152 + 51), "set", "minecraft:stone", True)
+    steps += pair("set over contents 295k", REAL_CONTENTS, "set", "minecraft:stone", False)
+    steps += pair("replace water 295k", REAL_CONTENTS, "replace_water_stone", "map:minecraft:water=minecraft:stone", False)
+    steps += pair("replace far 12M unloaded", REAL_FAR, "replace_stone_dirt", "map:minecraft:stone=minecraft:dirt", False,
+                  unloaded=True)
+    b = 1152
+    steps += pair("walls 128x64x128", (REAL_X0 + 120, 30, b + 20, REAL_X0 + 247, 93, b + 147), "walls", "walls:minecraft:stone", False)
+    hx, hy, hz = REAL_X0 + 184, 30, b + 84
+    # BuildPali's hollow cylinder keeps both end caps and //hcyl has none, so each is checked against its own
+    # shape (BuildPali writes the caps' extra blocks inside its measured time).
+    steps += pair("hollow cylinder r48 h40", (hx - 48, hy, hz - 48, hx + 48, hy + 39, hz + 48), "hcyl",
+                  f"hcyl:{hx},{hy},{hz},48,40:minecraft:stone", False, tp=(hx, hy, hz),
+                  expect_bp=f"hcyl:{hx},{hy},{hz},48,40,caps:minecraft:stone")
+    steps += pair("overlay 96x81x51", REAL_OVERLAY, "overlay",
+                  "overlay:minecraft:stone", False)
+    steps += pair("smooth x4 96x81x25", (REAL_X0 + 130, 50, b + 150, REAL_X0 + 225, 130, b + 174), "smooth", "any", False)
+    src = (REAL_X0 + 16, 60, b + 200, REAL_X0 + 47, 91, b + 231)
+    steps += pair("stack 4x 32k", (src[0], src[1], src[2], src[0] + 159, src[4], src[5]), "stack", "tilex", False,
+                  copy_from=src, sel=src)
+    steps += pair("brush stroke 20x r4", stroke_box, "stroke", f"spheres:{r}:minecraft:stone:{centres}", False,
+                  undo_kind="undo_stroke", stroke=REAL_STROKE)
+    only = os.environ.get("BENCH_ONLY")
+    if only:
+        # a trial of some tasks: names containing any of the |-separated words
+        steps = [s for s in steps if s["warmup"] or any(w in s["name"] for w in only.split("|"))]
+    return steps
+
+
+def rcon_fill(rc, box, block):
+    """Vanilla fill in pieces of at most 32768 blocks (the command's limit), so both engines get the same world."""
+    x1, y1, z1, x2, y2, z2 = box
+    for ax in range(x1, x2 + 1, 32):
+        for az in range(z1, z2 + 1, 32):
+            for ay in range(y1, y2 + 1, 32):
+                rc.cmd(f"fill {ax} {ay} {az} {min(ax + 31, x2)} {min(ay + 31, y2)} {min(az + 31, z2)} {block}")
+
+
+def real_setup(rc):
+    """Untimed: builds the contents box and generates the far terrain, then lets the far chunks unload."""
+    x1, y1, z1, x2, y2, z2 = REAL_CONTENTS
+    rcon_fill(rc, (x1 - 1, y1 - 1, z1 - 1, x2 + 1, y2 + 1, z2 + 1), "minecraft:stone")
+    for (lo, hi, block) in ((y1 + 8, y1 + 11, BARREL), (y1 + 12, y1 + 15, "minecraft:sand"),
+                            (y1 + 16, y1 + 17, "minecraft:gravel"), (y1 + 18, y1 + 19, "minecraft:water"),
+                            (y1 + 20, y1 + 21, FURNACE)):
+        rcon_fill(rc, (x1, lo, z1, x2, hi, z2), block)
+    # Generate the far terrain with tickets (in parallel), then drop them: the measured edit meets stored chunks.
+    hold_loaded(rc, REAL_FAR)
+    # Freshly generated chunks still run their worldgen fluid ticks: let lava and water settle while loaded, or
+    # they flow between the snapshot and the check and read as wrong blocks.
+    time.sleep(60.0)
+    release_loaded(rc, REAL_FAR)
+    for tag in REAL_OVERLAY_CLEAR:
+        rcon_fill(rc, REAL_OVERLAY, f"minecraft:air replace {tag}")
+
+
+def _forceload_tiles(box):
+    """The box's chunks, one block wider, in 16x16-chunk tiles (the forceload command refuses more than 256 chunks,
+    so a tile must start on a chunk edge: 256 blocks from mid-chunk span 17 chunks)."""
+    x1, _, z1, x2, _, z2 = box
+    cx1, cz1, cx2, cz2 = (x1 - 1) >> 4, (z1 - 1) >> 4, (x2 + 1) >> 4, (z2 + 1) >> 4
+    for ax in range(cx1, cx2 + 1, 16):
+        for az in range(cz1, cz2 + 1, 16):
+            yield ax * 16, az * 16, min(cx2, ax + 15) * 16 + 15, min(cz2, az + 15) * 16 + 15
+
+
+def hold_loaded(rc, box, timeout_s=600.0):
+    """Loads the box's chunks with forceload tickets (off the server thread) and waits for all of them, so a
+    snapshot or check that reads them never loads them one by one on the server thread (a long stall drops the bot)."""
+    for t in _forceload_tiles(box):
+        rc.cmd("forceload add {} {} {} {}".format(*t))
+    x1, _, z1, x2, _, z2 = box
+    total = (((x2 + 1) >> 4) - ((x1 - 1) >> 4) + 1) * (((z2 + 1) >> 4) - ((z1 - 1) >> 4) + 1)
+    t0 = time.perf_counter()
+    while time.perf_counter() - t0 < timeout_s:
+        n = int(rc.cmd_json(f"bpbench loaded {x1 - 1} {z1 - 1} {x2 + 1} {z2 + 1}").get("loaded", 0))
+        if n >= total:
+            return
+        print(f"[world] loading {n}/{total} chunks", flush=True)
+        time.sleep(3.0)
+
+
+def release_loaded(rc, box):
+    for t in _forceload_tiles(box):
+        rc.cmd("forceload remove {} {} {} {}".format(*t))
+
+
+def dir_bytes(path):
+    """Total size of the files under path (0 when it does not exist): how much history an edit wrote to disk."""
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.path.getsize(os.path.join(root, name))
+            except OSError:
+                pass
+    return total
+
+
+def wait_unloaded(rc, box, timeout_s=120.0):
+    """Waits until none of the box's chunks is loaded; returns how many still were (0 when it worked)."""
+    x1, _, z1, x2, _, z2 = box
+    t0 = time.perf_counter()
+    n = -1
+    while time.perf_counter() - t0 < timeout_s:
+        n = int(rc.cmd_json(f"bpbench loaded {x1} {z1} {x2} {z2}").get("loaded", 0))
+        if n == 0:
+            return 0
+        time.sleep(1.0)
+    print(f"[world] {n} chunks still loaded after {timeout_s:.0f}s", flush=True)
+    return n
+
+
 def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
     """Warm-ups first, then the measured set/undo pairs: rotated by round, repeated, with an optional discarded pair."""
     warm = [s for s in steps if s["warmup"]]
@@ -516,6 +668,9 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
         steps, fl_bounds = build_steps(suite)
         steps = measured_order(steps, round_idx, rotate, inner_reps, discard_first)
         wait_for_forceload(rc, *fl_bounds)
+        if suite == "real":
+            real_setup(rc)
+            wait_world_idle(rc, "setup")
         if SETTLE_WORLD:
             wait_world_idle(rc, "forceload")
 
@@ -551,13 +706,19 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     wait_world_idle(rc, "teleport")
 
             if step["select"]:
+                if step.get("unloaded"):
+                    hold_loaded(rc, step["box"])
                 rc.cmd_json(f"bpbench snapshot {x1} {y1} {z1} {x2} {y2} {z2}")
+                if step.get("unloaded"):
+                    release_loaded(rc, step["box"])
+                # a stack selects its source; the snapshot and checks cover everything it writes
+                s1, t1, u1, s2, t2, u2 = step.get("sel", step["box"])
                 if is_fabric:
-                    bot.send_command(f"/bp selection pos1 {x1} {y1} {z1}")
-                    bot.send_command(f"/bp selection pos2 {x2} {y2} {z2}")
+                    bot.send_command(f"/bp selection pos1 {s1} {t1} {u1}")
+                    bot.send_command(f"/bp selection pos2 {s2} {t2} {u2}")
                 else:
-                    bot.send_command(f"//pos1 {x1},{y1},{z1}")
-                    bot.send_command(f"//pos2 {x2},{y2},{z2}")
+                    bot.send_command(f"//pos1 {s1},{t1},{u1}")
+                    bot.send_command(f"//pos2 {s2},{t2},{u2}")
                 time.sleep(0.4)
 
             if step["kind"] == "set_above_bedrock" and not is_fabric:
@@ -565,9 +726,15 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 time.sleep(0.3)
 
             time.sleep(1.5)
+            # The snapshot loaded the far chunks: let them unload, so the edit itself has to load them.
+            loaded_at_start = wait_unloaded(rc, step["box"]) if step.get("unloaded") else None
+            history_dir = os.path.join(server_dir, "config", "buildpali", "history") if is_fabric \
+                else os.path.join(server_dir, "plugins", "FastAsyncWorldEdit", "history")
+            history_before = dir_bytes(history_dir)
             bot.reset_metrics()
-            step_mode = "undo" if step["kind"] == "undo" else "edit"
-            expect_arg = f'"{step["expect"]}"'
+            step_mode = "undo" if step["kind"].startswith("undo") else "edit"
+            expect = step["expect_bp"] if is_fabric and "expect_bp" in step else step["expect"]
+            expect_arg = f'"{expect}"'
             rc.cmd_json(f"bpbench start {x1} {y1} {z1} {x2} {y2} {z2} {step_mode} {expect_arg}")
 
             if is_fabric:
@@ -580,6 +747,14 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "sphere48": "/bp generate sphere stone 48",
                     "paste": "/bp clipboard paste",
                     "undo": "/bp history undo",
+                    "replace_water_stone": "/bp edit replace water stone",
+                    "stroke": f"/bp generate sphere stone {REAL_STROKE_R}",
+                    "walls": "/bp edit walls stone",
+                    "hcyl": "/bp generate cylinder stone 48 40 hollow=true",
+                    "overlay": "/bp edit overlay stone",
+                    "smooth": "/bp edit smooth 4",
+                    "stack": "/bp edit stack 4 east",
+                    "undo_stroke": f"/bp history undo {len(REAL_STROKE)}",
                 }
             else:
                 cmd_map = {
@@ -591,6 +766,14 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "sphere48": "//sphere stone 48",
                     "paste": "//paste",
                     "undo": "//undo",
+                    "replace_water_stone": "//replace water stone",
+                    "stroke": f"//sphere stone {REAL_STROKE_R}",
+                    "walls": "//walls stone",
+                    "hcyl": "//hcyl stone 48 40",
+                    "overlay": "//overlay stone",
+                    "smooth": "//smooth 4",
+                    "stack": "//stack 4 east",
+                    "undo_stroke": f"//undo {len(REAL_STROKE)}",
                 }
             process_metrics = {}
             if server_process is not None:
@@ -599,7 +782,14 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 rss_start = server_process.memory_info().rss
                 peak_rss = rss_start
                 started = time.perf_counter()
-            bot.send_command(cmd_map[step["kind"]])
+            if step["kind"] == "stroke":
+                # One edit per centre, sent as a player would: move there, run the shape, about 10 a second.
+                for sx, sy, sz in step["stroke"]:
+                    bot.send_command(f"/tp @s {sx} {sy} {sz}")
+                    bot.send_command(cmd_map["stroke"])
+                    time.sleep(0.1)
+            else:
+                bot.send_command(cmd_map[step["kind"]])
 
             deadline = time.perf_counter() + 180.0
             status = None
@@ -633,11 +823,16 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 }
             time.sleep(0.5)
             net = bot.get_metrics()
-            verify = rc.cmd_json(f'bpbench verify {x1} {y1} {z1} {x2} {y2} {z2} "{step["expect"]}"')
+            if step.get("unloaded"):
+                hold_loaded(rc, step["box"])
+            verify = rc.cmd_json(f'bpbench verify {x1} {y1} {z1} {x2} {y2} {z2} "{expect}"')
+            if step.get("unloaded"):
+                release_loaded(rc, step["box"])
             if step["kind"] == "set_above_bedrock" and not is_fabric:
                 bot.send_command("//gmask")
                 time.sleep(0.3)
 
+            history_delta = dir_bytes(history_dir) - history_before
             counts = verify.get("counts") or {}
             if len(counts) > 1:
                 # A pattern of n blocks should give each about 1/n of the box; off by more than 1 point is a fault.
@@ -656,6 +851,9 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 **verify,
                 **process_metrics,
             }
+            if loaded_at_start is not None:
+                row["loadedAtStart"] = loaded_at_start
+            row["historyBytes"] = history_delta
             print(
                 f"[{row['engine']} r{round_idx}] {row['step']}: "
                 f"sample={row['sampleMs']:.0f}ms settled={row['settledMs']:.0f}ms "
@@ -664,8 +862,13 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 f" verifiedAll={row.get('verifiedAll')}" + (f" mixOff={row['mixOff']}" if "mixOff" in row else ""),
                 flush=True,
             )
+            if row['wrong'] and verify.get("mismatches"):
+                print(f"  mismatches: {verify['mismatches'][:6]}", flush=True)
             if not step["warmup"]:
                 records.append(row)
+            if step["kind"] == "stroke":
+                # the stroke moved the player: the next step teleports back from the last centre
+                here = step["stroke"][-1]
         return info, records
     finally:
         bot.close()
@@ -712,6 +915,29 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
                 f"{median_val([x['worldPackets'] for x in sub]):,.0f} | "
                 f"{sum(x['wrong'] for x in sub)} |"
             )
+    # Repeated positions of one task (#1..#n) are one task, so no task counts more than once in the comparison.
+    groups = {}
+    cells_of = {}
+    for r in rows:
+        groups.setdefault((re.sub(r" #\d+$", "", r["step"]), r["engine"]), []).append(r["settledMs"])
+        cells_of[re.sub(r" #\d+$", "", r["step"])] = r["blocks"]
+    tasks = list(dict.fromkeys(k[0] for k in groups))
+    ratios = []
+    lines += ["", "## Per task (repeated positions merged; BuildPali / FAWE)", "",
+              "| Task | BuildPali ms | FAWE ms | Ratio | Box cells/s BuildPali | Box cells/s FAWE |",
+              "|---|---:|---:|---:|---:|---:|"]
+    for task in tasks:
+        bp = groups.get((task, "BuildPali")); fw = groups.get((task, "FAWE"))
+        bpm = median_val(bp) if bp else None; fwm = median_val(fw) if fw else None
+        ratio = bpm / fwm if bpm and fwm else None
+        if ratio:
+            ratios.append(ratio)
+        rate = lambda ms: "n/a" if not ms else f"{cells_of[task] / (ms / 1000):,.0f}"
+        lines.append(f"| `{task}` | {bpm if bpm is None else round(bpm)} | {fwm if fwm is None else round(fwm)} | "
+                     f"{'n/a' if ratio is None else f'{ratio:.2f}'} | {rate(bpm)} | {rate(fwm)} |")
+    if ratios:
+        geo = math.exp(sum(math.log(x) for x in ratios) / len(ratios))
+        lines += ["", f"Geometric mean of the ratios over {len(ratios)} tasks: **{geo:.2f}** (below 1: BuildPali faster)."]
     lines += [
         "",
         "## Per-Round Runs",
@@ -757,7 +983,7 @@ def format_report(suite: str, repeats: int, infos: dict, rows: list) -> str:
 def main():
     p = argparse.ArgumentParser(description="Dedicated-server A/B benchmark for BuildPali vs FAWE")
     p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-bench-ab")
-    p.add_argument("--suite", choices=("small", "large", "all", "work"), default="small")
+    p.add_argument("--suite", choices=("small", "large", "all", "work", "real"), default="small")
     p.add_argument("--rotate", action="store_true", help="rotate the measured set/undo pairs by round")
     p.add_argument("--inner-reps", type=int, default=1, help="repeat the measured pairs this many times per round")
     p.add_argument("--discard-first", action="store_true", help="run the first measured pair once, unrecorded")

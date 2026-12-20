@@ -354,10 +354,24 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return fresh;
     }
 
+    /**
+     * Builds every {@code DirectionTransformation}'s lazy direction table now, before any world generation thread runs.
+     * Vanilla publishes the table empty and fills it after, so two threads placing jigsaw structures at once could
+     * read a missing entry (a null direction): with parallel chunk generation (Moonrise) that stopped the server.
+     */
+    static void fillDirectionTables() {
+        for (net.minecraft.util.math.DirectionTransformation t : net.minecraft.util.math.DirectionTransformation.values()) {
+            for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.values()) {
+                t.map(d);
+            }
+        }
+    }
+
     @Override
     public void onInitialize() {
         LogLevels.apply();
         LOGGER.info("BuildPali Core starting");
+        fillDirectionTables();
         // the typed command list and validator other modules read (the ai module cannot see the command code)
         dev.buildpali.core.logic.command.form.CommandCatalog.setReader(
             dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader::signaturesOf);
