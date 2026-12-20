@@ -15,6 +15,7 @@
 ## docs/guides
 
 - `ARCHITECTURE_RUNTIME.md` — BuildPali 런타임 구조
+- `BUILD_PHYSICS_DESIGN.md` — 건축물 물리 검사 설계
 - `COMMAND_FORM_DESIGN.md` — 명령 표준 형태와 기호 표 설계
 - `COMMAND_STRUCTURE_DESIGN.md` — 명령 구조 정리 (설계 제안)
 - `DEVELOPER_PITFALLS.md` — BuildPali 개발자 함정 모음

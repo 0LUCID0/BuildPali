@@ -65,6 +65,10 @@
 | CMD-SELECTION-05 | `selection info`(`size`)는 선택 영역 정보를 보여 준다 | 수동 | `SelCommandExecutor`, `SelCommands` |
 | CMD-SELECTION-07 | `selection expand`/`contract`/`shift <양> [방향]`: 방향은 up/down/north/south/east/west/me, 생략하거나 me면 바라보는 수평 방향, 모르는 방향은 거절 | `selection.expand`, `SelectionExpandContractTest` | `SelectionOperations`, `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-COUNT-01 | `selection count <블록>`은 선택 영역의 그 블록 수, `selection distribution`는 종류별 분포를 많은 순으로 보여 준다(`-d` 상태 포함, `-c` 클립보드) | `SelectionAndEnvCommandsTest` | `UtilAnalysisHandler`, `CountSelectionCommand`, `DistrSelectionCommand` |
+| CMD-SELECTION-CHECK-01 | `selection check walk`는 열마다 가장 윗면에 서서 옆 열로 가는 단차를 오르막 높이로 나눈다: 0.6 이하 걷기, 1.25 이하 점프, 그 위 막힘. 계단은 낮은 쪽 반을 먼저 밟는다. 세 비율과 점프·막힘의 y 범위, 예시 좌표를 보여 준다(꽉 찬 블록 돔: 꼭대기 걷기, 비탈 점프, 맨 아래 단 막힘) | `BuildPhysicsTest` | `WalkCheck`, `SelectionCheckHandler`, `UtilCommands` |
+| CMD-SELECTION-CHECK-02 | `selection check water [at=<점>] [level=<y>]`는 시작점(기본 영역 중심)에서 물이 면으로만 퍼질 때 선택 상자 밖에 닿는지 본다. `level`이 없으면 여섯 면 모두(닫힘), 있으면 그 높이 아래에서 옆과 아래로만(그릇, 위가 뚫려도 담음). 새면 열린 곳 수와 좌표를 보여 준다. 모서리로만 맞닿은 블록 사이로는 물이 지나가지 않는다 | `BuildPhysicsTest` | `WaterCheck`, `SelectionCheckHandler`, `UtilCommands` |
+| CMD-SELECTION-CHECK-03 | `selection check gravity`는 아래 칸이 공기·유체·불·덮어쓸 수 있는 블록인 중력 블록(바로 떨어짐)과 그 위에 이어 쌓인 중력 블록(따라 떨어짐)을 센다. 선택 영역 바로 아래 층은 월드에서 읽는다 | `BuildPhysicsTest` | `GravityCheck`, `SelectionCheckHandler`, `UtilCommands` |
+| CMD-SELECTION-CHECK-04 | `selection check`(종류 없음)는 걷기·물(영역 중심에서 닫힘 검사)·중력을 한 번에 요약하고, 100만 블록이 넘는 상자는 거절한다. 블록 성질(충돌 윗면, 물이 들어가는가, 떨어지는가)은 바닐라 블록 상태에서 읽는다 | 수동 | `SelectionCheckHandler`, `UtilCommands` |
 
 #### 선택
 

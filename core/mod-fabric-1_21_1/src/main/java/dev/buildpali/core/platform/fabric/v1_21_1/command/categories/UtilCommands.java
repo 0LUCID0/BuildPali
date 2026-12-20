@@ -20,6 +20,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.SelectionCheckHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
@@ -78,6 +79,15 @@ public final class UtilCommands {
                     String from = OptionsArgument.choice(ctx, o, "from", "selection", "selection", "clipboard");
                     return from == null ? 0 : UtilAnalysisHandler.executeDistr(ctx, from.equals("clipboard"), o.flag("states"));
                 })));
+
+        // /bp selection check [walk|water|gravity]: build physics checks on the box around the selection (bare = all)
+        sel.then(CommandManager.literal("check")
+            .executes(SelectionCheckHandler::executeAll)
+            .then(CommandManager.literal("walk").executes(SelectionCheckHandler::executeWalk))
+            .then(OptionsArgument.attach(CommandManager.literal("water"),
+                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "level", CommandOptions.Kind.VALUE),
+                SelectionCheckHandler::executeWater))
+            .then(CommandManager.literal("gravity").executes(SelectionCheckHandler::executeGravity)));
 
         dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenTerrainCommandHandler.registerNearBiome(near);
         NearBrushCommands.register(near);

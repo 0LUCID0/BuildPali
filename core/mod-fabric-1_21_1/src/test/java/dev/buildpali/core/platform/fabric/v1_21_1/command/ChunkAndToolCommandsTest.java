@@ -93,6 +93,11 @@ class ChunkAndToolCommandsTest {
         assertNotNull(node("selection", "count", "pattern").getCommand(), "/bp selection count <pattern> must execute");
         assertNotNull(node("selection", "distribution").getCommand(), "/bp selection distribution must execute");
         assertNotNull(node("selection", "distribution", "opts").getCommand(), "/bp selection distribution states=true must execute");
+        for (String check : new String[]{"walk", "water", "gravity"}) {
+            assertNotNull(node("selection", "check", check).getCommand(), "/bp selection check " + check + " must execute");
+        }
+        assertNotNull(node("selection", "check").getCommand(), "/bp selection check must execute");
+        assertNotNull(node("selection", "check", "water", "opts").getCommand(), "/bp selection check water level=64 must execute");
         assertNotNull(node("system", "calculate", "expression").getCommand(), "/bp system calculate <expression> must execute");
         assertNotNull(node("system", "searchitem", "query").getCommand(), "/bp system searchitem <query> must execute");
         assertNotNull(node("system", "searchitem", "query", "page").getCommand(), "/bp system searchitem <query> <page> must execute");

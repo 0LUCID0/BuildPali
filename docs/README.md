@@ -46,6 +46,7 @@
 | [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
+| [`docs/guides/BUILD_PHYSICS_DESIGN.md`](guides/BUILD_PHYSICS_DESIGN.md) | (설계, 1단계 만듦) 건축물 물리 검사: 게임 규칙(거리 모양, 이동 수치, 떨어지는 블록), 검사 기준의 이유, 몹 경로와 다음 단계 |
 | [`docs/guides/PATTERN_GRAMMAR_DESIGN.md`](guides/PATTERN_GRAMMAR_DESIGN.md) | (설계 제안) 패턴·마스크 문법 구조화: 기호 하나에 뜻 하나, 함수 형식, 이름 붙인 값(`$이름`), WorldEdit·FAWE 호환 입력 |
 | [`docs/guides/SURFACE_PAINT_DESIGN.md`](guides/SURFACE_PAINT_DESIGN.md) | (설계, 1·2단계 구현) 곡면 재료 칠하기: 법선·곡률·깊이 점수, Oklab 팔레트 램프, 블루 노이즈 떨림, 물리 거르기, 결정성 (선택 프리셋) |
 | [`docs/guides/COMMAND_STRUCTURE_DESIGN.md`](guides/COMMAND_STRUCTURE_DESIGN.md) | (설계 제안) `/bp` 명령 트리 정리: 명령 하나에 경로 하나, `util` 나누기, 옵션 표기 통일, 정할 것과 단계 |

@@ -278,6 +278,21 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp system searchitem stone 2           # 검색 결과 2페이지
 ```
 
+#### 물리 검사
+
+선택 영역을 둘러싼 상자를 읽기만 하고 블록은 바꾸지 않습니다. 이유와 기준은 [건축물 물리 검사 설계](../BUILD_PHYSICS_DESIGN.md)에 있습니다.
+
+```bash
+/bp selection check                          # 걷기·물·떨어지는 블록을 한 번에 요약
+/bp selection check walk                     # 윗면을 걸을 수 있는가: 걷기(0.6 이하)·점프(한 블록)·막힘 비율
+/bp selection check water [at=<점>] [level=<y>]  # 껍질이 물을 담는가 (at: 안쪽 시작점, 기본 영역 중심)
+/bp selection check gravity                  # 아래가 비어 떨어질 모래·자갈·콘크리트 가루
+
+# 예시
+/bp selection check water                    # 속 빈 구: 닫혔는지, 샌다면 열린 곳의 좌표
+/bp selection check water level=70           # 위가 뚫린 수조: y 70까지 채우면 새는가
+```
+
 ---
 
 ### 도형 생성

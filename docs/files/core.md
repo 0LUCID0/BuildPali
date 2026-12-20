@@ -551,6 +551,15 @@ Maps editor operations to permission requirements.
 
 - `PermissionMapper.java` — Simple permission mapper that loads key->permission mappings from a CSV file.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/physics
+
+Optional checks of how a build behaves in the game: can players walk on it, does it hold water, will its gravity blocks fall.
+
+- `GravityCheck.java` — Finds gravity blocks (sand, gravel, concrete powder) that fall as soon as the game updates them.
+- `PhysicsGrid.java` — A box of per-block physics facts in world coordinates, the one input of the build physics checks.
+- `WalkCheck.java` — Decides whether a player can walk over the top of a build: each step between neighbouring columns is a walk, a jump or blocked.
+- `WaterCheck.java` — Decides whether a shell holds water: water poured inside must not reach the outside of the box.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/pos
 
 Encodes block coordinates and combines selection regions.
@@ -910,6 +919,10 @@ Regression tests for core logic permission behavior.
 
 - `PermissionMapperTest.java` — Pins that permissions.csv maps command paths to permission nodes, a missing file maps nothing, and checks use the node.
 
+## core/logic/src/test/java/dev/buildpali/core/logic/physics
+
+- `BuildPhysicsTest.java` — Checks the build physics checks on fixed shapes: walking over a dome, closed and leaking shells, bowls, and sand.
+
 ## core/logic/src/test/java/dev/buildpali/core/logic/pos
 
 Regression tests for core logic pos behavior.
@@ -1211,6 +1224,7 @@ Subcommand execution handlers for alias management and execution.
 
 Runs world analysis and maintenance commands.
 
+- `SelectionCheckHandler.java` — Runs the build physics checks (/bp selection check) on the box around the player's selection and reports them.
 - `UtilAnalysisHandler.java` — Handles count and distribution analysis within selections.
 - `UtilBiomeHandler.java` — Handles biome related utility commands.
 - `UtilEntityCleanupHandler.java` — Handles butcher and entity cleanup commands.

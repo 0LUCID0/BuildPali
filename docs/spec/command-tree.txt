@@ -777,6 +777,11 @@ bp schematic verify start <file> <opts>
 bp schematic verify status
 bp schematic verify stop
 bp selection
+bp selection check
+bp selection check gravity
+bp selection check walk
+bp selection check water
+bp selection check water <opts>
 bp selection chunk
 bp selection chunk <opts>
 bp selection chunks
