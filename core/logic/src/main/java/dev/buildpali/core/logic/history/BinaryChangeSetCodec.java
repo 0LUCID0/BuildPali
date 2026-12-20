@@ -28,11 +28,14 @@ import java.util.zip.InflaterInputStream;
 
 /**
  * Atomic, zlib-compressed binary serializer for {@link ChangeSetImpl} and {@link CompoundChangeSet}.
+ *
+ * <p>Parts: file header and atomic write · simple and compound change sets · palette-compressed sections ·
+ * single-cell changes as one varint block · blocks and entity data
  */
 final class BinaryChangeSetCodec {
 
     private static final int MAGIC = 0x42504831; // "BPH1"
-    private static final byte VERSION = 1;
+    private static final byte VERSION = 2;
     private static final byte TAG_SIMPLE = 1;
     private static final byte TAG_COMPOUND = 2;
     private static final int IO_BUFFER_BYTES = 65_536;
@@ -191,16 +194,25 @@ final class BinaryChangeSetCodec {
             writeCompressedSection(out, sec.after, paletteIndex);
         }
 
-        out.writeInt(sparse.size);
-        for (int i = 0; i < sparse.size; i++) {
-            out.writeLong(sparse.keys[i]);
-            Block b = sparse.before[i] >= 0 && sparse.before[i] < sparse.palette.length
-                    ? sparse.palette[sparse.before[i]] : null;
-            Block a = sparse.after[i] >= 0 && sparse.after[i] < sparse.palette.length
-                    ? sparse.palette[sparse.after[i]] : null;
-            out.writeInt(indexOf(b, paletteIndex));
-            out.writeInt(indexOf(a, paletteIndex));
+        // one byte block: key deltas and palette indices as varints (millions of single stream calls cost more
+        // than the data, and the deltas are small, so there is far less to deflate)
+        int[] remap = new int[sparse.palette.length];
+        for (int p = 0; p < remap.length; p++) {
+            remap[p] = indexOf(sparse.palette[p], paletteIndex);
         }
+        VarBuffer buf = new VarBuffer(Math.max(16, sparse.size * 4));
+        long prev = 0L;
+        for (int i = 0; i < sparse.size; i++) {
+            long key = sparse.keys[i];
+            buf.putVarLong(zigZag(key - prev));
+            prev = key;
+            int b = sparse.before[i], a = sparse.after[i];
+            buf.putVarLong(zigZag(b >= 0 && b < remap.length ? remap[b] : -1));
+            buf.putVarLong(zigZag(a >= 0 && a < remap.length ? remap[a] : -1));
+        }
+        out.writeInt(sparse.size);
+        out.writeInt(buf.size);
+        out.write(buf.bytes, 0, buf.size);
 
         List<ChangeSetImpl.EntityChange> entities = impl.getEntityChangesInternal();
         out.writeInt(entities.size());
@@ -243,13 +255,21 @@ final class BinaryChangeSetCodec {
         }
 
         int sparseCount = in.readInt();
+        byte[] sparseBytes = new byte[in.readInt()];
+        in.readFully(sparseBytes);
         long[] sparseKeys = new long[sparseCount];
         int[] sparseBefore = new int[sparseCount];
         int[] sparseAfter = new int[sparseCount];
+        int[] pos = {0};
+        long prev = 0L;
         for (int i = 0; i < sparseCount; i++) {
-            sparseKeys[i] = in.readLong();
-            sparseBefore[i] = in.readInt();
-            sparseAfter[i] = in.readInt();
+            prev += unZigZag(readVarLong(sparseBytes, pos));
+            sparseKeys[i] = prev;
+            sparseBefore[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
+            sparseAfter[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
+        }
+        if (pos[0] != sparseBytes.length) {
+            throw new IOException("Corrupt sparse history block: " + pos[0] + " of " + sparseBytes.length + " bytes");
         }
 
         int entityCount = in.readInt();
@@ -264,6 +284,49 @@ final class BinaryChangeSetCodec {
 
         BlockChangeTable table = BlockChangeTable.fromDecoded(sections, unifiedPalette, sparseKeys, sparseBefore, sparseAfter);
         return ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities);
+    }
+
+    private static long zigZag(long v) {
+        return (v << 1) ^ (v >> 63);
+    }
+
+    private static long unZigZag(long v) {
+        return (v >>> 1) ^ -(v & 1);
+    }
+
+    private static long readVarLong(byte[] b, int[] pos) throws IOException {
+        long v = 0L;
+        int shift = 0, p = pos[0];
+        while (true) {
+            if (p >= b.length || shift > 63) throw new IOException("Corrupt varint in sparse history block");
+            byte x = b[p++];
+            v |= (long) (x & 0x7F) << shift;
+            if ((x & 0x80) == 0) break;
+            shift += 7;
+        }
+        pos[0] = p;
+        return v;
+    }
+
+    /** A growable byte array for varints, written to the stream in one call. */
+    private static final class VarBuffer {
+        byte[] bytes;
+        int size;
+
+        VarBuffer(int initial) {
+            bytes = new byte[initial];
+        }
+
+        void putVarLong(long v) {
+            if (size + 10 > bytes.length) {
+                bytes = java.util.Arrays.copyOf(bytes, Math.max(bytes.length * 2, size + 10));
+            }
+            while ((v & ~0x7FL) != 0) {
+                bytes[size++] = (byte) ((v & 0x7F) | 0x80);
+                v >>>= 7;
+            }
+            bytes[size++] = (byte) v;
+        }
     }
 
     private static void registerBlocks(Block[] blocks, List<Block> list, IdentityHashMap<Block, Integer> map) {

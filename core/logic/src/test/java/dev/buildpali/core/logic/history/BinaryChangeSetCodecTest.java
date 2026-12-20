@@ -104,6 +104,36 @@ class BinaryChangeSetCodecTest {
     }
 
     @Test
+    void roundTripsManySparseCellsInRecordOrderAcrossFarAndNegativeCoordinates(@TempDir Path tempDir) throws IOException {
+        Path file = tempDir.resolve("sparse.bph");
+        ChangeSetImpl cs = new ChangeSetImpl("sparse", "player-a");
+        Block dirt = SimpleBlock.of("minecraft:dirt");
+        java.util.Random rnd = new java.util.Random(7);
+        int n = 20_000;
+        BlockPos3i[] at = new BlockPos3i[n];
+        for (int i = 0; i < n; i++) {
+            // runs of neighbours, then jumps far away and below zero, so key deltas go both ways
+            at[i] = i % 50 == 0
+                ? new BlockPos3i(rnd.nextInt(60_000_000) - 30_000_000, rnd.nextInt(384) - 64, rnd.nextInt(60_000_000) - 30_000_000)
+                : new BlockPos3i(at[i - 1].getX(), at[i - 1].getY() + 1, at[i - 1].getZ());
+            if (cs.getBlockChangesInternal().containsKey(at[i])) continue;
+            cs.recordBlockChange(at[i], i % 3 == 0 ? STONE : AIR, i % 2 == 0 ? dirt : STONE);
+        }
+        BlockChangeTable.Snapshot before = cs.tableInternal().snapshot();
+
+        BinaryChangeSetCodec.write(file, cs);
+        ChangeSetImpl loaded = (ChangeSetImpl) BinaryChangeSetCodec.read(file);
+
+        BlockChangeTable.Snapshot after = loaded.tableInternal().snapshot();
+        assertEquals(before.size, after.size);
+        for (int i = 0; i < before.size; i++) {
+            assertEquals(before.keys[i], after.keys[i], "key order at " + i);
+            assertEquals(before.palette[before.before[i]].getId(), after.palette[after.before[i]].getId());
+            assertEquals(before.palette[before.after[i]].getId(), after.palette[after.after[i]].getId());
+        }
+    }
+
+    @Test
     void roundTripsCompoundChangeSet(@TempDir Path tempDir) throws IOException {
         Path file = tempDir.resolve("compound.bph");
         ChangeSetImpl c1 = new ChangeSetImpl("step-1", "src");
