@@ -48,6 +48,10 @@ final class HelpDefaultCategories {
                 .desc("help.category.sel.analysis.desc")
                 .cmd(CommandHelp.builder("count <pattern>").desc("help.cmd.selection.count").build())
                 .cmd(CommandHelp.builder("distribution [from=clipboard] [-d]").desc("help.cmd.selection.distribution").build())
+                .cmd(CommandHelp.builder("check").desc("help.cmd.selection.check").build())
+                .cmd(CommandHelp.builder("check walk").desc("help.cmd.selection.check.walk").build())
+                .cmd(CommandHelp.builder("check water [at=<point>] [level=<y>]").desc("help.cmd.selection.check.water").build())
+                .cmd(CommandHelp.builder("check gravity").desc("help.cmd.selection.check.gravity").build())
                 .build())
             .build());
 

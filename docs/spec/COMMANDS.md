@@ -327,6 +327,9 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
+| `/bp selection check gravity` |  | 떨어질 모래·자갈·콘크리트 가루 찾기 |
+| `/bp selection check walk` |  | 선택 영역 윗면의 걷기·점프·막힘 단차 비율 |
+| `/bp selection check water` | `<opts>` | 껍질이 물을 담는지 검사 (level=y: 그릇처럼 y까지 채움) |
 | `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
 | `/bp selection chunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection clear` |  | 선택 영역 해제 |
