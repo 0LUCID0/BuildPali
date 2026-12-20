@@ -4,6 +4,7 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,6 +53,22 @@ public final class ClipboardTransformAdapters {
             if (eq > 0) props.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
         }
         return new ParsedState(id, props);
+    }
+
+    /**
+     * {@code original} with the properties of {@code state}, built by {@link Block#withProperty} so whatever the block
+     * carries besides its state (a platform block's block-entity data) survives a turn or flip. A different id
+     * makes a plain block, since the old block's data does not belong to the new one.
+     */
+    public static Block withState(Block original, String state) {
+        ParsedState parsed = parseBlockState(state);
+        if (original == null || !parsed.id.equals(original.getId())) return SimpleBlock.of(parsed.id, parsed.properties);
+        Map<String, String> old = original.getProperties() == null ? new HashMap<String, String>() : original.getProperties();
+        Block out = original;
+        for (Map.Entry<String, String> e : parsed.properties.entrySet()) {
+            if (!e.getValue().equals(old.get(e.getKey()))) out = out.withProperty(e.getKey(), e.getValue());
+        }
+        return out;   // a turn or flip only changes values: no property disappears
     }
 
     public static final class ParsedState {

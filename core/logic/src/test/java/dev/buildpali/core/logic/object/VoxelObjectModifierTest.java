@@ -155,4 +155,47 @@ public class VoxelObjectModifierTest {
             assertTrue(extended.blocks().containsKey(new BlockPos3i(x, 0, 0)));
         }
     }
+
+    @Test
+    @DisplayName("Rotate and flip keep what a block carries besides its state (block-entity data)")
+    public void testRotateAndFlipKeepBlockData() {
+        Map<String, String> props = new HashMap<>();
+        props.put("facing", "north");
+        CarryingBlock chest = new CarryingBlock("minecraft:chest", props, "diamonds");
+        Map<BlockPos3i, ClipboardBlockEntry> blocks = new HashMap<>();
+        blocks.put(new BlockPos3i(1, 0, 0), new ClipboardBlockEntry(new BlockPos3i(1, 0, 0), chest));
+        VoxelObject obj = new VoxelObject("obj-chest", "Chest", new BlockPos3i(0, 0, 0), blocks, null, null);
+
+        VoxelObject turned = VoxelObjectModifier.rotate(obj, ClipboardTransform.Rotation.CW_90);
+        dev.buildpali.api.world.Block b = turned.blocks().values().iterator().next().block();
+        assertTrue(b instanceof CarryingBlock, "rotate rebuilt the block and dropped its data");
+        assertEquals("diamonds", ((CarryingBlock) b).data);
+        assertEquals("east", b.getProperties().get("facing"));
+
+        VoxelObject flipped = VoxelObjectModifier.flip(obj, ClipboardTransform.FlipAxis.Z);
+        dev.buildpali.api.world.Block f = flipped.blocks().values().iterator().next().block();
+        assertTrue(f instanceof CarryingBlock, "flip rebuilt the block and dropped its data");
+        assertEquals("south", f.getProperties().get("facing"));
+    }
+
+    /** A block with data besides its state, like a platform block with block-entity NBT. */
+    private static final class CarryingBlock implements dev.buildpali.api.world.Block {
+        final String id;
+        final Map<String, String> props;
+        final String data;
+
+        CarryingBlock(String id, Map<String, String> props, String data) {
+            this.id = id;
+            this.props = props;
+            this.data = data;
+        }
+
+        @Override public String getId() { return id; }
+        @Override public Map<String, String> getProperties() { return props; }
+        @Override public dev.buildpali.api.world.Block withProperty(String name, String value) {
+            Map<String, String> copy = new HashMap<>(props);
+            copy.put(name, value);
+            return new CarryingBlock(id, copy, data);
+        }
+    }
 }

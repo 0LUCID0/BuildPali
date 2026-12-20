@@ -7,6 +7,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 
 import java.util.*;
 
@@ -54,7 +55,7 @@ public final class VoxelObjectModifier {
         int quarters = rotation.getDegrees() / 90;
         Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
         Map<BlockPos3i, ClipboardBlockEntry> newBlocks = new HashMap<>(oldBlocks.size());
-        Map<String, Block> blockCache = new HashMap<>();
+        Map<String, String> stateCache = new HashMap<>();
 
         for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : oldBlocks.entrySet()) {
             BlockPos3i rel = entry.getKey();
@@ -87,14 +88,9 @@ public final class VoxelObjectModifier {
             BlockPos3i newRel = new BlockPos3i(rx, ry, rz);
             ClipboardBlockEntry oldEntry = entry.getValue();
             Block oldBlock = oldEntry.block();
-            String fullState = blockToStateString(oldBlock);
-
-            Block newBlock = blockCache.get(fullState);
-            if (newBlock == null) {
-                String rotatedState = ClipboardTransform.DEFAULT_STATES.rotate(fullState, rotAxis, rotation);
-                newBlock = stateStringToBlock(rotatedState);
-                blockCache.put(fullState, newBlock);
-            }
+            String rotatedState = stateCache.computeIfAbsent(ClipboardTransformAdapters.toBlockState(oldBlock),
+                s -> ClipboardTransform.DEFAULT_STATES.rotate(s, rotAxis, rotation));
+            Block newBlock = ClipboardTransformAdapters.withState(oldBlock, rotatedState);
 
             newBlocks.put(newRel, new ClipboardBlockEntry(newRel, newBlock, oldEntry.entityData()));
         }
@@ -121,7 +117,7 @@ public final class VoxelObjectModifier {
 
         Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
         Map<BlockPos3i, ClipboardBlockEntry> newBlocks = new HashMap<>(oldBlocks.size());
-        Map<String, Block> blockCache = new HashMap<>();
+        Map<String, String> stateCache = new HashMap<>();
 
         for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : oldBlocks.entrySet()) {
             BlockPos3i rel = entry.getKey();
@@ -138,14 +134,9 @@ public final class VoxelObjectModifier {
             BlockPos3i newRel = new BlockPos3i(rx, ry, rz);
             ClipboardBlockEntry oldEntry = entry.getValue();
             Block oldBlock = oldEntry.block();
-            String fullState = blockToStateString(oldBlock);
-
-            Block newBlock = blockCache.get(fullState);
-            if (newBlock == null) {
-                String flippedState = ClipboardTransform.flipBlockState(fullState, axis);
-                newBlock = stateStringToBlock(flippedState);
-                blockCache.put(fullState, newBlock);
-            }
+            String flippedState = stateCache.computeIfAbsent(ClipboardTransformAdapters.toBlockState(oldBlock),
+                s -> ClipboardTransform.flipBlockState(s, axis));
+            Block newBlock = ClipboardTransformAdapters.withState(oldBlock, flippedState);
 
             newBlocks.put(newRel, new ClipboardBlockEntry(newRel, newBlock, oldEntry.entityData()));
         }
@@ -266,44 +257,5 @@ public final class VoxelObjectModifier {
                 obj.objectType(),
                 newRecipe
         );
-    }
-
-    private static String blockToStateString(Block block) {
-        String id = block.getId();
-        Map<String, String> props = block.getProperties();
-        if (props == null || props.isEmpty()) {
-            return id;
-        }
-        StringBuilder sb = new StringBuilder(id).append('[');
-        boolean first = true;
-        for (Map.Entry<String, String> p : props.entrySet()) {
-            if (!first) sb.append(',');
-            sb.append(p.getKey()).append('=').append(p.getValue());
-            first = false;
-        }
-        return sb.append(']').toString();
-    }
-
-    private static Block stateStringToBlock(String state) {
-        int bracketIdx = state.indexOf('[');
-        if (bracketIdx < 0) {
-            return SimpleBlock.of(state);
-        }
-        String id = state.substring(0, bracketIdx);
-        String propsStr = state.substring(bracketIdx + 1, state.length() - 1);
-        Map<String, String> props = new HashMap<>();
-        int start = 0;
-        int len = propsStr.length();
-        while (start < len) {
-            int eq = propsStr.indexOf('=', start);
-            if (eq < 0) break;
-            int comma = propsStr.indexOf(',', eq);
-            if (comma < 0) comma = len;
-            String key = propsStr.substring(start, eq).trim();
-            String val = propsStr.substring(eq + 1, comma).trim();
-            props.put(key, val);
-            start = comma + 1;
-        }
-        return SimpleBlock.of(id, props);
     }
 }
