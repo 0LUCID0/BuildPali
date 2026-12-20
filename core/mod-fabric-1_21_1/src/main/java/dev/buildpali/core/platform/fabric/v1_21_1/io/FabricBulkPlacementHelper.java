@@ -21,7 +21,6 @@ import net.minecraft.registry.Registries;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -76,9 +75,6 @@ class FabricBulkPlacementHelper {
     private final LandProtectionGuard protectionGuard;
 
     private final short[] sectionIndexScratch = new short[4096];
-    // Server-thread-only templates. Published sections own independent copies of the palette and storage.
-    private final LinkedHashMap<Integer, PalettedContainer<BlockState>> partialTemplates = new LinkedHashMap<>();
-    private BlockState templateOld, templateNew;
     private BlockState[] localPaletteScratch = new BlockState[64];
 
     private boolean heightmapsDropped = false;
@@ -1562,25 +1558,24 @@ class FabricBulkPlacementHelper {
 
     private ChunkSection copyPartialSection(ChunkSection section, BlockState first, BlockState target,
                                             int x0, int y0, int z0, int x1, int y1, int z1) {
-        if (templateOld != first || templateNew != target) {
-            partialTemplates.clear();
-            templateOld = first;
-            templateNew = target;
-        }
-        int key = x0 | y0 << 4 | z0 << 8 | x1 << 12 | y1 << 16 | z1 << 20;
-        var template = partialTemplates.get(key);
-        if (template == null) {
-            template = new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, first,
-                PalettedContainer.PaletteProvider.BLOCK_STATE);
-            for (int y = y0; y <= y1; y++) {
-                for (int z = z0; z <= z1; z++) {
-                    for (int x = x0; x <= x1; x++) template.swapUnsafe(x, y, z, target);
-                }
+        return new ChunkSection(partialContainer(first, target, x0, y0, z0, x1, y1, z1), section.getBiomeContainer());
+    }
+
+    /**
+     * A section's blocks: {@code first} everywhere, {@code target} in the box. Built new for every section, never copied
+     * from a shared one: a container's {@code copy()} keeps the original as its palette's resize listener, so the
+     * copy's 17th block kind would resize the original and be stored as the wrong block.
+     */
+    static PalettedContainer<BlockState> partialContainer(BlockState first, BlockState target,
+                                                          int x0, int y0, int z0, int x1, int y1, int z1) {
+        PalettedContainer<BlockState> c = new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, first,
+            PalettedContainer.PaletteProvider.BLOCK_STATE);
+        for (int y = y0; y <= y1; y++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int x = x0; x <= x1; x++) c.swapUnsafe(x, y, z, target);
             }
-            if (partialTemplates.size() == 16) partialTemplates.remove(partialTemplates.keySet().iterator().next());
-            partialTemplates.put(key, template);
         }
-        return new ChunkSection(template.copy(), section.getBiomeContainer());
+        return c;
     }
 
     private long fillPartialUniform(WorldChunk chunk, ChunkSection section, int si,

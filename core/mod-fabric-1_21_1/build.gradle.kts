@@ -228,6 +228,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
+    // runs the tests under Fabric's class loader, so a test can bootstrap Minecraft's registries
+    testImplementation("net.fabricmc:fabric-loader-junit:$loaderVersion")
 }
 
 // JUnit 5: without this the tests here were never found ("No tests found"), so they never ran

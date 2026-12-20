@@ -18,6 +18,8 @@
 # the platform module's unit tests write an empty logs/latest.log where they run
 # (applies to every platform module: core, gui, ai, 3dio, terrain, ...)
 **/mod-fabric-*/logs/
+# Fabric Loader JUnit caches remapped mods here when tests run under Knot
+**/.fabric/
 **/mod-forge-*/logs/
 **/run/saves/
 
