@@ -10,12 +10,12 @@
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 35 |
 | [ai](ai.md) | 325 |
-| [api](api.md) | 195 |
-| [core](core.md) | 1079 |
-| [docs](docs.md) | 37 |
+| [api](api.md) | 197 |
+| [core](core.md) | 1099 |
+| [docs](docs.md) | 40 |
 | [examples](examples.md) | 2 |
 | [gradle](gradle.md) | 8 |
-| [gui](gui.md) | 853 |
+| [gui](gui.md) | 854 |
 | [ml](ml.md) | 37 |
 | [root](root.md) | 17 |
 | [scripts](scripts.md) | 1 |

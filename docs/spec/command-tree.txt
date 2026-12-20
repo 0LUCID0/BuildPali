@@ -180,6 +180,11 @@ bp edit light block <level>
 bp edit light block <level> <opts>
 bp edit light clear
 bp edit light clear <opts>
+bp edit light dark
+bp edit light dark <opts>
+bp edit light place
+bp edit light place <block>
+bp edit light place <block> <opts>
 bp edit light relight
 bp edit light relight <opts>
 bp edit light sky

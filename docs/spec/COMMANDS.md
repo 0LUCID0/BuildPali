@@ -95,6 +95,8 @@
 | `/bp edit hollow` | `<opts>`<br>`<thickness> <opts>` | 속 비우기 |
 | `/bp edit light block` | `<level> <opts>` | 선택 영역이나 상자의 블록 빛 설정 (실행 취소 가능) |
 | `/bp edit light clear` | `<opts>` | 선택 영역이나 상자의 빛을 0으로 (한 번에 실행 취소) |
+| `/bp edit light dark` | `<opts>` | 목표 블록 빛보다 어두운 칸 세고 표시하기 |
+| `/bp edit light place` | `<block> <opts>` | 선택 영역을 목표 블록 빛까지 밝히는 가장 적은 광원 놓기 (되돌리기 가능) |
 | `/bp edit light relight` | `<opts>` | 선택 영역 조명 다시 계산 |
 | `/bp edit light sky` | `<level> <opts>` | 선택 영역이나 상자의 하늘 빛 설정 (실행 취소 가능) |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
