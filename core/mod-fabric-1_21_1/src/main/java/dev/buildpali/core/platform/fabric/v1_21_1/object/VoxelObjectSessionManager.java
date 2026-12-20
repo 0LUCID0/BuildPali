@@ -18,6 +18,7 @@ import dev.buildpali.core.logic.object.VoxelObjectPlacement;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates;
 import java.util.function.UnaryOperator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -244,7 +245,7 @@ public final class VoxelObjectSessionManager {
 
     /** What an object edit did, or why it wrote nothing. */
     public static final class EditResult {
-        public enum Status { OK, NOTHING_SELECTED, DRIFT_REFUSED, DATA_REFUSED }
+        public enum Status { OK, NOTHING_SELECTED, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
 
         public final Status status;
         public final int written;
@@ -253,11 +254,21 @@ public final class VoxelObjectSessionManager {
         public final int drifted;
         public final int dataDuplicates;
         public final int dataLosses;
+        /** Two-block pairs (bed, double chest, door) the bake could not keep together. */
+        public final int pairConflicts;
         public final VoxelObject object;
+        /** The box whose block shapes (fence and pane connections, stair corners) are recomputed after the write. */
+        BlockPos3i[] reshape;
         final java.util.concurrent.CompletableFuture<?> commit;
 
         EditResult(Status status, int written, int placed, int absorbed, int drifted, int dataDuplicates, int dataLosses,
                    VoxelObject object, java.util.concurrent.CompletableFuture<?> commit) {
+            this(status, written, placed, absorbed, drifted, dataDuplicates, dataLosses, 0, object, commit);
+        }
+
+        EditResult(Status status, int written, int placed, int absorbed, int drifted, int dataDuplicates, int dataLosses,
+                   int pairConflicts, VoxelObject object, java.util.concurrent.CompletableFuture<?> commit) {
+            this.pairConflicts = pairConflicts;
             this.commit = commit;
             this.status = status;
             this.written = written;
@@ -319,6 +330,7 @@ public final class VoxelObjectSessionManager {
         SessionEditRunner.inOrder(player, true, () -> {
             EditResult r = editNow(player, edit, copy);
             report.accept(r);
+            if (r.reshape != null) BlockUpdates.update(player, false, r.reshape, true);   // runs after this write
             return r.commit;
         });
     }
@@ -349,6 +361,9 @@ public final class VoxelObjectSessionManager {
 
         VoxelObject next = edit.apply(current);
         VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(next, bakeOptions());
+        if (bake.dataDuplicates() == 0 && bake.dataLosses() == 0 && bake.collisions() == 0 && bake.pairConflicts() > 0) {
+            return new EditResult(EditResult.Status.PAIR_REFUSED, 0, 0, absorbed, 0, 0, 0, bake.pairConflicts(), current, null);
+        }
         if (!bake.ok()) {
             return new EditResult(EditResult.Status.DATA_REFUSED, 0, 0, absorbed, 0, bake.dataDuplicates(),
                 bake.dataLosses(), current, null);
@@ -367,8 +382,22 @@ public final class VoxelObjectSessionManager {
             map.put(key, next);
             putPlacement(playerUuid, key, plan.after());
         }
-        return new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), absorbed, 0, 0, 0, next,
-            session.commit());
+        EditResult done = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), absorbed, 0, 0, 0,
+            next, session.commit());
+        // Sheared cells meet new neighbours: connection states (fences, panes, walls, stair corners) are recomputed
+        // from the world. Quarter turns and moves turn them exactly with the block states.
+        if (!next.transform().quarterTurnsOnly() && !plan.writes().isEmpty()) done.reshape = grownBox(plan.writes().keySet());
+        return done;
+    }
+
+    /** The box around {@code cells}, one block bigger each way (their neighbours' shapes change too). */
+    private static BlockPos3i[] grownBox(Iterable<BlockPos3i> cells) {
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (BlockPos3i p : cells) {
+            b[0] = Math.min(b[0], p.getX()); b[1] = Math.min(b[1], p.getY()); b[2] = Math.min(b[2], p.getZ());
+            b[3] = Math.max(b[3], p.getX()); b[4] = Math.max(b[4], p.getY()); b[5] = Math.max(b[5], p.getZ());
+        }
+        return new BlockPos3i[]{BlockPos3i.of(b[0] - 1, b[1] - 1, b[2] - 1), BlockPos3i.of(b[3] + 1, b[4] + 1, b[5] + 1)};
     }
 
     /**

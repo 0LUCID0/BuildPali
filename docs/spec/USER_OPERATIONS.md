@@ -479,6 +479,8 @@
 | CMD-OBJECT-14 | 다시 구울 때 바뀐 칸만 쓰고, 객체가 떠난 칸은 처음 덮기 전 블록(밑그림)으로 되돌리며, 새로 덮는 칸은 먼저 밑그림을 떠 둔다 | `VoxelObjectPlacementTest` | `VoxelObjectPlacement`, `VoxelObjectSessionManager` |
 | CMD-OBJECT-15 | 마지막 굽기 뒤 월드에서 객체 칸이 바뀌었으면(어긋남) 다시 굽기 전에 처리한다: 마지막 굽기가 일대일이면 바뀐 칸을 원본에 흡수하고, 배율·`mode=smooth`라 일대일이 아니면 아무것도 쓰지 않고 알린다 | `VoxelObjectPlacementTest` | `VoxelObjectPlacement`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-16 | `.bpobj`는 반 칸 피벗, 연속 변환(오프셋·축별 각도·배율·뒤집기), 회전 방식과 굽기 규칙 버전을 저장하고 불러온다(형식 2) | `VoxelObjectArchiveCodecTest` | `VoxelObjectArchiveCodec`, `VoxelObject` |
+| CMD-OBJECT-17 | 전단 회전에서도 두 칸짜리 블록(침대 머리·발, 큰 상자 왼·오, 문·큰 풀 위·아래)은 기준 칸을 따라 상태가 말하는 자리에 함께 놓인다. 그 자리의 일반 블록은 짝이 비운 칸으로 자리를 바꾸고(블록 수 유지), 다른 짝과 겹치면 아무것도 쓰지 않고 알린다 | `VoxelObjectBakerTest` | `VoxelObjectBaker`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-18 | 90도 단위가 아닌 회전으로 다시 구운 뒤에는 바뀐 칸과 그 둘레 한 칸의 연결 상태(울타리·판유리·담장 연결, 계단 모서리)를 월드 이웃으로 다시 계산한다. 이 계산은 따로 되돌리기 한 번이다 | 수동 | `VoxelObjectSessionManager`, `BlockUpdates` |
 
 ### AI
 

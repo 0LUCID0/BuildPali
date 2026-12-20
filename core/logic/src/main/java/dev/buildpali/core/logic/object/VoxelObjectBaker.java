@@ -8,6 +8,7 @@ import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardBlockStateHelper;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.logic.clipboard.transform.ShearTurn;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
@@ -31,7 +32,7 @@ import java.util.Map;
  * <p>Parts:
  * <ul>
  *   <li>entry points: {@link #bake(VoxelObject)}, {@link #bake(Map, HalfBlockPos, Transform3d, RotationMode, Options)};</li>
- *   <li>geometry: mirror, scale, quarter turns, shears, nearest-source turn, offset;</li>
+ *   <li>geometry: mirror, scale, quarter turns, shears, nearest-source turn, two-block pairs, offset;</li>
  *   <li>block states: {@link #worldState}, {@link #sourceState};</li>
  *   <li>result: {@link Bake} with the world blocks, where each came from and the data checks.</li>
  * </ul>
@@ -72,9 +73,11 @@ public final class VoxelObjectBaker {
         private final int dataDuplicates;
         private final int dataLosses;
         private final int collisions;
+        private final int pairConflicts;
 
         Bake(Map<BlockPos3i, ClipboardBlockEntry> blocks, Map<BlockPos3i, BlockPos3i> sourceOf, boolean bijective,
-             int dataDuplicates, int dataLosses, int collisions) {
+             int dataDuplicates, int dataLosses, int collisions, int pairConflicts) {
+            this.pairConflicts = pairConflicts;
             this.blocks = blocks;
             this.sourceOf = sourceOf;
             this.bijective = bijective;
@@ -95,8 +98,10 @@ public final class VoxelObjectBaker {
         public int dataLosses() { return dataLosses; }
         /** Source blocks that landed on a cell another one already took (never for shears). */
         public int collisions() { return collisions; }
-        /** Whether the bake may be written: no data doubled or lost and no collision. */
-        public boolean ok() { return dataDuplicates == 0 && dataLosses == 0 && collisions == 0; }
+        /** Two-block pairs (bed, double chest, door) the shears would part whose partner cell holds another pair. */
+        public int pairConflicts() { return pairConflicts; }
+        /** Whether the bake may be written: no data doubled or lost, no collision and no pair parted. */
+        public boolean ok() { return dataDuplicates == 0 && dataLosses == 0 && collisions == 0 && pairConflicts == 0; }
     }
 
     public static Bake bake(VoxelObject obj) {
@@ -141,6 +146,7 @@ public final class VoxelObjectBaker {
         if (!tr.unscaled()) c = scale(c, p2, new double[]{tr.scaleX(), tr.scaleY(), tr.scaleZ()});
 
         // 3. turns about Z, X, then Y (Y outermost: a turn about Y is about the world's vertical)
+        boolean sheared = false;
         for (Transform3d.Axis axis : TURN_ORDER) {
             double theta = tr.angle(axis);
             if (theta == 0) continue;
@@ -157,10 +163,16 @@ public final class VoxelObjectBaker {
             }
             quarterTurn(c, f, s, k);
             if (phi != 0) {
-                if (m == RotationMode.SHEAR) shearTurn(c, f, s, phi);
+                if (m == RotationMode.SHEAR) {
+                    shearTurn(c, f, s, phi);
+                    sheared = true;
+                }
                 else c = nearestTurn(c, p2, f, s, phi);
             }
         }
+
+        // 3b. shears may part a two-block pair: its partner follows the reference cell
+        int pairConflicts = exact && sheared ? keepPairs(c, keys, source, tr) : 0;
 
         // 4. offset and world positions
         int ox = roundSym(tr.offsetX()), oy = roundSym(tr.offsetY()), oz = roundSym(tr.offsetZ());
@@ -197,7 +209,7 @@ public final class VoxelObjectBaker {
             if (used[i] == 0) lost++;
             else if (used[i] > 1) dup += used[i] - 1;
         }
-        return new Bake(out, from, exact ? collisions == 0 : everyOnce, dup, lost, collisions);
+        return new Bake(out, from, exact ? collisions == 0 : everyOnce, dup, lost, collisions, pairConflicts);
     }
 
     private static final Transform3d.Axis[] TURN_ORDER = {Transform3d.Axis.Z, Transform3d.Axis.X, Transform3d.Axis.Y};
@@ -242,6 +254,133 @@ public final class VoxelObjectBaker {
             c.u[f][i] = p[0];
             c.u[s][i] = p[1];
         }
+    }
+
+    /**
+     * Puts each two-block pair back together after the shears: the partner (bed head, right half of a double chest,
+     * upper half of a door or tall plant) moves to the reference cell plus the pair's step turned by the transform's
+     * quarter turns, the way its block state turns. A plain block on that cell swaps into the partner's old cell, so
+     * every block still appears once; another pair's block there is a conflict and is counted, not moved.
+     */
+    private static int keepPairs(Cells c, BlockPos3i[] keys, Map<BlockPos3i, ClipboardBlockEntry> source, Transform3d tr) {
+        Map<BlockPos3i, Integer> keyIndex = new HashMap<>(keys.length * 2);
+        for (int i = 0; i < keys.length; i++) keyIndex.put(keys[i], i);
+        int[] partner = new int[keys.length];
+        int[][] step = new int[keys.length][];
+        java.util.Arrays.fill(partner, -1);
+        boolean[] paired = new boolean[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            int[] d = pairStep(source.get(keys[i]));
+            if (d == null) continue;
+            Integer p = keyIndex.get(new BlockPos3i(keys[i].getX() + d[0], keys[i].getY() + d[1], keys[i].getZ() + d[2]));
+            if (p == null || !isPartnerOf(source.get(keys[i]), source.get(keys[p]))) continue;
+            partner[i] = p;
+            step[i] = turnStep(d, tr);
+            paired[i] = true;
+            paired[p] = true;
+        }
+        int[] cellOf = new int[keys.length];
+        for (int i = 0; i < c.n; i++) cellOf[c.src[i]] = i;
+        Map<Long, Integer> at = index(c);
+        int conflicts = 0;
+        for (int r = 0; r < keys.length; r++) {
+            if (partner[r] < 0) continue;
+            int rc = cellOf[r], pc = cellOf[partner[r]];
+            int tx = c.u[0][rc] + 2 * step[r][0], ty = c.u[1][rc] + 2 * step[r][1], tz = c.u[2][rc] + 2 * step[r][2];
+            if (c.u[0][pc] == tx && c.u[1][pc] == ty && c.u[2][pc] == tz) continue;
+            long target = pack(tx, ty, tz), was = pack(c.u[0][pc], c.u[1][pc], c.u[2][pc]);
+            Integer occ = at.get(target);
+            if (occ != null && paired[c.src[occ]]) {
+                conflicts++;
+                continue;
+            }
+            if (occ != null) {
+                c.u[0][occ] = c.u[0][pc];
+                c.u[1][occ] = c.u[1][pc];
+                c.u[2][occ] = c.u[2][pc];
+                at.put(was, occ);
+            } else {
+                at.remove(was);
+            }
+            c.u[0][pc] = tx;
+            c.u[1][pc] = ty;
+            c.u[2][pc] = tz;
+            at.put(target, pc);
+        }
+        return conflicts;
+    }
+
+    /** The step from a pair's reference block to its partner, or null when {@code e} is no pair's reference. */
+    static int[] pairStep(ClipboardBlockEntry e) {
+        Map<String, String> p = properties(e);
+        if (p == null) return null;
+        if ("foot".equals(p.get("part"))) return horizontal(p.get("facing"));
+        if ("left".equals(p.get("type")) && p.containsKey("facing")) return horizontal(clockwise(p.get("facing")));
+        if ("lower".equals(p.get("half"))) return new int[]{0, 1, 0};
+        return null;
+    }
+
+    private static boolean isPartnerOf(ClipboardBlockEntry ref, ClipboardBlockEntry other) {
+        if (other == null || other.block() == null || !blockId(other).equals(blockId(ref))) return false;
+        Map<String, String> r = properties(ref), o = properties(other);
+        if (o == null) return false;
+        if ("foot".equals(r.get("part"))) return "head".equals(o.get("part"));
+        if ("left".equals(r.get("type"))) return "right".equals(o.get("type"));
+        return "upper".equals(o.get("half"));
+    }
+
+    /** The block's id without its properties. */
+    private static String blockId(ClipboardBlockEntry e) {
+        String st = ClipboardTransformAdapters.toBlockState(e.block());
+        int open = st.indexOf('[');
+        return open < 0 ? st : st.substring(0, open);
+    }
+
+    private static Map<String, String> properties(ClipboardBlockEntry e) {
+        if (e == null || e.block() == null) return null;
+        String st = ClipboardTransformAdapters.toBlockState(e.block());
+        int open = st.indexOf('[');
+        if (open < 0 || !st.endsWith("]")) return null;
+        return ClipboardBlockStateHelper.parseProperties(st.substring(open + 1, st.length() - 1));
+    }
+
+    private static int[] horizontal(String facing) {
+        if (facing == null) return null;
+        switch (facing) {
+            case "north": return new int[]{0, 0, -1};
+            case "south": return new int[]{0, 0, 1};
+            case "east": return new int[]{1, 0, 0};
+            case "west": return new int[]{-1, 0, 0};
+            default: return null;
+        }
+    }
+
+    private static String clockwise(String facing) {
+        switch (facing) {
+            case "north": return "east";
+            case "east": return "south";
+            case "south": return "west";
+            case "west": return "north";
+            default: return facing;
+        }
+    }
+
+    /** A one-block step mirrored and turned by the transform's nearest quarter turns (as block states turn). */
+    private static int[] turnStep(int[] d, Transform3d tr) {
+        int[] v = d.clone();
+        if (tr.mirrorX()) v[0] = -v[0];
+        if (tr.mirrorY()) v[1] = -v[1];
+        if (tr.mirrorZ()) v[2] = -v[2];
+        for (Transform3d.Axis axis : TURN_ORDER) {
+            int k = quarters(tr.angle(axis));
+            if (k == 0) continue;
+            int f = axis == Transform3d.Axis.X ? 1 : 0;
+            int s = axis == Transform3d.Axis.Y ? 2 : axis == Transform3d.Axis.X ? 2 : 1;
+            int[] q = ShearTurn.quarterTurn(v[f], v[s], k);
+            v[f] = q[0];
+            v[s] = q[1];
+        }
+        return v;
     }
 
     /** Index of every cell by its packed doubled coordinates. */

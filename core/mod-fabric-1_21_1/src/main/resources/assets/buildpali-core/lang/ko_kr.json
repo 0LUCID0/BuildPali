@@ -1046,6 +1046,7 @@
   "msg.object.baked": "§a[굳힘] §f지금 배치가 오브젝트 원본이 되었습니다 (블록 {count}개)",
   "msg.object.absorbed": "§7월드에서 바뀐 블록 {count}개를 오브젝트에 반영했습니다.",
   "msg.object.archive_deleted": "§c[아카이브 삭제] §e{name}.bpobj",
+  "msg.object.pair_refused": "§c이 각도에서는 두 칸짜리 블록(침대, 큰 상자, 문) {count}쌍이 다른 쌍과 겹칩니다. 아무것도 쓰지 않았습니다. 각도를 조금 바꿔 보세요.",
   "msg.object.archive_error": "§c오브젝트 아카이브 오류: {detail}",
   "msg.object.archive_info": "§6[아카이브 {name}.bpobj]\n§7  오브젝트: §f{objects}개\n§7  고유 에셋: §f{assets}개\n§7  블록 합계: §f{blocks}개\n§7  썸네일: §f{thumb}",
   "msg.object.archive_invalid_name": "§c잘못된 아카이브 이름입니다: '{name}' (영문/숫자/./_/-만 가능)",

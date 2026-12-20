@@ -49,6 +49,11 @@ public final class BlockUpdates {
 
     /** @return 1 when queued over {@code boxOverride} (or selection when null), or a negative {@code ERR_*} code */
     public static int update(ServerPlayerEntity player, boolean physics, BlockPos3i[] boxOverride) {
+        return update(player, physics, boxOverride, false);
+    }
+
+    /** The same; {@code quiet} sends no message (a step of another edit, such as re-baking an object). */
+    public static int update(ServerPlayerEntity player, boolean physics, BlockPos3i[] boxOverride, boolean quiet) {
         BlockPos3i min, max;
         SelectionService sel = null;
         boolean hasBox = boxOverride != null && boxOverride.length == 2;
@@ -97,7 +102,7 @@ public final class BlockUpdates {
             final int count = reshaped;
             return session.commit().whenComplete((r, e) -> world.getServer().execute(() -> {
                 awake.forEach(pos -> wake(world, pos));
-                player.sendMessage(BuildPaliCoreFabricMod.msg(physics ? "msg.edit.update.physics" : "msg.edit.update.shapes",
+                if (!quiet) player.sendMessage(BuildPaliCoreFabricMod.msg(physics ? "msg.edit.update.physics" : "msg.edit.update.shapes",
                     "count", String.valueOf(count), "woken", String.valueOf(awake.size())), false);
             }));
         });

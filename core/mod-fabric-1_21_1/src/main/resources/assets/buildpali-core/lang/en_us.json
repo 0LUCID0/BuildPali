@@ -1046,6 +1046,7 @@
   "msg.object.baked": "§a[Baked] §fthe current placement is now the object's source ({count} blocks)",
   "msg.object.absorbed": "§7{count} blocks changed in the world were taken into the object.",
   "msg.object.archive_deleted": "§c[Archive deleted] §e{name}.bpobj",
+  "msg.object.pair_refused": "§cAt this angle {count} two-block pair(s) (bed, double chest, door) would land on another pair. Nothing was written; try a slightly different angle.",
   "msg.object.archive_error": "§cObject archive error: {detail}",
   "msg.object.archive_info": "§6[Archive {name}.bpobj]\n§7  Objects: §f{objects}\n§7  Unique assets: §f{assets}\n§7  Blocks: §f{blocks}\n§7  Thumbnail: §f{thumb}",
   "msg.object.archive_invalid_name": "§cInvalid archive name '{name}'. Use letters, digits, '.', '_' or '-'.",

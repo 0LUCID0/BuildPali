@@ -160,6 +160,65 @@ public class VoxelObjectBakerTest {
         assertEquals(n.blocks().size() == src.size() && n.bijective(), n.bijective());
     }
 
+    private static void put(Map<BlockPos3i, ClipboardBlockEntry> m, HalfBlockPos pivot, int x, int y, int z, String state) {
+        BlockPos3i a = pivot.floorBlock();
+        BlockPos3i k = new BlockPos3i(x - a.getX(), y - a.getY(), z - a.getZ());
+        m.put(k, new ClipboardBlockEntry(k, SimpleBlock.of(state)));
+    }
+
+    /** A 9 x 4 x 9 stone box holding a bed, a double chest and a door, far enough apart not to meet. */
+    private static Map<BlockPos3i, ClipboardBlockEntry> furnished(HalfBlockPos pivot) {
+        Map<BlockPos3i, ClipboardBlockEntry> m = box(9, 4, 9, pivot);
+        put(m, pivot, 1, 1, 1, "minecraft:red_bed[facing=east,occupied=false,part=foot]");
+        put(m, pivot, 2, 1, 1, "minecraft:red_bed[facing=east,occupied=false,part=head]");
+        put(m, pivot, 6, 1, 6, "minecraft:chest[facing=north,type=left,waterlogged=false]");
+        put(m, pivot, 7, 1, 6, "minecraft:chest[facing=north,type=right,waterlogged=false]");
+        put(m, pivot, 1, 1, 7, "minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]");
+        put(m, pivot, 1, 2, 7, "minecraft:oak_door[facing=south,half=upper,hinge=left,open=false,powered=false]");
+        return m;
+    }
+
+    private static String idOf(ClipboardBlockEntry e) {
+        String s = ClipboardTransformAdapters.toBlockState(e.block());
+        return s.indexOf('[') < 0 ? s : s.substring(0, s.indexOf('['));
+    }
+
+    /** Every pair reference in {@code b} whose partner does not sit where the reference's own state says. */
+    private static int partedPairs(VoxelObjectBaker.Bake b) {
+        int parted = 0;
+        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> e : b.blocks().entrySet()) {
+            int[] d = VoxelObjectBaker.pairStep(e.getValue());
+            if (d == null) continue;
+            BlockPos3i p = e.getKey();
+            ClipboardBlockEntry o = b.blocks().get(new BlockPos3i(p.getX() + d[0], p.getY() + d[1], p.getZ() + d[2]));
+            if (o == null || !idOf(o).equals(idOf(e.getValue()))) parted++;
+        }
+        return parted;
+    }
+
+    @Test
+    @DisplayName("A bed, a double chest and a door stay whole, as their states say, at any angle about Y and small angles about X")
+    public void pairsStayTogether() {
+        HalfBlockPos pivot = HalfBlockPos.centreOf(new BlockPos3i(0, 0, 0), new BlockPos3i(8, 3, 8));
+        Map<BlockPos3i, ClipboardBlockEntry> src = furnished(pivot);
+        int parted = 0;
+        for (int deg = -175; deg <= 175; deg += 5) {
+            VoxelObjectBaker.Bake b = bake(src, pivot, turn(Transform3d.Axis.Y, deg));
+            assertTrue(b.ok(), "Y " + deg + ": " + b.pairConflicts() + " pair conflicts");
+            assertEquals(src.size(), b.blocks().size(), "Y " + deg);
+            assertTrue(b.bijective());
+            parted += partedPairs(b);
+        }
+        assertEquals(0, parted);
+        // about X a door's halves can land in different rows; the upper half still sits right above the lower
+        for (int deg = -40; deg <= 40; deg += 4) {
+            VoxelObjectBaker.Bake b = bake(src, pivot, turn(Transform3d.Axis.X, deg));
+            assertTrue(b.ok(), "X " + deg);
+            assertEquals(src.size(), b.blocks().size(), "X " + deg);
+            assertEquals(0, partedPairs(b), "X " + deg);
+        }
+    }
+
     private static int components(Set<BlockPos3i> cells) {
         Set<BlockPos3i> seen = new HashSet<>();
         int count = 0;

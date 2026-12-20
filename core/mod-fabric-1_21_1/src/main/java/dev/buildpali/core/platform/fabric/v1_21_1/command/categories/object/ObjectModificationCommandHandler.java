@@ -46,7 +46,10 @@ public final class ObjectModificationCommandHandler {
                     case DRIFT_REFUSED:
                         say(src, "msg.object.drift_refused", "count", formatCount(r.drifted));
                         break;
-                    case DATA_REFUSED:
+                    case PAIR_REFUSED:
+                    say(src, "msg.object.pair_refused", "count", formatCount(r.pairConflicts));
+                    break;
+                case DATA_REFUSED:
                         say(src, "msg.object.data_refused", "dup", r.dataDuplicates, "lost", r.dataLosses);
                         break;
                     default:
