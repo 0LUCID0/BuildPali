@@ -79,7 +79,33 @@ class BatchQueuePumpController {
         this.blockChangeListener = blockChangeListener;
     }
 
+    /**
+     * The thread pumps run on (the server thread), seen at each pump; until then, or once it has ended (a closed
+     * single-player world), every kick waits for a tick end.
+     */
+    private static volatile Thread pumpThread;
+
+    /**
+     * Pumps at this tick's end, or sooner when the batch came from another thread and the server is idle between ticks:
+     * a server task runs in that gap at once, so a small edit is written when it is ready instead of up to a tick later.
+     * Whichever of the two runs first pumps; the budget is the same per-tick one either way.
+     */
     void kick() {
+        if (pumpScheduled.compareAndSet(false, true)) {
+            AtomicBoolean taken = new AtomicBoolean();
+            Runnable once = () -> {
+                if (taken.compareAndSet(false, true)) pump();
+            };
+            scheduler.runAtTickEnd(once);
+            Thread server = pumpThread;
+            if (server != null && server.isAlive() && Thread.currentThread() != server) {
+                scheduler.runSync(once);
+            }
+        }
+    }
+
+    /** Re-arms a pump that stopped on its budget: at the tick end only, or it would run again at once and spin. */
+    private void kickAtTickEnd() {
         if (pumpScheduled.compareAndSet(false, true)) {
             scheduler.runAtTickEnd(this::pump);
         }
@@ -105,6 +131,7 @@ class BatchQueuePumpController {
 
     void pump() {
         long start = System.nanoTime();
+        pumpThread = Thread.currentThread();
         long tracked = scheduler.availableEditBudgetNanos(msBudgetPerTick.get());
         boolean useTracked = tracked >= 0L;
         long allowed = useTracked ? tracked : budgetLeft();
@@ -183,7 +210,7 @@ class BatchQueuePumpController {
             }
             pumpScheduled.set(false);
             if (!ready.isEmpty()) {
-                kick();
+                kickAtTickEnd();
             }
         }
     }

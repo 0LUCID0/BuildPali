@@ -837,6 +837,7 @@ Regression tests for core logic edit mask behavior.
 Regression tests for core logic edit operation behavior.
 
 - `BatchQueuePackedTest.java` — Pins that the batch queue places every block of a submitted batch through the packed path and reports no failures.
+- `BatchQueuePumpTimingTest.java` — Checks when the batch pump writes: a batch handed over from another thread is written by a server task as soon as the server can run one, not only at the next tick end, and the pump still runs once however many ways i...
 - `BoxFillFastPathTest.java` — Verifies the box-by-single-block fast path: chunk-and-section slicing, direct dispatch through BulkBlockWriter#fillBoxBulk, full undo history recording, fallbacks, and cancellation.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
