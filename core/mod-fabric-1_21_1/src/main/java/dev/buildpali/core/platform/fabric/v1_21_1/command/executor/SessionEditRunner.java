@@ -168,6 +168,11 @@ public final class SessionEditRunner {
 
     /** Variant that lets the caller drive a session (e.g. iterate a shape) then auto-commits. */
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler) {
+        return apply(player, filler, null);
+    }
+
+    /** As {@link #apply(ServerPlayerEntity, Consumer)}, running {@code committed} (when not null) once the commit is done. */
+    public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed) {
         if (player == null || filler == null) return -1;
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
@@ -177,7 +182,13 @@ public final class SessionEditRunner {
             AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
             filler.accept(session);
-            return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
+            return session.commit().whenComplete((r, e) -> {
+                notifySkipped(player, worldAccess.getProtectionSkippedCount());
+                if (committed == null) return;
+                var srv = player.getServer();
+                if (srv != null && !srv.isOnThread()) srv.execute(committed);
+                else committed.run();
+            });
         });
         return 0;
     }

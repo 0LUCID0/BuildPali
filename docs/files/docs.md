@@ -18,6 +18,7 @@
 - `COMMAND_FORM_DESIGN.md` — 명령 표준 형태와 기호 표 설계
 - `COMMAND_STRUCTURE_DESIGN.md` — 명령 구조 정리 (설계 제안)
 - `DEVELOPER_PITFALLS.md` — BuildPali 개발자 함정 모음
+- `LIGHT_PLACEMENT_DESIGN.md` — 광원 배치 도구 설계 (제안)
 - `MOD_COMPATIBILITY.md` — BuildPali 모드 호환성
 - `MULTIPLATFORM_TOOLING.md` — 멀티버전·멀티로더 개발 도구 선택 가이드
 - `OBJECT_CLASSIFIER_DESIGN.md` — 오브젝트 분류기 계획 (제안)
