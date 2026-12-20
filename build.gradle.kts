@@ -265,9 +265,23 @@ fun modMenuJar(): File = configurations.detachedConfiguration(
 
 // Solo run: cleanSharedMods만 실행 → mods 폴더 비어있음
 // All-mods run: cleanSharedMods → prepareAllMods* (jar 복사) → launcher:run
+// Agents launch the dev client unattended: every launch starts with the game's master volume at 0 (AGENTS.md).
+tasks.register("muteClientSound") {
+    group = "application"
+    description = "Sets the shared dev client's master volume to 0 in options.txt before a launch"
+    doLast {
+        val options = rootProject.file("../.gradle/mc-run/options.txt")
+        val key = "soundCategory_master:"
+        val lines = if (options.exists()) options.readLines().filterNot { it.startsWith(key) } else emptyList()
+        options.parentFile.mkdirs()
+        options.writeText((lines + (key + "0.0")).joinToString("\n", postfix = "\n"))
+    }
+}
+
 tasks.register("cleanSharedMods") {
     group = "application"
     description = "Clears all BuildPali/owo-lib jars from the shared mods folder"
+    dependsOn("muteClientSound")
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         if (modsDir.exists()) {
