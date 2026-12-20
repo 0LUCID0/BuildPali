@@ -2,11 +2,14 @@ package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.ProceduralRecipe;
 import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardBlockStateHelper;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
@@ -14,6 +17,7 @@ import dev.buildpali.core.logic.clipboard.transform.ShearTurn;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
 import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
+import dev.buildpali.core.logic.shape.SdfShape;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -32,6 +36,7 @@ import java.util.Map;
  * <p>Parts:
  * <ul>
  *   <li>entry points: {@link #bake(VoxelObject)}, {@link #bake(Map, HalfBlockPos, Transform3d, RotationMode, Options)};</li>
+ *   <li>shape objects: {@link #bakeField} samples a {@link ProceduralRecipe.ShapeFieldRecipe} through the inverse transform;</li>
  *   <li>geometry: mirror, scale, quarter turns, shears, nearest-source turn, two-block pairs, offset;</li>
  *   <li>block states: {@link #worldState}, {@link #sourceState};</li>
  *   <li>result: {@link Bake} with the world blocks, where each came from and the data checks.</li>
@@ -109,7 +114,168 @@ public final class VoxelObjectBaker {
     }
 
     public static Bake bake(VoxelObject obj, Options options) {
+        if (obj.recipe() instanceof ProceduralRecipe.ShapeFieldRecipe) {
+            return bakeField((ProceduralRecipe.ShapeFieldRecipe) obj.recipe(), obj.pivot(), obj.transform(), options);
+        }
         return bake(obj.blocks(), obj.pivot(), obj.transform(), obj.rotationMode(), options);
+    }
+
+    // ------------------------------------------------------------------ shape field
+
+    /**
+     * Bakes a round shape from its field: each world block centre near the placement is taken back through the
+     * transform (offset, then the turns Y, X, Z, then the scale, then the mirror) and is solid when the field there
+     * is inside; a hollow shape keeps the solid blocks with one of their six world neighbours outside the surface
+     * field. A scale {@code s} samples {@code f(p / s) · min(s)}. Nothing is moved block by block, so turns and
+     * scales lose nothing; the result is no bijection, so world edits on it cannot be absorbed (drift is refused).
+     */
+    static Bake bakeField(ProceduralRecipe.ShapeFieldRecipe recipe, HalfBlockPos pivot, Transform3d t, Options options) {
+        Options o = options != null ? options : Options.defaults();
+        Transform3d tr = t != null ? t : Transform3d.identity();
+        SdfShape shape = ShapeObjectRecipe.shapeOf(recipe);
+        FieldPlacement fp = new FieldPlacement(pivot, tr);
+
+        // The world box: the shape's cell box (one block bigger) carried forward through the transform.
+        int[] cells = shape.cellRange();
+        double[] origin = shape.origin();
+        double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
+        double[] hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int corner = 0; corner < 8; corner++) {
+            double[] p = new double[3];
+            for (int a = 0; a < 3; a++) {
+                int cell = (corner >> a & 1) == 0 ? cells[a] - 1 : cells[a + 3] + 1;
+                p[a] = cell - origin[a];
+            }
+            double[] w = fp.forward(p);
+            for (int a = 0; a < 3; a++) {
+                lo[a] = Math.min(lo[a], w[a]);
+                hi[a] = Math.max(hi[a], w[a]);
+            }
+        }
+        int x0 = (int) Math.floor(lo[0]) - 1, y0 = (int) Math.floor(lo[1]) - 1, z0 = (int) Math.floor(lo[2]) - 1;
+        int x1 = (int) Math.ceil(hi[0]) + 1, y1 = (int) Math.ceil(hi[1]) + 1, z1 = (int) Math.ceil(hi[2]) + 1;
+
+        Block block = SimpleBlock.parse(recipe.getBlockState());
+        String st = ClipboardTransformAdapters.toBlockState(block);
+        String ws = worldState(st, tr, o.states);
+        if (!ws.equals(st)) block = ClipboardTransformAdapters.withState(block, ws);
+
+        double k = fp.minScale();
+        Map<BlockPos3i, ClipboardBlockEntry> out = new LinkedHashMap<>();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                for (int y = y0; y <= y1; y++) {
+                    if (!BlockSampling.inside(fieldAt(shape, fp, x, y, z, false, k))) continue;
+                    if (recipe.isHollow()
+                        && BlockSampling.inside(fieldAt(shape, fp, x + 1, y, z, true, k))
+                        && BlockSampling.inside(fieldAt(shape, fp, x - 1, y, z, true, k))
+                        && BlockSampling.inside(fieldAt(shape, fp, x, y + 1, z, true, k))
+                        && BlockSampling.inside(fieldAt(shape, fp, x, y - 1, z, true, k))
+                        && BlockSampling.inside(fieldAt(shape, fp, x, y, z + 1, true, k))
+                        && BlockSampling.inside(fieldAt(shape, fp, x, y, z - 1, true, k))) continue;
+                    BlockPos3i w = new BlockPos3i(x, y, z);
+                    out.put(w, new ClipboardBlockEntry(w, block));
+                }
+            }
+        }
+        return new Bake(out, java.util.Collections.<BlockPos3i, BlockPos3i>emptyMap(), false, 0, 0, 0, 0);
+    }
+
+    /** The fill (or surface) field, scaled back to world blocks, at the world block centre (x, y, z). */
+    private static double fieldAt(SdfShape shape, FieldPlacement fp, int x, int y, int z, boolean surface, double k) {
+        double[] p = fp.inverse(x, y, z);
+        return k * (surface ? shape.surfaceAt(p[0], p[1], p[2]) : shape.fillAt(p[0], p[1], p[2]));
+    }
+
+    /**
+     * The continuous form of the block bake's placement: mirror and scale about the pivot, turns about Z, X, then Y
+     * (each about the pivot as the block bake moves it, so a quarter turn lands on the same grid), then the offset.
+     */
+    private static final class FieldPlacement {
+        final double[] finalPivot = new double[3];
+        final double[] scale;
+        final boolean[] mirror;
+        final double offX, offY, offZ;
+        /** Per turn in {@link #TURN_ORDER}: its cosine and sine (exact for quarter turns), first and second axis,
+         *  and the axis the pivot moved on or -1. */
+        final double[] cos = new double[3], sin = new double[3];
+        final boolean[] turns = new boolean[3];
+        final int[] first = new int[3], second = new int[3], shifted = new int[3];
+
+        FieldPlacement(HalfBlockPos pv, Transform3d tr) {
+            int[] p2 = {pv.x2(), pv.y2(), pv.z2()};
+            scale = new double[]{Math.abs(tr.scaleX()), Math.abs(tr.scaleY()), Math.abs(tr.scaleZ())};
+            mirror = new boolean[]{tr.mirrorX(), tr.mirrorY(), tr.mirrorZ()};
+            for (int i = 0; i < TURN_ORDER.length; i++) {
+                Transform3d.Axis axis = TURN_ORDER[i];
+                double theta = tr.angle(axis);
+                int f = axis == Transform3d.Axis.X ? 1 : 0;
+                int s = axis == Transform3d.Axis.Y ? 2 : axis == Transform3d.Axis.X ? 2 : 1;
+                first[i] = f;
+                second[i] = s;
+                shifted[i] = -1;
+                if (theta == 0) continue;
+                turns[i] = true;
+                double rest = theta - 90.0 * quarters(theta);
+                if (rest == 0) {
+                    int q = Math.floorMod(quarters(theta), 4);
+                    cos[i] = q == 0 ? 1 : q == 2 ? -1 : 0;
+                    sin[i] = q == 1 ? 1 : q == 3 ? -1 : 0;
+                } else {
+                    cos[i] = Math.cos(Math.toRadians(theta));
+                    sin[i] = Math.sin(Math.toRadians(theta));
+                }
+                if ((quarters(theta) & 1) != 0 && ((p2[f] ^ p2[s]) & 1) != 0) {
+                    int even = (p2[f] & 1) == 0 ? f : s;
+                    p2[even] += 1;
+                    shifted[i] = even;
+                }
+            }
+            for (int a = 0; a < 3; a++) finalPivot[a] = p2[a] / 2.0;
+            offX = tr.offsetX();
+            offY = tr.offsetY();
+            offZ = tr.offsetZ();
+        }
+
+        double minScale() {
+            return Math.min(scale[0], Math.min(scale[1], scale[2]));
+        }
+
+        /** A point given from the original pivot in the source frame, as a world point. */
+        double[] forward(double[] src) {
+            double[] q = src.clone();
+            for (int a = 0; a < 3; a++) {
+                if (mirror[a]) q[a] = -q[a];
+                q[a] *= scale[a];
+            }
+            for (int i = 0; i < 3; i++) {
+                if (!turns[i]) continue;
+                if (shifted[i] >= 0) q[shifted[i]] -= 0.5;
+                double c = cos[i], s = sin[i];
+                double f = q[first[i]], g = q[second[i]];
+                q[first[i]] = f * c - g * s;
+                q[second[i]] = f * s + g * c;
+            }
+            return new double[]{q[0] + finalPivot[0] + offX, q[1] + finalPivot[1] + offY, q[2] + finalPivot[2] + offZ};
+        }
+
+        /** A world point taken back to the source frame, measured from the original pivot. */
+        double[] inverse(double x, double y, double z) {
+            double[] q = {x - offX - finalPivot[0], y - offY - finalPivot[1], z - offZ - finalPivot[2]};
+            for (int i = 2; i >= 0; i--) {
+                if (!turns[i]) continue;
+                double c = cos[i], s = sin[i];
+                double f = q[first[i]], g = q[second[i]];
+                q[first[i]] = f * c + g * s;
+                q[second[i]] = -f * s + g * c;
+                if (shifted[i] >= 0) q[shifted[i]] += 0.5;
+            }
+            for (int a = 0; a < 3; a++) {
+                q[a] /= scale[a];
+                if (mirror[a]) q[a] = -q[a];
+            }
+            return q;
+        }
     }
 
     /**

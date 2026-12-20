@@ -481,6 +481,9 @@
 | CMD-OBJECT-16 | `.bpobj`는 반 칸 피벗, 연속 변환(오프셋·축별 각도·배율·뒤집기), 회전 방식과 굽기 규칙 버전을 저장하고 불러온다(형식 2) | `VoxelObjectArchiveCodecTest` | `VoxelObjectArchiveCodec`, `VoxelObject` |
 | CMD-OBJECT-17 | 전단 회전에서도 두 칸짜리 블록(침대 머리·발, 큰 상자 왼·오, 문·큰 풀 위·아래)은 기준 칸을 따라 상태가 말하는 자리에 함께 놓인다. 그 자리의 일반 블록은 짝이 비운 칸으로 자리를 바꾸고(블록 수 유지), 다른 짝과 겹치면 아무것도 쓰지 않고 알린다 | `VoxelObjectBakerTest` | `VoxelObjectBaker`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-18 | 90도 단위가 아닌 회전으로 다시 구운 뒤에는 바뀐 칸과 그 둘레 한 칸의 연결 상태(울타리·판유리·담장 연결, 계단 모서리)를 월드 이웃으로 다시 계산한다. 이 계산은 따로 되돌리기 한 번이다 | 수동 | `VoxelObjectSessionManager`, `BlockUpdates` |
+| CMD-OBJECT-19 | 둥근 도형 명령(구·원기둥·원뿔·도넛·돔·타원체·원)에 `object=true`를 주면 결과를 도형 오브젝트로 남긴다. 처음 놓인 블록은 같은 명령을 `object=true` 없이 쓴 결과와 같고, 피벗은 도형의 중심(짝수 폭이면 블록 모서리)이며 새 오브젝트가 선택된다. 블록 하나만 받고 `mask=`·`dir=`·`scale=`와 함께 쓰면 거부하며, 상자·피라미드에는 쓸 수 없다 | `ShapeObjectRecipeTest` | `ShapeObjectRecipe`, `ShapeCommands`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-20 | 도형 오브젝트는 블록이 아니라 도형 필드로 굽는다. 월드 블록 중심을 변환의 역(오프셋 → Y·X·Z 회전 → 배율 → 뒤집기)으로 되돌려 필드 안이면 채우고, 속 빈 도형은 월드 여섯 이웃으로 껍질을 고르며, 배율은 `f(p / s) · min(s)`로 표본한다. 그래서 돌리거나 키운 결과는 그 모양으로 새로 만든 도형과 같다(Y 원기둥을 X축으로 90도 돌리면 Z 원기둥, 반지름 1 구를 3배 하면 반지름 4 구, 구를 아무 각도로 돌려도 같은 구) | `ShapeObjectRecipeTest` | `VoxelObjectBaker`, `ShapeObjectRecipe`, `SdfShape` |
+| CMD-OBJECT-21 | 도형 오브젝트의 굽기는 일대일이 아니므로 그 사이 월드에서 바뀐 칸을 흡수하지 않고 편집을 거부한다. `object replace`가 도형의 블록을 바꾸면 도형으로 남고, `object bake`는 도형 레시피를 버리고 블록 오브젝트가 된다. 레시피(도형 종류, 수치, 속 빔, 축·방향, 블록 상태)는 `.bpobj`에 저장된다 | `ShapeObjectRecipeTest` | `VoxelObjectPlacement`, `VoxelObjectModifier`, `VoxelObjectArchiveCodec` |
 
 ### AI
 

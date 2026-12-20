@@ -8,6 +8,7 @@ import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 
 import java.util.*;
 
@@ -51,8 +52,8 @@ public final class VoxelObjectModifier {
 
     /**
      * Writes the current placement into the source and clears the transform: the only lossy object edit, used only
-     * when asked. The pivot follows the offset (rounded to whole blocks, as the bake does). Returns null when the bake
-     * would double or lose data.
+     * when asked. The pivot follows the offset (rounded to whole blocks, as the bake does). A shape object becomes a
+     * block object (its shape recipe is dropped). Returns null when the bake would double or lose data.
      */
     public static VoxelObject bake(VoxelObject obj, VoxelObjectBaker.Options options) {
         VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(obj, options);
@@ -68,11 +69,13 @@ public final class VoxelObjectModifier {
             source.put(k, new ClipboardBlockEntry(k, e.getValue().block(), e.getValue().entityData()));
         }
         return new VoxelObject(obj.id(), obj.name(), pivot, source, Transform3d.identity(), obj.metadata(),
-            obj.objectType(), obj.recipe(), obj.rotationMode(), VoxelObject.CURRENT_BAKE_RULE);
+            obj.objectType(), obj.recipe() instanceof ProceduralRecipe.ShapeFieldRecipe ? null : obj.recipe(),
+            obj.rotationMode(), VoxelObject.CURRENT_BAKE_RULE);
     }
 
     /**
-     * Replaces materials within this VoxelObject.
+     * Replaces materials within this VoxelObject; a shape object whose block is {@code fromMat} keeps its shape with
+     * the new block.
      */
     public static VoxelObject replaceMaterial(VoxelObject obj, String fromMat, String toMat) {
         Map<BlockPos3i, ClipboardBlockEntry> oldBlocks = obj.blocks();
@@ -89,7 +92,17 @@ public final class VoxelObjectModifier {
             }
         }
 
-        return obj.withBlocks(newBlocks);
+        VoxelObject next = obj.withBlocks(newBlocks);
+        if (obj.recipe() instanceof ProceduralRecipe.ShapeFieldRecipe) {
+            ShapeObjectRecipe r = ShapeObjectRecipe.of((ProceduralRecipe.ShapeFieldRecipe) obj.recipe());
+            Block b = SimpleBlock.parse(r.getBlockState());
+            if (b.getId().equalsIgnoreCase(fromMat)) {
+                String state = ClipboardTransformAdapters.toBlockState(SimpleBlock.of(toMat, b.getProperties()));
+                next = next.withRecipe(new ShapeObjectRecipe(r.getShapeType(), r.getShapeParameters(), r.isHollow(),
+                    r.getAxis(), state));
+            }
+        }
+        return next;
     }
 
     /**

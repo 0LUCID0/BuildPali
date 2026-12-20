@@ -55,7 +55,7 @@ import java.util.TreeMap;
 public final class VoxelObjectArchiveCodec {
 
     private static final byte[] MAGIC = new byte[]{'B', 'P', 'O', '1'};
-    private static final int FORMAT_VERSION = 2;  // 2: half-block pivot, continuous transform, rotation mode, bake rule
+    private static final int FORMAT_VERSION = 2;  // 2: half-block pivot, continuous transform, rotation mode, bake rule, shape recipes
 
     private static final String TAG_HEAD = "HEAD";
     private static final String TAG_PALT = "PALT";
@@ -66,6 +66,7 @@ public final class VoxelObjectArchiveCodec {
     private static final byte RECIPE_GENERIC = 0;
     private static final byte RECIPE_SHAPE_GRAMMAR = 1;
     private static final byte RECIPE_NOISE_TERRAIN = 2;
+    private static final byte RECIPE_SHAPE_FIELD = 3;
 
     private static final Gson GSON = new Gson();
     private static final Type NBT_MAP_TYPE = new TypeToken<Map<String, Object>>() {}.getType();
@@ -762,6 +763,8 @@ public final class VoxelObjectArchiveCodec {
             out.writeByte(RECIPE_SHAPE_GRAMMAR);
         } else if (recipe instanceof ProceduralRecipe.NoiseTerrainRecipe) {
             out.writeByte(RECIPE_NOISE_TERRAIN);
+        } else if (recipe instanceof ProceduralRecipe.ShapeFieldRecipe) {
+            out.writeByte(RECIPE_SHAPE_FIELD);
         } else {
             out.writeByte(RECIPE_GENERIC);
         }
@@ -794,6 +797,18 @@ public final class VoxelObjectArchiveCodec {
             out.writeDouble(nt.getAmplitude());
             out.writeVarInt(nt.getOctaves());
             out.writeDouble(nt.getRoughness());
+        } else if (recipe instanceof ProceduralRecipe.ShapeFieldRecipe) {
+            ProceduralRecipe.ShapeFieldRecipe sf = (ProceduralRecipe.ShapeFieldRecipe) recipe;
+            out.writeString(sf.getShapeType());
+            Map<String, Double> numbers = new TreeMap<>(sf.getShapeParameters());
+            out.writeVarInt(numbers.size());
+            for (Map.Entry<String, Double> e : numbers.entrySet()) {
+                out.writeString(e.getKey());
+                out.writeDouble(e.getValue());
+            }
+            out.writeBoolean(sf.isHollow());
+            out.writeString(sf.getAxis());
+            out.writeString(sf.getBlockState());
         }
     }
 
@@ -825,6 +840,16 @@ public final class VoxelObjectArchiveCodec {
             int octaves = in.readVarInt();
             double rough = in.readDouble();
             return new ArchivedNoiseTerrainRecipe(id, ruleType, confidence, params, noiseType, freq, amp, octaves, rough);
+        }
+        if (kind == RECIPE_SHAPE_FIELD) {
+            String shapeType = in.readString();
+            int count = in.readVarInt();
+            Map<String, Double> numbers = new TreeMap<>();
+            for (int i = 0; i < count; i++) numbers.put(in.readString(), in.readDouble());
+            boolean hollow = in.readBoolean();
+            String axis = in.readString();
+            String blockState = in.readString();
+            return new ShapeObjectRecipe(shapeType, numbers, hollow, axis, blockState);
         }
         return new ArchivedProceduralRecipe(id, ruleType, confidence, params);
     }

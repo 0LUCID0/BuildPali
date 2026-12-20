@@ -390,6 +390,32 @@ public final class VoxelObjectSessionManager {
         return done;
     }
 
+    /**
+     * Places {@code obj} as a new object next to the player's others and selects it (a shape kept with
+     * {@code object=true}): what its cells held becomes its underlay, and the write is one undoable edit that also
+     * takes the object away on undo. Unlike {@link #registerObjects} it keeps the objects already registered.
+     */
+    public void place(ServerPlayerEntity player, VoxelObject obj, Consumer<EditResult> report) {
+        SessionEditRunner.inOrder(player, true, () -> {
+            String playerUuid = player.getUuidAsString();
+            FabricWorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
+            VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(obj, bakeOptions());
+            VoxelObjectPlacement.Plan plan = VoxelObjectPlacement.empty().replan(bake, access::getBlock);
+            AsyncEditSession session = SessionEditRunner.newSession(player);
+            plan.writes().forEach(session::setBlock);
+            Map<String, VoxelObject> map = playerObjects.computeIfAbsent(playerUuid, k -> new LinkedHashMap<>());
+            String key = "obj-" + (map.size() + 1);
+            while (map.containsKey(key)) key = key + "b";
+            map.put(key, obj);
+            selectedObjects.put(playerUuid, key);
+            putPlacement(playerUuid, key, plan.after());
+            EditResult r = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), 0, 0, 0, 0,
+                obj, session.commit());
+            report.accept(r);
+            return r.commit;
+        });
+    }
+
     /** The box around {@code cells}, one block bigger each way (their neighbours' shapes change too). */
     private static BlockPos3i[] grownBox(Iterable<BlockPos3i> cells) {
         int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};

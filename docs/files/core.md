@@ -512,6 +512,7 @@ Exchanges editor messages across the platform boundary.
 
 Represents voxel objects, metadata and spatial transformations.
 
+- `ShapeObjectRecipe.java` — A round shape kept as an object's recipe, rebuilt through the shape registry so a turned or scaled shape is re-sampled.
 - `VoxelInstanceSegmenter.java` — High-performance 3D connected-component voxel instance segmenter.
 - `VoxelObjectArchive.java` — In-memory representation of a BuildPali object-centric archive (.bpobj / BPO1).
 - `VoxelObjectArchiveCodec.java` — Reads and writes .bpobj object archives (BPO1) and bakes their objects into world edit batches.
@@ -867,6 +868,7 @@ Regression tests for core logic history behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/object
 
+- `ShapeObjectRecipeTest.java` — Pins shape objects (CMD-OBJECT-19..21): a turned, scaled or mirrored shape object equals a freshly generated shape, and the recipe survives the archive.
 - `VoxelObjectArchiveCodecTest.java` — Pins that object archives round-trip hierarchy, recipes and entities, store shared assets once, and bake like the baker.
 - `VoxelObjectBakerTest.java` — Pins the bake rule's guarantees: shear turns keep every block exactly once, undo exactly, centre even widths, and keep data.
 - `VoxelObjectModifierTest.java` — Pins that object placement edits only change the transform (source untouched, world re-baked) and source edits change blocks.
