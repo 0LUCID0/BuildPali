@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.object;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.object.ProceduralRecipe;
+import dev.buildpali.api.object.HalfBlockPos;
+import dev.buildpali.api.object.RotationMode;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -74,12 +76,12 @@ class VoxelObjectArchiveCodecTest {
         VoxelObject parentObj = new VoxelObject(
             "obj-root",
             "Tower Base",
-            BlockPos3i.of(100, 64, -200),
+            HalfBlockPos.of(BlockPos3i.of(100, 64, -200)),
             blocks1,
-            new Transform3d(BlockPos3i.of(5, 0, -5), 90, BlockPos3i.of(1, 2, 1)),
+            new Transform3d(5.5, 0, -5, 12.5, 90, -3, 1, 2, 1.5, true, false, true),
             new VoxelObjectMetadata("Structure", true, false, 1700000000000L),
             VoxelObjectType.BUILDING,
-            shapeRecipe
+            shapeRecipe, RotationMode.NEAREST, VoxelObject.CURRENT_BAKE_RULE
         );
 
         Map<BlockPos3i, ClipboardBlockEntry> blocks2 = Collections.singletonMap(
@@ -89,12 +91,12 @@ class VoxelObjectArchiveCodecTest {
         VoxelObject childObj = new VoxelObject(
             "obj-child",
             "Terraced Mound",
-            BlockPos3i.of(110, 64, -190),
+            HalfBlockPos.of(BlockPos3i.of(110, 64, -190)),
             blocks2,
-            new Transform3d(BlockPos3i.of(0, 2, 0), 180, BlockPos3i.of(1, 1, 1)),
+            new Transform3d(0, 2, 0, 0, 180, 0, 1, 1, 1, false, false, false),
             new VoxelObjectMetadata("Terrain", false, true, 1700000001000L),
             VoxelObjectType.TERRAIN_FEATURE,
-            noiseRecipe
+            noiseRecipe, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
 
         byte[] thumb = new byte[]{(byte) 0x89, 'P', 'N', 'G', 1, 2, 3, 4};
@@ -112,7 +114,7 @@ class VoxelObjectArchiveCodecTest {
         assertTrue(VoxelObjectArchiveCodec.isArchive(encoded));
 
         VoxelObjectArchive decoded = VoxelObjectArchiveCodec.readArchive(encoded);
-        assertEquals(1, decoded.header().formatVersion());
+        assertEquals(2, decoded.header().formatVersion());
         assertEquals(3955, decoded.header().dataVersion());
         assertEquals("Citadel Scene", decoded.header().sceneName());
         assertEquals(2, decoded.uniqueAssetCount());
@@ -176,12 +178,12 @@ class VoxelObjectArchiveCodecTest {
             instances.add(new VoxelObject(
                 "lamp-" + i,
                 "StreetLamp #" + i,
-                BlockPos3i.of(0, 64, 0),
+                HalfBlockPos.of(BlockPos3i.of(0, 64, 0)),
                 lampBlocks,
-                new Transform3d(BlockPos3i.of(i * 10, 0, i * 4), (i % 4) * 90, BlockPos3i.of(1, 1, 1)),
+                new Transform3d(i * 10, 0, i * 4, 0, (i % 4) * 90, 0, 1, 1, 1, false, false, false),
                 VoxelObjectMetadata.createDefault("StreetProps"),
                 VoxelObjectType.DECORATION,
-                null
+                null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
             ));
         }
 
@@ -214,22 +216,22 @@ class VoxelObjectArchiveCodecTest {
         VoxelObject visibleObj = new VoxelObject(
             "vis",
             "Visible",
-            BlockPos3i.of(50, 70, -30),
+            HalfBlockPos.of(BlockPos3i.of(50, 70, -30)),
             blocks,
-            new Transform3d(BlockPos3i.of(-4, 3, 8), 270, BlockPos3i.of(2, 1, 3)),
+            new Transform3d(-4, 3, 8, 0, 270, 0, 2, 1, 3, false, false, false),
             new VoxelObjectMetadata("Main", true, false, 100L),
             VoxelObjectType.BUILDING,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
         VoxelObject hiddenObj = new VoxelObject(
             "hid",
             "Hidden",
-            BlockPos3i.of(0, 64, 0),
+            HalfBlockPos.of(BlockPos3i.of(0, 64, 0)),
             blocks,
             Transform3d.identity(),
             new VoxelObjectMetadata("HiddenLayer", false, false, 100L),
             VoxelObjectType.BUILDING,
-            null
+            null, RotationMode.SHEAR, VoxelObject.CURRENT_BAKE_RULE
         );
 
         byte[] archiveBytes = VoxelObjectArchiveCodec.writeArchive(
@@ -243,7 +245,7 @@ class VoxelObjectArchiveCodecTest {
         assertEquals(1, batches.size());
         PackedBatchOperation batch = batches.get(0);
 
-        Map<BlockPos3i, ClipboardBlockEntry> expected = VoxelObjectBaker.bakeToWorld(visibleObj);
+        Map<BlockPos3i, ClipboardBlockEntry> expected = VoxelObjectBaker.bake(visibleObj).blocks();
         Map<BlockPos3i, String> actual = new HashMap<>();
         for (BatchOperation.BlockChange change : batch.getBlockChanges()) {
             actual.put(change.getPosition(), change.getBlock().getId());
@@ -270,7 +272,7 @@ class VoxelObjectArchiveCodecTest {
                 new ClipboardBlockEntry(BlockPos3i.of(1, 2, 3), SimpleBlock.of("minecraft:gold_block"))
             );
             VoxelObject obj = new VoxelObject(
-                "o1", "GoldMarker", BlockPos3i.of(0, 64, 0), blocks,
+                "o1", "GoldMarker", HalfBlockPos.of(BlockPos3i.of(0, 64, 0)), blocks,
                 Transform3d.identity(), VoxelObjectMetadata.createDefault("Default")
             );
             VoxelObjectArchiveCodec.writeObjects(tmp, "FileTest", 3955, Collections.singletonList(obj));

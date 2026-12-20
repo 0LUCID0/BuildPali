@@ -224,7 +224,7 @@ public final class VoxelObjectArchiveService {
             if (obj == null || !obj.metadata().isVisible() || obj.blocks().isEmpty()) {
                 continue;
             }
-            for (ClipboardBlockEntry entry : VoxelObjectBaker.bakeToWorld(obj).values()) {
+            for (ClipboardBlockEntry entry : VoxelObjectBaker.bake(obj).blocks().values()) {
                 if (entry.block() == null) continue;
                 baked.add(entry);
                 if (baked.size() > ObjectThumbRequestPayload.MAX_REQUEST_BLOCKS) {

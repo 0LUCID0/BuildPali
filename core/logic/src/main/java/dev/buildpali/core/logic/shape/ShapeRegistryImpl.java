@@ -28,11 +28,12 @@ public class ShapeRegistryImpl implements ShapeRegistry {
             params.getBoolean("hollow", false)
         ));
 
-        // Cylinder
+        // Cylinder (axis as a numeric code, as for the circle)
         register("cylinder", params -> new CylinderShape(
             params.getDouble("radius"),
             params.getInt("height"),
-            params.getBoolean("hollow", false)
+            params.getBoolean("hollow", false),
+            axisFromCode(params.getInt("axis", 0))
         ));
 
         // Pyramid
@@ -46,7 +47,8 @@ public class ShapeRegistryImpl implements ShapeRegistry {
         register("cone", params -> new ConeShape(
             params.getDouble("radius"),
             params.getInt("height"),
-            params.getBoolean("hollow", false)
+            params.getBoolean("hollow", false),
+            axisFromCode(params.getInt("axis", 0))
         ));
 
         // Torus
@@ -81,7 +83,8 @@ public class ShapeRegistryImpl implements ShapeRegistry {
         // Dome (half sphere)
         register("dome", params -> new DomeShape(
             params.getDouble("radius"),
-            params.getBoolean("hollow", false)
+            params.getBoolean("hollow", false),
+            facingFromCode(params.getInt("facing", 0))
         ));
 
         // Ellipsoid
@@ -107,6 +110,23 @@ public class ShapeRegistryImpl implements ShapeRegistry {
             case 2: return "z";
             default: return "y";
         }
+    }
+
+    /** The numeric code an {@code axis} parameter takes for {@code axis} (x, y, z). */
+    public static int axisCode(String axis) {
+        return "x".equals(axis) ? 1 : "z".equals(axis) ? 2 : 0;
+    }
+
+    private static final String[] FACINGS = {"up", "down", "north", "south", "east", "west"};
+
+    private static String facingFromCode(int code) {
+        return code >= 0 && code < FACINGS.length ? FACINGS[code] : "up";
+    }
+
+    /** The numeric code a dome's {@code facing} parameter takes for {@code facing} (up, down, north ...). */
+    public static int facingCode(String facing) {
+        for (int i = 0; i < FACINGS.length; i++) if (FACINGS[i].equals(facing)) return i;
+        return 0;
     }
 
     @Override

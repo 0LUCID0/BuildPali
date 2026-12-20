@@ -212,13 +212,18 @@ public final class SessionEditRunner {
      * @return whether {@code edit} already ran (nothing was ahead of it in the queue)
      */
     public static boolean inOrder(ServerPlayerEntity player, Supplier<CompletableFuture<?>> edit) {
+        return inOrder(player, false, edit);
+    }
+
+    /** {@link #inOrder(ServerPlayerEntity, Supplier)}; with {@code objectEdit} its undo also puts back the player's objects. */
+    public static boolean inOrder(ServerPlayerEntity player, boolean objectEdit, Supplier<CompletableFuture<?>> edit) {
         if (player == null || edit == null) return false;
         var server = player.getServer();
         AtomicBoolean ran = new AtomicBoolean(false);
         // the selection as the edit is issued: the caller may move it right after (a turn, an extrude), and the
         // edit's undo puts it back
         String pid = player.getUuidAsString();
-        var before = UnifiedHistoryService.snapshot(pid);
+        var before = UnifiedHistoryService.snapshot(pid, objectEdit);
         PlayerWorkQueue.getOrCreate(pid)
             .startJob(slot -> {
                 Runnable run = () -> {

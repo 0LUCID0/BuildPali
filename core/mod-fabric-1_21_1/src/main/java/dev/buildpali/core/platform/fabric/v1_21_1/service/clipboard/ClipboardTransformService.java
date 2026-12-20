@@ -106,8 +106,8 @@ public final class ClipboardTransformService {
 
     /**
      * {@link #transform(ServerPlayerEntity, int, String, ClipboardTransform.RotationAxis)} by any angle: whole quarter
-     * turns exactly, any other angle resampled ({@link ClipboardTransform#rotateFree}: each turned cell takes its
-     * nearest source cell, a block entity's contents with it).
+     * turns exactly, any other angle by three shears ({@link ClipboardTransform#rotateFree}: each source cell moves to
+     * exactly one cell, a block entity's contents with it, so none is doubled or lost).
      */
     public static int transform(ServerPlayerEntity player, double degrees, String flipAxis, ClipboardTransform.RotationAxis rotAxis) {
         if (player == null) return ClipboardEngine.ERR_NO_SELECTION;

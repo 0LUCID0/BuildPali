@@ -226,9 +226,11 @@ Exchanges editor messages across the platform boundary.
 
 Represents voxel objects, metadata and spatial transformations.
 
+- `HalfBlockPos.java` — A point on the half-block grid, in block-centre coordinates, so an object's pivot can sit on a block corner exactly.
 - `ProceduralRecipe.java` — Represents a reverse-engineered procedural generation recipe.
-- `Transform3d.java` — Represents a 3D transformation (offset, rotation angle around Y, scale/extrude).
-- `VoxelObject.java` — Represents an objectified block assembly with pivot point, relative block matrix, transform metadata, semantic classification, and procedural generation recipe.
+- `RotationMode.java` — How an object built from blocks is turned by an angle that is not a quarter turn, which decides whether it stays lossless.
+- `Transform3d.java` — The total placement of an object relative to its source blocks (mirror, scale, turn, offset), kept apart so edits never rewrite the source.
+- `VoxelObject.java` — An object made of blocks: its source blocks, a pivot and one total transform, kept apart so turning or moving it is never lossy.
 - `VoxelObjectMetadata.java` — Metadata properties for a VoxelObject (Layer name, visibility, lock status, creation time).
 - `VoxelObjectType.java` — Defines the semantic category of an objectified voxel assembly.
 

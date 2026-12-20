@@ -131,8 +131,10 @@ public final class ObjectSelectionCommandHandler {
         }
 
         String selId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
-        BlockPos3i min = obj.minBound();
-        BlockPos3i max = obj.maxBound();
+        // where it stands now (the source baked with its transform), not the box it was scanned in
+        int[] box = VoxelObjectSessionManager.getInstance().placedBounds(player.getUuidAsString(), selId, obj);
+        BlockPos3i min = box != null ? BlockPos3i.of(box[0], box[1], box[2]) : obj.minBound();
+        BlockPos3i max = box != null ? BlockPos3i.of(box[3], box[4], box[5]) : obj.maxBound();
         int w = max.getX() - min.getX() + 1;
         int h = max.getY() - min.getY() + 1;
         int d = max.getZ() - min.getZ() + 1;

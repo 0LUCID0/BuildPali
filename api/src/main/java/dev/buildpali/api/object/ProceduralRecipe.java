@@ -54,4 +54,26 @@ public interface ProceduralRecipe {
         int getOctaves();
         double getRoughness();
     }
+
+    /**
+     * A round shape kept as its parameters, so an object made from it is re-sampled from the shape's field on every
+     * bake instead of from blocks: turning or scaling it loses nothing. The shape's field origin sits on the object's
+     * pivot.
+     */
+    interface ShapeFieldRecipe extends ProceduralRecipe {
+        /** The shape as the shape registry names it: sphere, cylinder, cone, torus, dome, ellipsoid or circle. */
+        String getShapeType();
+
+        /** The shape's numbers by registry name (radius, height, major, minor, rx, ry, rz). */
+        Map<String, Double> getShapeParameters();
+
+        /** Whether only the shell is kept. */
+        boolean isHollow();
+
+        /** The shape's axis ({@code x}, {@code y}, {@code z}); a dome's facing ({@code up}, {@code north} ...). */
+        String getAxis();
+
+        /** The block state every block of the shape gets, e.g. {@code minecraft:stone}. */
+        String getBlockState();
+    }
 }

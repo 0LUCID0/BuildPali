@@ -66,7 +66,12 @@ public final class BlockSampling {
 
     /** Whether the block at offset (dx, dy, dz) from the centre block is solid for field {@code f}. */
     public static boolean solid(Sdf f, int dx, int dy, int dz, double ox, double oy, double oz) {
-        return f.at(dx - ox, dy - oy, dz - oz) <= EPS;
+        return inside(f.at(dx - ox, dy - oy, dz - oz));
+    }
+
+    /** Whether a field value means inside: below zero, or on the surface within the tolerance. */
+    public static boolean inside(double fieldValue) {
+        return fieldValue <= EPS;
     }
 
     /**

@@ -11,14 +11,22 @@ import net.minecraft.util.math.BlockPos;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
+import dev.buildpali.core.logic.object.VoxelObjectBaker;
+import dev.buildpali.core.logic.object.VoxelObjectPlacement;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates;
+import java.util.function.UnaryOperator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Session manager for recognized and manipulated VoxelObjects per player.
+ * Each player's objects, the selected one, and where each now stands in the world (its placement), so edits re-bake losslessly.
  */
 public final class VoxelObjectSessionManager {
 
@@ -29,6 +37,9 @@ public final class VoxelObjectSessionManager {
 
     // Map: Player UUID -> Selected Object ID
     private final Map<String, String> selectedObjects = new ConcurrentHashMap<>();
+
+    // Player UUID -> object key -> what the object last wrote and what lay beneath it
+    private final Map<String, Map<String, VoxelObjectPlacement>> placements = new ConcurrentHashMap<>();
 
     private VoxelObjectSessionManager() {}
 
@@ -42,11 +53,15 @@ public final class VoxelObjectSessionManager {
     public void registerObjects(String playerUuid, List<VoxelObject> objects) {
         Map<String, VoxelObject> map = new LinkedHashMap<>();
         int index = 1;
+        Map<String, VoxelObjectPlacement> placed = new ConcurrentHashMap<>();
         for (VoxelObject obj : objects) {
             String key = "obj-" + index++;
             map.put(key, obj);
+            // found where it stands: its blocks are in the world, what lay beneath is unknown (air)
+            placed.put(key, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(obj, bakeOptions())));
         }
         playerObjects.put(playerUuid, map);
+        placements.put(playerUuid, placed);
 
         if (!map.isEmpty()) {
             selectedObjects.put(playerUuid, map.keySet().iterator().next());
@@ -72,6 +87,7 @@ public final class VoxelObjectSessionManager {
             map.put(key, obj);
         }
         playerObjects.put(playerUuid, map);
+        placements.remove(playerUuid);   // loaded, not placed: the first edit places it
 
         if (!map.isEmpty()) {
             selectedObjects.put(playerUuid, map.keySet().iterator().next());
@@ -168,114 +184,271 @@ public final class VoxelObjectSessionManager {
         return new AbstractMap.SimpleEntry<>(prevKey, map.get(prevKey));
     }
 
+
+    /** Bake options with the full Minecraft block-state rules; block-entity data is seen through its data key. */
+    public static VoxelObjectBaker.Options bakeOptions() {
+        return new VoxelObjectBaker.Options(MinecraftStateTransformer.INSTANCE, VoxelObjectBaker.ENTITY_DATA);
+    }
+
+    private VoxelObjectPlacement placementOf(String playerUuid, String key, VoxelObject obj) {
+        Map<String, VoxelObjectPlacement> m = placements.get(playerUuid);
+        VoxelObjectPlacement p = m != null ? m.get(key) : null;
+        return p != null ? p : VoxelObjectPlacement.empty();
+    }
+
+    private void putPlacement(String playerUuid, String key, VoxelObjectPlacement p) {
+        placements.computeIfAbsent(playerUuid, k -> new ConcurrentHashMap<>()).put(key, p);
+    }
+
     /**
-     * Finds which registered object is at or encompasses the given target block position.
+     * Finds which registered object is at or encompasses the given target block position: first a block it placed,
+     * then the box around its placement.
      */
     public Map.Entry<String, VoxelObject> findObjectAt(String playerUuid, BlockPos targetPos) {
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
         if (map == null || map.isEmpty()) return null;
-
-        // 1. Direct block voxel hit
+        BlockPos3i target = BlockPos3i.of(targetPos.getX(), targetPos.getY(), targetPos.getZ());
+        Map<String, Map<BlockPos3i, ClipboardBlockEntry>> placed = new LinkedHashMap<>();
         for (Map.Entry<String, VoxelObject> entry : map.entrySet()) {
-            VoxelObject obj = entry.getValue();
-            BlockPos3i pivot = obj.pivot();
-            BlockPos3i rel = new BlockPos3i(targetPos.getX() - pivot.getX(), targetPos.getY() - pivot.getY(), targetPos.getZ() - pivot.getZ());
-            if (obj.blocks().containsKey(rel)) {
+            VoxelObjectPlacement p = placementOf(playerUuid, entry.getKey(), entry.getValue());
+            Map<BlockPos3i, ClipboardBlockEntry> blocks = p.lastBake() != null ? p.lastBake().blocks()
+                : VoxelObjectBaker.bake(entry.getValue(), bakeOptions()).blocks();
+            if (blocks.containsKey(target)) return entry;
+            placed.put(entry.getKey(), blocks);
+        }
+        for (Map.Entry<String, VoxelObject> entry : map.entrySet()) {
+            int[] box = bounds(placed.get(entry.getKey()).keySet());
+            if (box != null && target.getX() >= box[0] && target.getX() <= box[3] && target.getY() >= box[1]
+                && target.getY() <= box[4] && target.getZ() >= box[2] && target.getZ() <= box[5]) {
                 return entry;
             }
         }
-
-        // 2. Bounding box enclosure
-        for (Map.Entry<String, VoxelObject> entry : map.entrySet()) {
-            VoxelObject obj = entry.getValue();
-            BlockPos3i min = obj.minBound();
-            BlockPos3i max = obj.maxBound();
-            if (targetPos.getX() >= min.getX() && targetPos.getX() <= max.getX() &&
-                targetPos.getY() >= min.getY() && targetPos.getY() <= max.getY() &&
-                targetPos.getZ() >= min.getZ() && targetPos.getZ() <= max.getZ()) {
-                return entry;
-            }
-        }
-
         return null;
     }
 
-    /**
-     * Applies an object modification to the Minecraft world and updates the session.
-     */
-    public int applyModification(ServerPlayerEntity player, ServerWorld world,
-                                 VoxelObject oldObj, VoxelObject newObj, boolean isCopy) {
-        String playerUuid = player.getUuidAsString();
+    /** The world box (min x, y, z, max x, y, z) where the selected object now stands, or null. */
+    public int[] placedBounds(String playerUuid, String key, VoxelObject obj) {
+        VoxelObjectPlacement p = placementOf(playerUuid, key, obj);
+        return bounds(p.lastBake() != null ? p.lastBake().blocks().keySet()
+            : VoxelObjectBaker.bake(obj, bakeOptions()).blocks().keySet());
+    }
 
-        // One edit session for the whole move/clone: it undoes, and physics follows the
-        // player's setting (these wrote straight to the world with block updates: no undo,
-        // and a moved object's torches and sand fell off).
-        Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
-        BlockPos3i newPivot = newObj.pivot();
-        // 1. Clear the old place (not when copying), except where the object lands again
-        if (!isCopy && oldObj != null) {
-            BlockPos3i oldPivot = oldObj.pivot();
-            Block air = new FabricBlockImpl("minecraft:air");
-            for (BlockPos3i rel : oldObj.blocks().keySet()) {
-                writes.put(BlockPos3i.of(oldPivot.getX() + rel.getX(), oldPivot.getY() + rel.getY(), oldPivot.getZ() + rel.getZ()), air);
-            }
+    private static int[] bounds(Collection<BlockPos3i> cells) {
+        if (cells.isEmpty()) return null;
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (BlockPos3i p : cells) {
+            b[0] = Math.min(b[0], p.getX()); b[1] = Math.min(b[1], p.getY()); b[2] = Math.min(b[2], p.getZ());
+            b[3] = Math.max(b[3], p.getX()); b[4] = Math.max(b[4], p.getY()); b[5] = Math.max(b[5], p.getZ());
         }
-        // 2. The object at its new place
-        int placedCount = 0;
-        for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : newObj.blocks().entrySet()) {
-            BlockPos3i rel = entry.getKey();
-            Block b = entry.getValue().block();
-            if (b == null) continue;
-            writes.put(BlockPos3i.of(newPivot.getX() + rel.getX(), newPivot.getY() + rel.getY(), newPivot.getZ() + rel.getZ()), b);
-            placedCount++;
-        }
-        SessionEditRunner.apply(player,
-            session -> writes.forEach(session::setBlock));
+        return b;
+    }
 
-        // 3. Update player session registry
-        Map<String, VoxelObject> map = playerObjects.computeIfAbsent(playerUuid, k -> new LinkedHashMap<>());
-        String selectedKey = selectedObjects.get(playerUuid);
+    /** What an object edit did, or why it wrote nothing. */
+    public static final class EditResult {
+        public enum Status { OK, NOTHING_SELECTED, DRIFT_REFUSED, DATA_REFUSED, PAIR_REFUSED }
 
-        if (isCopy) {
-            String newKey = "obj-" + (map.size() + 1);
-            map.put(newKey, newObj);
-            selectedObjects.put(playerUuid, newKey);
-        } else if (selectedKey != null && map.containsKey(selectedKey)) {
-            map.put(selectedKey, newObj);
-        } else {
-            String newKey = "obj-" + (map.size() + 1);
-            map.put(newKey, newObj);
-            selectedObjects.put(playerUuid, newKey);
+        public final Status status;
+        public final int written;
+        public final int placed;
+        public final int absorbed;
+        public final int drifted;
+        public final int dataDuplicates;
+        public final int dataLosses;
+        /** Two-block pairs (bed, double chest, door) the bake could not keep together. */
+        public final int pairConflicts;
+        public final VoxelObject object;
+        /** The box whose block shapes (fence and pane connections, stair corners) are recomputed after the write. */
+        BlockPos3i[] reshape;
+        final java.util.concurrent.CompletableFuture<?> commit;
+
+        EditResult(Status status, int written, int placed, int absorbed, int drifted, int dataDuplicates, int dataLosses,
+                   VoxelObject object, java.util.concurrent.CompletableFuture<?> commit) {
+            this(status, written, placed, absorbed, drifted, dataDuplicates, dataLosses, 0, object, commit);
         }
 
-        return placedCount;
+        EditResult(Status status, int written, int placed, int absorbed, int drifted, int dataDuplicates, int dataLosses,
+                   int pairConflicts, VoxelObject object, java.util.concurrent.CompletableFuture<?> commit) {
+            this.pairConflicts = pairConflicts;
+            this.commit = commit;
+            this.status = status;
+            this.written = written;
+            this.placed = placed;
+            this.absorbed = absorbed;
+            this.drifted = drifted;
+            this.dataDuplicates = dataDuplicates;
+            this.dataLosses = dataLosses;
+            this.object = object;
+        }
+
+        static EditResult of(Status s) {
+            return new EditResult(s, 0, 0, 0, 0, 0, 0, null, null);
+        }
+    }
+
+    /** One player's objects, placements and selected key at a moment; all parts are immutable values. */
+    private static final class ObjectState {
+        final Map<String, VoxelObject> objects;
+        final Map<String, VoxelObjectPlacement> placements;
+        final String selected;
+
+        ObjectState(Map<String, VoxelObject> objects, Map<String, VoxelObjectPlacement> placements, String selected) {
+            this.objects = objects;
+            this.placements = placements;
+            this.selected = selected;
+        }
+    }
+
+    /** The player's objects now, for an object edit's undo (see {@code UnifiedHistoryService.SelSnapshot}). */
+    public Object snapshot(String playerUuid) {
+        Map<String, VoxelObject> m = playerObjects.get(playerUuid);
+        Map<String, VoxelObjectPlacement> p = placements.get(playerUuid);
+        return new ObjectState(m != null ? new LinkedHashMap<>(m) : new LinkedHashMap<>(),
+            p != null ? new HashMap<>(p) : new HashMap<>(), selectedObjects.get(playerUuid));
+    }
+
+    /** Puts back what {@link #snapshot} returned: the objects' transforms and placements match the undone world. */
+    public void restore(String playerUuid, Object snapshot) {
+        if (!(snapshot instanceof ObjectState)) return;
+        ObjectState s = (ObjectState) snapshot;
+        playerObjects.put(playerUuid, new LinkedHashMap<>(s.objects));
+        placements.put(playerUuid, new ConcurrentHashMap<>(s.placements));
+        if (s.selected != null) selectedObjects.put(playerUuid, s.selected);
+        else selectedObjects.remove(playerUuid);
     }
 
     /**
-     * Deletes an object: removes blocks from world and unregisters it.
+     * Applies {@code edit} to the selected object and re-bakes it into the world, as one undoable edit that also
+     * puts the object back on undo; {@code report} gets the outcome once the job has run.
+     *
+     * <p>The job runs in the player's edit order, so it reads the world after their earlier edits. Order: world edits
+     * inside the object's footprint since its last bake are absorbed into its source when that bake was a bijection,
+     * otherwise nothing is written; then the edit; then the bake, refused if it would double or lose block-entity
+     * data; then only the changed cells are written, ground the object leaves gets its underlay back. With
+     * {@code copy} the result is a new object and the original stays.
      */
-    public int deleteObject(ServerPlayerEntity player, ServerWorld world, VoxelObject obj) {
-        String playerUuid = player.getUuidAsString();
-        BlockPos3i pivot = obj.pivot();
-        List<BlockPos3i> at = new ArrayList<>();
-        for (BlockPos3i rel : obj.blocks().keySet()) {
-            at.add(BlockPos3i.of(pivot.getX() + rel.getX(), pivot.getY() + rel.getY(), pivot.getZ() + rel.getZ()));
-        }
-        Block air = new FabricBlockImpl("minecraft:air");
-        // through a session: the delete undoes
-        SessionEditRunner.apply(player,
-            session -> at.forEach(q -> session.setBlock(q, air)));
-        int cleared = at.size();
+    public void edit(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy, Consumer<EditResult> report) {
+        SessionEditRunner.inOrder(player, true, () -> {
+            EditResult r = editNow(player, edit, copy);
+            report.accept(r);
+            if (r.reshape != null) BlockUpdates.update(player, false, r.reshape, true);   // runs after this write
+            return r.commit;
+        });
+    }
 
+    private EditResult editNow(ServerPlayerEntity player, UnaryOperator<VoxelObject> edit, boolean copy) {
+        String playerUuid = player.getUuidAsString();
+        String key = selectedObjects.get(playerUuid);
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
-        if (map != null) {
-            String selectedKey = selectedObjects.get(playerUuid);
-            if (selectedKey != null) {
-                map.remove(selectedKey);
-                selectedObjects.remove(playerUuid);
+        VoxelObject current = key != null && map != null ? map.get(key) : null;
+        if (current == null) return EditResult.of(EditResult.Status.NOTHING_SELECTED);
+
+        FabricWorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
+        Function<BlockPos3i, Block> reader = access::getBlock;
+        VoxelObjectPlacement placement = copy ? VoxelObjectPlacement.empty() : placementOf(playerUuid, key, current);
+
+        int absorbed = 0;
+        if (!copy) {
+            Map<BlockPos3i, Block> drift = placement.drift(reader);
+            if (!drift.isEmpty()) {
+                VoxelObject taken = placement.absorb(current, drift, MinecraftStateTransformer.INSTANCE);
+                if (taken == null) {
+                    return new EditResult(EditResult.Status.DRIFT_REFUSED, 0, 0, 0, drift.size(), 0, 0, current, null);
+                }
+                current = taken;
+                absorbed = drift.size();
             }
         }
 
-        return cleared;
+        VoxelObject next = edit.apply(current);
+        VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(next, bakeOptions());
+        if (bake.dataDuplicates() == 0 && bake.dataLosses() == 0 && bake.collisions() == 0 && bake.pairConflicts() > 0) {
+            return new EditResult(EditResult.Status.PAIR_REFUSED, 0, 0, absorbed, 0, 0, 0, bake.pairConflicts(), current, null);
+        }
+        if (!bake.ok()) {
+            return new EditResult(EditResult.Status.DATA_REFUSED, 0, 0, absorbed, 0, bake.dataDuplicates(),
+                bake.dataLosses(), current, null);
+        }
+        VoxelObjectPlacement.Plan plan = placement.replan(bake, reader);
+        AsyncEditSession session = SessionEditRunner.newSession(player);
+        plan.writes().forEach(session::setBlock);
+
+        if (copy) {
+            String newKey = "obj-" + (map.size() + 1);
+            while (map.containsKey(newKey)) newKey = newKey + "b";
+            map.put(newKey, next);
+            selectedObjects.put(playerUuid, newKey);
+            putPlacement(playerUuid, newKey, plan.after());
+        } else {
+            map.put(key, next);
+            putPlacement(playerUuid, key, plan.after());
+        }
+        EditResult done = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), absorbed, 0, 0, 0,
+            next, session.commit());
+        // Sheared cells meet new neighbours: connection states (fences, panes, walls, stair corners) are recomputed
+        // from the world. Quarter turns and moves turn them exactly with the block states.
+        if (!next.transform().quarterTurnsOnly() && !plan.writes().isEmpty()) done.reshape = grownBox(plan.writes().keySet());
+        return done;
+    }
+
+    /**
+     * Places {@code obj} as a new object next to the player's others and selects it (a shape kept with
+     * {@code object=true}): what its cells held becomes its underlay, and the write is one undoable edit that also
+     * takes the object away on undo. Unlike {@link #registerObjects} it keeps the objects already registered.
+     */
+    public void place(ServerPlayerEntity player, VoxelObject obj, Consumer<EditResult> report) {
+        SessionEditRunner.inOrder(player, true, () -> {
+            String playerUuid = player.getUuidAsString();
+            FabricWorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
+            VoxelObjectBaker.Bake bake = VoxelObjectBaker.bake(obj, bakeOptions());
+            VoxelObjectPlacement.Plan plan = VoxelObjectPlacement.empty().replan(bake, access::getBlock);
+            AsyncEditSession session = SessionEditRunner.newSession(player);
+            plan.writes().forEach(session::setBlock);
+            Map<String, VoxelObject> map = playerObjects.computeIfAbsent(playerUuid, k -> new LinkedHashMap<>());
+            String key = "obj-" + (map.size() + 1);
+            while (map.containsKey(key)) key = key + "b";
+            map.put(key, obj);
+            selectedObjects.put(playerUuid, key);
+            putPlacement(playerUuid, key, plan.after());
+            EditResult r = new EditResult(EditResult.Status.OK, plan.writes().size(), bake.blocks().size(), 0, 0, 0, 0,
+                obj, session.commit());
+            report.accept(r);
+            return r.commit;
+        });
+    }
+
+    /** The box around {@code cells}, one block bigger each way (their neighbours' shapes change too). */
+    private static BlockPos3i[] grownBox(Iterable<BlockPos3i> cells) {
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        for (BlockPos3i p : cells) {
+            b[0] = Math.min(b[0], p.getX()); b[1] = Math.min(b[1], p.getY()); b[2] = Math.min(b[2], p.getZ());
+            b[3] = Math.max(b[3], p.getX()); b[4] = Math.max(b[4], p.getY()); b[5] = Math.max(b[5], p.getZ());
+        }
+        return new BlockPos3i[]{BlockPos3i.of(b[0] - 1, b[1] - 1, b[2] - 1), BlockPos3i.of(b[3] + 1, b[4] + 1, b[5] + 1)};
+    }
+
+    /**
+     * Deletes the selected object: its blocks give way to what lay beneath (air for a scanned object), as one
+     * undoable edit that also brings the object back, and it is unregistered. {@code report} gets the cells written.
+     */
+    public void deleteObject(ServerPlayerEntity player, Consumer<Integer> report) {
+        SessionEditRunner.inOrder(player, true, () -> {
+            String playerUuid = player.getUuidAsString();
+            String selectedKey = selectedObjects.get(playerUuid);
+            Map<String, VoxelObject> map = playerObjects.get(playerUuid);
+            VoxelObject obj = selectedKey != null && map != null ? map.get(selectedKey) : null;
+            if (obj == null) {
+                report.accept(-1);
+                return null;
+            }
+            Map<BlockPos3i, Block> writes = placementOf(playerUuid, selectedKey, obj).removal();
+            AsyncEditSession session = SessionEditRunner.newSession(player);
+            writes.forEach(session::setBlock);
+            map.remove(selectedKey);
+            Map<String, VoxelObjectPlacement> pm = placements.get(playerUuid);
+            if (pm != null) pm.remove(selectedKey);
+            selectedObjects.remove(playerUuid);
+            report.accept(writes.size());
+            return session.commit();
+        });
     }
 }

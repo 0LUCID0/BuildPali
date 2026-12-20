@@ -100,7 +100,7 @@ public final class BlueprintThumbnail {
             if (obj == null || !obj.metadata().isVisible() || obj.blocks().isEmpty()) {
                 continue;
             }
-            entries.addAll(VoxelObjectBaker.bakeToWorld(obj).values());
+            entries.addAll(VoxelObjectBaker.bake(obj).blocks().values());
         }
         if (entries.isEmpty()) {
             return null;

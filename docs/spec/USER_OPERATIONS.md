@@ -477,12 +477,25 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-OBJECT-03 | `object move <dx dy dz>`(각 -256~256)는 선택한 객체를 블록 상태째 옮기고 되돌릴 수 있다. `-c`(`copy=true`)면 원본을 남긴다 | `object.move_keeps_state_and_undoes`, `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
-| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z]`는 방향 속성까지 돌리고(기본 y), `object flip [축/me]`은 뒤집는다 | `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-03 | `object move <dx dy dz>`(각 -256~256)는 객체의 변환 오프셋만 바꾸고 다시 구워 옮기며 되돌릴 수 있다. `-c`(`copy=true`)면 원본을 남기고 새 객체를 만든다 | `object.move_keeps_state_and_undoes`, `VoxelObjectModifierTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-04 | `object rotate <-360~360> [x/y/z] [mode=shear 또는 smooth]`(소수 각도 가능)와 `object flip [축/me]`은 원본 블록을 바꾸지 않고 전체 변환만 바꾼다. 같은 축의 각도는 더해지고(10도씩 9번 = 90도), 반대로 돌리면 처음과 같다. 회전은 Z, X, Y 순서로 적용해 `rotate y`는 늘 월드 세로축이다 | `VoxelObjectModifierTest` | `Transform3d`, `VoxelObjectModifier`, `ObjectModificationCommandHandler`, `ObjectCommands` |
 | CMD-OBJECT-05 | `object clone [dx dy dz]`는 오프셋만큼 떨어진 곳에 복제한다(생략하면 0 0 0) | 수동 | `ObjectModificationCommandHandler` |
-| CMD-OBJECT-06 | `object delete`는 객체를 공기로 바꾸고, `object replace <from> <to>`는 객체 안의 블록만 바꾼다 | `VoxelObjectModifierTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
-| CMD-OBJECT-07 | `object repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest`, `OptionsSiblingOrderingTest` | `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJECT-06 | `object delete`는 객체가 덮었던 칸을 밑그림으로 되돌리고(스캔한 객체는 공기), `object replace <from> <to>`는 객체 원본의 블록만 바꾼다 | `VoxelObjectPlacementTest`, `VoxelObjectModifierTest` | `VoxelObjectPlacement`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler`, `VoxelObjectModifier` |
+| CMD-OBJECT-07 | `object repeat <1~100>`은 객체 배치 레시피를 반복한다 | `VoxelObjectModifierTest`, `OptionsSiblingOrderingTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler` |
 | CMD-OBJECT-08 | `object analyze`는 객체의 구조와 연결성을 알려 준다 | 수동 | `ObjectModificationCommandHandler` |
+| CMD-OBJECT-09 | 블록으로 된 객체의 90도 단위가 아닌 회전은 기본으로 전단 세 번(줄마다 정수 칸 이동, 0을 중심으로 대칭 반올림)이다: 어느 각도든 블록 수가 그대로이고 같은 블록이 두 번 놓이지 않으며, 45도 미만은 반대 각도로 다시 구우면 정확히 돌아온다. `mode=smooth`는 가장 가까운 원래 칸을 가져온다 | `VoxelObjectBakerTest` | `ShearTurn`, `VoxelObjectBaker`, `RotationMode` |
+| CMD-OBJECT-10 | 스캔한 객체의 피벗은 정확한 가운데다: 폭이 짝수인 축은 블록 모서리(반 칸)에 놓여 반 바퀴 돌리면 제자리에 겹친다. 90도 회전 평면의 두 축이 정수·반 칸으로 섞이면 정수 쪽 피벗을 +0.5 옮긴다 | `VoxelObjectBakerTest`, `VoxelObjectTest` | `VoxelObjectExtractor`, `VoxelInstanceSegmenter`, `HalfBlockPos`, `VoxelObjectBaker` |
+| CMD-OBJECT-11 | 구울 때마다 블록 방향은 원본 상태와 전체 각도에서 다시 정한다: `facing`·`axis` 등은 가장 가까운 90도(정확히 45도면 0에서 먼 쪽), 16방향 `rotation`(표지판·깃발·머리)은 22.5도 단위 | `VoxelObjectBakerTest` | `VoxelObjectBaker`, `MinecraftStateTransformer` |
+| CMD-OBJECT-12 | `object scale <0.25~4> [y z]`는 원본 대비 배율(가장 가까운 칸)을, `object reset`은 처음 모습을, `object bake`는 지금 배치를 원본에 굳히는 유일한 파괴적 편집이다 | `VoxelObjectModifierTest`, `VoxelObjectBakerTest` | `VoxelObjectModifier`, `ObjectModificationCommandHandler`, `ObjectCommands` |
+| CMD-OBJECT-13 | 굽기는 블록 엔티티(상자·표지판 데이터)가 늘거나 사라지면 아무것도 쓰지 않고 몇 개인지 알린다(배율·`mode=smooth`에서만 생길 수 있다) | `VoxelObjectBakerTest` | `VoxelObjectBaker`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-14 | 다시 구울 때 바뀐 칸만 쓰고, 객체가 떠난 칸은 처음 덮기 전 블록(밑그림)으로 되돌리며, 새로 덮는 칸은 먼저 밑그림을 떠 둔다 | `VoxelObjectPlacementTest` | `VoxelObjectPlacement`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-15 | 마지막 굽기 뒤 월드에서 객체 칸이 바뀌었으면(어긋남) 다시 굽기 전에 처리한다: 마지막 굽기가 일대일이면 바뀐 칸을 원본에 흡수하고, 배율·`mode=smooth`라 일대일이 아니면 아무것도 쓰지 않고 알린다 | `VoxelObjectPlacementTest` | `VoxelObjectPlacement`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-16 | `.bpobj`는 반 칸 피벗, 연속 변환(오프셋·축별 각도·배율·뒤집기), 회전 방식과 굽기 규칙 버전을 저장하고 불러온다(형식 2) | `VoxelObjectArchiveCodecTest` | `VoxelObjectArchiveCodec`, `VoxelObject` |
+| CMD-OBJECT-17 | 전단 회전에서도 두 칸짜리 블록(침대 머리·발, 큰 상자 왼·오, 문·큰 풀 위·아래)은 기준 칸을 따라 상태가 말하는 자리에 함께 놓인다. 그 자리의 일반 블록은 짝이 비운 칸으로 자리를 바꾸고(블록 수 유지), 다른 짝과 겹치면 아무것도 쓰지 않고 알린다 | `VoxelObjectBakerTest` | `VoxelObjectBaker`, `VoxelObjectSessionManager`, `ObjectModificationCommandHandler` |
+| CMD-OBJECT-18 | 90도 단위가 아닌 회전으로 다시 구운 뒤에는 바뀐 칸과 그 둘레 한 칸의 연결 상태(울타리·판유리·담장 연결, 계단 모서리)를 월드 이웃으로 다시 계산한다. 이 계산은 따로 되돌리기 한 번이다 | 수동 | `VoxelObjectSessionManager`, `BlockUpdates` |
+| CMD-OBJECT-19 | 둥근 도형 명령(구·원기둥·원뿔·도넛·돔·타원체·원)에 `object=true`를 주면 결과를 도형 오브젝트로 남긴다. 처음 놓인 블록은 같은 명령을 `object=true` 없이 쓴 결과와 같고, 피벗은 도형의 중심(짝수 폭이면 블록 모서리)이며 새 오브젝트가 선택된다. 블록 하나만 받고 `mask=`·`dir=`·`scale=`와 함께 쓰면 거부하며, 상자·피라미드에는 쓸 수 없다 | `ShapeObjectRecipeTest`, `object.shape_keeps_field` | `ShapeObjectRecipe`, `ShapeCommands`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-20 | 도형 오브젝트는 블록이 아니라 도형 필드로 굽는다. 월드 블록 중심을 변환의 역(오프셋 → Y·X·Z 회전 → 배율 → 뒤집기)으로 되돌려 필드 안이면 채우고, 속 빈 도형은 월드 여섯 이웃으로 껍질을 고르며, 배율은 `f(p / s) · min(s)`로 표본한다. 그래서 돌리거나 키운 결과는 그 모양으로 새로 만든 도형과 같다(Y 원기둥을 X축으로 90도 돌리면 Z 원기둥, 반지름 1 구를 3배 하면 반지름 4 구, 구를 아무 각도로 돌려도 같은 구) | `ShapeObjectRecipeTest`, `object.shape_keeps_field` | `VoxelObjectBaker`, `ShapeObjectRecipe`, `SdfShape` |
+| CMD-OBJECT-21 | 도형 오브젝트의 굽기는 일대일이 아니므로 그 사이 월드에서 바뀐 칸을 흡수하지 않고 편집을 거부한다. `object replace`가 도형의 블록을 바꾸면 도형으로 남고, `object bake`는 도형 레시피를 버리고 블록 오브젝트가 된다. 레시피(도형 종류, 수치, 속 빔, 축·방향, 블록 상태)는 `.bpobj`에 저장된다 | `ShapeObjectRecipeTest` | `VoxelObjectPlacement`, `VoxelObjectModifier`, `VoxelObjectArchiveCodec` |
 
 ### AI
 
@@ -612,7 +625,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | CLG-ROT-01 | `/bp clipboard rotate <각도> [x/y/z]`는 지정 축(기본 Y축)으로 클립보드를 돌리며, 90도 단위면 크기·위치와 블록 방향 상태가 정확히 돌아간다 | `clipboard.rotate`, `ClipboardTransformTest` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-ROT-02 | 90도 단위가 아닌 각도는 회전한 각 칸이 가장 가까운 원래 칸을 가져와 다시 찍는다 | `ClipboardFreeRotationTest` | `ClipboardTransformService`, `ClipboardTransform` |
+| CLG-ROT-02 | 90도 단위가 아닌 각도는 객체와 같은 전단 세 번으로 돌린다: 블록 수가 그대로이고 블록 엔티티 내용이 두 번 찍히지 않으며, 45도 미만은 반대로 돌리면 처음과 같다. 제자리 회전과 미리보기도 같은 규칙이다 | `ClipboardFreeRotationTest` | `ShearTurn`, `ClipboardTransform`, `ClipboardTransformService`, `BuilderGhosts` |
 | CLG-FLIP-01 | `/bp clipboard flip`은 north/south면 남북, up/down이면 위아래, east/west면 동서로, `me`·생략이면 플레이어 시선 방향으로 뒤집고 블록 방향 상태도 거울상으로 바꾼다 | `ClipboardTransformTest`, `KeywordSetTest` | `ClipboardTransformService`, `ClipboardTransform`, `AxisArgumentType` |
 | CLG-SCALE-01 | `/bp clipboard scale <0.25~4>`는 클립보드를 가장 가까운 블록 방식으로 늘리거나 줄이고 계단 방향 같은 상태는 유지한다 | `clipboard.scale_up` | `ClipboardTransformService`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 

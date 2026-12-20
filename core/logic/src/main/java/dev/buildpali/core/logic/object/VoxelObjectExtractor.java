@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.object.VoxelObjectMetadata;
@@ -11,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Extracts block entries from region bounds and creates a VoxelObject with calculated center pivot.
+ * Extracts block entries from region bounds and creates a VoxelObject with its exact centre as pivot.
  */
 public final class VoxelObjectExtractor {
 
@@ -36,10 +37,10 @@ public final class VoxelObjectExtractor {
         int maxY = Math.max(minPos.getY(), maxPos.getY());
         int maxZ = Math.max(minPos.getZ(), maxPos.getZ());
 
-        int pivotX = (minX + maxX) / 2;
-        int pivotY = (minY + maxY) / 2;
-        int pivotZ = (minZ + maxZ) / 2;
-        BlockPos3i pivot = new BlockPos3i(pivotX, pivotY, pivotZ);
+        // The exact centre: on a block corner along an axis of even width, so turns stay centred.
+        HalfBlockPos pivot = HalfBlockPos.centreOf(new BlockPos3i(minX, minY, minZ), new BlockPos3i(maxX, maxY, maxZ));
+        BlockPos3i anchor = pivot.floorBlock();
+        int pivotX = anchor.getX(), pivotY = anchor.getY(), pivotZ = anchor.getZ();
 
         Map<BlockPos3i, ClipboardBlockEntry> relativeMap = new HashMap<>();
         if (absoluteBlocks != null) {

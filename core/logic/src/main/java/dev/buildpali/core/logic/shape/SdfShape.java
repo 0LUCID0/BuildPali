@@ -105,4 +105,32 @@ public abstract class SdfShape extends AbstractShape {
     public Sdf field() {
         return fill;
     }
+
+    /**
+     * The fill field at a real point measured from the field's origin ({@link #origin}), not from the centre block:
+     * a turned or scaled copy samples here at its inverse-transformed block centres.
+     */
+    public double fillAt(double x, double y, double z) {
+        return fill.at(x, y, z);
+    }
+
+    /** The surface field (whose outside makes a solid block a shell block) at a point from the field's origin. */
+    public double surfaceAt(double x, double y, double z) {
+        return surface.at(x, y, z);
+    }
+
+    /** Where the field's origin lies from the centre block: 0 or a half block per axis (x, y, z). */
+    public double[] origin() {
+        return new double[]{ox, oy, oz};
+    }
+
+    /** The block offsets from the centre block the shape can fill: min x, y, z, max x, y, z. */
+    public int[] cellRange() {
+        return new int[]{minX, minY, minZ, maxX, maxY, maxZ};
+    }
+
+    /** Whether only the shell is generated. */
+    public boolean isHollow() {
+        return hollow;
+    }
 }

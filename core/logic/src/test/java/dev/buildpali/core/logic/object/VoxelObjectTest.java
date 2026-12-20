@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.object.HalfBlockPos;
 import dev.buildpali.api.object.Transform3d;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
@@ -34,7 +35,7 @@ public class VoxelObjectTest {
         assertEquals("TestObject", obj.name());
 
         // Pivot center: (15, 20, 30)
-        assertEquals(new BlockPos3i(15, 20, 30), obj.pivot());
+        assertEquals(HalfBlockPos.of(new BlockPos3i(15, 20, 30)), obj.pivot());
         assertEquals(2, obj.blockCount());
 
         // Relative positions: (-5, 0, 0) and (5, 0, 0)
@@ -42,11 +43,11 @@ public class VoxelObjectTest {
         assertTrue(obj.blocks().containsKey(new BlockPos3i(5, 0, 0)));
 
         // Transform: offset +10 on X
-        Transform3d transform = Transform3d.identity().withOffset(new BlockPos3i(10, 0, 0));
+        Transform3d transform = Transform3d.identity().translated(10, 0, 0);
         VoxelObject transformedObj = obj.withTransform(transform);
 
         // Bake
-        Map<BlockPos3i, ClipboardBlockEntry> baked = VoxelObjectBaker.bakeToWorld(transformedObj);
+        Map<BlockPos3i, ClipboardBlockEntry> baked = VoxelObjectBaker.bake(transformedObj).blocks();
         assertEquals(2, baked.size());
 
         // New pivot is (25, 20, 30). Relative (-5, 0, 0) => (20, 20, 30), Relative (5, 0, 0) => (30, 20, 30)

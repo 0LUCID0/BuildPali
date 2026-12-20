@@ -75,18 +75,27 @@ public final class UnifiedHistoryService {
     /**
      * A selection - its corners and its shape (a painted or lassoed block set, a polygon...) - to put back. An edit
      * that moves, turns or extrudes the selection changes it with the blocks: its undo puts the blocks back and, with
-     * this, the selection (it stayed moved / grown).
+     * this, the selection (it stayed moved / grown). An object edit also keeps the player's objects ({@code objects},
+     * null for other edits), so its undo puts back the object's transform with the blocks it baked.
      */
-    public record SelSnapshot(BlockPos3i pos1, BlockPos3i pos2, Object region) {}
+    public record SelSnapshot(BlockPos3i pos1, BlockPos3i pos2, Object region, Object objects) {}
 
     /** The selection the player's running edit was issued on (each player's edits run one at a time). */
     private static final Map<String, SelSnapshot> jobSelection = new ConcurrentHashMap<>();
 
     /** The player's selection now. */
     public static SelSnapshot snapshot(String playerId) {
+        return snapshot(playerId, false);
+    }
+
+    /** The player's selection now and, with {@code withObjects}, their objects (for an object edit). */
+    public static SelSnapshot snapshot(String playerId, boolean withObjects) {
         SelectionService s = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (s == null) return null;
-        return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion());
+        Object objects = withObjects
+            ? dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().snapshot(playerId)
+            : null;
+        if (s == null) return objects == null ? null : new SelSnapshot(null, null, null, objects);
+        return new SelSnapshot(s.getPos1(), s.getPos2(), s.getActiveRegion(), objects);
     }
 
     /** An edit issued on {@code before} starts: the history it writes is undone back to that selection. */
@@ -98,6 +107,10 @@ public final class UnifiedHistoryService {
     /** {@code s} as the player's selection again. */
     public static void restore(String playerId, SelSnapshot s) {
         if (s == null) return;
+        if (s.objects() != null) {
+            dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance().restore(playerId, s.objects());
+        }
+        if (s.pos1() == null && s.pos2() == null && s.region() == null && s.objects() != null) return;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return;
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, s.pos1());
@@ -156,7 +169,7 @@ public final class UnifiedHistoryService {
             HistoryEntry e = history.undoStack.pop();
             // the selection back to what the edit was issued on, kept as undo found it for the redo
             if (e.before != null) {
-                e.after = snapshot(playerId);
+                e.after = snapshot(playerId, e.before.objects() != null);
                 restore(playerId, e.before);
             }
             history.redoStack.push(e);
