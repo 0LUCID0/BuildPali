@@ -338,6 +338,102 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
+    /** What a rollback of one source writes: each cell's block, how many entries it takes back, how many cells it left. */
+    public static final class RollbackPlan {
+        public final Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
+        public int entries;
+        public int kept;
+    }
+
+    /**
+     * Takes back {@code sourceId}'s edits still in the world, made from {@code since} to before {@code until} (ms),
+     * as if they had never been made, on the cells {@code where} takes ({@code mayTouch} may skip a whole edit). A
+     * cell another source changed after the last of them keeps that change; one another source changed between them
+     * gets that change back; any other gets what it held before the first of them. Nothing is written here.
+     */
+    public RollbackPlan rollbackPlan(String sourceId, long since, long until,
+                                     java.util.function.Predicate<BlockPos3i> where,
+                                     java.util.function.Predicate<ChangeSet> mayTouch) {
+        RollbackPlan plan = new RollbackPlan();
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return plan;
+        synchronized (crossLock) {
+            List<Node> mine = new ArrayList<>();
+            synchronized (h.lock) {
+                for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null; n = n.parent) {
+                    long t = n.changeSet.getTimestampMillis();
+                    if (t < since) break;
+                    if (t >= until || (mayTouch != null && !mayTouch.test(n.changeSet))) continue;
+                    mine.add(n);
+                }
+            }
+            if (mine.isEmpty()) return plan;
+            Collections.reverse(mine);   // oldest first
+            // per cell: the first entry's before, and the first and last entry orders that touched it
+            Map<BlockPos3i, Block> firstBefore = new LinkedHashMap<>();
+            Map<BlockPos3i, long[]> span = new HashMap<>();
+            for (Node n : mine) {
+                List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+                if (leaves == null) continue;
+                boolean[] touched = {false};
+                for (ChangeSetImpl leaf : leaves) {
+                    leaf.getBlockChangesInternal().forEach((p, ch) -> {
+                        if (!where.test(p)) return;
+                        touched[0] = true;
+                        long[] sp = span.get(p);
+                        if (sp == null) {
+                            span.put(p, new long[]{n.order, n.order});
+                            firstBefore.put(p, beforeOf(n, leaves, p));
+                        } else {
+                            sp[1] = n.order;
+                        }
+                    });
+                }
+                if (touched[0]) plan.entries++;
+            }
+            if (span.isEmpty()) return plan;
+            // other sources' edits still in the world, newer than the first entry: per cell, the last one after the
+            // last entry (the cell stays theirs), else the last one between the entries (its block comes back)
+            Map<BlockPos3i, Block> between = new HashMap<>();
+            Set<BlockPos3i> keep = new HashSet<>();
+            long first = mine.get(0).order;
+            List<Node> later = new ArrayList<>();
+            for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
+                if (e.getKey().equals(sourceId)) continue;
+                SourceHistory other = e.getValue();
+                synchronized (other.lock) {
+                    for (Node x = other.cursor; x != null && x != other.root && x.order > first; x = x.parent) {
+                        if (x.changeSet != null) later.add(x);
+                    }
+                }
+            }
+            later.sort(Comparator.comparingLong(x -> x.order));
+            for (Node x : later) {
+                List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
+                if (xs == null) continue;
+                for (ChangeSetImpl leaf : xs) {
+                    leaf.getBlockChangesInternal().forEach((p, ch) -> {
+                        long[] sp = span.get(p);
+                        if (sp == null || x.order < sp[0]) return;
+                        if (x.order > sp[1]) keep.add(p);
+                        else between.put(p, ch.getAfter());
+                    });
+                }
+            }
+            Block air = SimpleBlock.of("minecraft:air");
+            for (Map.Entry<BlockPos3i, Block> e : firstBefore.entrySet()) {
+                BlockPos3i p = e.getKey();
+                if (keep.contains(p)) {
+                    plan.kept++;
+                    continue;
+                }
+                Block b = between.containsKey(p) ? between.get(p) : e.getValue();
+                plan.writes.put(p, b != null ? b : air);
+            }
+            return plan;
+        }
+    }
+
     /** What {@code n} found at {@code p}: its override, else the first before its parts recorded there. */
     private static Block beforeOf(Node n, List<ChangeSetImpl> leaves, BlockPos3i p) {
         if (n.beforeAt != null && n.beforeAt.containsKey(p)) return n.beforeAt.get(p);

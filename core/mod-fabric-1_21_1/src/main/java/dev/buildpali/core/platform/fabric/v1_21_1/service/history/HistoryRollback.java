@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.Block;
@@ -88,31 +89,46 @@ public final class HistoryRollback {
         Block air = new FabricBlockImpl("minecraft:air");
 
         Map<BlockPos3i, Block> put = new LinkedHashMap<>();
-        int entries = 0;
-        List<ChangeSet> list = history.undoList(targetId, 100_000);   // newest first
-        for (ChangeSet cs : list) {
-            long t = cs.getTimestampMillis();
-            if (t < since) break;
-            if (t >= until) continue;
-            if (center != null && cs instanceof DiskBackedChangeSet disk
-                    && !disk.intersectsSphere(center.getX(), center.getY(), center.getZ(), radius)) {
-                continue;
-            }
-            boolean[] touched = {false};
-            forEachChange(cs, (p, change) -> {
-                if (!where.test(p)) return;
-                if (rerun) {
-                    Block after = change.getAfter();
-                    put.putIfAbsent(p, after != null ? after : air);   // the newest "after" wins
-                } else {
-                    Block before = change.getBefore();
-                    put.put(p, before != null ? before : air);   // an older entry's "before" wins
+        int entries = 0, kept = 0;
+        if (!rerun && history instanceof HistoryServiceImpl) {
+            // taken back as if never made: cells other players changed after them stay theirs
+            HistoryServiceImpl.RollbackPlan plan = ((HistoryServiceImpl) history).rollbackPlan(targetId, since, until, where,
+                center == null ? null : cs -> !(cs instanceof DiskBackedChangeSet)
+                    || ((DiskBackedChangeSet) cs).intersectsSphere(center.getX(), center.getY(), center.getZ(), radius));
+            put.putAll(plan.writes);
+            entries = plan.entries;
+            kept = plan.kept;
+        } else {
+            List<ChangeSet> list = history.undoList(targetId, 100_000);   // newest first
+            for (ChangeSet cs : list) {
+                long t = cs.getTimestampMillis();
+                if (t < since) break;
+                if (t >= until) continue;
+                if (center != null && cs instanceof DiskBackedChangeSet disk
+                        && !disk.intersectsSphere(center.getX(), center.getY(), center.getZ(), radius)) {
+                    continue;
                 }
-                touched[0] = true;
-            });
-            if (touched[0]) entries++;
+                boolean[] touched = {false};
+                forEachChange(cs, (p, change) -> {
+                    if (!where.test(p)) return;
+                    if (rerun) {
+                        Block after = change.getAfter();
+                        put.putIfAbsent(p, after != null ? after : air);   // the newest "after" wins
+                    } else {
+                        Block before = change.getBefore();
+                        put.put(p, before != null ? before : air);   // an older entry's "before" wins
+                    }
+                    touched[0] = true;
+                });
+                if (touched[0]) entries++;
+            }
         }
         String kind = rerun ? "rerun" : "rollback";
+        if (kept > 0) {
+            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.kept_others",
+                "player", targetName, "count", String.valueOf(kept)), false);
+        }
+        if (put.isEmpty() && kept > 0) return 0;
         if (put.isEmpty()) {
             caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".none",
                 "player", targetName, "minutes", String.valueOf(minutes)), false);
