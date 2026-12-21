@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
@@ -131,31 +132,37 @@ public final class MeshDeformCommandHandler {
             return 0;
         }
 
-        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
-            surfaceFinder, accessor, centerBp,
-            radius, strength, op, falloff, mat,
-            centre.getY());
-
-        // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
-        //  (fast-mode notify-flag 튜닝은 배치 큐가 자체 처리)
-        BlockPos.Mutable mcPos = new BlockPos.Mutable();
-        List<SessionEditRunner.Change> edits =
-            new ArrayList<>(changes.size());
-        for (MeshDeformEngine.BlockChange c : changes) {
-            BlockPos3i p = c.pos();
-            mcPos.set(p.getX(), p.getY(), p.getZ());
-            if (!world.isInBuildLimit(mcPos)) continue;
-            if (mask != null && !mask.test(p, Registries.BLOCK.getId(world.getBlockState(mcPos).getBlock()).toString())) continue;
-            edits.add(new SessionEditRunner.Change(
-                BlockPos3i.of(p.getX(), p.getY(), p.getZ()), c.blockId()));
-        }
-        int applied = SessionEditRunner.apply(player, edits);
-        if (applied < 0) applied = 0;
-
-        final int a = applied;
         final String opStr = opName;
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.mesh.deform_done",
-            "op", opStr, "count", a, "radius", radius, "strength", strength, "falloff", falloffName), false);
-        return a > 0 ? 1 : 0;
+        final var opFinal = op;
+        final var falloffFinal = falloff;
+        java.util.function.IntConsumer report = a -> player.sendMessage(BuildPaliCoreFabricMod.msg("msg.mesh.deform_done",
+            "op", opStr, "count", Math.max(0, a), "radius", radius, "strength", strength, "falloff", falloffName), false);
+        // the surface is read and deformed as the player's next job, after the edits issued before this one
+        int applied = SessionEditRunner.reporting(report, () -> SessionEditRunner.applyReading(player, session -> {
+            List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+                surfaceFinder, accessor, centerBp,
+                radius, strength, opFinal, falloffFinal, mat,
+                centre.getY());
+            // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
+            BlockPos.Mutable mcPos = new BlockPos.Mutable();
+            int n = 0;
+            for (MeshDeformEngine.BlockChange c : changes) {
+                BlockPos3i p = c.pos();
+                mcPos.set(p.getX(), p.getY(), p.getZ());
+                if (!world.isInBuildLimit(mcPos)) continue;
+                if (mask != null && !mask.test(p, Registries.BLOCK.getId(world.getBlockState(mcPos).getBlock()).toString())) continue;
+                String id = c.blockId() == null || c.blockId().isBlank() ? "minecraft:air" : c.blockId();
+                if (!id.contains(":")) id = "minecraft:" + id;
+                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()), new FabricBlockImpl(id));
+                n++;
+            }
+            return n;
+        }));
+        if (applied == SessionEditRunner.QUEUED) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
+            return 1;
+        }
+        report.accept(applied);
+        return applied > 0 ? 1 : 0;
     }
 }

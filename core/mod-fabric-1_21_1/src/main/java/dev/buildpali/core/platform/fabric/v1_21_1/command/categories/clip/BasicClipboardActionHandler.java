@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -40,7 +41,12 @@ public final class BasicClipboardActionHandler {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            int n = ClipboardEngine.copy(player, cut);
+            java.util.function.IntConsumer report = count -> {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                    cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
+                syncGhost(player);
+            };
+            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut));
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -49,10 +55,11 @@ public final class BasicClipboardActionHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
                 return 0;
             }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
-            syncGhost(player);
+            if (n == SessionEditRunner.QUEUED) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
+                return 1;
+            }
+            report.accept(n);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

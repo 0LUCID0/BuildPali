@@ -110,6 +110,7 @@ final class HarnessRegistry {
         "gizmo.rotate_inplace",
         "gizmo.flip_inplace",
         "edit.rotate_flip_and_box_override",
+        "edit.reads_after_earlier_edits",
         "clipboard.apply_hollow",
         "clipboard.history_undo",
         "clipboard.apply_center",

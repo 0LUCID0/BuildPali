@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import java.util.function.ToIntFunction;
+import java.util.function.IntSupplier;
+import java.util.function.IntConsumer;
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
@@ -164,6 +167,102 @@ public final class SessionEditRunner {
             return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
         });
         return changes.size();
+    }
+
+    /** {@link #applyReading}'s answer when earlier jobs were ahead: the count comes later, through {@link #reporting}. */
+    public static final int QUEUED = Integer.MIN_VALUE + 7;
+
+    private static final ThreadLocal<IntConsumer> LATE_REPORT = new ThreadLocal<>();
+
+    /**
+     * Runs {@code work} (a command's edit) with {@code report} as the way an edit queued behind earlier ones sends its
+     * count once it has run; {@code work}'s answer is {@link #QUEUED} then.
+     */
+    public static int reporting(IntConsumer report, IntSupplier work) {
+        IntConsumer previous = LATE_REPORT.get();
+        LATE_REPORT.set(report);
+        try {
+            return work.getAsInt();
+        } finally {
+            if (previous == null) LATE_REPORT.remove();
+            else LATE_REPORT.set(previous);
+        }
+    }
+
+    /**
+     * Runs {@code plan} as the player's next job: it reads the world and fills the session, and its answer is the
+     * command's count. Reading inside the job means it reads after the edits issued before it have written (read when
+     * the command arrived, an edit right after a set saw the blocks from before the set). Returns the count when
+     * nothing was ahead and the plan ran now; otherwise {@link #QUEUED}, and the count goes to the report given by
+     * {@link #reporting} (if any) once the job has run.
+     */
+    public static int applyReading(ServerPlayerEntity player, ToIntFunction<AsyncEditSession> plan) {
+        if (player == null || plan == null) return -1;
+        IntConsumer late = LATE_REPORT.get();
+        int[] now = {QUEUED};
+        boolean[] issuing = {true};
+        inOrder(player, () -> {
+            String playerId = player.getUuidAsString();
+            FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+            BatchQueue batchQueue = newBatchQueue(player, worldAccess);
+            PatternBindings.bindFor(player);
+            AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
+                seedFor(playerId));
+            int count = plan.applyAsInt(session);
+            // still inside the issuing call: nothing was ahead, the command reports it itself
+            if (issuing[0]) now[0] = count;
+            else if (late != null) late.accept(count);
+            return session.commit().whenComplete((r, e) -> notifySkipped(player, worldAccess.getProtectionSkippedCount()));
+        });
+        issuing[0] = false;
+        return now[0];
+    }
+
+    /**
+     * For an edit that works its writes out off the server thread: {@code decide} runs as the player's next job on the
+     * server thread (it reads the world after the edits issued before it), and its future gives the writes, which run
+     * on the server thread into a session of the same job. The player's queue waits until they are committed, so edits
+     * issued meanwhile land after them. {@code committed} (when not null) runs after the commit, on the server thread.
+     */
+    public static void applyDecided(ServerPlayerEntity player,
+                                    Supplier<CompletableFuture<Consumer<AsyncEditSession>>> decide, Runnable committed) {
+        if (player == null || decide == null) return;
+        var server = player.getServer();
+        inOrder(player, () -> {
+            CompletableFuture<Object> done = new CompletableFuture<>();
+            decide.get().whenComplete((writes, err) -> {
+                Runnable write = () -> {
+                    try {
+                        if (err != null || writes == null) {
+                            if (err != null) LOGGER.error("decided edit failed", err);
+                            done.complete(null);
+                            return;
+                        }
+                        String playerId = player.getUuidAsString();
+                        FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
+                        BatchQueue batchQueue = newBatchQueue(player, worldAccess);
+                        PatternBindings.bindFor(player);
+                        AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess,
+                            playerId, seedFor(playerId));
+                        writes.accept(session);
+                        session.commit().whenComplete((r, e) -> {
+                            notifySkipped(player, worldAccess.getProtectionSkippedCount());
+                            if (committed != null) {
+                                if (server != null && !server.isOnThread()) server.execute(committed);
+                                else committed.run();
+                            }
+                            done.complete(null);
+                        });
+                    } catch (Throwable t) {
+                        LOGGER.error("decided edit failed", t);
+                        done.complete(null);
+                    }
+                };
+                if (server != null && !server.isOnThread()) server.execute(write);
+                else write.run();
+            });
+            return done;
+        });
     }
 
     /** Variant that lets the caller drive a session (e.g. iterate a shape) then auto-commits. */

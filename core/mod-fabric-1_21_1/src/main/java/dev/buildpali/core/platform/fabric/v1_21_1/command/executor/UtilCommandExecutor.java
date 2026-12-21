@@ -98,12 +98,20 @@ public final class UtilCommandExecutor {
     private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op, String... extra) {
         ServerCommandSource source = ctx.getSource();
         try {
-            int n = op.run(source.getPlayerOrThrow());
-            Object[] args = new Object[2 + extra.length];
-            args[0] = "count";
-            args[1] = String.valueOf(n);
-            System.arraycopy(extra, 0, args, 2, extra.length);
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, args), false);
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            java.util.function.IntConsumer report = n -> {
+                Object[] args = new Object[2 + extra.length];
+                args[0] = "count";
+                args[1] = String.valueOf(n);
+                System.arraycopy(extra, 0, args, 2, extra.length);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, args), false);
+            };
+            int n = SessionEditRunner.reporting(report, () -> op.run(player));
+            if (n == SessionEditRunner.QUEUED) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
+            } else {
+                report.accept(n);
+            }
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

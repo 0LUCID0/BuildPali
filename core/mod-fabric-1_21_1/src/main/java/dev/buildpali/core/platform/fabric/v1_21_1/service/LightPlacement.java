@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.light.LightCover;
 import dev.buildpali.core.logic.edit.light.LightGrid;
@@ -83,56 +84,71 @@ public final class LightPlacement {
         if (!mountable(world, o.source(), o.mount())) return ERR_CANT_MOUNT;
         BlockPos3i[] work = workBox(player, box);
         if (work == null) return ERR_NO_SELECTION;
-        Scan scan = scan(player, world, work, o);
-        if (scan == null) return ERR_TOO_LARGE;
+        if (!fits(world, work, o)) return ERR_TOO_LARGE;
         if (o.spawnOnly() && world.getDimension().monsterSpawnBlockLightLimit() >= 15) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.light.place.spawn_unaffected"), false);
         }
-        if (scan.targets().isEmpty()) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.light.place.nothing", "target", o.target()), false);
-            if (done != null) done.accept(new Outcome(null, 0, true));
-            return 1;
-        }
-        var server = player.getServer();
-        CompletableFuture
-            .supplyAsync(() -> LightCover.solve(scan.grid(), scan.targets(), scan.candidates(), lum, o.target()))
-            .whenComplete((r, err) -> server.execute(() -> {
-                if (err != null || r == null) {
-                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(err)), false);
-                    return;
-                }
-                if (o.preview()) {
-                    report(player, "msg.light.place.preview", r, o);
-                    mark(world, player, r.sources(), ParticleTypes.HAPPY_VILLAGER);
-                    mark(world, player, r.uncoverableCells(), ParticleTypes.ANGRY_VILLAGER);
-                    if (done != null) done.accept(new Outcome(r, -1, false));
-                    return;
-                }
-                apply(player, world, scan, r, o, done);
-            }));
+        FabricBlockImpl block = new FabricBlockImpl(Registries.BLOCK.getId(o.source().getBlock()).toString(),
+            FabricBlockStates.propertiesOf(o.source()));
+        Scan[] scanned = {null};
+        LightCover.Result[] placed = {null};
+        // the grid is read as the player's next job (after the edits issued before this one have written), the choice
+        // is made on a worker, and the sources are written in the same job
+        SessionEditRunner.applyDecided(player, () -> {
+            Scan scan = scan(player, world, work, o);
+            if (scan == null || scan.targets().isEmpty()) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.light.place.nothing", "target", o.target()), false);
+                if (done != null) done.accept(new Outcome(null, 0, true));
+                return CompletableFuture.completedFuture(null);
+            }
+            scanned[0] = scan;
+            return CompletableFuture
+                .supplyAsync(() -> LightCover.solve(scan.grid(), scan.targets(), scan.candidates(), lum, o.target()))
+                .handle((r, err) -> (Consumer<AsyncEditSession>) session -> {
+                    if (err != null || r == null) {
+                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(err)), false);
+                        return;
+                    }
+                    if (o.preview()) {
+                        report(player, "msg.light.place.preview", r, o);
+                        mark(world, player, r.sources(), ParticleTypes.HAPPY_VILLAGER);
+                        mark(world, player, r.uncoverableCells(), ParticleTypes.ANGRY_VILLAGER);
+                        if (done != null) done.accept(new Outcome(r, -1, false));
+                        return;
+                    }
+                    if (r.sources().isEmpty()) {
+                        report(player, "msg.light.place.none_fit", r, o);
+                        if (done != null) done.accept(new Outcome(r, r.targets(), true));
+                        return;
+                    }
+                    report(player, "msg.light.place.queued", r, o);
+                    for (BlockPos3i p : r.sources()) session.setBlock(p, block);
+                    placed[0] = r;
+                });
+        }, () -> {
+            LightCover.Result r = placed[0];
+            if (r == null) return;
+            afterSettle(world, () -> {
+                boolean settled = !world.getChunkManager().getLightingProvider().hasUpdates();
+                int dark = countDark(world, scanned[0].grid(), scanned[0].targets(), o.target());
+                player.sendMessage(BuildPaliCoreFabricMod.msg(settled ? "msg.light.place.done" : "msg.light.place.unsettled",
+                    "dark", dark, "targets", r.targets(), "target", o.target(), "uncoverable", r.uncoverable()), false);
+                if (r.uncoverable() > 0) mark(world, player, r.uncoverableCells(), ParticleTypes.ANGRY_VILLAGER);
+                if (done != null) done.accept(new Outcome(r, dark, settled));
+            });
+        });
         return 1;
     }
 
-    private static void apply(ServerPlayerEntity player, ServerWorld world, Scan scan, LightCover.Result r, Options o,
-                              Consumer<Outcome> done) {
-        if (r.sources().isEmpty()) {
-            report(player, "msg.light.place.none_fit", r, o);
-            if (done != null) done.accept(new Outcome(r, r.targets(), true));
-            return;
-        }
-        report(player, "msg.light.place.queued", r, o);
-        FabricBlockImpl block = new FabricBlockImpl(Registries.BLOCK.getId(o.source().getBlock()).toString(),
-            FabricBlockStates.propertiesOf(o.source()));
-        SessionEditRunner.apply(player, session -> {
-            for (BlockPos3i p : r.sources()) session.setBlock(p, block);
-        }, () -> afterSettle(world, () -> {
-            boolean settled = !world.getChunkManager().getLightingProvider().hasUpdates();
-            int dark = countDark(world, scan.grid(), scan.targets(), o.target());
-            player.sendMessage(BuildPaliCoreFabricMod.msg(settled ? "msg.light.place.done" : "msg.light.place.unsettled",
-                "dark", dark, "targets", r.targets(), "target", o.target(), "uncoverable", r.uncoverable()), false);
-            if (r.uncoverable() > 0) mark(world, player, r.uncoverableCells(), ParticleTypes.ANGRY_VILLAGER);
-            if (done != null) done.accept(new Outcome(r, dark, settled));
-        }));
+    /** Whether the grid {@link #scan} would read for {@code work} is within {@link #MAX_VOLUME} (no world read). */
+    static boolean fits(ServerWorld world, BlockPos3i[] work, Options o) {
+        int margin = Math.max(1, 15 - o.target());
+        int y0 = Math.max(world.getBottomY(), work[0].getY() - margin);
+        int y1 = Math.min(world.getTopY() - 1, work[1].getY() + margin);
+        if (y1 < y0) return false;
+        long volume = (long) (work[1].getX() - work[0].getX() + 1 + 2 * margin) * (y1 - y0 + 1)
+            * (work[1].getZ() - work[0].getZ() + 1 + 2 * margin);
+        return volume <= MAX_VOLUME;
     }
 
     private static void report(ServerPlayerEntity player, String key, LightCover.Result r, Options o) {

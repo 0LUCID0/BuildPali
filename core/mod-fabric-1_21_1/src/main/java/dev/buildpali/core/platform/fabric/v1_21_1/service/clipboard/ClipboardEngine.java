@@ -92,20 +92,24 @@ public final class ClipboardEngine {
 
         Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
         Mask keep = globalSourceMask(player);
-        Clipboard clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
-        int captured = clipboard.getBlockCount();
-
-        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
-        if (recordHistory) ClipboardHistory.push(player.getUuidAsString(), clipboard);
-
-        if (cut) {
-            final BlockPos3i cmin = min, cmax = max;
-            WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
-            SessionEditRunner.apply(player, session -> {
+        // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
+        // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
+        String id = player.getUuidAsString();
+        // a paste or turn issued right after this one sees the copy's box now and its blocks once the job has read them
+        PendingClipboard pending = new PendingClipboard(min, max);
+        BuildPaliCoreFabricMod.setPlayerClipboard(id, pending);
+        return SessionEditRunner.applyReading(player, session -> {
+            Clipboard clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
+            pending.resolve(clipboard);
+            // unless a command issued after this one has put something else in the clipboard since
+            if (BuildPaliCoreFabricMod.getPlayerClipboard(id) == pending) BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
+            if (recordHistory) ClipboardHistory.push(id, clipboard);
+            if (cut) {
+                WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
                 Block air = new FabricBlockImpl("minecraft:air");
-                for (int x = cmin.getX(); x <= cmax.getX(); x++)
-                    for (int y = cmin.getY(); y <= cmax.getY(); y++)
-                        for (int z = cmin.getZ(); z <= cmax.getZ(); z++) {
+                for (int x = min.getX(); x <= max.getX(); x++)
+                    for (int y = min.getY(); y <= max.getY(); y++)
+                        for (int z = min.getZ(); z <= max.getZ(); z++) {
                             BlockPos3i p = BlockPos3i.of(x, y, z);
                             if (shape != null && !shape.contains(p)) continue;
                             // with a //gsmask, only what was copied is cut
@@ -115,9 +119,9 @@ public final class ClipboardEngine {
                             }
                             session.setBlock(p, air);
                         }
-            });
-        }
-        return captured;
+            }
+            return clipboard.getBlockCount();
+        });
     }
 
     /**
@@ -139,6 +143,37 @@ public final class ClipboardEngine {
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
             new LazyClipboard(() -> readRegion(world, min, max, shape)));
         return (int) volume;
+    }
+
+    /**
+     * The clipboard of a copy whose job has not run yet: its box (origin and bounds) is known when the copy is issued,
+     * its blocks once the job has read them. Jobs run in issue order, so an edit issued after the copy reads the blocks;
+     * before that it sees none.
+     */
+    private static final class PendingClipboard implements Clipboard {
+        private final BlockPos3i min, max;
+        private volatile Clipboard read;
+
+        PendingClipboard(BlockPos3i min, BlockPos3i max) {
+            this.min = min;
+            this.max = max;
+        }
+
+        void resolve(Clipboard clipboard) { read = clipboard; }
+
+        @Override public ClipboardBounds getBounds() {
+            Clipboard r = read;
+            return r != null ? r.getBounds() : new dev.buildpali.api.clipboard.impl.SimpleClipboardBounds(BlockPos3i.ORIGIN,
+                BlockPos3i.of(max.getX() - min.getX(), max.getY() - min.getY(), max.getZ() - min.getZ()));
+        }
+        @Override public BlockPos3i getOrigin() { Clipboard r = read; return r != null ? r.getOrigin() : min; }
+        @Override public Clipboard withOrigin(BlockPos3i newOrigin) {
+            Clipboard r = read;
+            return r != null ? r.withOrigin(newOrigin) : new ClipboardImpl(new ClipboardMetadataImpl(), newOrigin);
+        }
+        @Override public ClipboardMetadata getMetadata() { Clipboard r = read; return r != null ? r.getMetadata() : new ClipboardMetadataImpl(); }
+        @Override public Stream<ClipboardBlockEntry> streamBlocks() { Clipboard r = read; return r != null ? r.streamBlocks() : Stream.empty(); }
+        @Override public int getBlockCount() { Clipboard r = read; return r != null ? r.getBlockCount() : (int) volumeOf(min, max); }
     }
 
     /** A clipboard that reads its region each time it is read. */

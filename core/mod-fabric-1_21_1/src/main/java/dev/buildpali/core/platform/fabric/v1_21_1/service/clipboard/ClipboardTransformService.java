@@ -257,19 +257,20 @@ public final class ClipboardTransformService {
         // right after a set took the blocks from before the set and wrote air over them.
         final BlockPos3i readMin = min, readMax = max;
         final Region readShape = shape;
-        SessionEditRunner.apply(player, session -> {
+        int count = SessionEditRunner.applyReading(player, session -> {
             Clipboard captured = ClipboardEngine.captureRegion(player, readMin, readMax, readShape);
-            if (captured == null || captured.getBlockCount() == 0) return;
+            if (captured == null || captured.getBlockCount() == 0) return 0;
             Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             Clipboard transformed;
             try {
                 BuildPaliCoreFabricMod.setPlayerClipboard(id, captured);
-                if (transform(player, degrees, flipAxis, rotAxis) < 0) return;
+                int t = transform(player, degrees, flipAxis, rotAxis);
+                if (t < 0) return t;
                 transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             } finally {
                 BuildPaliCoreFabricMod.setPlayerClipboard(id, previous);
             }
-            if (transformed == null) return;
+            if (transformed == null) return ClipboardEngine.ERR_NO_SELECTION;
             Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
             Block air = new FabricBlockImpl("minecraft:air");
             for (int x = readMin.getX(); x <= readMax.getX(); x++)
@@ -286,6 +287,7 @@ public final class ClipboardTransformService {
                                              newMin.getZ() + rel.getZ()), e.block());
             });
             finalState.forEach(session::setBlock);
+            return finalState.size();
         });
 
         if (!hasBox) {
@@ -293,7 +295,7 @@ public final class ClipboardTransformService {
             BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
                     newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
         }
-        return srcW * srcH * srcL;
+        return count;
     }
 
     public static int extrude(ServerPlayerEntity player, String direction, int amount) {
@@ -325,47 +327,52 @@ public final class ClipboardTransformService {
         int span = hi[axis] - lo[axis] + 1;
 
         ServerWorld world = (ServerWorld) player.getWorld();
-        WorldAccess access = new FabricWorldAccess(world);
-        Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
-
+        // the new box, from the old one alone (the selection follows it as the command is issued)
+        int[] newLo = lo.clone(), newHi = hi.clone();
         if (amount > 0) {
-            for (int a = lo[(axis + 1) % 3]; a <= hi[(axis + 1) % 3]; a++) {
-                for (int b = lo[(axis + 2) % 3]; b <= hi[(axis + 2) % 3]; b++) {
-                    int[] c = new int[3];
-                    c[axis] = faceCoord; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
-                    Block block = access.getBlock(BlockPos3i.of(c[0], c[1], c[2]));
-                    if (block == null || ClipboardEngine.isAir(block)) continue;
-                    for (int i = 1; i <= amount; i++) {
-                        finalState.put(BlockPos3i.of(c[0] + d[0] * i, c[1] + d[1] * i, c[2] + d[2] * i), block);
-                    }
-                }
-            }
-            if (sign > 0) hi[axis] += amount; else lo[axis] -= amount;
-        } else {
-            int layers = Math.min(-amount, span);
-            Block air = new FabricBlockImpl("minecraft:air");
-            for (int i = 0; i < layers; i++) {
-                int layer = faceCoord - sign * i;
+            if (sign > 0) newHi[axis] += amount; else newLo[axis] -= amount;
+        } else if (Math.min(-amount, span) < span) {
+            int layers = -amount;
+            if (sign > 0) newHi[axis] -= layers; else newLo[axis] += layers;
+        }
+        // the face is read as the player's next job, after the edits issued before this one have written
+        int count = SessionEditRunner.applyReading(player, session -> {
+            WorldAccess access = new FabricWorldAccess(world);
+            Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
+            if (amount > 0) {
                 for (int a = lo[(axis + 1) % 3]; a <= hi[(axis + 1) % 3]; a++) {
                     for (int b = lo[(axis + 2) % 3]; b <= hi[(axis + 2) % 3]; b++) {
                         int[] c = new int[3];
-                        c[axis] = layer; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
-                        finalState.put(BlockPos3i.of(c[0], c[1], c[2]), air);
+                        c[axis] = faceCoord; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
+                        Block block = access.getBlock(BlockPos3i.of(c[0], c[1], c[2]));
+                        if (block == null || ClipboardEngine.isAir(block)) continue;
+                        for (int i = 1; i <= amount; i++) {
+                            finalState.put(BlockPos3i.of(c[0] + d[0] * i, c[1] + d[1] * i, c[2] + d[2] * i), block);
+                        }
+                    }
+                }
+            } else {
+                int layers = Math.min(-amount, span);
+                Block air = new FabricBlockImpl("minecraft:air");
+                for (int i = 0; i < layers; i++) {
+                    int layer = faceCoord - sign * i;
+                    for (int a = lo[(axis + 1) % 3]; a <= hi[(axis + 1) % 3]; a++) {
+                        for (int b = lo[(axis + 2) % 3]; b <= hi[(axis + 2) % 3]; b++) {
+                            int[] c = new int[3];
+                            c[axis] = layer; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
+                            finalState.put(BlockPos3i.of(c[0], c[1], c[2]), air);
+                        }
                     }
                 }
             }
-            if (layers < span) {
-                if (sign > 0) hi[axis] -= layers; else lo[axis] += layers;
-            }
-        }
-        if (finalState.isEmpty()) return 0;
-
-        SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
+            finalState.forEach(session::setBlock);
+            return finalState.size();
+        });
         if (!hasBox) {
-            BuildPaliCoreFabricMod.setPlayerPos1(id, BlockPos3i.of(lo[0], lo[1], lo[2]));
-            BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(hi[0], hi[1], hi[2]));
+            BuildPaliCoreFabricMod.setPlayerPos1(id, BlockPos3i.of(newLo[0], newLo[1], newLo[2]));
+            BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(newHi[0], newHi[1], newHi[2]));
         }
-        return finalState.size();
+        return count;
     }
 
     /** The unit step of a direction word ({@link dev.buildpali.core.logic.type.Direction#block}); null when it is not one of the six. */

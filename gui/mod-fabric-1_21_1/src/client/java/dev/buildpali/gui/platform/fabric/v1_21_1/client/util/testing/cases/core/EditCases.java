@@ -774,7 +774,51 @@ public final class EditCases {
             () -> rotateFlipBoxOk
                 ? "PASS " + rotateFlipBoxLog
                 : "FAIL " + rotateFlipBoxLog, 8));
+
+        // Edits that read the world, each issued in the same tick as the set before it: they must read after the set
+        // has written (read when the command arrived, they saw the cells from before the set).
+        CASES.add(new Case("edit.reads_after_earlier_edits", 379,
+            () -> {},
+            () -> {
+                begin();
+                BlockPos r = regionMin(379);
+                step(2, () -> HarnessCommandAudit.clearBox(r.add(0, 0, 0), r.add(12, 8, 12)));
+                step(2, () -> {
+                    // extrude: a gold cell, then the cell pulled up two
+                    runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                    runCommand("edit set gold_block");
+                    runCommand("edit extrude 2 up");
+                    // copy, then paste the copy elsewhere
+                    runCommand("selection pos1 " + xyz(r.add(4, 1, 1)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(4, 1, 1)).replace(',', ' '));
+                    runCommand("edit set emerald_block");
+                    runCommand("clipboard copy");
+                    runCommand("clipboard paste at=" + xyz(r.add(7, 1, 1)));
+                    // a lapis cell, then everything above its floor removed
+                    runCommand("selection pos1 " + xyz(r.add(10, 2, 1)).replace(',', ' '));
+                    runCommand("selection pos2 " + xyz(r.add(10, 2, 1)).replace(',', ' '));
+                    runCommand("edit set lapis_block");
+                    runCommand("near remove above 1 3 at=" + xyz(r.add(10, 1, 1)));
+                });
+                stepUntil(2, 150, () -> bpJobs() == 0 && readsAfterEarlierOk(r));
+                step(2, () -> readsAfterLog = "extruded=" + isBlock(r.add(1, 3, 1), "minecraft:gold_block")
+                    + " pasted=" + isBlock(r.add(7, 1, 1), "minecraft:emerald_block")
+                    + " removed=" + isBlock(r.add(10, 2, 1), "minecraft:air"));
+            },
+            () -> {},
+            MouseCases::run,
+            () -> readsAfterLog.equals("extruded=true pasted=true removed=true")
+                ? "PASS " + readsAfterLog
+                : "FAIL " + readsAfterLog, 8));
     }
+
+    private static boolean readsAfterEarlierOk(BlockPos r) {
+        return isBlock(r.add(1, 2, 1), "minecraft:gold_block") && isBlock(r.add(1, 3, 1), "minecraft:gold_block")
+            && isBlock(r.add(7, 1, 1), "minecraft:emerald_block") && isBlock(r.add(10, 2, 1), "minecraft:air");
+    }
+
+    private static String readsAfterLog = "did not run";
 
     private static boolean rotateFlipBoxOk = false;
     private static String rotateFlipBoxLog = "did not run";

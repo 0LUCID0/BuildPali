@@ -836,6 +836,7 @@
   "msg.config.reload_failed": "Config reload failed: {detail}",
   "msg.copy.success": "{prefix} §aCopied §f{count}",
   "msg.count.result": "{prefix} §aResult: §f{count}",
+  "msg.edit.queued": "{prefix} §7Queued after your earlier edits; the result follows when it runs.",
   "msg.check.too_big": "{prefix} §cThe selection is too large to check ({volume} blocks, at most {limit})",
   "msg.check.walk": "{prefix} §6Walk: §a{walk}% walk §e{jump}% jump §c{blocked}% blocked §7({steps} steps)",
   "msg.check.walk.none": "{prefix} §6Walk: §7nothing to stand on in the selection",

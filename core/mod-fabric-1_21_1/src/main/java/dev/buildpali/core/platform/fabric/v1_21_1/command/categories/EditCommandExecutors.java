@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -224,14 +225,7 @@ final class EditCommandExecutors {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = ClipboardEngine.extrude(player, direction, amount, box);
-            if (n < 0) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-                return 0;
-            }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
-            return 1;
+            return reportInPlace(source, () -> ClipboardEngine.extrude(player, direction, amount, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
@@ -289,7 +283,7 @@ final class EditCommandExecutors {
                 DisplayEdits.rotateSelectionAsDisplays(player, angle, normAxis);
                 return 1;
             }
-            return reportInPlace(source, ClipboardEngine.rotateSelectionInPlace(player, angle, normAxis, box));
+            return reportInPlace(source, () -> ClipboardEngine.rotateSelectionInPlace(player, angle, normAxis, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
@@ -302,20 +296,29 @@ final class EditCommandExecutors {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            return reportInPlace(source, ClipboardEngine.flipSelectionInPlace(player, axis, box));
+            return reportInPlace(source, () -> ClipboardEngine.flipSelectionInPlace(player, axis, box));
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
 
-    private static int reportInPlace(ServerCommandSource source, int count) {
-        if (count < 0) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-            return 0;
+    /** Runs an in-place edit and reports its count: now, or once its job has run when earlier edits were ahead. */
+    private static int reportInPlace(ServerCommandSource source, java.util.function.IntSupplier edit) {
+        java.util.function.IntConsumer report = count -> {
+            if (count < 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+            } else {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
+            }
+        };
+        int count = SessionEditRunner.reporting(report, edit);
+        if (count == SessionEditRunner.QUEUED) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.edit.queued"), false);
+            return 1;
         }
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
-        return 1;
+        report.accept(count);
+        return count < 0 ? 0 : 1;
     }
 
     static int executeSnowSmooth(CommandContext<ServerCommandSource> ctx, int iterations, int maxStack, CommandOptions options) {

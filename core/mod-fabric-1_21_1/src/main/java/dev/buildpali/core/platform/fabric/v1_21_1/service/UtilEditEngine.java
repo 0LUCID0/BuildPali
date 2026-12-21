@@ -216,39 +216,40 @@ public final class UtilEditEngine {
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i start = center != null ? center : playerPos(player);
-        Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
-        int minY = Math.max(world.getBottomY(), start.getY() - depth + 1);
+        // read and written as the player's next job, after the edits issued before this one
+        return SessionEditRunner.applyReading(player, session -> {
+            Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
+            int minY = Math.max(world.getBottomY(), start.getY() - depth + 1);
 
-        Set<BlockPos3i> filled = new HashSet<>();
-        Deque<BlockPos3i> queue = new ArrayDeque<>();
-        queue.add(start);
-        int visits = 0;
-        long r2 = BlockSampling.reachSquared(radius);
+            Set<BlockPos3i> filled = new HashSet<>();
+            Deque<BlockPos3i> queue = new ArrayDeque<>();
+            queue.add(start);
+            int visits = 0;
+            long r2 = BlockSampling.reachSquared(radius);
 
-        while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
-            BlockPos3i p = queue.poll();
-            visits++;
-            if (filled.contains(p)) continue;
-            if (p.getY() < minY || p.getY() > start.getY()) continue;
-            long dx = p.getX() - start.getX();
-            long dz = p.getZ() - start.getZ();
-            if (dx * dx + dz * dz > r2) continue;
-            if (!isAirAt(access, p)) continue;
+            while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
+                BlockPos3i p = queue.poll();
+                visits++;
+                if (filled.contains(p)) continue;
+                if (p.getY() < minY || p.getY() > start.getY()) continue;
+                long dx = p.getX() - start.getX();
+                long dz = p.getZ() - start.getZ();
+                if (dx * dx + dz * dz > r2) continue;
+                if (!isAirAt(access, p)) continue;
 
-            filled.add(p);
-            queue.add(BlockPos3i.of(p.getX() + 1, p.getY(), p.getZ()));
-            queue.add(BlockPos3i.of(p.getX() - 1, p.getY(), p.getZ()));
-            queue.add(BlockPos3i.of(p.getX(), p.getY() - 1, p.getZ()));
-            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
-            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
-        }
-        if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
-        if (filled.isEmpty()) return 0;
+                filled.add(p);
+                queue.add(BlockPos3i.of(p.getX() + 1, p.getY(), p.getZ()));
+                queue.add(BlockPos3i.of(p.getX() - 1, p.getY(), p.getZ()));
+                queue.add(BlockPos3i.of(p.getX(), p.getY() - 1, p.getZ()));
+                queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
+                queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
+            }
+            if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
+            if (filled.isEmpty()) return 0;
 
-        SessionEditRunner.apply(player, session -> {
             for (BlockPos3i p : filled) session.setBlockWithPattern(p, pattern);
+            return filled.size();
         });
-        return filled.size();
     }
 
     /**
@@ -276,36 +277,37 @@ public final class UtilEditEngine {
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i start = center != null ? center : playerPos(player);
-        Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
+        // read and written as the player's next job, after the edits issued before this one
+        return SessionEditRunner.applyReading(player, session -> {
+            Mask playerMask = resolvePlayerMask(player, access, start, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
 
-        Set<BlockPos3i> filled = new HashSet<>();
-        Deque<BlockPos3i> queue = new ArrayDeque<>();
-        queue.add(start);
-        int visits = 0;
-        long r2 = BlockSampling.reachSquared(radius);
+            Set<BlockPos3i> filled = new HashSet<>();
+            Deque<BlockPos3i> queue = new ArrayDeque<>();
+            queue.add(start);
+            int visits = 0;
+            long r2 = BlockSampling.reachSquared(radius);
 
-        while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
-            BlockPos3i p = queue.poll();
-            visits++;
-            if (filled.contains(p)) continue;
-            if (distSq(p, start) > r2) continue;
-            if (!isAirAt(access, p)) continue;
+            while (!queue.isEmpty() && visits < MAX_FLOOD_VISITS) {
+                BlockPos3i p = queue.poll();
+                visits++;
+                if (filled.contains(p)) continue;
+                if (distSq(p, start) > r2) continue;
+                if (!isAirAt(access, p)) continue;
 
-            filled.add(p);
-            queue.add(BlockPos3i.of(p.getX() + 1, p.getY(), p.getZ()));
-            queue.add(BlockPos3i.of(p.getX() - 1, p.getY(), p.getZ()));
-            queue.add(BlockPos3i.of(p.getX(), p.getY() + 1, p.getZ()));
-            queue.add(BlockPos3i.of(p.getX(), p.getY() - 1, p.getZ()));
-            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
-            queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
-        }
-        if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
-        if (filled.isEmpty()) return 0;
+                filled.add(p);
+                queue.add(BlockPos3i.of(p.getX() + 1, p.getY(), p.getZ()));
+                queue.add(BlockPos3i.of(p.getX() - 1, p.getY(), p.getZ()));
+                queue.add(BlockPos3i.of(p.getX(), p.getY() + 1, p.getZ()));
+                queue.add(BlockPos3i.of(p.getX(), p.getY() - 1, p.getZ()));
+                queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() + 1));
+                queue.add(BlockPos3i.of(p.getX(), p.getY(), p.getZ() - 1));
+            }
+            if (playerMask != null) filled.removeIf(p -> !playerMask.test(p, idOf(access.getBlock(p))));
+            if (filled.isEmpty()) return 0;
 
-        SessionEditRunner.apply(player, session -> {
             for (BlockPos3i p : filled) session.setBlockWithPattern(p, pattern);
+            return filled.size();
         });
-        return filled.size();
     }
 
     // --------------------------------------------------------------- helpers
@@ -341,40 +343,41 @@ public final class UtilEditEngine {
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
-        String playerId = player.getUuidAsString();
-        long seed = SessionEditRunner.seedFor(playerId);
+        // read and written as the player's next job, after the edits issued before this one
+        return SessionEditRunner.applyReading(player, session -> {
+            String playerId = player.getUuidAsString();
+            long seed = SessionEditRunner.seedFor(playerId);
 
-        Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, seed);
-        Mask combined = playerMask != null ? CompositeMask.and(matcher, playerMask) : matcher;
-        var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        boolean hasSel = sel != null && sel.isComplete();
-        Mask bound = MaskBinding.bind(combined, access,
-            hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centre, playerId, seed);
-        List<PendingWrite> hits = new ArrayList<>();
-        long r2 = BlockSampling.reachSquared(radius);
-        int bottom = world.getBottomY();
-        int top = world.getTopY() - 1;
+            Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, seed);
+            Mask combined = playerMask != null ? CompositeMask.and(matcher, playerMask) : matcher;
+            var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+            boolean hasSel = sel != null && sel.isComplete();
+            Mask bound = MaskBinding.bind(combined, access,
+                hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, centre, playerId, seed);
+            List<PendingWrite> hits = new ArrayList<>();
+            long r2 = BlockSampling.reachSquared(radius);
+            int bottom = world.getBottomY();
+            int top = world.getTopY() - 1;
 
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                int y = centre.getY() + dy;
-                if (y < bottom || y > top) continue;
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > r2) continue;
-                    BlockPos3i p = BlockPos3i.of(centre.getX() + dx, y, centre.getZ() + dz);
-                    Block b = access.getBlock(p);
-                    if (b == null) continue;
-                    String id = idOf(b);
-                    if (bound.test(p, id)) hits.add(new PendingWrite(p, replacer.apply(id)));
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int y = centre.getY() + dy;
+                    if (y < bottom || y > top) continue;
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (dx * dx + dy * dy + dz * dz > r2) continue;
+                        BlockPos3i p = BlockPos3i.of(centre.getX() + dx, y, centre.getZ() + dz);
+                        Block b = access.getBlock(p);
+                        if (b == null) continue;
+                        String id = idOf(b);
+                        if (bound.test(p, id)) hits.add(new PendingWrite(p, replacer.apply(id)));
+                    }
                 }
             }
-        }
-        if (hits.isEmpty()) return 0;
+            if (hits.isEmpty()) return 0;
 
-        SessionEditRunner.apply(player, session -> {
             for (PendingWrite w : hits) session.setBlock(w.pos(), new FabricBlockImpl(w.blockId()));
+            return hits.size();
         });
-        return hits.size();
     }
 
     private static int removeColumn(ServerPlayerEntity player, int size, int extent, boolean above,
@@ -383,35 +386,36 @@ public final class UtilEditEngine {
         ServerWorld world = (ServerWorld) player.getWorld();
         WorldAccess access = new FabricWorldAccess(world);
         BlockPos3i centre = customCentre != null ? customCentre : playerPos(player);
-        Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
+        // read and written as the player's next job, after the edits issued before this one
+        return SessionEditRunner.applyReading(player, session -> {
+            Mask playerMask = resolvePlayerMask(player, access, centre, maskExpr, SessionEditRunner.seedFor(player.getUuidAsString()));
 
-        // WorldEdit's convention: size is a radius-ish half-width around the player.
-        int half = Math.max(0, size - 1);
-        int bottom = world.getBottomY();
-        int top = world.getTopY() - 1;
-        int from = above ? centre.getY() : Math.max(bottom, centre.getY() - extent);
-        int to   = above ? Math.min(top, centre.getY() + extent) : centre.getY();
+            // WorldEdit's convention: size is a radius-ish half-width around the player.
+            int half = Math.max(0, size - 1);
+            int bottom = world.getBottomY();
+            int top = world.getTopY() - 1;
+            int from = above ? centre.getY() : Math.max(bottom, centre.getY() - extent);
+            int to   = above ? Math.min(top, centre.getY() + extent) : centre.getY();
 
-        List<BlockPos3i> hits = new ArrayList<>();
-        for (int x = centre.getX() - half; x <= centre.getX() + half; x++) {
-            for (int z = centre.getZ() - half; z <= centre.getZ() + half; z++) {
-                for (int y = from; y <= to; y++) {
-                    BlockPos3i p = BlockPos3i.of(x, y, z);
-                    Block b = access.getBlock(p);
-                    String id = idOf(b);
-                    if (Block.isAirId(id)) continue;
-                    if (playerMask != null && !playerMask.test(p, id)) continue;
-                    hits.add(p);
+            List<BlockPos3i> hits = new ArrayList<>();
+            for (int x = centre.getX() - half; x <= centre.getX() + half; x++) {
+                for (int z = centre.getZ() - half; z <= centre.getZ() + half; z++) {
+                    for (int y = from; y <= to; y++) {
+                        BlockPos3i p = BlockPos3i.of(x, y, z);
+                        Block b = access.getBlock(p);
+                        String id = idOf(b);
+                        if (Block.isAirId(id)) continue;
+                        if (playerMask != null && !playerMask.test(p, id)) continue;
+                        hits.add(p);
+                    }
                 }
             }
-        }
-        if (hits.isEmpty()) return 0;
+            if (hits.isEmpty()) return 0;
 
-        SessionEditRunner.apply(player, session -> {
             Block air = new FabricBlockImpl(AIR);
             for (BlockPos3i p : hits) session.setBlock(p, air);
+            return hits.size();
         });
-        return hits.size();
     }
 
     private static BlockPos3i playerPos(ServerPlayerEntity player) {
