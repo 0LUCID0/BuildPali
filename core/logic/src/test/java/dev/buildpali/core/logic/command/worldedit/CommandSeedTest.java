@@ -108,6 +108,20 @@ class CommandSeedTest {
     }
 
     @Test
+    void aMazeKeepsItsOwnSeedWordSoTheSameSeedRepeatsIt() throws Exception {
+        Map<String, String>[] built = new Map[3];
+        String[] seeds = {"42", "42", "43"};
+        for (int i = 0; i < 3; i++) {
+            fresh();
+            commands.setSelection(BlockPos3i.of(0, 0, 0), BlockPos3i.of(20, 4, 20));
+            built[i] = set("maze stone 3 1 width=3 entrances=n seed=" + seeds[i]);
+            assertEquals(Long.parseLong(seeds[i]), commands.seed());
+        }
+        assertEquals(built[0], built[1], "the same seed gave another maze");
+        assertNotEquals(built[0], built[2], "another seed gave the same maze");
+    }
+
+    @Test
     void aSeedThatIsNotANumberIsRefused() throws Exception {
         fresh();
         CommandResult r = commands.execute("set stone,dirt seed=abc").get(30, TimeUnit.SECONDS);

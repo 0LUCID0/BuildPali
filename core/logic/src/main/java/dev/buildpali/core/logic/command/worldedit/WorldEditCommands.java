@@ -225,23 +225,20 @@ public class WorldEditCommands {
     }
 
     /**
-     * Whether a shape or selection command's grammar takes {@code seed=} itself: it matches with the word still in the
-     * line and no catch-all argument swallowed it (generate's expression, layers' bands).
+     * Whether a shape or selection command's grammar takes {@code seed=} itself (noise, maze): its pattern names the
+     * word. A catch-all argument that merely swallowed it (generate's expression, layers' bands) does not count, so
+     * there the word is taken out and seeds the patterns instead.
      */
     private boolean takesOwnSeed(String cmd) {
         ShapeCommandRegistry.CommandMatch shape = shapeCommandRegistry.findCommandWithMatcher(
             dev.buildpali.core.logic.shape.ShapeTransform.split(cmd).line);
-        if (shape != null) return !groupHasSeedWord(shape.matcher);
+        if (shape != null) return namesSeed(shape.matcher);
         SelectionCommandRegistry.CommandMatch selection = selectionCommandRegistry.findCommandWithMatcher(cmd);
-        return selection != null && !groupHasSeedWord(selection.matcher);
+        return selection != null && namesSeed(selection.matcher);
     }
 
-    private static boolean groupHasSeedWord(Matcher m) {
-        for (int g = 1; g <= m.groupCount(); g++) {
-            String s = m.group(g);
-            if (s != null && s.contains("seed=")) return true;
-        }
-        return false;
+    private static boolean namesSeed(Matcher m) {
+        return m.pattern().pattern().contains("seed");
     }
 
     /**
