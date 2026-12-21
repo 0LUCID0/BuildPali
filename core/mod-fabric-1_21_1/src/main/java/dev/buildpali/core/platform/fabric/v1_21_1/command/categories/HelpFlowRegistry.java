@@ -13,10 +13,8 @@ final class HelpFlowRegistry {
     static void registerFlows() {
         // ---- sel: how a selection is made and changed; most of what follows needs one
         flow("tool give selection").next("selection pos1", "selection pos2").related("tool bind selection");
-        flow("selection pos1").next("selection pos2").related("selection pos1 ray");
-        flow("selection pos2").next("edit", "clipboard copy", "selection adjust").related("selection pos2 ray");
-        flow("selection pos1 ray").next("selection pos2 ray");
-        flow("selection pos2 ray").next("edit", "clipboard copy");
+        flow("selection pos1").next("selection pos2");
+        flow("selection pos2").next("edit", "clipboard copy", "selection adjust");
         flow("selection adjust").prev("selection basic").next("edit", "clipboard copy");
         flow("selection expand").related("selection contract", "selection expand max");
         flow("selection inset").related("selection outset");
@@ -40,6 +38,11 @@ final class HelpFlowRegistry {
         flow("selection lasso3d finish").next("edit", "clipboard copy");
         flow("selection refine").prev("selection pos2").next("edit", "clipboard copy").related("selection adjust");
         for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "fuzzy", "grow"}) flow("selection " + s).next("edit", "clipboard copy");
+        String[] checks = {"gravity", "walk", "water"};
+        for (String c : checks) {
+            flow("selection check " + c).related(java.util.Arrays.stream(checks).filter(o -> !o.equals(c))
+                .map(o -> "selection check " + o).toArray(String[]::new));
+        }
         flow("selection sphere").related("selection cylinder", "selection ellipsoid");
         flow("selection fuzzy").related("selection grow");
 
@@ -94,7 +97,11 @@ final class HelpFlowRegistry {
         flow("history find").next("history rollback");
         flow("history rollback").next("history undo").related("history rerun");
         flow("history rerun").next("history undo").related("history rollback");
-        flow("history clear").related("history clear all", "history clear block");
+        flow("history clear").related("history clear block");
+        flow("history clear block").related("history info");
+        flow("history info").related("history list", "history undo");
+        flow("history redo block").related("history undo block");
+        flow("history redo auto").related("history undo");
         flow("history undo selection").next("history redo selection").related("history selection");
         flow("history clear selection").related("selection clear");
         flow("history clipboard list").next("history clipboard use").related("history clear clipboard", "clipboard info");
@@ -126,6 +133,20 @@ final class HelpFlowRegistry {
         flow("near forest").related("edit forest", "generate tree");
         flow("near flora").related("edit flora", "near pumpkins");
         flow("near pumpkins").related("near flora", "near forest");
+        flow("generate torus").related("generate sphere", "generate cylinder");
+        flow("generate text").next("history undo");
+        // the terrain edits around you: each undone like an edit, the opposites linked
+        for (String n : new String[]{"dilate", "erode", "fill", "flatten", "gravity", "layer", "lower", "morph", "pull",
+                "raise", "scatter", "splatter", "sign", "state"}) flow("near " + n).next("history undo");
+        flow("near raise").related("near lower");
+        flow("near lower").related("near raise");
+        flow("near erode").related("near dilate", "edit smooth");
+        flow("near dilate").related("near erode");
+        String[] dress = {"terrain", "decorations", "crops", "clear"};
+        for (String d : dress) {
+            flow("near dress " + d).next("history undo").related(java.util.Arrays.stream(dress).filter(o -> !o.equals(d))
+                .map(o -> "near dress " + o).toArray(String[]::new));
+        }
 
         // ---- object: scan the world into objects, pick one, change it
         flow("object scan").next("object list", "object use").related("object analyze");
@@ -139,7 +160,7 @@ final class HelpFlowRegistry {
         // ---- gen
         for (String g : new String[]{"heightmap"}) flow("generate " + g).prev("selection");
         for (String g : new String[]{"heightmap", "image", "feature", "structure",
-                "surface", "blob", "tree", "maze"}) {
+                "blob", "tree", "maze"}) {
             flow("generate " + g).next("history undo");
         }
         flow("near biome").related("edit biome set");
@@ -256,12 +277,13 @@ final class HelpFlowRegistry {
         flow("navigate unstuck").related("navigate ascend");
 
         // ---- sys
+        flow("system speed").related("system configuration");
         flow("system tips").related("help");
         flow("custom arguments clear").related("custom arguments delete");
         flow("system configuration").related("system info", "system reload");
         flow("system info").related("system threads", "system report");
         flow("system gui").related("system gui open", "system gui tutorial");
-        flow("custom preset list").next("custom preset info", "custom preset on", "custom preset off", "custom preset export", "custom preset delete");
+        flow("custom preset list").next("custom preset info", "custom preset export", "custom preset delete");
         flow("custom preset import").next("custom preset list").related("custom preset export");
         flow("system trace").related("system report");
         flow("system bridge connect").next("system bridge status").related("system bridge disconnect");

@@ -675,14 +675,15 @@ public final class CommandCases {
                     pageCmds.add(c);
                     pageCmds.add("help " + c);
                 }
-                for (String s : new String[]{"alias", "args", "macro", "job"}) {
-                    pageCmds.add("system " + s);
-                    pageCmds.add("help sys " + s);
+                for (String s : new String[]{"alias", "arguments", "macro", "job"}) {
+                    String g = s.equals("job") ? "system " : "custom ";
+                    pageCmds.add(g + s);
+                    pageCmds.add("help " + g + s);
                 }
                 pageCmds.add("help macro");
                 for (String s : new String[]{"tool size", "near fill", "edit move", "macro record"}) {
-                    pageCmds.add((s.startsWith("macro") ? "system " : "") + s);
-                    pageCmds.add("help " + s);
+                    pageCmds.add((s.startsWith("macro") ? "custom " : "") + s);
+                    pageCmds.add("help " + (s.startsWith("macro") ? "custom " : "") + s);
                 }
                 pageCmds.add("help near filling");
                 pageCmds.add("help edit set unknown_word");
@@ -702,14 +703,17 @@ public final class CommandCases {
                 };
                 same.accept("", "help");
                 for (String c : cats) same.accept(c, "help " + c);
-                for (String s : new String[]{"alias", "args", "macro", "job"}) same.accept("system " + s, "help sys " + s);
-                same.accept("help macro", "help sys macro");
+                for (String s : new String[]{"alias", "arguments", "macro", "job"}) {
+                    String g = s.equals("job") ? "system " : "custom ";
+                    same.accept(g + s, "help " + g + s);
+                }
+                same.accept("help macro", "help custom macro");
                 // a command typed bare: one warning line, then its help page
                 List<String> bareWrong = new ArrayList<>();
                 for (String s : new String[]{"tool size", "near fill", "edit move", "macro record"}) {
-                    List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "system " : "") + s, List.of());
-                    List<String> help = pageOut.getOrDefault("help " + s, List.of());
-                    String cmd = "/bp " + (s.startsWith("macro") ? "system " : "") + s;
+                    List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "custom " : "") + s, List.of());
+                    List<String> help = pageOut.getOrDefault("help " + (s.startsWith("macro") ? "custom " : "") + s, List.of());
+                    String cmd = "/bp " + (s.startsWith("macro") ? "custom " : "") + s;
                     if (help.isEmpty() || bare.size() != help.size() + 1 || !bare.subList(1, bare.size()).equals(help)
                             || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
                 }

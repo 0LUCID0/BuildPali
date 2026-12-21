@@ -43,7 +43,11 @@ public record EditorActionPayload(
             (p, buf) -> {
                 buf.writeString(safe(p == null ? null : p.tool, "brush"), 16);
                 buf.writeString(safe(p == null ? null : p.action, "apply"), 16);
-                buf.writeString(safe(p == null ? null : p.brushType, "sphere"), 32);
+                // an op's slot is its direction or axis, where empty means "the op's own default": a brush shape
+                // there turned "rotate the selection" into "edit rotate 90 sphere", which the command refuses
+                boolean op = p != null && "op".equals(p.tool);
+                buf.writeString(op ? (p.brushType == null ? "" : p.brushType)
+                    : safe(p == null ? null : p.brushType, "sphere"), 32);
                 buf.writeString(safe(p == null ? null : p.block, "stone"), MAX_BLOCK);
                 buf.writeInt(p == null ? 1 : p.radius);
                 buf.writeInt(p == null ? 1 : p.amount);

@@ -86,15 +86,15 @@ class EditorOpCommandTest {
     @Test
     void thePointToolsBecomeCommandsAtTheClickedBlock() {
         assertEquals("clipboard paste at=3,64,-7", EditorOpActionDispatcher.opCommand("paste_at", "", "", "", 1, 1, AT));
-        assertEquals("near dress crops carrots 3 density=80 grown at=3,64,-7",
+        assertEquals("near dress crops carrots 3 density=80 grown=true at=3,64,-7",
             EditorOpActionDispatcher.opCommand("clentaminate", "carrots:grown", "crops", "", 80, 3, AT));
-        assertEquals("generate text stone_bricks \"Hi \\\"there\\\"\" scale=2 depth=3 dir=east floor font=suit at=3,64,-7",
+        assertEquals("generate text stone_bricks \"Hi \\\"there\\\"\" scale=2 depth=3 dir=east floor=true font=suit at=3,64,-7",
             EditorOpActionDispatcher.opCommand("text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT));
         assertEquals("near sign \"one\" \"two words\" \"\" \"four\" at=3,64,-7",
             EditorOpActionDispatcher.opCommand("sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT));
         assertEquals("edit replace pairs stone andesite oak_log keep(spruce_log)",
             EditorOpActionDispatcher.opCommand("palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1));
-        assertEquals("edit rotate 30 y displays", EditorOpActionDispatcher.opCommand("rotate_display", "30", "y", "", 30));
+        assertEquals("edit rotate 30 y displays=true", EditorOpActionDispatcher.opCommand("rotate_display", "30", "y", "", 30));
         assertEquals("tool symmetry off at=3,64,-7", EditorOpActionDispatcher.opCommand("symmetry", "", "", "", 1, 1, AT));
     }
 

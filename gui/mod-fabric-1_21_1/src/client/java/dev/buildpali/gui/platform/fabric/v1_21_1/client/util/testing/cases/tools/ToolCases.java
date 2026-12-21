@@ -546,7 +546,8 @@ public final class ToolCases {
                 // (3,1,5) touches the crop spray's farmland at (3,1,6); with the plate on stone it holds too
                 boolean sand = serverHas(r.add(3, 1, 3), "minecraft:sand") && serverHas(r.add(1, 1, 3), "minecraft:sand")
                     && serverHas(r.add(3, 1, 1), "minecraft:sand") && serverHas(r.add(3, 1, 5), "minecraft:sand");
-                boolean edgeKept = serverHas(r.add(5, 1, 4), "minecraft:grass_block");
+                // just past the spray's reach (BlockSampling: centre to centre at most r + 0.5): (2,0,2) from (3,1,3)
+                boolean edgeKept = serverHas(r.add(5, 1, 5), "minecraft:grass_block");
                 boolean buildKept = serverHas(r.add(4, 1, 3), "minecraft:stone_bricks") && serverHas(r.add(8, 2, 9), "minecraft:stone_bricks");
                 int plants = onServer(sv -> {
                     int n = 0;

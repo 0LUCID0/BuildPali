@@ -1,0 +1,2 @@
+# Registers the extensions JUnit finds on the class path (MinecraftBootstrapExtension).
+dev.buildpali.MinecraftBootstrapExtension

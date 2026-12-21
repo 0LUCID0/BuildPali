@@ -106,6 +106,7 @@ public final class AiRunnerCases {
             MouseCases::run,
             () -> {
                 clearGold();
+                if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-ai")) return "SOFT the AI mod is not in this run";
                 String steps = MouseCases.seen.toString();
                 if (steps.contains("threw")) problems.add("a step threw:" + steps);
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");

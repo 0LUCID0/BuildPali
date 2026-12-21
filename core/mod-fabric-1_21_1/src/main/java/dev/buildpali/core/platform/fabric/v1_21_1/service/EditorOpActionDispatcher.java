@@ -503,7 +503,7 @@ final class EditorOpActionDispatcher {
                 + (mask.isEmpty() ? "stone" : mask) + " " + Math.clamp(radius, 1, 8) + " points=" + block.replace(" ", "");
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system configuration physics " + dir : null;
             // the selection as displays turned by any angle, and the selection edits of the edit panel
-            case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays";
+            case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays=true";
             case "palette_replace" -> replacePairs(block + mask);
             case "distort"        -> "edit distort " + Math.clamp(amount, 1, 8) + " " + Math.clamp(radius, 2, 64);
             case "shatter"        -> "edit shatter " + Math.clamp(amount, 2, 64) + " " + Math.clamp(radius, 1, 4);
@@ -554,9 +554,9 @@ final class EditorOpActionDispatcher {
         return switch (mode) {
             case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);
             case "crops" -> "near dress crops " + (opt.isEmpty() ? "wheat" : opt.replace(":grown", "")) + r
-                + (opt.endsWith(":grown") ? " grown" : "");
+                + (opt.endsWith(":grown") ? " grown=true" : "");
             case "clear" -> "near dress clear" + r;
-            default -> "near dress decorations" + r + (opt.contains("tall") ? " tall" : "");
+            default -> "near dress decorations" + r + (opt.contains("tall") ? " tall=true" : "");
         };
     }
 
@@ -567,7 +567,7 @@ final class EditorOpActionDispatcher {
         String font = h.length > 2 ? h[2] : "pixel";
         return "generate text " + (pattern.isEmpty() ? "stone" : noSpaces(pattern)) + " " + quoted(text)
             + " scale=" + Math.clamp(scale, 1, 6) + " depth=" + Math.clamp(depth, 1, 8) + " dir=" + facing
-            + ("floor".equals(h[0]) ? " floor" : "")
+            + ("floor".equals(h[0]) ? " floor=true" : "")
             + (font.isEmpty() || "pixel".equals(font) || font.matches(".*\\s.*") ? "" : " font=" + font);
     }
 

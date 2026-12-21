@@ -40,7 +40,7 @@ public final class BrushCommandHelper {
      * Send a terrain apply command.
      */
     public static void sendTerrainApplyCommand() {
-        CommandContextHelper.sendCommand("tool brush apply");
+        CommandContextHelper.sendCommand("tool apply");
     }
 
     /**

@@ -109,7 +109,7 @@ public final class GenMazeCases {
                     runCommand("selection pos1 " + xyz(c.add(b[0], 1, b[1])).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(c.add(b[2], 3, b[3])).replace(',', ' '));
                     // fixed seeds: unseeded quarters this small sometimes all run nearly straight (160 for 152 once)
-                    runCommand("edit maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " facing=" + aim.trim().replace(' ', ','));
+                    runCommand("edit maze oak_leaves[persistent=true] 2 1 algo=dfs shape=quarter entrances=" + away[i] + ",in seed=" + (11 + i) + " at=" + aim.trim().replace(' ', ','));
                 }
                 // the picture: the selection off the scene, the editor closed (reopened after), the player south of the
                 // pond and high up, looking north and down

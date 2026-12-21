@@ -201,7 +201,8 @@ public final class GenCases {
             for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {
                 int dx = i - r - 1, dz = k - r - 1;
                 stone[i * size + k] = world.getBlockState(c.add(dx, 1, dz)).isOf(Blocks.STONE);
-                if (stone[i * size + k]) { if (dx * dx + dz * dz <= r * r) insideStone++; else outsideStone++; }
+                // inside as BlockSampling counts it: centre to centre at most r + 0.5
+                if (stone[i * size + k]) { if (dx * dx + dz * dz <= r * r + r) insideStone++; else outsideStone++; }
             }
             boolean[] maze = new boolean[size * size];
             for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) {

@@ -146,6 +146,7 @@ public final class McpCases {
             () -> { },
             MouseCases::run,
             () -> {
+                if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-ai")) return "SOFT the AI mod is not in this run";
                 boolean ok = errorNote == null
                     && propApplyId != null
                     && ghostSeenBeforeApply
