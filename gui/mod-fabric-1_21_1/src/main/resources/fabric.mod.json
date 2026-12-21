@@ -17,6 +17,9 @@
     { "config": "buildpali-gui.client.mixins.json", "environment": "client" }
   ],
   "entrypoints": {
+    "modmenu": [
+      "dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliModMenu"
+    ],
     "client": [
       "dev.buildpali.gui.fabric.GuiClientInitializer"
     ]

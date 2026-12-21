@@ -19,6 +19,7 @@ The one rules file for every coding agent (Claude Code reads it through `CLAUDE.
   - FAWE and Paper are the benchmark comparison targets: never read their source or internals (clean room), only their public commands and APIs.
   - Open-source code with an LGPL-3.0-compatible license (LGPL, MIT, Apache, BSD; e.g. Starlight and ScalableLux, LGPL-3.0) may be read, and its code reused with attribution and its license kept. Check the project's `LICENSE` file first.
   - GPL-only code (e.g. Moonrise, GPL-3.0) may be read to understand its behaviour; never copy it into the repository.
+  - MIT-style licenses that exclude a party or add a condition (MITNC-1.0, NC-MIT and other noncommercial variants) are not LGPL-3.0-compatible: never copy such code into the repository; couple to it only through its public API. Claude-based agents do not read MITNC-1.0 code: it names Claude and Claude Code as excluded, and whether work for a user is allowed is unclear.
   - Runtime coupling: use only another mod's public, documented API. No `setAccessible(true)` on its private members and no mixins into its classes. When the API is missing, ask its authors for one (issue or PR) before working around it.
   - Minecraft itself is not third-party code here: its Yarn-named sources from Loom `genSources` may be read locally, and its internals reached through mixins and accessors (the usual Fabric practice; Yarn is CC0). Decompiled code is never committed.
 

@@ -532,6 +532,8 @@ Draws the player inventory in editor views.
 BuildPali editor screen infrastructure: Dear ImGui BuildPaliEditorScreen, EditorUiSurface, EditorScreenId, GuiIconResources, and context menu overlays.
 
 - `BuildPaliEditorScreen.java` — The editor screen: lays out the top bar, activity rails, docks, viewport bar and status bar, and routes mouse and keys.
+- `BuildPaliModMenu.java` — Gives BuildPali's Mod Menu entry a config button that opens the editor's settings, in or out of a world.
+- `BuildPaliSettingsScreen.java` — Shows the editor's settings on their own, without a world, so Mod Menu can open them from the title screen.
 - `BuilderContextMenuScreen.java` — Compact, resolution-responsive 1st-person Builder Context HUD opened while holding the bound context key.
 - `BuilderContextMenuWidgets.java` — Interactive widgets and live theme-token color helpers for BuilderContextMenuScreen.
 - `EditorCameraFlightHandler.java` — 에디터 카메라 비행 및 뷰포트 자유 비행 키보드 제어 핸들러 (EditorCameraFlightHandler)

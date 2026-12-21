@@ -370,6 +370,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void applyCompactWorkspace() {
+        applyCompactLayout(workspaceLayout);
+        toolsetLauncher.setExpanded(true);
+        setLeftCollapsed(false);
+        setRightCollapsed(true);
+        saveWorkspaceLayout();
+    }
+
+    /** The compact arrangement's block placements and tool order, shared with the standalone settings screen. */
+    static void applyCompactLayout(EditorWorkspaceLayout workspaceLayout) {
         var ids = new EditorWorkspaceLayout.BlockId[]{EditorWorkspaceLayout.BlockId.CATEGORIES,
             EditorWorkspaceLayout.BlockId.MATERIAL_BAR, EditorWorkspaceLayout.BlockId.TOOL_OPTIONS};
         for (int i = 0; i < ids.length; i++) {
@@ -383,11 +392,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         for (String id : order) if (workspaceLayout.toolset().indexOfEntry(id) >= 0)
             workspaceLayout.toolset().reorderTopLevel(id, column++);
         workspaceLayout.toolset().setViewMode(ToolsetGridModel.ViewMode.GRID);
-        toolsetLauncher.setExpanded(true);
-        setLeftCollapsed(false);
-        setRightCollapsed(true);
         EditorState.get().compactWorkspace = true;
-        saveWorkspaceLayout();
     }
 
     private void saveWorkspaceLayout() {
