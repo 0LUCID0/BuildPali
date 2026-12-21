@@ -276,16 +276,18 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * change's own undo then puts back what was there before {@code n}.
      */
     private int undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
-        List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
-        Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(sourceId, n, leaves);
-        if (newer.isEmpty() && n.beforeAt == null) {
+        // nobody else edited since (the usual case): the plain revert, without reading the edit's cells twice
+        List<Node> later = laterByOthers(sourceId, n);
+        List<ChangeSetImpl> leaves = later.isEmpty() && n.beforeAt == null ? null : leavesOrNull(n.changeSet);
+        Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
+        if (leaves == null || (newer.isEmpty() && n.beforeAt == null)) {
             n.changeSet.revert(world);
             return 0;
         }
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) {
-            Node later = e.getValue();
-            if (later.beforeAt == null) later.beforeAt = new HashMap<>();
-            later.beforeAt.put(e.getKey(), beforeOf(n, leaves, e.getKey()));
+            Node over = e.getValue();
+            if (over.beforeAt == null) over.beforeAt = new HashMap<>();
+            over.beforeAt.put(e.getKey(), beforeOf(n, leaves, e.getKey()));
         }
         Block air = SimpleBlock.of("minecraft:air");
         BlockEntityWriteScope.restoring(() -> {
@@ -311,10 +313,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * held so its next undo puts them back, and becomes the newest edit.
      */
     private int redoAsNewest(String sourceId, Node n, WorldAccess world) {
-        List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+        List<Node> later = laterByOthers(sourceId, n);
+        List<ChangeSetImpl> leaves = later.isEmpty() ? null : leavesOrNull(n.changeSet);
         int over = 0;
         if (leaves != null) {
-            Map<BlockPos3i, Node> newer = newerByOthers(sourceId, n, leaves);
+            Map<BlockPos3i, Node> newer = newerByOthers(later, leaves);
             if (!newer.isEmpty()) {
                 if (n.beforeAt == null) n.beforeAt = new HashMap<>();
                 for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, world.getBlock(p));
@@ -448,20 +451,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * The cells of {@code n} that another source's edit, still in the world and newer than {@code n}, also changed,
      * each with the oldest such edit. Usually none: nobody else edited there since.
      */
-    private Map<BlockPos3i, Node> newerByOthers(String sourceId, Node n, List<ChangeSetImpl> leaves) {
-        List<Node> later = new ArrayList<>();
-        for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
-            if (e.getKey().equals(sourceId)) continue;
-            SourceHistory other = e.getValue();
-            synchronized (other.lock) {
-                // a parent is always older than its child (a redo goes down the path), so stop at the first older one
-                for (Node x = other.cursor; x != null && x != other.root && x.order > n.order; x = x.parent) {
-                    if (x.changeSet != null) later.add(x);
-                }
-            }
-        }
+    private Map<BlockPos3i, Node> newerByOthers(List<Node> later, List<ChangeSetImpl> leaves) {
         if (later.isEmpty()) return Collections.emptyMap();
-        later.sort(Comparator.comparingLong(x -> x.order));
         int[] box = boundsOf(leaves);
         Map<BlockPos3i, Node> found = new HashMap<>();
         for (Node x : later) {
@@ -481,6 +472,23 @@ public class HistoryServiceImpl implements BranchHistoryService {
             }
         }
         return found;
+    }
+
+    /** Other sources' edits still in the world and newer than {@code n}, oldest first. */
+    private List<Node> laterByOthers(String sourceId, Node n) {
+        List<Node> later = new ArrayList<>();
+        for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
+            if (e.getKey().equals(sourceId)) continue;
+            SourceHistory other = e.getValue();
+            synchronized (other.lock) {
+                // a parent is always older than its child (a redo goes down the path), so stop at the first older one
+                for (Node x = other.cursor; x != null && x != other.root && x.order > n.order; x = x.parent) {
+                    if (x.changeSet != null) later.add(x);
+                }
+            }
+        }
+        later.sort(Comparator.comparingLong(x -> x.order));
+        return later;
     }
 
     /** The plain change sets {@code cs} is made of, in the order they were applied; null if one is of another kind. */
