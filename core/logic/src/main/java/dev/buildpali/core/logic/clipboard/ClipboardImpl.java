@@ -26,6 +26,12 @@ public class ClipboardImpl implements Clipboard {
         this.metadata = Objects.requireNonNull(metadata, "metadata");
     }
 
+    /** An empty clipboard whose paste origin is {@code origin} from the start (no copy of the blocks to move it). */
+    public ClipboardImpl(ClipboardMetadata metadata, BlockPos3i origin) {
+        this(metadata);
+        this.origin = Objects.requireNonNull(origin, "origin");
+    }
+
     @Override
     public ClipboardBounds getBounds() {
         if (blocks.isEmpty()) {

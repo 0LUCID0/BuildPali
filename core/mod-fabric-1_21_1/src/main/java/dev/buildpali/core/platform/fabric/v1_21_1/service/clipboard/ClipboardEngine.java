@@ -224,7 +224,7 @@ public final class ClipboardEngine {
                                         Region shape, Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
         if (keep != null) MaskBinding.bind(keep, access, min, max);
-        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl());
+        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl(), min);
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
@@ -240,7 +240,7 @@ public final class ClipboardEngine {
                 }
             }
         }
-        return clipboard.withOrigin(min);
+        return clipboard;
     }
 
     /**
