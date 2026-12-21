@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
  * paste without {@code -a} carves air too). The format is a full box: cells a copy left out are written as air.</p>
  *
  * <p>Written as WorldEdit 7.3 writes it: an unnamed root holding {@code Schematic} with Version 3, the game's
- * DataVersion, Width/Height/Length, {@code Offset} = min − origin, and {@code Blocks{Palette, Data, BlockEntities}},
+ * DataVersion, Width/Height/Length, {@code Offset} = the minimum position (positions are relative to the paste point), and {@code Blocks{Palette, Data, BlockEntities}},
  * one unsigned varint per cell in YZX order; palette keys are full block states, block entities {Pos, Id, Data}.</p>
  */
 public final class SpongeSchemIO implements ClipboardIO {
@@ -188,14 +188,15 @@ public final class SpongeSchemIO implements ClipboardIO {
         blocks.put("Palette", paletteTag);
         blocks.putByteArray("Data", varints.toByteArray());
         blocks.put("BlockEntities", blockEntities);
-        BlockPos3i origin = clipboard.getOrigin();
         NbtCompound schem = new NbtCompound();
         schem.putInt("Version", 3);
         schem.putInt("DataVersion", SharedConstants.getGameVersion().getSaveVersion().getId());
         schem.putShort("Width", (short) w);
         schem.putShort("Height", (short) h);
         schem.putShort("Length", (short) l);
-        schem.putIntArray("Offset", new int[]{min[0] - origin.getX(), min[1] - origin.getY(), min[2] - origin.getZ()});
+        // positions are relative to the point a paste puts at its target (ClipboardEngine), so that point is
+        // WorldEdit's origin and the offset from it to the minimum corner is the minimum itself
+        schem.putIntArray("Offset", new int[]{min[0], min[1], min[2]});
         schem.put("Blocks", blocks);
         NbtCompound meta = new NbtCompound();
         meta.putLong("Date", System.currentTimeMillis());
