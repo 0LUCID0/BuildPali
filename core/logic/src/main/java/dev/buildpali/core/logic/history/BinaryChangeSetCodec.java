@@ -200,7 +200,8 @@ final class BinaryChangeSetCodec {
         for (int p = 0; p < remap.length; p++) {
             remap[p] = indexOf(sparse.palette[p], paletteIndex);
         }
-        VarBuffer buf = new VarBuffer(Math.max(16, sparse.size * 4));
+        // a cell takes about 5-7 bytes (key delta and two ids): start there so the buffer rarely has to grow
+        VarBuffer buf = new VarBuffer(Math.max(16, sparse.size * 7));
         long prev = 0L;
         for (int i = 0; i < sparse.size; i++) {
             long key = sparse.keys[i];

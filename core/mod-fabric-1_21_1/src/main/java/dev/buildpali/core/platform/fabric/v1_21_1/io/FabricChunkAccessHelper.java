@@ -55,6 +55,11 @@ class FabricChunkAccessHelper {
     private final Map<Long, Long> chunkVersions = new ConcurrentHashMap<>();
     private volatile boolean copying = false;
     private volatile ChunkCopy lastCopy;
+    /** Counts every chunk version bump, so a repeat read of the last chunk can skip the (boxing) version lookup. */
+    private final java.util.concurrent.atomic.AtomicLong versionBumps = new java.util.concurrent.atomic.AtomicLong();
+    /** The last chunk copy handed out with the bump count it was checked against. */
+    private record LastHit(ChunkCopy copy, long bumps) {}
+    private volatile LastHit lastHit;
 
     private long[] aheadOrder = new long[0];
     private final Map<Long, Integer> aheadIndex = new HashMap<>();
@@ -89,6 +94,7 @@ class FabricChunkAccessHelper {
     void recordChunkWritten(int x, int z) {
         if (copying) {
             chunkVersions.merge(chunkKey(x, z), 1L, Long::sum);
+            versionBumps.incrementAndGet();
         }
     }
 
@@ -96,6 +102,7 @@ class FabricChunkAccessHelper {
         chunk.setNeedsSaving(true);
         if (copying) {
             chunkVersions.merge(key, 1L, Long::sum);
+            versionBumps.incrementAndGet();
         }
     }
 
@@ -105,9 +112,16 @@ class FabricChunkAccessHelper {
 
     ChunkCopy chunkCopy(int x, int z) {
         long key = chunkKey(x, z);
+        long bumps = versionBumps.get();
+        LastHit hit = lastHit;
+        // no chunk changed version since this copy was checked: still current
+        if (hit != null && hit.bumps() == bumps && hit.copy().key() == key) return hit.copy();
         long version = chunkVersions.isEmpty() ? 0L : chunkVersions.getOrDefault(key, 0L);
         ChunkCopy last = lastCopy;
-        if (last != null && last.key() == key && last.version() == version) return last;
+        if (last != null && last.key() == key && last.version() == version) {
+            lastHit = new LastHit(last, bumps);
+            return last;
+        }
         ChunkCopy copy = chunkCopies.get(key);
         if (copy == null || copy.version() != version) {
             copy = null;
@@ -129,6 +143,7 @@ class FabricChunkAccessHelper {
             }
             chunkCopies.put(key, copy);
         }
+        lastHit = new LastHit(copy, bumps);
         return lastCopy = copy;
     }
 

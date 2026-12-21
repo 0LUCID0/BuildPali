@@ -356,6 +356,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         return res;
     }
 
+    /** A per-thread position for block entity lookups in chunk copies (equal to any BlockPos at the same cell). */
+    private static final ThreadLocal<BlockPos.Mutable> READ_POS = ThreadLocal.withInitial(BlockPos.Mutable::new);
+
     private Block readBlock(int x, int y, int z, boolean flushPending) {
         try {
             BlockState st;
@@ -377,7 +380,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                     }
                 }
                 if (!copy.blockEntities().isEmpty()) {
-                    beNbt = copy.blockEntities().get(new BlockPos(x, y, z));
+                    beNbt = copy.blockEntities().get(READ_POS.get().set(x, y, z));
                 }
             } else {
                 BlockPos bp = new BlockPos(x, y, z);
