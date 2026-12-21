@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.edit.terrain;
 
 import java.util.Arrays;
+import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 
 /**
  * The numbers behind surface smoothing, kept apart from the block rules in {@link SurfaceSmoothing}: a signed distance
@@ -54,35 +56,53 @@ public final class SmoothingField {
         return phi;
     }
 
+    /**
+     * Runs {@code body} for each index below {@code count}, on all cores when the grid is large. Each index must write
+     * only its own cells, so the result is the same either way.
+     */
+    static void forEach(int count, int cells, IntConsumer body) {
+        if (cells < parallelCells) {
+            for (int i = 0; i < count; i++) body.accept(i);
+        } else {
+            IntStream.range(0, count).parallel().forEach(body);
+        }
+    }
+
+    /** Grids at least this large spread their sweeps over all cores (tests lower it to compare both paths). */
+    static volatile int parallelCells = 32_768;
+
     /** Replaces each value (0 at targets, INF elsewhere) by the squared distance to the nearest target, axis by axis. */
     private static void squaredDistance(float[] f, int nx, int ny, int nz) {
         int maxLen = Math.max(nx, Math.max(ny, nz));
-        float[] line = new float[maxLen];
-        float[] out = new float[maxLen];
-        int[] v = new int[maxLen];
-        float[] zb = new float[maxLen + 1];
-        for (int x = 0; x < nx; x++) {
+        int n = f.length;
+        forEach(nx, n, x -> {
+            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
+            int[] v = new int[maxLen];
             for (int y = 0; y < ny; y++) {
                 int base = index(x, y, 0, ny, nz);
                 for (int z = 0; z < nz; z++) line[z] = f[base + z];
                 transform(line, nz, out, v, zb);
                 for (int z = 0; z < nz; z++) f[base + z] = out[z];
             }
-        }
-        for (int x = 0; x < nx; x++) {
+        });
+        forEach(nx, n, x -> {
+            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
+            int[] v = new int[maxLen];
             for (int z = 0; z < nz; z++) {
                 for (int y = 0; y < ny; y++) line[y] = f[index(x, y, z, ny, nz)];
                 transform(line, ny, out, v, zb);
                 for (int y = 0; y < ny; y++) f[index(x, y, z, ny, nz)] = out[y];
             }
-        }
-        for (int y = 0; y < ny; y++) {
+        });
+        forEach(ny, n, y -> {
+            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
+            int[] v = new int[maxLen];
             for (int z = 0; z < nz; z++) {
                 for (int x = 0; x < nx; x++) line[x] = f[index(x, y, z, ny, nz)];
                 transform(line, nx, out, v, zb);
                 for (int x = 0; x < nx; x++) f[index(x, y, z, ny, nz)] = out[x];
             }
-        }
+        });
     }
 
     /** One-dimensional squared distance transform (lower envelope of parabolas, Felzenszwalb and Huttenlocher). */
@@ -138,8 +158,9 @@ public final class SmoothingField {
         float[] a = f.clone();
         float[] b = new float[f.length];
         for (int pass = 0; pass < 3 * Math.max(1, passes); pass++) {
-            int axis = pass % 3;
-            for (int x = 0; x < nx; x++) {
+            final int axis = pass % 3;
+            final float[] src = a, dst = b;
+            forEach(nx, f.length, x -> {
                 for (int y = 0; y < ny; y++) {
                     for (int z = 0; z < nz; z++) {
                         float sum = 0;
@@ -147,22 +168,23 @@ public final class SmoothingField {
                         for (int o = -1; o <= 1; o++) {
                             int xx = axis == 0 ? x + o : x, yy = axis == 1 ? y + o : y, zz = axis == 2 ? z + o : z;
                             if (xx < 0 || yy < 0 || zz < 0 || xx >= nx || yy >= ny || zz >= nz) continue;
-                            sum += a[index(xx, yy, zz, ny, nz)];
+                            sum += src[index(xx, yy, zz, ny, nz)];
                             count++;
                         }
-                        b[index(x, y, z, ny, nz)] = sum / count;
+                        dst[index(x, y, z, ny, nz)] = sum / count;
                     }
                 }
-            }
+            });
             float[] t = a; a = b; b = t;
         }
+        final float[] blurred = a;
         float[] normals = new float[f.length * 3];
-        for (int x = 0; x < nx; x++) {
+        forEach(nx, f.length, x -> {
             for (int y = 0; y < ny; y++) {
                 for (int z = 0; z < nz; z++) {
-                    float gx = a[index(Math.min(nx - 1, x + 1), y, z, ny, nz)] - a[index(Math.max(0, x - 1), y, z, ny, nz)];
-                    float gy = a[index(x, Math.min(ny - 1, y + 1), z, ny, nz)] - a[index(x, Math.max(0, y - 1), z, ny, nz)];
-                    float gz = a[index(x, y, Math.min(nz - 1, z + 1), ny, nz)] - a[index(x, y, Math.max(0, z - 1), ny, nz)];
+                    float gx = blurred[index(Math.min(nx - 1, x + 1), y, z, ny, nz)] - blurred[index(Math.max(0, x - 1), y, z, ny, nz)];
+                    float gy = blurred[index(x, Math.min(ny - 1, y + 1), z, ny, nz)] - blurred[index(x, Math.max(0, y - 1), z, ny, nz)];
+                    float gz = blurred[index(x, y, Math.min(nz - 1, z + 1), ny, nz)] - blurred[index(x, y, Math.max(0, z - 1), ny, nz)];
                     float len = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
                     int i = index(x, y, z, ny, nz) * 3;
                     if (len > 1e-6f) {
@@ -172,7 +194,7 @@ public final class SmoothingField {
                     }
                 }
             }
-        }
+        });
         return normals;
     }
 
@@ -214,7 +236,7 @@ public final class SmoothingField {
         for (int step = 0; step < pairs * 2; step++) {
             double k = step % 2 == 0 ? LAMBDA : MU;
             System.arraycopy(f, 0, next, 0, f.length);
-            for (int x = 0; x < nx; x++) {
+            forEach(nx, f.length, x -> {
                 for (int y = 0; y < ny; y++) {
                     for (int z = 0; z < nz; z++) {
                         int i = index(x, y, z, ny, nz);
@@ -222,7 +244,7 @@ public final class SmoothingField {
                         next[i] = (float) (f[i] + strength[i] * k * laplacian3d(f, normals, x, y, z, nx, ny, nz));
                     }
                 }
-            }
+            });
             System.arraycopy(next, 0, f, 0, f.length);
         }
     }

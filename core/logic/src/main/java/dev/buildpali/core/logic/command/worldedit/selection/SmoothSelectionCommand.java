@@ -34,7 +34,10 @@ public class SmoothSelectionCommand implements SelectionCommand {
         SelectionBounds b = context.getBounds();
         if (context.getWorldAccess() != null) {
             context.getWorldAccess().flush();
-            context.getWorldAccess().prefetch(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ());
+            // smoothing also reads a halo past the selection; unfetched cells cost a server-thread trip each
+            int h = SurfaceSmoothing.HALO;
+            context.getWorldAccess().prefetch(b.minX() - h, b.minY() - h, b.minZ() - h,
+                b.maxX() + h, b.maxY() + h, b.maxZ() + h);
         }
         TerrainArea area = TerrainArea.box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), 0);
         int changed = SurfaceSmoothing.apply(area, TerrainSelectionCommand.cells(context), mode, passes);

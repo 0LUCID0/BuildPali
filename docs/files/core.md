@@ -876,6 +876,7 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/terrain
 
+- `SmoothingFieldParallelTest.java` — Checks that the smoothing field's sweeps give bit-identical results on one core and on all cores, so spreading them out never changes which blocks a smooth moves.
 - `SurfaceSmoothingTest.java` — Checks surface smoothing on the defects it is for (lone bumps and pits, rough slopes) and on what it must keep: flat ground, round shapes, box edges, thin walls and pillars, volume, block entities, fluids and ground l...
 - `TerrainOperationsTest.java` — Checks the terrain operations over a selection's box: the whole height searched, the edge fade, and each result.
 - `TerrainRaiseTest.java` — Checks the raise operation over a selection's box: even strength, the edge fade, and the full height searched.

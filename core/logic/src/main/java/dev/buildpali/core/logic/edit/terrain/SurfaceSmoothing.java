@@ -3,6 +3,10 @@ package dev.buildpali.core.logic.edit.terrain;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -38,7 +42,7 @@ public final class SurfaceSmoothing {
     }
 
     /** Cells read past the area on each side, read-only, so the rim has neighbours and leaves no seam. */
-    static final int HALO = 3;
+    public static final int HALO = 3;
     /** Only cells this close to the surface (in cells) may change. */
     static final float BAND = 3f;
     /** The cut level moves at most this far from the surface to keep the volume. */
@@ -178,7 +182,7 @@ public final class SurfaceSmoothing {
             int y = to - k;
             if (y < 0 || profile[k] == null) continue;
             int i = g.index(x, y, z);
-            if (g.blockEntity[i] || (g.kind[i] == GROUND && !spreadable(g.snap[i]))) continue;
+            if (g.blockEntity[i] || (g.kind[i] == GROUND && g.mat[i] < 0)) continue;
             writes.put(i, profile[k]);
         }
         int above = g.index(x, from + 1, z);
@@ -190,31 +194,26 @@ public final class SurfaceSmoothing {
 
     /** The commonest spreadable ground block {@code depth} below the tops of a column and its neighbours. */
     private static Block profileAt(Grid g, int[] top, boolean[] has, int x, int z, int depth) {
-        Map<String, int[]> count = new TreeMap<String, int[]>();
-        Map<String, Block> sample = new TreeMap<String, Block>();
-        String own = null;
+        int[] count = new int[g.materials.length];
+        int own = -1;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int xx = x + dx, zz = z + dz;
                 if (xx < 0 || zz < 0 || xx >= g.nx || zz >= g.nz) continue;
                 int c = xx * g.nz + zz;
                 if (!has[c] || top[c] - depth < 0) continue;
-                int i = g.index(xx, top[c] - depth, zz);
-                Block b = g.snap[i];
-                if (g.kind[i] != GROUND || !spreadable(b)) continue;
-                String key = b.getId() + b.getProperties();
-                int[] n = count.get(key);
-                if (n == null) { n = new int[1]; count.put(key, n); sample.put(key, b); }
-                n[0]++;
-                if (dx == 0 && dz == 0) own = key;
+                int m = g.mat[g.index(xx, top[c] - depth, zz)];
+                if (m < 0) continue;
+                count[m]++;
+                if (dx == 0 && dz == 0) own = m;
             }
         }
-        String best = own;
-        int bestCount = own == null ? 0 : count.get(own)[0];
-        for (Map.Entry<String, int[]> e : count.entrySet()) {
-            if (e.getValue()[0] > bestCount) { best = e.getKey(); bestCount = e.getValue()[0]; }
+        // this column wins a tie; among the others the first in material order (the old key order) wins
+        int best = own, bestCount = own < 0 ? 0 : count[own];
+        for (int m = 0; m < count.length; m++) {
+            if (count[m] > bestCount) { best = m; bestCount = count[m]; }
         }
-        return best == null ? null : sample.get(best);
+        return best < 0 ? null : g.materials[best];
     }
 
     private static double roughness2d(double[] h, boolean[] has, boolean[] active, int[] edgeRef, int nx, int nz) {
@@ -247,9 +246,10 @@ public final class SurfaceSmoothing {
         }
         float clamp = BAND + 1;
         float[] phi = SmoothingField.signedDistance(occ, g.nx, g.ny, g.nz, clamp);
-        double energy = roughness3d(g, phi, movable);
+        float[] phiNormals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+        double energy = roughness3d(g, phi, phiNormals, movable);
         for (int pass = 0; pass < maxPasses; pass++) {
-            float[] normals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+            float[] normals = phiNormals;   // the field's normals, kept from the roughness check that made it
             boolean[] active = new boolean[n];
             int[] list = new int[n];
             int count = 0, solid = 0;
@@ -278,7 +278,8 @@ public final class SurfaceSmoothing {
             boolean loneFixed = fixLone(g, occ, next, movable);
             if (!moved && !loneFixed) break;
             float[] nextPhi = SmoothingField.signedDistance(next, g.nx, g.ny, g.nz, clamp);
-            double e = roughness3d(g, nextPhi, movable);
+            float[] nextNormals = SmoothingField.blurredNormals(nextPhi, g.nx, g.ny, g.nz);
+            double e = roughness3d(g, nextPhi, nextNormals, movable);
             if (moved && e >= energy) {
                 // the field's changes made it rougher: keep only the lone-cell fixes, then stop
                 next = occ.clone();
@@ -289,6 +290,7 @@ public final class SurfaceSmoothing {
             boolean small = e > energy * 0.98;
             occ = next;
             phi = nextPhi;
+            phiNormals = nextNormals;
             energy = e;
             if (small) break;
         }
@@ -410,8 +412,7 @@ public final class SurfaceSmoothing {
      */
     private static Block fillWith(Grid g, int i) {
         int x = g.x(i), y = g.y(i), z = g.z(i);
-        Map<String, int[]> count = new TreeMap<String, int[]>();
-        Map<String, Block> sample = new TreeMap<String, Block>();
+        int[] count = new int[g.materials.length];
         boolean openBelow = y == 0 || g.kind[g.index(x, y - 1, z)] != GROUND;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
@@ -419,26 +420,20 @@ public final class SurfaceSmoothing {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
                     int xx = x + dx, yy = y + dy, zz = z + dz;
                     if (!g.contains(xx, yy, zz)) continue;
-                    int j = g.index(xx, yy, zz);
-                    Block b = g.snap[j];
-                    if (g.kind[j] != GROUND || !spreadable(b)) continue;
-                    if (openBelow && falls(b)) continue;
-                    String key = b.getId() + b.getProperties();
-                    int[] c = count.get(key);
-                    if (c == null) { count.put(key, new int[] {1}); sample.put(key, b); } else c[0]++;
+                    int m = g.mat[g.index(xx, yy, zz)];
+                    if (m < 0 || (openBelow && g.materialFalls[m])) continue;
+                    count[m]++;
                 }
             }
         }
-        String best = null;
-        int bestCount = 0;
-        for (Map.Entry<String, int[]> e : count.entrySet()) {
-            if (e.getValue()[0] > bestCount) { best = e.getKey(); bestCount = e.getValue()[0]; }
+        int best = -1, bestCount = 0;
+        for (int m = 0; m < count.length; m++) {
+            if (count[m] > bestCount) { best = m; bestCount = count[m]; }
         }
-        return best == null ? null : sample.get(best);
+        return best < 0 ? null : g.materials[best];
     }
 
-    private static double roughness3d(Grid g, float[] phi, boolean[] movable) {
-        float[] normals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+    private static double roughness3d(Grid g, float[] phi, float[] normals, boolean[] movable) {
         double e = 0;
         for (int i = 0; i < phi.length; i++) {
             if (!movable[i] || Math.abs(phi[i]) > 1.5f) continue;
@@ -512,6 +507,11 @@ public final class SurfaceSmoothing {
         final int[] kind;
         final float[] strength;
         final boolean[] blockEntity, nearFluid, inBounds;
+        /** Per cell: the rank of its spreadable ground material in {@link #materials}, or -1. */
+        final int[] mat;
+        /** The distinct spreadable ground materials, sorted by id and properties (the tie-break order). */
+        Block[] materials = new Block[0];
+        boolean[] materialFalls = new boolean[0];
 
         private Grid(int x0, int y0, int z0, int nx, int ny, int nz) {
             this.x0 = x0; this.y0 = y0; this.z0 = z0; this.nx = nx; this.ny = ny; this.nz = nz;
@@ -522,6 +522,7 @@ public final class SurfaceSmoothing {
             blockEntity = new boolean[n];
             nearFluid = new boolean[n];
             inBounds = new boolean[n];
+            mat = new int[n];
         }
 
         static Grid read(TerrainArea area, TerrainCells cells) {
@@ -539,14 +540,30 @@ public final class SurfaceSmoothing {
                 // the outer half of a falloff fades 1 to 0; the inner half is full strength
                 g.strength[g.index(x - g.x0, y - g.y0, z - g.z0)] = (float) Math.min(1.0, 2.0 * w);
             });
+            // blocks repeat (one instance per state), so each distinct one is classified once
+            Map<Block, Integer> kinds = new IdentityHashMap<Block, Integer>();
+            Map<Block, String> keys = new IdentityHashMap<Block, String>();
             for (int i = 0; i < g.size(); i++) {
                 BlockPos3i p = g.pos(i);
                 Block block = cells.get(p);
                 g.snap[i] = block;
-                g.kind[i] = kind(block);
+                int k;
+                if (block == null) {
+                    k = kind(null);
+                } else {
+                    Integer known = kinds.get(block);
+                    if (known == null) {
+                        known = kind(block);
+                        kinds.put(block, known);
+                        if (known == GROUND && spreadable(block)) keys.put(block, block.getId() + block.getProperties());
+                    }
+                    k = known;
+                }
+                g.kind[i] = k;
                 g.blockEntity[i] = block != null && block.getDataKey() != null;
                 g.inBounds[i] = cells.inBounds(p);
             }
+            g.rankMaterials(keys);
             for (int i = 0; i < g.size(); i++) {
                 if (g.kind[i] != FLUID) continue;
                 int x = g.x(i), y = g.y(i), z = g.z(i);
@@ -555,6 +572,25 @@ public final class SurfaceSmoothing {
                 }
             }
             return g;
+        }
+
+        /** Ranks the spreadable materials by key and marks each cell with its material's rank. */
+        void rankMaterials(Map<Block, String> keys) {
+            List<String> sorted = new ArrayList<String>(new java.util.TreeSet<String>(keys.values()));
+            Map<String, Integer> rank = new HashMap<String, Integer>();
+            for (int r = 0; r < sorted.size(); r++) rank.put(sorted.get(r), r);
+            materials = new Block[sorted.size()];
+            materialFalls = new boolean[sorted.size()];
+            Map<Block, Integer> byBlock = new IdentityHashMap<Block, Integer>();
+            for (Map.Entry<Block, String> e : keys.entrySet()) {
+                int r = rank.get(e.getValue());
+                byBlock.put(e.getKey(), r);
+                if (materials[r] == null) { materials[r] = e.getKey(); materialFalls[r] = falls(e.getKey()); }
+            }
+            for (int i = 0; i < snap.length; i++) {
+                Integer r = snap[i] == null || kind[i] != GROUND ? null : byBlock.get(snap[i]);
+                mat[i] = r == null ? -1 : r;
+            }
         }
 
         /** Whether the 3D mode must leave this cell as it is. */
