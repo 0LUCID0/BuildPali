@@ -5,6 +5,10 @@ import dev.buildpali.api.history.BranchHistoryService;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -49,6 +53,13 @@ public class HistoryServiceImpl implements BranchHistoryService {
         final Node parent;
         final List<Node> children = new ArrayList<>(2);
         final long timestamp = System.currentTimeMillis();
+        /** Where this edit stands among every source's edits; a redo makes it the newest. */
+        long order = ORDER.incrementAndGet();
+        /**
+         * Cells whose before is no longer the one recorded: an older edit of another source that was undone under it,
+         * or another source's edit it was redone over. Null when none (the usual case).
+         */
+        Map<BlockPos3i, Block> beforeAt;
 
         Node(ChangeSet cs, Node parent) {
             this.changeSet = cs;
@@ -85,6 +96,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
 
     // ── Fields ────────────────────────────────────────────────────────────
     private final Map<String, SourceHistory> histories = new ConcurrentHashMap<>();
+    private static final AtomicLong ORDER = new AtomicLong();
+    /** One undo or redo at a time looks across sources (each source's own lock is taken inside it). */
+    private final Object crossLock = new Object();
     private final int maxDepth;
     private final AtomicLong fileSequence = new AtomicLong(0L);
     private volatile HistoryStorageMode storageMode;
@@ -240,10 +254,10 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(world);
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
+        synchronized (crossLock) { synchronized (h.lock) {
             int done = 0;
             while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
-                h.cursor.changeSet.revert(world);
+                undoKeepingOthers(sourceId, h.cursor, world);
                 h.cursor = h.cursor.parent;
                 h.redoBranchIndex = -1;
                 done++;
@@ -251,7 +265,149 @@ public class HistoryServiceImpl implements BranchHistoryService {
             // the undo is over when its blocks are in the world, not when they're queued for it
             if (done > 0) world.flush();
             return done;
+        } }
+    }
+
+    /**
+     * Undoes {@code n} as if it had never been made: a cell another source changed after it keeps that change, and that
+     * change's own undo then puts back what was there before {@code n}.
+     */
+    private void undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
+        List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+        Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(sourceId, n, leaves);
+        if (newer.isEmpty() && n.beforeAt == null) {
+            n.changeSet.revert(world);
+            return;
         }
+        for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) {
+            Node later = e.getValue();
+            if (later.beforeAt == null) later.beforeAt = new HashMap<>();
+            later.beforeAt.put(e.getKey(), beforeOf(n, leaves, e.getKey()));
+        }
+        Block air = SimpleBlock.of("minecraft:air");
+        BlockEntityWriteScope.restoring(() -> {
+            for (int i = leaves.size() - 1; i >= 0; i--) {
+                leaves.get(i).getBlockChangesInternal().forEach((p, ch) -> {
+                    if (newer.containsKey(p)) return;
+                    Block b = n.beforeAt != null ? n.beforeAt.get(p) : null;
+                    if (b == null) b = ch.getBefore();
+                    world.setBlock(p, b != null ? b : air);
+                });
+            }
+            return null;
+        });
+        for (int i = leaves.size() - 1; i >= 0; i--) {
+            List<ChangeSetImpl.EntityChange> ents = leaves.get(i).getEntityChangesInternal();
+            for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(world);
+        }
+    }
+
+    /**
+     * Redoes {@code n} as a new edit made now: it writes over cells another source changed since, remembers what they
+     * held so its next undo puts them back, and becomes the newest edit.
+     */
+    private void redoAsNewest(String sourceId, Node n, WorldAccess world) {
+        List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+        if (leaves != null) {
+            Map<BlockPos3i, Node> newer = newerByOthers(sourceId, n, leaves);
+            if (!newer.isEmpty()) {
+                if (n.beforeAt == null) n.beforeAt = new HashMap<>();
+                for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, world.getBlock(p));
+            }
+        }
+        n.changeSet.apply(world);
+        n.order = ORDER.incrementAndGet();
+    }
+
+    /** What {@code n} found at {@code p}: its override, else the first before its parts recorded there. */
+    private static Block beforeOf(Node n, List<ChangeSetImpl> leaves, BlockPos3i p) {
+        if (n.beforeAt != null && n.beforeAt.containsKey(p)) return n.beforeAt.get(p);
+        for (ChangeSetImpl leaf : leaves) {
+            ChangeSetImpl.BlockChange ch = leaf.getBlockChangesInternal().get(p);
+            if (ch != null) return ch.getBefore();
+        }
+        return null;
+    }
+
+    /**
+     * The cells of {@code n} that another source's edit, still in the world and newer than {@code n}, also changed,
+     * each with the oldest such edit. Usually none: nobody else edited there since.
+     */
+    private Map<BlockPos3i, Node> newerByOthers(String sourceId, Node n, List<ChangeSetImpl> leaves) {
+        List<Node> later = new ArrayList<>();
+        for (Map.Entry<String, SourceHistory> e : histories.entrySet()) {
+            if (e.getKey().equals(sourceId)) continue;
+            SourceHistory other = e.getValue();
+            synchronized (other.lock) {
+                // a parent is always older than its child (a redo goes down the path), so stop at the first older one
+                for (Node x = other.cursor; x != null && x != other.root && x.order > n.order; x = x.parent) {
+                    if (x.changeSet != null) later.add(x);
+                }
+            }
+        }
+        if (later.isEmpty()) return Collections.emptyMap();
+        later.sort(Comparator.comparingLong(x -> x.order));
+        int[] box = boundsOf(leaves);
+        Map<BlockPos3i, Node> found = new HashMap<>();
+        for (Node x : later) {
+            List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
+            if (xs == null) continue;
+            for (ChangeSetImpl leaf : xs) {
+                if (!overlaps(box, leaf)) continue;
+                leaf.getBlockChangesInternal().forEach((p, ch) -> {
+                    if (found.containsKey(p)) return;
+                    for (ChangeSetImpl mine : leaves) {
+                        if (mine.getBlockChangesInternal().get(p) != null) {
+                            found.put(p, x);
+                            return;
+                        }
+                    }
+                });
+            }
+        }
+        return found;
+    }
+
+    /** The plain change sets {@code cs} is made of, in the order they were applied; null if one is of another kind. */
+    private static List<ChangeSetImpl> leavesOrNull(ChangeSet cs) {
+        List<ChangeSetImpl> out = new ArrayList<>();
+        Deque<ChangeSet> todo = new ArrayDeque<>();
+        todo.push(cs);
+        while (!todo.isEmpty()) {
+            ChangeSet c = todo.pop();
+            if (c instanceof DiskBackedChangeSet) c = ((DiskBackedChangeSet) c).materialize();
+            if (c instanceof CompoundChangeSet) {
+                List<ChangeSet> kids = ((CompoundChangeSet) c).getChildren();
+                for (int i = kids.size() - 1; i >= 0; i--) todo.push(kids.get(i));
+            } else if (c instanceof ChangeSetImpl) {
+                out.add((ChangeSetImpl) c);
+            } else {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    private static int[] boundsOf(List<ChangeSetImpl> leaves) {
+        int[] box = null;
+        for (ChangeSetImpl leaf : leaves) {
+            dev.buildpali.api.region.Region r = leaf.getAffectedRegion();
+            BlockPos3i lo = r.getMinimumPoint(), hi = r.getMaximumPoint();
+            if (box == null) box = new int[]{lo.getX(), lo.getY(), lo.getZ(), hi.getX(), hi.getY(), hi.getZ()};
+            else {
+                box[0] = Math.min(box[0], lo.getX()); box[1] = Math.min(box[1], lo.getY()); box[2] = Math.min(box[2], lo.getZ());
+                box[3] = Math.max(box[3], hi.getX()); box[4] = Math.max(box[4], hi.getY()); box[5] = Math.max(box[5], hi.getZ());
+            }
+        }
+        return box;
+    }
+
+    private static boolean overlaps(int[] box, ChangeSetImpl leaf) {
+        if (box == null) return false;
+        dev.buildpali.api.region.Region r = leaf.getAffectedRegion();
+        BlockPos3i lo = r.getMinimumPoint(), hi = r.getMaximumPoint();
+        return lo.getX() <= box[3] && hi.getX() >= box[0] && lo.getY() <= box[4] && hi.getY() >= box[1]
+            && lo.getZ() <= box[5] && hi.getZ() >= box[2];
     }
 
     @Override
@@ -260,19 +416,19 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(world);
         SourceHistory h = histories.get(sourceId);
         if (h == null) return 0;
-        synchronized (h.lock) {
+        synchronized (crossLock) { synchronized (h.lock) {
             int done = 0;
             while (done < times) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
-                next.changeSet.apply(world);
+                redoAsNewest(sourceId, next, world);
                 h.cursor = next;
                 h.redoBranchIndex = -1;
                 done++;
             }
             if (done > 0) world.flush();
             return done;
-        }
+        } }
     }
 
     @Override

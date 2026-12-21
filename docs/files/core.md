@@ -898,6 +898,7 @@ Regression tests for core logic history behavior.
 - `BinaryChangeSetCodecTest.java` — Verifies lossless binary round-trip of compressed sections, sparse cells, properties, dataKey SNBT, and entities.
 - `BlockChangeTableTest.java` — An edit's history packed into arrays, read as the map its users know, undone in runs.
 - `ChangeSetImplTest.java` — Pins that a change set grows its affected region to every recorded block and keeps entity changes beside block changes.
+- `CrossSourceUndoTest.java` — Pins undo and redo across players editing the same cells: an undo takes back only its own edit, a redo is a new edit.
 - `EditSessionImplTest.java` — Pins that an edit session refuses changes before begin() and hands committed changes on to its change set.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
