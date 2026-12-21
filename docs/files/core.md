@@ -759,6 +759,7 @@ Regression tests for core logic brush behavior.
 Regression tests for core logic clipboard behavior.
 
 - `BlockStateRegistryTest.java` — Unit tests for BlockStateRegistry.
+- `ClipboardDenseBoxTest.java` — Pins that a clipboard with a dense box holds the same cells as one without, and the section walk visits each once.
 - `ClipboardImplTest.java` — Unit tests for ClipboardImpl.
 - `PalettedBlockStorageTest.java` — Unit tests for PalettedBlockStorage.
 

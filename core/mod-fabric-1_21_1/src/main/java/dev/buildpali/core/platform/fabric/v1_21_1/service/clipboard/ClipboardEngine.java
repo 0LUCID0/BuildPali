@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -174,6 +175,24 @@ public final class ClipboardEngine {
         @Override public ClipboardMetadata getMetadata() { Clipboard r = read; return r != null ? r.getMetadata() : new ClipboardMetadataImpl(); }
         @Override public Stream<ClipboardBlockEntry> streamBlocks() { Clipboard r = read; return r != null ? r.streamBlocks() : Stream.empty(); }
         @Override public int getBlockCount() { Clipboard r = read; return r != null ? r.getBlockCount() : (int) volumeOf(min, max); }
+
+        /** The read clipboard once the copy's job has run, else this one. */
+        Clipboard readOrSelf() { Clipboard r = read; return r != null ? r : this; }
+    }
+
+    /** Pastes {@code clipboard} entry by entry into {@code session}; how many it set. */
+    private static int pasteEntries(Clipboard clipboard, AsyncEditSession session, BlockPos3i target, boolean ignoreAir) {
+        int[] placed = {0};
+        clipboard.streamBlocks().forEach(entry -> {
+            BlockPos3i rel = entry.position();
+            Block block = entry.block();
+            if (rel == null || block == null) return;
+            if (ignoreAir && isAir(block)) return;
+            session.setBlock(BlockPos3i.of(target.getX() + rel.getX(), target.getY() + rel.getY(),
+                target.getZ() + rel.getZ()), block);
+            placed[0]++;
+        });
+        return placed[0];
     }
 
     /** A clipboard that reads its region each time it is read. */
@@ -266,7 +285,8 @@ public final class ClipboardEngine {
                                         Region shape, Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
         if (keep != null) MaskBinding.bind(keep, access, min, max);
-        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl(), min);
+        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl(), min, BlockPos3i.of(
+            max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1));
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
@@ -307,6 +327,23 @@ public final class ClipboardEngine {
         if (clipboard.getBlockCount() > maxVolume()) return ERR_TOO_LARGE;
 
         final int[] placed = {0};
+        Clipboard held = clipboard instanceof PendingClipboard ? ((PendingClipboard) clipboard).readOrSelf() : clipboard;
+        if (held instanceof ClipboardImpl) {
+            // a section of the target at a time: the writer takes whole sections in one go instead of cell by cell
+            SessionEditRunner.apply(player, session -> {
+                Clipboard now = clipboard instanceof PendingClipboard ? ((PendingClipboard) clipboard).readOrSelf() : clipboard;
+                if (!(now instanceof ClipboardImpl)) {
+                    placed[0] = pasteEntries(now, session, target, ignoreAir);
+                    return;
+                }
+                ((ClipboardImpl) now).forEachBySection(target.getX(), target.getY(), target.getZ(), (x, y, z, block, data) -> {
+                    if (block == null || (ignoreAir && isAir(block))) return;
+                    session.setBlock(BlockPos3i.of(x, y, z), block);
+                    placed[0]++;
+                });
+            });
+            return placed[0];
+        }
         SessionEditRunner.apply(player, session ->
             clipboard.streamBlocks().forEach(entry -> {
                 BlockPos3i rel = entry.position();

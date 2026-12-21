@@ -8,22 +8,54 @@ import dev.buildpali.api.clipboard.impl.SimpleClipboardBounds;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
  * In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
+ *
+ * <p>Parts:</p>
+ * <ul>
+ *   <li>the dense box: a copy of a region keeps one palette id per cell of its box (no map entry per block);</li>
+ *   <li>the sparse map: cells set outside that box, and every cell of a clipboard made without one;</li>
+ *   <li>{@link #forEachBySection}: the cells a section of the target at a time, so a paste writes whole sections.</li>
+ * </ul>
  */
 public class ClipboardImpl implements Clipboard {
+
+    /** One cell for {@link #forEachBySection}: its world position, block and entity data (often null). */
+    public interface CellVisitor {
+        void accept(int x, int y, int z, Block block, EntityData data);
+    }
 
     private final ClipboardMetadata metadata;
     private final Map<BlockPos3i, BlockEntry> blocks = new HashMap<>();
     private BlockPos3i origin = BlockPos3i.ORIGIN;
 
+    // the dense box: cells 0..w-1, 0..h-1, 0..d-1 relative, index (y * d + z) * w + x, -1 empty
+    private final int w, h, d;
+    private final int[] cells;
+    private Block[] palette;
+    private int paletteSize;
+    private IdentityHashMap<Block, Integer> paletteIndex;
+    private Map<Integer, EntityData> cellData;
+    private int denseCount;
+    private Block lastBlock;
+    private int lastId = -1;
+
+    // bounds of every cell set
+    private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+    private int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+
     public ClipboardImpl(ClipboardMetadata metadata) {
         this.metadata = Objects.requireNonNull(metadata, "metadata");
+        this.w = this.h = this.d = 0;
+        this.cells = null;
     }
 
     /** An empty clipboard whose paste origin is {@code origin} from the start (no copy of the blocks to move it). */
@@ -32,12 +64,46 @@ public class ClipboardImpl implements Clipboard {
         this.origin = Objects.requireNonNull(origin, "origin");
     }
 
+    /**
+     * An empty clipboard for a copy of a {@code size} box (cells 0 to size-1 relative), stored densely; cells set
+     * outside the box still work.
+     */
+    public ClipboardImpl(ClipboardMetadata metadata, BlockPos3i origin, BlockPos3i size) {
+        this.metadata = Objects.requireNonNull(metadata, "metadata");
+        this.origin = Objects.requireNonNull(origin, "origin");
+        this.w = size.getX();
+        this.h = size.getY();
+        this.d = size.getZ();
+        long volume = (long) w * h * d;
+        if (w <= 0 || h <= 0 || d <= 0 || volume > Integer.MAX_VALUE) throw new IllegalArgumentException("box " + size);
+        this.cells = new int[(int) volume];
+        Arrays.fill(cells, -1);
+        this.palette = new Block[16];
+    }
+
+    private ClipboardImpl(ClipboardImpl from, BlockPos3i origin) {
+        this.metadata = from.metadata;
+        this.origin = origin;
+        this.blocks.putAll(from.blocks);
+        this.w = from.w;
+        this.h = from.h;
+        this.d = from.d;
+        this.cells = from.cells == null ? null : from.cells.clone();
+        this.palette = from.palette == null ? null : from.palette.clone();
+        this.paletteSize = from.paletteSize;
+        this.paletteIndex = from.paletteIndex == null ? null : new IdentityHashMap<>(from.paletteIndex);
+        this.cellData = from.cellData == null ? null : new HashMap<>(from.cellData);
+        this.denseCount = from.denseCount;
+        this.minX = from.minX; this.minY = from.minY; this.minZ = from.minZ;
+        this.maxX = from.maxX; this.maxY = from.maxY; this.maxZ = from.maxZ;
+    }
+
     @Override
     public ClipboardBounds getBounds() {
-        if (blocks.isEmpty()) {
+        if (getBlockCount() == 0) {
             return SimpleClipboardBounds.EMPTY;
         }
-        return SimpleClipboardBounds.fromPositions(blocks.keySet());
+        return new SimpleClipboardBounds(BlockPos3i.of(minX, minY, minZ), BlockPos3i.of(maxX, maxY, maxZ));
     }
 
     @Override
@@ -47,10 +113,7 @@ public class ClipboardImpl implements Clipboard {
 
     @Override
     public Clipboard withOrigin(BlockPos3i newOrigin) {
-        ClipboardImpl copy = new ClipboardImpl(metadata);
-        copy.origin = Objects.requireNonNull(newOrigin, "newOrigin");
-        copy.blocks.putAll(this.blocks);
-        return copy;
+        return new ClipboardImpl(this, Objects.requireNonNull(newOrigin, "newOrigin"));
     }
 
     @Override
@@ -60,19 +123,108 @@ public class ClipboardImpl implements Clipboard {
 
     @Override
     public Stream<ClipboardBlockEntry> streamBlocks() {
-        return blocks.entrySet().stream()
+        Stream<ClipboardBlockEntry> sparse = blocks.entrySet().stream()
                 .map(e -> new ClipboardBlockEntry(e.getKey(), e.getValue().block(), e.getValue().entityData()));
+        if (cells == null || denseCount == 0) return sparse;
+        Stream<ClipboardBlockEntry> dense = IntStream.range(0, cells.length)
+                .filter(i -> cells[i] >= 0)
+                .mapToObj(i -> new ClipboardBlockEntry(BlockPos3i.of(i % w, i / (w * d), (i / w) % d),
+                        palette[cells[i]], cellData == null ? null : cellData.get(i)));
+        return Stream.concat(dense, sparse);
     }
 
     @Override
     public int getBlockCount() {
-        return blocks.size();
+        return denseCount + blocks.size();
     }
 
     public void set(BlockPos3i pos, Block block, EntityData data) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(block, "block");
-        blocks.put(pos, new BlockEntry(block, data));
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        if (cells != null && x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < d) {
+            int i = (y * d + z) * w + x;
+            if (cells[i] < 0) denseCount++;
+            cells[i] = idOf(block);
+            if (data != null) {
+                if (cellData == null) cellData = new HashMap<>();
+                cellData.put(i, data);
+            } else if (cellData != null) {
+                cellData.remove(i);
+            }
+        } else {
+            blocks.put(pos, new BlockEntry(block, data));
+        }
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (z < minZ) minZ = z;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+        if (z > maxZ) maxZ = z;
+    }
+
+    private int idOf(Block block) {
+        if (block == lastBlock) return lastId;
+        int id = -1;
+        if (paletteIndex != null) {
+            Integer found = paletteIndex.get(block);
+            if (found != null) id = found;
+        } else {
+            for (int j = 0; j < paletteSize; j++) {
+                if (palette[j] == block) {
+                    id = j;
+                    break;
+                }
+            }
+        }
+        if (id < 0) {
+            if (paletteSize == palette.length) palette = Arrays.copyOf(palette, paletteSize * 2);
+            id = paletteSize++;
+            palette[id] = block;
+            if (paletteIndex == null && paletteSize > 16) {
+                paletteIndex = new IdentityHashMap<>(64);
+                for (int j = 0; j < paletteSize; j++) paletteIndex.put(palette[j], j);
+            } else if (paletteIndex != null) {
+                paletteIndex.put(block, id);
+            }
+        }
+        lastBlock = block;
+        lastId = id;
+        return id;
+    }
+
+    /**
+     * Every cell, at its position plus ({@code sx}, {@code sy}, {@code sz}): the dense box one 16x16x16 section of
+     * the target at a time (so a paste hands each section's cells to the writer together), then the sparse cells.
+     */
+    public void forEachBySection(int sx, int sy, int sz, CellVisitor out) {
+        if (cells != null && denseCount > 0) {
+            int x0 = sx, y0 = sy, z0 = sz, x1 = sx + w - 1, y1 = sy + h - 1, z1 = sz + d - 1;
+            for (int cy = y0 >> 4; cy <= y1 >> 4; cy++) {
+                int ya = Math.max(y0, cy << 4), yb = Math.min(y1, (cy << 4) + 15);
+                for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                    int za = Math.max(z0, cz << 4), zb = Math.min(z1, (cz << 4) + 15);
+                    for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                        int xa = Math.max(x0, cx << 4), xb = Math.min(x1, (cx << 4) + 15);
+                        for (int y = ya; y <= yb; y++) {
+                            for (int z = za; z <= zb; z++) {
+                                int row = ((y - sy) * d + (z - sz)) * w - sx;
+                                for (int x = xa; x <= xb; x++) {
+                                    int i = row + x;
+                                    int id = cells[i];
+                                    if (id < 0) continue;
+                                    out.accept(x, y, z, palette[id], cellData == null ? null : cellData.get(i));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (Map.Entry<BlockPos3i, BlockEntry> e : blocks.entrySet()) {
+            BlockPos3i p = e.getKey();
+            out.accept(sx + p.getX(), sy + p.getY(), sz + p.getZ(), e.getValue().block(), e.getValue().entityData());
+        }
     }
 
     private static final class BlockEntry {
