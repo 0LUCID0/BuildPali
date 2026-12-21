@@ -964,6 +964,7 @@ Regression tests for core logic shape maze behavior.
 - `MazeExtrasTest.java` — Loops (-b), difficulties (-d), the goal (-g), ways in on upper levels and ladders (-c) - each against a control.
 - `MazeHeightTest.java` — Pins that a maze's height option counts wall height up from the floor per level and never goes past the selection top.
 - `MazeLevelsTest.java` — Mazes in levels: one tree through every level, each slab closed but for the holes the passages up go through, and every room on every level reached from the ground-floor way in - by climbing (the same walk without cli...
+- `MazeSeedTest.java` — Checks that a maze's seed= alone decides it: the same seed builds the same maze whatever the fallback seed the command draws, so the GUI preview and a repeated command match (gen.maze_seed_and_doors).
 - `MazeStyleTest.java` — The same rules for every shape: how many rooms have a way up (-v), how wide doorways are (-w), a seed rebuilding the same maze (-r), and box mazes sitting in the middle of the selection.
 - `PolarMazeTest.java` — Round, half and quarter mazes: the carved graph is a spanning tree, and the blocks drawn from it connect exactly the cells the tree connects - checked by walking the drawn columns, with walls closed (no passage may le...
 - `RegionMazeTest.java` — Mazes cut to the selection's shape: every block inside the shape, the kept cells joined by exactly one way, the curved or slanted edge closed except at the ways in - with a closed maze as the control that nothing leak...
@@ -1552,7 +1553,8 @@ Reads and writes world blocks and their states.
 
 Checks editor command registration.
 
-- `CommandRegistrationSmokeTest.java` — Registering the command tree needs no game: it must not throw and must add root commands.
+- `CommandRegistrationSmokeTest.java` — Registering the command tree needs no game: it must not throw, must add root commands, and must parse positionals.
+- `MinecraftBootstrapExtension.java` — Bootstraps Minecraft once per test JVM before any test class, so a class that touches the registries first cannot leave them failed to initialise for every later test (the JVM keeps a failed static initialiser).
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1
 
@@ -1597,6 +1599,7 @@ Checks the availability of localized core messages.
 
 - `BlockEntityWriteGateTest.java` — Pins that the platform gate hands real NBT through the block-entity policy: blocked parts leave, number types and the rest stay, and a trusted actor's NBT is the same object.
 - `MixedSectionPlanTest.java` — Verifies mixed-section run detection in FabricMixedSectionBuilder and per-section version stamp matching in SectionVersioned.
+- `PartialSectionContainerTest.java` — Pins that sections from a partial fast fill each grow their own palette, so later edits store the right blocks.
 - `SectionLightAndNotifyTest.java` — Verifies FullSectionShortSet 4096-cell iteration/dedup behavior and SectionLightPlan boundary-shell pruning and internal-light safety fallback across whole-section transitions.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
@@ -1652,6 +1655,15 @@ Checks live-world edit services and wand settings.
 Supplies a game command source stub for isolated tests.
 
 - `ServerCommandSource.java` — Lightweight stub for tests that only need the type to build Brigadier trees.
+
+## core/mod-fabric-1_21_1/src/test/resources
+
+- `FILES.md` — Test resources of the core mod
+- `junit-platform.properties` — JUnit settings for the core mod tests: load the extensions listed under META-INF/services.
+
+## core/mod-fabric-1_21_1/src/test/resources/META-INF/services
+
+- `org.junit.jupiter.api.extension.Extension` — lists the JUnit extensions loaded for every test class (Minecraft bootstrap).
 
 ## core/mod-forge-1_21_1
 

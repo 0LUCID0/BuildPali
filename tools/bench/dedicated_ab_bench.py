@@ -554,6 +554,10 @@ def real_setup(rc):
     release_loaded(rc, REAL_FAR)
     for tag in REAL_OVERLAY_CLEAR:
         rcon_fill(rc, REAL_OVERLAY, f"minecraft:air replace {tag}")
+    # Villagers open and shut village doors between the snapshot and the check (both engines saw it): remove the
+    # mobs that use doors, so a check compares only what the edit wrote.
+    for mob in ("villager", "zombie_villager", "zombie", "iron_golem"):
+        rc.cmd(f"kill @e[type=minecraft:{mob}]")
 
 
 def _forceload_tiles(box):
