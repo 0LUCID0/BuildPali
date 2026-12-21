@@ -15,6 +15,7 @@ import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.api.region.Region;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
@@ -227,6 +228,7 @@ public final class ClipboardTransformService {
         String id = player.getUuidAsString();
         boolean hasBox = boxOverride != null && boxOverride.length == 2;
         BlockPos3i min, max;
+        Region shape = null;
         if (hasBox) {
             BlockPos3i[] norm = ClipboardEngine.normalizeBox(boxOverride);
             min = norm[0];
@@ -236,26 +238,9 @@ public final class ClipboardTransformService {
             if (sel == null || !sel.isComplete()) return ClipboardEngine.ERR_NO_SELECTION;
             min = sel.getMin();
             max = sel.getMax();
+            shape = sel.getActiveRegion();
         }
-
-        Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
-        Clipboard transformed;
-        try {
-            if (hasBox) {
-                Clipboard captured = ClipboardEngine.captureBox(player, min, max);
-                if (captured == null) return ClipboardEngine.ERR_TOO_LARGE;
-                BuildPaliCoreFabricMod.setPlayerClipboard(id, captured);
-            } else {
-                int captured = ClipboardEngine.copyInternal(player, false, false);
-                if (captured < 0) return captured;
-            }
-            int t = transform(player, degrees, flipAxis, rotAxis);
-            if (t < 0) return t;
-            transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
-        } finally {
-            BuildPaliCoreFabricMod.setPlayerClipboard(id, previous);
-        }
-        if (transformed == null) return ClipboardEngine.ERR_NO_SELECTION;
+        if (ClipboardEngine.volumeOf(min, max) > ClipboardEngine.maxVolume()) return ClipboardEngine.ERR_TOO_LARGE;
 
         // the turned box's size (from the selection's, not from its farthest block: a selection with air at its edges
         // came out a different box than the gizmo's preview showed)
@@ -268,29 +253,47 @@ public final class ClipboardTransformService {
                 min.getY() + Math.floorDiv(srcH - size[1], 2),
                 min.getZ() + Math.floorDiv(srcL - size[2], 2));
 
-        Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
-        Block air = new FabricBlockImpl("minecraft:air");
-        for (int x = min.getX(); x <= max.getX(); x++)
-            for (int y = min.getY(); y <= max.getY(); y++)
-                for (int z = min.getZ(); z <= max.getZ(); z++)
-                    finalState.put(BlockPos3i.of(x, y, z), air);
-        transformed.streamBlocks().forEach(e -> {
-            BlockPos3i rel = e.position();
-            // the turned blocks only: the selection's air, turned, came out past the old box (a tall box laid down)
-            // and cleared what stood there
-            if (rel == null || e.block() == null || ClipboardEngine.isAir(e.block())) return;
-            finalState.put(BlockPos3i.of(newMin.getX() + rel.getX(),
-                                         newMin.getY() + rel.getY(),
-                                         newMin.getZ() + rel.getZ()), e.block());
+        // Read inside the player's job, after the edits issued before this one have written: read at issue, a turn
+        // right after a set took the blocks from before the set and wrote air over them.
+        final BlockPos3i readMin = min, readMax = max;
+        final Region readShape = shape;
+        SessionEditRunner.apply(player, session -> {
+            Clipboard captured = ClipboardEngine.captureRegion(player, readMin, readMax, readShape);
+            if (captured == null || captured.getBlockCount() == 0) return;
+            Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
+            Clipboard transformed;
+            try {
+                BuildPaliCoreFabricMod.setPlayerClipboard(id, captured);
+                if (transform(player, degrees, flipAxis, rotAxis) < 0) return;
+                transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
+            } finally {
+                BuildPaliCoreFabricMod.setPlayerClipboard(id, previous);
+            }
+            if (transformed == null) return;
+            Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
+            Block air = new FabricBlockImpl("minecraft:air");
+            for (int x = readMin.getX(); x <= readMax.getX(); x++)
+                for (int y = readMin.getY(); y <= readMax.getY(); y++)
+                    for (int z = readMin.getZ(); z <= readMax.getZ(); z++)
+                        finalState.put(BlockPos3i.of(x, y, z), air);
+            transformed.streamBlocks().forEach(e -> {
+                BlockPos3i rel = e.position();
+                // the turned blocks only: the selection's air, turned, came out past the old box (a tall box laid
+                // down) and cleared what stood there
+                if (rel == null || e.block() == null || ClipboardEngine.isAir(e.block())) return;
+                finalState.put(BlockPos3i.of(newMin.getX() + rel.getX(),
+                                             newMin.getY() + rel.getY(),
+                                             newMin.getZ() + rel.getZ()), e.block());
+            });
+            finalState.forEach(session::setBlock);
         });
-        SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
 
         if (!hasBox) {
             BuildPaliCoreFabricMod.setPlayerPos1(id, newMin);
             BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
                     newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
         }
-        return finalState.size();
+        return srcW * srcH * srcL;
     }
 
     public static int extrude(ServerPlayerEntity player, String direction, int amount) {

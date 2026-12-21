@@ -692,7 +692,10 @@ public final class EditCases {
                     // Rotate 90 about X axis: 1x3x1 becomes 1x1x3 along Z around y=2, z=1..3
                     runCommand("edit rotate 90 x");
                 });
-                stepUntil(2, 60, () -> bpJobs() == 0);
+                // the command runs on the server a tick later, so "no jobs" can hold before its job starts: wait for
+                // the turned pillar itself to reach the client (or give up and report what is there)
+                stepUntil(2, 100, () -> bpJobs() == 0 && isBlock(r.add(1, 2, 1), "minecraft:gold_block")
+                    && isBlock(r.add(1, 2, 3), "minecraft:gold_block"));
                 step(4, () -> {
                     int goldAfterRot = countOf(MC, 366, "minecraft:gold_block");
                     boolean zMid = isBlock(r.add(1, 2, 1), "minecraft:gold_block")
@@ -712,7 +715,7 @@ public final class EditCases {
                     runCommand("selection pos2 " + xyz(r.add(2, 1, 6)).replace(',', ' '));
                     runCommand("edit flip");
                 });
-                stepUntil(2, 60, () -> bpJobs() == 0);
+                stepUntil(2, 100, () -> bpJobs() == 0 && isBlock(r.add(2, 1, 6), "minecraft:diamond_block"));
                 step(4, () -> {
                     boolean flippedOld = isBlock(r.add(2, 1, 5), "minecraft:diamond_block");
                     boolean flippedNew = isBlock(r.add(2, 1, 6), "minecraft:diamond_block");

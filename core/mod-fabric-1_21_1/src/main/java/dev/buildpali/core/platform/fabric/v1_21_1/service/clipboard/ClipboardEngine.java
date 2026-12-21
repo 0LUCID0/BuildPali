@@ -199,6 +199,13 @@ public final class ClipboardEngine {
         };
     }
 
+    /** min..max inside {@code shape} (null: all of it), read as a copy reads it, without touching the clipboard. */
+    static Clipboard captureRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape) {
+        if (player == null) return null;
+        if (volumeOf(min, max) > maxVolume()) return null;
+        return readRegion((ServerWorld) player.getWorld(), min, max, shape, globalSourceMask(player));
+    }
+
     /** Captures an explicit cuboid box without touching the player's clipboard or history. */
     static Clipboard captureBox(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
         if (player == null) return null;
@@ -409,13 +416,13 @@ public final class ClipboardEngine {
         return id == null || Block.isAirId(id);
     }
 
-    private static long volumeOf(BlockPos3i min, BlockPos3i max) {
+    static long volumeOf(BlockPos3i min, BlockPos3i max) {
         return (long) (max.getX() - min.getX() + 1)
              * (max.getY() - min.getY() + 1)
              * (max.getZ() - min.getZ() + 1);
     }
 
-    private static int maxVolume() {
+    static int maxVolume() {
         try {
             var cfg = BuildPaliCoreFabricMod.getConfig();
             if (cfg != null) return cfg.getMaxSelectionVolume();
