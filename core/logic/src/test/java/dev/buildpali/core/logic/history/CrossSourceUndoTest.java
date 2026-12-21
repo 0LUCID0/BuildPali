@@ -50,6 +50,7 @@ class CrossSourceUndoTest {
     @Test
     void anEarlierUndoKeepsALaterPlayersCell() {
         history.undo("A", 2, world);
+        assertEquals(1, history.lastAcrossOthers("A"));
         assertEquals(GOLD, at(SHARED));
         assertEquals(AIR, at(A_ONLY));
     }
@@ -64,8 +65,10 @@ class CrossSourceUndoTest {
     @Test
     void undosInReverseOrderClearEverything() {
         history.undo("B", 1, world);
+        assertEquals(0, history.lastAcrossOthers("B"));
         assertEquals(STONE, at(SHARED));
         history.undo("A", 2, world);
+        assertEquals(0, history.lastAcrossOthers("A"));
         assertEquals(AIR, at(SHARED));
         assertEquals(AIR, at(A_ONLY));
     }
@@ -74,6 +77,7 @@ class CrossSourceUndoTest {
     void aRedoIsANewEditAndItsUndoGivesTheCellBack() {
         history.undo("A", 2, world);
         history.redo("A", 2, world);
+        assertEquals(1, history.lastAcrossOthers("A"));
         assertEquals(STONE, at(SHARED));
         history.undo("A", 2, world);
         assertEquals(GOLD, at(SHARED));

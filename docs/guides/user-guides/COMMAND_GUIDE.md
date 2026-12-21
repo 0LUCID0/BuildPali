@@ -510,6 +510,11 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp history clear <종류>             # 종류별 기록 비우기 (all, block, selection, clipboard, tool)
 ```
 
+여러 사람이 같은 칸을 고쳤을 때:
+- `undo`는 내 편집만 없던 일로 합니다. 내 편집 뒤에 다른 사람이 바꾼 칸은 그대로 두고, 그 수를 알려 줍니다. 그 사람이 나중에 되돌리면 두 편집 전 블록이 돌아옵니다.
+- `redo`는 지금 하는 새 편집과 같습니다. 그 사이 다른 사람이 바꾼 칸도 덮어쓰고 그 수를 알려 줍니다. 다시 `undo`하면 그 칸은 다른 사람의 블록으로 돌아옵니다.
+- 기록에 남는 BuildPali 편집끼리만 따집니다. 손으로 놓거나 부순 블록은 예전처럼 덮어씁니다.
+
 #### 스냅샷
 ```bash
 /bp history snapshot save [name]           # 선택 영역 스냅샷 저장 (이름 생략 시 default)

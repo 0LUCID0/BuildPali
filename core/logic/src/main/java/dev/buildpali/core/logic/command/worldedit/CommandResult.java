@@ -29,6 +29,14 @@ public class CommandResult {
         this.newPos2 = newPos2;
     }
 
+    /** A success with a note the platform shows translated after it: {@code key} with its named values. */
+    public static CommandResult noted(String message, String key, Object... args) {
+        CommandResult r = new CommandResult(true, message);
+        r.key = key;
+        r.args = args;
+        return r;
+    }
+
     /** A refusal the platform shows translated: {@code key} with its named values, as AliasArgs.Result does. */
     public static CommandResult refused(String key, Object... args) {
         StringBuilder text = new StringBuilder(key);

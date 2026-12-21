@@ -92,6 +92,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
         int redoBranchIndex = -1;                 // -1 = follow last-added child
         final Deque<CompoundSession> activeCompounds = new ArrayDeque<>();
         final Object lock = new Object();
+        /** Cells the last undo left to other sources, or the last redo wrote over. */
+        int lastAcrossOthers;
     }
 
     // ── Fields ────────────────────────────────────────────────────────────
@@ -256,8 +258,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (h == null) return 0;
         synchronized (crossLock) { synchronized (h.lock) {
             int done = 0;
+            h.lastAcrossOthers = 0;
             while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
-                undoKeepingOthers(sourceId, h.cursor, world);
+                h.lastAcrossOthers += undoKeepingOthers(sourceId, h.cursor, world);
                 h.cursor = h.cursor.parent;
                 h.redoBranchIndex = -1;
                 done++;
@@ -272,12 +275,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * Undoes {@code n} as if it had never been made: a cell another source changed after it keeps that change, and that
      * change's own undo then puts back what was there before {@code n}.
      */
-    private void undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
+    private int undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
         List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
         Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(sourceId, n, leaves);
         if (newer.isEmpty() && n.beforeAt == null) {
             n.changeSet.revert(world);
-            return;
+            return 0;
         }
         for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) {
             Node later = e.getValue();
@@ -300,23 +303,39 @@ public class HistoryServiceImpl implements BranchHistoryService {
             List<ChangeSetImpl.EntityChange> ents = leaves.get(i).getEntityChangesInternal();
             for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(world);
         }
+        return newer.size();
     }
 
     /**
      * Redoes {@code n} as a new edit made now: it writes over cells another source changed since, remembers what they
      * held so its next undo puts them back, and becomes the newest edit.
      */
-    private void redoAsNewest(String sourceId, Node n, WorldAccess world) {
+    private int redoAsNewest(String sourceId, Node n, WorldAccess world) {
         List<ChangeSetImpl> leaves = leavesOrNull(n.changeSet);
+        int over = 0;
         if (leaves != null) {
             Map<BlockPos3i, Node> newer = newerByOthers(sourceId, n, leaves);
             if (!newer.isEmpty()) {
                 if (n.beforeAt == null) n.beforeAt = new HashMap<>();
                 for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, world.getBlock(p));
+                over = newer.size();
             }
         }
         n.changeSet.apply(world);
         n.order = ORDER.incrementAndGet();
+        return over;
+    }
+
+    /**
+     * How many cells the source's last undo left because another source changed them later, or its last redo wrote
+     * over because another source changed them since.
+     */
+    public int lastAcrossOthers(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            return h.lastAcrossOthers;
+        }
     }
 
     /** What {@code n} found at {@code p}: its override, else the first before its parts recorded there. */
@@ -418,10 +437,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (h == null) return 0;
         synchronized (crossLock) { synchronized (h.lock) {
             int done = 0;
+            h.lastAcrossOthers = 0;
             while (done < times) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
-                redoAsNewest(sourceId, next, world);
+                h.lastAcrossOthers += redoAsNewest(sourceId, next, world);
                 h.cursor = next;
                 h.redoBranchIndex = -1;
                 done++;

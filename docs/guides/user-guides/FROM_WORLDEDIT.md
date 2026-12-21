@@ -111,6 +111,15 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 
 - `history undo [auto|block|sel|all] [횟수]`: 선택 변경도 되돌릴 수 있습니다. 기본(`auto`)은 마지막 작업이 선택 변경이든 블록 편집이든 그것을 되돌립니다.
 - 기록 목록·찾기·시점 이동(`history list`, `history find`), 반경 되돌리기(`history rollback`, FAWE `//rollback`에 해당), 스냅샷(`history snapshot …`)이 있습니다.
+- 여러 사람이 같은 칸을 고쳤을 때 동작이 다릅니다. 예: A가 돌을 놓고, B가 그 칸을 금으로 바꾼 뒤, A가 되돌립니다.
+
+  | 순서 | WorldEdit·FAWE | BuildPali |
+  |---|---|---|
+  | A가 되돌림 | 기록해 둔 이전 블록을 그대로 써서 B의 금이 지워짐 | A의 편집만 없던 일로 함: B의 금은 남음 |
+  | 이어서 B가 되돌림 | A가 되돌린 돌이 다시 생김 | 두 편집 전 블록(공기)이 돌아옴 |
+  | A가 되돌린 뒤 다시 실행 | 그 칸을 덮어씀 | 지금 하는 새 편집처럼 덮어씀. 다시 되돌리면 B의 금이 돌아옴 |
+
+  BuildPali는 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알려 줍니다. 손으로 부순 블록처럼 기록에 없는 변경은 이 판단에 들어가지 않습니다.
 - WorldEdit과 함께 설치해도 기록은 따로입니다. BuildPali 편집은 `/bp history undo`, WorldEdit 편집은 `//undo`로 되돌립니다([호환 가이드](../MOD_COMPATIBILITY.md) 7절).
 
 ### 2.7 선택

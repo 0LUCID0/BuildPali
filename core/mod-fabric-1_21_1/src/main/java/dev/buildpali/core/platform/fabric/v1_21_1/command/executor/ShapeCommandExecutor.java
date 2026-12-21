@@ -350,6 +350,10 @@ public final class ShapeCommandExecutor {
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime, skipped);
+                            // a note on what the command did (an undo that left other players' blocks)
+                            if (result.getKey() != null && player != null) {
+                                player.sendMessage(BuildPaliCoreFabricMod.msg(result.getKey(), result.getArgs()), false);
+                            }
                         } else {
                             // a refusal (bad syntax, no selection, a route to no engine command) used to
                             // end like a success: "complete, 0 blocks", and never why

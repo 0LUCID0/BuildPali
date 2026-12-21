@@ -980,6 +980,8 @@
   "msg.history.find.rollback": "[롤백]",
   "msg.history.find.title": "{prefix} §6내 주변 {radius}블록, 최근 {minutes}분 동안의 편집§7 (최신순):",
   "msg.history.info.tool": "  §7도구: §f{undo}§7 실행 취소, §f{redo}§7 다시 실행",
+  "msg.history.undo.kept_others": "{prefix} §7편집 뒤에 다른 사람이 바꾼 블록 {count}개는 그대로 두었습니다. 그 사람이 되돌리면 두 편집 전 블록이 돌아옵니다.",
+  "msg.history.redo.over_others": "{prefix} §7되돌린 뒤 다른 사람이 바꾼 블록 {count}개를 덮어썼습니다. 다시 되돌리면 그 블록이 돌아옵니다.",
   "msg.history.info.clip": "  §7클립보드: §f{count}§7개 슬롯",
   "msg.history.info.edit": "  §7편집: §f{count}§7개 항목",
   "msg.history.info.header": "{prefix} §6━━ 기록 정보 ━━",

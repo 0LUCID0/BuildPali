@@ -980,6 +980,8 @@
   "msg.history.find.rollback": "[rollback]",
   "msg.history.find.title": "{prefix} §6Edits within {radius} blocks of you, last {minutes} minutes§7 (newest first):",
   "msg.history.info.tool": "  §7Tool: §f{undo}§7 undo, §f{redo}§7 redo",
+  "msg.history.undo.kept_others": "{prefix} §7Left {count} blocks another player changed after your edit; their undo puts back what was there before both.",
+  "msg.history.redo.over_others": "{prefix} §7Wrote over {count} blocks another player changed since your undo; undo again to give them back.",
   "msg.history.info.clip": "  §7Clipboard: §f{count}§7 slots",
   "msg.history.info.edit": "  §7Edit: §f{count}§7 entries",
   "msg.history.info.header": "{prefix} §6━━ History Info ━━",

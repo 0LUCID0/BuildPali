@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.api.history.HistoryService;
 
 
@@ -97,7 +98,11 @@ public class HistoryCommandHandler extends BaseCommandHandler {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.nothing_to_undo"));
             }
 
-            return CompletableFuture.completedFuture(new CommandResult(true, "Undone " + undone + " operation(s)"));
+            String done = "Undone " + undone + " operation(s)";
+            int kept = acrossOthers();
+            return CompletableFuture.completedFuture(kept > 0
+                ? CommandResult.noted(done, "msg.history.undo.kept_others", "count", kept)
+                : new CommandResult(true, done));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.undo_failed", "detail", e));
@@ -122,11 +127,20 @@ public class HistoryCommandHandler extends BaseCommandHandler {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.nothing_to_redo"));
             }
 
-            return CompletableFuture.completedFuture(new CommandResult(true, "Redone " + redone + " operation(s)"));
+            String done = "Redone " + redone + " operation(s)";
+            int over = acrossOthers();
+            return CompletableFuture.completedFuture(over > 0
+                ? CommandResult.noted(done, "msg.history.redo.over_others", "count", over)
+                : new CommandResult(true, done));
         } catch (Exception e) {
             LOGGER.error("Error in redo", e);
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.redo_failed", "detail", e));
         }
+    }
+
+    /** Cells the last undo or redo of this source settled against other players' edits (0 for other services). */
+    private int acrossOthers() {
+        return historyService instanceof HistoryServiceImpl ? ((HistoryServiceImpl) historyService).lastAcrossOthers(sourceId) : 0;
     }
 
     /**
