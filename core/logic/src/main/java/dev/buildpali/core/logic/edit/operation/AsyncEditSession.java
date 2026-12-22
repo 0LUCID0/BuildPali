@@ -150,6 +150,10 @@ public class AsyncEditSession {
         return writeTransform != null;
     }
 
+    public boolean hasWriteFilter() {
+        return writeFilter != null;
+    }
+
     public boolean isChunkBatching() {
         return chunkBatching;
     }

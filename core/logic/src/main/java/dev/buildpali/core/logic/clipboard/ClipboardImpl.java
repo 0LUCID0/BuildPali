@@ -5,14 +5,22 @@ import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.api.clipboard.impl.SimpleClipboardBounds;
+import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.palette.GlobalBlockPalette;
+import dev.buildpali.core.logic.pos.PackedPos;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -191,6 +199,118 @@ public class ClipboardImpl implements Clipboard {
         lastBlock = block;
         lastId = id;
         return id;
+    }
+
+    /**
+     * Streams the dense box straight into pre-packed chunk-column batches (bottom-up section order) without
+     * allocating per-cell {@link BlockPos3i} or pending-change objects. Returns {@code -1} when sparse entries,
+     * entity data, filters, or transforms require {@link #forEachBySection}.
+     */
+    public int submitDenseToSession(int sx, int sy, int sz, boolean ignoreAir,
+                                    Predicate<Block> airCheck, AsyncEditSession session) {
+        if (cells == null || denseCount == 0 || !blocks.isEmpty() || cellData != null
+                || session == null || session.hasWriteTransform() || session.hasWriteFilter()
+                || !session.isChunkBatching()) {
+            return -1;
+        }
+        int[] globalIds = new int[paletteSize];
+        boolean[] skip = new boolean[paletteSize];
+        for (int p = 0; p < paletteSize; p++) {
+            Block b = palette[p];
+            if (b == null || (ignoreAir && airCheck != null && airCheck.test(b))) {
+                skip[p] = true;
+            } else {
+                globalIds[p] = GlobalBlockPalette.getOrCreateId(b);
+            }
+        }
+
+        int x0 = sx, y0 = sy, z0 = sz, x1 = sx + w - 1, y1 = sy + h - 1, z1 = sz + d - 1;
+        long[] colPos = new long[Math.max(4096, ((y1 >> 4) - (y0 >> 4) + 1) * 512)];
+        int[] colIds = new int[colPos.length];
+        List<BatchOperation> colBatches = new ArrayList<>();
+        int placed = 0;
+
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            int xa = Math.max(x0, cx << 4), xb = Math.min(x1, (cx << 4) + 15);
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                int za = Math.max(z0, cz << 4), zb = Math.min(z1, (cz << 4) + 15);
+                boolean fullXZ = (xb - xa == 15) && (zb - za == 15);
+                colBatches.clear();
+                int colCount = 0;
+                boolean hasPendingBox = false;
+                int boxMinY = 0, boxMaxY = 0;
+                Block boxBlock = null;
+
+                for (int cy = y0 >> 4; cy <= y1 >> 4; cy++) {
+                    int ya = Math.max(y0, cy << 4), yb = Math.min(y1, (cy << 4) + 15);
+                    boolean fullSection = fullXZ && (yb - ya == 15);
+                    int needed = colCount + 4096;
+                    if (needed > colPos.length) {
+                        int grown = Math.max(colPos.length * 2, needed);
+                        colPos = Arrays.copyOf(colPos, grown);
+                        colIds = Arrays.copyOf(colIds, grown);
+                    }
+                    int secCount = 0;
+                    int firstGid = 0;
+                    Block firstBlock = null;
+                    boolean allUniform = true;
+
+                    for (int y = ya; y <= yb; y++) {
+                        int yBase = (y - sy) * d;
+                        for (int z = za; z <= zb; z++) {
+                            int row = (yBase + (z - sz)) * w - sx;
+                            for (int x = xa; x <= xb; x++) {
+                                int id = cells[row + x];
+                                if (id < 0 || skip[id]) continue;
+                                int gid = globalIds[id];
+                                if (secCount == 0) {
+                                    firstGid = gid;
+                                    firstBlock = palette[id];
+                                } else if (allUniform && gid != firstGid) {
+                                    allUniform = false;
+                                }
+                                colPos[colCount + secCount] = PackedPos.pack(x, y, z);
+                                colIds[colCount + secCount] = gid;
+                                secCount++;
+                            }
+                        }
+                    }
+
+                    placed += secCount;
+                    if (secCount == 0) {
+                        continue;
+                    }
+                    if (fullSection && allUniform && secCount == 4096) {
+                        boolean sameBox = hasPendingBox && BulkBlockWriter.sameBlock(boxBlock, firstBlock);
+                        if (sameBox && boxMaxY + 1 == ya && (yb - boxMinY + 1) <= 32) {
+                            boxMaxY = yb;
+                        } else {
+                            if (hasPendingBox) {
+                                colBatches.add(session.createBoxBatch(xa, boxMinY, za, xb, boxMaxY, zb, boxBlock));
+                            }
+                            hasPendingBox = true;
+                            boxMinY = ya;
+                            boxMaxY = yb;
+                            boxBlock = firstBlock;
+                        }
+                    } else {
+                        colCount += secCount;
+                    }
+                }
+
+                if (hasPendingBox) {
+                    colBatches.add(session.createBoxBatch(xa, boxMinY, za, xb, boxMaxY, zb, boxBlock));
+                }
+                if (colCount > 0) {
+                    colBatches.add(session.createPackedBatch(
+                        cx, cz, Arrays.copyOf(colPos, colCount), Arrays.copyOf(colIds, colCount)));
+                }
+                if (!colBatches.isEmpty()) {
+                    session.submitPreDecidedBatches(colBatches);
+                }
+            }
+        }
+        return placed;
     }
 
     /**

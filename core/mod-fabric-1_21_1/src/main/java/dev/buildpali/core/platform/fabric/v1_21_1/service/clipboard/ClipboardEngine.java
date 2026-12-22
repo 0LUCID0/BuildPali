@@ -336,7 +336,14 @@ public final class ClipboardEngine {
                     placed[0] = pasteEntries(now, session, target, ignoreAir);
                     return;
                 }
-                ((ClipboardImpl) now).forEachBySection(target.getX(), target.getY(), target.getZ(), (x, y, z, block, data) -> {
+                ClipboardImpl impl = (ClipboardImpl) now;
+                int fastPlaced = impl.submitDenseToSession(
+                    target.getX(), target.getY(), target.getZ(), ignoreAir, ClipboardEngine::isAir, session);
+                if (fastPlaced >= 0) {
+                    placed[0] = fastPlaced;
+                    return;
+                }
+                impl.forEachBySection(target.getX(), target.getY(), target.getZ(), (x, y, z, block, data) -> {
                     if (block == null || (ignoreAir && isAir(block))) return;
                     session.setBlock(BlockPos3i.of(x, y, z), block);
                     placed[0]++;

@@ -2,6 +2,17 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `paste 512k terrain`: 촘촘한 클립보드 직접 배치 제출(`paste2`)
+
+**결론**. `ClipboardImpl.submitDenseToSession`으로 51만 칸의 `BlockPos3i`·대기 객체·재묶기(`ChunkBatcher`)를 건너뛰고 `(cx, cz, cy)` 섹션 순서 배치로 바로 제출하자 **`paste 512k terrain` 할당이 113.7MiB → 80.0MiB(-33.6MiB, -29.6%)** 일관되게 줄었다(`paste2`: `79.5~81.0MiB`, `mask1`: `112.7~114.1MiB`). 정착 시간도 384.6ms → **369.6ms**(최단 **212ms**)로 줄고 `wrong=0`.
+
+- **방법**. 촘촘한 상자에서 희소 칸·엔티티 데이터·필터·변환이 없으면 `ClipboardImpl.submitDenseToSession`이 팔레트를 한 번만 전역 ID로 바꾼 뒤 청크 기둥별 `long[]`/`int[]` 배치(완전 균일 섹션은 `BoxFillBatchOperation` 병합)를 `AsyncEditSession.submitPreDecidedBatches`로 즉시 넘긴다. 이전 기각안(2026-12-21, 해시맵 시절)과 달리 촘촘한 저장 위라 시간도 손해 보지 않는다.
+- **미측정**. Moonrise·ScalableLux, FAWE 동일 시간대 비교.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `ClipboardImpl.submitDenseToSession` 직접 배치 제출 | 작업 트리 | 2026-12-22 15:27~16:01 | `work` 묶음, Vanilla DISK, `mask1`(95d7be74)과 번갈아 2회(각 3반복) | `paste 512k` 할당 80.0MiB(기준 113.7, -29.6%), 시간 369.6ms(384.6, 최단 212), `undo paste` 231.2ms(297.0), wrong 0 | 채택 | 51만 칸 객체·버퍼 락·해시 재묶기 제거 (`paste2.vanilla.disk.4901/4903` 대 `mask1.vanilla.disk.4902/4904`) |
+
 ## 2026-12-22 `replace 4M terrain`: `BlockMask` 정규화 단축 + `SectionHaloExecutor` 참조 캐시(`mask1`)
 
 **결론**. `BlockMask`에서 이미 정규화된 블록 ID의 소문자 변환·이중 조회를 생략하고, `SectionHaloExecutor`에서 위치 독립 마스크(`totalRadius == 0`) 결과를 `Block` 참조로 캐시하자 **`replace 4M terrain` 정착 시간 중간값이 1022.9ms → 663.3ms(-359.6ms, -35.2%)** 빨라졌고 `work` 묶음 합계도 **3509.6ms → 3022.4ms(-487.2ms, -13.9%)** 줄었다. 모든 작업 `wrong=0`.
