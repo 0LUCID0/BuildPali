@@ -117,7 +117,7 @@ public class ChunkBatcher {
         for (Packing c : chunks.values()) {
             String batchId = sourceId + "-chunk-" + c.cx + "-" + c.cz + "-" + SEQUENCE.getAndIncrement();
             c.bySection();
-            batches.add(new PackedBatchOperation(batchId, sourceId, basePriority, c.positions, c.ids));
+            batches.add(new PackedBatchOperation(batchId, sourceId, basePriority, c.positions, c.ids, c.size));
         }
         return batches;
     }
@@ -156,8 +156,6 @@ public class ChunkBatcher {
                 last = s;
             }
             if (inOrder) {
-                positions = Arrays.copyOf(positions, size);
-                ids = Arrays.copyOf(ids, size);
                 return;
             }
             for (int s = 0; s < 256; s++) start[s + 1] += start[s];

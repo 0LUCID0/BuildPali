@@ -391,13 +391,16 @@ class FabricBulkPlacementHelper {
         checks.boxSize = 0;
         final boolean roofOnly = !checks.notRoof;
         checks.notRoof = false;
+        final boolean sharedSkyBlock = checks.sharedSkyBlock && checks.blockSize == 0;
         final long[] skyPositions = checks.skySize == 0 ? LightChecks.EMPTY : Arrays.copyOf(checks.skyPositions, checks.skySize);
-        final long[] blockPositions = checks.blockSize == 0 ? LightChecks.EMPTY : Arrays.copyOf(checks.blockPositions, checks.blockSize);
+        final long[] blockPositions = sharedSkyBlock ? skyPositions
+            : (checks.blockSize == 0 ? LightChecks.EMPTY : Arrays.copyOf(checks.blockPositions, checks.blockSize));
         final WorldChunk[] emptiedChunks = Arrays.copyOf(checks.emptiedChunks, checks.emptiedCount);
         final int[] emptiedIndex = Arrays.copyOf(checks.emptiedIndex, checks.emptiedCount);
         final long[] emptiedKey = Arrays.copyOf(checks.emptiedKey, checks.emptiedCount);
         checks.skySize = 0;
         checks.blockSize = 0;
+        checks.sharedSkyBlock = true;
         checks.emptiedCount = 0;
         if (!(light instanceof ServerLightingProvider server)) {
             BlockPos.Mutable m = new BlockPos.Mutable();
@@ -543,6 +546,7 @@ class FabricBulkPlacementHelper {
         int skySize;
         long[] blockPositions = EMPTY;
         int blockSize;
+        boolean sharedSkyBlock = true;
         boolean starlightDirty;
         /** Sections that became empty, sent with the checks (see sectionStatus). */
         WorldChunk[] emptiedChunks = new WorldChunk[8];
@@ -551,17 +555,34 @@ class FabricBulkPlacementHelper {
         int emptiedCount;
 
         void add(long pos) {
+            if (sharedSkyBlock) {
+                notRoof = true;
+                if (skySize == skyPositions.length) skyPositions = Arrays.copyOf(skyPositions, Math.max(256, skySize * 2));
+                skyPositions[skySize++] = pos;
+                return;
+            }
             addSkyOnly(pos);
             addBlockOnly(pos);
         }
 
+        private void splitShared() {
+            if (!sharedSkyBlock) return;
+            sharedSkyBlock = false;
+            if (skySize > 0) {
+                blockPositions = Arrays.copyOf(skyPositions, skySize);
+                blockSize = skySize;
+            }
+        }
+
         void addSkyOnly(long pos) {
+            splitShared();
             notRoof = true;
             if (skySize == skyPositions.length) skyPositions = Arrays.copyOf(skyPositions, Math.max(256, skySize * 2));
             skyPositions[skySize++] = pos;
         }
 
         void addBlockOnly(long pos) {
+            splitShared();
             notRoof = true;
             if (blockSize == blockPositions.length) blockPositions = Arrays.copyOf(blockPositions, Math.max(256, blockSize * 2));
             blockPositions[blockSize++] = pos;

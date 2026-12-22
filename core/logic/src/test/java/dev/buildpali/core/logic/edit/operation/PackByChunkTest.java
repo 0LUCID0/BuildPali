@@ -42,7 +42,7 @@ class PackByChunkTest {
             int cx = PackedPos.unpackX(p.positions[0]) >> 4;
             assertTrue(cx > lastChunk, "first-come order");
             lastChunk = cx;
-            for (int i = 0; i < p.positions.length; i++) {
+            for (int i = 0; i < p.count; i++) {
                 int x = PackedPos.unpackX(p.positions[i]);
                 assertEquals(cx, x >> 4, "one chunk per batch");
                 // the palette is global: another test may have put its own "minecraft:stone" object there first

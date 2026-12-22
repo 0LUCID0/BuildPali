@@ -282,7 +282,7 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     private CompletableFuture<BatchResult> submitSingleBatch(BatchOperation batch, BatchDataPacker.PackedBatchData data) {
-        QueuedBatch qb = new QueuedBatch(batch, data.positions, data.blockIds);
+        QueuedBatch qb = new QueuedBatch(batch, data.positions, data.blockIds, 0, data.total);
         if (!queue.offer(qb)) throw new IllegalStateException("Failed to enqueue batch");
         updateSourceStats(batch.getSourceId(), batch.getBlockCount());
         return qb.future;

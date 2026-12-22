@@ -31,7 +31,7 @@ class BatchDataPacker {
     static PackedBatchData pack(BatchOperation batch) {
         if (batch instanceof PackedBatchOperation) {
             PackedBatchOperation p = (PackedBatchOperation) batch;
-            return new PackedBatchData(p.positions, p.ids, p.positions.length);
+            return new PackedBatchData(p.positions, p.ids, p.count);
         }
         List<BatchOperation.BlockChange> changes = new ArrayList<>(Math.max(16, batch.getBlockCount()));
         batch.getBlockChanges().forEach(changes::add);

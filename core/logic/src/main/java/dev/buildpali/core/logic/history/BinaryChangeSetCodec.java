@@ -205,8 +205,8 @@ final class BinaryChangeSetCodec {
         for (int p = 0; p < remap.length; p++) {
             remap[p] = indexOf(sparse.palette[p], paletteIndex);
         }
-        // a cell takes about 5-7 bytes (key delta and two ids): start there so the buffer rarely has to grow
-        VarBuffer buf = new VarBuffer(Math.max(16, sparse.size * 7));
+        // a cell takes about 5-9 bytes (key delta and two ids): write into fixed 64 KiB pages so it never doubles
+        VarBuffer buf = new VarBuffer(Math.max(16, Math.min(65536, sparse.size * 7)));
         long prev = 0L;
         for (int p = 0; p < sparse.pageCount; p++) {
             long[] pk = sparse.keysPages[p];
@@ -224,7 +224,7 @@ final class BinaryChangeSetCodec {
         }
         out.writeInt(sparse.size);
         out.writeInt(buf.size);
-        out.write(buf.bytes, 0, buf.size);
+        buf.writeTo(out);
 
         List<ChangeSetImpl.EntityChange> entities = impl.getEntityChangesInternal();
         out.writeInt(entities.size());
@@ -330,24 +330,52 @@ final class BinaryChangeSetCodec {
         return v;
     }
 
-    /** A growable byte array for varints, written to the stream in one call. */
+    /** A paged byte buffer for varints: avoids doubling multi-megabyte arrays and writes each page straight out. */
     private static final class VarBuffer {
-        byte[] bytes;
+        private static final int PAGE_SIZE = 65536;
+        private byte[][] pages = new byte[4][];
+        private int pageCount = 1;
+        private byte[] cur;
+        private int curPos;
         int size;
 
         VarBuffer(int initial) {
-            bytes = new byte[initial];
+            cur = new byte[Math.max(16, initial)];
+            pages[0] = cur;
         }
 
         void putVarLong(long v) {
-            if (size + 10 > bytes.length) {
-                bytes = java.util.Arrays.copyOf(bytes, Math.max(bytes.length * 2, size + 10));
-            }
             while ((v & ~0x7FL) != 0) {
-                bytes[size++] = (byte) ((v & 0x7F) | 0x80);
+                putByte((byte) ((v & 0x7F) | 0x80));
                 v >>>= 7;
             }
-            bytes[size++] = (byte) v;
+            putByte((byte) v);
+        }
+
+        private void putByte(byte b) {
+            if (curPos == cur.length) {
+                nextPage();
+            }
+            cur[curPos++] = b;
+            size++;
+        }
+
+        private void nextPage() {
+            if (pageCount == pages.length) {
+                pages = java.util.Arrays.copyOf(pages, pages.length * 2);
+            }
+            cur = new byte[PAGE_SIZE];
+            pages[pageCount++] = cur;
+            curPos = 0;
+        }
+
+        void writeTo(DataOutputStream out) throws IOException {
+            for (int p = 0; p < pageCount - 1; p++) {
+                out.write(pages[p], 0, pages[p].length);
+            }
+            if (curPos > 0) {
+                out.write(cur, 0, curPos);
+            }
         }
     }
 

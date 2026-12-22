@@ -25,16 +25,24 @@ public final class PackedBatchOperation implements BatchOperation {
     private final int priority;
     final long[] positions;
     final int[] ids;
+    final int count;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
     /** {@code positions} and {@code ids} of the same length, owned by the batch from here on. */
     public PackedBatchOperation(String batchId, String sourceId, int priority, long[] positions, int[] ids) {
+        this(batchId, sourceId, priority, positions, ids, positions.length);
+    }
+
+    /** First {@code count} entries of {@code positions} and {@code ids}, owned by the batch from here on. */
+    PackedBatchOperation(String batchId, String sourceId, int priority, long[] positions, int[] ids, int count) {
         this.batchId = Objects.requireNonNull(batchId, "batchId");
         this.sourceId = Objects.requireNonNull(sourceId, "sourceId");
         this.priority = priority;
         if (positions.length != ids.length) throw new IllegalArgumentException("positions and ids differ in length");
+        if (count < 0 || count > positions.length) throw new IllegalArgumentException("count out of range: " + count);
         this.positions = positions;
         this.ids = ids;
+        this.count = count;
     }
 
     @Override
@@ -44,7 +52,7 @@ public final class PackedBatchOperation implements BatchOperation {
 
     @Override
     public int getBlockCount() {
-        return positions.length;
+        return count;
     }
 
     @Override
@@ -94,7 +102,7 @@ public final class PackedBatchOperation implements BatchOperation {
 
             @Override
             public int size() {
-                return positions.length;
+                return count;
             }
         };
     }
