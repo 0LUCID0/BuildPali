@@ -2,6 +2,30 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `paste2` 4엔진 동시 재측정 (`work` 묶음, 각 3반복)
+
+**결론**. `paste2`(`8eb85547`)로 Vanilla · Moonrise · ScalableLux · Paper+FAWE 4개 엔진을 같은 시간대 `work` 묶음(각 3반복)으로 측정했다. 모든 엔진 `wrong=0`. **기하 평균(BuildPali/FAWE)은 Moonrise 0.99, Vanilla 1.04, ScalableLux 1.14**다(야간 매트릭스 `1.04 / 1.16 / 1.88`에서 모두 크게 단축).
+
+- **정착 시간 중간값(Vanilla / Moonrise / ScalableLux / FAWE)**:
+  - `replace 4M terrain`: 591.5 / 544.2 / 600.2 / 314.8ms (1.88 / 1.73 / 1.91×)
+  - `undo replace 4M terrain`: **314.2 / 274.1 / 309.6** / 415.3ms (**0.76 / 0.66 / 0.75×**)
+  - `sphere r48 terrain`: 231.6 / **191.8** / 281.1 / 221.8ms (1.04 / **0.86** / 1.27×)
+  - `undo sphere r48 terrain`: **193.7 / 179.9** / 260.3 / 197.8ms (**0.98 / 0.91** / 1.32×)
+  - `paste 512k terrain`: 219.9 / 202.2 / 310.2 / 155.6ms (1.41 / 1.30 / 1.99×)
+  - `undo paste 512k terrain`: 181.1 / **164.5** / 266.1 / 170.4ms (1.06 / **0.97** / 1.56×)
+- **할당량 중간값(Vanilla / Moonrise / ScalableLux / FAWE, MiB)**:
+  - `replace 4M terrain`: 193.7 / **102.2** / 202.1 / 136.3
+  - `undo replace 4M terrain`: **91.7 / 93.7 / 94.2** / 129.7
+  - `sphere r48 terrain`: 116.9 / 77.2 / 138.2 / 42.5
+  - `undo sphere r48 terrain`: **39.9 / 21.1** / 81.0 / 44.4
+  - `paste 512k terrain`: 80.1 / **28.2** / 126.5 / 38.9
+  - `undo paste 512k terrain`: **34.8 / 17.2** / 57.9 / 37.3
+- **남은 격차**: `replace 4M`(1.73~1.91×), `paste 512k`(1.30~1.99×).
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `paste2` 4엔진 동시 재측정 | 8eb85547 | 2026-12-22 16:05~16:39 | `work` 묶음, Vanilla·Moonrise·ScalableLux·FAWE 각 3반복, DISK | 기하 평균 M 0.99 / V 1.04 / S 1.14, Moonrise `paste` 할당 28.2MiB(FAWE 38.9), `replace` 102.2MiB(136.3), 모두 wrong 0 | 기록(최신 기준선) | `paste2.vanilla.disk.5001`, `paste2.moonrise.disk.5002`, `paste2.scalablelux.disk.5003`, `paste2.paper.disk.5004` |
+
 ## 2026-12-22 `paste 512k terrain`: 촘촘한 클립보드 직접 배치 제출(`paste2`)
 
 **결론**. `ClipboardImpl.submitDenseToSession`으로 51만 칸의 `BlockPos3i`·대기 객체·재묶기(`ChunkBatcher`)를 건너뛰고 `(cx, cz, cy)` 섹션 순서 배치로 바로 제출하자 **`paste 512k terrain` 할당이 113.7MiB → 80.0MiB(-33.6MiB, -29.6%)** 일관되게 줄었다(`paste2`: `79.5~81.0MiB`, `mask1`: `112.7~114.1MiB`). 정착 시간도 384.6ms → **369.6ms**(최단 **212ms**)로 줄고 `wrong=0`.
