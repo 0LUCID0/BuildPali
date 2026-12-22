@@ -127,9 +127,9 @@ class BinaryChangeSetCodecTest {
         BlockChangeTable.Snapshot after = loaded.tableInternal().snapshot();
         assertEquals(before.size, after.size);
         for (int i = 0; i < before.size; i++) {
-            assertEquals(before.keys[i], after.keys[i], "key order at " + i);
-            assertEquals(before.palette[before.before[i]].getId(), after.palette[after.before[i]].getId());
-            assertEquals(before.palette[before.after[i]].getId(), after.palette[after.after[i]].getId());
+            assertEquals(before.keyAt(i), after.keyAt(i), "key order at " + i);
+            assertEquals(before.palette[before.beforeAt(i)].getId(), after.palette[after.beforeAt(i)].getId());
+            assertEquals(before.palette[before.afterAt(i)].getId(), after.palette[after.afterAt(i)].getId());
         }
     }
 

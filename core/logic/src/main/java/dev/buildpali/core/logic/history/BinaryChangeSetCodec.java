@@ -162,14 +162,19 @@ final class BinaryChangeSetCodec {
             registerBlocks(sec.before.paletteRaw(), unifiedPalette, paletteIndex);
             registerBlocks(sec.after.paletteRaw(), unifiedPalette, paletteIndex);
         }
-        for (int i = 0; i < sparse.size; i++) {
-            int bIdx = sparse.before[i];
-            if (bIdx >= 0 && bIdx < sparse.palette.length) {
-                registerBlock(sparse.palette[bIdx], unifiedPalette, paletteIndex);
-            }
-            int aIdx = sparse.after[i];
-            if (aIdx >= 0 && aIdx < sparse.palette.length) {
-                registerBlock(sparse.palette[aIdx], unifiedPalette, paletteIndex);
+        for (int p = 0; p < sparse.pageCount; p++) {
+            int[] pb = sparse.beforePages[p];
+            int[] pa = sparse.afterPages[p];
+            int len = sparse.pageLength(p);
+            for (int i = 0; i < len; i++) {
+                int bIdx = pb[i];
+                if (bIdx >= 0 && bIdx < sparse.palette.length) {
+                    registerBlock(sparse.palette[bIdx], unifiedPalette, paletteIndex);
+                }
+                int aIdx = pa[i];
+                if (aIdx >= 0 && aIdx < sparse.palette.length) {
+                    registerBlock(sparse.palette[aIdx], unifiedPalette, paletteIndex);
+                }
             }
         }
 
@@ -203,13 +208,19 @@ final class BinaryChangeSetCodec {
         // a cell takes about 5-7 bytes (key delta and two ids): start there so the buffer rarely has to grow
         VarBuffer buf = new VarBuffer(Math.max(16, sparse.size * 7));
         long prev = 0L;
-        for (int i = 0; i < sparse.size; i++) {
-            long key = sparse.keys[i];
-            buf.putVarLong(zigZag(key - prev));
-            prev = key;
-            int b = sparse.before[i], a = sparse.after[i];
-            buf.putVarLong(zigZag(b >= 0 && b < remap.length ? remap[b] : -1));
-            buf.putVarLong(zigZag(a >= 0 && a < remap.length ? remap[a] : -1));
+        for (int p = 0; p < sparse.pageCount; p++) {
+            long[] pk = sparse.keysPages[p];
+            int[] pb = sparse.beforePages[p];
+            int[] pa = sparse.afterPages[p];
+            int len = sparse.pageLength(p);
+            for (int i = 0; i < len; i++) {
+                long key = pk[i];
+                buf.putVarLong(zigZag(key - prev));
+                prev = key;
+                int b = pb[i], a = pa[i];
+                buf.putVarLong(zigZag(b >= 0 && b < remap.length ? remap[b] : -1));
+                buf.putVarLong(zigZag(a >= 0 && a < remap.length ? remap[a] : -1));
+            }
         }
         out.writeInt(sparse.size);
         out.writeInt(buf.size);
@@ -258,16 +269,26 @@ final class BinaryChangeSetCodec {
         int sparseCount = in.readInt();
         byte[] sparseBytes = new byte[in.readInt()];
         in.readFully(sparseBytes);
-        long[] sparseKeys = new long[sparseCount];
-        int[] sparseBefore = new int[sparseCount];
-        int[] sparseAfter = new int[sparseCount];
+        int pages = sparseCount == 0 ? 0 : (sparseCount + BlockChangeTable.PAGE_SIZE - 1) >>> BlockChangeTable.PAGE_SHIFT;
+        long[][] kp = pages == 0 ? null : new long[pages][];
+        int[][] bp = pages == 0 ? null : new int[pages][];
+        int[][] ap = pages == 0 ? null : new int[pages][];
         int[] pos = {0};
         long prev = 0L;
-        for (int i = 0; i < sparseCount; i++) {
-            prev += unZigZag(readVarLong(sparseBytes, pos));
-            sparseKeys[i] = prev;
-            sparseBefore[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
-            sparseAfter[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
+        for (int p = 0; p < pages; p++) {
+            int len = Math.min(BlockChangeTable.PAGE_SIZE, sparseCount - (p << BlockChangeTable.PAGE_SHIFT));
+            long[] pk = new long[len];
+            int[] pb = new int[len];
+            int[] pa = new int[len];
+            for (int i = 0; i < len; i++) {
+                prev += unZigZag(readVarLong(sparseBytes, pos));
+                pk[i] = prev;
+                pb[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
+                pa[i] = (int) unZigZag(readVarLong(sparseBytes, pos));
+            }
+            kp[p] = pk;
+            bp[p] = pb;
+            ap[p] = pa;
         }
         if (pos[0] != sparseBytes.length) {
             throw new IOException("Corrupt sparse history block: " + pos[0] + " of " + sparseBytes.length + " bytes");
@@ -283,7 +304,7 @@ final class BinaryChangeSetCodec {
             entities.add(new ChangeSetImpl.EntityChange(entityTypes[ord], before, after));
         }
 
-        BlockChangeTable table = BlockChangeTable.fromDecoded(sections, unifiedPalette, sparseKeys, sparseBefore, sparseAfter);
+        BlockChangeTable table = BlockChangeTable.fromDecodedPages(sections, unifiedPalette, kp, bp, ap, pages, sparseCount);
         return ChangeSetImpl.fromDecoded(id, desc != null ? desc : "", sourceId, ts, table, entities);
     }
 

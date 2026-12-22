@@ -34,11 +34,26 @@ import java.util.function.BiConsumer;
  */
 final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.BlockChange> {
 
-    // the log, oldest first
-    private long[] keys = new long[16];
-    private int[] before = new int[16];
-    private int[] after = new int[16];
+    // the log, oldest first, stored in fixed-size pages after page 0 reaches PAGE_SIZE so large edits never copy
+    // multi-megabyte arrays when growing
+    static final int PAGE_SHIFT = 14;
+    static final int PAGE_SIZE = 1 << PAGE_SHIFT;
+    static final int PAGE_MASK = PAGE_SIZE - 1;
+    private long[][] keysPages = new long[1][];
+    private int[][] beforePages = new int[1][];
+    private int[][] afterPages = new int[1][];
+    private int pageCount = 1;
+    private long[] curKeys = new long[16];
+    private int[] curBefore = new int[16];
+    private int[] curAfter = new int[16];
+    private int capacity = 16;
     private int size;
+
+    {
+        keysPages[0] = curKeys;
+        beforePages[0] = curBefore;
+        afterPages[0] = curAfter;
+    }
 
     // the positions the log has, a bit each: section (PackedPos with each coordinate's low 4 bits cleared) -> 64 longs
     private static final long SECTION_MASK = PackedPos.SECTION_MASK;
@@ -157,15 +172,13 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
     private void appendCell(long packed, Block was, Block now) {
         int b = idOf(was);
         int a = idOf(now);
-        if (size == keys.length) {
-            int n = size * 2;
-            keys = Arrays.copyOf(keys, n);
-            before = Arrays.copyOf(before, n);
-            after = Arrays.copyOf(after, n);
+        if (size == capacity) {
+            ensureCapacity();
         }
-        keys[size] = packed;
-        before[size] = b;
-        after[size] = a;
+        int off = size & PAGE_MASK;
+        curKeys[off] = packed;
+        curBefore[off] = b;
+        curAfter[off] = a;
         size++;
         long section = packed & SECTION_MASK;
         if (section != seenSection) {
@@ -187,13 +200,41 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
         foldedIndex = null;
     }
 
+    private void ensureCapacity() {
+        if (size < PAGE_SIZE) {
+            int n = Math.min(PAGE_SIZE, capacity * 4);
+            curKeys = Arrays.copyOf(curKeys, n);
+            curBefore = Arrays.copyOf(curBefore, n);
+            curAfter = Arrays.copyOf(curAfter, n);
+            keysPages[0] = curKeys;
+            beforePages[0] = curBefore;
+            afterPages[0] = curAfter;
+            capacity = n;
+            return;
+        }
+        if (pageCount == keysPages.length) {
+            int nextOuter = pageCount * 2;
+            keysPages = Arrays.copyOf(keysPages, nextOuter);
+            beforePages = Arrays.copyOf(beforePages, nextOuter);
+            afterPages = Arrays.copyOf(afterPages, nextOuter);
+        }
+        curKeys = new long[PAGE_SIZE];
+        curBefore = new int[PAGE_SIZE];
+        curAfter = new int[PAGE_SIZE];
+        keysPages[pageCount] = curKeys;
+        beforePages[pageCount] = curBefore;
+        afterPages[pageCount] = curAfter;
+        pageCount++;
+        capacity += PAGE_SIZE;
+    }
+
     /**
      * One entry per position (first before, last after) and the palette they index: for a bulk undo or redo. A log
      * without repeats is that already, and is handed out as it is; the arrays are shared, read the first {@code size}.
      */
     synchronized Snapshot snapshot() {
         Block[] pal = Arrays.copyOf(palette, paletteSize);
-        if (distinct == size) return new Snapshot(keys, before, after, size, pal);
+        if (distinct == size) return new Snapshot(keysPages, beforePages, afterPages, pageCount, size, pal);
         return fold(pal);
     }
 
@@ -215,7 +256,7 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
     }
 
     synchronized long estimatedMemoryBytes() {
-        return (long) estimatedSectionBytes() + (long) keys.length * 16L + (long) seen.size() * 560L;
+        return (long) estimatedSectionBytes() + (long) capacity * 16L + (long) seen.size() * 560L;
     }
 
     static BlockChangeTable fromDecoded(List<SectionEntry> decodedSections,
@@ -223,6 +264,37 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
                                         long[] sparseKeys,
                                         int[] sparseBefore,
                                         int[] sparseAfter) {
+        if (sparseKeys == null || sparseKeys.length == 0) {
+            return fromDecodedPages(decodedSections, sparsePalette, null, null, null, 0, 0);
+        }
+        int total = sparseKeys.length;
+        int pages = (total + PAGE_SIZE - 1) >>> PAGE_SHIFT;
+        long[][] kp = new long[pages][];
+        int[][] bp = new int[pages][];
+        int[][] ap = new int[pages][];
+        for (int p = 0; p < pages; p++) {
+            int off = p << PAGE_SHIFT;
+            int len = Math.min(PAGE_SIZE, total - off);
+            if (p == 0 && pages == 1) {
+                kp[0] = sparseKeys;
+                bp[0] = sparseBefore;
+                ap[0] = sparseAfter;
+            } else {
+                kp[p] = Arrays.copyOfRange(sparseKeys, off, off + len);
+                bp[p] = Arrays.copyOfRange(sparseBefore, off, off + len);
+                ap[p] = Arrays.copyOfRange(sparseAfter, off, off + len);
+            }
+        }
+        return fromDecodedPages(decodedSections, sparsePalette, kp, bp, ap, pages, total);
+    }
+
+    static BlockChangeTable fromDecodedPages(List<SectionEntry> decodedSections,
+                                             Block[] sparsePalette,
+                                             long[][] kp,
+                                             int[][] bp,
+                                             int[][] ap,
+                                             int pages,
+                                             int total) {
         BlockChangeTable table = new BlockChangeTable();
         if (decodedSections != null) {
             for (SectionEntry entry : decodedSections) {
@@ -231,12 +303,18 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
                 table.sectionChangedTotal += entry.changedCount;
             }
         }
-        if (sparseKeys != null && sparseKeys.length > 0) {
-            table.keys = sparseKeys;
-            table.before = sparseBefore;
-            table.after = sparseAfter;
-            table.size = sparseKeys.length;
-            table.distinct = sparseKeys.length;
+        if (total > 0) {
+            table.keysPages = kp;
+            table.beforePages = bp;
+            table.afterPages = ap;
+            table.pageCount = pages;
+            int last = pages - 1;
+            table.curKeys = kp[last];
+            table.curBefore = bp[last];
+            table.curAfter = ap[last];
+            table.capacity = (last << PAGE_SHIFT) + table.curKeys.length;
+            table.size = total;
+            table.distinct = total;
             table.palette = sparsePalette != null && sparsePalette.length > 0 ? sparsePalette : new Block[8];
             table.paletteSize = sparsePalette != null ? sparsePalette.length : 0;
             for (int i = 0; i < table.paletteSize; i++) {
@@ -245,20 +323,24 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
                     (b instanceof SimpleBlock ? table.paletteIds : table.paletteIdentities).put(b, i);
                 }
             }
-            for (int i = 0; i < sparseKeys.length; i++) {
-                long packed = sparseKeys[i];
-                long secKey = packed & SECTION_MASK;
-                if (secKey != table.seenSection) {
-                    long[] bits = table.seen.get(secKey);
-                    if (bits == null) {
-                        bits = new long[64];
-                        table.seen.put(secKey, bits);
+            for (int p = 0; p < pages; p++) {
+                long[] pageKeys = kp[p];
+                int len = p == last ? total - (p << PAGE_SHIFT) : PAGE_SIZE;
+                for (int i = 0; i < len; i++) {
+                    long packed = pageKeys[i];
+                    long secKey = packed & SECTION_MASK;
+                    if (secKey != table.seenSection) {
+                        long[] bits = table.seen.get(secKey);
+                        if (bits == null) {
+                            bits = new long[64];
+                            table.seen.put(secKey, bits);
+                        }
+                        table.seenSection = secKey;
+                        table.seenBits = bits;
                     }
-                    table.seenSection = secKey;
-                    table.seenBits = bits;
+                    int local = (int) (((packed >>> 38) & 15) << 8 | (packed & 15) << 4 | ((packed >>> 12) & 15));
+                    table.seenBits[local >>> 6] |= 1L << (local & 63);
                 }
-                int local = (int) (((packed >>> 38) & 15) << 8 | (packed & 15) << 4 | ((packed >>> 12) & 15));
-                table.seenBits[local >>> 6] |= 1L << (local & 63);
             }
         }
         return table;
@@ -266,22 +348,41 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
 
     /** What {@link #snapshot()} returns. */
     static final class Snapshot {
-        final long[] keys;
-        final int[] before;
-        final int[] after;
+        final long[][] keysPages;
+        final int[][] beforePages;
+        final int[][] afterPages;
+        final int pageCount;
         final int size;
         final Block[] palette;
 
-        Snapshot(long[] keys, int[] before, int[] after, int size, Block[] palette) {
-            this.keys = keys;
-            this.before = before;
-            this.after = after;
+        Snapshot(long[][] keysPages, int[][] beforePages, int[][] afterPages, int pageCount, int size, Block[] palette) {
+            this.keysPages = keysPages;
+            this.beforePages = beforePages;
+            this.afterPages = afterPages;
+            this.pageCount = pageCount;
             this.size = size;
             this.palette = palette;
         }
 
+        long keyAt(int e) {
+            return keysPages[e >>> PAGE_SHIFT][e & PAGE_MASK];
+        }
+
+        int beforeAt(int e) {
+            return beforePages[e >>> PAGE_SHIFT][e & PAGE_MASK];
+        }
+
+        int afterAt(int e) {
+            return afterPages[e >>> PAGE_SHIFT][e & PAGE_MASK];
+        }
+
+        int pageLength(int page) {
+            int rem = size - (page << PAGE_SHIFT);
+            return rem >= PAGE_SIZE ? PAGE_SIZE : rem;
+        }
+
         BlockPos3i pos(int e) {
-            long p = keys[e];
+            long p = keyAt(e);
             return new BlockPos3i(PackedPos.unpackX(p), PackedPos.unpackY(p), PackedPos.unpackZ(p));
         }
     }
@@ -374,22 +475,29 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             int[] index = new int[tableSize(distinct)];
             int mask = index.length - 1;
             int n = 0;
-            for (int e = 0; e < size; e++) {
-                int u = find(index, k, keys[e], mask);
-                if (u < 0) {
-                    k[n] = keys[e];
-                    b[n] = before[e];
-                    a[n] = after[e];
-                    put(index, keys[e], n, mask);
-                    n++;
-                } else {
-                    a[u] = after[e];
+            for (int p = 0; p < pageCount; p++) {
+                long[] pk = keysPages[p];
+                int[] pb = beforePages[p];
+                int[] pa = afterPages[p];
+                int len = p == pageCount - 1 ? size - (p << PAGE_SHIFT) : PAGE_SIZE;
+                for (int i = 0; i < len; i++) {
+                    long key = pk[i];
+                    int u = find(index, k, key, mask);
+                    if (u < 0) {
+                        k[n] = key;
+                        b[n] = pb[i];
+                        a[n] = pa[i];
+                        put(index, key, n, mask);
+                        n++;
+                    } else {
+                        a[u] = pa[i];
+                    }
                 }
             }
-            folded = new Snapshot(k, b, a, n, pal);
+            folded = new Snapshot(new long[][]{ k }, new int[][]{ b }, new int[][]{ a }, 1, n, pal);
             foldedIndex = index;
         }
-        return new Snapshot(folded.keys, folded.before, folded.after, folded.size, pal);
+        return new Snapshot(folded.keysPages, folded.beforePages, folded.afterPages, folded.pageCount, folded.size, pal);
     }
 
     @Override
@@ -418,8 +526,8 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
         }
         if (distinct == 0) return null;
         fold(palette);
-        int u = find(foldedIndex, folded.keys, packed, foldedIndex.length - 1);
-        return u < 0 ? null : new ChangeSetImpl.BlockChange(palette[folded.before[u]], palette[folded.after[u]]);
+        int u = find(foldedIndex, folded.keysPages[0], packed, foldedIndex.length - 1);
+        return u < 0 ? null : new ChangeSetImpl.BlockChange(palette[folded.beforePages[0][u]], palette[folded.afterPages[0][u]]);
     }
 
     @Override
@@ -437,7 +545,7 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             secList = sectionSnapshots();
         }
         for (int e = 0; e < s.size; e++) {
-            action.accept(s.pos(e), new ChangeSetImpl.BlockChange(s.palette[s.before[e]], s.palette[s.after[e]]));
+            action.accept(s.pos(e), new ChangeSetImpl.BlockChange(s.palette[s.beforeAt(e)], s.palette[s.afterAt(e)]));
         }
         for (SectionEntry sec : secList) {
             int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;
@@ -512,7 +620,7 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             if (cellIndex < snapshot.size) {
                 int e = cellIndex++;
                 Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> out = new SimpleImmutableEntry<BlockPos3i, ChangeSetImpl.BlockChange>(
-                    snapshot.pos(e), new ChangeSetImpl.BlockChange(snapshot.palette[snapshot.before[e]], snapshot.palette[snapshot.after[e]]));
+                    snapshot.pos(e), new ChangeSetImpl.BlockChange(snapshot.palette[snapshot.beforeAt(e)], snapshot.palette[snapshot.afterAt(e)]));
                 if (cellIndex >= snapshot.size) {
                     advanceSectionEntry();
                 }
@@ -614,15 +722,19 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
     synchronized int[] bounds() {
         if (size == 0 && sections.isEmpty()) return null;
         int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
-        for (int e = 0; e < size; e++) {
-            long p = keys[e];
-            int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
-            if (x < b[0]) b[0] = x;
-            if (y < b[1]) b[1] = y;
-            if (z < b[2]) b[2] = z;
-            if (x > b[3]) b[3] = x;
-            if (y > b[4]) b[4] = y;
-            if (z > b[5]) b[5] = z;
+        for (int p = 0; p < pageCount; p++) {
+            long[] pk = keysPages[p];
+            int len = p == pageCount - 1 ? size - (p << PAGE_SHIFT) : PAGE_SIZE;
+            for (int i = 0; i < len; i++) {
+                long key = pk[i];
+                int x = PackedPos.unpackX(key), y = PackedPos.unpackY(key), z = PackedPos.unpackZ(key);
+                if (x < b[0]) b[0] = x;
+                if (y < b[1]) b[1] = y;
+                if (z < b[2]) b[2] = z;
+                if (x > b[3]) b[3] = x;
+                if (y > b[4]) b[4] = y;
+                if (z > b[5]) b[5] = z;
+            }
         }
         for (SectionEntry sec : sections.values()) {
             int bx = sec.sectionX << 4, by = sec.sectionY << 4, bz = sec.sectionZ << 4;

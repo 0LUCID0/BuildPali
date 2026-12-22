@@ -176,29 +176,39 @@ public class ChangeSetImpl implements ChangeSet {
         BulkBlockWriter bulk = useBulk ? (BulkBlockWriter) world : null;
 
         if (s.size > 0) {
-            int[] ids = back ? s.before : s.after;
+            int[][] idPages = back ? s.beforePages : s.afterPages;
             if (useBulk) {
                 if (!back) {
-                    for (int from = 0, to; from < s.size; from = to) {
-                        to = PackedPos.runEnd(s.keys, from, s.size, BULK_RUN);
-                        bulk.writeBulk(s.keys, ids, s.palette, from, to, null);
+                    for (int p = 0; p < s.pageCount; p++) {
+                        long[] pageKeys = s.keysPages[p];
+                        int[] pageIds = idPages[p];
+                        int pageLen = s.pageLength(p);
+                        for (int from = 0, to; from < pageLen; from = to) {
+                            to = PackedPos.runEnd(pageKeys, from, pageLen, BULK_RUN);
+                            bulk.writeBulk(pageKeys, pageIds, s.palette, from, to, null);
+                        }
                     }
                 } else {
-                    for (int end = s.size, from; end > 0; end = from) {
-                        from = PackedPos.runStart(s.keys, 0, end, BULK_RUN);
-                        long[] runKeys = new long[end - from];
-                        int[] runIds = new int[end - from];
-                        for (int i = 0; i < runKeys.length; i++) {
-                            runKeys[i] = s.keys[end - 1 - i];
-                            runIds[i] = ids[end - 1 - i];
+                    for (int p = s.pageCount - 1; p >= 0; p--) {
+                        long[] pageKeys = s.keysPages[p];
+                        int[] pageIds = idPages[p];
+                        int pageLen = s.pageLength(p);
+                        for (int end = pageLen, from; end > 0; end = from) {
+                            from = PackedPos.runStart(pageKeys, 0, end, BULK_RUN);
+                            long[] runKeys = new long[end - from];
+                            int[] runIds = new int[end - from];
+                            for (int i = 0; i < runKeys.length; i++) {
+                                runKeys[i] = pageKeys[end - 1 - i];
+                                runIds[i] = pageIds[end - 1 - i];
+                            }
+                            bulk.writeBulk(runKeys, runIds, s.palette, 0, runKeys.length, null);
                         }
-                        bulk.writeBulk(runKeys, runIds, s.palette, 0, runKeys.length, null);
                     }
                 }
             } else if (back) {
-                for (int e = s.size - 1; e >= 0; e--) world.setBlock(s.pos(e), s.palette[ids[e]]);
+                for (int e = s.size - 1; e >= 0; e--) world.setBlock(s.pos(e), s.palette[back ? s.beforeAt(e) : s.afterAt(e)]);
             } else {
-                for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
+                for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[back ? s.beforeAt(e) : s.afterAt(e)]);
             }
         }
 
