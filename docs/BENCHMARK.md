@@ -2,6 +2,23 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `real` 묶음 기준선 측정(`be1` 대 FAWE, 각 1회)
+
+**결론**. `real` 묶음(18작업)에서 Vanilla `be1`(`578c3374`)은 모두 `wrong=0`·`wrongContents=0`·`wrongOutside=0`으로 통과했고, FAWE는 `overlay 96x81x51`에서 410칸 불일치(`CHECKFAIL`)가 났다. `replace far 12M unloaded`는 1978ms(FAWE 1807ms, 1.09배)이고 되돌리기는 **1246ms(FAWE 2522ms, 0.49배)**로 합계는 이미 BuildPali가 빠르다(3224ms 대 4329ms). 각 1회라 판단용이 아닌 다음 최적화 기준선으로 기록한다.
+
+- **주요 비교(Vanilla `be1` / Paper+FAWE)**:
+  - `replace far 12M unloaded`: 1978 / 1807ms (`loadedAtStart=0`), 되돌리기 **1246** / 2522ms
+  - `set over contents 295k`: 1176 / 1157ms, 되돌리기 1815 / 1016ms (`wrongContents=0`)
+  - `replace water 295k`: **340** / 419ms, 되돌리기 **95** / 188ms
+  - `walls 128x64x128`: **137** / 162ms, 되돌리기 85 / 81ms
+  - `brush stroke 20x r4`: **731** / 2180ms, 되돌리기 **112** / 984ms
+  - `stack 4x 32k`: 290 / 153ms, `smooth x4 96x81x25`: 982(첫 JIT) / 128ms
+- **미측정**. 3회 이상 번갈아 반복, Moonrise·ScalableLux `real` 묶음.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `be1` `real` 묶음 기준선 측정 | 578c3374 | 2026-12-22 12:34~12:46 | `real` 묶음 1회, Vanilla DISK 대 Paper+FAWE | `replace far 12M` 1978/1807ms(되돌리기 1246/2522), `brush` 731/2180ms(되돌리기 112/984), BuildPali wrong 0(FAWE `overlay` 410) | 기준선 | `be1.vanilla.disk.4501`, `be1.paper.disk.4502` |
+
 ## 2026-12-22 3플랫폼 재측정 + undo 블록 엔티티 복원 분리(`be1`)
 
 **결론**. `restoreSectionNow` 셀 단위 폴백에서 블록 엔티티 복원을 일반 블록 루프(`live.lock()`) 뒤로 묶어 분리한 뒤 **Vanilla · Moonrise · ScalableLux · Paper+FAWE** 4개 엔진을 같은 시간대 `work` 묶음(각 3반복)으로 재측정했다. 모든 엔진 `wrong=0`.
