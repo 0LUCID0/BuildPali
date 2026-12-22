@@ -2,6 +2,24 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `slux1` 4엔진 재측정 (`work` 묶음, 각 3반복)
+
+**결론**. `slux1`(`12ab25cc`)으로 Vanilla · Moonrise · ScalableLux · Paper+FAWE 4개 엔진을 같은 시간대 `work` 묶음(각 3반복)으로 재측정했다. 모든 엔진 `wrong=0`. **기하 평균(BuildPali/FAWE)이 세 플랫폼 모두 1.0 아래**로 내려왔다(**Vanilla 0.77 / Moonrise 0.69 / ScalableLux 0.83**, 이전 `be1`: `1.15 / 1.05 / 1.76`). 특히 ScalableLux의 구·붙여넣기 할당이 절반 이하로 줄어 4엔진 모두 정상 궤도에 올랐다.
+
+- **주요 작업 중간값(Vanilla / Moonrise / ScalableLux / FAWE)**:
+  - `replace 4M terrain`: 907.1 / 825.5 / 985.1 / 562.3ms (할당 195.2 / **104.1** / 203.2 / 134.5MiB)
+  - `undo replace 4M terrain`: **438.6 / 414.2 / 461.4** / 764.4ms (할당 **91.3 / 94.1 / 94.8** / 130.2MiB)
+  - `sphere r48 terrain`: **342.2 / 311.6** / 449.6 / 382.3ms (할당 97.9 / 77.4 / 144.7 / 47.2MiB)
+  - `undo sphere r48 terrain`: **249.8 / 257.0** / 389.6 / 310.7ms (할당 **39.5 / 21.2** / 81.7 / 44.8MiB)
+  - `paste 512k terrain`: 390.6 / 257.1 / 440.6 / 206.1ms (할당 113.6 / 61.6 / 158.2 / 39.2MiB)
+  - `undo paste 512k terrain`: 306.9 / **212.8** / 281.7 / 276.6ms (할당 **34.3 / 17.4** / 58.5 / 37.5MiB)
+- **주의(기계 속도 변동)**. 이 회차는 직전 `be1` 측정보다 기계가 전반적으로 느렸다(`replace 4M` 611→907ms, FAWE도 389→562ms·`sphere` 135→382ms). 특히 FAWE `sphere`·`undo replace`·`set 32k`가 크게 느려져 기하 평균이 내려갔으므로 절대 수치는 같은 시간대 비교로만 본다.
+- **남은 격차**: `replace 4M`(1.47~1.75배), `paste 512k`(1.25~2.14배).
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `slux1` 4엔진 재측정 | 12ab25cc | 2026-12-22 13:44~14:20 | `work` 묶음, Vanilla·Moonrise·ScalableLux·FAWE 각 3반복, DISK | 기하 평균 V 0.77 / M 0.69 / S 0.83(단 FAWE 회차 지연 포함), ScalableLux 구 할당 144.7MiB(이전 339.9), 모두 wrong 0 | 기록(기준선) | `slux1.vanilla.disk.4701`, `slux1.moonrise.disk.4702`, `slux1.scalablelux.disk.4703`, `slux1.paper.disk.4704` |
+
 ## 2026-12-22 ScalableLux 중복 재조명 제거 + `stack` 섹션 순서·`placeNow` 중복 알림 제거(`slux1`)
 
 **결론**. ScalableLux에서 `halo.size() <= 144`일 때 겹치는 3×3 타일로 쪼개지 않고 한 번의 `relightChunks` 배치로 넘기자, 같은 시간대 `be1` 대비 **`work` 묶음 합계 정착 시간이 5519.3ms → 4036.1ms(-1483.2ms, -26.9%)** 줄고 구·붙여넣기 할당이 **-114 ~ -189MiB(-42~-70%)** 급감했다. 모든 작업 `wrong=0`.
