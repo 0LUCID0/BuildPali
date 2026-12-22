@@ -79,10 +79,25 @@ public class BlockMask implements Mask {
 
         // Fast path: direct match without string allocation (handles both namespaced and short IDs)
         if (allowedBlocks.contains(currentBlockId)) return true;
-        if (!normalizeIds) return false;
+        if (!normalizeIds || isAlreadyNormalized(currentBlockId)) return false;
 
         String normalizedId = normalizeBlockId(currentBlockId);
         return allowedBlocks.contains(normalizedId);
+    }
+
+    private static boolean isAlreadyNormalized(String s) {
+        int len = s.length();
+        if (len == 0) return false;
+        boolean hasColon = false;
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            if (c == ':') {
+                hasColon = true;
+            } else if (c <= ' ' || (c >= 'A' && c <= 'Z')) {
+                return false;
+            }
+        }
+        return hasColon;
     }
 
     /**

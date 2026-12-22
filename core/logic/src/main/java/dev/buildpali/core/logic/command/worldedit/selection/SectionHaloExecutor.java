@@ -104,11 +104,19 @@ final class SectionHaloExecutor {
         Block lastBlock = null;
         int lastPaletteId = 0;
         int totalMatched = 0;
-        boolean canUniformShortCircuit = region == null
-            && pattern instanceof SingleBlockPattern
-            && isPosIndependent(fromMask)
+        boolean maskIsPosInd = isPosIndependent(fromMask)
             && isPosIndependent(activeMask)
             && isPosIndependent(globalMask);
+        boolean posIndependentMasks = totalRadius == 0 && maskIsPosInd;
+        boolean canUniformShortCircuit = region == null
+            && pattern instanceof SingleBlockPattern
+            && maskIsPosInd;
+        // Cache position-independent mask results by Block identity to skip getId()/HashSet lookups on repeated blocks.
+        IdentityHashMap<Block, Boolean> maskCache = posIndependentMasks ? new IdentityHashMap<>() : null;
+        Block maskBlock1 = null, maskBlock2 = null;
+        boolean maskOk1 = false, maskOk2 = false;
+        Block singleOut = (pattern instanceof SingleBlockPattern && !pattern.readsCurrentBlock())
+            ? ((SingleBlockPattern) pattern).getBlock() : null;
 
         try {
             int minCx = minX >> 4;
@@ -186,27 +194,68 @@ final class SectionHaloExecutor {
                         for (int y = sy0; y <= sy1; y++) {
                             for (int z = sz0; z <= sz1; z++) {
                                 for (int x = sx0; x <= sx1; x++) {
-                                    mpos.set(x, y, z);
-                                    if (region != null && !region.test(mpos)) {
-                                        continue;
+                                    if (region != null) {
+                                        mpos.set(x, y, z);
+                                        if (!region.test(mpos)) {
+                                            continue;
+                                        }
                                     }
                                     Block current = null;
-                                    String currentId = "minecraft:air";
                                     if (needCurrent) {
                                         current = haloReader.getBlockSnapshot(x, y, z);
-                                        currentId = current == null ? "minecraft:air" : current.getId();
                                     }
-                                    if (fromMask != null && !fromMask.test(mpos, currentId)) {
-                                        continue;
-                                    }
-                                    if (activeMask != null && !activeMask.test(mpos, currentId)) {
-                                        continue;
-                                    }
-                                    if (globalMask != null && !globalMask.test(mpos, currentId)) {
-                                        continue;
+                                    if (posIndependentMasks && current != null) {
+                                        boolean ok;
+                                        if (current == maskBlock1) {
+                                            ok = maskOk1;
+                                        } else if (current == maskBlock2) {
+                                            ok = maskOk2;
+                                            maskBlock2 = maskBlock1; maskOk2 = maskOk1;
+                                            maskBlock1 = current; maskOk1 = ok;
+                                        } else {
+                                            Boolean cached = maskCache.get(current);
+                                            if (cached != null) {
+                                                ok = cached;
+                                            } else {
+                                                String currentId = current.getId();
+                                                ok = (fromMask == null || fromMask.test(mpos, currentId))
+                                                    && (activeMask == null || activeMask.test(mpos, currentId))
+                                                    && (globalMask == null || globalMask.test(mpos, currentId));
+                                                if (maskCache.size() < 1024) {
+                                                    maskCache.put(current, ok);
+                                                }
+                                            }
+                                            maskBlock2 = maskBlock1; maskOk2 = maskOk1;
+                                            maskBlock1 = current; maskOk1 = ok;
+                                        }
+                                        if (!ok) {
+                                            continue;
+                                        }
+                                    } else {
+                                        if (region == null) {
+                                            mpos.set(x, y, z);
+                                        }
+                                        String currentId = current == null ? "minecraft:air" : current.getId();
+                                        if (fromMask != null && !fromMask.test(mpos, currentId)) {
+                                            continue;
+                                        }
+                                        if (activeMask != null && !activeMask.test(mpos, currentId)) {
+                                            continue;
+                                        }
+                                        if (globalMask != null && !globalMask.test(mpos, currentId)) {
+                                            continue;
+                                        }
                                     }
                                     Block patCurrent = passCurrentToPattern ? current : null;
-                                    Block out = pattern.apply(patternCtx, mpos, patCurrent);
+                                    Block out;
+                                    if (singleOut != null) {
+                                        out = singleOut;
+                                    } else {
+                                        if (posIndependentMasks && region == null) {
+                                            mpos.set(x, y, z);
+                                        }
+                                        out = pattern.apply(patternCtx, mpos, patCurrent);
+                                    }
                                     if (out == null || out == patCurrent) {
                                         continue;
                                     }
