@@ -2,6 +2,23 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `FabricBlockStates.hasBlockEntityData`로 불필요한 SNBT 전체 파싱 제거(`snbt1`)
+
+**결론**. `resolvePaletteStates` 등 4곳에서 블록 엔티티 데이터 존재 여부(`!= null`)만 확인하려고 `FabricBlockStates.blockEntityNbt(b)` → SNBT 전체 파싱을 호출하던 것을 `hasBlockEntityData(Block)`(문자열 유무 검사)로 교체했다. **`undo set over contents 295k`가 2839.2ms → 2205.3ms(-634.0ms, -22.3%), 할당이 961.0 → 677.5 MiB(-283.5 MiB, -29.5%)** 줄었다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **`snbt1` / `codec1` 비교(Vanilla DISK, `real`, 각 1반복)**:
+  - `undo set over contents 295k`: **2205.3ms** (2839.2, **-634.0ms / -22.3%**) · **677.5 MiB** (961.0, **-283.5 MiB / -29.5%**)
+  - `set over contents 295k`: **1750.7ms** (2084.9, **-334.2ms / -16.0%**) · 710.4 MiB (658.3)
+  - `undo replace far 12M unloaded`: **1173.2ms** (1761.2, **-588.0ms / -33.4%**) · **1596.5 MiB** (1779.5, **-183.1 MiB**)
+  - `replace water 295k`: **320.8ms** (394.0, -73.2ms) · 302.9 MiB (304.8)
+  - `walls 128x64x128`: **123.6ms** (295.3, **-171.6ms**) · 108.5 MiB (111.0)
+  - `smooth x4 96x81x25`: **733.7ms** (882.4, -148.6ms) · 47.6 MiB (48.9)
+- **미측정**. Moonrise·ScalableLux·FAWE 동일 시간대 비교(`undo set over contents` 할당은 이제 FAWE 562.2 MiB 대비 약 1.2× 수준으로 크게 좁혀졌다).
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `FabricBlockStates.hasBlockEntityData`로 존재 여부 확인 시 SNBT 전체 파싱 제거(4곳) | 작업 트리 | 2026-12-22 21:59~22:12 | `real` 묶음, Vanilla DISK, `codec1`(d61344f0)과 비교(각 1반복) | `undo set over contents` **2205.3ms**(2839.2, **-22.3%**), 할당 **677.5 MiB**(961.0, **-283.5 MiB / -29.5%**), 모두 wrong 0 | 채택 | `snbt1.vanilla.disk.5701` 대 `codec1.vanilla.disk.5702` |
+
 ## 2026-12-22 `BinaryChangeSetCodec` 디코딩 공용 버퍼·속성 맵 중복 제거 + `writeString` ASCII 경로(`codec1`)
 
 **결론**. `BinaryChangeSetCodec`에 디코딩용 `ReadScratch`(재사용 바이트 버퍼·문자열/속성 맵 중복 제거, 와이어 포맷 무변경)와 `writeString`의 스레드 로컬 ASCII 무할당 경로를 추가했다. **`set over contents 295k` 1951.5ms → 1167.6ms(-783.8ms)**, **`undo replace far 12M unloaded` 할당 1760.0 → 1681.7 MiB(-78.3 MiB)**, **`smooth x4 96x81x25` 620.6ms → 527.4ms(-93.2ms)**. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.

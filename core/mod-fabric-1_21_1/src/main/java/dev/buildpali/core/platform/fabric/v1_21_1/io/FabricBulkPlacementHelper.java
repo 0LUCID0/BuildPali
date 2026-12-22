@@ -237,7 +237,7 @@ class FabricBulkPlacementHelper {
         int y0 = Math.max(bottom, loY), y1 = Math.min(top - 1, hiY);
         if (y0 > y1) return volume;
 
-        boolean carriesData = FabricBlockStates.blockEntityNbt(block) != null;
+        boolean carriesData = FabricBlockStates.hasBlockEntityData(block);
         BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(block);
         BlockState st = cached != null ? cached : FabricWorldAccess.stateOf(block, new BlockPos3i(loX, y0, loZ));
         if (cached == null && !carriesData) {
@@ -1318,7 +1318,7 @@ class FabricBulkPlacementHelper {
                 statesOut[i] = Blocks.AIR.getDefaultState();
                 continue;
             }
-            boolean carriesData = FabricBlockStates.blockEntityNbt(b) != null;
+            boolean carriesData = FabricBlockStates.hasBlockEntityData(b);
             BlockState cached = carriesData ? null : FabricWorldAccess.STATE_OF_BLOCK.get(b);
             BlockState st = cached != null ? cached : FabricWorldAccess.stateOf(b, pos);
             if (cached == null && !carriesData) {
@@ -1532,7 +1532,7 @@ class FabricBulkPlacementHelper {
                                                boolean[] poi, boolean[][] counts) {
         BlockState st = states[id];
         if (st != null) return st;
-        carriesData[id] = FabricBlockStates.blockEntityNbt(block) != null;
+        carriesData[id] = FabricBlockStates.hasBlockEntityData(block);
         BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(block);
         st = cached != null ? cached : FabricWorldAccess.stateOf(block, new BlockPos3i(x, y, z));
         if (cached == null && !carriesData[id]) {

@@ -61,6 +61,15 @@ public final class FabricBlockStates {
         return immutable;
     }
 
+    /** Cheap presence check for block-entity data without parsing SNBT. */
+    public static boolean hasBlockEntityData(Block block) {
+        if (block instanceof PlatformBlock pb) {
+            return pb.getBlockEntityNbt() != null;
+        }
+        String snbt = block == null ? null : block.getDataKey();
+        return snbt != null && !snbt.isEmpty();
+    }
+
     /**
      * The block-entity data a block carries: exact from a world capture, else parsed
      * from its SNBT data key (blocks read back from a file); null when it has none.

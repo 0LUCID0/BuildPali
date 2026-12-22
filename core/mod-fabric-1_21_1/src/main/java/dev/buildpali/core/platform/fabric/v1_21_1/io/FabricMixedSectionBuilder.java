@@ -164,7 +164,7 @@ final class FabricMixedSectionBuilder {
                 }
             }
             if (lid < 0) {
-                if (FabricBlockStates.blockEntityNbt(b) != null) {
+                if (FabricBlockStates.hasBlockEntityData(b)) {
                     return null;
                 }
                 BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(b);
