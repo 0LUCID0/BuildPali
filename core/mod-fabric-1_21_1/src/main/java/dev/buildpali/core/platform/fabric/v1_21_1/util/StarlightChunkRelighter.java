@@ -361,7 +361,11 @@ public final class StarlightChunkRelighter {
             return;
         }
         if (lightEngine == null) return;
-        for (LongSet tile : planOverlappingTiles(halo, WORKER_TILE_EDGE)) {
+        // Dispatch typical edits in one batch so seam chunks aren't relit 2-4x by overlapping 3x3 tiles.
+        List<LongSet> tiles = halo.size() <= 144
+            ? Collections.singletonList(halo)
+            : planOverlappingTiles(halo, WORKER_TILE_EDGE);
+        for (LongSet tile : tiles) {
             Set<ChunkPos> batch = filterLightReadyChunks(world, tile);
             if (batch.isEmpty()) continue;
             int minCx = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE, minCz = Integer.MAX_VALUE, maxCz = Integer.MIN_VALUE;

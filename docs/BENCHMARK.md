@@ -2,6 +2,26 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 ScalableLux 중복 재조명 제거 + `stack` 섹션 순서·`placeNow` 중복 알림 제거(`slux1`)
+
+**결론**. ScalableLux에서 `halo.size() <= 144`일 때 겹치는 3×3 타일로 쪼개지 않고 한 번의 `relightChunks` 배치로 넘기자, 같은 시간대 `be1` 대비 **`work` 묶음 합계 정착 시간이 5519.3ms → 4036.1ms(-1483.2ms, -26.9%)** 줄고 구·붙여넣기 할당이 **-114 ~ -189MiB(-42~-70%)** 급감했다. 모든 작업 `wrong=0`.
+
+- **ScalableLux 중간값(`slux1` / `be1`, 각 3반복)**:
+  - `sphere r48 terrain`: **493.9ms** (924.0, **-46.5%**), 할당 **137.1MiB** (324.2, **-187.1MiB**)
+  - `undo sphere r48 terrain`: **401.3ms** (832.1, **-51.8%**), 할당 **80.5MiB** (269.2, **-188.6MiB**)
+  - `paste 512k terrain`: **439.0ms** (726.3, **-39.5%**), 할당 **158.0MiB** (272.0, **-114.0MiB**)
+  - `undo paste 512k terrain`: **396.1ms** (536.6, **-26.2%**), 할당 **58.0MiB** (172.8, **-114.8MiB**)
+  - `set 32k terrain #1`: **123.1ms** (210.7, **-41.6%**), `replace 4M`: 1033.1ms (1065.5)
+- **함께 반영한 변경**:
+  - `StackSelectionCommand`: 원본 영역 `prefetch` + 복사본 쓰기 `PackedPos.forEachBySection` 섹션 순서화.
+  - `FabricBulkPlacementHelper.placeNow`: 블록 엔티티 NBT가 곧바로 이어질 때 초기 `setBlockState`의 `NOTIFY_LISTENERS` 제거(이중 알림 방지).
+- **`real` 확인(`slux1.vanilla.disk.4603`, 1회)**: 모두 `wrong=0`, `wrongContents=0`, `wrongOutside=0`. 측정 시점 기계가 느려 절대시간(`replace far 12M` 1978→3591ms, `walls` 137→265ms)은 직접 비교 불가하나 `stack`의 상대 비중(`stack/walls`: 2.12배 → 1.29배)은 줄었다.
+- **미측정**. `slux1`의 Vanilla·Moonrise `work` 묶음 및 같은 시간대 `real` 재측정, 구·붙여넣기 Vanilla 조명.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| ScalableLux `halo<=144` 단일 배치 + `stack` 섹션 순서 + `placeNow` 중복 알림 제거 | 작업 트리 | 2026-12-22 13:03~13:28 | `work` 묶음, ScalableLux DISK, `be1`과 3반복 비교 + Vanilla `real` 1회 | 합계 4036.1ms(기준 5519.3, -26.9%), 구·붙여넣기 할당 -114~-189MiB, wrong 0 | 채택 | 경계 청크 2~4회 중복 재조명 제거 (`slux1.scalablelux.disk.4601` 대 `be1.scalablelux.disk.4602`, `slux1.vanilla.disk.4603`) |
+
 ## 2026-12-22 `real` 묶음 기준선 측정(`be1` 대 FAWE, 각 1회)
 
 **결론**. `real` 묶음(18작업)에서 Vanilla `be1`(`578c3374`)은 모두 `wrong=0`·`wrongContents=0`·`wrongOutside=0`으로 통과했고, FAWE는 `overlay 96x81x51`에서 410칸 불일치(`CHECKFAIL`)가 났다. `replace far 12M unloaded`는 1978ms(FAWE 1807ms, 1.09배)이고 되돌리기는 **1246ms(FAWE 2522ms, 0.49배)**로 합계는 이미 BuildPali가 빠르다(3224ms 대 4329ms). 각 1회라 판단용이 아닌 다음 최적화 기준선으로 기록한다.

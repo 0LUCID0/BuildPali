@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandContext.SelectionBounds;
+import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -48,6 +49,10 @@ public class StackSelectionCommand implements SelectionCommand {
         int stepY = dv[1] != 0 ? sizeY * dv[1] : 0;
         int stepZ = dv[2] != 0 ? sizeZ * dv[2] : 0;
 
+        // Prefetch the source region so reading doesn't wait per chunk on the server thread.
+        context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(),
+            bounds.maxX(), bounds.maxY(), bounds.maxZ());
+
         // Snapshot: the selection's own cells (a sphere, cylinder or polygon: its shape, not its box - the corners
         // round a sphere were stacked too, over whatever stood beside each copy); a cell left null is not placed
         java.util.function.Predicate<BlockPos3i> shape = context.getRegion();
@@ -62,23 +67,23 @@ public class StackSelectionCommand implements SelectionCommand {
             }
         }
 
-        int placed = 0;
+        // Write each copy in target section order so whole 16x16x16 sections reach the bulk section writer.
+        final int[] placed = {0};
+        final int minX = bounds.minX(), minY = bounds.minY(), minZ = bounds.minZ();
         for (int i = 1; i <= count; i++) {
-            int ox = stepX * i, oy = stepY * i, oz = stepZ * i;
-            for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-                for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                    for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                        Block b = snap[x - bounds.minX()][y - bounds.minY()][z - bounds.minZ()];
-                        if (b != null) {
-                            context.getSession().setBlock(BlockPos3i.of(x + ox, y + oy, z + oz), b);
-                            placed++;
-                        }
+            final int ox = stepX * i, oy = stepY * i, oz = stepZ * i;
+            PackedPos.forEachBySection(minX + ox, minY + oy, minZ + oz,
+                bounds.maxX() + ox, bounds.maxY() + oy, bounds.maxZ() + oz,
+                (x, y, z) -> {
+                    Block b = snap[x - ox - minX][y - oy - minY][z - oz - minZ];
+                    if (b != null) {
+                        context.getSession().setBlock(BlockPos3i.of(x, y, z), b);
+                        placed[0]++;
                     }
-                }
-            }
+                });
         }
 
-        final int total = placed;
+        final int total = placed[0];
         final int lastOX = stepX * count, lastOY = stepY * count, lastOZ = stepZ * count;
         final int[] np1 = moveSelection ? new int[]{context.getSelectionPos1().getX() + lastOX, context.getSelectionPos1().getY() + lastOY, context.getSelectionPos1().getZ() + lastOZ} : null;
         final int[] np2 = moveSelection ? new int[]{context.getSelectionPos2().getX() + lastOX, context.getSelectionPos2().getY() + lastOY, context.getSelectionPos2().getZ() + lastOZ} : null;

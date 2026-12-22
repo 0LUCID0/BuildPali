@@ -2396,10 +2396,13 @@ class FabricBulkPlacementHelper {
         finishSectionColumn();
         try {
             PlacementPhysics.clearBlockEntityForReplace(world, bp, state);
-            if (!world.setBlockState(bp, state, flags)) {
+            boolean hasBeNbt = beData != null && !beData.isEmpty();
+            // Avoid firing block-update listeners twice when block-entity NBT immediately follows with its own update.
+            int initialFlags = hasBeNbt ? (flags & ~net.minecraft.block.Block.NOTIFY_LISTENERS) : flags;
+            if (!world.setBlockState(bp, state, initialFlags)) {
                 LOGGER.warn("setBlockState returned false at " + bp + " for " + idStr);
             }
-            if (beData != null && !beData.isEmpty()) {
+            if (hasBeNbt) {
                 BlockEntity be = world.getBlockEntity(bp);
                 if (be != null) {
                     NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
