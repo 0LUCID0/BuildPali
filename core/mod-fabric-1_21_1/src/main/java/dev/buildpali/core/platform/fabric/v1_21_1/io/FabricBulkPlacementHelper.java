@@ -771,7 +771,7 @@ class FabricBulkPlacementHelper {
                     if (was == st) continue;
                     int x = baseX + lx;
                     mutateCellInSection(chunk, old, si, light, heightmaps, counts,
-                        bp, x, y, z, was, st, poi, lightChecks, lighting);
+                        bp, x, y, z, was, st, poi, lightChecks, lighting, true);
                     if (changes != null) {
                         Block oldBlock = beforeBlocks[pid];
                         if (oldBlock == null) {
@@ -1235,48 +1235,61 @@ class FabricBulkPlacementHelper {
         }
 
         // Cell-level fallback (section modified externally, protected, or holds block entities).
+        // Collect block-entity restores and replay them after normal cells so the normal loop stays under one lock.
         boolean[] counts = new boolean[HEIGHTMAPS.length];
         boolean[] lastCountedTarget = null;
         BlockState lastToState = null;
+        java.util.ArrayList<long[]> deferredBe = null;
+        java.util.ArrayList<Block> deferredBeBlocks = null;
         int yStart = revert ? 15 : 0, yEnd = revert ? -1 : 16, yStep = revert ? -1 : 1;
-        for (int ly = yStart; ly != yEnd; ly += yStep) {
-            int y = by + ly;
-            int rowBase = ly << 8;
-            for (int lz = 0; lz < 16; lz++) {
-                int z = bz + lz;
-                int colBase = rowBase | (lz << 4);
-                for (int lx = 0; lx < 16; lx++) {
-                    int idx = colBase | lx;
-                    int fid = fromIndices == null ? 0 : (fromIndices[idx] & 0xFFFF);
-                    int tid = toIndices == null ? 0 : (toIndices[idx] & 0xFFFF);
-                    Block fromBlock = fromPalette[fid];
-                    Block toBlock = toPalette[tid];
-                    if (BulkBlockWriter.sameBlock(fromBlock, toBlock)) continue;
-                    int x = bx + lx;
-                    if (protectionGuard.isActive() && !protectionGuard.canModifyAndCount(x, y, z)) continue;
-                    BlockState cur = live.getBlockState(lx, ly, lz);
-                    BlockState expectedFrom = fromStates[fid];
-                    BlockState target = toStates[tid];
-                    if (revert) {
-                        if (cur != expectedFrom) continue;
-                    } else if (cur == target && !toBe[tid]) {
-                        continue;
+        live.lock();
+        try {
+            for (int ly = yStart; ly != yEnd; ly += yStep) {
+                int y = by + ly;
+                int rowBase = ly << 8;
+                for (int lz = 0; lz < 16; lz++) {
+                    int z = bz + lz;
+                    int colBase = rowBase | (lz << 4);
+                    for (int lx = 0; lx < 16; lx++) {
+                        int idx = colBase | lx;
+                        int fid = fromIndices == null ? 0 : (fromIndices[idx] & 0xFFFF);
+                        int tid = toIndices == null ? 0 : (toIndices[idx] & 0xFFFF);
+                        Block fromBlock = fromPalette[fid];
+                        Block toBlock = toPalette[tid];
+                        if (BulkBlockWriter.sameBlock(fromBlock, toBlock)) continue;
+                        int x = bx + lx;
+                        if (protectionGuard.isActive() && !protectionGuard.canModifyAndCount(x, y, z)) continue;
+                        BlockState cur = live.getBlockState(lx, ly, lz);
+                        BlockState expectedFrom = fromStates[fid];
+                        BlockState target = toStates[tid];
+                        if (revert) {
+                            if (cur != expectedFrom) continue;
+                        } else if (cur == target && !toBe[tid]) {
+                            continue;
+                        }
+                        if (cur.hasBlockEntity() || toBe[tid]) {
+                            if (deferredBe == null) {
+                                deferredBe = new java.util.ArrayList<>(8);
+                                deferredBeBlocks = new java.util.ArrayList<>(8);
+                            }
+                            deferredBe.add(new long[]{ PackedPos.pack(x, y, z), x, y, z });
+                            deferredBeBlocks.add(toBlock);
+                            continue;
+                        }
+                        if (target != lastToState) {
+                            lastToState = target;
+                            for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(target);
+                            lastCountedTarget = counts;
+                        }
+                        boolean poi = PointOfInterestTypes.isPointOfInterest(cur) || PointOfInterestTypes.isPointOfInterest(target);
+                        mutateCellInSection(chunk, live, si, light, heightmaps, lastCountedTarget,
+                            bp, x, y, z, cur, target, poi, lightChecks, lighting, false);
+                        changed++;
                     }
-                    if (cur.hasBlockEntity() || toBe[tid]) {
-                        writeOneVanilla(PackedPos.pack(x, y, z), x, y, z, toBlock, null, actor);
-                        continue;
-                    }
-                    if (target != lastToState) {
-                        lastToState = target;
-                        for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(target);
-                        lastCountedTarget = counts;
-                    }
-                    boolean poi = PointOfInterestTypes.isPointOfInterest(cur) || PointOfInterestTypes.isPointOfInterest(target);
-                    mutateCellInSection(chunk, live, si, light, heightmaps, lastCountedTarget,
-                        bp, x, y, z, cur, target, poi, lightChecks, lighting);
-                    changed++;
                 }
             }
+        } finally {
+            live.unlock();
         }
         if (changed > 0) {
             chunkHelper.recordChunkWritten(chunk, ck);
@@ -1284,6 +1297,12 @@ class FabricBulkPlacementHelper {
             checkLight(light, ck, lightChecks);
             worldAccess.addPlaced(changed);
             if (effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(bx, by, bz, bx + 15, by + 15, bz + 15);
+        }
+        if (deferredBe != null) {
+            for (int i = 0; i < deferredBe.size(); i++) {
+                long[] entry = deferredBe.get(i);
+                writeOneVanilla(entry[0], (int) entry[1], (int) entry[2], (int) entry[3], deferredBeBlocks.get(i), null, actor);
+            }
         }
     }
 
@@ -2196,10 +2215,10 @@ class FabricBulkPlacementHelper {
                                      LightingProvider light,
                                      Heightmap[] heightmaps, boolean[] counts, BlockPos.Mutable bp,
                                      int x, int y, int z, BlockState old, BlockState st, boolean poi,
-                                     LightChecks lightChecks, SideEffects.State lighting) {
+                                     LightChecks lightChecks, SideEffects.State lighting, boolean lock) {
         int lx = x & 15, lz = z & 15;
         boolean wasEmpty = section.isEmpty();
-        section.setBlockState(lx, y & 15, lz, st);
+        section.setBlockState(lx, y & 15, lz, st, lock);
         trackCellHeightmaps(heightmaps, counts, lx, y, lz, st);
         bp.set(x, y, z);
         if (wasEmpty != section.isEmpty()) {
