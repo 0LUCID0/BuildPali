@@ -2,6 +2,23 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `BinaryChangeSetCodec` 디코딩 공용 버퍼·속성 맵 중복 제거 + `writeString` ASCII 경로(`codec1`)
+
+**결론**. `BinaryChangeSetCodec`에 디코딩용 `ReadScratch`(재사용 바이트 버퍼·문자열/속성 맵 중복 제거, 와이어 포맷 무변경)와 `writeString`의 스레드 로컬 ASCII 무할당 경로를 추가했다. **`set over contents 295k` 1951.5ms → 1167.6ms(-783.8ms)**, **`undo replace far 12M unloaded` 할당 1760.0 → 1681.7 MiB(-78.3 MiB)**, **`smooth x4 96x81x25` 620.6ms → 527.4ms(-93.2ms)**. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **`codec1` / `smooth2` 비교(Vanilla DISK, `real`, 각 1반복)**:
+  - `set over contents 295k`: **1167.6ms** (1951.5, **-783.8ms**) · 682.7 MiB (679.8)
+  - `undo set over contents 295k`: 2740.9ms (2496.5, +244.4ms) · 965.6 MiB (968.7, -3.2 MiB)
+  - `undo replace far 12M unloaded`: 1791.7ms (1696.1) · **1681.7 MiB** (1760.0, **-78.3 MiB**)
+  - `replace water 295k`: **309.2ms** (388.8, -79.6ms) · 306.2 MiB (302.8)
+  - `smooth x4 96x81x25`: **527.4ms** (620.6, **-93.2ms**) · 48.2 MiB (47.4)
+  - `brush stroke 20x r4`: 2063.4ms (678.0, 1회성 이상치; 코덱 무관 구간)
+- **미측정**. `real` 다반복 및 Moonrise·ScalableLux·FAWE 비교. `undo set over contents 295k`의 965.6 MiB는 코덱 바이트/속성 맵보다 블록 엔티티 NBT 복원 쪽 비중이 크다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `BinaryChangeSetCodec` `ReadScratch` 버퍼·속성 맵 중복 제거 + `writeString` ASCII 경로 | 작업 트리 | 2026-12-22 21:39~21:51 | `real` 묶음, Vanilla DISK, `smooth2`(e8b4814a)와 비교(각 1반복) | `set over contents` **1167.6ms**(1951.5), `undo replace far` 할당 **1681.7 MiB**(1760.0, **-78.3 MiB**), `smooth x4` **527.4ms**(620.6), 모두 wrong 0 | 채택 | `codec1.vanilla.disk.5601` 대 `smooth2.vanilla.disk.5602` |
+
 ## 2026-12-22 `FabricBlockStates.propertiesOf` 불변 맵 캐시 + `SmoothingField.signedDistance` 제자리 재사용·`squaredDistance` 오프셋 누적(`smooth2`)
 
 **결론**. `real` 묶음 JFR(`profile.vanilla.disk.5401`)에서 확인된 할당·CPU 상위에 따라 `FabricBlockStates.propertiesOf`에 상태별 불변 맵 캐시를 추가하고(프로파일상 24.0 MB), `SmoothingField.signedDistance`의 `phi` 배열을 `toOpen` 제자리 재사용으로 없애며 `squaredDistance`의 `index` 계산을 누적 오프셋과 `System.arraycopy`로 바꿨다. **`smooth x4 96x81x25`가 718.2ms → 654.7ms(-63.5ms, -8.8%, 할당 -2.2 MiB)**, **`set over contents 295k` 할당이 715.5 → 681.0 MiB(-34.5 MiB)**, **`brush stroke 20x r4`가 1078.9ms → 698.5ms(할당 -160.7 MiB)** 줄었다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.

@@ -236,15 +236,16 @@ final class BinaryChangeSetCodec {
     }
 
     private static ChangeSetImpl readSimple(DataInputStream in) throws IOException {
-        String id = readString(in);
-        String desc = readNullableString(in);
-        String sourceId = readString(in);
+        ReadScratch scratch = new ReadScratch();
+        String id = readString(in, scratch, false);
+        String desc = readNullableString(in, scratch, false);
+        String sourceId = readString(in, scratch, false);
         long ts = in.readLong();
 
         int paletteCount = in.readInt();
         Block[] unifiedPalette = new Block[paletteCount];
         for (int i = 0; i < paletteCount; i++) {
-            unifiedPalette[i] = readBlock(in);
+            unifiedPalette[i] = readBlock(in, scratch);
         }
 
         int secCount = in.readInt();
@@ -473,23 +474,35 @@ final class BinaryChangeSetCodec {
         writeNullableString(out, b.getDataKey());
     }
 
-    private static Block readBlock(DataInputStream in) throws IOException {
-        String id = readString(in);
+    private static Block readBlock(DataInputStream in, ReadScratch scratch) throws IOException {
+        String id = readString(in, scratch, true);
         int propCount = in.readInt();
         Map<String, String> props;
         if (propCount <= 0) {
             props = null;
         } else {
-            props = new HashMap<String, String>(propCount);
+            props = new HashMap<String, String>(propCount * 2);
             for (int i = 0; i < propCount; i++) {
-                String k = readString(in);
-                String v = readNullableString(in);
+                String k = readString(in, scratch, true);
+                String v = readNullableString(in, scratch, true);
                 if (v != null) {
                     props.put(k, v);
                 }
             }
+            if (props.isEmpty()) {
+                props = null;
+            } else {
+                Map<String, String> cached = scratch.propMaps.get(props);
+                if (cached != null) {
+                    props = cached;
+                } else if (scratch.propMaps.size() < 256) {
+                    Map<String, String> unmod = java.util.Collections.unmodifiableMap(props);
+                    scratch.propMaps.put(unmod, unmod);
+                    props = unmod;
+                }
+            }
         }
-        String dataKey = readNullableString(in);
+        String dataKey = readNullableString(in, scratch, false);
         return SimpleBlock.of(id, props, dataKey);
     }
 
@@ -637,7 +650,56 @@ final class BinaryChangeSetCodec {
         }
     }
 
+    private static final ThreadLocal<byte[]> WRITE_BUF = new ThreadLocal<byte[]>() {
+        @Override
+        protected byte[] initialValue() {
+            return new byte[256];
+        }
+    };
+
+    /** Per-decode scratch buffer and small deduplication caches for repeated block IDs and property maps. */
+    private static final class ReadScratch {
+        byte[] buf = new byte[256];
+        final Map<String, String> strings = new HashMap<String, String>(64);
+        final Map<Map<String, String>, Map<String, String>> propMaps = new HashMap<Map<String, String>, Map<String, String>>(32);
+
+        String readUtf(DataInputStream in, int len, boolean cache) throws IOException {
+            if (len == 0) return "";
+            byte[] b = buf;
+            if (len > b.length) {
+                b = new byte[Math.max(len, b.length * 2)];
+                buf = b;
+            }
+            in.readFully(b, 0, len);
+            String s = new String(b, 0, len, StandardCharsets.UTF_8);
+            if (cache && len <= 96) {
+                String prev = strings.get(s);
+                if (prev != null) return prev;
+                if (strings.size() < 512) strings.put(s, s);
+            }
+            return s;
+        }
+    }
+
     private static void writeString(DataOutputStream out, String s) throws IOException {
+        int n = s.length();
+        byte[] b = WRITE_BUF.get();
+        if (n <= b.length) {
+            boolean ascii = true;
+            for (int i = 0; i < n; i++) {
+                char c = s.charAt(i);
+                if (c >= 0x80) {
+                    ascii = false;
+                    break;
+                }
+                b[i] = (byte) c;
+            }
+            if (ascii) {
+                out.writeInt(n);
+                out.write(b, 0, n);
+                return;
+            }
+        }
         byte[] utf = s.getBytes(StandardCharsets.UTF_8);
         out.writeInt(utf.length);
         out.write(utf);
@@ -661,6 +723,14 @@ final class BinaryChangeSetCodec {
         return new String(utf, StandardCharsets.UTF_8);
     }
 
+    private static String readString(DataInputStream in, ReadScratch scratch, boolean cache) throws IOException {
+        int len = in.readInt();
+        if (len < 0) {
+            throw new IOException("Unexpected null string");
+        }
+        return scratch.readUtf(in, len, cache);
+    }
+
     private static String readNullableString(DataInputStream in) throws IOException {
         int len = in.readInt();
         if (len < 0) {
@@ -669,6 +739,14 @@ final class BinaryChangeSetCodec {
         byte[] utf = new byte[len];
         in.readFully(utf);
         return new String(utf, StandardCharsets.UTF_8);
+    }
+
+    private static String readNullableString(DataInputStream in, ReadScratch scratch, boolean cache) throws IOException {
+        int len = in.readInt();
+        if (len < 0) {
+            return null;
+        }
+        return scratch.readUtf(in, len, cache);
     }
 
     private static final class SimpleEntityData implements EntityData {
