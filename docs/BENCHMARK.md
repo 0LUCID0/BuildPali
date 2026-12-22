@@ -2,6 +2,23 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `writeSectionRunFast` 단일 `setBlockState`·지하 높이맵 생략·`lastId` 캐시(`runfast1`)
+
+**결론**. `writeSectionRunFast`에서 중복 `getBlockState` 조회를 없애고 지하 칸의 4회 높이맵 갱신을 건너뛰며 `writeSectionRun` 사전 검사에 `lastId` 캐시를 넣자, **주요 6개 작업이 모두 빨라져 `work` 묶음 합계 정착 시간이 2375.9ms → 2207.0ms(-168.9ms, -7.1%)** 줄었다. 모든 작업 `wrong=0`.
+
+- **작업별 중간값(`runfast1` / `paste2`, 각 2회×3반복)**:
+  - `replace 4M terrain`: **597.6ms** (604.0, 최단 **291ms** vs 363ms)
+  - `undo replace 4M terrain`: **213.1ms** (340.5, **-127.4ms**)
+  - `sphere r48 terrain`: **254.3ms** (277.6, **-23.4ms**)
+  - `undo sphere r48 terrain`: **192.5ms** (205.3, **-12.8ms**)
+  - `paste 512k terrain`: **238.5ms** (259.5, **-20.9ms**, 최단 **207ms**)
+  - `undo paste 512k terrain`: **172.9ms** (195.9, **-23.0ms**)
+- **미측정**. Moonrise·ScalableLux, FAWE 동일 시간대 비교.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `writeSectionRunFast` 단일 `setBlockState` + `minHeightmapY` 지하 생략 + `lastId` 캐시 | 작업 트리 | 2026-12-22 16:59~17:32 | `work` 묶음, Vanilla DISK, `paste2`(8eb85547)와 번갈아 2회(각 3반복) | 합계 2207.0ms(기준 2375.9, -7.1%), `replace` 최단 291ms, `undo replace` 213.1ms(340.5), `paste` 238.5ms(259.5), wrong 0 | 채택 | 주요 6작업 일제 단축 (`runfast1.vanilla.disk.5101/5103` 대 `paste2.vanilla.disk.5102/5104`) |
+
 ## 2026-12-22 `paste2` 4엔진 동시 재측정 (`work` 묶음, 각 3반복)
 
 **결론**. `paste2`(`8eb85547`)로 Vanilla · Moonrise · ScalableLux · Paper+FAWE 4개 엔진을 같은 시간대 `work` 묶음(각 3반복)으로 측정했다. 모든 엔진 `wrong=0`. **기하 평균(BuildPali/FAWE)은 Moonrise 0.99, Vanilla 1.04, ScalableLux 1.14**다(야간 매트릭스 `1.04 / 1.16 / 1.88`에서 모두 크게 단축).

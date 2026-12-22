@@ -120,6 +120,7 @@ class FabricBulkPlacementHelper {
         WorldChunk chunk = null;
         boolean chunkChanged = false;
         Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
+        int minHmY = Integer.MIN_VALUE;
         LightChecks lightChecks = new LightChecks();
         IntArrayList deferredClearSys = VanillaBulkRelighter.isEligible(world, lighting) ? new IntArrayList(8) : null;
         long[] cells = new long[64];
@@ -155,6 +156,7 @@ class FabricBulkPlacementHelper {
                 chunkKey = ck;
                 chunkChanged = false;
                 for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
+                minHmY = minHeightmapY(heightmaps);
             }
             int si = chunk.getSectionIndex(Math.max(bottom, by));
             ChunkSection section = chunk.getSection(si);
@@ -197,7 +199,7 @@ class FabricBulkPlacementHelper {
                     }
                 }
             }
-            long packedCounts = writeSectionRun(chunk, section, si, light, heightmaps, lightChecks, lighting,
+            long packedCounts = writeSectionRun(chunk, section, si, light, heightmaps, minHmY, lightChecks, lighting,
                 positions, ids, palette, states, carriesData, poi, counts, i, runEnd, bx, by, bz, bottom, top,
                 sectionProtected, changes, actor, bp, bounds);
             int runChanged = (int) (packedCounts >>> 32);
@@ -260,6 +262,7 @@ class FabricBulkPlacementHelper {
         boolean[] counts = new boolean[HEIGHTMAPS.length];
         for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(st);
         Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
+        int minHmY = Integer.MIN_VALUE;
         LightChecks lightChecks = new LightChecks();
         BlockPos.Mutable bp = new BlockPos.Mutable();
         long placedCount = 0L;
@@ -1928,7 +1931,7 @@ class FabricBulkPlacementHelper {
     }
 
     private long writeSectionRun(WorldChunk chunk, ChunkSection section, int si,
-                               LightingProvider light, Heightmap[] heightmaps,
+                               LightingProvider light, Heightmap[] heightmaps, int minHmY,
                                LightChecks lightChecks, SideEffects.State lighting, long[] positions, int[] ids,
                                Block[] palette, BlockState[] states, boolean[] carriesData, boolean[] poi,
                                boolean[][] counts, int runStart, int runEnd, int bx, int by, int bz,
@@ -1936,17 +1939,21 @@ class FabricBulkPlacementHelper {
                                BlockEntityActor actor, BlockPos.Mutable bp, int[] bounds) {
         boolean runHasBe = sectionProtected || section.hasAny(BlockState::hasBlockEntity);
         boolean runHasPoi = section.hasAny(PointOfInterestTypes::isPointOfInterest);
+        int lastId = -1;
+        int clampedBy = Math.max(bottom, Math.min(top - 1, by));
         for (int k = runStart; k < runEnd; k++) {
             int id = ids[k];
+            if (id == lastId) continue;
+            lastId = id;
             Block block = id >= 0 && id < palette.length ? palette[id] : null;
             if (block == null) continue;
-            BlockState st = resolveBlockMeta(id, block, bx, Math.max(bottom, Math.min(top - 1, by)), bz,
+            BlockState st = resolveBlockMeta(id, block, bx, clampedBy, bz,
                 states, carriesData, poi, counts);
             if (carriesData[id] || st.hasBlockEntity()) runHasBe = true;
             if (poi[id]) runHasPoi = true;
         }
         if (!runHasBe && !runHasPoi && by >= bottom && by + 15 < top) {
-            return writeSectionRunFast(chunk, section, si, light, heightmaps, lightChecks, lighting,
+            return writeSectionRunFast(chunk, section, si, light, heightmaps, minHmY, lightChecks, lighting,
                 positions, ids, palette, states, counts, runStart, runEnd, bx, by, bz, changes, bp, bounds);
         }
         return writeSectionRunFallback(chunk, section, si, light, heightmaps, lightChecks, lighting,
@@ -1954,8 +1961,29 @@ class FabricBulkPlacementHelper {
             bp, bounds);
     }
 
+    private static int minHeightmapY(Heightmap[] heightmaps) {
+        int min = Integer.MAX_VALUE;
+        for (int h = 0; h < heightmaps.length; h++) {
+            Heightmap map = heightmaps[h];
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
+                    int y = map.get(lx, lz);
+                    if (y < min) min = y;
+                }
+            }
+        }
+        return min;
+    }
+
+    private static boolean allHeightmapsCount(boolean[] counts) {
+        for (int h = 0; h < counts.length; h++) {
+            if (!counts[h]) return false;
+        }
+        return true;
+    }
+
     private long writeSectionRunFast(WorldChunk chunk, ChunkSection section, int si,
-                                   LightingProvider light, Heightmap[] heightmaps,
+                                   LightingProvider light, Heightmap[] heightmaps, int minHmY,
                                    LightChecks lightChecks, SideEffects.State lighting, long[] positions, int[] ids,
                                    Block[] palette, BlockState[] states, boolean[][] counts, int runStart, int runEnd,
                                    int bx, int by, int bz, BulkBlockWriter.ChangeSink changes, BlockPos.Mutable bp,
@@ -1988,6 +2016,8 @@ class FabricBulkPlacementHelper {
         Block lastOldBlock = null;
         boolean anyLightDirty = false;
         int changed = 0, wrote = 0;
+        int lastHmId = -1;
+        boolean lastAllCounts = false;
 
         section.lock();
         try {
@@ -1999,13 +2029,19 @@ class FabricBulkPlacementHelper {
                 int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
                 int lx = x & 15, ly = y & 15, lz = z & 15;
                 BlockState st = states[id];
-                BlockState old = section.getBlockState(lx, ly, lz);
+                // Single PalettedContainer access instead of getBlockState() + setBlockState().
+                BlockState old = section.setBlockState(lx, ly, lz, st, false);
                 if (old == st) {
                     wrote++;
                     continue;
                 }
-                section.setBlockState(lx, ly, lz, st, false);
-                trackCellHeightmaps(heightmaps, counts[id], lx, y, lz, st);
+                if (id != lastHmId) {
+                    lastHmId = id;
+                    lastAllCounts = allHeightmapsCount(counts[id]);
+                }
+                if (!heightmapsDropped && !(lastAllCounts && y < minHmY - 1)) {
+                    trackCellHeightmaps(heightmaps, counts[id], lx, y, lz, st);
+                }
                 if (lighting != SideEffects.State.OFF) {
                     boolean dirty;
                     if (old == lastLightOld && st == lastLightNew) {
