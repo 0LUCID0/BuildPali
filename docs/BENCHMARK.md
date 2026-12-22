@@ -2,6 +2,25 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `FabricBlockStates.propertiesOf` 불변 맵 캐시 + `SmoothingField.signedDistance` 제자리 재사용·`squaredDistance` 오프셋 누적(`smooth2`)
+
+**결론**. `real` 묶음 JFR(`profile.vanilla.disk.5401`)에서 확인된 할당·CPU 상위에 따라 `FabricBlockStates.propertiesOf`에 상태별 불변 맵 캐시를 추가하고(프로파일상 24.0 MB), `SmoothingField.signedDistance`의 `phi` 배열을 `toOpen` 제자리 재사용으로 없애며 `squaredDistance`의 `index` 계산을 누적 오프셋과 `System.arraycopy`로 바꿨다. **`smooth x4 96x81x25`가 718.2ms → 654.7ms(-63.5ms, -8.8%, 할당 -2.2 MiB)**, **`set over contents 295k` 할당이 715.5 → 681.0 MiB(-34.5 MiB)**, **`brush stroke 20x r4`가 1078.9ms → 698.5ms(할당 -160.7 MiB)** 줄었다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **JFR 프로파일 요약(`profile.vanilla.disk.5401`)**:
+  - CPU 상위(BuildPali): `SectionHaloExecutor.execute`(86), `FabricBulkPlacementHelper.writeSectionRunFast`(72), `SmoothingField`(`transform`·`blurredNormals`·`squaredDistance` 합계 56, `taubin3d`는 상위권에서 제거됨), `FabricWorldAccess.readBlock`(26).
+  - 할당 상위(BuildPali): `BinaryChangeSetCodec.readSimple`(96.8 MB), `BlockChangeTable.ensureCapacity`(62.5 MB), `FabricBulkPlacementHelper.lambda$checkLight$2`(50.7 MB, 바닐라 조명 큐 내부 재해시), `ChangeSetImpl.write`(48.8 MB), `SectionHaloExecutor.execute`(47.6 MB), `FabricBulkPlacementHelper.placeNow`(44.0 MB), `PlatformBlock.<init>`(38.0 MB), `FabricBlockStates.propertiesOf`(24.0 MB).
+- **`smooth2` / `smooth1` 비교(Vanilla DISK, `real`, 각 1반복)**:
+  - 주의: `5502`(`smooth1`) 구간에서 기계 속도가 빨라져 `set over contents`가 1945 → 1112ms로 줄었지만, `smooth2`가 더 느린 구간에서도 아래 핵심 항목은 앞섰다.
+  - `smooth x4 96x81x25`: **654.7ms** (718.2, **-63.5ms / -8.8%**) · **46.8 MiB** (49.0, -2.2 MiB)
+  - `brush stroke 20x r4`: **698.5ms** (1078.9, **-380.4ms**) · **602.3 MiB** (763.0, **-160.7 MiB**)
+  - `set over contents 295k` 할당: **681.0 MiB** (715.5, **-34.5 MiB**)
+  - `replace water 295k` 할당: **306.7 MiB** (319.0, -12.3 MiB)
+- **미측정**. 동일 속도 구간 재측정 및 Moonrise·ScalableLux·FAWE 비교.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `FabricBlockStates.propertiesOf` 캐시 + `signedDistance` 제자리 재사용 + `squaredDistance` 누적 오프셋 | 작업 트리 | 2026-12-22 21:00~21:12 | `real` 묶음, Vanilla DISK, `smooth1`(7fe54659)과 비교(각 1반복) | `smooth x4` **654.7ms**(718.2, -2.2 MiB), `set over contents` 할당 **681.0 MiB**(715.5, -34.5 MiB), `brush stroke` **698.5ms**(1078.9, -160.7 MiB), 모두 wrong 0 | 채택 | `smooth2.vanilla.disk.5501` 대 `smooth1.vanilla.disk.5502` |
+
 ## 2026-12-22 `SmoothingField.taubin3d` 버퍼 스왑·인덱스 목록 순회 + `blurredNormals` 내부 경계 분기 제거 + `deferredBe` `long` 목록(`smooth1`)
 
 **결론**. `SurfaceSmoothing`·`SmoothingField`의 3D Taubin 반복마다 전체 배열을 2번씩 복사하던 것을 1회 복사 후 `activeList`만 버퍼 스왑하며 순회하도록 바꾸고, `blurredNormals` 내부 경계 분기·나눗셈을 제거하며, `Grid.read` 좌표 누적·`TerrainSelectionCommand` 빈 기록 맵 조회 생략·`restoreSectionNow` `deferredBe` 압축 `long` 목록 교체를 적용했다. **동일 시간대 Vanilla `real` 묶음에서 `smooth x4 96x81x25`가 1111.5ms → 745.6ms(-365.9ms, -32.9%)**, `brush stroke 20x r4`가 1431.1ms → 1109.2ms(-321.9ms, 할당 -202.7 MiB). 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.

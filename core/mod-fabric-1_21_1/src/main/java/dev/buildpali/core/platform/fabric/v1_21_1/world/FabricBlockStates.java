@@ -13,6 +13,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Converts between Minecraft block states and the API's {@code id + name→value}
@@ -44,14 +45,20 @@ public final class FabricBlockStates {
         return state;
     }
 
+    private static final Map<BlockState, Map<String, String>> PROPERTIES_CACHE = new ConcurrentHashMap<>();
+
     /** Property values spelled exactly as Minecraft's own state strings spell them. */
     public static Map<String, String> propertiesOf(BlockState state) {
         if (state == null || state.getProperties().isEmpty()) return Collections.emptyMap();
-        Map<String, String> out = new HashMap<>();
+        Map<String, String> cached = PROPERTIES_CACHE.get(state);
+        if (cached != null) return cached;
+        Map<String, String> out = new HashMap<>(state.getProperties().size() * 2);
         for (Property<?> prop : state.getProperties()) {
             out.put(prop.getName(), nameOf(state, prop));
         }
-        return out;
+        Map<String, String> immutable = Collections.unmodifiableMap(out);
+        PROPERTIES_CACHE.putIfAbsent(state, immutable);
+        return immutable;
     }
 
     /**

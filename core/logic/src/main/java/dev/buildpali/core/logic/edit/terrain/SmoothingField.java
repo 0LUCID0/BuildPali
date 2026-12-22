@@ -48,12 +48,11 @@ public final class SmoothingField {
         }
         squaredDistance(toOpen, nx, ny, nz);
         squaredDistance(toSolid, nx, ny, nz);
-        float[] phi = new float[n];
         for (int i = 0; i < n; i++) {
             float d = solid[i] ? -((float) Math.sqrt(toOpen[i]) - 0.5f) : (float) Math.sqrt(toSolid[i]) - 0.5f;
-            phi[i] = Math.max(-clamp, Math.min(clamp, d));
+            toOpen[i] = Math.max(-clamp, Math.min(clamp, d));
         }
-        return phi;
+        return toOpen;
     }
 
     /**
@@ -73,34 +72,41 @@ public final class SmoothingField {
 
     /** Replaces each value (0 at targets, INF elsewhere) by the squared distance to the nearest target, axis by axis. */
     private static void squaredDistance(float[] f, int nx, int ny, int nz) {
-        int maxLen = Math.max(nx, Math.max(ny, nz));
-        int n = f.length;
+        final int maxLen = Math.max(nx, Math.max(ny, nz));
+        final int n = f.length;
+        final int nyNz = ny * nz;
         forEach(nx, n, x -> {
             float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
             int[] v = new int[maxLen];
-            for (int y = 0; y < ny; y++) {
-                int base = index(x, y, 0, ny, nz);
-                for (int z = 0; z < nz; z++) line[z] = f[base + z];
+            int base = x * nyNz;
+            for (int y = 0; y < ny; y++, base += nz) {
+                System.arraycopy(f, base, line, 0, nz);
                 transform(line, nz, out, v, zb);
-                for (int z = 0; z < nz; z++) f[base + z] = out[z];
+                System.arraycopy(out, 0, f, base, nz);
             }
         });
         forEach(nx, n, x -> {
             float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
             int[] v = new int[maxLen];
+            int xBase = x * nyNz;
             for (int z = 0; z < nz; z++) {
-                for (int y = 0; y < ny; y++) line[y] = f[index(x, y, z, ny, nz)];
+                int idx = xBase + z;
+                for (int y = 0; y < ny; y++, idx += nz) line[y] = f[idx];
                 transform(line, ny, out, v, zb);
-                for (int y = 0; y < ny; y++) f[index(x, y, z, ny, nz)] = out[y];
+                idx = xBase + z;
+                for (int y = 0; y < ny; y++, idx += nz) f[idx] = out[y];
             }
         });
         forEach(ny, n, y -> {
             float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
             int[] v = new int[maxLen];
+            int yOff = y * nz;
             for (int z = 0; z < nz; z++) {
-                for (int x = 0; x < nx; x++) line[x] = f[index(x, y, z, ny, nz)];
+                int idx = yOff + z;
+                for (int x = 0; x < nx; x++, idx += nyNz) line[x] = f[idx];
                 transform(line, nx, out, v, zb);
-                for (int x = 0; x < nx; x++) f[index(x, y, z, ny, nz)] = out[x];
+                idx = yOff + z;
+                for (int x = 0; x < nx; x++, idx += nyNz) f[idx] = out[x];
             }
         });
     }
