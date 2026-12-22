@@ -2,6 +2,35 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22~23 `water1` 4엔진 전체 매트릭스 (`work` 3반복 · `all` 1반복 · `real` 1반복)
+
+**결론**. `water1`(`4db3993a`)으로 Vanilla · Moonrise · ScalableLux · Paper+FAWE 4개 엔진을 같은 시간대에 3개 묶음(`work` 3반복, `all` 1반복, `real` 1반복)으로 재측정했다. BuildPali 3엔진은 **3개 묶음 전체 `wrong=0`, `wrongContents=0`, `wrongOutside=0`**. FAWE는 `real`에서 `overlay 96x81x51`(`wrong=410`)과 `brush stroke 20x r4`(`wrong=173`) 검사 실패.
+
+- **묶음별 기하 평균(BuildPali / FAWE, 1.00 미만이면 우세; 괄호 안은 `runfast1` `ea867371`)**:
+  - **`work`**(3반복): 시간 **V 0.84 / M 0.79 / S 0.99** (0.95/0.90/1.05) · 할당 **V 0.63 / M 0.57\* / S 0.85** (0.65/0.42/0.90) · 합계(ms) V 3480.6 / **M 3062.0** / S 4063.6 / F 3567.5
+  - **`all`**(1반복): 시간 **V 0.66 / M 0.57** / S 1.26 (0.47/0.46/1.14) · 할당 **V 0.83 / M 0.38** / S 1.12 (0.84/0.37/1.17) · 합계(ms) V 7036.7 / **M 5937.1** / S 18466.8 / F 10335.6
+  - **`real`**(1반복): 시간 **V 0.66 / M 0.72** / S 1.10 (1.02/1.24/2.06) · 할당 **V 0.86 / M 0.41** / S 1.23 (1.14/0.59/1.62) · 합계(ms) **V 14944.4 / M 13049.9** / S 41276.3 / F 24624.3
+  - (\*Moonrise `work` 할당 0.57은 `set 32k terrain #5`의 1회성 502.8 MiB 이상치 포함.)
+- **`real` 묶음 핵심 개선(`water1`, V / M / S / F)**:
+  - `replace water 295k`: **249.7 / 351.2 / 473.7** / 502.0ms (**0.50 / 0.70 / 0.94×**) · **9.7 / 10.3** / 95.9 / 47.2 MiB (`runfast1`: 356.9 / 319.3 / 323.4 MiB)
+  - `undo replace water 295k`: **94.6 / 218.0 / 191.8** / 361.9ms · **7.2 / 7.8 / 20.0** / 39.2 MiB
+  - `undo set over contents 295k`: 2966.6 / 2632.8 / 2875.3 / 1728.0ms · **673.4 / 663.5 / 673.3** / 518.3 MiB (`runfast1`: 1062.3 / 963.7 / 1062.9 MiB)
+  - `smooth x4 96x81x25`: 657.4 / 640.2 / 721.6 / 362.8ms (**1.81 / 1.76 / 1.99×**, `runfast1`: 5.53/6.90/9.15×) · 47.6 / 39.5 / 60.2 / 19.2 MiB
+  - `replace far 12M unloaded`: **3011.3 / 1888.4 / 2657.8** / 4643.5ms · undo **1887.4 / 1610.7 / 2191.8** / 6337.3ms
+  - `brush stroke 20x r4`: **2060.9 / 880.7** / 26238.5 / 5530.1ms(FAWE wrong=173) · undo **136.8 / 168.6 / 191.3** / 770.8ms
+- **`work` 묶음(3반복 평균, V / M / S / F)**:
+  - `replace 4M terrain`: 721.6 / 661.1 / 722.1 / 538.8ms · 192.3 / **100.9** / 199.4 / 141.0 MiB
+  - `undo replace 4M terrain`: **417.6 / 389.9 / 415.7** / 576.9ms · **91.8 / 93.2 / 93.9** / 143.7 MiB
+  - `sphere r48 terrain`: 431.5 / 339.4 / 579.6 / 256.1ms · 112.5 / 108.1 / 160.1 / 51.7 MiB
+  - `undo sphere r48 terrain`: **325.1 / 249.4** / 472.3 / 386.6ms · **40.2 / 21.1** / 81.2 / 52.8 MiB
+  - `paste 512k terrain`: 408.4 / 316.9 / 486.9 / 248.8ms · 80.6 / **28.5** / 125.1 / 39.1 MiB
+  - `undo paste 512k terrain`: 286.8 / **186.6** / 334.4 / 226.5ms · **34.9 / 17.1** / 58.1 / 37.5 MiB
+- **미측정**. `all`·`real`은 1반복이므로 단발 이상치(특히 ScalableLux `set 4M, neighbour mask` 7.5s · `brush stroke` 26.2s, Moonrise `set 32k #5` 할당 502.8 MiB)는 주의.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `water1` 4엔진 전체 매트릭스 | 4db3993a | 2026-12-22 22:46~2026-12-23 00:04 | `work`(3반복)·`all`(1반복)·`real`(1반복), Vanilla·Moonrise·ScalableLux·FAWE, DISK | 기하 평균 시간 `work` **V 0.84/M 0.79/S 0.99**, `all` **V 0.66/M 0.57**/S 1.26, `real` **V 0.66/M 0.72**/S 1.10; 할당 `work` 0.63/0.57/0.85, `all` 0.83/0.38/1.12, `real` 0.86/0.41/1.23; BuildPali wrong 0(FAWE `overlay` 410·`brush` 173) | 기록(최신 기준선) | `water1.vanilla/moonrise/scalablelux/paper.disk.5901~5904`(work), `5911~5914`(all), `5921~5924`(real) |
+
 ## 2026-12-22 `WorldAccess.prefetch` 블록 엔티티 NBT 생략 + `copyOf` Y 구간 필터(`water1`)
 
 **결론**. `replace water 295k`가 307 MiB를 할당하던 원인은 `FabricChunkAccessHelper.copyOf()`가 청크의 모든 상자 블록 엔티티를 `createNbtWithId`로 직렬화하기 때문이었다(`profile.vanilla.disk.5401` `20:04:01` 구간). `copyOf()`에 `minSy..maxSy` 필터를 추가하고 `WorldAccess.prefetch(..., includeBlockEntities)`를 도입해 `SectionHaloExecutor`가 위치 독립 마스크·현재 블록 미참조 패턴일 때 블록 엔티티 직렬화를 건너뛰도록 했다(이후 `true`로 요청 시 캐시 무효화). **`replace water 295k` 할당이 307.0 → 12.2 MiB(-294.8 MiB, -96.0%), `sample`이 172 → 16ms, `maxGap`이 172 → 53ms, `settled`가 230.2 → 169.9ms**로 크게 줄었다(FAWE 46.3 MiB / 345.3ms 대비 할당 **3.8× 적고** 시간 **2× 이상 빠름**). 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
