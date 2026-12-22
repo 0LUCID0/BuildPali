@@ -262,7 +262,12 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     @Override
     public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        chunkHelper.prefetch(minX, minY, minZ, maxX, maxY, maxZ);
+        chunkHelper.prefetch(minX, minY, minZ, maxX, maxY, maxZ, true);
+    }
+
+    @Override
+    public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean includeBlockEntities) {
+        chunkHelper.prefetch(minX, minY, minZ, maxX, maxY, maxZ, includeBlockEntities);
     }
 
     @Override

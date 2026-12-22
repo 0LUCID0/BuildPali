@@ -112,6 +112,14 @@ public interface WorldAccess {
     }
 
     /**
+     * Same as {@link #prefetch(int, int, int, int, int, int)}, optionally skipping block-entity NBT capture when the
+     * caller only inspects block states (e.g. a mask-filtered replace).
+     */
+    default void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean includeBlockEntities) {
+        prefetch(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /**
      * Spawn an entity in the world.
      */
     default void spawnEntity(EntityData entity) {

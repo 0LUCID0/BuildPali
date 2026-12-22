@@ -44,6 +44,10 @@ public final class PreEditWorldView implements WorldAccess {
     @Override public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         world.prefetch(minX, minY, minZ, maxX, maxY, maxZ);
     }
+
+    @Override public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean includeBlockEntities) {
+        world.prefetch(minX, minY, minZ, maxX, maxY, maxZ, includeBlockEntities);
+    }
     @Override public void spawnEntity(EntityData entity) { world.spawnEntity(entity); }
     @Override public void removeEntity(EntityData entity) { world.removeEntity(entity); }
     @Override public void modifyEntity(EntityData before, EntityData after) { world.modifyEntity(before, after); }

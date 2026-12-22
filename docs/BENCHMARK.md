@@ -2,6 +2,22 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `WorldAccess.prefetch` 블록 엔티티 NBT 생략 + `copyOf` Y 구간 필터(`water1`)
+
+**결론**. `replace water 295k`가 307 MiB를 할당하던 원인은 `FabricChunkAccessHelper.copyOf()`가 청크의 모든 상자 블록 엔티티를 `createNbtWithId`로 직렬화하기 때문이었다(`profile.vanilla.disk.5401` `20:04:01` 구간). `copyOf()`에 `minSy..maxSy` 필터를 추가하고 `WorldAccess.prefetch(..., includeBlockEntities)`를 도입해 `SectionHaloExecutor`가 위치 독립 마스크·현재 블록 미참조 패턴일 때 블록 엔티티 직렬화를 건너뛰도록 했다(이후 `true`로 요청 시 캐시 무효화). **`replace water 295k` 할당이 307.0 → 12.2 MiB(-294.8 MiB, -96.0%), `sample`이 172 → 16ms, `maxGap`이 172 → 53ms, `settled`가 230.2 → 169.9ms**로 크게 줄었다(FAWE 46.3 MiB / 345.3ms 대비 할당 **3.8× 적고** 시간 **2× 이상 빠름**). 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **`water1` / `snbt1` 비교(Vanilla DISK, `real`, 각 1반복)**:
+  - 주의: `5802`(`snbt1`) 구간에서 기계가 약 2배 빨랐으나(`set over contents` 1987 → 1095ms), `water1`은 더 느린 구간에서도 아래 항목이 앞섰다.
+  - `replace water 295k`: **169.9ms** (230.2, `sample` **16** vs 172ms, `maxGap` **53** vs 172ms) · **12.2 MiB** (307.0, **-294.8 MiB / -96.0%**)
+  - `undo replace water 295k`: 113.9ms (83.9) · **8.9 MiB** (170.1, **-161.2 MiB**)
+  - `undo set over contents 295k` 할당: **677.4 MiB** (766.7, **-89.3 MiB**)
+  - `brush stroke 20x r4`: **1071.6ms** (1968.6, **-897.0ms**) · **691.9 MiB** (1208.2, **-516.3 MiB**)
+- **미측정**. 동일 속도 구간 재측정 및 `water1` 기준 4엔진(Vanilla·Moonrise·ScalableLux·FAWE) 재측정.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `WorldAccess.prefetch(..., includeBlockEntities)` + `copyOf` Y 구간 필터 | 작업 트리 | 2026-12-22 22:29~22:42 | `real` 묶음, Vanilla DISK, `snbt1`(c41c1c2c)과 비교(각 1반복) | `replace water` 할당 **12.2 MiB**(307.0, **-96.0%**), `sample` **16ms**(172), `maxGap` **53ms**(172), `settled` **169.9ms**(230.2), 모두 wrong 0 | 채택 | `water1.vanilla.disk.5801` 대 `snbt1.vanilla.disk.5802` |
+
 ## 2026-12-22 `FabricBlockStates.hasBlockEntityData`로 불필요한 SNBT 전체 파싱 제거(`snbt1`)
 
 **결론**. `resolvePaletteStates` 등 4곳에서 블록 엔티티 데이터 존재 여부(`!= null`)만 확인하려고 `FabricBlockStates.blockEntityNbt(b)` → SNBT 전체 파싱을 호출하던 것을 `hasBlockEntityData(Block)`(문자열 유무 검사)로 교체했다. **`undo set over contents 295k`가 2839.2ms → 2205.3ms(-634.0ms, -22.3%), 할당이 961.0 → 677.5 MiB(-283.5 MiB, -29.5%)** 줄었다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.

@@ -69,8 +69,13 @@ final class SectionHaloExecutor {
             || (globalMask != null && globalMask.readsCurrentBlock());
         boolean passCurrentToPattern = pattern.readsCurrentBlock() || fromMask != null;
 
+        boolean needBe = pattern.readsCurrentBlock()
+            || !isPosIndependent(fromMask)
+            || !isPosIndependent(activeMask)
+            || !isPosIndependent(globalMask);
         world.flush();
-        world.prefetch(minX - hRadius, minY - vRadius, minZ - hRadius, maxX + hRadius, maxY + vRadius, maxZ + hRadius);
+        world.prefetch(minX - hRadius, minY - vRadius, minZ - hRadius,
+            maxX + hRadius, maxY + vRadius, maxZ + hRadius, needBe);
 
         SectionHaloReader haloReader = new SectionHaloReader(world, hRadius, minY - vRadius, maxY + vRadius);
         BlockPos3i pos1 = context.getSelectionPos1();

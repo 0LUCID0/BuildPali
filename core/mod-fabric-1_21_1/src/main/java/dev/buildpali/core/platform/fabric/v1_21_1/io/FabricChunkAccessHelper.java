@@ -67,6 +67,7 @@ class FabricChunkAccessHelper {
     private final Map<Long, CompletableFuture<ChunkCopy>> copiesComing = new ConcurrentHashMap<>();
     private volatile int prefetchMinSy = Integer.MIN_VALUE;
     private volatile int prefetchMaxSy = Integer.MAX_VALUE;
+    private volatile boolean prefetchBlockEntities = true;
 
     private static final class Loading {
         volatile long started, doneAt;
@@ -152,6 +153,10 @@ class FabricChunkAccessHelper {
     }
 
     ChunkCopy copyOf(WorldChunk chunk, long key, int minSy, int maxSy) {
+        return copyOf(chunk, key, minSy, maxSy, true);
+    }
+
+    ChunkCopy copyOf(WorldChunk chunk, long key, int minSy, int maxSy, boolean includeBlockEntities) {
         ChunkSection[] rawSections = chunk.getSectionArray();
         List<PalettedContainer<BlockState>> sections = new ArrayList<>(rawSections.length);
         ChunkSection[] liveSections = new ChunkSection[rawSections.length];
@@ -168,10 +173,14 @@ class FabricChunkAccessHelper {
             liveSections[i] = s;
             sectionVersions[i] = (s instanceof SectionVersioned v) ? v.buildpali$getSectionVersion() : -1L;
         }
-        Map<BlockPos, NbtCompound> blockEntityMap = chunk.getBlockEntities().isEmpty()
-            ? Collections.emptyMap() : new HashMap<>(chunk.getBlockEntities().size() * 2);
-        if (!chunk.getBlockEntities().isEmpty()) {
+        Map<BlockPos, NbtCompound> blockEntityMap = Collections.emptyMap();
+        if (includeBlockEntities && !chunk.getBlockEntities().isEmpty()) {
             for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
+                int sy = e.getKey().getY() >> 4;
+                if (sy < minSy || sy > maxSy) continue;
+                if (blockEntityMap.isEmpty()) {
+                    blockEntityMap = new HashMap<>(chunk.getBlockEntities().size() * 2);
+                }
                 blockEntityMap.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
             }
         }
@@ -181,8 +190,17 @@ class FabricChunkAccessHelper {
     }
 
     void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        prefetch(minX, minY, minZ, maxX, maxY, maxZ, true);
+    }
+
+    void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean includeBlockEntities) {
         var srv = world.getServer();
         if (srv == null || srv.isOnThread()) return;
+        if (includeBlockEntities && !prefetchBlockEntities) {
+            chunkCopies.clear();
+            lastCopy = null;
+            lastHit = null;
+        }
         long columns = (long) ((maxX >> 4) - (minX >> 4) + 1) * ((maxZ >> 4) - (minZ >> 4) + 1);
         if (columns <= 0 || columns > 1_000_000) return;
         long[] order = new long[(int) columns];
@@ -192,6 +210,7 @@ class FabricChunkAccessHelper {
         }
         prefetchMinSy = minY >> 4;
         prefetchMaxSy = maxY >> 4;
+        prefetchBlockEntities = includeBlockEntities;
         copying = true;
         synchronized (aheadIndex) {
             aheadOrder = order;
@@ -215,6 +234,7 @@ class FabricChunkAccessHelper {
             }
             final int minSy = prefetchMinSy;
             final int maxSy = prefetchMaxSy;
+            final boolean includeBe = prefetchBlockEntities;
             srv.execute(() -> {
                 var cm = world.getChunkManager();
                 for (int j = 0; j < group.length; j++) {
@@ -224,7 +244,7 @@ class FabricChunkAccessHelper {
                         int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
                         WorldChunk chunk = cm.getWorldChunk(cx, cz);
                         if (chunk != null) {
-                            f.complete(copyOf(chunk, key, minSy, maxSy));
+                            f.complete(copyOf(chunk, key, minSy, maxSy, includeBe));
                             continue;
                         }
                         if (!LOAD_AHEAD) {
@@ -235,7 +255,7 @@ class FabricChunkAccessHelper {
                             ChunkCopy copy = null;
                             try {
                                 WorldChunk c = cm.getWorldChunk(cx, cz);
-                                if (c != null) copy = copyOf(c, key, minSy, maxSy);
+                                if (c != null) copy = copyOf(c, key, minSy, maxSy, includeBe);
                             } catch (Throwable ignored) {}
                             f.complete(copy);
                         }, srv);
