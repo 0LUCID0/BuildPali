@@ -1242,7 +1242,7 @@ class FabricBulkPlacementHelper {
         boolean[] counts = new boolean[HEIGHTMAPS.length];
         boolean[] lastCountedTarget = null;
         BlockState lastToState = null;
-        java.util.ArrayList<long[]> deferredBe = null;
+        it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
         java.util.ArrayList<Block> deferredBeBlocks = null;
         int yStart = revert ? 15 : 0, yEnd = revert ? -1 : 16, yStep = revert ? -1 : 1;
         live.lock();
@@ -1272,10 +1272,10 @@ class FabricBulkPlacementHelper {
                         }
                         if (cur.hasBlockEntity() || toBe[tid]) {
                             if (deferredBe == null) {
-                                deferredBe = new java.util.ArrayList<>(8);
+                                deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
                                 deferredBeBlocks = new java.util.ArrayList<>(8);
                             }
-                            deferredBe.add(new long[]{ PackedPos.pack(x, y, z), x, y, z });
+                            deferredBe.add(PackedPos.pack(x, y, z));
                             deferredBeBlocks.add(toBlock);
                             continue;
                         }
@@ -1303,8 +1303,8 @@ class FabricBulkPlacementHelper {
         }
         if (deferredBe != null) {
             for (int i = 0; i < deferredBe.size(); i++) {
-                long[] entry = deferredBe.get(i);
-                writeOneVanilla(entry[0], (int) entry[1], (int) entry[2], (int) entry[3], deferredBeBlocks.get(i), null, actor);
+                long pk = deferredBe.getLong(i);
+                writeOneVanilla(pk, PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk), deferredBeBlocks.get(i), null, actor);
             }
         }
     }

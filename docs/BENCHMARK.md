@@ -2,6 +2,25 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-22 `SmoothingField.taubin3d` 버퍼 스왑·인덱스 목록 순회 + `blurredNormals` 내부 경계 분기 제거 + `deferredBe` `long` 목록(`smooth1`)
+
+**결론**. `SurfaceSmoothing`·`SmoothingField`의 3D Taubin 반복마다 전체 배열을 2번씩 복사하던 것을 1회 복사 후 `activeList`만 버퍼 스왑하며 순회하도록 바꾸고, `blurredNormals` 내부 경계 분기·나눗셈을 제거하며, `Grid.read` 좌표 누적·`TerrainSelectionCommand` 빈 기록 맵 조회 생략·`restoreSectionNow` `deferredBe` 압축 `long` 목록 교체를 적용했다. **동일 시간대 Vanilla `real` 묶음에서 `smooth x4 96x81x25`가 1111.5ms → 745.6ms(-365.9ms, -32.9%)**, `brush stroke 20x r4`가 1431.1ms → 1109.2ms(-321.9ms, 할당 -202.7 MiB). 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **ScalableLux 이상치 원인 확인(코드 변경 전 진단)**:
+  - `set 4M, neighbour mask`(7,717ms)와 `set 4M aligned`(1,715ms)는 `slux1` 단일 배치 변경과 무관하게 `base` 빌드부터 재현되며, `starlight_inflight`는 267ms에 끝났지만 조명 제공자의 `hasUpdates()`가 7,668ms까지 `true`로 남았다(패킷 0개).
+  - `brush stroke 20x r4`(26,167ms)는 실제로 26,120ms까지 조명 패킷(`lightPackets=596`, Vanilla 73)이 이어졌다.
+- **`smooth1` / `runfast1` 비교(Vanilla DISK, `real`, 각 1반복)**:
+  - `smooth x4 96x81x25`: **745.6ms** (1111.5, **-365.9ms / -32.9%**) · 49.8 MiB (50.8)
+  - `brush stroke 20x r4`: **1109.2ms** (1431.1, **-321.9ms**) · **754.3 MiB** (957.0, **-202.7 MiB**)
+  - `set over contents 295k`: **1803.0ms** (1920.7, -117.7ms) · 701.3 MiB (718.1, -16.8 MiB)
+  - `undo set over contents 295k`: 2910.2ms (2762.6, +147.6ms) · 976.5 MiB (972.2)
+  - `replace far 12M unloaded`: **2637.9ms** (2904.1) · undo **1554.6ms** (1978.5)
+- **미측정**. Moonrise·ScalableLux·FAWE 동일 시간대 재측정 및 `real` 3반복. `smooth x4`의 남은 ~717ms(`sample=29ms`)와 `replace water 295k`(할당 320.9 MiB, `hist=1037B`)는 추가 프로파일이 필요하다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `taubin3d` 버퍼 스왑·`activeList` 순회 + `blurredNormals` 내부 분기 제거 + `deferredBe` 압축 `long` 목록 | 작업 트리 | 2026-12-22 19:41~19:54 | `real` 묶음, Vanilla DISK, `runfast1`(ea867371)과 비교(각 1반복) | `smooth x4` **745.6ms**(1111.5, **-32.9%**), `brush stroke` **1109.2ms**(1431.1, 할당 -202.7 MiB), 모두 wrong 0 | 채택 | `smooth1.vanilla.disk.5301` 대 `runfast1.vanilla.disk.5302` |
+
 ## 2026-12-22 `runfast1` 4엔진 전체 매트릭스 (`work` 3반복 · `all` 1반복 · `real` 1반복)
 
 **결론**. `runfast1`(`ea867371`)으로 Vanilla · Moonrise · ScalableLux · Paper+FAWE 4개 엔진을 같은 시간대에 3개 묶음(`work` 3반복, `all` 1반복, `real` 1반복)으로 측정했다. BuildPali 3엔진은 **3개 묶음 전체 `wrong=0`, `wrongContents=0`, `wrongOutside=0`**. FAWE는 `real` 묶음에서 `overlay 96x81x51`(`wrong=410`)과 `brush stroke 20x r4`(`wrong=9`) 검사 실패.

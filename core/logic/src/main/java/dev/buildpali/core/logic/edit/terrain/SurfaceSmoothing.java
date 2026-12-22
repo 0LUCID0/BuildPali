@@ -250,19 +250,17 @@ public final class SurfaceSmoothing {
         double energy = roughness3d(g, phi, phiNormals, movable);
         for (int pass = 0; pass < maxPasses; pass++) {
             float[] normals = phiNormals;   // the field's normals, kept from the roughness check that made it
-            boolean[] active = new boolean[n];
             int[] list = new int[n];
             int count = 0, solid = 0;
             for (int i = 0; i < n; i++) {
                 if (movable[i] && Math.abs(phi[i]) <= BAND) {
-                    active[i] = true;
                     list[count++] = i;
                     if (occ[i]) solid++;
                 }
             }
             if (count == 0) break;
             float[] f = phi.clone();
-            SmoothingField.taubin3d(f, active, g.strength, normals, g.nx, g.ny, g.nz, PAIRS);
+            SmoothingField.taubin3d(f, list, count, g.strength, normals, g.nx, g.ny, g.nz, PAIRS);
             double cut = SmoothingField.cutLevel(f, list, count, solid, MAX_SHIFT);
             boolean[] next = occ.clone();
             boolean moved = false;
@@ -543,25 +541,32 @@ public final class SurfaceSmoothing {
             // blocks repeat (one instance per state), so each distinct one is classified once
             Map<Block, Integer> kinds = new IdentityHashMap<Block, Integer>();
             Map<Block, String> keys = new IdentityHashMap<Block, String>();
-            for (int i = 0; i < g.size(); i++) {
-                BlockPos3i p = g.pos(i);
-                Block block = cells.get(p);
-                g.snap[i] = block;
-                int k;
-                if (block == null) {
-                    k = kind(null);
-                } else {
-                    Integer known = kinds.get(block);
-                    if (known == null) {
-                        known = kind(block);
-                        kinds.put(block, known);
-                        if (known == GROUND && spreadable(block)) keys.put(block, block.getId() + block.getProperties());
+            int idx = 0;
+            for (int x = 0; x < g.nx; x++) {
+                int wx = g.x0 + x;
+                for (int y = 0; y < g.ny; y++) {
+                    int wy = g.y0 + y;
+                    for (int z = 0; z < g.nz; z++, idx++) {
+                        BlockPos3i p = BlockPos3i.of(wx, wy, g.z0 + z);
+                        Block block = cells.get(p);
+                        g.snap[idx] = block;
+                        int k;
+                        if (block == null) {
+                            k = kind(null);
+                        } else {
+                            Integer known = kinds.get(block);
+                            if (known == null) {
+                                known = kind(block);
+                                kinds.put(block, known);
+                                if (known == GROUND && spreadable(block)) keys.put(block, block.getId() + block.getProperties());
+                            }
+                            k = known;
+                        }
+                        g.kind[idx] = k;
+                        g.blockEntity[idx] = block != null && block.getDataKey() != null;
+                        g.inBounds[idx] = cells.inBounds(p);
                     }
-                    k = known;
                 }
-                g.kind[i] = k;
-                g.blockEntity[i] = block != null && block.getDataKey() != null;
-                g.inBounds[i] = cells.inBounds(p);
             }
             g.rankMaterials(keys);
             for (int i = 0; i < g.size(); i++) {

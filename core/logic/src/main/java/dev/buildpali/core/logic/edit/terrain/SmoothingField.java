@@ -161,32 +161,72 @@ public final class SmoothingField {
             final int axis = pass % 3;
             final float[] src = a, dst = b;
             forEach(nx, f.length, x -> {
-                for (int y = 0; y < ny; y++) {
-                    for (int z = 0; z < nz; z++) {
-                        float sum = 0;
-                        int count = 0;
-                        for (int o = -1; o <= 1; o++) {
-                            int xx = axis == 0 ? x + o : x, yy = axis == 1 ? y + o : y, zz = axis == 2 ? z + o : z;
-                            if (xx < 0 || yy < 0 || zz < 0 || xx >= nx || yy >= ny || zz >= nz) continue;
-                            sum += src[index(xx, yy, zz, ny, nz)];
-                            count++;
+                if (axis == 0) {
+                    int xm = x > 0 ? x - 1 : -1;
+                    int xp = x + 1 < nx ? x + 1 : -1;
+                    int base = x * ny * nz;
+                    int baseM = xm >= 0 ? xm * ny * nz : -1;
+                    int baseP = xp >= 0 ? xp * ny * nz : -1;
+                    int count = 1 + (xm >= 0 ? 1 : 0) + (xp >= 0 ? 1 : 0);
+                    float inv = 1f / count;
+                    for (int idx = 0; idx < ny * nz; idx++) {
+                        float sum = src[base + idx];
+                        if (baseM >= 0) sum += src[baseM + idx];
+                        if (baseP >= 0) sum += src[baseP + idx];
+                        dst[base + idx] = sum * inv;
+                    }
+                } else if (axis == 1) {
+                    int xBase = x * ny * nz;
+                    for (int y = 0; y < ny; y++) {
+                        int yBase = xBase + y * nz;
+                        boolean hasM = y > 0;
+                        boolean hasP = y + 1 < ny;
+                        float inv = 1f / (1 + (hasM ? 1 : 0) + (hasP ? 1 : 0));
+                        for (int z = 0; z < nz; z++) {
+                            float sum = src[yBase + z];
+                            if (hasM) sum += src[yBase - nz + z];
+                            if (hasP) sum += src[yBase + nz + z];
+                            dst[yBase + z] = sum * inv;
                         }
-                        dst[index(x, y, z, ny, nz)] = sum / count;
+                    }
+                } else {
+                    int xBase = x * ny * nz;
+                    for (int y = 0; y < ny; y++) {
+                        int yBase = xBase + y * nz;
+                        if (nz == 1) {
+                            dst[yBase] = src[yBase];
+                        } else {
+                            dst[yBase] = (src[yBase] + src[yBase + 1]) * 0.5f;
+                            for (int z = 1; z < nz - 1; z++) {
+                                dst[yBase + z] = (src[yBase + z - 1] + src[yBase + z] + src[yBase + z + 1]) * (1f / 3f);
+                            }
+                            dst[yBase + nz - 1] = (src[yBase + nz - 2] + src[yBase + nz - 1]) * 0.5f;
+                        }
                     }
                 }
             });
             float[] t = a; a = b; b = t;
         }
         final float[] blurred = a;
+        final int nyNz = ny * nz;
         float[] normals = new float[f.length * 3];
         forEach(nx, f.length, x -> {
+            int xm = Math.max(0, x - 1) * nyNz;
+            int xp = Math.min(nx - 1, x + 1) * nyNz;
+            int xBase = x * nyNz;
             for (int y = 0; y < ny; y++) {
+                int ym = Math.max(0, y - 1) * nz;
+                int yp = Math.min(ny - 1, y + 1) * nz;
+                int yOff = y * nz;
+                int row = xBase + yOff;
                 for (int z = 0; z < nz; z++) {
-                    float gx = blurred[index(Math.min(nx - 1, x + 1), y, z, ny, nz)] - blurred[index(Math.max(0, x - 1), y, z, ny, nz)];
-                    float gy = blurred[index(x, Math.min(ny - 1, y + 1), z, ny, nz)] - blurred[index(x, Math.max(0, y - 1), z, ny, nz)];
-                    float gz = blurred[index(x, y, Math.min(nz - 1, z + 1), ny, nz)] - blurred[index(x, y, Math.max(0, z - 1), ny, nz)];
+                    float gx = blurred[xp + yOff + z] - blurred[xm + yOff + z];
+                    float gy = blurred[xBase + yp + z] - blurred[xBase + ym + z];
+                    int zm = z > 0 ? z - 1 : 0;
+                    int zp = z + 1 < nz ? z + 1 : nz - 1;
+                    float gz = blurred[row + zp] - blurred[row + zm];
                     float len = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
-                    int i = index(x, y, z, ny, nz) * 3;
+                    int i = (row + z) * 3;
                     if (len > 1e-6f) {
                         normals[i] = gx / len;
                         normals[i + 1] = gy / len;
@@ -203,19 +243,33 @@ public final class SmoothingField {
      * edge (normals over 30 degrees apart; a zero normal never excludes).
      */
     static float laplacian3d(float[] f, float[] normals, int x, int y, int z, int nx, int ny, int nz) {
-        int i = index(x, y, z, ny, nz);
+        final int nyNz = ny * nz;
+        final int i = x * nyNz + y * nz + z;
+        final int i3 = i * 3;
+        final float ax = normals[i3], ay = normals[i3 + 1], az = normals[i3 + 2];
+        final boolean aZero = (ax == 0 && ay == 0 && az == 0);
+        final float fi = f[i];
         float sum = 0, total = 0;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
+        int dxMin = x > 0 ? -1 : 0, dxMax = x + 1 < nx ? 1 : 0;
+        int dyMin = y > 0 ? -1 : 0, dyMax = y + 1 < ny ? 1 : 0;
+        int dzMin = z > 0 ? -1 : 0, dzMax = z + 1 < nz ? 1 : 0;
+        for (int dx = dxMin; dx <= dxMax; dx++) {
+            int dxSq = dx * dx;
+            int xOff = (x + dx) * nyNz;
+            for (int dy = dyMin; dy <= dyMax; dy++) {
+                int dxySq = dxSq + dy * dy;
+                int xyOff = xOff + (y + dy) * nz;
+                for (int dz = dzMin; dz <= dzMax; dz++) {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
-                    int xx = x + dx, yy = y + dy, zz = z + dz;
-                    if (xx < 0 || yy < 0 || zz < 0 || xx >= nx || yy >= ny || zz >= nz) continue;
-                    int j = index(xx, yy, zz, ny, nz);
-                    if (!sameSide(normals, i, j)) continue;
-                    int dist = dx * dx + dy * dy + dz * dz;
+                    int j = xyOff + z + dz;
+                    if (!aZero) {
+                        int j3 = j * 3;
+                        float bx = normals[j3], by = normals[j3 + 1], bz = normals[j3 + 2];
+                        if ((bx != 0 || by != 0 || bz != 0) && ax * bx + ay * by + az * bz < EDGE_COS) continue;
+                    }
+                    int dist = dxySq + dz * dz;
                     float w = dist == 1 ? 1f : dist == 2 ? 0.70710678f : 0.57735027f;
-                    sum += w * (f[j] - f[i]);
+                    sum += w * (f[j] - fi);
                     total += w;
                 }
             }
@@ -223,29 +277,43 @@ public final class SmoothingField {
         return total == 0 ? 0 : sum / total;
     }
 
-    private static boolean sameSide(float[] normals, int i, int j) {
-        float ax = normals[i * 3], ay = normals[i * 3 + 1], az = normals[i * 3 + 2];
-        float bx = normals[j * 3], by = normals[j * 3 + 1], bz = normals[j * 3 + 2];
-        if ((ax == 0 && ay == 0 && az == 0) || (bx == 0 && by == 0 && bz == 0)) return true;
-        return ax * bx + ay * by + az * bz >= EDGE_COS;
-    }
-
     /** {@code pairs} Taubin λ/μ pairs on the {@code active} cells, each step scaled by the cell's strength. */
     static void taubin3d(float[] f, boolean[] active, float[] strength, float[] normals, int nx, int ny, int nz, int pairs) {
-        float[] next = new float[f.length];
+        int count = 0;
+        for (boolean a : active) if (a) count++;
+        int[] list = new int[count];
+        int k = 0;
+        for (int i = 0; i < active.length; i++) if (active[i]) list[k++] = i;
+        taubin3d(f, list, count, strength, normals, nx, ny, nz, pairs);
+    }
+
+    /** {@code pairs} Taubin λ/μ pairs over the indexed {@code activeList[0..activeCount)}, swapping buffers in place. */
+    static void taubin3d(float[] f, int[] activeList, int activeCount, float[] strength, float[] normals,
+                         int nx, int ny, int nz, int pairs) {
+        if (activeCount == 0 || pairs <= 0) return;
+        final int nyNz = ny * nz;
+        float[] src = f;
+        float[] dst = f.clone();
         for (int step = 0; step < pairs * 2; step++) {
-            double k = step % 2 == 0 ? LAMBDA : MU;
-            System.arraycopy(f, 0, next, 0, f.length);
-            forEach(nx, f.length, x -> {
-                for (int y = 0; y < ny; y++) {
-                    for (int z = 0; z < nz; z++) {
-                        int i = index(x, y, z, ny, nz);
-                        if (!active[i]) continue;
-                        next[i] = (float) (f[i] + strength[i] * k * laplacian3d(f, normals, x, y, z, nx, ny, nz));
-                    }
-                }
+            final double k = step % 2 == 0 ? LAMBDA : MU;
+            final float[] read = src;
+            final float[] write = dst;
+            forEach(activeCount, activeCount * 8, idx -> {
+                int i = activeList[idx];
+                int x = i / nyNz;
+                int rem = i - x * nyNz;
+                int y = rem / nz;
+                int z = rem - y * nz;
+                write[i] = (float) (read[i] + strength[i] * k * laplacian3d(read, normals, x, y, z, nx, ny, nz));
             });
-            System.arraycopy(next, 0, f, 0, f.length);
+            src = write;
+            dst = read;
+        }
+        if (src != f) {
+            for (int idx = 0; idx < activeCount; idx++) {
+                int i = activeList[idx];
+                f[i] = src[i];
+            }
         }
     }
 

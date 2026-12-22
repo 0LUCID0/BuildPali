@@ -112,8 +112,11 @@ public class TerrainSelectionCommand implements SelectionCommand {
         Map<BlockPos3i, Block> written = new HashMap<BlockPos3i, Block>();
         return new TerrainCells() {
             @Override public Block get(BlockPos3i pos) {
-                Block w = written.get(pos);
-                return w != null ? w : context.getWorldAccess().getBlock(pos);
+                if (!written.isEmpty()) {
+                    Block w = written.get(pos);
+                    if (w != null) return w;
+                }
+                return context.getWorldAccess().getBlock(pos);
             }
             @Override public void set(BlockPos3i pos, Block block) {
                 Block now = block == null ? air : block;
