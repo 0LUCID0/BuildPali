@@ -2,6 +2,18 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `SmoothingField.signedDistance` 경계 반경 스캔(`smooth3`, 기각)
+
+**결론**. `signedDistance`를 포물선 하한 포락선 대신 Z축 2패스 정수 스캔 + Y/X축 반경 `r` 윈도우 스캔으로 바꾸고 `blurredNormals`의 영기울기 제곱근을 생략했다. 임시 합성 벤치마크에서는 178.2 → 170.1ms였으나, **실제 2회 교차 `real` A/B(Vanilla DISK)에서 `smooth x4 96x81x25`가 577.2ms → 613.1ms(+35.9ms)로 느려져 되돌렸다**(할당만 48.2 → 46.0 MiB).
+
+- **`smooth3` / `water1` 비교(Vanilla DISK, `real`, 2회 교차)**:
+  - `smooth x4 96x81x25`: 523/703ms (평균 **613.1ms**, 46.0 MiB) 대 `water1` 531/624ms (평균 **577.2ms**, 48.2 MiB) — **+35.9ms**
+- **시사점**: `smooth x4`의 남은 ~580ms는 `signedDistance` 알고리즘보다 `SurfaceSmoothing`의 4패스 전체 구조(또는 `SmoothSelectionCommand`의 인게임 공용 병렬 풀/읽기 비용)를 직접 계측해야 한다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `signedDistance` Z 정수 스캔 + Y/X 반경 윈도우 + `blurredNormals` 영기울기 생략 | 작업 트리(되돌림) | 2026-12-23 09:50~10:14 | `real` 묶음, Vanilla DISK, `water1`(4db3993a)과 2회 교차 | `smooth x4` 613.1ms(기준 577.2, +35.9ms), 할당 46.0 MiB(48.2) | 기각(되돌림) | `smooth3.vanilla.disk.6401/6403` 대 `water1.vanilla.disk.6402/6404` |
+
 ## 2026-12-23 `water1` 5×5 교차 배치 전체 매트릭스 (`work` · `all` · `real`, 총 60회)
 
 **결론**. `water1`(`4db3993a`)으로 라운드마다 Vanilla → Moonrise → ScalableLux → Paper+FAWE 순서로 번갈아 3개 묶음 각 5라운드(총 60회, 5시간 25분)를 완주했다. BuildPali 3엔진은 **45/45회 전체 `wrong=0`, `wrongContents=0`, `wrongOutside=0`**. FAWE는 `real` **5/5회 모두** `overlay 96x81x51`과 `brush stroke 20x r4` 검사 실패. **Vanilla와 Moonrise는 3개 묶음 모두 시간·할당 기하 평균에서 FAWE를 앞섰다.**
