@@ -51,6 +51,16 @@ public interface BulkBlockWriter {
     }
 
     /**
+     * Replaces every block matching {@code fromBlockId} inside the axis-aligned box with {@code toBlock} in a single
+     * pass over each chunk section, sending changed cells to {@code changes}. Returns {@code -1} when unsupported so
+     * callers fall back to the streaming path.
+     */
+    default int replaceBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                               String fromBlockId, Block toBlock, ChangeSink changes) {
+        return -1;
+    }
+
+    /**
      * Optimistically reverts one 16x16x16 section from {@code after*} back to {@code before*} when the live section
      * still matches {@code after*} and has no block entities or protection restrictions, falling back to per-cell
      * restoration of matching cells otherwise. Returns {@code false} if unsupported or disabled.

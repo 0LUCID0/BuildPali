@@ -124,7 +124,7 @@ public class BatchQueueImpl implements BatchQueue {
             List<BoxFillBatchOperation> slices = bulkWrites
                 ? BoxFillBatchOperation.sliceByChunkColumns(
                     box.getSourceId(), box.getPriority(),
-                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block)
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block, box.fromBlockId)
                 : BoxFillBatchOperation.sliceByChunkAndSections(
                     box.getSourceId(), box.getPriority(),
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, box.block);

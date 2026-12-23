@@ -618,6 +618,44 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
+    public int replaceBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                              String fromBlockId, Block toBlock, BulkBlockWriter.ChangeSink changes) {
+        if (!fast) return -1;
+        if (fromBlockId == null || fromBlockId.isEmpty() || toBlock == null) return 0;
+        if (FabricBlockStates.hasBlockEntityData(toBlock)) return -1;
+        int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
+        int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
+        int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
+        long vol = (long) (hiX - loX + 1) * (hiY - loY + 1) * (hiZ - loZ + 1);
+        if (vol <= 0) return 0;
+        int handled = (int) Math.min(Integer.MAX_VALUE, vol);
+        final BlockEntityActor actor = writeActor();
+        var srv = world.getServer();
+        if (srv != null && !srv.isOnThread()) {
+            boolean first = pending.getAndAdd(handled) == 0;
+            chunksLoadedBox(loX, loZ, hiX, hiZ);
+            writes.add(new ChunkWait(() -> chunksLoadedBox(loX, loZ, hiX, hiZ), () -> {
+                try {
+                    bulkHelper.replaceBoxNow(loX, loY, loZ, hiX, hiY, hiZ, fromBlockId, toBlock, changes, actor);
+                } finally {
+                    pending.addAndGet(-handled);
+                }
+            }));
+            WITH_WRITES.add(this);
+            if (first) srv.execute(FabricWorldAccess::drainWithinBudget);
+            return handled;
+        }
+        if (!effects.on(SideEffects.Effect.NEIGHBORS) && !effects.on(SideEffects.Effect.UPDATE)) {
+            final int[] written = new int[1];
+            PlacementPhysics.withoutPhysics(() -> {
+                written[0] = bulkHelper.replaceBoxNow(loX, loY, loZ, hiX, hiY, hiZ, fromBlockId, toBlock, changes, actor);
+            });
+            return written[0];
+        }
+        return bulkHelper.replaceBoxNow(loX, loY, loZ, hiX, hiY, hiZ, fromBlockId, toBlock, changes, actor);
+    }
+
+    @Override
     public boolean revertSection(int sectionX, int sectionY, int sectionZ,
                                  Block[] beforePalette, short[] beforeIndicesOrNull,
                                  Block[] afterPalette, short[] afterIndicesOrNull) {

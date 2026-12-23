@@ -5,9 +5,12 @@ import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.BlockMask;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
 import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.Map;
@@ -85,6 +88,26 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(
                 CommandResult.refused("msg.engine.bad_pattern", "detail", e)
             );
+        }
+
+        if (context.getRegion() == null && context.getActiveMask() == null && context.getGlobalMask() == null
+                && from instanceof BlockMask && toPatternParsed instanceof SingleBlockPattern
+                && !toPatternParsed.readsCurrentBlock()
+                && context.getWorldAccess() instanceof BulkBlockWriter
+                && ((BulkBlockWriter) context.getWorldAccess()).writesInBulk()) {
+            String fromBlockId = ((BlockMask) from).singleBlockId();
+            Block toBlock = ((SingleBlockPattern) toPatternParsed).getBlock();
+            if (fromBlockId != null && fromBlockId.indexOf('*') < 0 && toBlock != null
+                    && !fromBlockId.equals(toBlock.getId())) {
+                SelectionCommandContext.SelectionBounds b = context.getBounds();
+                if (context.getSession().replaceBox(
+                        BlockPos3i.of(b.minX(), b.minY(), b.minZ()),
+                        BlockPos3i.of(b.maxX(), b.maxY(), b.maxZ()),
+                        fromBlockId, toBlock)) {
+                    return context.getSession().commit().thenApply(result ->
+                        new CommandResult(true, String.format("Replaced (%s → %s)", fromPattern, toPattern)));
+                }
+            }
         }
 
         if (SectionHaloExecutor.canStream(context, from, toPatternParsed)) {

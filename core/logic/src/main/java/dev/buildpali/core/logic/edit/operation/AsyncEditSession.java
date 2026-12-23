@@ -230,6 +230,39 @@ public class AsyncEditSession {
         return true;
     }
 
+    /**
+     * Submits a single-block axis-aligned replace ({@code fromBlockId -> toBlock}) directly to the bulk queue without
+     * buffering per-cell arrays. Returns {@code false} when filters, transforms, or non-chunk batching apply.
+     */
+    public boolean replaceBox(BlockPos3i pos1, BlockPos3i pos2, String fromBlockId, Block toBlock) {
+        if (pos1 == null || pos2 == null || fromBlockId == null || fromBlockId.isEmpty() || toBlock == null
+                || writeFilter != null || writeTransform != null || readDistance > 0 || !chunkBatching
+                || !(batchQueue instanceof BatchQueueImpl)) {
+            return false;
+        }
+        int minX = Math.min(pos1.getX(), pos2.getX());
+        int minY = Math.min(pos1.getY(), pos2.getY());
+        int minZ = Math.min(pos1.getZ(), pos2.getZ());
+        int maxX = Math.max(pos1.getX(), pos2.getX());
+        int maxY = Math.max(pos1.getY(), pos2.getY());
+        int maxZ = Math.max(pos1.getZ(), pos2.getZ());
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume <= 0 || volume > Integer.MAX_VALUE) {
+            return false;
+        }
+        synchronized (buffer) {
+            flushInternal();
+            flushedAny = true;
+            String id = sourceId + "-rbox-" + (minX >> 4) + "-" + (minY >> 4) + "-" + (minZ >> 4)
+                + "-" + ChunkBatcher.nextSequence();
+            BoxFillBatchOperation whole = new BoxFillBatchOperation(
+                id, sourceId, basePriority, minX, minY, minZ, maxX, maxY, maxZ, toBlock, fromBlockId);
+            pendingBatches.add(batchQueue.submit(whole));
+            totalQueued.addAndGet(whole.getBlockCount());
+        }
+        return true;
+    }
+
     private void queue(BlockPos3i pos, Block block) {
         if (writeFilter != null && !writeFilter.test(pos)) {
             return;

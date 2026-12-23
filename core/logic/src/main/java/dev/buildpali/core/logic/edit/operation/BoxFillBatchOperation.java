@@ -26,6 +26,8 @@ public final class BoxFillBatchOperation implements BatchOperation {
     final int maxY;
     final int maxZ;
     final Block block;
+    /** Non-null when this box represents a single-block replace ({@code fromBlockId -> block}) instead of a fill. */
+    final String fromBlockId;
     final int blockCount;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
@@ -40,10 +42,26 @@ public final class BoxFillBatchOperation implements BatchOperation {
             int maxY,
             int maxZ,
             Block block) {
+        this(batchId, sourceId, priority, minX, minY, minZ, maxX, maxY, maxZ, block, null);
+    }
+
+    public BoxFillBatchOperation(
+            String batchId,
+            String sourceId,
+            int priority,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ,
+            Block block,
+            String fromBlockId) {
         this.batchId = Objects.requireNonNull(batchId, "batchId");
         this.sourceId = Objects.requireNonNull(sourceId, "sourceId");
         this.priority = priority;
         this.block = Objects.requireNonNull(block, "block");
+        this.fromBlockId = fromBlockId;
         this.minX = Math.min(minX, maxX);
         this.maxX = Math.max(minX, maxX);
         this.minY = Math.min(minY, maxY);
@@ -113,6 +131,20 @@ public final class BoxFillBatchOperation implements BatchOperation {
             int maxY,
             int maxZ,
             Block block) {
+        return sliceByChunkColumns(sourceId, priority, minX, minY, minZ, maxX, maxY, maxZ, block, null);
+    }
+
+    static List<BoxFillBatchOperation> sliceByChunkColumns(
+            String sourceId,
+            int priority,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ,
+            Block block,
+            String fromBlockId) {
         int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
         int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
         int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
@@ -138,7 +170,7 @@ public final class BoxFillBatchOperation implements BatchOperation {
                         }
                     }
                     String id = sourceId + "-box-" + cx + "-" + (y >> 4) + "-" + cz + "-" + ChunkBatcher.nextSequence();
-                    slices.add(new BoxFillBatchOperation(id, sourceId, priority, sx0, y, sz0, sx1, end, sz1, block));
+                    slices.add(new BoxFillBatchOperation(id, sourceId, priority, sx0, y, sz0, sx1, end, sz1, block, fromBlockId));
                     y = end + 1;
                 }
             }

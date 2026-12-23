@@ -224,6 +224,169 @@ class FabricBulkPlacementHelper {
         return handled;
     }
 
+    int replaceBoxNow(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                      String fromBlockId, Block toBlock, BulkBlockWriter.ChangeSink changes, BlockEntityActor actor) {
+        int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
+        int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
+        int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
+        long volLong = (long) (hiX - loX + 1) * (hiY - loY + 1) * (hiZ - loZ + 1);
+        if (volLong <= 0) return 0;
+        int volume = (int) Math.min(Integer.MAX_VALUE, volLong);
+
+        net.minecraft.util.Identifier fromId = net.minecraft.util.Identifier.tryParse(fromBlockId);
+        if (fromId == null) return -1;
+        net.minecraft.block.Block mcFromBlock = Registries.BLOCK.get(fromId);
+        if (mcFromBlock == Blocks.AIR && !fromBlockId.equals("minecraft:air")) return -1;
+
+        BlockState cachedTo = FabricWorldAccess.STATE_OF_BLOCK.get(toBlock);
+        BlockState toSt = cachedTo != null ? cachedTo : FabricWorldAccess.stateOf(toBlock, new BlockPos3i(loX, loY, loZ));
+        if (cachedTo == null) FabricWorldAccess.cacheBlockState(toBlock, toSt);
+        if (toSt.hasBlockEntity()) return -1;
+
+        finishSectionColumn();
+        int bottom = world.getBottomY(), top = world.getTopY();
+        int yLo = Math.max(bottom, loY), yHi = Math.min(top - 1, hiY);
+        if (yLo > yHi) return volume;
+
+        SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
+        var light = world.getChunkManager().getLightingProvider();
+        boolean poiTarget = PointOfInterestTypes.isPointOfInterest(toSt);
+        boolean[] counts = new boolean[HEIGHTMAPS.length];
+        for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(toSt);
+        boolean allCounts = allHeightmapsCount(counts);
+        boolean guardActive = protectionGuard.isActive();
+
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
+        LightChecks lightChecks = new LightChecks();
+        IntArrayList deferredClearSys = VanillaBulkRelighter.isEligible(world, lighting) ? new IntArrayList(8) : null;
+        int[] bounds = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
+            Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        long placedTotal = 0L;
+
+        for (int cx = loX >> 4; cx <= hiX >> 4; cx++) {
+            int cxLo = Math.max(loX, cx << 4), cxHi = Math.min(hiX, (cx << 4) + 15);
+            for (int cz = loZ >> 4; cz <= hiZ >> 4; cz++) {
+                int czLo = Math.max(loZ, cz << 4), czHi = Math.min(hiZ, (cz << 4) + 15);
+                WorldChunk chunk = world.getChunk(cx, cz);
+                long ck = ChunkPos.toLong(cx, cz);
+                boolean chunkChanged = false;
+                for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
+                int minHmY = minHeightmapY(heightmaps);
+
+                for (int sy = yLo >> 4; sy <= yHi >> 4; sy++) {
+                    int syBase = sy << 4;
+                    int syLo = Math.max(yLo, syBase), syHi = Math.min(yHi, syBase + 15);
+                    int si = chunk.getSectionIndex(syLo);
+                    ChunkSection section = chunk.getSection(si);
+                    if (!section.hasAny(s -> s.getBlock() == mcFromBlock)) continue;
+
+                    boolean sectionProtected = guardActive
+                        && protectionGuard.mayProtectBox(cxLo, syLo, czLo, cxHi, syHi, czHi);
+                    boolean fullSection = (cxHi - cxLo == 15) && (syHi - syLo == 15) && (czHi - czLo == 15);
+                    if (!sectionProtected && fullSection && !poiTarget
+                            && !section.hasAny(s -> s.getBlock() != mcFromBlock || s.hasBlockEntity() || PointOfInterestTypes.isPointOfInterest(s))) {
+                        int changed = fillWholeSection(chunk, si, bp, toSt, toBlock, cxLo, syBase, czLo,
+                            heightmaps, lightChecks, lighting, changes, false, false, deferredClearSys);
+                        if (changed > 0) {
+                            chunkChanged = true;
+                            placedTotal += changed;
+                            expandBounds(bounds, cxLo, syBase, czLo, cxHi, syBase + 15, czHi);
+                        }
+                        continue;
+                    }
+
+                    boolean wasEmpty = section.isEmpty();
+                    boolean anyLightDirty = false;
+                    ChunkUpdatePacer.SectionDelta sectionUpdates = null;
+                    BlockState lastLightOld = null, lastOld = null;
+                    boolean lastLightDirty = false;
+                    Block lastOldBlock = null;
+                    int changedHere = 0;
+                    it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
+
+                    section.lock();
+                    try {
+                        for (int y = syLo; y <= syHi; y++) {
+                            int ly = y & 15;
+                            for (int z = czLo; z <= czHi; z++) {
+                                int lz = z & 15;
+                                for (int x = cxLo; x <= cxHi; x++) {
+                                    if (sectionProtected && !protectionGuard.canModifyAndCount(x, y, z)) continue;
+                                    int lx = x & 15;
+                                    BlockState old = section.getBlockState(lx, ly, lz);
+                                    if (old.getBlock() != mcFromBlock || old == toSt) continue;
+                                    if (old.hasBlockEntity()) {
+                                        if (deferredBe == null) deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
+                                        deferredBe.add(PackedPos.pack(x, y, z));
+                                        continue;
+                                    }
+                                    section.setBlockState(lx, ly, lz, toSt, false);
+                                    if (!heightmapsDropped && !(allCounts && y < minHmY - 1)) {
+                                        trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                    }
+                                    if (lighting != SideEffects.State.OFF) {
+                                        boolean dirty;
+                                        if (old == lastLightOld) {
+                                            dirty = lastLightDirty;
+                                        } else {
+                                            dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, toSt);
+                                            lastLightOld = old;
+                                            lastLightDirty = dirty;
+                                        }
+                                        if (dirty) {
+                                            anyLightDirty = true;
+                                            queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, false);
+                                        }
+                                    }
+                                    if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                    markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                    if (poiTarget || PointOfInterestTypes.isPointOfInterest(old)) {
+                                        world.onBlockChanged(bp.set(x, y, z).toImmutable(), old, toSt);
+                                    }
+                                    if (changes != null) {
+                                        if (old != lastOld) {
+                                            lastOld = old;
+                                            lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
+                                        }
+                                        changes.changed(PackedPos.pack(x, y, z), lastOldBlock, toBlock);
+                                    }
+                                    changedHere++;
+                                }
+                            }
+                        }
+                    } finally {
+                        section.unlock();
+                    }
+                    if (changedHere > 0) {
+                        chunkChanged = true;
+                        placedTotal += changedHere;
+                        expandBounds(bounds, cxLo, syLo, czLo, cxHi, syHi, czHi);
+                        if (anyLightDirty && chunk.getChunkSkyLight() != null) skyDropped = true;
+                        if (wasEmpty != section.isEmpty()) {
+                            sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(cxLo, syBase, czLo), section.isEmpty());
+                        }
+                    }
+                    if (deferredBe != null) {
+                        for (int i = 0; i < deferredBe.size(); i++) {
+                            long pk = deferredBe.getLong(i);
+                            writeOneVanilla(pk, PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk), toBlock, changes, actor);
+                        }
+                    }
+                }
+                if (chunkChanged) chunkHelper.recordChunkWritten(chunk, ck);
+                rebuildHeightmaps(chunk);
+                resolveDeferredClearSections(chunk, cx, cz, deferredClearSys, light, lightChecks, lighting, bp, false);
+                checkLight(light, ck, lightChecks);
+            }
+        }
+        worldAccess.addPlaced(placedTotal);
+        if (bounds[0] <= bounds[3] && effects.on(SideEffects.Effect.ENTITY_AI)) {
+            repathMobs(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
+        }
+        return volume;
+    }
+
     int fillBoxNow(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block,
                    BulkBlockWriter.ChangeSink changes, BlockEntityActor actor) {
         int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);

@@ -29,6 +29,11 @@ public class BlockMask implements Mask {
     private final Set<String> allowedBlocks;
     private final boolean normalizeIds;
 
+    /** Returns the sole allowed block ID when this mask matches exactly one block type, else {@code null}. */
+    public String singleBlockId() {
+        return allowedBlocks.size() == 1 ? allowedBlocks.iterator().next() : null;
+    }
+
     /**
      * Creates a BlockMask that matches the specified block types.
      *

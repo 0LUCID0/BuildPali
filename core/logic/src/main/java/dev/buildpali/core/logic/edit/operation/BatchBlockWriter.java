@@ -139,10 +139,29 @@ class BatchBlockWriter {
         if (worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk()) {
             BulkBlockWriter bulk = (BulkBlockWriter) worldAccess;
             try {
-                int written = bulk.fillBoxBulk(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
-                    box.block, changeSink);
+                int written = box.fromBlockId != null
+                    ? bulk.replaceBoxBulk(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
+                        box.fromBlockId, box.block, changeSink)
+                    : bulk.fillBoxBulk(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ,
+                        box.block, changeSink);
                 if (written >= 0) {
                     successCount = written;
+                } else if (box.fromBlockId != null) {
+                    int matched = 0;
+                    for (int x = box.minX; x <= box.maxX; x++) {
+                        for (int y = box.minY; y <= box.maxY; y++) {
+                            for (int z = box.minZ; z <= box.maxZ; z++) {
+                                BlockPos3i pos = BlockPos3i.of(x, y, z);
+                                Block cur = worldAccess.getBlock(pos);
+                                if (cur != null && box.fromBlockId.equals(cur.getId())) {
+                                    worldAccess.setBlock(pos, box.block);
+                                    if (changeSink != null) changeSink.changed(PackedPos.pack(x, y, z), cur, box.block);
+                                    matched++;
+                                }
+                            }
+                        }
+                    }
+                    successCount = matched;
                 } else {
                     final long[] positions = new long[total];
                     final int[] blockIds = new int[total];
