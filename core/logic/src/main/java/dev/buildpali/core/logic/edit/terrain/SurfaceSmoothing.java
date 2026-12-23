@@ -273,7 +273,7 @@ public final class SurfaceSmoothing {
                 next[i] = want;
                 moved = true;
             }
-            boolean loneFixed = fixLone(g, occ, next, movable);
+            boolean loneFixed = fixLoneNear(g, occ, next, movable, phi, 2.0f);
             if (!moved && !loneFixed) break;
             // Exact dirty-box update when only a small region changed: phi is clamped to [-clamp, clamp],
             // and blurredNormals has radius 2 (box blur 1 + central diff 1), so nothing farther changes.
@@ -346,7 +346,7 @@ public final class SurfaceSmoothing {
         for (int k = 0; k < 4; k++) {
             // the last field pass can leave a new lone cell: clear those too
             boolean[] next = occ.clone();
-            if (!fixLone(g, occ, next, movable)) break;
+            if (!fixLoneNear(g, occ, next, movable, phi, 2.0f + k)) break;
             occ = next;
         }
         Map<Integer, Block> writes = new TreeMap<Integer, Block>();
@@ -370,9 +370,16 @@ public final class SurfaceSmoothing {
 
     /** Flips into {@code next} every movable lone cell of {@code occ} that is not part of a thin piece. */
     private static boolean fixLone(Grid g, boolean[] occ, boolean[] next, boolean[] movable) {
+        return fixLoneNear(g, occ, next, movable, null, Float.MAX_VALUE);
+    }
+
+    /** Same as {@link #fixLone}, skipping cells farther than {@code maxPhi} from the surface when {@code phi} is provided. */
+    private static boolean fixLoneNear(Grid g, boolean[] occ, boolean[] next, boolean[] movable, float[] phi, float maxPhi) {
         boolean moved = false;
         for (int i = 0; i < occ.length; i++) {
-            if (!movable[i] || !lone(g, occ, i) || pillarTip(g, occ, i)) continue;
+            if (!movable[i]) continue;
+            if (phi != null && Math.abs(phi[i]) > maxPhi) continue;
+            if (!lone(g, occ, i) || pillarTip(g, occ, i)) continue;
             if (!occ[i] && fillWith(g, i) == null) continue;
             next[i] = !occ[i];
             moved = true;
@@ -592,6 +599,7 @@ public final class SurfaceSmoothing {
             // blocks repeat (one instance per state), so each distinct one is classified once
             Map<Block, Integer> kinds = new IdentityHashMap<Block, Integer>();
             Map<Block, String> keys = new IdentityHashMap<Block, String>();
+            cells.readBox(g.x0, g.y0, g.z0, g.nx, g.ny, g.nz, g.snap);
             int idx = 0;
             for (int x = 0; x < g.nx; x++) {
                 int wx = g.x0 + x;
@@ -599,8 +607,7 @@ public final class SurfaceSmoothing {
                     int wy = g.y0 + y;
                     for (int z = 0; z < g.nz; z++, idx++) {
                         int wz = g.z0 + z;
-                        Block block = cells.get(wx, wy, wz);
-                        g.snap[idx] = block;
+                        Block block = g.snap[idx];
                         int k;
                         if (block == null) {
                             k = kind(null);

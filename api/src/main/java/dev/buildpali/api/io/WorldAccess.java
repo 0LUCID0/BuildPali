@@ -120,6 +120,24 @@ public interface WorldAccess {
     }
 
     /**
+     * Reads a snapshot of the axis-aligned box {@code [x0, x0+nx) x [y0, y0+ny) x [z0, z0+nz)} into {@code out} in
+     * {@code (x * ny + y) * nz + z} order (z fastest). Implementations backed by chunk sections can read each chunk
+     * copy and palette container once per section instead of once per cell.
+     */
+    default void readBox(int x0, int y0, int z0, int nx, int ny, int nz, Block[] out) {
+        int idx = 0;
+        for (int x = 0; x < nx; x++) {
+            int wx = x0 + x;
+            for (int y = 0; y < ny; y++) {
+                int wy = y0 + y;
+                for (int z = 0; z < nz; z++, idx++) {
+                    out[idx] = getBlockSnapshot(wx, wy, z0 + z);
+                }
+            }
+        }
+    }
+
+    /**
      * Spawn an entity in the world.
      */
     default void spawnEntity(EntityData entity) {

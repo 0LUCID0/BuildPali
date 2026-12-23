@@ -296,6 +296,84 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
+    public void readBox(int x0, int y0, int z0, int nx, int ny, int nz, Block[] out) {
+        var srv = world.getServer();
+        if (srv == null || srv.isOnThread() || nx <= 0 || ny <= 0 || nz <= 0) {
+            int idx = 0;
+            for (int x = 0; x < nx; x++) {
+                int wx = x0 + x;
+                for (int y = 0; y < ny; y++) {
+                    int wy = y0 + y;
+                    for (int z = 0; z < nz; z++, idx++) {
+                        out[idx] = readBlock(wx, wy, z0 + z, false);
+                    }
+                }
+            }
+            return;
+        }
+        BlockState lastSt = null;
+        PlatformBlock lastBlock = null;
+        BlockPos.Mutable mpos = new BlockPos.Mutable();
+        BlockState airState = Blocks.AIR.getDefaultState();
+        int maxCx = (x0 + nx - 1) >> 4;
+        int maxCz = (z0 + nz - 1) >> 4;
+        int maxSy = (y0 + ny - 1) >> 4;
+        int nyNz = ny * nz;
+        for (int cx = x0 >> 4; cx <= maxCx; cx++) {
+            int wx0 = Math.max(x0, cx << 4);
+            int wx1 = Math.min(x0 + nx - 1, (cx << 4) + 15);
+            for (int cz = z0 >> 4; cz <= maxCz; cz++) {
+                int wz0 = Math.max(z0, cz << 4);
+                int wz1 = Math.min(z0 + nz - 1, (cz << 4) + 15);
+                ChunkCopy copy = chunkHelper.chunkCopy(cx << 4, cz << 4);
+                int bottomSec = copy.bottomSection();
+                var sections = copy.sections();
+                boolean hasBe = !copy.blockEntities().isEmpty();
+                var beMap = copy.blockEntities();
+                for (int sy = y0 >> 4; sy <= maxSy; sy++) {
+                    int wy0 = Math.max(y0, sy << 4);
+                    int wy1 = Math.min(y0 + ny - 1, (sy << 4) + 15);
+                    int si = sy - bottomSec;
+                    var sec = (si >= 0 && si < sections.size()) ? sections.get(si) : null;
+                    boolean outOfWorld = si < 0 || si >= sections.size();
+                    for (int wx = wx0; wx <= wx1; wx++) {
+                        int lx = wx & 15;
+                        int xOff = (wx - x0) * nyNz;
+                        for (int wy = wy0; wy <= wy1; wy++) {
+                            int ly = wy & 15;
+                            int row = xOff + (wy - y0) * nz - z0;
+                            for (int wz = wz0; wz <= wz1; wz++) {
+                                BlockState st;
+                                if (outOfWorld) {
+                                    st = airState;
+                                } else if (sec != null) {
+                                    st = sec.get(lx, ly, wz & 15);
+                                } else {
+                                    BlockPos bp = new BlockPos(wx, wy, wz);
+                                    st = srv.submit(() -> world.getBlockState(bp)).join();
+                                }
+                                NbtCompound beNbt = hasBe ? beMap.get(mpos.set(wx, wy, wz)) : null;
+                                if (beNbt == null) {
+                                    if (st != lastSt) {
+                                        lastSt = st;
+                                        PlatformBlock cached = BLOCK_OF_STATE.get(st);
+                                        lastBlock = cached != null ? cached : BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
+                                    }
+                                    out[row + wz] = lastBlock;
+                                } else {
+                                    Identifier id = Registries.BLOCK.getId(st.getBlock());
+                                    String sid = Objects.toString(id, "minecraft:air");
+                                    out[row + wz] = new PlatformBlock(sid, FabricBlockStates.propertiesOf(st), beNbt);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
     public Block uniformSectionSnapshot(int sectionX, int sectionY, int sectionZ) {
         try {
             var srv = world.getServer();

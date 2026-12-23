@@ -132,6 +132,19 @@ public class TerrainSelectionCommand implements SelectionCommand {
             }
             @Override public boolean inBounds(BlockPos3i pos) { return true; }
             @Override public boolean inBounds(int x, int y, int z) { return true; }
+            @Override public void readBox(int x0, int y0, int z0, int nx, int ny, int nz, Block[] out) {
+                context.getWorldAccess().readBox(x0, y0, z0, nx, ny, nz, out);
+                if (!written.isEmpty()) {
+                    int nyNz = ny * nz;
+                    for (Map.Entry<BlockPos3i, Block> e : written.entrySet()) {
+                        BlockPos3i p = e.getKey();
+                        int lx = p.getX() - x0, ly = p.getY() - y0, lz = p.getZ() - z0;
+                        if (lx >= 0 && lx < nx && ly >= 0 && ly < ny && lz >= 0 && lz < nz) {
+                            out[lx * nyNz + ly * nz + lz] = e.getValue();
+                        }
+                    }
+                }
+            }
         };
     }
 

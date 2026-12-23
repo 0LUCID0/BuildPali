@@ -2,6 +2,20 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `WorldAccess.readBox` 섹션 단위 일괄 읽기 + `fixLoneNear` 표면 필터(`smooth5`)
+
+**결론**. `Grid.read`가 275,094회 개별 조회하던 것을 청크·섹션 단위로 한 번씩만 `ChunkCopy`·팔레트 컨테이너를 찾는 `WorldAccess.readBox` / `TerrainCells.readBox`(`FabricWorldAccess.readBox`)로 바꾸고, `SurfaceSmoothing.fixLoneNear`가 `|phi| <= maxPhi` 표면 근처 칸만 검사하도록 줄였다. **2회 교차 `real` A/B(Vanilla DISK)에서 `smooth x4 96x81x25`가 607.8ms → 554.5ms(-53.3ms, -8.8%), 할당 40.2 → 39.3 MiB로 줄었다.** 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **`smooth5` / `smooth4` 비교(Vanilla DISK, `real`, 2회 교차)**:
+  - `smooth x4 96x81x25`: **486 / 623ms** (평균 **554.5ms**, **39.3 MiB**) 대 `smooth4` 483 / 733ms (평균 607.8ms, 40.2 MiB) — **-53.3ms (-8.8%)**
+  - `replace far 12M unloaded`: **1995ms** (2465, -469.7ms)
+  - `set over contents 295k`: **1558ms** (1635, -76.9ms)
+- **미측정**. `smooth5` 기준 Moonrise·ScalableLux·FAWE 동일 시간대 비교.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `WorldAccess.readBox` / `TerrainCells.readBox` 섹션 단위 읽기 + `fixLoneNear` 표면 필터 | 작업 트리 | 2026-12-23 11:28~11:52 | `real` 묶음, Vanilla DISK, `smooth4`(d17a38ee)와 2회 교차 | `smooth x4` **554.5ms**(607.8, **-8.8%**), 할당 **39.3 MiB**(40.2), 모두 wrong 0 | 채택 | `smooth5.vanilla.disk.6701/6703` 대 `smooth4.vanilla.disk.6702/6704` |
+
 ## 2026-12-23 `SurfaceSmoothing` 변경 상자 국소 `phi`/`normals` 갱신 + `TerrainCells` 좌표 오버로드(`smooth4`)
 
 **결론**. 인게임 계측(`profsmooth.vanilla.disk.6501`)에서 `smooth x4 96x81x25`의 534.5ms 중 `signedDistance`+`blurredNormals`가 280.7ms(53%, 변경은 11칸뿐인데 275,094칸 전체를 2회 계산), `Grid.read`가 142.2ms(27%)임을 확인했다. `TerrainCells.get/inBounds(int x, int y, int z)`로 `getBlockSnapshot(x, y, z)`를 직접 호출해 275k회 `BlockPos3i` 할당·`flush()`를 없애고, `volume()`에서 바뀐 칸 주변의 여유 반경 상자(`padCopy=6`, `padAll=12`)에서만 `signedDistance`·`blurredNormals`를 재계산해 수학적으로 동일하게 갱신했다. **2회 교차 `real` A/B(Vanilla DISK)에서 `smooth x4 96x81x25`가 663ms → 547ms(-115.6ms, -17.4%), 할당 49.0 → 39.3 MiB(-9.7 MiB, -19.8%)로 두 라운드 모두 단축됐다.** 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
