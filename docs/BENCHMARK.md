@@ -2,6 +2,24 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `partmix3` 전체 4엔진 예열 매트릭스 (`work`·`all`·`real`, 12실행)
+
+**결론**. `FabricMixedSectionBuilder.buildPartialSection`을 다시 켜되, 비균일 부분 섹션의 이력을 `sectionChangedMixed` 대신 바뀐 셀의 `changes.changed`로 남기고 `SectionDelta`로 전송하도록 수정했다(`partmix3`). **`undo replace 4M terrain`의 전송량 회귀(1318.0 KiB / 297패킷 → 864.6 KiB / 104패킷)가 완전히 사라졌다.** 같은 시간대 4엔진(Vanilla·Moonrise·ScalableLux·Paper+FAWE) × 3묶음 예열(`--discard-first` 기본) 대조에서 **BuildPali 3엔진 9/9(138개 측정) 모두 오답 0**(FAWE `overlay 96x81x51` 오답 410), 기하평균이 **Vanilla `work` 0.60배 / `all` 0.63배 / `real` 0.49배**, **Moonrise 1.02 / 0.67 / 0.78배(할당 0.38~0.45배)**, **ScalableLux 1.21 / 0.81 / 0.96배**였다.
+
+- **기하평균(BuildPali / Paper+FAWE, 시간 / 할당)**:
+  - `work` (16작업): Vanilla **0.60 / 0.65배**, Moonrise 1.02 / **0.45배**, ScalableLux 1.21 / **0.93배**
+  - `all` (12작업): Vanilla **0.63 / 0.70배**, Moonrise **0.67 / 0.38배**, ScalableLux **0.81 / 0.77배**
+  - `real` (18작업): Vanilla **0.49** / 1.17배, Moonrise **0.78 / 0.39배**, ScalableLux **0.96** / 1.09배
+- **Vanilla 주요 개별 수치(V / F ms)**:
+  - `work`: `replace 4M` 560 / 324(1.73배) · `undo` **244 / 424(0.58배)** · `sphere r48` 195 / 136(1.43배) · `paste 512k` 192 / 162(1.18배) · `set 32k #1~#5` **21~47 / 71~190(0.11~0.61배)**
+  - `all`: `set 4M aligned` **206 / 291(0.71배)** · `undo` **146 / 386(0.38배)** · `set 4M unaligned` 448 / 332(1.35배) · `undo` **440 / 750(0.59배)** · `set 9.8M` **489 / 555(0.88배)** · `undo` **508 / 722(0.70배)**
+  - `real`: `set over contents` **1026 / 1542(0.67배)** · `undo` **1126 / 1150(0.98배)** · `replace water` **57 / 312(0.18배)** · `hollow cylinder` **55 / 88(0.62배)** · `overlay` **91 / 182(0.50배, FAWE 오답 410)** · `smooth x4` 189 / 111(1.71배) · `undo smooth` **14 / 101(0.14배)** · `stack 4x` **146 / 222(0.66배)** · `brush stroke` **343 / 2033(0.17배)** · `undo` **37 / 1009(0.04배)**
+- **주의**: 각 조합 1회(예열) 측정이라 개별 작업 단정에는 5×5 교대 실행이 필요하다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `partmix3` (비균일 부분 섹션 `changes.changed` + `SectionDelta`) | 작업 트리(`partmix3`) | 2026-12-23 | 예열 `work`·`all`·`real` 4엔진 12실행 DISK | GM 시간 **V 0.60/0.63/0.49배**, **M 1.02/0.67/0.78배**, **S 1.21/0.81/0.96배**, BP 138/138 오답 0(FAWE `overlay` 오답 410) | 채택 | `partmix3.{vanilla,moonrise,scalablelux,paper}.disk.{8001-8004,8011-8014,8021-8024}` |
+
 ## 2026-12-23 `partmix2`: 부분 섹션 `SectionDelta` + `addSkyShell` 실험(기각·되돌림)
 
 **결론**. ① `partmix1`의 회귀를 없애려 부분 섹션에 `markSectionForUpdate` 대신 셀별 `SectionDelta`를 쓰고, ② `fillPartialUniform`의 `skyOnly` 경로에 `addSkyShell`을 적용했다. **예열 `work`·`all` 대조(`wakehalo1` 대비, Vanilla DISK)에서 `work` 1966 / 1841ms(+125ms), `all` 3626 / 3574ms(+52ms)로 모두 느려져 되돌렸다.** `paste 512k terrain`(-18.4ms, `undo` -13.1ms)은 빨라졌지만, `undo replace 4M terrain`은 `markSectionForUpdate`를 빼도 여전히 **1318.0 KiB / 297패킷(대조군 863.2 KiB / 101패킷)**으로 369.4 / 215.8ms(+153.6ms) 느렸고, `undo 4M unaligned`도 412.5 / 375.5ms(+37.0ms)로 이득이 없었다. 즉 `undo replace 4M` 회귀 원인은 `markSectionForUpdate`가 아니라 `applyPreparedMixedSection`의 이력 기록(`sectionChangedMixed`) 쪽이다.
