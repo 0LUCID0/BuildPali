@@ -639,7 +639,7 @@ def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
 
 def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, round_idx: int,
                      history_mode: str = "hybrid", rotate: bool = False, inner_reps: int = 1,
-                     discard_first: bool = False):
+                     discard_first: bool = True):
     is_fabric = engine == "fabric"
     server_dir = os.path.join(work_dir, engine)
     jar_name = "fabric-server-launch.jar" if is_fabric else "paper-1.21.1-133.jar"
@@ -993,8 +993,8 @@ def main():
     p.add_argument("--suite", choices=("small", "large", "all", "work", "real"), default="small")
     p.add_argument("--rotate", action="store_true", help="rotate the measured set/undo pairs by round")
     p.add_argument("--inner-reps", type=int, default=1, help="repeat the measured pairs this many times per round")
-    p.add_argument("--discard-first", action="store_true",
-                   help="run every measured pair once unrecorded (skipping unloaded pairs) before measuring")
+    p.add_argument("--discard-first", action=argparse.BooleanOptionalAction, default=True,
+                   help="run every measured pair once unrecorded (skipping unloaded pairs) before measuring (default: on)")
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
