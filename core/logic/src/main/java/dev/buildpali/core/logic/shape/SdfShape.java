@@ -1,9 +1,16 @@
 package dev.buildpali.core.logic.shape;
 
+import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.shape.Sdf;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.logic.palette.GlobalBlockPalette;
+import dev.buildpali.core.logic.pos.PackedPos;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -81,6 +88,98 @@ public abstract class SdfShape extends AbstractShape {
         BlockSampling.sample(fill, shell, minX, minY, minZ, maxX, maxY, maxZ, ox, oy, oz,
             (dx, dy, dz) -> positions.add(center.add(dx, dy, dz)));
         return stream();
+    }
+
+    /**
+     * Streams this shape straight into {@code session} as chunk-column {@code BoxFillBatchOperation} /
+     * {@code PackedBatchOperation} batches without allocating per-cell {@link BlockPos3i} objects or sorting buffers.
+     *
+     * @return number of cells submitted, or {@code -1} if {@code session} cannot take pre-decided batches
+     */
+    public int submitDirect(AsyncEditSession session, Block block) {
+        if (session == null || block == null || fill == null
+                || !session.isChunkBatching() || session.hasWriteTransform() || session.hasWriteFilter()) {
+            return -1;
+        }
+        int bx = center.getX(), by = center.getY(), bz = center.getZ();
+        int x0 = bx + minX, x1 = bx + maxX;
+        int y0 = by + minY, y1 = by + maxY;
+        int z0 = bz + minZ, z1 = bz + maxZ;
+        if (x0 > x1 || y0 > y1 || z0 > z1) return 0;
+
+        int blockId = GlobalBlockPalette.getOrCreateId(block);
+        Sdf shell = hollow ? surface : null;
+        long[] colPos = new long[Math.max(4096, ((y1 >> 4) - (y0 >> 4) + 1) * 512)];
+        int[] colIds = new int[colPos.length];
+        List<BatchOperation> colBatches = new ArrayList<>();
+        int placed = 0;
+
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            int xa = Math.max(x0, cx << 4), xb = Math.min(x1, (cx << 4) + 15);
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                int za = Math.max(z0, cz << 4), zb = Math.min(z1, (cz << 4) + 15);
+                boolean fullXZ = (xb - xa == 15) && (zb - za == 15);
+                colBatches.clear();
+                int colCount = 0;
+                boolean hasPendingBox = false;
+                int boxMinY = 0, boxMaxY = 0;
+
+                for (int cy = y0 >> 4; cy <= y1 >> 4; cy++) {
+                    int ya = Math.max(y0, cy << 4), yb = Math.min(y1, (cy << 4) + 15);
+                    boolean fullSection = fullXZ && (yb - ya == 15);
+                    int needed = colCount + 4096;
+                    if (needed > colPos.length) {
+                        int grown = Math.max(colPos.length * 2, needed);
+                        colPos = Arrays.copyOf(colPos, grown);
+                        colIds = Arrays.copyOf(colIds, grown);
+                    }
+                    int secCount = 0;
+                    for (int y = ya; y <= yb; y++) {
+                        int dy = y - by;
+                        for (int z = za; z <= zb; z++) {
+                            int dz = z - bz;
+                            for (int x = xa; x <= xb; x++) {
+                                int dx = x - bx;
+                                boolean hit = shell == null
+                                    ? BlockSampling.solid(fill, dx, dy, dz, ox, oy, oz)
+                                    : BlockSampling.shell(fill, shell, dx, dy, dz, ox, oy, oz);
+                                if (!hit) continue;
+                                colPos[colCount + secCount] = PackedPos.pack(x, y, z);
+                                colIds[colCount + secCount] = blockId;
+                                secCount++;
+                            }
+                        }
+                    }
+                    placed += secCount;
+                    if (secCount == 0) continue;
+                    if (fullSection && secCount == 4096) {
+                        if (hasPendingBox && boxMaxY + 1 == ya && (yb - boxMinY + 1) <= 32) {
+                            boxMaxY = yb;
+                        } else {
+                            if (hasPendingBox) {
+                                colBatches.add(session.createBoxBatch(xa, boxMinY, za, xb, boxMaxY, zb, block));
+                            }
+                            hasPendingBox = true;
+                            boxMinY = ya;
+                            boxMaxY = yb;
+                        }
+                    } else {
+                        colCount += secCount;
+                    }
+                }
+                if (hasPendingBox) {
+                    colBatches.add(session.createBoxBatch(xa, boxMinY, za, xb, boxMaxY, zb, block));
+                }
+                if (colCount > 0) {
+                    colBatches.add(session.createPackedBatch(
+                        cx, cz, Arrays.copyOf(colPos, colCount), Arrays.copyOf(colIds, colCount)));
+                }
+                if (!colBatches.isEmpty()) {
+                    session.submitPreDecidedBatches(colBatches);
+                }
+            }
+        }
+        return placed;
     }
 
     /** Whether {@code pos} is one of the blocks {@link #generatePositions} gives. */

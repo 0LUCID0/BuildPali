@@ -2,6 +2,20 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `sdf1`: `SdfShape.submitDirect` 직접 청크 열 배치(`sphere`·`hcyl` 단축)
+
+**결론**. `WorldEditCommandsHelper.applyShape`가 둥근 도형(`sphere`, `hollow cylinder`, `cone`, `dome`, `ellipsoid`, `torus`, `circle`, `blob`)마다 수십만 개의 `BlockPos3i`·스트림·리스트·정렬 버퍼를 만들던 것을 건너뛰고 청크 열 단위 `BoxFillBatchOperation`/`PackedBatchOperation`으로 직행하는 `SdfShape.submitDirect`를 추가했다. **2×2 교대(`rbox1` 대비, Vanilla DISK)에서 `sphere r48 terrain`이 224.5 → 189.4ms(-35.1ms, -15.6%)·할당 112.3 → 81.9 MiB(-30.4 MiB, -27.1%), `undo sphere r48`이 202.1 → 167.6ms(-34.5ms, -17.1%), `hollow cylinder r48 h40`이 109.5 → 98.9ms(-10.6ms, -9.7%)·할당 16.9 → 13.6 MiB(-3.3 MiB, -19.5%)로 줄었다.** 전 작업 오답 0.
+
+- **`sdf1` / `rbox1` 비교(2×2 교대, 예열, Vanilla DISK)**:
+  - `sphere r48 terrain`: **189.4 / 224.5ms (-35.1ms, -15.6%)** · 할당 **81.9 / 112.3 MiB (-30.4 MiB, -27.1%)**
+  - `undo sphere r48 terrain`: **167.6 / 202.1ms (-34.5ms, -17.1%)** · 할당 **38.0 / 39.0 MiB (-1.0 MiB)**
+  - `hollow cylinder r48 h40`: **98.9 / 109.5ms (-10.6ms, -9.7%)** · `sample` **21.1 / 32.9ms (-35.9%)** · 할당 **13.6 / 16.9 MiB (-3.3 MiB, -19.5%)**
+  - `undo hollow cylinder r48 h40`: 87.7 / 81.7ms (+6.0ms) · 할당 11.9 / 11.9 MiB
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `SdfShape.submitDirect` + `WorldEditCommandsHelper.applyShape` 직행 | 작업 트리(`sdf1`) | 2026-12-24 | `work`·`real hcyl` 2×2 교대, Vanilla DISK, `rbox1`(c6476503)과 비교 | `sphere r48` **-35.1ms / -30.4 MiB**, `undo sphere` **-34.5ms**, `hcyl` **-10.6ms / -3.3 MiB**, 오답 0 | 채택 | `sdf1.vanilla.disk.8601/8603/8611/8613` 대 `rbox1.vanilla.disk.8602/8604/8612/8614` |
+
 ## 2026-12-24 `rbox1`: 단일 패스 `replaceBox` (`replace 4M`·`replace far 12M` 단축)
 
 **결론**. 마스크·영역 없는 단일 블록 치환(`replace <block> <block>`)이 `ChunkCopy` 프리페치·`colPos`/`colIds` 배열·`FabricMixedSectionBuilder`·`applyPreparedMixedSection` 3중 스캔을 모두 건너뛰고 섹션당 1회만 순회하는 `replaceBox`(`BlockMask.singleBlockId` → `AsyncEditSession.replaceBox` → `BulkBlockWriter.replaceBoxBulk` → `FabricBulkPlacementHelper.replaceBoxNow`)를 추가했다. **`work` 2×2 교대(`partmix3` 대비, Vanilla DISK)에서 `replace 4M terrain`이 1043.8 → 928.8ms(-115.0ms, -11.0%), `real`에서 `replace far 12M unloaded`가 2986.5 → 2244.0ms(-742.5ms, -24.9%), 할당 1346.6 → 1087.8 MiB(-258.8 MiB, -19.2%)로 크게 줄었다.** 전 작업 오답 0.

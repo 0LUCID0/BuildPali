@@ -9,6 +9,8 @@ import dev.buildpali.core.logic.edit.pattern.PatternParser;
 
 
 import dev.buildpali.api.shape.Shape;
+import dev.buildpali.core.logic.edit.pattern.SingleBlockPattern;
+import dev.buildpali.core.logic.shape.SdfShape;
 import dev.buildpali.core.logic.shape.ShapeTransform;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -32,6 +34,18 @@ public class WorldEditCommandsHelper {
             Pattern pattern,
             IntFunction<String> successMessageFn) {
         try {
+            Mask activeMask = context.getActiveMask();
+            Mask globalMask = context.getGlobalMask();
+            if (shape instanceof SdfShape && context.getTransform().isIdentity()
+                    && activeMask == null && globalMask == null
+                    && pattern instanceof SingleBlockPattern && !pattern.readsCurrentBlock()) {
+                Block single = ((SingleBlockPattern) pattern).getBlock();
+                if (single != null && ((SdfShape) shape).submitDirect(context.getSession(), single) >= 0) {
+                    return context.getSession().commit().thenApply(result ->
+                        new CommandResult(true, successMessageFn.apply(result.getSuccessCount())));
+                }
+            }
+
             List<BlockPos3i> positions = shape.generatePositions()
                     .collect(Collectors.toList());
             try {
@@ -40,9 +54,6 @@ public class WorldEditCommandsHelper {
                 return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.shape_too_big",
                     "cells", tooBig.getMessage(), "limit", String.valueOf(ShapeTransform.MAX_CELLS)));
             }
-
-            Mask activeMask = context.getActiveMask();
-            Mask globalMask = context.getGlobalMask();
 
             for (BlockPos3i pos : positions) {
                 if (activeMask != null || globalMask != null) {
