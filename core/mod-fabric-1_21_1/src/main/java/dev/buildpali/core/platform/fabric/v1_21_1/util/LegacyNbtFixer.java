@@ -48,9 +48,16 @@ public final class LegacyNbtFixer {
     public static NbtCompound fixBlockEntity(NbtCompound nbt, String defaultBlockId) {
         if (nbt == null || nbt.isEmpty()) return nbt;
 
+        boolean hasId = nbt.contains("id", NbtElement.STRING_TYPE);
+        int currentVersion = getCurrentDataVersion();
+        int fromVersion = sourceVersion(nbt);
+        if (hasId && fromVersion >= currentVersion) {
+            return nbt;
+        }
+
         NbtCompound working = nbt.copy();
         // Ensure "id" is present so DFU can resolve the correct schema
-        if (!working.contains("id", NbtElement.STRING_TYPE)) {
+        if (!hasId) {
             String id = defaultBlockId;
             if (id != null && !id.isEmpty()) {
                 int open = id.indexOf('[');
@@ -61,9 +68,6 @@ public final class LegacyNbtFixer {
                 working.putString("id", id);
             }
         }
-
-        int currentVersion = getCurrentDataVersion();
-        int fromVersion = sourceVersion(working);
 
         if (fromVersion >= currentVersion) {
             return working;

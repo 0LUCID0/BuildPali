@@ -2,6 +2,31 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `beopt1`(BE 무복사·상태 재사용) + `partial1`(부분 박스 단일 쓰기) 예열 3묶음 대조
+
+**결론**. ① `LegacyNbtFixer.fixBlockEntity`가 현재 버전이며 `"id"`가 있는 NBT의 깊은 복사를 생략하고 `restoreSectionNow`의 `deferredBe`가 이미 해석한 블록 상태를 재사용하도록 바꿨다(`beopt1`). 2×2 교차 `set over contents 295k`에서 `undo`가 **1208.0 → 1169.9ms(-38.1ms, -3.2%)**, 할당 **744.5 → 676.7 MiB(-67.9 MiB, -9.1%)**로 줄었다. ② `StackSelectionCommand`의 `readBox`+`submitPreDecidedBatches` 배치 직행(`stack1`)은 2×2 교차에서 `stack 4x 32k`가 **+21.4ms 느려지고 이력도 +5.8KB 늘어 되돌렸다.** ③ `fillPartialMixedFast`의 이중 팔레트 컨테이너 접근(`getBlockState`+`setBlockState`)을 단일 `setBlockState`로 합치고 `byte[256]` 스크래치 버퍼를 재사용했다(`partial1`). ④ 기본 `--discard-first` 예열 기준 `partial1` 대 Paper+FAWE(각 1회, 3묶음 전체)에서 **BuildPali 46/46 오답 0**(FAWE는 `overlay` 오답 410), 기하평균이 **`work` 시간 0.79배 / 할당 0.75배**, **`all` 0.93배 / 0.66배**, **`real` 0.73배 / 0.92배**로 내려왔다.
+
+- **예열로 FAWE를 역전한 주요 항목(`partial1` / FAWE)**:
+  - `paste 512k terrain`: **238.7 / 251.5ms (0.95배)** · `undo`: **151.4 / 233.9ms (0.65배)**
+  - `undo set over contents 295k`: **1191.3 / 1291.1ms (0.92배)** · `set`: **933.0 / 1694.8ms (0.55배)**
+  - `undo sphere r48 terrain`: **225.9 / 254.2ms (0.89배)**
+  - `hollow cylinder r48 h40`: **94.5 / 202.9ms (0.47배)**
+  - `stack 4x 32k`: **218.9 / 215.9ms (1.01배)**
+- **아직 느린 주요 항목(예열 기준)**:
+  - `set 4M unaligned`: 469.8 / 219.9ms (**2.14배**) · `undo`: 420.6 / 330.4ms (1.27배)
+  - `replace 4M terrain`: 548.5 / 298.6ms (**1.84배**) · `undo`: 200.2 / 418.4ms (**0.48배**)
+  - `overlay 96x81x51`: 128.0 / 76.2ms (1.68배, FAWE 오답 410)
+  - `smooth x4 96x81x25`: 270.5 / 207.1ms (1.31배, 할당 2.04배)
+  - `undo stack 4x 32k`: 144.2 / 120.8ms (1.19배, 할당 3.07배)
+  - `set 4M aligned`: 261.2 / 221.9ms (1.18배, 할당 2.45배) · `set 4M mixed`: 412.0 / 367.9ms (1.12배) · `set 9.8M aligned`: 464.9 / 419.3ms (1.11배)
+  - `sphere r48 terrain`: 224.4 / 208.5ms (1.08배, 할당 3.42배)
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `fillPartialMixedFast` 단일 `setBlockState` + `partialColMaxLyScratch` | 작업 트리(`partial1`) | 2026-12-23 | 기본 `--discard-first` 예열 `work`·`all`·`real`, Vanilla 대 Paper+FAWE DISK | 기하평균 `work` **0.79/0.75배**, `all` **0.93/0.66배**, `real` **0.73/0.92배**, BuildPali 46/46 오답 0(FAWE `overlay` 오답 410) | 채택 | `partial1.vanilla.disk.7401/7411/7421` 대 `partial1.paper.disk.7402/7412/7422` |
+| `StackSelectionCommand` `readBox`+`submitPreDecidedBatches` | 작업 트리(`stack1`, 되돌림) | 2026-12-23 | `stack 4x` 2×2 교대, Vanilla DISK, `beopt1`과 비교 | `stack 4x 32k` **216.9 / 195.4ms(+21.4ms)**, 이력 44,712 대 38,910B, `undo` 172.7 / 177.6ms(-4.9ms) | 기각(되돌림) | `stack1.vanilla.disk.7301/7303` 대 `beopt1.vanilla.disk.7302/7304` |
+| `LegacyNbtFixer.fixBlockEntity` 무복사 + `restoreSectionNow` `deferredBe` 상태 재사용 | 작업 트리(`beopt1`) | 2026-12-23 | `set over contents 295k` 2×2 교대, Vanilla DISK, `light1`과 비교 | `undo` **1169.9 / 1208.0ms(-38.1ms)**, 할당 **676.7 / 744.5 MiB(-67.9 MiB, -9.1%)**, 오답 0 | 채택 | `beopt1.vanilla.disk.7201/7203` 대 `light1.vanilla.disk.7202/7204` |
+
 ## 2026-12-23 `light1` 예열 `real` 검증(Vanilla 대 Paper+FAWE)
 
 **결론**. `BENCH_DISCARD=1 BENCH_REPS=2`로 `light1`(d1552f45)과 Paper+FAWE를 `real` 묶음에서 비교했다. 하네스의 `BENCH_DISCARD=1`은 첫 쌍(`set over contents`)만 버리므로 1회차(`r1`)는 나머지 작업이 차가운 상태이고, **2회차(`r2`)가 18개 작업 모두 예열된 상태다.** 예열되자 `smooth x4 96x81x25`가 431.1ms → **254.4ms(-41.0%)**로 떨어져 FAWE(182.2ms) 대비 **1.40배**까지 좁혀졌다. `replace water 295k` **0.44배**(할당 **0.14배**), `brush stroke 20x r4` **0.34배**(되돌리기 **0.09배**), `walls` **0.50배**, `set over contents 295k` **0.64배**로 크게 앞섰고, BuildPali는 전 작업 오답 0, FAWE는 `overlay 96x81x51`에서 두 회차 모두 오답 410칸이 나왔다.

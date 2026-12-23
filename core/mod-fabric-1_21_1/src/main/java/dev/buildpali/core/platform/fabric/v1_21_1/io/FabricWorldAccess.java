@@ -529,6 +529,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         } catch (Throwable ignored) {}
     }
 
+    /** Places an already-resolved, in-bounds block state on the server thread without re-resolving state or bounds. */
+    void placeKnownState(BlockPos bp, BlockState state, NbtCompound beData, String idStr, BlockEntityActor beActor) {
+        place(bp, state, beData, idStr, beActor);
+    }
+
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr, BlockEntityActor beActor) {
         chunkHelper.recordChunkWritten(bp.getX(), bp.getZ());
         if (fast && beData == null && bulkHelper.placeFast(bp, state)) {

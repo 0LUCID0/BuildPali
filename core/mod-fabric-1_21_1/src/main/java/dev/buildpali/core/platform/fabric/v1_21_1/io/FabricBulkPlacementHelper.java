@@ -75,6 +75,7 @@ class FabricBulkPlacementHelper {
     private final LandProtectionGuard protectionGuard;
 
     private final short[] sectionIndexScratch = new short[4096];
+    private final byte[] partialColMaxLyScratch = new byte[256];
     private BlockState[] localPaletteScratch = new BlockState[64];
 
     private boolean heightmapsDropped = false;
@@ -1244,6 +1245,7 @@ class FabricBulkPlacementHelper {
         BlockState lastToState = null;
         it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
         java.util.ArrayList<Block> deferredBeBlocks = null;
+        java.util.ArrayList<BlockState> deferredBeStates = null;
         int yStart = revert ? 15 : 0, yEnd = revert ? -1 : 16, yStep = revert ? -1 : 1;
         live.lock();
         try {
@@ -1274,9 +1276,11 @@ class FabricBulkPlacementHelper {
                             if (deferredBe == null) {
                                 deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
                                 deferredBeBlocks = new java.util.ArrayList<>(8);
+                                deferredBeStates = new java.util.ArrayList<>(8);
                             }
                             deferredBe.add(PackedPos.pack(x, y, z));
                             deferredBeBlocks.add(toBlock);
+                            deferredBeStates.add(target);
                             continue;
                         }
                         if (target != lastToState) {
@@ -1302,9 +1306,14 @@ class FabricBulkPlacementHelper {
             if (effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(bx, by, bz, bx + 15, by + 15, bz + 15);
         }
         if (deferredBe != null) {
+            BlockEntityActor resolvedActor = actor != null ? actor : worldAccess.writeActor();
             for (int i = 0; i < deferredBe.size(); i++) {
                 long pk = deferredBe.getLong(i);
-                writeOneVanilla(pk, PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk), deferredBeBlocks.get(i), null, actor);
+                Block beBlock = deferredBeBlocks.get(i);
+                BlockState beState = deferredBeStates.get(i);
+                NbtCompound beData = FabricBlockStates.blockEntityNbt(beBlock);
+                BlockPos bePos = new BlockPos(PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk));
+                worldAccess.placeKnownState(bePos, beState, beData, beBlock.getId(), beData == null ? null : resolvedActor);
             }
         }
     }
@@ -1746,7 +1755,7 @@ class FabricBulkPlacementHelper {
         BlockState lastLightOld = null, lastOld = null;
         boolean lastLightDirty = false;
         Block lastOldBlock = null;
-        byte[] colMaxLy = new byte[256];
+        byte[] colMaxLy = partialColMaxLyScratch;
         Arrays.fill(colMaxLy, (byte) -1);
         int changed = 0, placed = 0;
         boolean anyLightDirty = false;
@@ -1760,10 +1769,10 @@ class FabricBulkPlacementHelper {
                     int colBase = lz << 4;
                     for (int x = cxLo; x <= cxHi; x++) {
                         int lx = x & 15;
-                        BlockState old = section.getBlockState(lx, ly, lz);
+                        // Single PalettedContainer access instead of getBlockState() + setBlockState().
+                        BlockState old = section.setBlockState(lx, ly, lz, st, false);
                         placed++;
                         if (old == st) continue;
-                        section.setBlockState(lx, ly, lz, st, false);
                         colMaxLy[colBase | lx] = (byte) ly;
                         if (lighting != SideEffects.State.OFF) {
                             boolean dirty;
