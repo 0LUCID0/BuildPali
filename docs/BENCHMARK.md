@@ -2,6 +2,27 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `light1` 예열 `real` 검증(Vanilla 대 Paper+FAWE)
+
+**결론**. `BENCH_DISCARD=1 BENCH_REPS=2`로 `light1`(d1552f45)과 Paper+FAWE를 `real` 묶음에서 비교했다. 하네스의 `BENCH_DISCARD=1`은 첫 쌍(`set over contents`)만 버리므로 1회차(`r1`)는 나머지 작업이 차가운 상태이고, **2회차(`r2`)가 18개 작업 모두 예열된 상태다.** 예열되자 `smooth x4 96x81x25`가 431.1ms → **254.4ms(-41.0%)**로 떨어져 FAWE(182.2ms) 대비 **1.40배**까지 좁혀졌다. `replace water 295k` **0.44배**(할당 **0.14배**), `brush stroke 20x r4` **0.34배**(되돌리기 **0.09배**), `walls` **0.50배**, `set over contents 295k` **0.64배**로 크게 앞섰고, BuildPali는 전 작업 오답 0, FAWE는 `overlay 96x81x51`에서 두 회차 모두 오답 410칸이 나왔다.
+
+- **주의**: `replace far 12M unloaded`는 `r2` 시점에 청크가 이미 불러와진 상태라 `r1`(1877.1 대 1837.9ms)과 조건이 다르다. `undo smooth x4`의 `r2` 할당 83.2 MiB는 JVM 배경 할당 튐으로 보인다(`r1`은 2.7 MiB).
+- **`r2` 주요 수치 (BuildPali Vanilla DISK / Paper+FAWE DISK)**:
+  - `set over contents 295k`: **995.6 / 1551.0ms (0.64배)** · `undo`: 1268.6 / 927.2ms (1.37배, 할당 1.45배)
+  - `replace water 295k`: **108.5 / 246.9ms (0.44배)**, 할당 **8.2 / 57.1 MiB (0.14배)** · `undo`: **84.3 / 156.5ms (0.54배)**
+  - `replace far 12M unloaded`: **992.1 / 1258.1ms (0.79배)** · `undo`: **903.8 / 2678.7ms (0.34배)**
+  - `walls 128x64x128`: **106.2 / 210.6ms (0.50배)**, 할당 **108.0 / 398.1 MiB (0.27배)** · `undo`: 117.9 / 94.8ms (1.24배)
+  - `hollow cylinder r48 h40`: 127.2 / 84.1ms (1.51배) · `undo`: 115.5 / 72.1ms (1.60배)
+  - `overlay 96x81x51`: **112.1 / 117.1ms (0.96배, FAWE 오답 410)** · `undo`: 86.7 / 83.9ms (1.03배)
+  - `smooth x4 96x81x25`: **254.4 / 182.2ms (1.40배)** (`r1`: 431.1 / 129.5ms) · `undo`: **78.5 / 96.3ms (0.82배)**
+  - `stack 4x 32k`: 200.9 / 143.3ms (1.40배) · `undo`: 181.2 / 102.0ms (1.78배)
+  - `brush stroke 20x r4`: **700.8 / 2050.8ms (0.34배)**, 할당 **55.1 / 147.9 MiB (0.37배)** · `undo`: **93.7 / 1041.5ms (0.09배)**, 할당 **3.6 / 54.4 MiB (0.07배)**
+- **미측정**. Moonrise·ScalableLux 예열 `real` 재측정, `light1` 4엔진 5×5.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `light1` 예열 `real` 대조(`BENCH_DISCARD=1 BENCH_REPS=2`) | d1552f45 | 2026-12-23 | `real` 18작업, Vanilla DISK 대 Paper+FAWE DISK | `r2` 기준 `smooth x4` **254.4 / 182.2ms(1.40배)**, `replace water` **0.44배**, `brush stroke` **0.34배**(undo **0.09배**), BuildPali 오답 0, FAWE `overlay` 오답 410 | 기록 | `light1.vanilla.disk.7001`, `light1.paper.disk.7002` |
+
 ## 2026-12-23 `VanillaBulkRelighter` `drainBarrier` 즉시 `serverLight.tick()` 깨우기(`light1`)
 
 **결론**. `VanillaBulkRelighter.flush()`의 `whenComplete` 콜백에서 `drainBarrier`를 등록한 직후 `srv.execute(serverLight::tick)`을 호출해, 다음 50ms 틱 끝까지 기다리지 않고 조명 검사를 즉시 비우도록 했다. **2×2 교차 `work`(4반복 중앙값) 합계가 3663.3ms → 3430.8ms(-232.5ms, -6.3%)로 줄고 `paste 512k` -98.0ms(-22.2%), `undo paste 512k` -95.1ms(-32.0%) 단축됐다.** `real`에서도 `stack 4x 32k` -35.5ms, `undo stack 4x 32k` -35.8ms, `walls` -30.0ms/-23.2ms, `hollow cylinder` -21.1ms/-5.3ms 등 폭넓게 개선됐다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
