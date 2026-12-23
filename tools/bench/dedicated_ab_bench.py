@@ -618,7 +618,7 @@ def wait_unloaded(rc, box, timeout_s=120.0):
 
 
 def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
-    """Warm-ups first, then the measured set/undo pairs: rotated by round, repeated, with an optional discarded pair."""
+    """Warm-ups first, then the measured set/undo pairs: rotated by round, repeated, with an optional discarded pass."""
     warm = [s for s in steps if s["warmup"]]
     measured = [s for s in steps if not s["warmup"]]
     pairs = [measured[i:i + 2] for i in range(0, len(measured), 2)]
@@ -627,7 +627,10 @@ def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
         pairs = pairs[k:] + pairs[:k]
     out = list(warm)
     if discard_first and pairs:
-        out += [dict(s, warmup=True, name="discard " + s["name"]) for s in pairs[0]]
+        for pr in pairs:
+            if pr[0].get("unloaded"):
+                continue
+            out += [dict(s, warmup=True, name="discard " + s["name"]) for s in pr]
     for rep_idx in range(1, inner_reps + 1):
         for pr in pairs:
             out += [dict(s, rep=rep_idx) for s in pr]
@@ -990,7 +993,8 @@ def main():
     p.add_argument("--suite", choices=("small", "large", "all", "work", "real"), default="small")
     p.add_argument("--rotate", action="store_true", help="rotate the measured set/undo pairs by round")
     p.add_argument("--inner-reps", type=int, default=1, help="repeat the measured pairs this many times per round")
-    p.add_argument("--discard-first", action="store_true", help="run the first measured pair once, unrecorded")
+    p.add_argument("--discard-first", action="store_true",
+                   help="run every measured pair once unrecorded (skipping unloaded pairs) before measuring")
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--engines", default="fabric,paper")
     p.add_argument("--java", default="")
