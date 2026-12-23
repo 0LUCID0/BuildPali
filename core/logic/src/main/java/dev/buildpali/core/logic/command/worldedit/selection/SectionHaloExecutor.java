@@ -97,6 +97,7 @@ final class SectionHaloExecutor {
             return RandomFillStreamer.execute(session, (RandomPattern) pattern, seed, minX, minY, minZ, maxX, maxY, maxZ);
         }
 
+        Block[] secBuf = (needCurrent && totalRadius == 0 && region == null) ? new Block[4096] : null;
         BlockPos3i.Mutable mpos = new BlockPos3i.Mutable();
         long[] colPos = new long[4096];
         int[] colIds = new int[4096];
@@ -195,9 +196,17 @@ final class SectionHaloExecutor {
                         int secCount = 0;
                         Block uniformBlock = null;
                         boolean allUniform = true;
+                        int secNx = sx1 - sx0 + 1;
+                        int secNy = sy1 - sy0 + 1;
+                        int secNz = sz1 - sz0 + 1;
+                        if (secBuf != null) {
+                            haloReader.readBox(sx0, sy0, sz0, secNx, secNy, secNz, secBuf);
+                        }
 
                         for (int y = sy0; y <= sy1; y++) {
+                            int ry = y - sy0;
                             for (int z = sz0; z <= sz1; z++) {
+                                int rz = z - sz0;
                                 for (int x = sx0; x <= sx1; x++) {
                                     if (region != null) {
                                         mpos.set(x, y, z);
@@ -207,7 +216,9 @@ final class SectionHaloExecutor {
                                     }
                                     Block current = null;
                                     if (needCurrent) {
-                                        current = haloReader.getBlockSnapshot(x, y, z);
+                                        current = secBuf != null
+                                            ? secBuf[((x - sx0) * secNy + ry) * secNz + rz]
+                                            : haloReader.getBlockSnapshot(x, y, z);
                                     }
                                     if (posIndependentMasks && current != null) {
                                         boolean ok;

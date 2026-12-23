@@ -220,6 +220,9 @@ public class PlayerWorkQueue {
                 System.currentTimeMillis(), marker, job));
         }
         admit();
+        if (serverActiveJobs.get() == 0) {
+            dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter.wakeIfIdle();
+        }
     }
 
     /** Starts every waiting job that may start now (see {@link #ADMISSION}); the jobs run outside the lock. */
@@ -265,6 +268,9 @@ public class PlayerWorkQueue {
             serverActiveJobs.updateAndGet(v -> v > 0 ? v - 1 : 0);
         }
         admit();
+        if (serverActiveJobs.get() == 0) {
+            dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter.wakeIfIdle();
+        }
     }
 
     // ========== Progress Tracking ==========

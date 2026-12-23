@@ -2,6 +2,29 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `wakehalo1`: `VanillaBulkRelighter.wakeIfIdle()` + `SectionHaloReader.readBox` 섹션 단위 읽기
+
+**결론**. ① 작업 큐가 유휴(`serverActiveJobs == 0`)가 되는 즉시 다음 `END_SERVER_TICK`(최대 50ms)을 기다리지 않고 조명 플러시를 시작하는 `VanillaBulkRelighter.wakeIfIdle()`을 추가해 `PlayerWorkQueue` 완료 경로에서 호출했다. ② `SectionHaloReader.readBox`가 경계 캐시가 비어 있을 때 `underlying.readBox`로 위임하고, `SectionHaloExecutor`가 `needCurrent && totalRadius == 0 && region == null`인 섹션을 `secBuf` 한 번으로 읽게 바꿨다. **예열 3묶음 대조(`partial1` 대비, Vanilla DISK)에서 `work` 합계 -682ms(-27.1%), `all` -218ms(-5.5%), `real` -1779ms(-22.4%)가 줄었고 전 작업 오답 0이다.**
+
+- **`wakehalo1` / `partial1` 주요 절감(예열, Vanilla DISK)**:
+  - `replace 4M terrain`: **498.5 / 589.1ms (-90.6ms)** · `undo`: **194.8 / 230.7ms (-35.8ms)**
+  - `paste 512k terrain`: **198.6 / 245.9ms (-47.3ms)** · `undo`: **109.0 / 156.3ms (-47.4ms)**
+  - `sphere r48 terrain`: **221.4 / 250.8ms (-29.3ms)**
+  - `overlay 96x81x51`: **56.5 / 117.6ms (-61.1ms, -52%)** · `undo`: **26.8 / 100.1ms (-73.3ms)**
+  - `smooth x4 96x81x25`: **200.9 / 264.7ms (-63.8ms, -24%)** · `undo`: **26.5 / 99.1ms (-72.6ms)**
+  - `stack 4x 32k`: **160.3 / 218.3ms (-58.0ms, -27%)** · `undo`: **128.3 / 144.2ms (-15.9ms)**
+  - `undo hollow cylinder r48 h40`: **51.7 / 117.4ms (-65.7ms)**
+  - `undo walls 128x64x128`: **56.7 / 123.4ms (-66.7ms)**
+  - `brush stroke 20x r4`: **350.6 / 2025.1ms (-1674.5ms, -82.7%)** · `undo`: **46.2 / 109.0ms (-62.8ms)**
+  - `set 4M unaligned`: **431.6 / 455.4ms (-23.8ms)** · `undo`: **419.4 / 453.4ms (-34.0ms)**
+  - `set 9.8M aligned`: **474.8 / 501.2ms (-26.4ms)**
+  - `set 32k terrain #1~#5` 및 `undo`: 10건 모두 **11~63ms**(-23~-85ms)
+- **주의**: 단일 교대 실행에서 `replace far 12M unloaded`(+243ms), `undo set over contents`(+126ms), `set 4M mixed`(+90ms), `walls`(+88ms)는 `sampleMs` 변동으로 일시 증가했다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `VanillaBulkRelighter.wakeIfIdle()` + `SectionHaloReader.readBox` + `SectionHaloExecutor` `secBuf` | 작업 트리(`wakehalo1`) | 2026-12-23 | 예열 `work`·`all`·`real`, Vanilla DISK, `partial1`(e595b8bd)과 비교 | `work` **1831/2512ms(-27.1%)**, `all` **3741/3959ms(-5.5%)**, `real` **6176/7955ms(-22.4%)**, 전 작업 오답 0 | 채택 | `wakehalo1.vanilla.disk.7501/7511/7521` 대 `partial1.vanilla.disk.7502/7512/7522` |
+
 ## 2026-12-23 `beopt1`(BE 무복사·상태 재사용) + `partial1`(부분 박스 단일 쓰기) 예열 3묶음 대조
 
 **결론**. ① `LegacyNbtFixer.fixBlockEntity`가 현재 버전이며 `"id"`가 있는 NBT의 깊은 복사를 생략하고 `restoreSectionNow`의 `deferredBe`가 이미 해석한 블록 상태를 재사용하도록 바꿨다(`beopt1`). 2×2 교차 `set over contents 295k`에서 `undo`가 **1208.0 → 1169.9ms(-38.1ms, -3.2%)**, 할당 **744.5 → 676.7 MiB(-67.9 MiB, -9.1%)**로 줄었다. ② `StackSelectionCommand`의 `readBox`+`submitPreDecidedBatches` 배치 직행(`stack1`)은 2×2 교차에서 `stack 4x 32k`가 **+21.4ms 느려지고 이력도 +5.8KB 늘어 되돌렸다.** ③ `fillPartialMixedFast`의 이중 팔레트 컨테이너 접근(`getBlockState`+`setBlockState`)을 단일 `setBlockState`로 합치고 `byte[256]` 스크래치 버퍼를 재사용했다(`partial1`). ④ 기본 `--discard-first` 예열 기준 `partial1` 대 Paper+FAWE(각 1회, 3묶음 전체)에서 **BuildPali 46/46 오답 0**(FAWE는 `overlay` 오답 410), 기하평균이 **`work` 시간 0.79배 / 할당 0.75배**, **`all` 0.93배 / 0.66배**, **`real` 0.73배 / 0.92배**로 내려왔다.

@@ -63,10 +63,34 @@ public final class VanillaBulkRelighter {
 
     private VanillaBulkRelighter() {}
 
+    private static volatile MinecraftServer lastServer;
+
     /** Registers tick flush and server shutdown hooks. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(VanillaBulkRelighter::onEndServerTick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAll());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            if (lastServer == server) lastServer = null;
+            clearAll();
+        });
+    }
+
+    /** Wakes the server thread to flush queued light checks immediately when no edit jobs remain active. */
+    public static void wakeIfIdle() {
+        MinecraftServer srv = lastServer;
+        if (srv == null || PlayerWorkQueue.getServerActiveJobs().get() != 0) return;
+        boolean hasWork;
+        synchronized (VanillaBulkRelighter.class) {
+            hasWork = false;
+            for (WorldState s : STATES.values()) {
+                if (s.inFlight.get() > 0 || !s.opaqueZero.isEmpty() || !s.skyFifteen.isEmpty() || !s.deferred.isEmpty()) {
+                    hasWork = true;
+                    break;
+                }
+            }
+        }
+        if (hasWork) {
+            srv.execute(() -> onEndServerTick(srv));
+        }
     }
 
     /** Returns whether {@code world} uses pure Vanilla sky lighting eligible for coalesced section enqueueing. */
@@ -221,6 +245,7 @@ public final class VanillaBulkRelighter {
     }
 
     private static void onEndServerTick(MinecraftServer server) {
+        lastServer = server;
         for (ServerWorld world : server.getWorlds()) {
             LightingProvider lp = world.getChunkManager().getLightingProvider();
             if (!(lp instanceof ServerLightingProvider serverLight)) {

@@ -137,6 +137,15 @@ public final class SectionHaloReader implements WorldAccess {
     }
 
     @Override
+    public void readBox(int x0, int y0, int z0, int nx, int ny, int nz, Block[] out) {
+        if (savedBorders == null || savedBorders.isEmpty()) {
+            underlying.readBox(x0, y0, z0, nx, ny, nz, out);
+            return;
+        }
+        WorldAccess.super.readBox(x0, y0, z0, nx, ny, nz, out);
+    }
+
+    @Override
     public Block getBlock(BlockPos3i pos) {
         return getBlockSnapshot(pos.getX(), pos.getY(), pos.getZ());
     }
