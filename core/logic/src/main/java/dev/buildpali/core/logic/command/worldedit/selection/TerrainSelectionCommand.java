@@ -116,7 +116,14 @@ public class TerrainSelectionCommand implements SelectionCommand {
                     Block w = written.get(pos);
                     if (w != null) return w;
                 }
-                return context.getWorldAccess().getBlock(pos);
+                return context.getWorldAccess().getBlockSnapshot(pos.getX(), pos.getY(), pos.getZ());
+            }
+            @Override public Block get(int x, int y, int z) {
+                if (!written.isEmpty()) {
+                    Block w = written.get(BlockPos3i.of(x, y, z));
+                    if (w != null) return w;
+                }
+                return context.getWorldAccess().getBlockSnapshot(x, y, z);
             }
             @Override public void set(BlockPos3i pos, Block block) {
                 Block now = block == null ? air : block;
@@ -124,6 +131,7 @@ public class TerrainSelectionCommand implements SelectionCommand {
                 context.getSession().setBlock(pos, now);
             }
             @Override public boolean inBounds(BlockPos3i pos) { return true; }
+            @Override public boolean inBounds(int x, int y, int z) { return true; }
         };
     }
 

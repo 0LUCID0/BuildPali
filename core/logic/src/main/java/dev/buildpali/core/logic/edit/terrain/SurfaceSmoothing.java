@@ -275,8 +275,59 @@ public final class SurfaceSmoothing {
             }
             boolean loneFixed = fixLone(g, occ, next, movable);
             if (!moved && !loneFixed) break;
-            float[] nextPhi = SmoothingField.signedDistance(next, g.nx, g.ny, g.nz, clamp);
-            float[] nextNormals = SmoothingField.blurredNormals(nextPhi, g.nx, g.ny, g.nz);
+            // Exact dirty-box update when only a small region changed: phi is clamped to [-clamp, clamp],
+            // and blurredNormals has radius 2 (box blur 1 + central diff 1), so nothing farther changes.
+            int minX = g.nx, maxX = -1, minY = g.ny, maxY = -1, minZ = g.nz, maxZ = -1;
+            for (int i = 0; i < n; i++) {
+                if (next[i] == occ[i]) continue;
+                int x = g.x(i), y = g.y(i), z = g.z(i);
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+                if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            }
+            float[] nextPhi;
+            float[] nextNormals;
+            int padPhi = (int) Math.ceil(clamp);
+            int padCopy = padPhi + 2; // phi changes within padPhi; blurredNormals (blur 1 + diff 1) within padPhi + 2
+            int padAll = padCopy + padPhi + 2; // extra margin so subOcc has exact boundaries for subPhi and subNrm
+            int x0 = Math.max(0, minX - padAll), x1 = Math.min(g.nx - 1, maxX + padAll);
+            int y0 = Math.max(0, minY - padAll), y1 = Math.min(g.ny - 1, maxY + padAll);
+            int z0 = Math.max(0, minZ - padAll), z1 = Math.min(g.nz - 1, maxZ + padAll);
+            int subVol = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
+            if (maxX >= 0 && subVol < n / 2) {
+                int sx = x1 - x0 + 1, sy = y1 - y0 + 1, sz = z1 - z0 + 1;
+                boolean[] subOcc = new boolean[subVol];
+                int si = 0;
+                for (int x = x0; x <= x1; x++) {
+                    int xBase = x * g.ny * g.nz;
+                    for (int y = y0; y <= y1; y++) {
+                        System.arraycopy(next, xBase + y * g.nz + z0, subOcc, si, sz);
+                        si += sz;
+                    }
+                }
+                float[] subPhi = SmoothingField.signedDistance(subOcc, sx, sy, sz, clamp);
+                float[] subNrm = SmoothingField.blurredNormals(subPhi, sx, sy, sz);
+                nextPhi = phi.clone();
+                nextNormals = phiNormals.clone();
+                // Copy back only the inner box guaranteed to have exact boundary values from the padded sub-grid.
+                int ix0 = Math.max(0, minX - padCopy), ix1 = Math.min(g.nx - 1, maxX + padCopy);
+                int iy0 = Math.max(0, minY - padCopy), iy1 = Math.min(g.ny - 1, maxY + padCopy);
+                int iz0 = Math.max(0, minZ - padCopy), iz1 = Math.min(g.nz - 1, maxZ + padCopy);
+                for (int x = ix0; x <= ix1; x++) {
+                    int dxBase = x * g.ny * g.nz;
+                    int sxBase = (x - x0) * sy * sz;
+                    for (int y = iy0; y <= iy1; y++) {
+                        int dRow = dxBase + y * g.nz + iz0;
+                        int sRow = sxBase + (y - y0) * sz + (iz0 - z0);
+                        int len = iz1 - iz0 + 1;
+                        System.arraycopy(subPhi, sRow, nextPhi, dRow, len);
+                        System.arraycopy(subNrm, sRow * 3, nextNormals, dRow * 3, len * 3);
+                    }
+                }
+            } else {
+                nextPhi = SmoothingField.signedDistance(next, g.nx, g.ny, g.nz, clamp);
+                nextNormals = SmoothingField.blurredNormals(nextPhi, g.nx, g.ny, g.nz);
+            }
             double e = roughness3d(g, nextPhi, nextNormals, movable);
             if (moved && e >= energy) {
                 // the field's changes made it rougher: keep only the lone-cell fixes, then stop
@@ -547,8 +598,8 @@ public final class SurfaceSmoothing {
                 for (int y = 0; y < g.ny; y++) {
                     int wy = g.y0 + y;
                     for (int z = 0; z < g.nz; z++, idx++) {
-                        BlockPos3i p = BlockPos3i.of(wx, wy, g.z0 + z);
-                        Block block = cells.get(p);
+                        int wz = g.z0 + z;
+                        Block block = cells.get(wx, wy, wz);
                         g.snap[idx] = block;
                         int k;
                         if (block == null) {
@@ -564,7 +615,7 @@ public final class SurfaceSmoothing {
                         }
                         g.kind[idx] = k;
                         g.blockEntity[idx] = block != null && block.getDataKey() != null;
-                        g.inBounds[idx] = cells.inBounds(p);
+                        g.inBounds[idx] = cells.inBounds(wx, wy, wz);
                     }
                 }
             }
