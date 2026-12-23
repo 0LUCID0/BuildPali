@@ -61,6 +61,9 @@ Every line a command prints is re-read on every later turn. Across recent sessio
 - After a review or assessment (do the docs match the code, are tests meaningful, progress against the goals), record it in `docs/AUDITS.md`: scope, method, findings, and **what was not checked**. Read its latest entry before starting a new review.
 - A check that can be repeated mechanically goes into `./gradlew staticAudit` (`gradle/conventions/static-audit.gradle.kts`), not into the record.
 
+## Benchmarks
+- Dedicated-server benchmarks (`tools/bench/dedicated_ab_bench.py`) run with `--discard-first` enabled by default across all suites (`all`, `work`, `real`): every measured pair runs once unrecorded to warm up before recording, except `unloaded=True` pairs (`replace far 12M unloaded`) which are skipped so chunk-unload state is preserved. Use `--no-discard-first` (or `BENCH_DISCARD=0`) only when explicitly testing cold runs. See `docs/BENCHMARK.md`.
+
 ## SulfurFrame first (prefer it over Gradle)
 
 For Fabric 1.21.1 code edits in this workspace, prefer SulfurFrame (`sf`) over running `.\gradlew.bat`. How to use `sf`
