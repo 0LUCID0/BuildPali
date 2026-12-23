@@ -2,6 +2,26 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(첫 쌍을 한 번 버림)로 횟수와 순서를 바꿉니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-23 `VanillaBulkRelighter` `drainBarrier` 즉시 `serverLight.tick()` 깨우기(`light1`)
+
+**결론**. `VanillaBulkRelighter.flush()`의 `whenComplete` 콜백에서 `drainBarrier`를 등록한 직후 `srv.execute(serverLight::tick)`을 호출해, 다음 50ms 틱 끝까지 기다리지 않고 조명 검사를 즉시 비우도록 했다. **2×2 교차 `work`(4반복 중앙값) 합계가 3663.3ms → 3430.8ms(-232.5ms, -6.3%)로 줄고 `paste 512k` -98.0ms(-22.2%), `undo paste 512k` -95.1ms(-32.0%) 단축됐다.** `real`에서도 `stack 4x 32k` -35.5ms, `undo stack 4x 32k` -35.8ms, `walls` -30.0ms/-23.2ms, `hollow cylinder` -21.1ms/-5.3ms 등 폭넓게 개선됐다. 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.
+
+- **`light1` / `smooth5` 비교(`work` 2×2=4반복 중앙값, Vanilla DISK)**:
+  - 합계: **3430.8ms** (3663.3, **-232.5ms / -6.3%**)
+  - `paste 512k terrain`: **343.7ms** (441.7, **-98.0ms / -22.2%**)
+  - `undo paste 512k terrain`: **201.8ms** (296.9, **-95.1ms / -32.0%**)
+  - `replace 4M terrain`: **752.7ms** (829.9, **-77.1ms / -9.3%**)
+  - `sphere r48 terrain`: 480.0ms (451.5) · `undo sphere`: 347.4ms (337.3)
+- **`light1` / `smooth5` 비교(`real` 각 1반복, Vanilla DISK)**:
+  - `stack 4x 32k`: **381.6ms** (417.1, -35.5ms) · `undo stack 4x 32k`: **240.2ms** (276.0, **-35.8ms**)
+  - `walls 128x64x128`: **203.6ms** (233.5, -30.0ms) · `undo walls`: **99.7ms** (122.9, -23.2ms)
+  - `hollow cylinder r48 h40`: **243.8ms** (264.8, -21.1ms) · `undo`: **94.2ms** (99.5, -5.3ms)
+- **미측정**. `light1` 기준 4엔진(`all` 포함) 5×5 재측정.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `VanillaBulkRelighter` `drainBarrier` 직후 `srv.execute(serverLight::tick)` | 작업 트리 | 2026-12-23 11:58~12:41 | `work`(2×2=4반복)·`real`(1반복), Vanilla DISK, `smooth5`(7454831c)와 비교 | `work` 합계 **3430.8ms**(3663.3, **-6.3%**), `paste 512k` **-98.0ms**, `undo paste` **-95.1ms**, `undo stack` **-35.8ms**, 모두 wrong 0 | 채택 | `light1.vanilla.disk.6801/6803`(work), `6811`(real) 대 `smooth5.vanilla.disk.6802/6804`, `6812` |
+
 ## 2026-12-23 `WorldAccess.readBox` 섹션 단위 일괄 읽기 + `fixLoneNear` 표면 필터(`smooth5`)
 
 **결론**. `Grid.read`가 275,094회 개별 조회하던 것을 청크·섹션 단위로 한 번씩만 `ChunkCopy`·팔레트 컨테이너를 찾는 `WorldAccess.readBox` / `TerrainCells.readBox`(`FabricWorldAccess.readBox`)로 바꾸고, `SurfaceSmoothing.fixLoneNear`가 `|phi| <= maxPhi` 표면 근처 칸만 검사하도록 줄였다. **2회 교차 `real` A/B(Vanilla DISK)에서 `smooth x4 96x81x25`가 607.8ms → 554.5ms(-53.3ms, -8.8%), 할당 40.2 → 39.3 MiB로 줄었다.** 모든 작업 `wrong=0`, `wrongContents=0`, `wrongOutside=0`.

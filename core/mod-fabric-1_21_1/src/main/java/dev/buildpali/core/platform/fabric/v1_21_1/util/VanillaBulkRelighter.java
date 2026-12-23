@@ -397,6 +397,11 @@ public final class VanillaBulkRelighter {
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));
                 drainBarrier.whenComplete((v2, e2) -> state.inFlight.decrementAndGet());
                 barrierScheduled = true;
+                // Wake the server thread to drain the queued checks now instead of waiting up to a full 50 ms tick.
+                MinecraftServer srv = world.getServer();
+                if (srv != null) {
+                    srv.execute(serverLight::tick);
+                }
             } catch (Throwable ignored2) {
                 // Release inFlight below if the drain barrier could not be scheduled.
             } finally {
