@@ -300,7 +300,9 @@ class FabricBulkPlacementHelper {
                     boolean anyLightDirty = false;
                     ChunkUpdatePacer.SectionDelta sectionUpdates = null;
                     BlockState lastLightOld = null, lastOld = null;
-                    boolean lastLightDirty = false;
+                    boolean lastLightDirty = false, lastSkipBlock = false;
+                    boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
+                        && toSt.getLuminance() == 0 && sectionAndNeighborsBlockLightZero(light, cx, syBase >> 4, cz);
                     Block lastOldBlock = null;
                     int changedHere = 0;
                     it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
@@ -333,10 +335,11 @@ class FabricBulkPlacementHelper {
                                             dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, toSt);
                                             lastLightOld = old;
                                             lastLightDirty = dirty;
+                                            lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0;
                                         }
                                         if (dirty) {
                                             anyLightDirty = true;
-                                            queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, false);
+                                            queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
                                         }
                                     }
                                     if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
@@ -1955,7 +1958,9 @@ class FabricBulkPlacementHelper {
         boolean wasEmpty = section.isEmpty();
         ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastLightOld = null, lastOld = null;
-        boolean lastLightDirty = false;
+        boolean lastLightDirty = false, lastSkipBlock = false;
+        boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
+            && st.getLuminance() == 0 && sectionAndNeighborsBlockLightZero(light, cxLo >> 4, sy, czLo >> 4);
         Block lastOldBlock = null;
         byte[] colMaxLy = partialColMaxLyScratch;
         Arrays.fill(colMaxLy, (byte) -1);
@@ -1984,10 +1989,11 @@ class FabricBulkPlacementHelper {
                                 dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, st);
                                 lastLightOld = old;
                                 lastLightDirty = dirty;
+                                lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0;
                             }
                             if (dirty) {
                                 anyLightDirty = true;
-                                queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, false);
+                                queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
                             }
                         }
                         if (sectionUpdates == null) {
@@ -2052,6 +2058,8 @@ class FabricBulkPlacementHelper {
                                      int czLo, int czHi, BulkBlockWriter.ChangeSink changes, BlockEntityActor actor,
                                      BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
+        boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
+            && st.getLuminance() == 0 && sectionAndNeighborsBlockLightZero(light, cxLo >> 4, syLo >> 4, czLo >> 4);
         ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastOldPoi = null, lastOld = null;
         boolean oldIsPoi = false;
@@ -2076,7 +2084,8 @@ class FabricBulkPlacementHelper {
                     section.setBlockState(lx, ly, lz, st);
                     trackCellHeightmaps(heightmaps, counts, lx, y, lz, st);
                     bp.set(x, y, z);
-                    trackCellLight(chunk, bp, old, st, lightChecks, lighting);
+                    trackCellLight(chunk, bp, old, st, lightChecks, lighting,
+                sectionNoBlockLight && old.getLuminance() == 0 && st.getLuminance() == 0);
                     if (sectionUpdates == null) {
                         sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
                     }
@@ -2223,7 +2232,9 @@ class FabricBulkPlacementHelper {
 
         ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastLightOld = null, lastLightNew = null, lastOld = null;
-        boolean lastLightDirty = false;
+        boolean lastLightDirty = false, lastSkipBlock = false;
+        boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
+            && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
         Block lastOldBlock = null;
         boolean anyLightDirty = false;
         int changed = 0, wrote = 0;
@@ -2262,10 +2273,11 @@ class FabricBulkPlacementHelper {
                         lastLightOld = old;
                         lastLightNew = st;
                         lastLightDirty = dirty;
+                        lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0 && st.getLuminance() == 0;
                     }
                     if (dirty) {
                         anyLightDirty = true;
-                        queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, false);
+                        queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
                     }
                 }
                 if (sectionUpdates == null) {
@@ -2363,6 +2375,12 @@ class FabricBulkPlacementHelper {
                                        BulkBlockWriter.ChangeSink changes, BlockEntityActor actor,
                                        BlockPos.Mutable bp, int[] bounds) {
         boolean wasEmpty = section.isEmpty();
+        boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
+            && runStart < runEnd
+            && sectionAndNeighborsBlockLightZero(light,
+                PackedPos.unpackX(positions[runStart]) >> 4,
+                PackedPos.unpackY(positions[runStart]) >> 4,
+                PackedPos.unpackZ(positions[runStart]) >> 4);
         ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastOldPoi = null, lastOld = null;
         boolean oldIsPoi = false;
@@ -2395,7 +2413,8 @@ class FabricBulkPlacementHelper {
             section.setBlockState(lx, ly, lz, st);
             trackCellHeightmaps(heightmaps, counts[id], lx, y, lz, st);
             bp.set(x, y, z);
-            trackCellLight(chunk, bp, old, st, lightChecks, lighting);
+            trackCellLight(chunk, bp, old, st, lightChecks, lighting,
+                sectionNoBlockLight && old.getLuminance() == 0 && st.getLuminance() == 0);
             if (sectionUpdates == null) {
                 sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
             }
@@ -2444,6 +2463,11 @@ class FabricBulkPlacementHelper {
 
     private void trackCellLight(WorldChunk chunk, BlockPos.Mutable bp, BlockState old, BlockState st,
                                 LightChecks lightChecks, SideEffects.State lighting) {
+        trackCellLight(chunk, bp, old, st, lightChecks, lighting, false);
+    }
+
+    private void trackCellLight(WorldChunk chunk, BlockPos.Mutable bp, BlockState old, BlockState st,
+                                LightChecks lightChecks, SideEffects.State lighting, boolean skipBlock) {
         int lx = bp.getX() & 15, y = bp.getY(), lz = bp.getZ() & 15;
         if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
             var sky = chunk.getChunkSkyLight();
@@ -2454,7 +2478,7 @@ class FabricBulkPlacementHelper {
                     sky.isSkyLightAccessible(chunk, lx, y, lz);
                 }
             }
-            queueLightCheck(bp.asLong(), lightChecks, lighting, false);
+            queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock);
         }
     }
 
