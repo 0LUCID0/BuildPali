@@ -2,6 +2,14 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `rbatch1`: `replaceBoxNow` 섹션 단위 `changedBatch` 이력 기록 실험(기각·되돌림)
+
+**결론**. `replaceBoxNow`가 칸마다 `synchronized BlockChangeTable.record`를 호출하는 비용을 줄이려 `changedBatch` 일괄 기록 경로를 추가했다. **2×2 교대 `work`(Vanilla DISK, `slwake1` 대비)에서 `replace 4M terrain`이 `626.0 → 612.2ms(-13.8ms, -2.2%)`, `sample`은 `581.6 → 588.4ms(+6.8ms)`, 할당 `202.3 → 202.7 MiB`로 오차 범위 안의 중립 결과여서 되돌렸다.** `replace 4M terrain`의 진짜 병목은 락 경합이 아니라 202 MiB 할당과 셀 단위 월드 스캔(`getBlockState`+`setBlockState`·높이맵·업데이트 마킹) 쪽에 있다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `replaceBoxNow` → `BlockChangeTable.recordBatch` 섹션 일괄 기록 | 작업 트리(`rbatch1`, 되돌림) | 2026-12-24 | `work` 2×2 교대, Vanilla DISK, `slwake1`(5e78e69d)과 비교 | `replace 4M` **612.2 / 626.0ms(-2.2%)**, `sample` **588.4 / 581.6ms**, 할당 202.7 / 202.3 MiB, 오답 0 | 기각(되돌림) | `rbatch1.vanilla.disk.9601/9603` 대 `slwake1.vanilla.disk.9602/9604` |
+
 ## 2026-12-24 `slwake1`: `StarlightChunkRelighter` 즉시 깨우기 및 유휴 1틱 대기 제거(채택)
 
 **결론**. `StarlightChunkRelighter`에서 `activeJobs == 0`일 때 `now > state.lastWriteTick` 1틱(50ms) 고정 대기를 제거하고, `VanillaBulkRelighter`와 같은 `wakeIfIdle()`(`PlayerWorkQueue` 연결)과 `releaseInFlight()`(Moonrise `onAllDone`·ScalableLux `finally` 완료 시 대기 청크 재깨우기)를 추가했다. **`work` 2×2 교대(`skipblk1` 대비, DISK)에서 Moonrise **15/16 단축, 합계 3222.4 → 2878.1ms(-344.3ms, -10.7%)**, ScalableLux **11/16 단축, 합계 3913.4 → 3718.3ms(-195.1ms, -5.0%)**로 양쪽 모두 뚜렷하게 개선돼 채택했다.** 전 실행 오답 0.
