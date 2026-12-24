@@ -222,6 +222,7 @@ public class PlayerWorkQueue {
         admit();
         if (serverActiveJobs.get() == 0) {
             dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter.wakeIfIdle();
+            dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter.wakeIfIdle();
         }
     }
 
@@ -270,6 +271,7 @@ public class PlayerWorkQueue {
         admit();
         if (serverActiveJobs.get() == 0) {
             dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter.wakeIfIdle();
+            dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter.wakeIfIdle();
         }
     }
 

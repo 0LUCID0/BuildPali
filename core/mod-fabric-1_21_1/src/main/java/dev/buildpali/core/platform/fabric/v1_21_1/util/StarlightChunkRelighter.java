@@ -81,13 +81,36 @@ public final class StarlightChunkRelighter {
 
     private static final Map<Class<?>, Backend> BACKENDS = new ConcurrentHashMap<>();
     private static final Map<ServerWorld, WorldState> STATES = new WeakHashMap<>();
+    private static volatile MinecraftServer lastServer;
 
     private StarlightChunkRelighter() {}
 
     /** Registers tick flush and server shutdown hooks. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(StarlightChunkRelighter::onServerTick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> clearAll());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            if (lastServer == server) lastServer = null;
+            clearAll();
+        });
+    }
+
+    /** Wakes the server thread to dispatch queued relight batches immediately when no edit jobs remain active. */
+    public static void wakeIfIdle() {
+        MinecraftServer srv = lastServer;
+        if (srv == null || PlayerWorkQueue.getServerActiveJobs().get() != 0) return;
+        boolean hasWork;
+        synchronized (StarlightChunkRelighter.class) {
+            hasWork = false;
+            for (WorldState s : STATES.values()) {
+                if (s.inFlight.get() == 0 && (!s.dirtyChunks.isEmpty() || !s.pendingStripes.isEmpty())) {
+                    hasWork = true;
+                    break;
+                }
+            }
+        }
+        if (hasWork) {
+            srv.execute(() -> onServerTick(srv));
+        }
     }
 
     /** Returns whether ScalableLux or Moonrise public bulk chunk relighting is active for {@code world}. */
@@ -243,6 +266,7 @@ public final class StarlightChunkRelighter {
     }
 
     private static void onServerTick(MinecraftServer server) {
+        lastServer = server;
         for (ServerWorld world : server.getWorlds()) {
             long now = currentTick(world);
             Backend backend = resolveBackend(world.getChunkManager().getLightingProvider());
@@ -264,10 +288,9 @@ public final class StarlightChunkRelighter {
                     if (!lightBusy && !writesPending) {
                         stripeToRun = state.pendingStripes.pollFirst();
                     }
-                } else if (!state.dirtyChunks.isEmpty() && state.inFlight.get() == 0
-                        && now > state.lastWriteTick && !writesPending) {
+                } else if (!state.dirtyChunks.isEmpty() && state.inFlight.get() == 0 && !writesPending) {
                     int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
-                    if (activeJobs == 0 || now - state.lastWriteTick >= 2) {
+                    if (activeJobs == 0 || (now > state.lastWriteTick && now - state.lastWriteTick >= 2)) {
                         dirtySnapshot = new LongOpenHashSet(state.dirtyChunks);
                         state.dirtyChunks.clear();
                     }
@@ -326,24 +349,37 @@ public final class StarlightChunkRelighter {
         return batch;
     }
 
+    private static void releaseInFlight(ServerWorld world, WorldState state) {
+        if (state.inFlight.decrementAndGet() != 0) return;
+        MinecraftServer srv = world.getServer();
+        if (srv == null) return;
+        boolean more;
+        synchronized (StarlightChunkRelighter.class) {
+            more = !state.dirtyChunks.isEmpty() || !state.pendingStripes.isEmpty();
+        }
+        if (more) {
+            srv.execute(() -> onServerTick(srv));
+        }
+    }
+
     private static void dispatchMoonrise(ServerWorld world, WorldState state, Backend backend, Set<ChunkPos> batch) {
         LightingProvider provider = world.getChunkManager().getLightingProvider();
         state.inFlight.incrementAndGet();
         AtomicBoolean completed = new AtomicBoolean(false);
         IntConsumer onAllDone = count -> {
             if (completed.compareAndSet(false, true)) {
-                state.inFlight.decrementAndGet();
+                releaseInFlight(world, state);
             }
         };
         try {
             Object scheduled = backend.moonriseServerRelightChunks.invoke(provider, batch, null, onAllDone);
             if (scheduled instanceof Integer count && count <= 0 && completed.compareAndSet(false, true)) {
-                state.inFlight.decrementAndGet();
+                releaseInFlight(world, state);
             }
         } catch (Throwable t) {
             LOGGER.warn("Moonrise bulk chunk relight failed for {} chunks; clearing in-flight guard", batch.size(), t);
             if (completed.compareAndSet(false, true)) {
-                state.inFlight.decrementAndGet();
+                releaseInFlight(world, state);
             }
         }
     }
@@ -383,7 +419,7 @@ public final class StarlightChunkRelighter {
                 } catch (Throwable t) {
                     LOGGER.warn("ScalableLux public relightChunks task failed for {} chunks", batch.size(), t);
                 } finally {
-                    state.inFlight.decrementAndGet();
+                    releaseInFlight(world, state);
                 }
             };
             try {

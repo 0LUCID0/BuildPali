@@ -2,6 +2,31 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `slwake1`: `StarlightChunkRelighter` 즉시 깨우기 및 유휴 1틱 대기 제거(채택)
+
+**결론**. `StarlightChunkRelighter`에서 `activeJobs == 0`일 때 `now > state.lastWriteTick` 1틱(50ms) 고정 대기를 제거하고, `VanillaBulkRelighter`와 같은 `wakeIfIdle()`(`PlayerWorkQueue` 연결)과 `releaseInFlight()`(Moonrise `onAllDone`·ScalableLux `finally` 완료 시 대기 청크 재깨우기)를 추가했다. **`work` 2×2 교대(`skipblk1` 대비, DISK)에서 Moonrise **15/16 단축, 합계 3222.4 → 2878.1ms(-344.3ms, -10.7%)**, ScalableLux **11/16 단축, 합계 3913.4 → 3718.3ms(-195.1ms, -5.0%)**로 양쪽 모두 뚜렷하게 개선돼 채택했다.** 전 실행 오답 0.
+
+- **Moonrise `work` 2×2 (`slwake1` / `skipblk1`, 예열)**:
+  - 합계: **2878.1 / 3222.4ms (-344.3ms, -10.7%, 15/16 승)**
+  - `undo set 32k #1`: **54.0 / 96.1ms (-42.1ms, -43.8%)** · 꼬리 **0.0 / 81.2ms**
+  - `set 32k #3`: **55.2 / 93.5ms (-38.3ms, -41.0%)** · 꼬리 **25.1 / 82.6ms**
+  - `undo set 32k #4`: **57.9 / 90.4ms (-32.5ms, -36.0%)** · 꼬리 **24.6 / 50.8ms**
+  - `set 32k #2`: **68.6 / 94.7ms (-26.1ms, -27.5%)**
+  - `paste 512k`: **232.6 / 258.5ms (-25.9ms, -10.0%)** · 꼬리 **83.9 / 102.7ms**
+  - `sphere r48`: **243.5 / 255.5ms (-11.9ms, -4.7%)** · 꼬리 **148.2 / 179.5ms**
+  - `replace 4M`: **966.9 / 1110.3ms (-143.5ms, -12.9%)**
+- **ScalableLux `work` 2×2 (`slwake1` / `skipblk1`, 예열)**:
+  - 합계: **3718.3 / 3913.4ms (-195.1ms, -5.0%, 11/16 승)**
+  - `sphere r48`: **365.1 / 420.4ms (-55.3ms, -13.2%)** · 꼬리 **279.7 / 346.2ms**
+  - `undo sphere r48`: **337.4 / 390.4ms (-53.0ms, -13.6%)** · 꼬리 **298.6 / 343.4ms**
+  - `set 32k #1`: **88.1 / 142.4ms (-54.3ms, -38.2%)**
+  - `set 32k #2`: **81.2 / 117.2ms (-36.0ms, -30.7%)**
+  - `undo set 32k #3`: **98.8 / 121.0ms (-22.2ms, -18.3%)**
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `StarlightChunkRelighter` `wakeIfIdle` + `releaseInFlight` + 유휴 시 1틱 대기 제거 | 작업 트리(`slwake1`) | 2026-12-24 | `work` 2×2 교대, Moonrise·ScalableLux DISK, `skipblk1`(c1651ed5)과 비교 | M **15/16 단축, 합계 -344.3ms(-10.7%)**, S **11/16 단축, 합계 -195.1ms(-5.0%)**, 오답 0 | 채택 | `slwake1` `9511/9521/9513/9523` 대 `skipblk1` `9512/9522/9514/9524` |
+
 ## 2026-12-24 `skipblk1` 최종 60회(5×5 교대) 3개 묶음 매트릭스
 
 **결론**. `rbox1` + `sdf1` + `light3` + `shell1` + `skipblk1`이 모두 들어간 `c1651ed5`(`skipblk1.jar`)로 `work`(`9211~9254`), `all`(`9311~9354`), `real`(`9411~9454`) 3개 묶음 60회 5×5 교대 측정(`BENCH_ROTATE=1`, 기본 `--discard-first`)을 완료했다. **BuildPali 3개 엔진은 45/45 전 실행 오답 0(`wrong=0`, `wrongContents=0`, `wrongOutside=0`)을 유지했고, FAWE는 `real` 5/5에서 `overlay 96x81x51` `wrong=410`으로 실패했다. Vanilla는 `work` **0.49×(11/16)**, `all` **0.75×(7/12)**, `real` **0.45×(16/18!)**로 Paper+FAWE를 크게 앞섰고, Moonrise도 `work` **0.84×(alloc 0.50×)**, `all` **0.87×(alloc 0.38×)**, `real` **0.72×(alloc 0.51×)**로 전 묶음에서 시간·메모리 모두 우위였다.**
