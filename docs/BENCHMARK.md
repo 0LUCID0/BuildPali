@@ -2,6 +2,24 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `skipblk1` 최종 60회(5×5 교대) 3개 묶음 매트릭스
+
+**결론**. `rbox1` + `sdf1` + `light3` + `shell1` + `skipblk1`이 모두 들어간 `c1651ed5`(`skipblk1.jar`)로 `work`(`9211~9254`), `all`(`9311~9354`), `real`(`9411~9454`) 3개 묶음 60회 5×5 교대 측정(`BENCH_ROTATE=1`, 기본 `--discard-first`)을 완료했다. **BuildPali 3개 엔진은 45/45 전 실행 오답 0(`wrong=0`, `wrongContents=0`, `wrongOutside=0`)을 유지했고, FAWE는 `real` 5/5에서 `overlay 96x81x51` `wrong=410`으로 실패했다. Vanilla는 `work` **0.49×(11/16)**, `all` **0.75×(7/12)**, `real` **0.45×(16/18!)**로 Paper+FAWE를 크게 앞섰고, Moonrise도 `work` **0.84×(alloc 0.50×)**, `all` **0.87×(alloc 0.38×)**, `real` **0.72×(alloc 0.51×)**로 전 묶음에서 시간·메모리 모두 우위였다.**
+
+| 묶음 | Vanilla 시간/할당 (승) | Moonrise 시간/할당 (승) | ScalableLux 시간/할당 (승) | 검증 실패 | 근거 |
+|---|---|---|---|---|---|
+| `work` (16개) | **0.49× / 0.73× (11/16)** | **0.84× / 0.50× (9/16)** | 1.05× / 1.07× (9/16) | V=0 M=0 S=0 FAWE=0 | `9211~9254` |
+| `all` (12개) | **0.75× / 0.60× (7/12)** | **0.87× / 0.38× (7/12)** | 1.08× / 0.78× (6/12) | V=0 M=0 S=0 FAWE=0 | `9311~9354` |
+| `real` (18개) | **0.45× / 0.85× (16/18)** | **0.72× / 0.51× (9/18)** | **0.94× / 1.05× (7/18)** | V=0 M=0 S=0 **FAWE=5** | `9411~9454` |
+
+- **주요 `real` Vanilla 중앙값(`FAWE` 대비)**: `brush stroke 20x r4` **346.4 / 2070.7ms(0.17×)**, `undo brush` **63.6 / 690.6ms(0.09×)**, `replace water 295k` **80.9 / 616.2ms(0.13×)**, `replace far 12M unloaded` **1818.5 / 2844.4ms(0.64×)**, `undo replace far 12M` **940.7 / 4580.9ms(0.21×)**, `hollow cylinder r48 h40` **73.9 / 143.6ms(0.51×)**, `walls 128x64x128` **95.2 / 184.5ms(0.52×)**, `stack 4x 32k` **178.3 / 206.8ms(0.86×)**, `overlay 96x81x51` **104.6 / 110.7ms(0.95×, 오답 0 vs 410)**. 남은 열세는 `smooth x4`(1.48×)와 `undo stack 4x`(1.64×) 2개뿐이다.
+- **주요 `work` Vanilla 중앙값(`FAWE` 대비)**: `replace 4M terrain` 908.5 / 414.4ms(2.19×), `undo replace 4M` **329.8 / 542.8ms(0.61×)**, `sphere r48` 272.2 / 226.8ms(1.20×), `undo sphere r48` 231.7 / 141.0ms(1.64×), `paste 512k` 276.4 / 188.2ms(1.47×), `undo paste 512k` 210.8 / 170.9ms(1.23×), `set 32k #1~#5` **0.16×~0.38×**, `undo set 32k #1~#5` **0.17×~0.42×**.
+- **Moonrise 꼬리 원인 확인**: `work`에서 `sample`(본체 시간)은 `replace 4M`을 제외하면 FAWE보다 **1.4~3.2× 빠르지만**, `StarlightChunkRelighter`의 `now > state.lastWriteTick` 1틱 고정 대기와 `wakeIfIdle()`/`onAllDone` 재깨우기 부재로 50~165ms의 `tail`이 붙는다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `skipblk1`(`rbox1`+`sdf1`+`light3`+`shell1`+`skipblk1`) 최종 60회 매트릭스 | `c1651ed5` | 2026-12-24 | `work`·`all`·`real` 5×5 교대, V/M/S vs Paper+FAWE, DISK | V **0.49× / 0.75× / 0.45×(16/18)**, M **0.84× / 0.87× / 0.72×**(alloc **0.38~0.51×**), BP 45/45 오답 0 | 기준 갱신 | `9211~9254`, `9311~9354`, `9411~9454` |
+
 ## 2026-12-24 `skipblk1`: 5개 쓰기 경로에서 무광원 섹션 `blockLight.checkBlock` 생략(채택)
 
 **결론**. `FabricBulkPlacementHelper`의 5개 경로(`replaceBoxNow`, `fillPartialMixedFast`, `fillPartialFallback`, `writeSectionRunFast`, `writeSectionRunFallback`)에서 `skipBlock = false`로 고정돼 있어 블록 광원이 전혀 없는 섹션에서도 매 칸 `blockLight.checkBlock`이 호출되던 것을 고쳤다(섹션당 1회 `sectionAndNeighborsBlockLightZero` 검사 + 기존 `lastLightDirty` 캐시에 `old/new luminance == 0` 병합). **2×2 교대 `real`(Vanilla DISK, `shell1` 대비)에서 `hollow cylinder r48 h40` 117.5 → 96.1ms(-21.4ms, -18.2%)·할당 **93.2 → 63.0 MiB(-30.2 MiB, -32.4%)**, `stack 4x 32k` 200.8 → 182.5ms(-18.3ms, -9.1%)·할당 **78.4 → 72.3 MiB(-6.1 MiB)**, `undo hollow cylinder` 76.5 → 70.4ms(-6.1ms), `undo smooth x4` 41.8 → 31.4ms(-10.3ms)로 줄었고 `sample` 시간도 5/8 작업에서 30~77% 단축됐다.** (`settled` 합계는 `overlay`·`smooth x4`의 조명 꼬리 위상 차이로 841.3 → 876.7ms였으나 `overlay` `sample`은 59.7 → 14.0ms로 크게 줄었다.) 전 작업 오답 0.
