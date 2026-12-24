@@ -49,6 +49,7 @@ class BoxFillFastPathTest {
     private static final class RecordingBulkWorld implements WorldAccess, BulkBlockWriter {
         final Map<Long, Block> blocks = new HashMap<>();
         int fillBoxBulkCalls;
+        int replaceBoxBulkCalls;
         int writeBulkCalls;
         int setBlockCalls;
         int getBlockCalls;
@@ -67,6 +68,27 @@ class BoxFillFastPathTest {
                         if (!prev.equals(block)) {
                             blocks.put(p, block);
                             if (changes != null) changes.changed(p, prev, block);
+                        }
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        @Override
+        public int replaceBoxBulk(int minX, int minY, int minZ, int maxX, int maxY, int maxZ,
+                                  String fromBlockId, Block toBlock, ChangeSink changes) {
+            replaceBoxBulkCalls++;
+            int count = 0;
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        long p = PackedPos.pack(x, y, z);
+                        Block prev = blocks.getOrDefault(p, AIR);
+                        if (fromBlockId.equals(prev.getId())) {
+                            blocks.put(p, toBlock);
+                            if (changes != null) changes.changed(p, prev, toBlock);
                         }
                         count++;
                     }
@@ -508,5 +530,54 @@ class BoxFillFastPathTest {
         assertEquals(32_768, undos.get(0).size());
         undos.get(0).revert(world);
         for (Block b : world.blocks.values()) assertEquals(AIR, b);
+    }
+
+    @Test
+    void blockMaskSingleBlockIdHandlesVanillaAliases() {
+        assertEquals("minecraft:stone",
+            new dev.buildpali.core.logic.edit.mask.BlockMask("stone").singleBlockId());
+        assertEquals("minecraft:stone",
+            new dev.buildpali.core.logic.edit.mask.BlockMask("minecraft:stone").singleBlockId());
+        assertEquals("modid:custom",
+            new dev.buildpali.core.logic.edit.mask.BlockMask("modid:custom").singleBlockId());
+        assertNull(new dev.buildpali.core.logic.edit.mask.BlockMask("stone", "dirt").singleBlockId());
+        assertNull(new dev.buildpali.core.logic.edit.mask.BlockMask("modid:a", "modid:b").singleBlockId());
+    }
+
+    @Test
+    void sliceByChunkAndSectionsPreservesFromBlockId() {
+        List<BoxFillBatchOperation> slices = BoxFillBatchOperation.sliceByChunkAndSections(
+            "p-rep", 0, 0, 0, 0, 31, 63, 31, SimpleBlock.of("minecraft:dirt"), "minecraft:stone");
+        assertFalse(slices.isEmpty());
+        for (BoxFillBatchOperation s : slices) {
+            assertEquals("minecraft:stone", s.fromBlockId);
+        }
+    }
+
+    @Test
+    void replaceBoxCoalescedRoutesToReplaceBoxBulkNotFillBoxBulk() throws Exception {
+        RecordingBulkWorld world = new RecordingBulkWorld();
+        Block granite = SimpleBlock.of("minecraft:granite");
+        world.blocks.put(PackedPos.pack(0, 64, 0), STONE);
+        world.blocks.put(PackedPos.pack(1, 64, 0), granite);
+        NowScheduler scheduler = new NowScheduler();
+        HistoryServiceImpl history = new HistoryServiceImpl(10);
+        HistoryAwareBatchQueue queue = new HistoryAwareBatchQueue(scheduler, world, history, true);
+        AsyncEditSession session = new AsyncEditSession("p-rep-coalesce", queue);
+        BlockProvider blocks = id -> SimpleBlock.of(id.contains(":") ? id : "minecraft:" + id);
+        java.util.regex.Matcher m = java.util.regex.Pattern
+            .compile("^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S*\\{.*\\}\\S*|\\S+)$")
+            .matcher("replace stone dirt");
+        assertTrue(m.matches());
+        SelectionCommandContext rctx = new SelectionCommandContext(
+            m, session, blocks, world,
+            BlockPos3i.of(0, 64, 0), BlockPos3i.of(31, 79, 31), null, null);
+        CompletableFuture<?> future = new dev.buildpali.core.logic.command.worldedit.selection.ReplaceSelectionCommand().execute(rctx);
+        future.get(1, TimeUnit.SECONDS);
+
+        assertEquals(0, world.fillBoxBulkCalls, "replace must never call fillBoxBulk");
+        assertTrue(world.replaceBoxBulkCalls > 0, "replace must route through replaceBoxBulk");
+        assertEquals(DIRT, world.blocks.get(PackedPos.pack(0, 64, 0)));
+        assertEquals(granite, world.blocks.get(PackedPos.pack(1, 64, 0)));
     }
 }

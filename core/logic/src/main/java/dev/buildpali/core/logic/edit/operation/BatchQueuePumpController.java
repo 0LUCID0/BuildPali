@@ -248,6 +248,7 @@ class BatchQueuePumpController {
             if (nb.minX != firstBox.minX || nb.maxX != firstBox.maxX
                     || nb.minZ != firstBox.minZ || nb.maxZ != firstBox.maxZ
                     || !firstBox.block.equals(nb.block)
+                    || !java.util.Objects.equals(firstBox.fromBlockId, nb.fromBlockId)
                     || mergedMaxY + 1 != nb.minY) {
                 break;
             }
@@ -264,8 +265,11 @@ class BatchQueuePumpController {
         BulkBlockWriter.ChangeSink sink = changeSinkFunction != null ? changeSinkFunction.apply(sinkKey) : null;
         int written = -1;
         try {
-            written = bulk.fillBoxBulk(firstBox.minX, minY, firstBox.minZ,
-                firstBox.maxX, mergedMaxY, firstBox.maxZ, firstBox.block, sink);
+            written = firstBox.fromBlockId != null
+                ? bulk.replaceBoxBulk(firstBox.minX, minY, firstBox.minZ,
+                    firstBox.maxX, mergedMaxY, firstBox.maxZ, firstBox.fromBlockId, firstBox.block, sink)
+                : bulk.fillBoxBulk(firstBox.minX, minY, firstBox.minZ,
+                    firstBox.maxX, mergedMaxY, firstBox.maxZ, firstBox.block, sink);
         } catch (Exception e) {
             LOG.error("Coalesced box fill of {} blocks failed", mergedCount, e);
         }

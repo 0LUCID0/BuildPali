@@ -2,6 +2,21 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `rboxfix2`: `BlockMask.singleBlockId`·`BatchQueuePumpController` 버그 수정으로 `replaceBox` 실제 활성화(채택)
+
+**결론**. `p9701` JFR 프로파일에서 `replace 4M terrain`이 `rbox1`(`replaceBoxNow`) 빠른 경로를 타지 못하고 `SectionHaloExecutor.execute`(CPU 16.3%, 할당 23.7 MiB)로 빠지고 있음을 발견했다. 원인은 ① `BlockMask.singleBlockId()`가 `allowedBlocks.size() == 1`만 검사해 바닐라 별칭 2개(`{"minecraft:stone", "stone"}`)를 가진 모든 바닐라 블록에서 항상 `null`을 반환하던 버그, ② 잠복해 있던 `BatchQueuePumpController.coalesceAndRunBoxFill`이 `fromBlockId`를 확인하지 않고 무조건 `fillBoxBulk`를 호출하던 버그, ③ `BoxFillBatchOperation.sliceByChunkAndSections`가 `fromBlockId`를 버리던 버그였다. 세 곳을 모두 수정하고 회귀 단위 테스트 2건을 추가한 **`rboxfix2`는 2×2 교대 `work`(Vanilla DISK, `slwake1` 대비)에서 `replace 4M terrain`을 `642.7(661/625) → 361.2ms(361/361)`(`-281.5ms`, `-43.8%`, **1.78× 단축**), `sample` `598.1 → 316.5ms(-47.1%)`, 할당 `201.9 → 160.5 MiB(-41.4 MiB, -20.5%)`, 틱 `12 → 7`로 대폭 줄였다.** 전 작업 오답 0.
+
+- **`replace 4M terrain` (`rboxfix2` / `slwake1`, 2×2 교대, 예열, Vanilla DISK)**:
+  - `settled`: **361.2 / 642.7ms (-281.5ms, -43.8%)** (`361/361` vs `661/625`)
+  - `sample`: **316.5 / 598.1ms (-281.6ms, -47.1%)**
+  - 할당: **160.5 / 201.9 MiB (-41.4 MiB, -20.5%)**
+  - 오답: **0 / 0** (`verifiedAll=True`)
+- **부수 수정**: `rboxfix1` 첫 실행에서 `coalesceAndRunBoxFill` 버그가 즉시 드러나(`wrong=1,813,513`, `deepslate -> dirt`), `BoxFillFastPathTest`에 `blockMaskSingleBlockIdHandlesVanillaAliases`, `sliceByChunkAndSectionsPreservesFromBlockId`, `replaceBoxCoalescedRoutesToReplaceBoxBulkNotFillBoxBulk` 회귀 테스트를 추가해 재발을 막았다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `BlockMask.singleBlockId` 바닐라 별칭 지원 + `coalesceAndRunBoxFill`/`sliceByChunkAndSections` `fromBlockId` 보존 | 작업 트리(`rboxfix2`) | 2026-12-24 | `work` 2×2 교대, Vanilla DISK, `slwake1`(5e78e69d)과 비교 | `replace 4M terrain` **361.2 / 642.7ms(-43.8%)**, `sample` **316.5 / 598.1ms**, 할당 **-41.4 MiB**, 오답 0 | 채택 | `rboxfix2.vanilla.disk.9901/9903` 대 `slwake1.vanilla.disk.9902/9904`, JFR `profile.vanilla.disk.9701` |
+
 ## 2026-12-24 `rbatch1`: `replaceBoxNow` 섹션 단위 `changedBatch` 이력 기록 실험(기각·되돌림)
 
 **결론**. `replaceBoxNow`가 칸마다 `synchronized BlockChangeTable.record`를 호출하는 비용을 줄이려 `changedBatch` 일괄 기록 경로를 추가했다. **2×2 교대 `work`(Vanilla DISK, `slwake1` 대비)에서 `replace 4M terrain`이 `626.0 → 612.2ms(-13.8ms, -2.2%)`, `sample`은 `581.6 → 588.4ms(+6.8ms)`, 할당 `202.3 → 202.7 MiB`로 오차 범위 안의 중립 결과여서 되돌렸다.** `replace 4M terrain`의 진짜 병목은 락 경합이 아니라 202 MiB 할당과 셀 단위 월드 스캔(`getBlockState`+`setBlockState`·높이맵·업데이트 마킹) 쪽에 있다.

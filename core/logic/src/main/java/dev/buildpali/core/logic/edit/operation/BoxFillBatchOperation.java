@@ -91,6 +91,20 @@ public final class BoxFillBatchOperation implements BatchOperation {
             int maxY,
             int maxZ,
             Block block) {
+        return sliceByChunkAndSections(sourceId, priority, minX, minY, minZ, maxX, maxY, maxZ, block, null);
+    }
+
+    static List<BoxFillBatchOperation> sliceByChunkAndSections(
+            String sourceId,
+            int priority,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ,
+            Block block,
+            String fromBlockId) {
         int loX = Math.min(minX, maxX), hiX = Math.max(minX, maxX);
         int loY = Math.min(minY, maxY), hiY = Math.max(minY, maxY);
         int loZ = Math.min(minZ, maxZ), hiZ = Math.max(minZ, maxZ);
@@ -110,7 +124,8 @@ public final class BoxFillBatchOperation implements BatchOperation {
                     int sy0 = Math.max(loY, sy << 4);
                     int sy1 = Math.min(hiY, ((sy + 1) << 4) + 15);
                     String id = sourceId + "-box-" + cx + "-" + sy + "-" + cz + "-" + ChunkBatcher.nextSequence();
-                    slices.add(new BoxFillBatchOperation(id, sourceId, priority, sx0, sy0, sz0, sx1, sy1, sz1, block));
+                    slices.add(new BoxFillBatchOperation(
+                        id, sourceId, priority, sx0, sy0, sz0, sx1, sy1, sz1, block, fromBlockId));
                 }
             }
         }

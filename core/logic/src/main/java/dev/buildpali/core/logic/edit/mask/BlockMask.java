@@ -31,7 +31,16 @@ public class BlockMask implements Mask {
 
     /** Returns the sole allowed block ID when this mask matches exactly one block type, else {@code null}. */
     public String singleBlockId() {
-        return allowedBlocks.size() == 1 ? allowedBlocks.iterator().next() : null;
+        if (allowedBlocks.isEmpty()) return null;
+        if (allowedBlocks.size() == 1) return allowedBlocks.iterator().next();
+        if (allowedBlocks.size() == 2) {
+            for (String id : allowedBlocks) {
+                if (id.startsWith("minecraft:") && allowedBlocks.contains(id.substring(10))) {
+                    return id;
+                }
+            }
+        }
+        return null;
     }
 
     /**
