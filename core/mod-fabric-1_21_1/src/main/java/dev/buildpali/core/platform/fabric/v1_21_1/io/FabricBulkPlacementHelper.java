@@ -684,6 +684,12 @@ class FabricBulkPlacementHelper {
         long[] skyBoxes = EMPTY;
         int boxSize;
 
+        // Six disjoint faces for a non-roof uniform box (e.g. removing an opaque box to air).
+        void addNonRoofSkyShell(int x0, int y0, int z0, int x1, int y1, int z1) {
+            notRoof = true;
+            addSkyShell(x0, y0, z0, x1, y1, z1);
+        }
+
         // Six disjoint faces for an opaque box replacing uniformly lit air. The caps cover every column.
         void addSkyShell(int x0, int y0, int z0, int x1, int y1, int z1) {
             addRoofBox(BlockPos.asLong(x0, y0, z0), BlockPos.asLong(x1, y0, z1));
@@ -1884,6 +1890,11 @@ class FabricBulkPlacementHelper {
                 } else {
                     lightChecks.addSkyShell(cxLo, syLo, czLo, cxHi, syHi, czHi);
                 }
+            } else if (skyOnly && first.getOpacity(chunk, bp) == 15 && st.getOpacity(chunk, bp) == 0
+                    && cxHi - cxLo > 1 && syHi - syLo > 1 && czHi - czLo > 1
+                    && !sectionHasInternalLight(light, cxLo, syLo, czLo)) {
+                // Interior cells of a uniformly opaque box had light 0 and receive new light only through its faces.
+                lightChecks.addNonRoofSkyShell(cxLo, syLo, czLo, cxHi, syHi, czHi);
             } else if (skyOnly) {
                 lightChecks.addSkyBox(BlockPos.asLong(cxLo, syLo, czLo), BlockPos.asLong(cxHi, syHi, czHi));
             }

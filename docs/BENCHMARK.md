@@ -2,6 +2,28 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `shell1`: `fillPartialUniform` 불투명→투명 상자 6면 셸 조명 검사(채택)
+
+**결론**. `FabricBulkPlacementHelper.fillPartialUniform`에서 불투명(`opacity == 15`) 균일 상자를 투명(`opacity == 0`)으로 바꿀 때 `addSkyBox`(전체 3D 볼륨, 섹션당 최대 4,096칸) 대신 `addNonRoofSkyShell`(6개 면, 최대 1,352칸, -67%)을 쓰도록 바꿨다(`notRoof = true` 유지로 `SkyShadowPrezero` 오작동 방지). **2×2 교대 `all`(Vanilla DISK, `light3` 대비)에서 12/12 전 작업이 단축되고 합계 4217.3 → 3754.6ms(-462.7ms, -11.0%), `undo 4M unaligned` 444.2 → 381.8ms(-62.4ms, -14.0%, 빠른 기준 실행 `9002` 410ms 대비도 -28.2ms), `set 4M unaligned` 할당 228.6 → 151.3 MiB(-77.3 MiB), `undo 9.8M aligned` 할당 207.7 → 134.2 MiB(-73.5 MiB)로 줄어 채택했다.** (`9004`가 `9002`보다 다소 느려 평균 차이 일부에 장비 편차가 포함된다.) 전 작업 오답 0.
+
+- **`shell1` / `light3` 비교(2×2 교대, 예열, Vanilla DISK)**:
+  - `set 4M aligned`: **206.2 / 276.8ms (-70.7ms, -25.5%)** (`204/208` vs `200/353`)
+  - `undo 4M aligned`: **144.2 / 177.0ms (-32.7ms, -18.5%)** (`143/146` vs `147/207`)
+  - `set 4M, neighbour mask`: **260.8 / 301.9ms (-41.1ms, -13.6%)**
+  - `undo 4M, neighbour mask`: **163.1 / 168.5ms (-5.4ms, -3.2%)**
+  - `set 4M, watched`: **261.2 / 280.1ms (-18.9ms, -6.7%)**
+  - `undo 4M, watched`: **200.8 / 223.0ms (-22.2ms, -10.0%)** · 할당 **25.0 / 47.8 MiB**
+  - `set 4M mixed`: **468.8 / 497.5ms (-28.7ms, -5.8%)**
+  - `undo 4M mixed`: **250.1 / 317.1ms (-67.0ms, -21.1%)**
+  - `set 4M unaligned`: **435.7 / 492.4ms (-56.6ms, -11.5%)** · 할당 **151.3 / 228.6 MiB**
+  - `undo 4M unaligned`: **381.8 / 444.2ms (-62.4ms, -14.0%)** (`389/374` vs `410/479`)
+  - `set 9.8M aligned`: **484.5 / 528.2ms (-43.8ms, -8.3%)** (`492/477` vs `501/555`)
+  - `undo 9.8M aligned`: **497.3 / 510.5ms (-13.2ms, -2.6%)** · 할당 **134.2 / 207.7 MiB**
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `fillPartialUniform` `addNonRoofSkyShell` (불투명→투명 6면 셸 검사) | 작업 트리(`shell1`) | 2026-12-24 | `all` 2×2 교대, Vanilla DISK, `light3`(4c6d2bfe)와 비교 | **12/12 단축**, 합계 **3754.6 / 4217.3ms(-11.0%)**, `undo 4M unaligned` **381.8 / 444.2ms(-14.0%)**, 오답 0 | 채택 | `shell1.vanilla.disk.9001/9003` 대 `light3.vanilla.disk.9002/9004` |
+
 ## 2026-12-24 `light3`: `VanillaBulkRelighter` drainBarrier 완료 시 재깨우기(채택)
 
 **결론**. `light2`의 이중 조명 틱은 빼고, `drainBarrier` 완료 시 `inFlight`가 0이고 대기열(`opaqueZero`/`skyFifteen`/`deferred`)이 남았으면 서버 스레드에서 `onEndServerTick`만 다시 깨우도록 분리해 측정했다. **2×2 교대 `real`(Vanilla DISK, `sdf1` 대비)에서 합계 887.0 → 843.6ms(-43.4ms, -4.9%), `smooth x4 96x81x25` 199.9 → 159.6ms(-40.4ms, -20.2%), `undo smooth x4` 28.8 → 15.4ms(-13.4ms), `undo stack 4x` 171.4 → 153.0ms(-18.3ms, 꼬리 129.4 → 78.5ms)로 개선돼 채택했다.** `stack 4x`는 166.8 → 196.6ms(+29.8ms)였으나 전 작업 오답 0.
