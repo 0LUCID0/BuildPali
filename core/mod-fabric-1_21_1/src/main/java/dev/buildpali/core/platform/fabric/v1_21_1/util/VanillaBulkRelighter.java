@@ -3,6 +3,10 @@ package dev.buildpali.core.platform.fabric.v1_21_1.util;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -171,13 +175,15 @@ public final class VanillaBulkRelighter {
     /** Exterior faces in one destination chunk. Edges shared by several faces are visited once. */
     static final class BoundaryChunk {
         private static final int WEST = 1, EAST = 2, NORTH = 4, SOUTH = 8, DOWN = 16, UP = 32;
-        private final Map<Integer, Integer> facesBySection = new HashMap<>();
+        private final Int2IntOpenHashMap facesBySection = new Int2IntOpenHashMap();
 
         void forEachCell(long chunk, int minY, int maxY, Consumer<BlockPos> check) {
             int bx = ChunkPos.getPackedX(chunk) << 4;
             int bz = ChunkPos.getPackedZ(chunk) << 4;
             BlockPos.Mutable pos = new BlockPos.Mutable();
-            facesBySection.forEach((sy, faces) -> {
+            for (Int2IntMap.Entry e : facesBySection.int2IntEntrySet()) {
+                int sy = e.getIntKey();
+                int faces = e.getIntValue();
                 int by = sy << 4;
                 for (int y = Math.max(by, minY); y <= Math.min(by + 15, maxY); y++) {
                     boolean cap = (y == by && (faces & DOWN) != 0)
@@ -191,13 +197,13 @@ public final class VanillaBulkRelighter {
                         }
                     }
                 }
-            });
+            }
         }
     }
 
     /** Groups exposed faces by destination section before the lighting queue expands them into block checks. */
-    static Map<Long, BoundaryChunk> collectOutsideFaces(LongSet sections, int minY, int maxY) {
-        Map<Long, BoundaryChunk> chunks = new HashMap<>();
+    static Long2ObjectOpenHashMap<BoundaryChunk> collectOutsideFaces(LongSet sections, int minY, int maxY) {
+        Long2ObjectOpenHashMap<BoundaryChunk> chunks = new Long2ObjectOpenHashMap<>();
         if (sections == null) return chunks;
         LongIterator it = sections.iterator();
         while (it.hasNext()) {
@@ -217,7 +223,7 @@ public final class VanillaBulkRelighter {
 
     // Overwriting sky arrays loses the old levels Vanilla needs to propagate shadows below a roof.
     // Seed both faces of each end section, including a transition between opaque and open sections.
-    static void addColumnEnds(Map<Long, BoundaryChunk> chunks, LongSet handled, LongSet opaque) {
+    static void addColumnEnds(Long2ObjectOpenHashMap<BoundaryChunk> chunks, LongSet handled, LongSet opaque) {
         LongIterator it = handled.iterator();
         while (it.hasNext()) {
             long key = it.nextLong();
@@ -227,16 +233,26 @@ public final class VanillaBulkRelighter {
             boolean dark = opaque.contains(key);
             if (handled.contains(above) && handled.contains(below)
                     && dark == opaque.contains(above) && dark == opaque.contains(below)) continue;
-            chunks.computeIfAbsent(ChunkPos.toLong(cx, cz), ignored -> new BoundaryChunk())
-                .facesBySection.put(sy, BoundaryChunk.UP | BoundaryChunk.DOWN);
+            long ck = ChunkPos.toLong(cx, cz);
+            BoundaryChunk bc = chunks.get(ck);
+            if (bc == null) {
+                bc = new BoundaryChunk();
+                chunks.put(ck, bc);
+            }
+            bc.facesBySection.put(sy, BoundaryChunk.UP | BoundaryChunk.DOWN);
         }
     }
 
-    private static void addOutsideFace(Map<Long, BoundaryChunk> chunks, LongSet sections,
+    private static void addOutsideFace(Long2ObjectOpenHashMap<BoundaryChunk> chunks, LongSet sections,
                                        int cx, int sy, int cz, int face) {
         if (sections.contains(ChunkSectionPos.asLong(cx, sy, cz))) return;
-        BoundaryChunk chunk = chunks.computeIfAbsent(ChunkPos.toLong(cx, cz), ignored -> new BoundaryChunk());
-        chunk.facesBySection.merge(sy, face, (a, b) -> a | b);
+        long ck = ChunkPos.toLong(cx, cz);
+        BoundaryChunk chunk = chunks.get(ck);
+        if (chunk == null) {
+            chunk = new BoundaryChunk();
+            chunks.put(ck, chunk);
+        }
+        chunk.facesBySection.put(sy, chunk.facesBySection.get(sy) | face);
     }
 
     private static long currentTick(ServerWorld world) {
@@ -345,14 +361,14 @@ public final class VanillaBulkRelighter {
 
         int minY = world.getBottomY();
         int maxY = world.getTopY() - 1;
-        Map<Long, BoundaryChunk> outsideByChunk = collectOutsideFaces(allHandled, minY, maxY);
+        Long2ObjectOpenHashMap<BoundaryChunk> outsideByChunk = collectOutsideFaces(allHandled, minY, maxY);
         addColumnEnds(outsideByChunk, allHandled, opaqueSnap);
         final Thread caller = Thread.currentThread();
 
-        Map<Long, BoundaryChunk> loaded = new HashMap<>();
+        Long2ObjectOpenHashMap<BoundaryChunk> loaded = new Long2ObjectOpenHashMap<>();
         List<CompletableFuture<?>> cycles = new ArrayList<>();
-        for (Map.Entry<Long, BoundaryChunk> entry : outsideByChunk.entrySet()) {
-            long chunkKey = entry.getKey();
+        for (Long2ObjectMap.Entry<BoundaryChunk> entry : outsideByChunk.long2ObjectEntrySet()) {
+            long chunkKey = entry.getLongKey();
             if (cm.getWorldChunk(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)) == null) {
                 continue;
             }
@@ -365,10 +381,11 @@ public final class VanillaBulkRelighter {
             }
         }
         for (Long chunkKey : deferredSnap.keySet()) {
-            if (loaded.containsKey(chunkKey)) continue;
-            loaded.put(chunkKey, null);
+            long ck = chunkKey.longValue();
+            if (loaded.containsKey(ck)) continue;
+            loaded.put(ck, null);
             try {
-                cycles.add(serverLight.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)));
+                cycles.add(serverLight.enqueue(ChunkPos.getPackedX(ck), ChunkPos.getPackedZ(ck)));
             } catch (UnsupportedOperationException noQueue) {
                 // No task queue: the deferred checks below schedule themselves.
             }
@@ -379,7 +396,7 @@ public final class VanillaBulkRelighter {
         boolean roofs = !opaqueSnap.isEmpty() || !roofSnap.isEmpty();
         SkyShadowPrezero prezero = roofs ? SkyShadowPrezero.prepare(world, opaqueSnap, roofSnap) : null;
         SkyOpenFill open = roofs || skySnap.isEmpty() ? null : SkyOpenFill.prepare(world, skySnap);
-        long barrierChunk = loaded.keySet().iterator().next();
+        long barrierChunk = loaded.keySet().iterator().nextLong();
         state.inFlight.incrementAndGet();
         // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
         // column together instead of decreases and increases undoing each other across separate passes.
@@ -408,9 +425,9 @@ public final class VanillaBulkRelighter {
                         if (surface == Integer.MIN_VALUE || p.getY() < surface) check.accept(p);
                     };
                 }
-                for (Map.Entry<Long, BoundaryChunk> entry : loaded.entrySet()) {
+                for (Long2ObjectMap.Entry<BoundaryChunk> entry : loaded.long2ObjectEntrySet()) {
                     if (entry.getValue() == null) continue;
-                    entry.getValue().forEachCell(entry.getKey(), minY, maxY, boundaryCheck);
+                    entry.getValue().forEachCell(entry.getLongKey(), minY, maxY, boundaryCheck);
                 }
                 // Only new roofs: a zone cell is zeroed with its edge seeded, so its own check changes nothing.
                 CellFilter deferredKeep = lightThread && prezero != null && skySnap.isEmpty() && !deferredNotRoof

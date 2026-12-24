@@ -26,7 +26,8 @@ class VanillaBulkRelighterTest {
             handled.add(key);
             if (sy < 0) opaque.add(key);
         }
-        Map<Long, VanillaBulkRelighter.BoundaryChunk> chunks = new HashMap<>();
+        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<VanillaBulkRelighter.BoundaryChunk> chunks =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
         VanillaBulkRelighter.addColumnEnds(chunks, handled, opaque);
         long chunk = ChunkPos.toLong(-1, 3);
         LongOpenHashSet cells = new LongOpenHashSet();

@@ -1338,6 +1338,7 @@ class FabricBulkPlacementHelper {
                 boolean[] toLightDirtyUniform = null;
                 SectionLightPlan.Mode lightMode = SectionLightPlan.Mode.NONE;
                 boolean skipBlock = false;
+                boolean opaqueBulk = false;
                 if (lighting != SideEffects.State.OFF) {
                     bp.set(bx, by, bz);
                     SectionLightPlan.LightKind oldCommon = commonLightKind(chunk, bp, fromStates, fromStates.length);
@@ -1361,6 +1362,9 @@ class FabricBulkPlacementHelper {
                             && !hasAnyLuminance(fromStates, fromStates.length)
                             && !hasAnyLuminance(toStates, toStates.length)
                             && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
+                        opaqueBulk = skipBlock && targetCommon == SectionLightPlan.LightKind.OPAQUE_DARK
+                            && VanillaBulkRelighter.isEligible(world, lighting);
+                        if (opaqueBulk) lightMode = SectionLightPlan.Mode.NONE;
                     }
                 }
                 restored.lock();
@@ -1414,7 +1418,9 @@ class FabricBulkPlacementHelper {
                 if (changed > 0) {
                     chunk.getSectionArray()[si] = restored;
                     markSectionForUpdate(si, bx, bz);
-                    if (live.isEmpty() != restored.isEmpty()) {
+                    if (opaqueBulk) {
+                        VanillaBulkRelighter.markOpaqueZero(world, sectionX, sectionY, sectionZ);
+                    } else if (live.isEmpty() != restored.isEmpty()) {
                         sectionStatus(light, lighting, lightChecks, chunk, si, bp.set(bx, by, bz), restored.isEmpty());
                     }
                     heightmapsDropped = true;
@@ -1854,7 +1860,7 @@ class FabricBulkPlacementHelper {
                 && sectionAndNeighborsBlockLightZero(light, cx, sy, cz);
             if (bulkLight) lightChecks.starlightDirty = true;
             boolean vanillaSky = skyOnly && VanillaBulkRelighter.isEligible(world, lighting);
-            if (vanillaSky && subVolume >= 512) {
+            if ((vanillaSky || bulkLight) && subVolume >= 512) {
                 section = copyPartialSection(section, first, st, cxLo & 15, syLo & 15, czLo & 15,
                     cxHi & 15, syHi & 15, czHi & 15);
                 chunk.getSectionArray()[si] = section;
@@ -1893,10 +1899,12 @@ class FabricBulkPlacementHelper {
                 } else {
                     lightChecks.addSkyShell(cxLo, syLo, czLo, cxHi, syHi, czHi);
                 }
-            } else if (skyOnly && first.getOpacity(chunk, bp) == 15 && st.getOpacity(chunk, bp) == 0
+            } else if (skyOnly
+                    && ((first.getOpacity(chunk, bp) == 15 && st.getOpacity(chunk, bp) == 0)
+                        || (first.getOpacity(chunk, bp) == 0 && st.getOpacity(chunk, bp) == 15))
                     && cxHi - cxLo > 1 && syHi - syLo > 1 && czHi - czLo > 1
                     && !sectionHasInternalLight(light, cxLo, syLo, czLo)) {
-                // Interior cells of a uniformly opaque box had light 0 and receive new light only through its faces.
+                // Interior cells of a uniform opaque/clear box receive new light only through its faces.
                 lightChecks.addNonRoofSkyShell(cxLo, syLo, czLo, cxHi, syHi, czHi);
             } else if (skyOnly) {
                 lightChecks.addSkyBox(BlockPos.asLong(cxLo, syLo, czLo), BlockPos.asLong(cxHi, syHi, czHi));

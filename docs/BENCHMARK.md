@@ -2,6 +2,24 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-25 `phases234b` 최종 60회(5×5 교대) 3개 묶음 매트릭스(채택)
+
+**결론**. `slwake1` + `rboxfix2` + Phase 2~4(`fillPartialUniform` 잠금 없는 `copyPartialSection`을 `(vanillaSky || bulkLight)`로 확장 및 투명→불투명 대칭 `addNonRoofSkyShell`, `restoreSectionNow`의 `opaqueBulk`, JFR 기반 `SkyShadowPrezero.zeroChunk` 컬럼 불변 호이스트·`VanillaBulkRelighter` fastutil 전환으로 `Long.valueOf` 7.1 MiB 제거·`SmoothingField.blurredNormals` 경계 분기 호이스트)를 모두 담은 `phases234b.jar`로 60회 5×5 교대 측정(`10311~10354`, `10411~10454`, `10511~10554`)을 마쳤다. **BuildPali 3개 엔진 × 3개 묶음(9칸) 모두가 시간 GM에서 Paper+FAWE를 앞섰고, BuildPali는 45/45 전 실행 오답 0(FAWE `real` 5/5 `overlay wrong=410` 실패)을 유지했다. Moonrise는 시간 36/46(78%), 할당 43/46(93%, `work` 16/16 + `all` 12/12 전승!)을 기록했다.**
+
+| 묶음 (작업 수) | Vanilla 시간 (승) | Vanilla 할당 (승) | Moonrise 시간 (승) | Moonrise 할당 (승) | ScalableLux 시간 (승) | ScalableLux 할당 (승) | 근거 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `work` (16) | **0.60× (12/16)** | **0.75× (13/16)** | **0.74× (13/16)** | **0.47× (16/16)** | **0.90× (11/16)** | 1.04× (6/16) | `10311~10354` |
+| `all` (12) | **0.72× (8/12)** | **0.65× (9/12)** | **0.74× (10/12)** | **0.38× (12/12)** | **0.97× (7/12)** | **0.77× (7/12)** | `10411~10454` |
+| `real` (18) | **0.52× (14/18)** | **0.89× (8/18)** | **0.69× (13/18)** | **0.39× (15/18)** | **0.85× (5/18)** | 1.09× (8/18) | `10511~10554` |
+| **합계 (46)** | **34/46** | **30/46** | **36/46** | **43/46** | **23/46** | **21/46** | BP 45/45 오답 0, FAWE 5/45 실패 |
+
+- **`skipblk1` 대비 핵심 변화**: Moonrise 시간 승수 **`25/46 → 36/46`(+11승)**, ScalableLux 전 묶음 **`≤ 0.97×`**, `undo 4M unaligned` Vanilla **`1.17× → 0.73×`**, `undo sphere r48` Vanilla **`1.64× → 1.12×`**, `undo paste 512k` Vanilla **`1.23× → 0.87×`**, `set 9.8M aligned` Vanilla **`1.12× → 1.01×`**, `replace 4M terrain` Vanilla **`908.5 → 583.3ms`**(할당 `202.7 → 160.7 MiB`), Moonrise 할당 **`146.8 → 69.4 MiB`**.
+- **주요 잔여 패배(Vanilla 기준)**: `replace 4M terrain`(1.94×), `smooth x4`(1.66×), `undo stack 4x`(1.59×), `set 4M unaligned`(1.49×), `set 4M, watched`(1.17×), `set 4M mixed`(1.14×), `undo sphere r48`(1.12×), `sphere r48`(1.20×).
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| Phase 2~4(`fillPartialUniform`·`restoreSectionNow`·`SkyShadowPrezero`·`VanillaBulkRelighter`·`SmoothingField`) + `slwake1` + `rboxfix2` | 작업 트리(`phases234b`) | 2026-12-25 | `work`·`all`·`real` 5×5 교대, V/M/S vs Paper+FAWE, DISK | **9/9 전 묶음·전 엔진 GM 시간 우위**, M **36/46 시간 / 43/46 할당 승**, S **0.90/0.97/0.85×**, BP 45/45 오답 0 | 채택 | `10311~10554`, JFR `10201`/`10202` |
+
 ## 2026-12-25 `rbatch2`: `replaceBoxNow` 실제 활성 상태에서 `changedBatch` 재검증(기각·되돌림)
 
 **결론**. `rboxfix2`로 `replaceBoxNow`가 실제로 도는 상태에서 `changedBatch` 섹션 일괄 이력 기록을 다시 측정했다. **2×2 교대 `work`(Vanilla DISK, `rboxfix2` 대비)에서 `replace 4M terrain`이 `458.2(555.8/360.6) → 1093.2ms(1179.7/1006.7)`(`+635.0ms`), 할당 `161.3 → 161.7 MiB`로 크게 느려져 되돌렸다.** (동일 구간 중 `r10002`도 555.8ms로 장비 부하가 일부 섞였으나, 직후 `r10004`가 360.6ms로 복귀한 점과 할당 이득이 전혀 없는 점을 합쳐 기각했다.)

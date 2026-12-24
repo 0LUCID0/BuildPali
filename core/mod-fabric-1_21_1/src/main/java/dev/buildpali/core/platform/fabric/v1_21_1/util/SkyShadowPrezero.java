@@ -235,22 +235,36 @@ final class SkyShadowPrezero {
             ChunkNibbleArray write = null;
             int by = sy << 4;
             for (int lz = 0; lz < 16; lz++) {
+                int z = (cz << 4) + lz;
+                int row = (gz0 + lz) * width + gx0;
                 for (int lx = 0; lx < 16; lx++) {
-                    int i = (gz0 + lz) * width + gx0 + lx;
+                    int i = row + lx;
                     int column = (lz << 4) | lx;
                     int keepImplied = stored != null ? stored.get(lx, 0, lz) : implied[column];
                     if (zone[i]) {
-                        int top = Math.min(15, surface[i] - 1 - by);
+                        int surf = surface[i];
+                        int top = Math.min(15, surf - 1 - by);
+                        // Hoist column-invariant neighbor checks outside the vertical loop.
+                        boolean edgeCol = !zone[i - 1] || !zone[i + 1] || !zone[i - width] || !zone[i + width];
+                        int nMinSurf = edgeCol ? Integer.MIN_VALUE
+                            : Math.min(Math.min(surface[i - 1], surface[i + 1]),
+                                Math.min(surface[i - width], surface[i + width]));
+                        int x = (cx << 4) + lx;
+                        ChunkNibbleArray read = write != null ? write : stored;
                         for (int ly = top; ly >= 0; ly--) {
-                            int old = stored != null ? (write != null ? write : stored).get(lx, ly, lz) : implied[column];
+                            int old = stored != null ? read.get(lx, ly, lz) : implied[column];
                             if (old == 0) continue;
                             if (stored != null) {
-                                if (write == null) write = writable.apply(sec);
+                                if (write == null) {
+                                    write = writable.apply(sec);
+                                    read = write;
+                                }
                                 write.set(lx, ly, lz, 0);
                                 zeroed++;
                             }
-                            if (isZoneEdge(surface, zone, width, i, by + ly)) {
-                                sink.queue(BlockPos.asLong((cx << 4) + lx, by + ly, (cz << 4) + lz), old);
+                            int y = by + ly;
+                            if (edgeCol || y == surf - 1 || y >= nMinSurf) {
+                                sink.queue(BlockPos.asLong(x, y, z), old);
                             }
                         }
                     }
