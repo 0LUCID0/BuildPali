@@ -2,6 +2,24 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-24 `light3`: `VanillaBulkRelighter` drainBarrier 완료 시 재깨우기(채택)
+
+**결론**. `light2`의 이중 조명 틱은 빼고, `drainBarrier` 완료 시 `inFlight`가 0이고 대기열(`opaqueZero`/`skyFifteen`/`deferred`)이 남았으면 서버 스레드에서 `onEndServerTick`만 다시 깨우도록 분리해 측정했다. **2×2 교대 `real`(Vanilla DISK, `sdf1` 대비)에서 합계 887.0 → 843.6ms(-43.4ms, -4.9%), `smooth x4 96x81x25` 199.9 → 159.6ms(-40.4ms, -20.2%), `undo smooth x4` 28.8 → 15.4ms(-13.4ms), `undo stack 4x` 171.4 → 153.0ms(-18.3ms, 꼬리 129.4 → 78.5ms)로 개선돼 채택했다.** `stack 4x`는 166.8 → 196.6ms(+29.8ms)였으나 전 작업 오답 0.
+
+- **`light3` / `sdf1` 비교(2×2 교대, 예열, Vanilla DISK)**:
+  - `hollow cylinder r48 h40`: 107.8 / 107.4ms (+0.4ms)
+  - `undo hollow cylinder r48 h40`: **71.1 / 77.1ms (-6.0ms, -7.8%)**
+  - `overlay 96x81x51`: **79.6 / 83.2ms (-3.6ms, -4.3%)**
+  - `undo overlay 96x81x51`: 60.5 / 52.4ms (+8.1ms, `sdf1` 73/32로 편차 큼)
+  - `smooth x4 96x81x25`: **159.6 / 199.9ms (-40.4ms, -20.2%)**
+  - `undo smooth x4 96x81x25`: **15.4 / 28.8ms (-13.4ms, -46.6%)**
+  - `stack 4x 32k`: 196.6 / 166.8ms (+29.8ms, +17.9%)
+  - `undo stack 4x 32k`: **153.0 / 171.4ms (-18.3ms, -10.7%)** · 꼬리 **78.5 / 129.4ms**
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `VanillaBulkRelighter` drainBarrier 완료 시 유휴 대기열 재깨우기(이중 틱 없음) | 작업 트리(`light3`) | 2026-12-24 | `real` 2×2 교대, Vanilla DISK, `sdf1`(4bcd7f8c)과 비교 | 합계 **843.6 / 887.0ms(-4.9%)**, `smooth x4` **-40.4ms(-20.2%)**, `undo stack 4x` **-18.3ms**, 오답 0 | 채택 | `light3.vanilla.disk.8901/8903` 대 `sdf1.vanilla.disk.8902/8904` |
+
 ## 2026-12-24 `light2`: `VanillaBulkRelighter` drainBarrier 재깨우기 및 이중 tick 실험(기각·되돌림)
 
 **결론**. `VanillaBulkRelighter`에서 drainBarrier 완료 시 `inFlight`가 0이 되고 대기열(`opaqueZero`/`skyFifteen`/`deferred`)이 남았으면 서버 스레드에서 `onEndServerTick`을 다시 호출하고, 직후 조명 틱을 한 번 더 돌렸다. **2×2 교대 `real`(Vanilla DISK, `sdf1` 대비)에서는 `overlay 96x81x51`(-76.0ms, -43.4%)·`undo hollow cylinder`(-38.9ms, -33.1%)·합계(-133.3ms, -10.7%)가 줄었으나, `undo overlay`(+42.8ms, 2/2 실행에서 꼬리 47~50ms 발생)와 `work` 1×1(`set 32k`·`undo set 32k` 다수에 40~65ms 꼬리 발생, 합계 2788.4 → 3082.2ms, +293.8ms, +10.5%)이 느려져 되돌렸다.** 작은 편집의 틱 꼬리를 키우는 부작용이 확인됐다.

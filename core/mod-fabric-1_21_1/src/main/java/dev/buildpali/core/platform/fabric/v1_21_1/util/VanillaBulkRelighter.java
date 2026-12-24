@@ -420,10 +420,20 @@ public final class VanillaBulkRelighter {
                 }
                 CompletableFuture<?> drainBarrier = serverLight.enqueue(
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));
-                drainBarrier.whenComplete((v2, e2) -> state.inFlight.decrementAndGet());
+                MinecraftServer srv = world.getServer();
+                drainBarrier.whenComplete((v2, e2) -> {
+                    if (state.inFlight.decrementAndGet() == 0 && srv != null) {
+                        boolean more;
+                        synchronized (VanillaBulkRelighter.class) {
+                            more = !state.opaqueZero.isEmpty() || !state.skyFifteen.isEmpty() || !state.deferred.isEmpty();
+                        }
+                        if (more) {
+                            srv.execute(() -> onEndServerTick(srv));
+                        }
+                    }
+                });
                 barrierScheduled = true;
                 // Wake the server thread to drain the queued checks now instead of waiting up to a full 50 ms tick.
-                MinecraftServer srv = world.getServer();
                 if (srv != null) {
                     srv.execute(serverLight::tick);
                 }
