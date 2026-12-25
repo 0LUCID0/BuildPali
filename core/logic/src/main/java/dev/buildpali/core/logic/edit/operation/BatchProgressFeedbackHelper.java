@@ -14,13 +14,32 @@ public final class BatchProgressFeedbackHelper {
     private static final Pattern UUID_PATTERN = Pattern.compile(
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
+    private static volatile boolean progressDisplayResolved;
+    private static volatile Method progressDisplayMethod;
+    private static volatile Class<?> cachedActionBarClass;
+    private static volatile Method cachedActionBarMethod;
+    private static volatile Class<?> cachedDisplayClass;
+    private static volatile Method cachedUpdateJobMethod;
+    private static volatile Method cachedUpdateJobMessageMethod;
+    private static volatile Method cachedRemoveJobMethod;
+
     private BatchProgressFeedbackHelper() {}
 
     public static void sendActionBar(WorldAccess worldAccess, String msg) {
         if (msg == null || worldAccess == null) return;
         try {
-            Method m = worldAccess.getClass().getMethod("sendActionBar", String.class);
-            m.invoke(worldAccess, msg);
+            Class<?> cls = worldAccess.getClass();
+            Method m = cachedActionBarMethod;
+            if (cls != cachedActionBarClass) {
+                try {
+                    m = cls.getMethod("sendActionBar", String.class);
+                } catch (NoSuchMethodException e) {
+                    m = null;
+                }
+                cachedActionBarMethod = m;
+                cachedActionBarClass = cls;
+            }
+            if (m != null) m.invoke(worldAccess, msg);
         } catch (Throwable ignored) {}
     }
 
@@ -64,17 +83,48 @@ public final class BatchProgressFeedbackHelper {
     }
 
     public static Object getProgressDisplay() throws Exception {
-        Class<?> modClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-        return modClass.getMethod("getProgressDisplay").invoke(null);
+        if (!progressDisplayResolved) {
+            try {
+                Class<?> modClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+                progressDisplayMethod = modClass.getMethod("getProgressDisplay");
+            } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+                progressDisplayMethod = null;
+            } finally {
+                progressDisplayResolved = true;
+            }
+        }
+        Method m = progressDisplayMethod;
+        return m != null ? m.invoke(null) : null;
+    }
+
+    private static void ensureDisplayMethods(Object display) {
+        Class<?> cls = display.getClass();
+        if (cls == cachedDisplayClass) return;
+        Method update = null, updateMsg = null, remove = null;
+        try {
+            update = cls.getMethod("updateJob", String.class, String.class, double.class, int.class, int.class, int.class);
+        } catch (NoSuchMethodException ignored) {}
+        try {
+            updateMsg = cls.getMethod("updateJobMessage", String.class, String.class, String.class);
+        } catch (NoSuchMethodException ignored) {}
+        try {
+            remove = cls.getMethod("removeJob", String.class, String.class);
+        } catch (NoSuchMethodException ignored) {}
+        cachedUpdateJobMethod = update;
+        cachedUpdateJobMessageMethod = updateMsg;
+        cachedRemoveJobMethod = remove;
+        cachedDisplayClass = cls;
     }
 
     public static void invokeProgressUpdate(Object display, String playerId, String jobId,
                                             double progress, int completed, int total, double eta) {
-        try {
-            Method m = display.getClass().getMethod(
-                    "updateJob", String.class, String.class, double.class, int.class, int.class, int.class);
-            m.invoke(display, playerId, jobId, progress, completed, total, 0);
-        } catch (Exception ignored) {}
+        ensureDisplayMethods(display);
+        Method m = cachedUpdateJobMethod;
+        if (m != null) {
+            try {
+                m.invoke(display, playerId, jobId, progress, completed, total, 0);
+            } catch (Exception ignored) {}
+        }
 
         if (eta >= 0) {
             tryUpdateEta(display, playerId, jobId, progress, eta);
@@ -82,11 +132,11 @@ public final class BatchProgressFeedbackHelper {
     }
 
     public static void tryUpdateEta(Object display, String playerId, String jobId, double progress, double eta) {
+        ensureDisplayMethods(display);
+        Method m = cachedUpdateJobMessageMethod;
+        if (m == null) return;
         String msg = formatProgressMessage((int) Math.round(progress), eta);
-
         try {
-            Method m = display.getClass().getMethod(
-                    "updateJobMessage", String.class, String.class, String.class);
             m.invoke(display, playerId, jobId, msg);
         } catch (Exception ignored) {}
     }
@@ -96,8 +146,9 @@ public final class BatchProgressFeedbackHelper {
         try {
             Object display = getProgressDisplay();
             if (display == null) return;
-            Method m = display.getClass().getMethod("removeJob", String.class, String.class);
-            m.invoke(display, playerId, jobId);
+            ensureDisplayMethods(display);
+            Method m = cachedRemoveJobMethod;
+            if (m != null) m.invoke(display, playerId, jobId);
         } catch (Exception ignored) {}
     }
 
