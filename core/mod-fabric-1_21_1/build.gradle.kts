@@ -45,6 +45,7 @@ base {
 
 loom {
     splitEnvironmentSourceSets()
+    accessWidenerPath = file("src/main/resources/buildpali-core.accesswidener")
 
     mods {
         val mod = create("buildpali-core")

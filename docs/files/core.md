@@ -1529,6 +1529,8 @@ Reads and writes world blocks and their states.
 
 ## core/mod-fabric-1_21_1/src/main/resources
 
+- `FILES.md` — BuildPali core main resources
+- `buildpali-core.accesswidener` — Exposes PalettedContainer data record and field so bulk replace can scan and update palette IDs directly without double lookups.
 - `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
 - `buildpali-core.json` — Default server-side core settings (wand item, ray distances) written to the config folder on first start.
 - `buildpali-core.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.

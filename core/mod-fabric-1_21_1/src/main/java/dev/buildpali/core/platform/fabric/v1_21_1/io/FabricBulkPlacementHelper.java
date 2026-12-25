@@ -39,6 +39,8 @@ import net.minecraft.world.Heightmap;
 import net.minecraft.world.LightType;
 import net.minecraft.world.chunk.ChunkNibbleArray;
 import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.util.collection.PaletteStorage;
+import net.minecraft.world.chunk.Palette;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
@@ -314,7 +316,6 @@ class FabricBulkPlacementHelper {
                     boolean canSwapUnsafe = !sectionProtected && !poiTarget && fromDefaultNoBe && fromDefaultNoPoi
                         && fromDefault != toSt && section.getBlockStateContainer() instanceof PalettedContainer<?>;
                     if (canSwapUnsafe) {
-                        @SuppressWarnings("unchecked")
                         PalettedContainer<BlockState> pc = (PalettedContainer<BlockState>) section.getBlockStateContainer();
                         boolean defaultNeedsLight = lighting != SideEffects.State.OFF
                             && ChunkLightProvider.needsLightUpdate(chunk, bp.set(cxLo, syLo, czLo), fromDefault, toSt);
@@ -323,6 +324,81 @@ class FabricBulkPlacementHelper {
                         int swapCount = 0;
                         section.lock();
                         try {
+                            Palette<BlockState> pal = pc.data.palette();
+                            int palSize = pal.getSize();
+                            int fromPalId = -1;
+                            int toPalId = -1;
+                            boolean hasOtherFrom = false;
+                            if (palSize <= 256) {
+                                for (int i = 0; i < palSize; i++) {
+                                    BlockState p = pal.get(i);
+                                    if (p == fromDefault) {
+                                        fromPalId = i;
+                                    } else if (p == toSt) {
+                                        toPalId = i;
+                                    } else if (p.getBlock() == mcFromBlock) {
+                                        hasOtherFrom = true;
+                                    }
+                                }
+                            }
+                            if (palSize <= 256 && fromPalId >= 0 && !hasOtherFrom) {
+                                PaletteStorage storage = toPalId >= 0 ? pc.data.storage() : null;
+                                for (int y = syLo; y <= syHi; y++) {
+                                    int ly = y & 15;
+                                    int yOff = ly << 8;
+                                    boolean trackHm = !skipHm && !heightmapsDropped && !(allCounts && y < minHmY - 1);
+                                    for (int z = czLo; z <= czHi; z++) {
+                                        int lz = z & 15;
+                                        int yzOff = yOff | (lz << 4);
+                                        for (int x = cxLo; x <= cxHi; x++) {
+                                            int lx = x & 15;
+                                            if (storage != null) {
+                                                int idx = yzOff | lx;
+                                                if (storage.get(idx) == fromPalId) {
+                                                    storage.set(idx, toPalId);
+                                                    if (trackHm) trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                                    if (defaultNeedsLight) {
+                                                        anyLightDirty = true;
+                                                        queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, defaultSkipBlock);
+                                                    }
+                                                    if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                                    markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                                    if (changes != null) changes.changed(PackedPos.pack(x, y, z), fromDefaultBlock, toBlock);
+                                                    swapCount++;
+                                                    changedHere++;
+                                                }
+                                            } else if (pc.get(lx, ly, lz) == fromDefault) {
+                                                pc.swapUnsafe(lx, ly, lz, toSt);
+                                                if (trackHm) trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                                if (defaultNeedsLight) {
+                                                    anyLightDirty = true;
+                                                    queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, defaultSkipBlock);
+                                                }
+                                                if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                                markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                                if (changes != null) changes.changed(PackedPos.pack(x, y, z), fromDefaultBlock, toBlock);
+                                                swapCount++;
+                                                changedHere++;
+                                                Palette<BlockState> newPal = pc.data.palette();
+                                                int newSize = newPal.getSize();
+                                                if (newSize <= 256) {
+                                                    int nf = -1, nt = -1;
+                                                    for (int i = 0; i < newSize; i++) {
+                                                        BlockState p = newPal.get(i);
+                                                        if (p == fromDefault) nf = i;
+                                                        else if (p == toSt) nt = i;
+                                                    }
+                                                    if (nf >= 0 && nt >= 0) {
+                                                        fromPalId = nf;
+                                                        toPalId = nt;
+                                                        storage = pc.data.storage();
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
                             for (int y = syLo; y <= syHi; y++) {
                                 int ly = y & 15;
                                 boolean trackHm = !skipHm && !heightmapsDropped && !(allCounts && y < minHmY - 1);
@@ -383,6 +459,7 @@ class FabricBulkPlacementHelper {
                                         }
                                     }
                                 }
+                            }
                             }
                         } finally {
                             section.unlock();
