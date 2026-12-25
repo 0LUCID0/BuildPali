@@ -68,6 +68,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new ConcurrentHashMap<>();
     static final Map<Block, BlockState> STATE_OF_BLOCK = Collections.synchronizedMap(new IdentityHashMap<>());
+    static final Map<String, BlockState> DEFAULT_STATE_BY_ID = new ConcurrentHashMap<>(256);
     static final int STATE_OF_BLOCK_MAX = 16384;
     private static final class StateCache {
         BlockState state;
@@ -757,6 +758,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     static BlockState stateOf(Block block, BlockPos3i pos) {
         String idStr = block.getId();
+        boolean noProps = block.getProperties().isEmpty();
+        if (noProps) {
+            BlockState def = DEFAULT_STATE_BY_ID.get(idStr);
+            if (def != null) return def;
+        }
         Identifier id = Identifier.tryParse(idStr);
         if (id == null) {
             LOGGER.warn("Invalid block id: " + idStr + " at " + pos);
@@ -769,6 +775,11 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             LOGGER.warn("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
             mcBlock = Blocks.AIR;
         }
+        if (noProps) {
+            BlockState def = mcBlock.getDefaultState();
+            if (id != null) DEFAULT_STATE_BY_ID.putIfAbsent(idStr, def);
+            return def;
+        }
         return FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
     }
 
@@ -778,6 +789,10 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     static void cacheBlockState(Block block, BlockState state) {
+        // Blocks carrying unique BE SNBT would miss IdentityHashMap and evict shared palette entries.
+        if (block instanceof dev.buildpali.api.world.impl.SimpleBlock sb && sb.getDataKey() != null) {
+            return;
+        }
         if (STATE_OF_BLOCK.size() > STATE_OF_BLOCK_MAX) STATE_OF_BLOCK.clear();
         STATE_OF_BLOCK.put(block, state);
     }

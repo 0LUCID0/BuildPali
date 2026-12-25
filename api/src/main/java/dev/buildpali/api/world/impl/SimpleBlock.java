@@ -31,6 +31,7 @@ public final class SimpleBlock implements Block {
     private final String id;
     private final Map<String, String> properties;
     private final String dataKey;
+    private final int cachedHash;
 
     /**
      * 블록 ID만으로 생성한다.
@@ -64,6 +65,7 @@ public final class SimpleBlock implements Block {
             ? Collections.emptyMap()
             : Collections.unmodifiableMap(new HashMap<>(properties));
         this.dataKey = dataKey;
+        this.cachedHash = 31 * (31 * this.id.hashCode() + this.properties.hashCode()) + Objects.hashCode(this.dataKey);
     }
 
     /**
@@ -215,7 +217,7 @@ public final class SimpleBlock implements Block {
 
     @Override
     public int hashCode() {
-        return 31 * (31 * id.hashCode() + properties.hashCode()) + Objects.hashCode(dataKey);
+        return cachedHash;
     }
 
     @Override

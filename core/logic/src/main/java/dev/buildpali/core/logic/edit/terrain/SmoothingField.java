@@ -188,68 +188,107 @@ public final class SmoothingField {
     public static float[] blurredNormals(float[] f, int nx, int ny, int nz, int passes) {
         float[] a = f.clone();
         float[] b = new float[f.length];
-        for (int pass = 0; pass < 3 * Math.max(1, passes); pass++) {
-            final int axis = pass % 3;
-            final float[] src = a, dst = b;
+        int totalPasses = Math.max(1, passes);
+        final int nyNz = ny * nz;
+        for (int p = 0; p < totalPasses; p++) {
+            final float[] xSrc = a, xDst = b;
             forEach(nx, f.length, x -> {
-                if (axis == 0) {
-                    int nyNz = ny * nz;
-                    int base = x * nyNz;
-                    if (x > 0 && x + 1 < nx) {
-                        int baseM = base - nyNz;
-                        int baseP = base + nyNz;
-                        for (int idx = 0; idx < nyNz; idx++) {
-                            dst[base + idx] = (src[base + idx] + src[baseM + idx] + src[baseP + idx]) * (1f / 3f);
-                        }
-                    } else if (nx == 1) {
-                        System.arraycopy(src, base, dst, base, nyNz);
-                    } else {
-                        int nb = x == 0 ? base + nyNz : base - nyNz;
-                        for (int idx = 0; idx < nyNz; idx++) {
-                            dst[base + idx] = (src[base + idx] + src[nb + idx]) * 0.5f;
-                        }
+                int base = x * nyNz;
+                if (x > 0 && x + 1 < nx) {
+                    int baseM = base - nyNz;
+                    int baseP = base + nyNz;
+                    for (int idx = 0; idx < nyNz; idx++) {
+                        xDst[base + idx] = (xSrc[base + idx] + xSrc[baseM + idx] + xSrc[baseP + idx]) * (1f / 3f);
                     }
-                } else if (axis == 1) {
-                    int xBase = x * ny * nz;
+                } else if (nx == 1) {
+                    System.arraycopy(xSrc, base, xDst, base, nyNz);
+                } else {
+                    int nb = x == 0 ? base + nyNz : base - nyNz;
+                    for (int idx = 0; idx < nyNz; idx++) {
+                        xDst[base + idx] = (xSrc[base + idx] + xSrc[nb + idx]) * 0.5f;
+                    }
+                }
+            });
+            // Fuse Y and Z blur passes per X-slice so each slice stays resident in L1 cache.
+            final float[] yzSrc = b, yzDst = a;
+            forEach(nx, f.length, x -> {
+                int xBase = x * nyNz;
+                float[] tmp = nyNz <= 32_768 ? new float[nyNz] : null;
+                if (tmp != null) {
                     if (ny == 1) {
-                        System.arraycopy(src, xBase, dst, xBase, nz);
+                        System.arraycopy(yzSrc, xBase, tmp, 0, nz);
                     } else {
                         for (int z = 0; z < nz; z++) {
-                            dst[xBase + z] = (src[xBase + z] + src[xBase + nz + z]) * 0.5f;
+                            tmp[z] = (yzSrc[xBase + z] + yzSrc[xBase + nz + z]) * 0.5f;
+                        }
+                        for (int y = 1; y < ny - 1; y++) {
+                            int yOff = y * nz;
+                            int sBase = xBase + yOff;
+                            int sM = sBase - nz;
+                            int sP = sBase + nz;
+                            for (int z = 0; z < nz; z++) {
+                                tmp[yOff + z] = (yzSrc[sBase + z] + yzSrc[sM + z] + yzSrc[sP + z]) * (1f / 3f);
+                            }
+                        }
+                        int lastOff = (ny - 1) * nz;
+                        int lastSrc = xBase + lastOff;
+                        for (int z = 0; z < nz; z++) {
+                            tmp[lastOff + z] = (yzSrc[lastSrc + z] + yzSrc[lastSrc - nz + z]) * 0.5f;
+                        }
+                    }
+                    for (int y = 0; y < ny; y++) {
+                        int yOff = y * nz;
+                        int dBase = xBase + yOff;
+                        if (nz == 1) {
+                            yzDst[dBase] = tmp[yOff];
+                        } else {
+                            yzDst[dBase] = (tmp[yOff] + tmp[yOff + 1]) * 0.5f;
+                            for (int z = 1; z < nz - 1; z++) {
+                                yzDst[dBase + z] = (tmp[yOff + z - 1] + tmp[yOff + z] + tmp[yOff + z + 1]) * (1f / 3f);
+                            }
+                            yzDst[dBase + nz - 1] = (tmp[yOff + nz - 2] + tmp[yOff + nz - 1]) * 0.5f;
+                        }
+                    }
+                } else {
+                    if (ny == 1) {
+                        System.arraycopy(yzSrc, xBase, yzDst, xBase, nz);
+                    } else {
+                        for (int z = 0; z < nz; z++) {
+                            yzDst[xBase + z] = (yzSrc[xBase + z] + yzSrc[xBase + nz + z]) * 0.5f;
                         }
                         for (int y = 1; y < ny - 1; y++) {
                             int yBase = xBase + y * nz;
                             int yM = yBase - nz;
                             int yP = yBase + nz;
                             for (int z = 0; z < nz; z++) {
-                                dst[yBase + z] = (src[yBase + z] + src[yM + z] + src[yP + z]) * (1f / 3f);
+                                yzDst[yBase + z] = (yzSrc[yBase + z] + yzSrc[yM + z] + yzSrc[yP + z]) * (1f / 3f);
                             }
                         }
                         int lastBase = xBase + (ny - 1) * nz;
                         for (int z = 0; z < nz; z++) {
-                            dst[lastBase + z] = (src[lastBase + z] + src[lastBase - nz + z]) * 0.5f;
+                            yzDst[lastBase + z] = (yzSrc[lastBase + z] + yzSrc[lastBase - nz + z]) * 0.5f;
                         }
                     }
-                } else {
-                    int xBase = x * ny * nz;
                     for (int y = 0; y < ny; y++) {
                         int yBase = xBase + y * nz;
                         if (nz == 1) {
-                            dst[yBase] = src[yBase];
-                        } else {
-                            dst[yBase] = (src[yBase] + src[yBase + 1]) * 0.5f;
-                            for (int z = 1; z < nz - 1; z++) {
-                                dst[yBase + z] = (src[yBase + z - 1] + src[yBase + z] + src[yBase + z + 1]) * (1f / 3f);
-                            }
-                            dst[yBase + nz - 1] = (src[yBase + nz - 2] + src[yBase + nz - 1]) * 0.5f;
+                            continue;
                         }
+                        float prev = yzDst[yBase];
+                        float curr = yzDst[yBase + 1];
+                        yzDst[yBase] = (prev + curr) * 0.5f;
+                        for (int z = 1; z < nz - 1; z++) {
+                            float next = yzDst[yBase + z + 1];
+                            yzDst[yBase + z] = (prev + curr + next) * (1f / 3f);
+                            prev = curr;
+                            curr = next;
+                        }
+                        yzDst[yBase + nz - 1] = (prev + curr) * 0.5f;
                     }
                 }
             });
-            float[] t = a; a = b; b = t;
         }
         final float[] blurred = a;
-        final int nyNz = ny * nz;
         float[] normals = new float[f.length * 3];
         forEach(nx, f.length, x -> {
             int xm = Math.max(0, x - 1) * nyNz;

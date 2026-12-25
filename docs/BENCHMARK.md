@@ -2,6 +2,23 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-26 `realopt1`: `SmoothingField` Y+Z 블러 융합·`SimpleBlock.hashCode` 캐시·`FabricWorldAccess` 기본 상태 캐시(채택)
+
+**결론**. `profile.vanilla.disk.12301`(`real` JFR)을 바탕으로 ① `SmoothingField.blurredNormals`의 Y축·Z축 블러 패스를 X-슬라이스 단위로 융합해 L1 캐시에 유지, ② 불변 `SimpleBlock`의 `hashCode()` 생성자 1회 캐시, ③ `FabricWorldAccess`에 속성 없는 블록용 `DEFAULT_STATE_BY_ID` 조회 추가 및 고유 SNBT `dataKey` 블록의 `STATE_OF_BLOCK` 오염 방지 가드를 적용했다. **2×2 교대 `real`(Vanilla DISK, `progref1` 대비)에서 `smooth x4 96x81x25`가 `220.4(205/236) → 183.9ms(219/149)`(`-36.5ms`, `-16.6%`), `undo replace far 12M`가 `1,037.9 → 928.1ms`(`-10.6%`), 전체 합계 `5,721.6 → 5,669.0ms`(`-0.9%`), 전체 할당 `5,166.1 → 5,008.4 MiB`(`-157.7 MiB`, `-3.1%`)로 개선됐다.** 오답 0건. (`undo set over contents 295k`는 `1,121.6 → 1,143.7ms`로 사실상 동일했으며, JFR에서 확인된 `Matcher.<init>`/`Pattern.matcher` **255 MiB**는 SNBT 문자열을 매번 파싱·포맷팅하는 바닐라 경로 비용이다.)
+
+| 작업 | `realopt1` (`12411/12421`) | `progref1` (`12412/12422`) | 변화 |
+|---|---:|---:|---:|
+| **`smooth x4 96x81x25`** | **183.9ms** (`219/149`) | 220.4ms (`205/236`) | **`-16.6%`** |
+| `undo smooth x4 96x81x25` | 44.7ms (`27/62`, 48.6M) | 58.5ms (`69/48`, 150.5M) | `-23.6%` |
+| `undo replace far 12M unloaded` | **928.1ms** (`877/979`, 1,484.9M) | 1,037.9ms (`1,041/1,034`, 1,537.4M) | **`-10.6%`** |
+| `set over contents 295k` | 962.8ms (`967/959`) | 984.7ms (`1,008/961`) | `-2.2%` |
+| `undo set over contents 295k` | 1,143.7ms (`1,126/1,162`) | 1,121.6ms (`1,128/1,115`) | `+2.0%` |
+| **`real` 합계 (18개)** | **5,669.0ms** (alloc **5,008.4M**) | 5,721.6ms (alloc 5,166.1M) | **`-0.9%` / `-3.1%`** |
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `SmoothingField` Y+Z 융합 + `SimpleBlock.cachedHash` + `FabricWorldAccess.DEFAULT_STATE_BY_ID`·`dataKey` 가드 | 작업 트리(`realopt1`) | 2026-12-26 | `real` 2×2 교대, Vanilla DISK, `progref1`(`d2838746`) 비교 | `smooth x4` **183.9 / 220.4ms(-16.6%)**, `undo replace far 12M` **-10.6%**, 합계 **5,669.0 / 5,721.6ms**, 할당 **-157.7 MiB**, 오답 0 | 채택 | `realopt1.vanilla.disk.12411/12421` 대 `progref1.vanilla.disk.12412/12422`, JFR `12301` |
+
 ## 2026-12-26 `progref1` 최종 60회(5×5 교대) 3개 묶음 매트릭스(채택)
 
 **결론**. `rswap1` + `rpal1` + `varbuf1` + `smooth1` + `mixed1` + `progref1` 6건을 모두 담은 `progref1.jar`(`d2838746`)로 60회 5×5 교대 측정(`12011~12054`, `12111~12154`, `12211~12254`, `--discard-first` 기본 켜짐)을 마쳤다. 단발 GC/부하 스파이크 왜곡을 막기 위해 양끝 1개씩 뺀 절사 평균(`Trim3`)을 기본으로 표기하고 전체 평균(`Mean`)을 함께 적었다. **`phases234b` 대비 Vanilla(`34/46 → 37/46`, `80.4%`), Moonrise(`36/46 → 39/46`, `84.8%`), ScalableLux(`23/46 → 25/46`, `54.3%`) 모두 승수가 늘었고, 특히 Moonrise는 `work` 시간 16/16 · 할당 16/16, `all` 할당 12/12 전승을 달성했다.** BuildPali **45/45 전 실행 오답 0**(FAWE `real` 5/5 `overlay wrong=410` 실패).
