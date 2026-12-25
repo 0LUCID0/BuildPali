@@ -2,6 +2,14 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-25 `runswap1`: `writeSectionRunFast` `swapUnsafe` + `calculateCounts` 실험(기각·되돌림)
+
+**결론**. `writeSectionRunFast`에서 `section.setBlockState(..., false)` 대신 `pc.swapUnsafe` 후 섹션당 `calculateCounts()` 1회 호출 + `deferChecks`의 `skyCheck` 람다 제거를 적용한 `runswap1`을 `smooth1`과 2×2 교대(`real`, Vanilla DISK)로 비교했다. **`undo stack 4x 32k`는 `168.3 → 153.0ms`(`-9.1%`)로 줄었으나, `real` 합계는 `6,566.0 → 7,016.9ms`(`+6.9%`, 5/18 승)로 악화돼 되돌렸다.** 희소한 변경이 많은 섹션(`hollow cylinder` `+50.8%`, `walls` `+16.1%`, `stack 4x` `+17.8%`, `brush stroke` 2회차 `1,071ms` 스파이크)에서는 섹션 끝의 `calculateCounts()`가 4,096셀 전체를 다시 훑는 비용이 `setBlockState`의 증분 카운트 갱신보다 컸다.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `writeSectionRunFast` `swapUnsafe` + `calculateCounts` + `deferChecks` 람다 제거 | 작업 트리(`runswap1`, 되돌림) | 2026-12-25 | `real` 2×2 교대, Vanilla DISK, `smooth1`(`9409842f`) 비교 | 합계 **7,016.9 / 6,566.0ms(+6.9%)**, **5/18 승**, `undo stack 4x` 153.0 / 168.3ms, 오답 0 | 기각(되돌림) | `runswap1.vanilla.disk.11411/11421` 대 `smooth1.vanilla.disk.11412/11422` |
+
 ## 2026-12-25 `smooth1`: `SmoothingField` L1 슬랩·Z-타일 복사·법선 역수 호이스트(채택)
 
 **결론**. `profile.vanilla.disk.11201` JFR에서 `smooth x4 96x81x25`(CPU 36 샘플 중 21개가 `SmoothingField`)의 핵심 병목이 `squaredDistance` X/Y축 큰 보폭 gather/scatter(10/36)와 `blurredNormals`의 3회 나눗셈/`sqrt`·행 오프셋 재계산(9/36)으로 확인됐다. Y축은 X-슬라이스(`nyNz <= 32,768`)를 L1 슬랩으로 한 번만 복사하고, X축은 Z-타일(16열) 연속 `System.arraycopy`로 바꿨으며, 법선 계산에 `lenSq > 1e-12f` 가드 + 역수 1회 곱셈 + 행 오프셋 호이스트를 적용했다(수치 결과 동일). **2×2 교대 `real`(Vanilla DISK, `varbuf1` 대비)에서 `smooth x4 96x81x25`가 `213.8(186/241) → 182.9ms(207/159)`(`-30.9ms`, `-14.4%`)로 줄었다.** 오답 0건.
