@@ -89,24 +89,49 @@ public final class SmoothingField {
             float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
             int[] v = new int[maxLen];
             int xBase = x * nyNz;
-            for (int z = 0; z < nz; z++) {
-                int idx = xBase + z;
-                for (int y = 0; y < ny; y++, idx += nz) line[y] = f[idx];
-                transform(line, ny, out, v, zb);
-                idx = xBase + z;
-                for (int y = 0; y < ny; y++, idx += nz) f[idx] = out[y];
+            // For normal grids (e.g. 81*25 = 8 KiB) copy the x-slice into L1 once instead of strided writes into f.
+            if (nyNz <= 32_768) {
+                float[] slab = new float[nyNz];
+                System.arraycopy(f, xBase, slab, 0, nyNz);
+                for (int z = 0; z < nz; z++) {
+                    int idx = z;
+                    for (int y = 0; y < ny; y++, idx += nz) line[y] = slab[idx];
+                    transform(line, ny, out, v, zb);
+                    idx = z;
+                    for (int y = 0; y < ny; y++, idx += nz) slab[idx] = out[y];
+                }
+                System.arraycopy(slab, 0, f, xBase, nyNz);
+            } else {
+                for (int z = 0; z < nz; z++) {
+                    int idx = xBase + z;
+                    for (int y = 0; y < ny; y++, idx += nz) line[y] = f[idx];
+                    transform(line, ny, out, v, zb);
+                    idx = xBase + z;
+                    for (int y = 0; y < ny; y++, idx += nz) f[idx] = out[y];
+                }
             }
         });
         forEach(ny, n, y -> {
             float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
             int[] v = new int[maxLen];
             int yOff = y * nz;
-            for (int z = 0; z < nz; z++) {
-                int idx = yOff + z;
-                for (int x = 0; x < nx; x++, idx += nyNz) line[x] = f[idx];
-                transform(line, nx, out, v, zb);
-                idx = yOff + z;
-                for (int x = 0; x < nx; x++, idx += nyNz) f[idx] = out[x];
+            int tileZ = Math.min(16, nz);
+            float[] tile = new float[nx * tileZ];
+            for (int z0 = 0; z0 < nz; z0 += tileZ) {
+                int zLen = Math.min(tileZ, nz - z0);
+                for (int x = 0; x < nx; x++) {
+                    System.arraycopy(f, x * nyNz + yOff + z0, tile, x * zLen, zLen);
+                }
+                for (int dz = 0; dz < zLen; dz++) {
+                    int tIdx = dz;
+                    for (int x = 0; x < nx; x++, tIdx += zLen) line[x] = tile[tIdx];
+                    transform(line, nx, out, v, zb);
+                    tIdx = dz;
+                    for (int x = 0; x < nx; x++, tIdx += zLen) tile[tIdx] = out[x];
+                }
+                for (int x = 0; x < nx; x++) {
+                    System.arraycopy(tile, x * zLen, f, x * nyNz + yOff + z0, zLen);
+                }
             }
         });
     }
@@ -194,8 +219,10 @@ public final class SmoothingField {
                         }
                         for (int y = 1; y < ny - 1; y++) {
                             int yBase = xBase + y * nz;
+                            int yM = yBase - nz;
+                            int yP = yBase + nz;
                             for (int z = 0; z < nz; z++) {
-                                dst[yBase + z] = (src[yBase + z] + src[yBase - nz + z] + src[yBase + nz + z]) * (1f / 3f);
+                                dst[yBase + z] = (src[yBase + z] + src[yM + z] + src[yP + z]) * (1f / 3f);
                             }
                         }
                         int lastBase = xBase + (ny - 1) * nz;
@@ -229,22 +256,25 @@ public final class SmoothingField {
             int xp = Math.min(nx - 1, x + 1) * nyNz;
             int xBase = x * nyNz;
             for (int y = 0; y < ny; y++) {
-                int ym = Math.max(0, y - 1) * nz;
-                int yp = Math.min(ny - 1, y + 1) * nz;
                 int yOff = y * nz;
+                int xpRow = xp + yOff;
+                int xmRow = xm + yOff;
+                int ymRow = xBase + Math.max(0, y - 1) * nz;
+                int ypRow = xBase + Math.min(ny - 1, y + 1) * nz;
                 int row = xBase + yOff;
                 for (int z = 0; z < nz; z++) {
-                    float gx = blurred[xp + yOff + z] - blurred[xm + yOff + z];
-                    float gy = blurred[xBase + yp + z] - blurred[xBase + ym + z];
+                    float gx = blurred[xpRow + z] - blurred[xmRow + z];
+                    float gy = blurred[ypRow + z] - blurred[ymRow + z];
                     int zm = z > 0 ? z - 1 : 0;
                     int zp = z + 1 < nz ? z + 1 : nz - 1;
                     float gz = blurred[row + zp] - blurred[row + zm];
-                    float len = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
-                    int i = (row + z) * 3;
-                    if (len > 1e-6f) {
-                        normals[i] = gx / len;
-                        normals[i + 1] = gy / len;
-                        normals[i + 2] = gz / len;
+                    float lenSq = gx * gx + gy * gy + gz * gz;
+                    if (lenSq > 1e-12f) {
+                        float inv = 1f / (float) Math.sqrt(lenSq);
+                        int i = (row + z) * 3;
+                        normals[i] = gx * inv;
+                        normals[i + 1] = gy * inv;
+                        normals[i + 2] = gz * inv;
                     }
                 }
             }
