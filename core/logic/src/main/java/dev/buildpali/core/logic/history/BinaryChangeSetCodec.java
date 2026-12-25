@@ -201,10 +201,13 @@ final class BinaryChangeSetCodec {
 
         // one byte block: key deltas and palette indices as varints (millions of single stream calls cost more
         // than the data, and the deltas are small, so there is far less to deflate)
-        int[] remap = new int[sparse.palette.length];
-        for (int p = 0; p < remap.length; p++) {
-            remap[p] = indexOf(sparse.palette[p], paletteIndex);
+        // Precompute zig-zagged palette IDs once so the hot loop never branches/shifts per cell.
+        long[] remapZig = new long[sparse.palette.length];
+        for (int p = 0; p < remapZig.length; p++) {
+            remapZig[p] = zigZag(indexOf(sparse.palette[p], paletteIndex));
         }
+        long negOneZig = zigZag(-1);
+        int remapLen = remapZig.length;
         // a cell takes about 5-9 bytes (key delta and two ids): write into fixed 64 KiB pages so it never doubles
         VarBuffer buf = new VarBuffer(Math.max(16, Math.min(65536, sparse.size * 7)));
         long prev = 0L;
@@ -218,8 +221,8 @@ final class BinaryChangeSetCodec {
                 buf.putVarLong(zigZag(key - prev));
                 prev = key;
                 int b = pb[i], a = pa[i];
-                buf.putVarLong(zigZag(b >= 0 && b < remap.length ? remap[b] : -1));
-                buf.putVarLong(zigZag(a >= 0 && a < remap.length ? remap[a] : -1));
+                buf.putVarLong(b >= 0 && b < remapLen ? remapZig[b] : negOneZig);
+                buf.putVarLong(a >= 0 && a < remapLen ? remapZig[a] : negOneZig);
             }
         }
         out.writeInt(sparse.size);
@@ -346,7 +349,31 @@ final class BinaryChangeSetCodec {
         }
 
         void putVarLong(long v) {
-            while ((v & ~0x7FL) != 0) {
+            byte[] c = cur;
+            int p = curPos;
+            if ((v & ~0x7FL) == 0L) {
+                if (p == c.length) {
+                    nextPage();
+                    c = cur;
+                    p = 0;
+                }
+                c[p] = (byte) v;
+                curPos = p + 1;
+                size++;
+                return;
+            }
+            if (c.length - p >= 10) {
+                int start = p;
+                while ((v & ~0x7FL) != 0L) {
+                    c[p++] = (byte) ((v & 0x7F) | 0x80);
+                    v >>>= 7;
+                }
+                c[p++] = (byte) v;
+                curPos = p;
+                size += p - start;
+                return;
+            }
+            while ((v & ~0x7FL) != 0L) {
                 putByte((byte) ((v & 0x7F) | 0x80));
                 v >>>= 7;
             }
