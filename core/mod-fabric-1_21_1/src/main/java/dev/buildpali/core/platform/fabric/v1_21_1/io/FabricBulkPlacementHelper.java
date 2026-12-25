@@ -251,6 +251,10 @@ class FabricBulkPlacementHelper {
         SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
         var light = world.getChunkManager().getLightingProvider();
         boolean poiTarget = PointOfInterestTypes.isPointOfInterest(toSt);
+        BlockState fromDefault = mcFromBlock.getDefaultState();
+        boolean fromDefaultNoBe = !fromDefault.hasBlockEntity();
+        boolean fromDefaultNoPoi = !PointOfInterestTypes.isPointOfInterest(fromDefault);
+        Block fromDefaultBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(fromDefault, FabricWorldAccess::blockOf);
         boolean[] counts = new boolean[HEIGHTMAPS.length];
         for (int h = 0; h < HEIGHTMAPS.length; h++) counts[h] = HEIGHTMAPS[h].getBlockPredicate().test(toSt);
         boolean allCounts = allHeightmapsCount(counts);
@@ -307,59 +311,141 @@ class FabricBulkPlacementHelper {
                     int changedHere = 0;
                     it.unimi.dsi.fastutil.longs.LongArrayList deferredBe = null;
 
-                    section.lock();
-                    try {
-                        for (int y = syLo; y <= syHi; y++) {
-                            int ly = y & 15;
-                            for (int z = czLo; z <= czHi; z++) {
-                                int lz = z & 15;
-                                for (int x = cxLo; x <= cxHi; x++) {
-                                    if (sectionProtected && !protectionGuard.canModifyAndCount(x, y, z)) continue;
-                                    int lx = x & 15;
-                                    BlockState old = section.getBlockState(lx, ly, lz);
-                                    if (old.getBlock() != mcFromBlock || old == toSt) continue;
-                                    if (old.hasBlockEntity()) {
-                                        if (deferredBe == null) deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
-                                        deferredBe.add(PackedPos.pack(x, y, z));
-                                        continue;
-                                    }
-                                    section.setBlockState(lx, ly, lz, toSt, false);
-                                    if (!heightmapsDropped && !(allCounts && y < minHmY - 1)) {
-                                        trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
-                                    }
-                                    if (lighting != SideEffects.State.OFF) {
-                                        boolean dirty;
-                                        if (old == lastLightOld) {
-                                            dirty = lastLightDirty;
-                                        } else {
-                                            dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, toSt);
-                                            lastLightOld = old;
-                                            lastLightDirty = dirty;
-                                            lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0;
+                    boolean canSwapUnsafe = !sectionProtected && !poiTarget && fromDefaultNoBe && fromDefaultNoPoi
+                        && fromDefault != toSt && section.getBlockStateContainer() instanceof PalettedContainer<?>;
+                    if (canSwapUnsafe) {
+                        @SuppressWarnings("unchecked")
+                        PalettedContainer<BlockState> pc = (PalettedContainer<BlockState>) section.getBlockStateContainer();
+                        boolean defaultNeedsLight = lighting != SideEffects.State.OFF
+                            && ChunkLightProvider.needsLightUpdate(chunk, bp.set(cxLo, syLo, czLo), fromDefault, toSt);
+                        boolean defaultSkipBlock = sectionNoBlockLight && fromDefault.getLuminance() == 0;
+                        boolean skipHm = !heightmapsDropped && allCounts && syHi < minHmY - 1;
+                        int swapCount = 0;
+                        section.lock();
+                        try {
+                            for (int y = syLo; y <= syHi; y++) {
+                                int ly = y & 15;
+                                boolean trackHm = !skipHm && !heightmapsDropped && !(allCounts && y < minHmY - 1);
+                                for (int z = czLo; z <= czHi; z++) {
+                                    int lz = z & 15;
+                                    for (int x = cxLo; x <= cxHi; x++) {
+                                        int lx = x & 15;
+                                        BlockState old = pc.get(lx, ly, lz);
+                                        if (old == fromDefault) {
+                                            pc.swapUnsafe(lx, ly, lz, toSt);
+                                            if (trackHm) trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                            if (defaultNeedsLight) {
+                                                anyLightDirty = true;
+                                                queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, defaultSkipBlock);
+                                            }
+                                            if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                            markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                            if (changes != null) changes.changed(PackedPos.pack(x, y, z), fromDefaultBlock, toBlock);
+                                            swapCount++;
+                                            changedHere++;
+                                        } else if (old.getBlock() == mcFromBlock && old != toSt) {
+                                            if (old.hasBlockEntity()) {
+                                                if (deferredBe == null) deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
+                                                deferredBe.add(PackedPos.pack(x, y, z));
+                                                continue;
+                                            }
+                                            pc.swapUnsafe(lx, ly, lz, toSt);
+                                            if (trackHm) trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                            if (lighting != SideEffects.State.OFF) {
+                                                boolean dirty;
+                                                if (old == lastLightOld) {
+                                                    dirty = lastLightDirty;
+                                                } else {
+                                                    dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, toSt);
+                                                    lastLightOld = old;
+                                                    lastLightDirty = dirty;
+                                                    lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0;
+                                                }
+                                                if (dirty) {
+                                                    anyLightDirty = true;
+                                                    queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
+                                                }
+                                            }
+                                            if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                            markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                            if (PointOfInterestTypes.isPointOfInterest(old)) {
+                                                world.onBlockChanged(bp.set(x, y, z).toImmutable(), old, toSt);
+                                            }
+                                            if (changes != null) {
+                                                if (old != lastOld) {
+                                                    lastOld = old;
+                                                    lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
+                                                }
+                                                changes.changed(PackedPos.pack(x, y, z), lastOldBlock, toBlock);
+                                            }
+                                            swapCount++;
+                                            changedHere++;
                                         }
-                                        if (dirty) {
-                                            anyLightDirty = true;
-                                            queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
-                                        }
                                     }
-                                    if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
-                                    markLocalUpdate(sectionUpdates, lx, ly, lz);
-                                    if (poiTarget || PointOfInterestTypes.isPointOfInterest(old)) {
-                                        world.onBlockChanged(bp.set(x, y, z).toImmutable(), old, toSt);
-                                    }
-                                    if (changes != null) {
-                                        if (old != lastOld) {
-                                            lastOld = old;
-                                            lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
-                                        }
-                                        changes.changed(PackedPos.pack(x, y, z), lastOldBlock, toBlock);
-                                    }
-                                    changedHere++;
                                 }
                             }
+                        } finally {
+                            section.unlock();
                         }
-                    } finally {
-                        section.unlock();
+                        if (swapCount > 0) {
+                            section.calculateCounts();
+                            if (section instanceof SectionVersioned v) v.buildpali$bumpSectionVersion();
+                        }
+                    } else {
+                        section.lock();
+                        try {
+                            for (int y = syLo; y <= syHi; y++) {
+                                int ly = y & 15;
+                                for (int z = czLo; z <= czHi; z++) {
+                                    int lz = z & 15;
+                                    for (int x = cxLo; x <= cxHi; x++) {
+                                        if (sectionProtected && !protectionGuard.canModifyAndCount(x, y, z)) continue;
+                                        int lx = x & 15;
+                                        BlockState old = section.getBlockState(lx, ly, lz);
+                                        if (old.getBlock() != mcFromBlock || old == toSt) continue;
+                                        if (old.hasBlockEntity()) {
+                                            if (deferredBe == null) deferredBe = new it.unimi.dsi.fastutil.longs.LongArrayList(8);
+                                            deferredBe.add(PackedPos.pack(x, y, z));
+                                            continue;
+                                        }
+                                        section.setBlockState(lx, ly, lz, toSt, false);
+                                        if (!heightmapsDropped && !(allCounts && y < minHmY - 1)) {
+                                            trackCellHeightmaps(heightmaps, counts, lx, y, lz, toSt);
+                                        }
+                                        if (lighting != SideEffects.State.OFF) {
+                                            boolean dirty;
+                                            if (old == lastLightOld) {
+                                                dirty = lastLightDirty;
+                                            } else {
+                                                dirty = ChunkLightProvider.needsLightUpdate(chunk, bp.set(x, y, z), old, toSt);
+                                                lastLightOld = old;
+                                                lastLightDirty = dirty;
+                                                lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0;
+                                            }
+                                            if (dirty) {
+                                                anyLightDirty = true;
+                                                queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock);
+                                            }
+                                        }
+                                        if (sectionUpdates == null) sectionUpdates = tryAcquireSectionUpdateSet(chunk, si);
+                                        markLocalUpdate(sectionUpdates, lx, ly, lz);
+                                        if (poiTarget || PointOfInterestTypes.isPointOfInterest(old)) {
+                                            world.onBlockChanged(bp.set(x, y, z).toImmutable(), old, toSt);
+                                        }
+                                        if (changes != null) {
+                                            if (old != lastOld) {
+                                                lastOld = old;
+                                                lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
+                                            }
+                                            changes.changed(PackedPos.pack(x, y, z), lastOldBlock, toBlock);
+                                        }
+                                        changedHere++;
+                                    }
+                                }
+                            }
+                        } finally {
+                            section.unlock();
+                        }
                     }
                     if (changedHere > 0) {
                         chunkChanged = true;

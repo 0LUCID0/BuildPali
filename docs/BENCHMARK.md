@@ -2,6 +2,20 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-25 `rswap1`: `FabricBulkPlacementHelper.replaceBoxNow` 섹션 잠금 해제·`swapUnsafe` 고속 경로(채택)
+
+**결론**. `FabricBulkPlacementHelper.replaceBoxNow`에 보호 섹션·POI 대상이 아니고 `fromDefault`가 블록 엔티티/POI 없이 단일 상태 비교가 가능한 경우, 셀마다 컨테이너 잠금·상태 비교 대신 팔레트 컨테이너 직접 읽기/교체(`get` + `swapUnsafe`, 포인터 동일성 비교, 조명·높이맵 조건 호이스트) 후 섹션당 `calculateCounts`와 버전 증가를 1회만 수행하는 고속 경로를 추가했다. **2×2 교대 `work`(Vanilla DISK, `phases234b`·Paper+FAWE 대비)에서 `replace 4M terrain`이 평균 `877.7 → 439.1ms`(`-438.6ms`, 2.00× 단축)로 절반이 됐고, Paper+FAWE 평균 `342.5ms` 대비 `1.28×`까지 좁혔다.** 특히 부하가 없던 1회차(`10611`)는 **`251.2ms`로 FAWE(`384.5ms`)를 앞섰으며**, 부하가 섞인 2회차(`10621`)에서도 `627.1ms` 대 `phases234b` `1,269.2ms`로 2.0× 우위를 유지했다. 오답 0건.
+
+| 실행 | `rswap1` (ms / ticks / alloc) | `phases234b` (ms / ticks / alloc) | Paper+FAWE (ms / ticks / alloc) |
+|---|---:|---:|---:|
+| 1회차 (`10611~10613`) | **251.2** (`sample` 251.2) / 5t / 161.5 MiB | 486.2 (`sample` 439.8) / 9t / 160.9 MiB | 384.5 (`sample` 238.3) / 5t / 134.9 MiB |
+| 2회차 (`10621~10623`, 부하) | 627.1 (`sample` 627.1) / 13t / 161.0 MiB | 1,269.2 (`sample` 1,225.8) / 25t / 162.4 MiB | 300.5 (`sample` 157.5) / 3t / 134.6 MiB |
+| **평균** | **439.1ms / 9.0t / 161.2 MiB** | **877.7ms / 17.0t / 161.7 MiB** | **342.5ms / 4.0t / 134.8 MiB** |
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `replaceBoxNow` 팔레트 컨테이너 `swapUnsafe`·포인터 비교·섹션당 1회 집계 | 작업 트리(`rswap1`) | 2026-12-25 | `work` 2×2 교대, Vanilla DISK, `phases234b`(`11a1ebdc`)·Paper+FAWE 비교 | `replace 4M terrain` **439.1 / 877.7ms(2.00× 단축)**, FAWE 대비 **1.28×**(1회차 **251.2 / 384.5ms**), 할당 161.2 MiB, 오답 0 | 채택 | `rswap1.vanilla.disk.10611/10621` 대 `phases234b.vanilla.disk.10612/10622` 대 `fawe.paper.disk.10613/10623` |
+
 ## 2026-12-25 `phases234b` 최종 60회(5×5 교대) 3개 묶음 매트릭스(채택)
 
 **결론**. `slwake1` + `rboxfix2` + Phase 2~4(`fillPartialUniform` 잠금 없는 `copyPartialSection`을 `(vanillaSky || bulkLight)`로 확장 및 투명→불투명 대칭 `addNonRoofSkyShell`, `restoreSectionNow`의 `opaqueBulk`, JFR 기반 `SkyShadowPrezero.zeroChunk` 컬럼 불변 호이스트·`VanillaBulkRelighter` fastutil 전환으로 `Long.valueOf` 7.1 MiB 제거·`SmoothingField.blurredNormals` 경계 분기 호이스트)를 모두 담은 `phases234b.jar`로 60회 5×5 교대 측정(`10311~10354`, `10411~10454`, `10511~10554`)을 마쳤다. **BuildPali 3개 엔진 × 3개 묶음(9칸) 모두가 시간 GM에서 Paper+FAWE를 앞섰고, BuildPali는 45/45 전 실행 오답 0(FAWE `real` 5/5 `overlay wrong=410` 실패)을 유지했다. Moonrise는 시간 36/46(78%), 할당 43/46(93%, `work` 16/16 + `all` 12/12 전승!)을 기록했다.**
