@@ -5,7 +5,9 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.pos.PackedPos;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.BlockState;
+import net.minecraft.util.collection.PaletteStorage;
 import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.Palette;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.poi.PointOfInterestTypes;
 
@@ -149,55 +151,68 @@ final class FabricMixedSectionBuilder {
         int palSize = 0;
         int[] frequencies = new int[localBlocks.length];
         IdentityHashMap<Block, Integer> localMap = null;
+        int globalLen = globalPalette.length;
+        int[] gidToLid = globalLen <= 512 ? new int[globalLen] : null;
+        if (gidToLid != null) {
+            Arrays.fill(gidToLid, -1);
+        }
         short[] yzxIndices = new short[SECTION_SIZE];
         BlockPos3i origin = new BlockPos3i(bx, by, bz);
 
         for (int k = startIndex, end = startIndex + SECTION_SIZE; k < end; k++) {
             int gid = ids[k];
-            Block b = gid >= 0 && gid < globalPalette.length ? globalPalette[gid] : null;
-            if (b == null) {
+            if (gid < 0 || gid >= globalLen) {
                 return null;
             }
-            int lid = -1;
-            if (localMap != null) {
-                Integer found = localMap.get(b);
-                if (found != null) lid = found;
-            } else {
-                for (int j = 0; j < palSize; j++) {
-                    if (localBlocks[j] == b) {
-                        lid = j;
-                        break;
-                    }
-                }
-            }
+            int lid = gidToLid != null ? gidToLid[gid] : -1;
             if (lid < 0) {
-                if (FabricBlockStates.hasBlockEntityData(b)) {
+                Block b = globalPalette[gid];
+                if (b == null) {
                     return null;
                 }
-                BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(b);
-                BlockState st = cached != null ? cached : FabricWorldAccess.stateOf(b, origin);
-                if (st.hasBlockEntity()) {
-                    return null;
-                }
-                if (cached == null) {
-                    FabricWorldAccess.cacheBlockState(b, st);
-                }
-                if (palSize == localBlocks.length) {
-                    localBlocks = Arrays.copyOf(localBlocks, palSize * 2);
-                    localStates = Arrays.copyOf(localStates, palSize * 2);
-                    frequencies = Arrays.copyOf(frequencies, palSize * 2);
-                }
-                if (localMap == null && palSize == 16) {
-                    localMap = new IdentityHashMap<>(32);
+                if (localMap != null) {
+                    Integer found = localMap.get(b);
+                    if (found != null) lid = found;
+                } else {
                     for (int j = 0; j < palSize; j++) {
-                        localMap.put(localBlocks[j], j);
+                        if (localBlocks[j] == b) {
+                            lid = j;
+                            break;
+                        }
                     }
                 }
-                lid = palSize++;
-                localBlocks[lid] = b;
-                localStates[lid] = st;
-                if (localMap != null) {
-                    localMap.put(b, lid);
+                if (lid < 0) {
+                    if (FabricBlockStates.hasBlockEntityData(b)) {
+                        return null;
+                    }
+                    BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(b);
+                    BlockState st = cached != null ? cached : FabricWorldAccess.stateOf(b, origin);
+                    if (st.hasBlockEntity()) {
+                        return null;
+                    }
+                    if (cached == null) {
+                        FabricWorldAccess.cacheBlockState(b, st);
+                    }
+                    if (palSize == localBlocks.length) {
+                        localBlocks = Arrays.copyOf(localBlocks, palSize * 2);
+                        localStates = Arrays.copyOf(localStates, palSize * 2);
+                        frequencies = Arrays.copyOf(frequencies, palSize * 2);
+                    }
+                    if (localMap == null && palSize == 16) {
+                        localMap = new IdentityHashMap<>(32);
+                        for (int j = 0; j < palSize; j++) {
+                            localMap.put(localBlocks[j], j);
+                        }
+                    }
+                    lid = palSize++;
+                    localBlocks[lid] = b;
+                    localStates[lid] = st;
+                    if (localMap != null) {
+                        localMap.put(b, lid);
+                    }
+                }
+                if (gidToLid != null) {
+                    gidToLid[gid] = lid;
                 }
             }
             frequencies[lid]++;
@@ -222,13 +237,58 @@ final class FabricMixedSectionBuilder {
         BlockState initState = afterStates[mostCommon];
         PalettedContainer<BlockState> container = new PalettedContainer<>(
             net.minecraft.block.Block.STATE_IDS, initState, PalettedContainer.PaletteProvider.BLOCK_STATE);
-        int idx = 0;
-        for (int ly = 0; ly < 16; ly++) {
-            for (int lz = 0; lz < 16; lz++) {
-                for (int lx = 0; lx < 16; lx++) {
-                    BlockState st = afterStates[yzxIndices[idx++] & 0xFFFF];
-                    if (st != initState) {
-                        container.swapUnsafe(lx, ly, lz, st);
+        if (palSize <= 256) {
+            int[] palIdOfLid = new int[palSize];
+            Arrays.fill(palIdOfLid, -1);
+            palIdOfLid[mostCommon] = 0;
+            PaletteStorage storage = null;
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        int lid = yzxIndices[idx] & 0xFFFF;
+                        int pid = palIdOfLid[lid];
+                        if (pid >= 0 && storage != null) {
+                            if (pid != 0) storage.set(idx, pid);
+                        } else {
+                            BlockState st = afterStates[lid];
+                            if (st != initState) {
+                                container.swapUnsafe(lx, ly, lz, st);
+                                Palette<BlockState> pal = container.data.palette();
+                                int newSize = pal.getSize();
+                                if (newSize <= 256) {
+                                    Arrays.fill(palIdOfLid, -1);
+                                    storage = container.data.storage();
+                                    for (int i = 0; i < newSize; i++) {
+                                        BlockState p = pal.get(i);
+                                        for (int j = 0; j < palSize; j++) {
+                                            if (palIdOfLid[j] < 0 && afterStates[j] == p) {
+                                                palIdOfLid[j] = i;
+                                            }
+                                        }
+                                    }
+                                    if (palIdOfLid[mostCommon] != 0) {
+                                        // Non-zero init index means storage needs explicit init writes; fall back safely.
+                                        storage = null;
+                                    }
+                                } else {
+                                    storage = null;
+                                }
+                            }
+                        }
+                        idx++;
+                    }
+                }
+            }
+        } else {
+            int idx = 0;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        BlockState st = afterStates[yzxIndices[idx++] & 0xFFFF];
+                        if (st != initState) {
+                            container.swapUnsafe(lx, ly, lz, st);
+                        }
                     }
                 }
             }

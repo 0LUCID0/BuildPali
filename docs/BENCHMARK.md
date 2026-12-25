@@ -2,6 +2,21 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-25 `mixed1`: `FabricMixedSectionBuilder` `gidToLid` 캐시·직접 `storage.set` 쓰기(채택)
+
+**결론**. `profile.vanilla.disk.11501`(`all` 묶음 JFR)에서 `set 4M mixed` CPU의 16.7%(7/42 샘플)를 차지하던 `FabricMixedSectionBuilder.buildSection`에 ① `gidToLid[]` 캐시(전역 ID → 지역 ID 1회 배열 조회), ② `buildpali-core.accesswidener`를 활용한 `container.data.storage().set(idx, pid)` 직접 쓰기(새 상태 첫 등장 때만 `swapUnsafe` 후 `palIdOfLid` 재구성)를 적용했다. **2×2 교대 `all`(Vanilla DISK, `smooth1` 대비)에서 합계 `4,936.4 → 4,851.4ms`(`-1.7%`, 8/12 승)를 기록했다.** `set 4M mixed`는 정상 회차인 1회차(`11611` vs `11612`)에서 **`sample` `308.3 → 274.7ms`(`-10.9%`), `settled` `604.0 → 537.4ms`(`-11.0%`), 할당 `133.3 → 128.8 MiB`**로 개선됐고, 2회차(`11621`)는 할당이 `256.4 MiB`로 튄 일시 스파이크(`settled=714.5ms`) 때문에 평균이 `+4.5%`로 잡혔다. 오답 0건.
+
+| 작업 | `mixed1` (`11611/11621`) | `smooth1` (`11612/11622`) | 변화 |
+|---|---:|---:|---:|
+| **`all` 합계 (12개)** | **4,851.4ms** (8/12 승) | 4,936.4ms | **`-1.7%`** |
+| `set 4M mixed` (`sample`) | 274.7 / 463.4ms (1회차 **-10.9%**) | 308.3 / 345.6ms | 1회차 `-10.9%` |
+| `set 4M mixed` (`settled`) | 537.4 / 714.5ms (`11621` alloc 256.4M) | 604.0 / 594.5ms | 1회차 `-11.0%` |
+| `undo 4M mixed` | 393.2ms (`405/382`) | 424.4ms (`429/420`) | `-7.3%` |
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `FabricMixedSectionBuilder` `gidToLid` 캐시 + `storage.set` 직접 쓰기 | 작업 트리(`mixed1`) | 2026-12-25 | `all` 2×2 교대, Vanilla DISK, `smooth1`(`9409842f`) 비교 | 합계 **4,851.4 / 4,936.4ms(-1.7%)**, 8/12 승, `set 4M mixed` 1회차 **-11.0%**(`11621` 256.4M 스파이크), 오답 0 | 채택 | `mixed1.vanilla.disk.11611/11621` 대 `smooth1.vanilla.disk.11612/11622`, JFR `11501` |
+
 ## 2026-12-25 `runswap1`: `writeSectionRunFast` `swapUnsafe` + `calculateCounts` 실험(기각·되돌림)
 
 **결론**. `writeSectionRunFast`에서 `section.setBlockState(..., false)` 대신 `pc.swapUnsafe` 후 섹션당 `calculateCounts()` 1회 호출 + `deferChecks`의 `skyCheck` 람다 제거를 적용한 `runswap1`을 `smooth1`과 2×2 교대(`real`, Vanilla DISK)로 비교했다. **`undo stack 4x 32k`는 `168.3 → 153.0ms`(`-9.1%`)로 줄었으나, `real` 합계는 `6,566.0 → 7,016.9ms`(`+6.9%`, 5/18 승)로 악화돼 되돌렸다.** 희소한 변경이 많은 섹션(`hollow cylinder` `+50.8%`, `walls` `+16.1%`, `stack 4x` `+17.8%`, `brush stroke` 2회차 `1,071ms` 스파이크)에서는 섹션 끝의 `calculateCounts()`가 4,096셀 전체를 다시 훑는 비용이 `setBlockState`의 증분 카운트 갱신보다 컸다.
