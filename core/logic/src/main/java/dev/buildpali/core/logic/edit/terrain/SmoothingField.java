@@ -22,8 +22,38 @@ public final class SmoothingField {
     /** Taubin's shrinking step and the slightly larger inflating step that undoes the shrink of broad shapes. */
     static final double LAMBDA = 0.6;
     static final double MU = -0.63;
+    private static final float LAMBDA_F = (float) LAMBDA;
+    private static final float MU_F = (float) MU;
     /** Neighbours whose smoothed normals differ by more than 30 degrees are on the other side of an edge. */
     static final double EDGE_COS = Math.cos(Math.toRadians(30));
+    private static final float EDGE_COS_F = (float) EDGE_COS;
+
+    private static final float W_FACE = 1f;
+    private static final float W_EDGE = 0.70710678f;
+    private static final float W_CORNER = 0.57735027f;
+
+    /** Fixed (dx, dy, dz) offsets and weights matching laplacian3d iteration order (26 neighbours, index 0..25). */
+    private static final int[] OFF_DX = new int[26];
+    private static final int[] OFF_DY = new int[26];
+    private static final int[] OFF_DZ = new int[26];
+    private static final float[] OFF_W = new float[26];
+
+    static {
+        int b = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    OFF_DX[b] = dx;
+                    OFF_DY[b] = dy;
+                    OFF_DZ[b] = dz;
+                    int dist = dx * dx + dy * dy + dz * dz;
+                    OFF_W[b] = dist == 1 ? W_FACE : dist == 2 ? W_EDGE : W_CORNER;
+                    b++;
+                }
+            }
+        }
+    }
 
     private static final float INF = 1e20f;
 
@@ -399,10 +429,10 @@ public final class SmoothingField {
                     if (!aZero) {
                         int j3 = j * 3;
                         float bx = normals[j3], by = normals[j3 + 1], bz = normals[j3 + 2];
-                        if ((bx != 0 || by != 0 || bz != 0) && ax * bx + ay * by + az * bz < EDGE_COS) continue;
+                        if ((bx != 0 || by != 0 || bz != 0) && ax * bx + ay * by + az * bz < EDGE_COS_F) continue;
                     }
                     int dist = dxySq + dz * dz;
-                    float w = dist == 1 ? 1f : dist == 2 ? 0.70710678f : 0.57735027f;
+                    float w = dist == 1 ? W_FACE : dist == 2 ? W_EDGE : W_CORNER;
                     sum += w * (f[j] - fi);
                     total += w;
                 }
@@ -424,21 +454,86 @@ public final class SmoothingField {
     /** {@code pairs} Taubin λ/μ pairs over the indexed {@code activeList[0..activeCount)}, swapping buffers in place. */
     static void taubin3d(float[] f, int[] activeList, int activeCount, float[] strength, float[] normals,
                          int nx, int ny, int nz, int pairs) {
+        taubin3d(f, activeList, activeCount, strength, normals, nx, ny, nz, pairs, f.clone());
+    }
+
+    /** Same as {@link #taubin3d(float[], int[], int, float[], float[], int, int, int, int)}, reusing {@code dst} (length >= {@code nx * ny * nz}). */
+    static void taubin3d(float[] f, int[] activeList, int activeCount, float[] strength, float[] normals,
+                         int nx, int ny, int nz, int pairs, float[] dst) {
+        taubin3d(f, activeList, activeCount, strength, normals, nx, ny, nz, pairs, dst,
+            new int[activeCount], new float[activeCount]);
+    }
+
+    /** Same as above, also reusing {@code masks} and {@code invTotals} (length >= {@code activeCount}). */
+    static void taubin3d(float[] f, int[] activeList, int activeCount, float[] strength, float[] normals,
+                         int nx, int ny, int nz, int pairs, float[] dst, int[] masks, float[] invTotals) {
         if (activeCount == 0 || pairs <= 0) return;
+        final int n = nx * ny * nz;
         final int nyNz = ny * nz;
+        if (dst != f) System.arraycopy(f, 0, dst, 0, n);
+        // Precompute the 26-bit compatible-neighbour mask and inverse weight sum once per cell across all pairs * 2 steps.
+        final int[] relOff = new int[26];
+        for (int b = 0; b < 26; b++) {
+            relOff[b] = OFF_DX[b] * nyNz + OFF_DY[b] * nz + OFF_DZ[b];
+        }
+        forEach(activeCount, activeCount * 8, idx -> {
+            int i = activeList[idx];
+            int x = i / nyNz;
+            int rem = i - x * nyNz;
+            int y = rem / nz;
+            int z = rem - y * nz;
+            int i3 = i * 3;
+            float ax = normals[i3], ay = normals[i3 + 1], az = normals[i3 + 2];
+            boolean aZero = (ax == 0f && ay == 0f && az == 0f);
+            int mask = 0;
+            float total = 0f;
+            if (x > 0 && x + 1 < nx && y > 0 && y + 1 < ny && z > 0 && z + 1 < nz) {
+                for (int b = 0; b < 26; b++) {
+                    if (!aZero) {
+                        int j3 = (i + relOff[b]) * 3;
+                        float bx = normals[j3], by = normals[j3 + 1], bz = normals[j3 + 2];
+                        if ((bx != 0f || by != 0f || bz != 0f) && ax * bx + ay * by + az * bz < EDGE_COS_F) continue;
+                    }
+                    mask |= 1 << b;
+                    total += OFF_W[b];
+                }
+            } else {
+                for (int b = 0; b < 26; b++) {
+                    int xx = x + OFF_DX[b], yy = y + OFF_DY[b], zz = z + OFF_DZ[b];
+                    if (xx < 0 || xx >= nx || yy < 0 || yy >= ny || zz < 0 || zz >= nz) continue;
+                    if (!aZero) {
+                        int j3 = (i + relOff[b]) * 3;
+                        float bx = normals[j3], by = normals[j3 + 1], bz = normals[j3 + 2];
+                        if ((bx != 0f || by != 0f || bz != 0f) && ax * bx + ay * by + az * bz < EDGE_COS_F) continue;
+                    }
+                    mask |= 1 << b;
+                    total += OFF_W[b];
+                }
+            }
+            masks[idx] = mask;
+            invTotals[idx] = total == 0f ? 0f : 1f / total;
+        });
         float[] src = f;
-        float[] dst = f.clone();
         for (int step = 0; step < pairs * 2; step++) {
-            final double k = step % 2 == 0 ? LAMBDA : MU;
+            final float k = step % 2 == 0 ? LAMBDA_F : MU_F;
             final float[] read = src;
             final float[] write = dst;
             forEach(activeCount, activeCount * 8, idx -> {
                 int i = activeList[idx];
-                int x = i / nyNz;
-                int rem = i - x * nyNz;
-                int y = rem / nz;
-                int z = rem - y * nz;
-                write[i] = (float) (read[i] + strength[i] * k * laplacian3d(read, normals, x, y, z, nx, ny, nz));
+                int m = masks[idx];
+                float inv = invTotals[idx];
+                if (inv == 0f) {
+                    write[i] = read[i];
+                    return;
+                }
+                float fi = read[i];
+                float sum = 0f;
+                while (m != 0) {
+                    int b = Integer.numberOfTrailingZeros(m);
+                    m &= m - 1;
+                    sum += OFF_W[b] * (read[i + relOff[b]] - fi);
+                }
+                write[i] = fi + strength[i] * k * (sum * inv);
             });
             src = write;
             dst = read;

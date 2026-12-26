@@ -251,6 +251,8 @@ public final class SurfaceSmoothing {
         float[] nextNormals;
         boolean[] subOcc;
         float[] subNrm;
+        int[] taubinMasks;
+        float[] taubinInvTotals;
 
         void ensure(int n, boolean needNext) {
             if (occ == null || occ.length < n) {
@@ -262,6 +264,8 @@ public final class SurfaceSmoothing {
                 bufB = new float[n];
                 phi = new float[n];
                 phiNormals = new float[n * 3];
+                taubinMasks = new int[n];
+                taubinInvTotals = new float[n];
             }
             if (needNext && (nextPhi == null || nextPhi.length < n)) {
                 nextPhi = new float[n];
@@ -327,7 +331,8 @@ public final class SurfaceSmoothing {
             }
             if (count == 0) break;
             System.arraycopy(phi, 0, f, 0, n);
-            SmoothingField.taubin3d(f, list, count, g.strength, normals, g.nx, g.ny, g.nz, PAIRS);
+            SmoothingField.taubin3d(f, list, count, g.strength, normals, g.nx, g.ny, g.nz, PAIRS, bufB,
+                sc.taubinMasks, sc.taubinInvTotals);
             double cut = SmoothingField.cutLevel(f, list, count, solid, MAX_SHIFT);
             System.arraycopy(occ, 0, next, 0, n);
             boolean moved = false;
@@ -450,8 +455,9 @@ public final class SurfaceSmoothing {
 
     /** Same as {@link #fixLone}, skipping cells farther than {@code maxPhi} from the surface when {@code phi} is provided. */
     private static boolean fixLoneNear(Grid g, boolean[] occ, boolean[] next, boolean[] movable, float[] phi, float maxPhi) {
+        int n = g.size();
         boolean moved = false;
-        for (int i = 0; i < occ.length; i++) {
+        for (int i = 0; i < n; i++) {
             if (!movable[i]) continue;
             if (phi != null && Math.abs(phi[i]) > maxPhi) continue;
             if (!lone(g, occ, i) || pillarTip(g, occ, i)) continue;
@@ -565,12 +571,25 @@ public final class SurfaceSmoothing {
     }
 
     private static double roughness3d(Grid g, float[] phi, float[] normals, boolean[] movable) {
+        final int nx = g.nx, ny = g.ny, nz = g.nz;
+        final int nyNz = ny * nz;
+        final double[] sliceSum = new double[nx];
+        SmoothingField.forEach(nx, nx * nyNz, x -> {
+            double s = 0;
+            int xBase = x * nyNz;
+            for (int y = 0; y < ny; y++) {
+                int row = xBase + y * nz;
+                for (int z = 0; z < nz; z++) {
+                    int i = row + z;
+                    if (!movable[i] || Math.abs(phi[i]) > 1.5f) continue;
+                    double l = SmoothingField.laplacian3d(phi, normals, x, y, z, nx, ny, nz);
+                    s += l * l;
+                }
+            }
+            sliceSum[x] = s;
+        });
         double e = 0;
-        for (int i = 0; i < phi.length; i++) {
-            if (!movable[i] || Math.abs(phi[i]) > 1.5f) continue;
-            double l = SmoothingField.laplacian3d(phi, normals, g.x(i), g.y(i), g.z(i), g.nx, g.ny, g.nz);
-            e += l * l;
-        }
+        for (int x = 0; x < nx; x++) e += sliceSum[x];
         return e;
     }
 
@@ -659,20 +678,54 @@ public final class SurfaceSmoothing {
         }
 
         static Grid read(TerrainArea area, TerrainCells cells) {
-            final int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
-                Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
-            area.forEachCell((x, y, z, w) -> {
-                b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z);
-                b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z);
-            });
-            if (b[0] > b[3]) return null;
-            long nx = b[3] - b[0] + 1L + 2 * HALO, ny = b[4] - b[1] + 1L + 2 * HALO, nz = b[5] - b[2] + 1L + 2 * HALO;
+            int minX, minY, minZ, maxX, maxY, maxZ;
+            if (area.isBox()) {
+                minX = area.minX(); minY = area.bottomY(); minZ = area.minZ();
+                maxX = area.maxX(); maxY = area.topY(); maxZ = area.maxZ();
+            } else {
+                final int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
+                    Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+                area.forEachCell((x, y, z, w) -> {
+                    b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z);
+                    b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z);
+                });
+                minX = b[0]; minY = b[1]; minZ = b[2];
+                maxX = b[3]; maxY = b[4]; maxZ = b[5];
+            }
+            if (minX > maxX || minY > maxY || minZ > maxZ) return null;
+            long nx = maxX - minX + 1L + 2 * HALO, ny = maxY - minY + 1L + 2 * HALO, nz = maxZ - minZ + 1L + 2 * HALO;
             if (nx * ny * nz > MAX_CELLS) return null;
-            final Grid g = new Grid(b[0] - HALO, b[1] - HALO, b[2] - HALO, (int) nx, (int) ny, (int) nz);
-            area.forEachCell((x, y, z, w) -> {
-                // the outer half of a falloff fades 1 to 0; the inner half is full strength
-                g.strength[g.index(x - g.x0, y - g.y0, z - g.z0)] = (float) Math.min(1.0, 2.0 * w);
-            });
+            final Grid g = new Grid(minX - HALO, minY - HALO, minZ - HALO, (int) nx, (int) ny, (int) nz);
+            if (area.isUniformBox()) {
+                int bx = maxX - minX, by = maxY - minY, bz = maxZ - minZ + 1;
+                for (int x = 0; x <= bx; x++) {
+                    int xBase = (x + HALO) * g.ny * g.nz;
+                    for (int y = 0; y <= by; y++) {
+                        int row = xBase + (y + HALO) * g.nz + HALO;
+                        java.util.Arrays.fill(g.strength, row, row + bz, 1.0f);
+                    }
+                }
+            } else if (area.isBox()) {
+                int bx = maxX - minX, by = maxY - minY, bz = maxZ - minZ;
+                int edge = area.edge();
+                for (int x = 0; x <= bx; x++) {
+                    int xDist = Math.min(x, bx - x);
+                    int xBase = (x + HALO) * g.ny * g.nz;
+                    for (int z = 0; z <= bz; z++) {
+                        int fromBorder = Math.min(xDist, Math.min(z, bz - z));
+                        float s = (float) Math.min(1.0, 2.0 * TerrainArea.edgeWeight(fromBorder, edge));
+                        int col = xBase + z + HALO;
+                        for (int y = 0; y <= by; y++) {
+                            g.strength[col + (y + HALO) * g.nz] = s;
+                        }
+                    }
+                }
+            } else {
+                area.forEachCell((x, y, z, w) -> {
+                    // the outer half of a falloff fades 1 to 0; the inner half is full strength
+                    g.strength[g.index(x - g.x0, y - g.y0, z - g.z0)] = (float) Math.min(1.0, 2.0 * w);
+                });
+            }
             // blocks repeat (one instance per state), so each distinct one is classified once
             Map<Block, Integer> kinds = new IdentityHashMap<Block, Integer>();
             Map<Block, String> keys = new IdentityHashMap<Block, String>();

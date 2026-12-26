@@ -126,4 +126,19 @@ public final class TerrainArea {
 
     /** The lowest y searched for a column's top. */
     public int bottomY() { return minY; }
+
+    /** Bounding box coordinates (inclusive). */
+    public int minX() { return minX; }
+    public int maxX() { return maxX; }
+    public int minZ() { return minZ; }
+    public int maxZ() { return maxZ; }
+
+    /** Whether this area is a box selection. */
+    public boolean isBox() { return shape == Shape.BOX; }
+
+    /** Whether this area is a box with uniform full strength (no edge falloff). */
+    public boolean isUniformBox() { return shape == Shape.BOX && edge == 0; }
+
+    /** Border fade width in columns for box areas. */
+    public int edge() { return edge; }
 }
