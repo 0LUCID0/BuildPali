@@ -2,6 +2,25 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-26 `binnbt1` `real` 5×5 매트릭스(채택 — 전 엔진 최고 기록)
+
+**결론**. `realopt1` + `binnbt1`을 담은 `binnbt1.jar`(`7f86828b`)로 `real` 5×5 교대 20회(`12611~12654`, `--discard-first` 기본 켜짐)를 마쳤다. **BuildPali 15/15 전 실행 오답 0건**(FAWE `overlay wrong=410` 5/5 실패). **`progref1` `real`(`122xx`) 대비 3개 엔진 모두 시간 GM이 대폭 내려갔고, Moonrise는 할당 `17/18`승(`0.42×`)으로 `work`·`all`·`real` 합계 할당 `45/46`(`97.8%`!)에 도달했다.**
+
+| 엔진 | `progref1` `real` (`122xx`) | **`binnbt1` `real` (`126xx`, `Trim3`)** | `Mean` |
+|---|---:|---:|---:|
+| **Vanilla** | 시간 `0.58×` (14/18) · 할당 `0.80×` (8/18) | **시간 `0.47×` (15/18) · 할당 `0.91×` (8/18)** | **`0.47×` (16/18)** · `0.88×` (9/18) |
+| **Moonrise** | 시간 `0.67×` (12/18) · 할당 `0.55×` (14/18) | **시간 `0.61×` (12/18) · 할당 `0.42×` (17/18)** | **`0.62×` (12/18)** · **`0.38×` (17/18)** |
+| **ScalableLux** | 시간 `0.95×` (7/18) · 할당 `1.11×` (8/18) | **시간 `0.81×` (9/18) · 할당 `1.04×` (8/18)** | **`0.84×` (7/18)** · `1.03×` (8/18) |
+
+- **`set over contents 295k` (`Trim3`, vs Paper+FAWE `1,124.3ms / 562.7M`)**: Vanilla **`0.86×` / `0.68×`**(`961.4ms / 383.2M`), Moonrise **`0.82×` / `0.62×`**(`925.9ms / 346.7M`), ScalableLux **`0.92×` / `0.72×`**(`1,037.1ms / 406.4M`).
+- **`undo set over contents 295k` (`Trim3`, vs Paper+FAWE `1,154.8ms / 543.5M`)**: Vanilla **`1.00×`**(`1,159.6ms`), Moonrise **`0.99×` / `0.94×`**(`1,142.2ms / 512.0M`), ScalableLux **`1.07×`**(`1,233.1ms`).
+- **`smooth x4 96x81x25` (`Trim3`, vs Paper+FAWE `155.3ms`)**: Vanilla **`1.93× → 1.24×`**(`192.2ms`), Moonrise **`2.14× → 1.36×`**(`211.7ms`), ScalableLux **`2.46× → 1.72×`**(`267.3ms`).
+- **최신 46개 종합 (`work` `120xx` + `all` `121xx` + `real` `126xx`, `Trim3`)**: Vanilla **38/46 시간 (30/46 할당)** · Moonrise **39/46 시간 (45/46 할당!)** · ScalableLux **27/46 시간 (22/46 할당)**.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `realopt1` + `binnbt1` 누적 `real` 5×5 확정 | `7f86828b` (`binnbt1.jar`) | 2026-12-26 | `real` 5×5 교대, V/M/S vs Paper+FAWE, DISK | V **0.47× (15/18)**, M **0.61× (할당 17/18!)**, S **0.81× (9/18)**, `set contents` **0.82~0.92× / 0.62~0.72×**, `undo contents` **0.99~1.07×**, BP 0/15 오답 | 채택 | `12611~12654` |
+
 ## 2026-12-26 `binnbt1`: 블록엔티티 바이너리 NBT 스트리밍 직렬화·`hasBlockEntityNbt` 무복사(채택)
 
 **결론**. `12301` JFR에서 `set/undo set over contents 295k`의 `Matcher.<init>` / `Pattern.matcher` **255 MiB** 원인이 블록엔티티 NBT의 SNBT 텍스트 왕복(`toString()` + `StringNbtReader.parse()`)으로 확인됐다. `PlatformBlock`에 무복사 `hasBlockEntityNbt()`·지연 캐시 `cachedDataKey`·직렬화 전용 `rawBlockEntityNbt()`를 추가하고, `DiskBackedChangeSet.RawBlockDataCodec`과 `BinaryChangeSetCodec`(`VERSION = 3`)을 통해 `NbtIo.write` / `NbtIo.readCompound`를 압축 스트림에 직접 스트리밍했다(중간 `byte[]`·`String`·SNBT 파서 제거). **2×2 교대 `real`(Vanilla DISK, `realopt1` 대비)에서 `set over contents 295k` 할당이 `658.7(631.9/685.5) → 391.8 MiB(405.7/377.9)`(`-266.9 MiB`, `-40.5%`, Paper+FAWE `562.5 MiB` 대비 `-170.7 MiB` 우위!), `undo set over contents 295k` 할당이 `669.0(671.1/666.9) → 583.3 MiB(582.8/583.7)`(`-85.7 MiB`, `-12.8%`)로 총 `352.6 MiB` 줄었다.** 정상 2회차(`12521` vs `12522`) 시간도 `1,003.3 → 942.6ms`(`-6.0%`), `1,149.5 → 1,118.5ms`(`-2.8%`)로 빨라졌다(1회차 `12511`은 장비 전체 부하로 `replace far 12M` 1,966ms 등 전 작업이 1.6배 느려져 2회 평균 시간은 `+20.2%`로 잡힘). 오답 0건.
