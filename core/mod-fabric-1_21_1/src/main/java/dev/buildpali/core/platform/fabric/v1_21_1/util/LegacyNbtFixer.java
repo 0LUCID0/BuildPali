@@ -26,14 +26,20 @@ public final class LegacyNbtFixer {
     /** DataVersion for MC 1.20.4 (pre-component flattening). */
     public static final int VERSION_1_20_4 = 3837;
 
+    private static final int CURRENT_DATA_VERSION = resolveCurrentDataVersion();
+
     private LegacyNbtFixer() {}
 
-    public static int getCurrentDataVersion() {
+    private static int resolveCurrentDataVersion() {
         try {
             return SharedConstants.getGameVersion().getSaveVersion().getId();
         } catch (Throwable ignored) {
             return 3955; // Default for 1.21.1
         }
+    }
+
+    public static int getCurrentDataVersion() {
+        return CURRENT_DATA_VERSION;
     }
 
     /**

@@ -557,6 +557,24 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         place(bp, state, beData, idStr, beActor);
     }
 
+    /** Same as {@link #placeKnownState}, for callers that record the chunk write and placed count once per batch. */
+    void placeKnownStateBatched(BlockPos bp, BlockState state, NbtCompound beData, String idStr, BlockEntityActor beActor) {
+        if (fast && beData == null && bulkHelper.placeFast(bp, state)) {
+            return;
+        }
+        boolean ai = effects.on(SideEffects.Effect.ENTITY_AI);
+        int flags = (effects.on(SideEffects.Effect.NEIGHBORS) ? net.minecraft.block.Block.NOTIFY_NEIGHBORS : 0)
+            | (ai ? net.minecraft.block.Block.NOTIFY_LISTENERS : 0)
+            | net.minecraft.block.Block.SKIP_DROPS
+            | (effects.on(SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
+        PlacementPhysics.placing(bp, effects,
+            () -> bulkHelper.placeNow(bp, state, beData, idStr, flags, beActor));
+        if (!ai) world.getChunkManager().markForUpdate(bp);
+        if (effects.get(SideEffects.Effect.LIGHTING) == SideEffects.State.DELAYED) {
+            DeferredLighting.add(world, bp);
+        }
+    }
+
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr, BlockEntityActor beActor) {
         chunkHelper.recordChunkWritten(bp.getX(), bp.getZ());
         if (fast && beData == null && bulkHelper.placeFast(bp, state)) {

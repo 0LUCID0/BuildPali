@@ -27,6 +27,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntityType;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerLightingProvider;
@@ -59,6 +61,17 @@ import java.util.concurrent.CompletableFuture;
  * and heightmap maintenance, and single-block fallback.
  */
 class FabricBulkPlacementHelper {
+    private static final ConcurrentHashMap<BlockEntityType<?>, String> BLOCK_ENTITY_TYPE_IDS = new ConcurrentHashMap<>();
+
+    private static String blockEntityTypeId(BlockEntityType<?> type) {
+        String id = BLOCK_ENTITY_TYPE_IDS.get(type);
+        if (id == null) {
+            id = String.valueOf(Registries.BLOCK_ENTITY_TYPE.getId(type));
+            BLOCK_ENTITY_TYPE_IDS.put(type, id);
+        }
+        return id;
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
     static final int SECTION_BULK_THRESHOLD = 2048;
     // One short index per section cell costs as much as this many individual packed position keys.
@@ -1675,15 +1688,18 @@ class FabricBulkPlacementHelper {
             if (effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(bx, by, bz, bx + 15, by + 15, bz + 15);
         }
         if (deferredBe != null) {
+            chunkHelper.recordChunkWritten(chunk, ck);
             BlockEntityActor resolvedActor = actor != null ? actor : worldAccess.writeActor();
-            for (int i = 0; i < deferredBe.size(); i++) {
+            int beCount = deferredBe.size();
+            for (int i = 0; i < beCount; i++) {
                 long pk = deferredBe.getLong(i);
                 Block beBlock = deferredBeBlocks.get(i);
                 BlockState beState = deferredBeStates.get(i);
                 NbtCompound beData = FabricBlockStates.blockEntityNbt(beBlock);
                 BlockPos bePos = new BlockPos(PackedPos.unpackX(pk), PackedPos.unpackY(pk), PackedPos.unpackZ(pk));
-                worldAccess.placeKnownState(bePos, beState, beData, beBlock.getId(), beData == null ? null : resolvedActor);
+                worldAccess.placeKnownStateBatched(bePos, beState, beData, beBlock.getId(), beData == null ? null : resolvedActor);
             }
+            worldAccess.addPlaced(beCount);
         }
     }
 
@@ -2850,7 +2866,7 @@ class FabricBulkPlacementHelper {
                     NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
                     // the block-entity policy, on the modern keys and the type the world actually made
                     BlockEntityWriteGate.Admitted admitted = BlockEntityWriteGate.admit(
-                        String.valueOf(Registries.BLOCK_ENTITY_TYPE.getId(be.getType())), upgradedNbt,
+                        blockEntityTypeId(be.getType()), upgradedNbt,
                         actor != null ? actor : worldAccess.writeActor());
                     if (!admitted.blocked().isEmpty()) worldAccess.noteBlockEntityBlocked(admitted.blocked().size());
                     be.read(admitted.nbt(), world.getRegistryManager());

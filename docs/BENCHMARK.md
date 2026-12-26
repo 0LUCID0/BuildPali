@@ -2,6 +2,19 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-26 `moonwin8`: `undo set over contents 295k` 블록 엔티티 복원 배치화·`CURRENT_DATA_VERSION`·타입 ID 캐시(채택)
+
+**결론**. `restoreSectionNow`의 `deferredBe` 복원 루프에서 ① `LegacyNbtFixer.CURRENT_DATA_VERSION` 1회 캐시, ② `FabricBulkPlacementHelper.BLOCK_ENTITY_TYPE_IDS` 캐시, ③ `FabricWorldAccess.placeKnownStateBatched`로 섹션 내 `recordChunkWritten`·`addPlaced` 호출을 섹션당 1회로 묶었다. **Moonrise `real` 2×2 교대(`moonwin6` 대비)에서 `undo set over contents 295k`가 두 회차 모두 일관되게 빨라지고 할당도 줄었다(`1,737.6 → 1,583.5ms`, `-154.1ms`, `-8.9%`; 할당 `512.48 → 508.28 MiB`, `-4.20 MiB`).** `set over contents 295k`도 `1,362.3 → 1,328.0ms`(`-2.5%`)로 개선됐다. 전 실행 `wrong=0`, `verifiedAll=True`.
+
+| 작업 | `moonwin6` (`13712/13722`) | **`moonwin8` (`13711/13721`)** | 변화 |
+|---|---:|---:|---:|
+| **`undo set over contents 295k`** | `1,737.6ms` (`1,784.7 / 1,690.6`) · `512.48 MiB` | **`1,583.5ms`** (`1,589.4 / 1,577.5`) · **`508.28 MiB`** | **`-8.9%` (`-154.1ms`) / `-4.20 MiB`** |
+| `set over contents 295k` | `1,362.3ms` · `348.14 MiB` | **`1,328.0ms`** · **`347.91 MiB`** | **`-2.5%` / `-0.1%`** |
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `LegacyNbtFixer.CURRENT_DATA_VERSION` + `BLOCK_ENTITY_TYPE_IDS` + `placeKnownStateBatched` | 작업 트리(`moonwin8`) | 2026-12-26 | `real` 2×2 교대, Moonrise DISK, `moonwin6`(`c536b835`) 비교 | `undo set contents` **`1,737.6 → 1,583.5ms(-8.9%)`**, 할당 **`-4.20 MiB`**, `set contents` **`-2.5%`**, 오답 0 | 채택 | `moonwin8.moonrise.disk.13711/13721` 대 `moonwin6.moonrise.disk.13712/13722` |
+
 ## 2026-12-26 `moonwin7`: `FabricChunkUpdatePacer.flushIfReady` 재조명 완료 즉시 배출(중립·원복)
 
 **결론**. `StarlightChunkRelighter.releaseInFlight`에서 모든 재조명이 끝나는 즉시 `FabricChunkUpdatePacer.flushIfReady(world)`를 호출해 다음 `START_WORLD_TICK` 대기를 없애려 했으나, **Moonrise `real` 2×2 교대(`moonwin6` 대비)에서 합계 `7,692.9 → 7,688.3ms`(`-0.1%`, `8/18`승)로 중립이었다.** `undo overlay`(`-22.9%`), `stack 4x`(`-23.0%`), `undo stack 4x`(`-13.1%`), `undo hollow cylinder`(`-6.7%`)는 줄었으나 `walls`(`+11.2%`), `undo walls`(`+15.2%`), `smooth x4`(`+19.5%`), `undo set over contents`(`+12.5%`)에서 흔들렸고 `walls`/`undo walls`/`overlay`/`undo smooth x4`는 여전히 `set - l = 23~33ms`가 남았다. 전체 이득이 없어 원복했다.
