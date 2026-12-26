@@ -64,7 +64,7 @@ public final class FabricBlockStates {
     /** Cheap presence check for block-entity data without parsing SNBT. */
     public static boolean hasBlockEntityData(Block block) {
         if (block instanceof PlatformBlock pb) {
-            return pb.getBlockEntityNbt() != null;
+            return pb.hasBlockEntityNbt();
         }
         String snbt = block == null ? null : block.getDataKey();
         return snbt != null && !snbt.isEmpty();

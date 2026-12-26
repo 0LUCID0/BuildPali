@@ -35,7 +35,10 @@ import java.util.zip.InflaterInputStream;
 final class BinaryChangeSetCodec {
 
     private static final int MAGIC = 0x42504831; // "BPH1"
-    private static final byte VERSION = 2;
+    private static final byte VERSION = 3;
+    private static final byte DATA_NONE = 0;
+    private static final byte DATA_SNBT = 1;
+    private static final byte DATA_RAW = 2;
     private static final byte TAG_SIMPLE = 1;
     private static final byte TAG_COMPOUND = 2;
     private static final int IO_BUFFER_BYTES = 65_536;
@@ -498,7 +501,17 @@ final class BinaryChangeSetCodec {
                 writeNullableString(out, e.getValue());
             }
         }
-        writeNullableString(out, b.getDataKey());
+        DiskBackedChangeSet.RawBlockDataCodec rawCodec = DiskBackedChangeSet.rawBlockDataCodec();
+        if (rawCodec != null && rawCodec.writeIfSupported(b, out)) {
+            return;
+        }
+        String dataKey = b.getDataKey();
+        if (dataKey == null) {
+            out.writeByte(DATA_NONE);
+        } else {
+            out.writeByte(DATA_SNBT);
+            writeString(out, dataKey);
+        }
     }
 
     private static Block readBlock(DataInputStream in, ReadScratch scratch) throws IOException {
@@ -529,7 +542,18 @@ final class BinaryChangeSetCodec {
                 }
             }
         }
-        String dataKey = readNullableString(in, scratch, false);
+        byte dataTag = in.readByte();
+        if (dataTag == DATA_NONE) {
+            return SimpleBlock.of(id, props, null);
+        }
+        if (dataTag == DATA_RAW) {
+            DiskBackedChangeSet.RawBlockDataCodec rawCodec = DiskBackedChangeSet.rawBlockDataCodec();
+            if (rawCodec == null) {
+                throw new IOException("Binary block-entity data in history without a registered RawBlockDataCodec");
+            }
+            return rawCodec.read(id, props, in);
+        }
+        String dataKey = readString(in, scratch, false);
         return SimpleBlock.of(id, props, dataKey);
     }
 

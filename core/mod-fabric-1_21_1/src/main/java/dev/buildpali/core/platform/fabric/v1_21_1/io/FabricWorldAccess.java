@@ -169,6 +169,28 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
             if (drainRegistered) return;
             drainRegistered = true;
         }
+        dev.buildpali.core.logic.history.DiskBackedChangeSet.setRawBlockDataCodec(
+            new dev.buildpali.core.logic.history.DiskBackedChangeSet.RawBlockDataCodec() {
+                @Override
+                public boolean writeIfSupported(Block block, java.io.DataOutputStream out) throws java.io.IOException {
+                    if (block instanceof PlatformBlock pb) {
+                        net.minecraft.nbt.NbtCompound nbt = pb.rawBlockEntityNbt();
+                        if (nbt != null && !nbt.isEmpty()) {
+                            out.writeByte(2);
+                            net.minecraft.nbt.NbtIo.write(nbt, out);
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+
+                @Override
+                public Block read(String id, Map<String, String> props, java.io.DataInputStream in)
+                        throws java.io.IOException {
+                    net.minecraft.nbt.NbtCompound nbt = net.minecraft.nbt.NbtIo.readCompound(in);
+                    return new PlatformBlock(id, props, nbt);
+                }
+            });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> drainWithinBudget());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             for (FabricWorldAccess a : WITH_WRITES) {
@@ -791,6 +813,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     static void cacheBlockState(Block block, BlockState state) {
         // Blocks carrying unique BE SNBT would miss IdentityHashMap and evict shared palette entries.
         if (block instanceof dev.buildpali.api.world.impl.SimpleBlock sb && sb.getDataKey() != null) {
+            return;
+        }
+        if (block instanceof PlatformBlock pb && pb.hasBlockEntityNbt()) {
             return;
         }
         if (STATE_OF_BLOCK.size() > STATE_OF_BLOCK_MAX) STATE_OF_BLOCK.clear();

@@ -16,6 +16,7 @@ public final class PlatformBlock implements Block {
     private final String id;
     private final Map<String, String> properties;
     private final NbtCompound blockEntity;
+    private String cachedDataKey;
 
     public PlatformBlock(String id) { this(id, Collections.emptyMap(), null); }
     public PlatformBlock(String id, Map<String, String> properties) { this(id, properties, null); }
@@ -38,7 +39,23 @@ public final class PlatformBlock implements Block {
 
     @Override
     public String getDataKey() {
-        return blockEntity == null || blockEntity.isEmpty() ? null : blockEntity.toString();
+        if (blockEntity == null || blockEntity.isEmpty()) return null;
+        String cached = cachedDataKey;
+        if (cached == null) {
+            cached = blockEntity.toString();
+            cachedDataKey = cached;
+        }
+        return cached;
+    }
+
+    /** Zero-copy presence check for block-entity data. */
+    public boolean hasBlockEntityNbt() {
+        return blockEntity != null && !blockEntity.isEmpty();
+    }
+
+    /** Package-private read-only reference for streaming binary NBT serialization without copying. */
+    NbtCompound rawBlockEntityNbt() {
+        return blockEntity;
     }
 
     /** A copy of the block-entity data, or null for blocks without one. */

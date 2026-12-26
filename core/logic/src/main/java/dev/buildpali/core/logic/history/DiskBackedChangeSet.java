@@ -2,12 +2,16 @@ package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
@@ -17,6 +21,23 @@ import java.util.concurrent.CompletableFuture;
 public final class DiskBackedChangeSet implements ChangeSet {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-history");
+
+    /** Optional platform codec that streams block-entity data as binary instead of SNBT text. */
+    public interface RawBlockDataCodec {
+        boolean writeIfSupported(Block block, DataOutputStream out) throws IOException;
+        Block read(String id, Map<String, String> props, DataInputStream in) throws IOException;
+    }
+
+    private static volatile RawBlockDataCodec rawBlockDataCodec;
+
+    /** Registers the platform binary block-entity codec for disk history serialization. */
+    public static void setRawBlockDataCodec(RawBlockDataCodec codec) {
+        rawBlockDataCodec = codec;
+    }
+
+    static RawBlockDataCodec rawBlockDataCodec() {
+        return rawBlockDataCodec;
+    }
 
     private final String id;
     private final String description;
