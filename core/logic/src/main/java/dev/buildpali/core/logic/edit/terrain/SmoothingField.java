@@ -42,17 +42,23 @@ public final class SmoothingField {
         int n = solid.length;
         float[] toOpen = new float[n];
         float[] toSolid = new float[n];
-        for (int i = 0; i < n; i++) {
-            toOpen[i] = solid[i] ? INF : 0f;
-            toSolid[i] = solid[i] ? 0f : INF;
-        }
-        squaredDistance(toOpen, nx, ny, nz);
-        squaredDistance(toSolid, nx, ny, nz);
-        for (int i = 0; i < n; i++) {
-            float d = solid[i] ? -((float) Math.sqrt(toOpen[i]) - 0.5f) : (float) Math.sqrt(toSolid[i]) - 0.5f;
-            toOpen[i] = Math.max(-clamp, Math.min(clamp, d));
-        }
+        signedDistanceInto(solid, nx, ny, nz, clamp, toOpen, toSolid);
         return toOpen;
+    }
+
+    /** Writes {@link #signedDistance} into {@code out}, using {@code scratch} (length >= {@code nx * ny * nz}) as work space. */
+    static void signedDistanceInto(boolean[] solid, int nx, int ny, int nz, float clamp, float[] out, float[] scratch) {
+        int n = nx * ny * nz;
+        for (int i = 0; i < n; i++) {
+            out[i] = solid[i] ? INF : 0f;
+            scratch[i] = solid[i] ? 0f : INF;
+        }
+        squaredDistance(out, nx, ny, nz);
+        squaredDistance(scratch, nx, ny, nz);
+        for (int i = 0; i < n; i++) {
+            float d = solid[i] ? -((float) Math.sqrt(out[i]) - 0.5f) : (float) Math.sqrt(scratch[i]) - 0.5f;
+            out[i] = Math.max(-clamp, Math.min(clamp, d));
+        }
     }
 
     /**
@@ -70,14 +76,38 @@ public final class SmoothingField {
     /** Grids at least this large spread their sweeps over all cores (tests lower it to compare both paths). */
     static volatile int parallelCells = 32_768;
 
+    private static final class Scratch {
+        float[] line;
+        float[] out;
+        float[] zb;
+        int[] v;
+        float[] slab;
+
+        void ensure(int maxLen, int slabLen) {
+            if (line == null || line.length < maxLen) {
+                line = new float[maxLen];
+                out = new float[maxLen];
+                zb = new float[maxLen + 1];
+                v = new int[maxLen];
+            }
+            if (slabLen > 0 && (slab == null || slab.length < slabLen)) {
+                slab = new float[slabLen];
+            }
+        }
+    }
+
+    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+
     /** Replaces each value (0 at targets, INF elsewhere) by the squared distance to the nearest target, axis by axis. */
     private static void squaredDistance(float[] f, int nx, int ny, int nz) {
         final int maxLen = Math.max(nx, Math.max(ny, nz));
-        final int n = f.length;
+        final int n = nx * ny * nz;
         final int nyNz = ny * nz;
         forEach(nx, n, x -> {
-            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
-            int[] v = new int[maxLen];
+            Scratch sc = SCRATCH.get();
+            sc.ensure(maxLen, 0);
+            float[] line = sc.line, out = sc.out, zb = sc.zb;
+            int[] v = sc.v;
             int base = x * nyNz;
             for (int y = 0; y < ny; y++, base += nz) {
                 System.arraycopy(f, base, line, 0, nz);
@@ -86,12 +116,15 @@ public final class SmoothingField {
             }
         });
         forEach(nx, n, x -> {
-            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
-            int[] v = new int[maxLen];
+            int slabNeed = nyNz <= 32_768 ? nyNz : 0;
+            Scratch sc = SCRATCH.get();
+            sc.ensure(maxLen, slabNeed);
+            float[] line = sc.line, out = sc.out, zb = sc.zb;
+            int[] v = sc.v;
             int xBase = x * nyNz;
             // For normal grids (e.g. 81*25 = 8 KiB) copy the x-slice into L1 once instead of strided writes into f.
-            if (nyNz <= 32_768) {
-                float[] slab = new float[nyNz];
+            if (slabNeed > 0) {
+                float[] slab = sc.slab;
                 System.arraycopy(f, xBase, slab, 0, nyNz);
                 for (int z = 0; z < nz; z++) {
                     int idx = z;
@@ -112,11 +145,13 @@ public final class SmoothingField {
             }
         });
         forEach(ny, n, y -> {
-            float[] line = new float[maxLen], out = new float[maxLen], zb = new float[maxLen + 1];
-            int[] v = new int[maxLen];
-            int yOff = y * nz;
             int tileZ = Math.min(16, nz);
-            float[] tile = new float[nx * tileZ];
+            int tileLen = nx * tileZ;
+            Scratch sc = SCRATCH.get();
+            sc.ensure(maxLen, tileLen);
+            float[] line = sc.line, out = sc.out, zb = sc.zb, tile = sc.slab;
+            int[] v = sc.v;
+            int yOff = y * nz;
             for (int z0 = 0; z0 < nz; z0 += tileZ) {
                 int zLen = Math.min(tileZ, nz - z0);
                 for (int x = 0; x < nx; x++) {
@@ -186,13 +221,22 @@ public final class SmoothingField {
      * the normal at its edge, which surface painting needs so material edges do not follow the steps.
      */
     public static float[] blurredNormals(float[] f, int nx, int ny, int nz, int passes) {
-        float[] a = f.clone();
+        float[] a = new float[f.length];
         float[] b = new float[f.length];
+        float[] normals = new float[f.length * 3];
+        blurredNormalsInto(f, nx, ny, nz, passes, normals, a, b);
+        return normals;
+    }
+
+    /** Writes {@link #blurredNormals} into {@code normals} using {@code a} and {@code b} (length >= {@code nx * ny * nz}) as scratch. */
+    static void blurredNormalsInto(float[] f, int nx, int ny, int nz, int passes, float[] normals, float[] a, float[] b) {
+        final int n = nx * ny * nz;
+        System.arraycopy(f, 0, a, 0, n);
         int totalPasses = Math.max(1, passes);
         final int nyNz = ny * nz;
         for (int p = 0; p < totalPasses; p++) {
             final float[] xSrc = a, xDst = b;
-            forEach(nx, f.length, x -> {
+            forEach(nx, n, x -> {
                 int base = x * nyNz;
                 if (x > 0 && x + 1 < nx) {
                     int baseM = base - nyNz;
@@ -211,9 +255,14 @@ public final class SmoothingField {
             });
             // Fuse Y and Z blur passes per X-slice so each slice stays resident in L1 cache.
             final float[] yzSrc = b, yzDst = a;
-            forEach(nx, f.length, x -> {
+            forEach(nx, n, x -> {
                 int xBase = x * nyNz;
-                float[] tmp = nyNz <= 32_768 ? new float[nyNz] : null;
+                float[] tmp = null;
+                if (nyNz <= 32_768) {
+                    Scratch sc = SCRATCH.get();
+                    sc.ensure(1, nyNz);
+                    tmp = sc.slab;
+                }
                 if (tmp != null) {
                     if (ny == 1) {
                         System.arraycopy(yzSrc, xBase, tmp, 0, nz);
@@ -289,8 +338,7 @@ public final class SmoothingField {
             });
         }
         final float[] blurred = a;
-        float[] normals = new float[f.length * 3];
-        forEach(nx, f.length, x -> {
+        forEach(nx, n, x -> {
             int xm = Math.max(0, x - 1) * nyNz;
             int xp = Math.min(nx - 1, x + 1) * nyNz;
             int xBase = x * nyNz;
@@ -308,17 +356,20 @@ public final class SmoothingField {
                     int zp = z + 1 < nz ? z + 1 : nz - 1;
                     float gz = blurred[row + zp] - blurred[row + zm];
                     float lenSq = gx * gx + gy * gy + gz * gz;
+                    int i = (row + z) * 3;
                     if (lenSq > 1e-12f) {
                         float inv = 1f / (float) Math.sqrt(lenSq);
-                        int i = (row + z) * 3;
                         normals[i] = gx * inv;
                         normals[i + 1] = gy * inv;
                         normals[i + 2] = gz * inv;
+                    } else {
+                        normals[i] = 0f;
+                        normals[i + 1] = 0f;
+                        normals[i + 2] = 0f;
                     }
                 }
             }
         });
-        return normals;
     }
 
     /**

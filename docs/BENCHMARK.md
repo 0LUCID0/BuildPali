@@ -2,6 +2,32 @@
 
 **측정 기준**. 판정은 Java 21로 잰 값으로 합니다(마인크래프트 1.21.1이 대상으로 하는 판). Java 25와 `-XX:+UseCompactObjectHeaders`는 보조 줄로, 같은 빌드를 `dedicated_ab_bench.py --java <JDK 25 java.exe> --compact-headers`로 따로 잽니다. 두 줄의 수치를 섞어 비교하지 않습니다. 같은 장비도 한 시간 사이에 30% 넘게 흔들리므로, 채택 판단에는 같은 시간대에 번갈아 돌린 실행끼리의 비교만 씁니다. 2026-12-20부터 두 서버 모두 `randomTickSpeed 0`으로 잽니다(잔디 번짐·싹 자람이 검사 대상 블록을 바꾸므로). 그 전 기록과 섞어 비교하지 않습니다. 묶음은 지형 위 공기 속 상자 편집(`all`, `small`, `large`)과 지형 안 편집(`work`: 4M 바꾸기, 반지름 48 구, 512k 붙여넣기, 32k 설정 5번, 각각 되돌리기)이 있고, `--rotate`(측정 쌍 순서를 실행마다 돌림), `--inner-reps N`(한 실행 안 반복), `--discard-first`(기본 켜짐: 측정 전 모든 쌍을 기록 없이 1회 먼저 돌려 예열하되 `unloaded` 쌍은 청크 상태를 보존하려고 건너뜀, 끄려면 `--no-discard-first` / `BENCH_DISCARD=0`)로 횟수와 순서를 바꿉니다. 기본값으로 모든 묶음(`all`, `work`, `real`)의 1회차 측정이 예열된 상태로 통일됩니다. 작업 하나에 대한 결론은 5회 이상(5 대 5)으로 냅니다. 이웃 갱신 정책: FAWE는 `fast-placement: true`(청크 단위 쓰기), BuildPali는 섹션을 직접 쓰고 클라이언트 알림(`NOTIFY_LISTENERS`)만 보내 두 쪽 모두 측정 작업 중 이웃 갱신을 하지 않는 것으로 설정과 코드에서 읽었다. 행동으로는 아직 확인하지 않았다(모래·물 가장자리 검사 미측정). 2026-12-20부터 구 검사는 두 엔진 모두 블록 중심이 반지름+0.5 안이면 채우는 규칙으로 칸마다 정확히 비교한다.
 
+## 2026-12-26 `moonwin5`: `smooth x4 96x81x25` 버퍼 재사용·`Grid` 컴팩션(`Moonrise` 할당 46/46 전승 달성, `minWait=1` 기각)
+
+**결론**. `12701` Moonrise JFR에서 확인된 마지막 Moonrise 할당 패배 작업(`smooth x4 96x81x25`, `35.39 MiB` vs Paper+FAWE `17.91 MiB`)을 단계적으로 줄여 **3개 플랫폼 모두 약 `26 MiB`씩 일관되게 절감했고, Moonrise `smooth x4` 할당이 `35.39 → 8.97 MiB`(`-74.6%`, FAWE `0.50×`)로 떨어지며 `work`·`all`·`real` 할당 46/46(100.0%) 전승을 달성했다.** Vanilla 역시 `42.14 → 15.89 MiB`(`-62.3%`, FAWE `0.89×`)로 역전했고 ScalableLux도 `55.51 → 29.44 MiB`(`-47.0%`)로 줄었다. 전 실행 `wrong=0`, `verifiedAll=True`.
+
+- **단계별 `smooth x4 96x81x25` 할당 변화(Moonrise, `Trim3` 기준선 `35.39 MiB`)**:
+  - `moonwin1`: `SmoothingField` 스레드 로컬 작업 버퍼(`line`, `out`, `zb`, `v`, `slab`) + `SurfaceSmoothing.volume()` `list`/`f`/`next` 호이스팅·핑퐁 → **`27.57 MiB`** (`-22.1%`, 2×2 교대 시간 `294.6 → 243.9ms`, **`-17.2%`**).
+  - `moonwin2`: `SmoothingField.signedDistanceInto` / `blurredNormalsInto` 추가 및 `phi`/`phiNormals`/`nextPhi`/`nextNormals` 전체 그리드 재사용 → **`25.65 MiB`** (`-27.5%`).
+  - `moonwin3`: `SurfaceSmoothing.Grid` 컴팩션(`kind`→`byte[]`, `mat`→`short[]`, `blockEntity`/`nearFluid`/`inBounds`→`byte[] flags`) + dirty-box 경로 `subOcc`/`subNrm` 호이스팅·`f`/`bufB`/`nextPhi` 재사용 → **`22.25 MiB`** (`-37.1%`).
+  - `moonwin4`: `VolumeScratch`를 스레드 로컬 캐시로 둔 시도 → **`22.26 MiB`** (실행 간 워커 스레드가 달라 매번 미적중).
+  - **`moonwin5`**: `VolumeScratch`를 1슬롯 락프리 대여·반납 풀(GC 압박 시 회수 가능)로 변경 → **Moonrise `8.97 MiB` (`13312`, `-74.6%`, `13211` `10.79 MiB`), Vanilla `15.89 MiB` (`13311`, `-62.3%`), ScalableLux `29.44 MiB` (`13313`, `-47.0%`)**.
+- **기각(원복): `StarlightChunkRelighter` Moonrise `minWait=1` (`moonwin1` 2×2 교대)**: Moonrise의 나머지 시간 패배 6건이 `lIdle - sample` 재조명 꼬리 대기인 점에 착안해 유휴 대기 틱을 `2 → 1`로 낮췄으나, 멀티틱 작업에서 이른/중복 재조명을 유발해 `walls` `+7.1%`, `undo walls` `+7.9%`, `stack 4x` `+10.9%`, `set over contents` `+6.8%`, `brush stroke` `+48.0%`(합계 `+6.5%`, 5/18승)로 악화되어 즉시 `minWait=2`로 되돌렸다.
+- **3플랫폼 확인 (`13311~13313`, vs Paper+FAWE `155.3ms / 17.91 MiB`)**:
+
+| 엔진 | `binnbt1` (`126xx`, `Trim3`) | **`moonwin5` (`13311~13313`)** | 변화 / FAWE 대비 |
+|---|---:|---:|---:|
+| **Vanilla** | `192.2ms` / `42.14 MiB` | `216.8ms` (`sample=6.6ms`) / **`15.89 MiB`** | **`-62.3%` (`0.89×`)** |
+| **Moonrise** | `211.7ms` / `35.39 MiB` | **`194.0ms`** (`sample=41.7ms`) / **`8.97 MiB`** | **`-74.6%` (`0.50×`)** |
+| **ScalableLux** | `267.3ms` / `55.51 MiB` | `376.8ms` (`sample=26.3ms`) / **`29.44 MiB`** | **`-47.0%` (`1.64×`)** |
+
+- **남은 Moonrise 시간 패배 6건**: 모두 배치 자체가 아니라 Moonrise 재조명 꼬리 대기(`lIdle - sample`)이므로 `minWait=2` 유지.
+
+| 사용한 방법 | 커밋 또는 빌드 해시 | 측정 시각 | 작업 | 결과 | 채택 여부 | 근거 |
+|---|---|---|---|---|---|---|
+| `SmoothingField` 스레드 로컬 작업 버퍼 + `SurfaceSmoothing.volume()` 락프리 `VolumeScratch`·`Grid` 컴팩션 | 작업 트리(`moonwin5`) | 2026-12-26 | `real` V/M/S 각 1회 + `moonwin1` 2×2 교대 | `smooth x4` 할당 **M 8.97(-74.6%, FAWE 0.50×) / V 15.89(-62.3%, 0.89×) / S 29.44 MiB(-47.0%)**, Moonrise 할당 **46/46**, 오답 0 | 채택 | `moonwin5.{vanilla,moonrise,scalablelux}.disk.13311~13313`, `moonwin5.moonrise.disk.13211`, `moonwin1.moonrise.disk.12811/12821` |
+| `StarlightChunkRelighter` Moonrise `minWait=1` | 작업 트리(원복) | 2026-12-26 | `real` 2×2 교대, Moonrise DISK, `binnbt1` 비교 | `walls +7.1%`, `stack 4x +10.9%`, `set contents +6.8%`, `brush +48.0%`, 합계 **+6.5%(5/18승)** | 기각(원복) | `moonwin1.moonrise.disk.12811/12821` 대 `binnbt1.moonrise.disk.12812/12822` |
+
 ## 2026-12-26 `binnbt1` `real` 5×5 매트릭스(채택 — 전 엔진 최고 기록)
 
 **결론**. `realopt1` + `binnbt1`을 담은 `binnbt1.jar`(`7f86828b`)로 `real` 5×5 교대 20회(`12611~12654`, `--discard-first` 기본 켜짐)를 마쳤다. **BuildPali 15/15 전 실행 오답 0건**(FAWE `overlay wrong=410` 5/5 실패). **`progref1` `real`(`122xx`) 대비 3개 엔진 모두 시간 GM이 대폭 내려갔고, Moonrise는 할당 `17/18`승(`0.42×`)으로 `work`·`all`·`real` 합계 할당 `45/46`(`97.8%`!)에 도달했다.**

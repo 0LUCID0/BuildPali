@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.edit.terrain;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
+import java.lang.ref.SoftReference;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -143,7 +145,7 @@ public final class SurfaceSmoothing {
     private static boolean columnPinned(Grid g, int x, int z, int t) {
         for (int y = Math.max(0, t - LAYER_DEPTH); y <= Math.min(g.ny - 1, t + 2); y++) {
             int i = g.index(x, y, z);
-            if (g.blockEntity[i] || g.kind[i] == FLUID || g.kind[i] == FIXTURE || g.nearFluid[i] || !g.inBounds[i]) {
+            if ((g.flags[i] & (Grid.FLAG_BE | Grid.FLAG_FLUID)) != 0 || (g.flags[i] & Grid.FLAG_IN_BOUNDS) == 0 || g.kind[i] == FLUID || g.kind[i] == FIXTURE) {
                 return true;
             }
         }
@@ -176,13 +178,13 @@ public final class SurfaceSmoothing {
         }
         for (int y = to + 1; y <= from; y++) {
             int i = g.index(x, y, z);
-            if (!g.blockEntity[i]) writes.put(i, null);
+            if ((g.flags[i] & Grid.FLAG_BE) == 0) writes.put(i, null);
         }
         for (int k = 0; k < profile.length; k++) {
             int y = to - k;
             if (y < 0 || profile[k] == null) continue;
             int i = g.index(x, y, z);
-            if (g.blockEntity[i] || (g.kind[i] == GROUND && g.mat[i] < 0)) continue;
+            if ((g.flags[i] & Grid.FLAG_BE) != 0 || (g.kind[i] == GROUND && g.mat[i] < 0)) continue;
             writes.put(i, profile[k]);
         }
         int above = g.index(x, from + 1, z);
@@ -236,21 +238,86 @@ public final class SurfaceSmoothing {
 
     // ---------------------------------------------------------------- 3D mode
 
+    private static final class VolumeScratch {
+        boolean[] occ;
+        boolean[] movable;
+        boolean[] next;
+        int[] list;
+        float[] f;
+        float[] bufB;
+        float[] phi;
+        float[] phiNormals;
+        float[] nextPhi;
+        float[] nextNormals;
+        boolean[] subOcc;
+        float[] subNrm;
+
+        void ensure(int n, boolean needNext) {
+            if (occ == null || occ.length < n) {
+                occ = new boolean[n];
+                movable = new boolean[n];
+                next = new boolean[n];
+                list = new int[n];
+                f = new float[n];
+                bufB = new float[n];
+                phi = new float[n];
+                phiNormals = new float[n * 3];
+            }
+            if (needNext && (nextPhi == null || nextPhi.length < n)) {
+                nextPhi = new float[n];
+                nextNormals = new float[n * 3];
+            }
+        }
+    }
+
+    private static final AtomicReference<SoftReference<VolumeScratch>> VOLUME_SCRATCH =
+        new AtomicReference<SoftReference<VolumeScratch>>();
+
+    private static VolumeScratch borrowVolumeScratch(int n, boolean needNext) {
+        SoftReference<VolumeScratch> ref = VOLUME_SCRATCH.getAndSet(null);
+        VolumeScratch sc = ref == null ? null : ref.get();
+        if (sc == null) sc = new VolumeScratch();
+        sc.ensure(n, needNext);
+        return sc;
+    }
+
+    private static void returnVolumeScratch(VolumeScratch sc) {
+        VOLUME_SCRATCH.set(new SoftReference<VolumeScratch>(sc));
+    }
+
     private static Map<Integer, Block> volume(Grid g, int maxPasses) {
         int n = g.size();
-        boolean[] occ = new boolean[n];
-        boolean[] movable = new boolean[n];
+        VolumeScratch sc = borrowVolumeScratch(n, maxPasses > 0);
+        try {
+            return volumeWithScratch(g, maxPasses, n, sc);
+        } finally {
+            returnVolumeScratch(sc);
+        }
+    }
+
+    private static Map<Integer, Block> volumeWithScratch(Grid g, int maxPasses, int n, VolumeScratch sc) {
+        boolean[] occ = sc.occ;
+        boolean[] movable = sc.movable;
         for (int i = 0; i < n; i++) {
             occ[i] = g.kind[i] == GROUND;
             movable[i] = !g.fixed(i);
         }
         float clamp = BAND + 1;
-        float[] phi = SmoothingField.signedDistance(occ, g.nx, g.ny, g.nz, clamp);
-        float[] phiNormals = SmoothingField.blurredNormals(phi, g.nx, g.ny, g.nz);
+        float[] f = sc.f;
+        float[] bufB = sc.bufB;
+        float[] phi = sc.phi;
+        float[] phiNormals = sc.phiNormals;
+        SmoothingField.signedDistanceInto(occ, g.nx, g.ny, g.nz, clamp, phi, bufB);
+        SmoothingField.blurredNormalsInto(phi, g.nx, g.ny, g.nz, 1, phiNormals, f, bufB);
         double energy = roughness3d(g, phi, phiNormals, movable);
+        int[] list = sc.list;
+        boolean[] next = sc.next;
+        float[] nextPhi = maxPasses > 0 ? sc.nextPhi : null;
+        float[] nextNormals = maxPasses > 0 ? sc.nextNormals : null;
+        boolean[] subOcc = sc.subOcc;
+        float[] subNrm = sc.subNrm;
         for (int pass = 0; pass < maxPasses; pass++) {
             float[] normals = phiNormals;   // the field's normals, kept from the roughness check that made it
-            int[] list = new int[n];
             int count = 0, solid = 0;
             for (int i = 0; i < n; i++) {
                 if (movable[i] && Math.abs(phi[i]) <= BAND) {
@@ -259,10 +326,10 @@ public final class SurfaceSmoothing {
                 }
             }
             if (count == 0) break;
-            float[] f = phi.clone();
+            System.arraycopy(phi, 0, f, 0, n);
             SmoothingField.taubin3d(f, list, count, g.strength, normals, g.nx, g.ny, g.nz, PAIRS);
             double cut = SmoothingField.cutLevel(f, list, count, solid, MAX_SHIFT);
-            boolean[] next = occ.clone();
+            System.arraycopy(occ, 0, next, 0, n);
             boolean moved = false;
             for (int k = 0; k < count; k++) {
                 int i = list[k];
@@ -285,8 +352,6 @@ public final class SurfaceSmoothing {
                 if (y < minY) minY = y; if (y > maxY) maxY = y;
                 if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
             }
-            float[] nextPhi;
-            float[] nextNormals;
             int padPhi = (int) Math.ceil(clamp);
             int padCopy = padPhi + 2; // phi changes within padPhi; blurredNormals (blur 1 + diff 1) within padPhi + 2
             int padAll = padCopy + padPhi + 2; // extra margin so subOcc has exact boundaries for subPhi and subNrm
@@ -296,7 +361,8 @@ public final class SurfaceSmoothing {
             int subVol = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
             if (maxX >= 0 && subVol < n / 2) {
                 int sx = x1 - x0 + 1, sy = y1 - y0 + 1, sz = z1 - z0 + 1;
-                boolean[] subOcc = new boolean[subVol];
+                if (subOcc == null || subOcc.length < subVol) { subOcc = new boolean[subVol]; sc.subOcc = subOcc; }
+                if (subNrm == null || subNrm.length < subVol * 3) { subNrm = new float[subVol * 3]; sc.subNrm = subNrm; }
                 int si = 0;
                 for (int x = x0; x <= x1; x++) {
                     int xBase = x * g.ny * g.nz;
@@ -305,10 +371,11 @@ public final class SurfaceSmoothing {
                         si += sz;
                     }
                 }
-                float[] subPhi = SmoothingField.signedDistance(subOcc, sx, sy, sz, clamp);
-                float[] subNrm = SmoothingField.blurredNormals(subPhi, sx, sy, sz);
-                nextPhi = phi.clone();
-                nextNormals = phiNormals.clone();
+                // Reuse f, bufB, and nextPhi as sub-grid scratch (subVol < n / 2).
+                SmoothingField.signedDistanceInto(subOcc, sx, sy, sz, clamp, f, bufB);
+                SmoothingField.blurredNormalsInto(f, sx, sy, sz, 1, subNrm, nextPhi, bufB);
+                System.arraycopy(phi, 0, nextPhi, 0, n);
+                System.arraycopy(phiNormals, 0, nextNormals, 0, n * 3);
                 // Copy back only the inner box guaranteed to have exact boundary values from the padded sub-grid.
                 int ix0 = Math.max(0, minX - padCopy), ix1 = Math.min(g.nx - 1, maxX + padCopy);
                 int iy0 = Math.max(0, minY - padCopy), iy1 = Math.min(g.ny - 1, maxY + padCopy);
@@ -320,34 +387,42 @@ public final class SurfaceSmoothing {
                         int dRow = dxBase + y * g.nz + iz0;
                         int sRow = sxBase + (y - y0) * sz + (iz0 - z0);
                         int len = iz1 - iz0 + 1;
-                        System.arraycopy(subPhi, sRow, nextPhi, dRow, len);
+                        System.arraycopy(f, sRow, nextPhi, dRow, len);
                         System.arraycopy(subNrm, sRow * 3, nextNormals, dRow * 3, len * 3);
                     }
                 }
             } else {
-                nextPhi = SmoothingField.signedDistance(next, g.nx, g.ny, g.nz, clamp);
-                nextNormals = SmoothingField.blurredNormals(nextPhi, g.nx, g.ny, g.nz);
+                SmoothingField.signedDistanceInto(next, g.nx, g.ny, g.nz, clamp, nextPhi, bufB);
+                SmoothingField.blurredNormalsInto(nextPhi, g.nx, g.ny, g.nz, 1, nextNormals, f, bufB);
             }
             double e = roughness3d(g, nextPhi, nextNormals, movable);
             if (moved && e >= energy) {
                 // the field's changes made it rougher: keep only the lone-cell fixes, then stop
-                next = occ.clone();
+                System.arraycopy(occ, 0, next, 0, n);
                 if (!fixLone(g, occ, next, movable)) break;
                 occ = next;
                 break;
             }
             boolean small = e > energy * 0.98;
+            boolean[] tmp = occ;
             occ = next;
+            next = tmp;
+            float[] tmpPhi = phi;
             phi = nextPhi;
+            nextPhi = tmpPhi;
+            float[] tmpNrm = phiNormals;
             phiNormals = nextNormals;
+            nextNormals = tmpNrm;
             energy = e;
             if (small) break;
         }
         for (int k = 0; k < 4; k++) {
             // the last field pass can leave a new lone cell: clear those too
-            boolean[] next = occ.clone();
+            System.arraycopy(occ, 0, next, 0, n);
             if (!fixLoneNear(g, occ, next, movable, phi, 2.0f + k)) break;
+            boolean[] tmp = occ;
             occ = next;
+            next = tmp;
         }
         Map<Integer, Block> writes = new TreeMap<Integer, Block>();
         for (int i = 0; i < n; i++) {
@@ -559,12 +634,16 @@ public final class SurfaceSmoothing {
     /** The snapshot: the area plus a halo, each cell's block, kind, strength and whether it may change. */
     private static final class Grid {
         final int x0, y0, z0, nx, ny, nz;
+        static final byte FLAG_BE = 1;
+        static final byte FLAG_FLUID = 2;
+        static final byte FLAG_IN_BOUNDS = 4;
+
         final Block[] snap;
-        final int[] kind;
+        final byte[] kind;
         final float[] strength;
-        final boolean[] blockEntity, nearFluid, inBounds;
+        final byte[] flags;
         /** Per cell: the rank of its spreadable ground material in {@link #materials}, or -1. */
-        final int[] mat;
+        final short[] mat;
         /** The distinct spreadable ground materials, sorted by id and properties (the tie-break order). */
         Block[] materials = new Block[0];
         boolean[] materialFalls = new boolean[0];
@@ -573,12 +652,10 @@ public final class SurfaceSmoothing {
             this.x0 = x0; this.y0 = y0; this.z0 = z0; this.nx = nx; this.ny = ny; this.nz = nz;
             int n = nx * ny * nz;
             snap = new Block[n];
-            kind = new int[n];
+            kind = new byte[n];
             strength = new float[n];
-            blockEntity = new boolean[n];
-            nearFluid = new boolean[n];
-            inBounds = new boolean[n];
-            mat = new int[n];
+            flags = new byte[n];
+            mat = new short[n];
         }
 
         static Grid read(TerrainArea area, TerrainCells cells) {
@@ -620,9 +697,11 @@ public final class SurfaceSmoothing {
                             }
                             k = known;
                         }
-                        g.kind[idx] = k;
-                        g.blockEntity[idx] = block != null && block.getDataKey() != null;
-                        g.inBounds[idx] = cells.inBounds(wx, wy, wz);
+                        g.kind[idx] = (byte) k;
+                        byte fl = 0;
+                        if (block != null && block.getDataKey() != null) fl |= FLAG_BE;
+                        if (cells.inBounds(wx, wy, wz)) fl |= FLAG_IN_BOUNDS;
+                        g.flags[idx] = fl;
                     }
                 }
             }
@@ -631,7 +710,7 @@ public final class SurfaceSmoothing {
                 if (g.kind[i] != FLUID) continue;
                 int x = g.x(i), y = g.y(i), z = g.z(i);
                 for (int[] f : TerrainFaces.FACES) {
-                    if (g.contains(x + f[0], y + f[1], z + f[2])) g.nearFluid[g.index(x + f[0], y + f[1], z + f[2])] = true;
+                    if (g.contains(x + f[0], y + f[1], z + f[2])) g.flags[g.index(x + f[0], y + f[1], z + f[2])] |= FLAG_FLUID;
                 }
             }
             return g;
@@ -652,13 +731,13 @@ public final class SurfaceSmoothing {
             }
             for (int i = 0; i < snap.length; i++) {
                 Integer r = snap[i] == null || kind[i] != GROUND ? null : byBlock.get(snap[i]);
-                mat[i] = r == null ? -1 : r;
+                mat[i] = r == null ? -1 : r.shortValue();
             }
         }
 
         /** Whether the 3D mode must leave this cell as it is. */
         boolean fixed(int i) {
-            if (strength[i] <= 0 || blockEntity[i] || nearFluid[i] || !inBounds[i]) return true;
+            if (strength[i] <= 0 || (flags[i] & (FLAG_BE | FLAG_FLUID)) != 0 || (flags[i] & FLAG_IN_BOUNDS) == 0) return true;
             if (kind[i] != OPEN && kind[i] != GROUND) return true;
             int above = y(i) + 1 < ny ? i + nz : -1;
             return above >= 0 && kind[above] != OPEN && kind[above] != GROUND;   // holds up a plant or a fixture
