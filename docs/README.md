@@ -35,7 +35,8 @@
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 사용자에게 보이는 주요 변경 사항 |
 | [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
 | [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(평가 세트 확장·파인튜닝, 에디터 마무리, 오브젝트 분류기, 다버전, 헤드리스 하네스 CI). 완료 현황은 FEATURES.md·CHANGELOG.md |
-| [최신 벤치마크](BENCHMARK.md) | 조명 엔진·이력 모드·편집 작업별 전용 서버 틱·처리량·자원 사용량·패킷 비교 |
+| [최신 벤치마크](BENCHMARK.md) | 최신 단일 기준선 기록(`Trim3` 46개 종합) 및 최근 변경 일지(요약 diff) |
+| [벤치마크 일지 아카이브](BENCHMARK_ARCHIVE.md) | 과거 벤치마크·기각 실험의 날짜별 1줄 요약 일지 (상세 원문은 git 이력 보존) |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
 
 ## 2. 서브시스템 기술 명세

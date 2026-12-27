@@ -329,7 +329,7 @@ class FabricBulkPlacementHelper {
                     boolean canSwapUnsafe = !sectionProtected && !poiTarget && fromDefaultNoBe && fromDefaultNoPoi
                         && fromDefault != toSt && section.getBlockStateContainer() instanceof PalettedContainer<?>;
                     if (canSwapUnsafe) {
-                        PalettedContainer<BlockState> pc = (PalettedContainer<BlockState>) section.getBlockStateContainer();
+                        PalettedContainer<BlockState> pc = section.getBlockStateContainer();
                         boolean defaultNeedsLight = lighting != SideEffects.State.OFF
                             && ChunkLightProvider.needsLightUpdate(chunk, bp.set(cxLo, syLo, czLo), fromDefault, toSt);
                         boolean defaultSkipBlock = sectionNoBlockLight && fromDefault.getLuminance() == 0;
