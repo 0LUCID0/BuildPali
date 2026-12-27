@@ -345,7 +345,7 @@ Batches block changes and coordinates edit execution.
 - `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
-- `ChunkUpdatePacer.java` — Queues edited chunk section deltas and dispatches watched chunks closest-first after lighting settles within per-tick chunk and byte caps.
+- `ChunkUpdatePacer.java` — Queues edited chunk section deltas and dispatches watched chunks closest-first, each once its light is done, within per-tick chunk and byte caps.
 - `ChunkedBatchOperation.java` — Sub-slice representation of a larger BatchOperation.
 - `ClientUpdateBudget.java` — Single source of truth for per-tick client chunk/byte update caps and packet size estimation during large edits.
 - `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.

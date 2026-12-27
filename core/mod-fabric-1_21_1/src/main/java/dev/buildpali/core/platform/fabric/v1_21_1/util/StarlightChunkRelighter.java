@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -9,6 +10,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ChunkTicketType;
+import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.ChunkStatus;
@@ -83,6 +85,8 @@ public final class StarlightChunkRelighter {
         final LongOpenHashSet dirtyChunks = new LongOpenHashSet();
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
+        /** Chunks handed to the engine whose new light is not visible yet. */
+        final LongOpenHashSet relighting = new LongOpenHashSet();
     }
 
     private static final Map<Class<?>, Backend> BACKENDS = new ConcurrentHashMap<>();
@@ -156,6 +160,28 @@ public final class StarlightChunkRelighter {
         WorldState state = STATES.get(world);
         return state != null
             && (!state.dirtyChunks.isEmpty() || state.inFlight.get() > 0);
+    }
+
+    /** Returns whether chunk {@code (cx, cz)} still gets new light from a queued or running batch. */
+    public static synchronized boolean isChunkPending(ServerWorld world, int cx, int cz) {
+        WorldState state = world == null ? null : STATES.get(world);
+        if (state == null) return false;
+        if (state.relighting.contains(ChunkPos.toLong(cx, cz))) return true;
+        if (state.dirtyChunks.isEmpty()) return false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (state.dirtyChunks.contains(ChunkPos.toLong(cx + dx, cz + dz))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static synchronized void startRelight(WorldState state, Collection<ChunkPos> batch) {
+        for (ChunkPos pos : batch) state.relighting.add(pos.toLong());
+    }
+
+    private static synchronized void endRelight(WorldState state, Collection<ChunkPos> batch) {
+        for (ChunkPos pos : batch) state.relighting.remove(pos.toLong());
     }
 
     /** Names what keeps {@link #hasPending} true ("dirty", "inflight"), or null; for the bench probe. */
@@ -269,12 +295,35 @@ public final class StarlightChunkRelighter {
         }
     }
 
+    /** {@code chunkKeys} from the middle outwards: the order Starlight's {@code relightChunks} asks for to run fastest. */
+    static long[] fromTheMiddle(LongSet chunkKeys) {
+        long[] keys = chunkKeys.toLongArray();
+        long sumX = 0;
+        long sumZ = 0;
+        for (long key : keys) {
+            sumX += ChunkPos.getPackedX(key);
+            sumZ += ChunkPos.getPackedZ(key);
+        }
+        int n = Math.max(1, keys.length);
+        int midX = Math.round((float) sumX / n);
+        int midZ = Math.round((float) sumZ / n);
+        LongArrays.quickSort(keys, (a, b) -> {
+            int c = Long.compare(squaredDistance(a, midX, midZ), squaredDistance(b, midX, midZ));
+            return c != 0 ? c : Long.compare(a, b);
+        });
+        return keys;
+    }
+
+    private static long squaredDistance(long key, int x, int z) {
+        long dx = ChunkPos.getPackedX(key) - x;
+        long dz = ChunkPos.getPackedZ(key) - z;
+        return dx * dx + dz * dz;
+    }
+
     private static Set<ChunkPos> filterLightReadyChunks(ServerWorld world, LongSet chunkKeys) {
         Set<ChunkPos> batch = new LinkedHashSet<>(chunkKeys.size());
         var cm = world.getChunkManager();
-        LongIterator it = chunkKeys.iterator();
-        while (it.hasNext()) {
-            long key = it.nextLong();
+        for (long key : fromTheMiddle(chunkKeys)) {
             int cx = ChunkPos.getPackedX(key);
             int cz = ChunkPos.getPackedZ(key);
             WorldChunk chunk = cm.getWorldChunk(cx, cz);
@@ -301,22 +350,25 @@ public final class StarlightChunkRelighter {
     private static void dispatchMoonrise(ServerWorld world, WorldState state, Backend backend, Set<ChunkPos> batch) {
         LightingProvider provider = world.getChunkManager().getLightingProvider();
         state.inFlight.incrementAndGet();
+        startRelight(state, batch);
         AtomicBoolean completed = new AtomicBoolean(false);
-        IntConsumer onAllDone = count -> {
+        Runnable finish = () -> {
             if (completed.compareAndSet(false, true)) {
+                endRelight(state, batch);
                 releaseInFlight(world, state);
             }
         };
+        IntConsumer onAllDone = count -> finish.run();
+        // Called on the light thread once a chunk's sky and block light are both stored and visible.
+        Consumer<ChunkPos> onChunkLit = pos -> endRelight(state, List.of(pos));
         try {
-            Object scheduled = backend.moonriseServerRelightChunks.invoke(provider, batch, null, onAllDone);
-            if (scheduled instanceof Integer count && count <= 0 && completed.compareAndSet(false, true)) {
-                releaseInFlight(world, state);
+            Object scheduled = backend.moonriseServerRelightChunks.invoke(provider, batch, onChunkLit, onAllDone);
+            if (scheduled instanceof Integer count && count <= 0) {
+                finish.run();
             }
         } catch (Throwable t) {
             LOGGER.warn("Moonrise bulk chunk relight failed for {} chunks; clearing in-flight guard", batch.size(), t);
-            if (completed.compareAndSet(false, true)) {
-                releaseInFlight(world, state);
-            }
+            finish.run();
         }
     }
 
@@ -340,7 +392,9 @@ public final class StarlightChunkRelighter {
             Long ticketId = NEXT_TICKET_ID.incrementAndGet();
             for (ChunkPos pos : batch) world.getChunkManager().addTicket(RELIGHT_TICKET, pos, 0, ticketId);
             state.inFlight.incrementAndGet();
+            startRelight(state, batch);
             Runnable done = () -> {
+                endRelight(state, batch);
                 world.getServer().execute(() -> {
                     for (ChunkPos pos : batch) world.getChunkManager().removeTicket(RELIGHT_TICKET, pos, 0, ticketId);
                 });
@@ -361,6 +415,10 @@ public final class StarlightChunkRelighter {
                 LOGGER.warn("ScalableLux scheduleChunkLight failed; {} chunks keep their old light", batch.size(), t);
                 done.run();
             }
+        }
+        // scheduleChunkLight only queues: without this (as ScalableLux's own lightChunk does) the tiles wait for the next tick.
+        if (world.getChunkManager().getLightingProvider() instanceof ServerLightingProvider serverLight) {
+            serverLight.tick();
         }
     }
 

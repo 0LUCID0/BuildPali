@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Queues edited chunk section deltas and dispatches watched chunks closest-first after lighting settles within per-tick chunk and byte caps.
+ * Queues edited chunk section deltas and dispatches watched chunks closest-first, each once its light is done, within per-tick chunk and byte caps.
  */
 public final class ChunkUpdatePacer {
 
@@ -227,6 +227,12 @@ public final class ChunkUpdatePacer {
         long minSquaredChunkDistance(int cx, int cz);
     }
 
+    /** Whether a chunk's light is still being computed, so sending it now would show the old light. */
+    @FunctionalInterface
+    public interface LightQuery {
+        boolean pending(int cx, int cz);
+    }
+
     public interface ChunkFlusher {
         void flush(PendingChunk chunk);
     }
@@ -309,7 +315,7 @@ public final class ChunkUpdatePacer {
     }
 
     public DrainResult drainTick(long currentTick,
-                                 boolean lightBusy,
+                                 LightQuery light,
                                  int maxChunksPerTick,
                                  int maxBytesPerTick,
                                  int maxLightWaitTicks,
@@ -337,7 +343,7 @@ public final class ChunkUpdatePacer {
                     it.remove();
                     continue;
                 }
-                if (!lightBusy || (currentTick - pc.firstQueuedTick) >= waitCap) {
+                if ((currentTick - pc.firstQueuedTick) >= waitCap || !light.pending(pc.cx, pc.cz)) {
                     long dist = watcherQuery.minSquaredChunkDistance(pc.cx, pc.cz);
                     long estBytes = pc.estimatedBytes() * watchers;
                     eligible.add(new RankedChunk(pc, dist, estBytes));

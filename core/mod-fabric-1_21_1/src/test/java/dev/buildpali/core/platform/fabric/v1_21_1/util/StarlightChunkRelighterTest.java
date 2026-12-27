@@ -78,6 +78,20 @@ class StarlightChunkRelighterTest {
         assertTrue(StarlightChunkRelighter.planTiles(new LongOpenHashSet()).isEmpty());
     }
 
+    @Test
+    void chunksAreHandedOverFromTheMiddleOutwards() {
+        LongSet halo = square(-7, 4, 5);
+        long[] order = StarlightChunkRelighter.fromTheMiddle(halo);
+        assertEquals(halo, new LongOpenHashSet(order));
+        int last = 0;
+        for (long key : order) {
+            ChunkPos pos = new ChunkPos(key);
+            int d = (pos.x + 5) * (pos.x + 5) + (pos.z - 6) * (pos.z - 6);
+            assertTrue(d >= last, "a nearer chunk comes after a farther one");
+            last = d;
+        }
+    }
+
     private static LongSet square(int cx, int cz, int edge) {
         LongOpenHashSet chunks = new LongOpenHashSet();
         for (int dx = 0; dx < edge; dx++) {
@@ -91,6 +105,7 @@ class StarlightChunkRelighterTest {
         assertFalse(StarlightChunkRelighter.isAvailable(null));
         assertFalse(StarlightChunkRelighter.isStarlightEngine(null));
         assertFalse(StarlightChunkRelighter.hasPending(null));
+        assertFalse(StarlightChunkRelighter.isChunkPending(null, 0, 0));
         StarlightChunkRelighter.markChunkDirty(null, 0, 0);
         StarlightChunkRelighter.clearAll();
     }
