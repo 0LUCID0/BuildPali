@@ -102,7 +102,7 @@ public final class VanillaBulkRelighter {
         if (world == null || lighting != SideEffects.State.ON) {
             return false;
         }
-        if (StarlightChunkRelighter.isAvailable(world) || !world.getDimension().hasSkyLight()) {
+        if (StarlightChunkRelighter.isStarlightEngine(world) || !world.getDimension().hasSkyLight()) {
             return false;
         }
         return world.getChunkManager().getLightingProvider() instanceof ServerLightingProvider;

@@ -14,13 +14,25 @@ The one rules file for every coding agent (Claude Code reads it through `CLAUDE.
     1. Stop stale Gradle daemons via `java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --stop`.
     2. Use PowerShell force-removal on build outputs if necessary: `powershell -Command "Get-ChildItem -Recurse -Filter build -Directory | ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }"`.
     3. Run Gradle builds with `--no-build-cache` to avoid cache extraction lock collisions.
-- **Third-party code: respect licenses, couple only to public API.** BuildPali is LGPL-3.0.
+- **Third-party code: respect licenses, couple only through public entry points.** BuildPali is LGPL-3.0.
   - Closed, paid or unknown-license code (Axiom and other jars): never decompile, run `javap` or inspect bytecode on it, and never read its source.
   - FAWE and Paper are the benchmark comparison targets: never read their source or internals (clean room), only their public commands and APIs.
   - Open-source code with an LGPL-3.0-compatible license (LGPL, MIT, Apache, BSD; e.g. Starlight and ScalableLux, LGPL-3.0) may be read, and its code reused with attribution and its license kept. Check the project's `LICENSE` file first.
   - GPL-only code (e.g. Moonrise, GPL-3.0) may be read to understand its behaviour; never copy it into the repository.
   - MIT-style licenses that exclude a party or add a condition (MITNC-1.0, NC-MIT and other noncommercial variants) are not LGPL-3.0-compatible: never copy such code into the repository; couple to it only through its public API. Claude-based agents do not read MITNC-1.0 code: it names Claude and Claude Code as excluded, and whether work for a user is allowed is unclear.
-  - Runtime coupling: use only another mod's public, documented API. No `setAccessible(true)` on its private members and no mixins into its classes. When the API is missing, ask its authors for one (issue or PR) before working around it.
+  - Runtime coupling: what decides is who keeps the other mod's state safe, not whether its API is documented (many mods document none).
+    - Allowed: public methods that hand the other mod a request ("relight these chunks") and leave locking, threading and saving to it; detecting a mod and stepping aside (skipping our own mixin, a null check, a vanilla path).
+    - Allowed with conditions: public methods whose caller must keep rules (thread, locked area, chunk tickets). Read those rules in the source or its comments, write them in a comment at our call, and keep them for every input size.
+    - Not allowed: `setAccessible(true)` on its private members, mixins into its classes, driving its scheduler or locks directly, or reading or writing its internal data. A speed gain is no reason for an exception.
+    - For every undocumented call: name the mod version it was checked against, look the method up so that a missing one falls back to the vanilla path (or refuses with a message) instead of crashing, and cover it with a test or harness run with that mod installed.
+    - A mod whose source may not be read (closed, unknown license, or excluded above): documented API only, since its calling rules cannot be checked.
+    - Only exception: `StarlightLightWriter` writes light arrays (`SWMRNibbleArray`) for the commands that set light values by hand, because no request-style call exists. Do not use it for bulk edits. A new exception needs the user's approval and a line here.
+    - When no allowed call exists, ask the mod's authors for one (issue or PR) before working around it.
+  - Reflection: a way to call a mod that may not be installed, not a way past access limits. Use it only for calls that would compile as plain code if that mod were a dependency; the runtime coupling rules above still apply.
+    - Keep the lookups for one purpose in one class, resolve each method once and cache it, and match parameter types (and the return type when it is used). No reflective calls in per-block loops of bulk edits.
+    - Mod absent: stay silent. Mod present but the method missing: log one warning, then take the fallback. Never swallow that case.
+    - Minecraft internals: a mixin accessor or invoker, not reflection by name (names differ in a released jar).
+    - Between BuildPali modules: prefer an `:api` interface over `Class.forName`; do not add new reflective calls where one can serve (a renamed class breaks them only at run time).
   - Minecraft itself is not third-party code here: its Yarn-named sources from Loom `genSources` may be read locally, and its internals reached through mixins and accessors (the usual Fabric practice; Yarn is CC0). Decompiled code is never committed.
 
 ## Docs

@@ -5,12 +5,10 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.util.math.ChunkPos;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies {@link StarlightChunkRelighter} halo expansion, overlapping stripe planning, and null-world guards.
+ * Verifies {@link StarlightChunkRelighter} halo expansion, tiles that fit the area a ScalableLux task holds, and null-world guards.
  */
 class StarlightChunkRelighterTest {
 
@@ -42,46 +40,56 @@ class StarlightChunkRelighterTest {
         }
     }
 
+    /**
+     * ScalableLux holds the chunks at most 2 from a task's chunk: every chunk a tile writes has to be one of them, and no
+     * chunk may be held by two tiles, or they run one after the other.
+     */
     @Test
-    void plansOverlappingTwoDimensionalTilesWithinCap() {
-        assertTrue(StarlightChunkRelighter.planOverlappingTiles(new LongOpenHashSet(), 4).isEmpty());
-
-        LongOpenHashSet small = new LongOpenHashSet();
-        for (int cx = 0; cx < 4; cx++) {
-            for (int cz = 0; cz < 4; cz++) {
-                small.add(ChunkPos.toLong(cx, cz));
+    void everyTileStaysInsideAnAreaOnlyItsTaskHolds() {
+        for (int dirty = 1; dirty <= 13; dirty++) {
+            LongSet halo = StarlightChunkRelighter.expandWithHalo(square(-7, 4, dirty));
+            LongOpenHashSet covered = new LongOpenHashSet();
+            LongOpenHashSet held = new LongOpenHashSet();
+            for (StarlightChunkRelighter.Tile tile : StarlightChunkRelighter.planTiles(halo)) {
+                ChunkPos centre = tile.centre();
+                for (long key : tile.chunks()) {
+                    ChunkPos pos = new ChunkPos(key);
+                    assertTrue(covered.add(key), "a chunk is relit by two tiles");
+                    assertTrue(Math.abs(pos.x - centre.x) <= 2 && Math.abs(pos.z - centre.z) <= 2,
+                        dirty + " dirty chunks wide: " + pos + " is outside the area held around " + centre);
+                }
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        assertTrue(held.add(ChunkPos.toLong(centre.x + dx, centre.z + dz)),
+                            dirty + " dirty chunks wide: two tiles hold the same chunk");
+                    }
+                }
             }
+            assertEquals(halo, covered);
         }
-        List<LongSet> smallTiles = StarlightChunkRelighter.planOverlappingTiles(small, 4);
-        assertEquals(1, smallTiles.size());
-        assertEquals(small, smallTiles.get(0));
+    }
 
-        LongOpenHashSet wide = new LongOpenHashSet();
-        for (int cx = 0; cx < 12; cx++) {
-            for (int cz = 0; cz < 12; cz++) {
-                wide.add(ChunkPos.toLong(cx, cz));
-            }
+    @Test
+    void anEditUpToThreeChunksWideIsOneTile() {
+        for (int dirty = 1; dirty <= 3; dirty++) {
+            LongSet halo = StarlightChunkRelighter.expandWithHalo(square(-1, -1, dirty));
+            assertEquals(1, StarlightChunkRelighter.planTiles(halo).size());
         }
-        List<LongSet> wideTiles = StarlightChunkRelighter.planOverlappingTiles(wide, 4);
-        // 12 chunks with stride 3 across X and Z spans 4 x 4 = 16 tiles.
-        assertEquals(16, wideTiles.size());
+        assertTrue(StarlightChunkRelighter.planTiles(new LongOpenHashSet()).isEmpty());
+    }
 
-        LongOpenHashSet covered = new LongOpenHashSet();
-        for (LongSet tile : wideTiles) {
-            assertTrue(tile.size() <= 16, "tile exceeds 4x4 cap: " + tile.size());
-            covered.addAll(tile);
+    private static LongSet square(int cx, int cz, int edge) {
+        LongOpenHashSet chunks = new LongOpenHashSet();
+        for (int dx = 0; dx < edge; dx++) {
+            for (int dz = 0; dz < edge; dz++) chunks.add(ChunkPos.toLong(cx + dx, cz + dz));
         }
-        assertEquals(wide, covered);
-
-        // Consecutive tiles in the first row must overlap by a 1-chunk seam column (4 chunks).
-        LongOpenHashSet overlap = new LongOpenHashSet(wideTiles.get(0));
-        overlap.retainAll(wideTiles.get(1));
-        assertEquals(4, overlap.size(), "adjacent tiles must overlap on a 1-chunk seam");
+        return chunks;
     }
 
     @Test
     void handlesNullWorldGracefully() {
         assertFalse(StarlightChunkRelighter.isAvailable(null));
+        assertFalse(StarlightChunkRelighter.isStarlightEngine(null));
         assertFalse(StarlightChunkRelighter.hasPending(null));
         StarlightChunkRelighter.markChunkDirty(null, 0, 0);
         StarlightChunkRelighter.clearAll();

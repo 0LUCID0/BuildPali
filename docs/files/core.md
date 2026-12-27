@@ -1514,7 +1514,7 @@ Provides supporting operations shared across this module.
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
 - `SkyOpenFill.java` — Lights the columns an undo reopens to the sky in one array pass, doing for every column what Vanilla's check does for one: set each stored cell from the sky surface up to the first 15 to 15, and queue Vanilla's increa...
 - `SkyShadowPrezero.java` — Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only instead of first walking every lit cell down with its own decrease.
-- `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
+- `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and asks a Starlight engine (ScalableLux, Moonrise) to relight them in bulk.
 - `VanillaBulkRelighter.java` — Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/world
@@ -1652,7 +1652,7 @@ Checks live-world edit services and wand settings.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
 - `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
-- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, overlapping stripe planning, and null-world guards.
+- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, tiles that fit the area a ScalableLux task holds, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 
 ## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command

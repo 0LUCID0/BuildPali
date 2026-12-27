@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.ChunkStatus;
@@ -17,11 +18,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -31,29 +30,37 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
- * Coalesces bulk-edited chunks and dispatches them through public Starlight chunk-relight APIs when active.
+ * Coalesces bulk-edited chunks and asks a Starlight engine (ScalableLux, Moonrise) to relight them in bulk.
+ * Methods and calling rules checked against ScalableLux 0.1.0.1 and Moonrise 0.1.0-beta.15.
  */
 public final class StarlightChunkRelighter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-world-io");
 
-    /** Tile width/height in chunks (max 16 chunks/tick) for incremental Starlight border relighting. */
-    static final int TILE_EDGE = 4;
-
     /**
-     * Tile edge for ScalableLux tasks run on its own workers: a 3x3 tile plus the one-chunk ring a relight touches is
-     * the 5x5 chunk area such a task holds, so tiles that do not overlap relight in parallel off the server thread.
+     * Largest tile, in chunks, one ScalableLux task relights. {@code scheduleChunkLight} holds the 5x5 chunks around the
+     * task's chunk, and {@code relightChunks} writes only the chunks it is given (it reads the blocks one chunk further
+     * out into arrays of its own), so a tile up to this size writes nothing outside the held area. Tiles do not overlap:
+     * light reaches 15 blocks, less than the one-chunk ring every relight recomputes, so each tile's edge is right alone.
      */
-    static final int WORKER_TILE_EDGE = 3;
+    static final int TILE_EDGE = 5;
 
-    private enum Kind { NONE, MOONRISE, SCALABLELUX }
+    /** Keeps a batch's chunks loaded until ScalableLux has relit them ({@code relightChunks} requires it); per batch. */
+    private static final ChunkTicketType<Long> RELIGHT_TICKET =
+        ChunkTicketType.create("buildpali_relight", Long::compare);
+    private static final AtomicLong NEXT_TICKET_ID = new AtomicLong();
+
+    /** UNSUPPORTED: a Starlight engine without the methods used here, so edits use per-block checks. */
+    private enum Kind { NONE, UNSUPPORTED, MOONRISE, SCALABLELUX }
 
     private static final class Backend {
         static final Backend NONE = new Backend(Kind.NONE, null, null, null, null);
+        static final Backend UNSUPPORTED = new Backend(Kind.UNSUPPORTED, null, null, null, null);
 
         final Kind kind;
         final Method moonriseServerRelightChunks;
@@ -74,7 +81,6 @@ public final class StarlightChunkRelighter {
 
     private static final class WorldState {
         final LongOpenHashSet dirtyChunks = new LongOpenHashSet();
-        final Deque<LongSet> pendingStripes = new ArrayDeque<>();
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
     }
@@ -102,7 +108,7 @@ public final class StarlightChunkRelighter {
         synchronized (StarlightChunkRelighter.class) {
             hasWork = false;
             for (WorldState s : STATES.values()) {
-                if (s.inFlight.get() == 0 && (!s.dirtyChunks.isEmpty() || !s.pendingStripes.isEmpty())) {
+                if (s.inFlight.get() == 0 && !s.dirtyChunks.isEmpty()) {
                     hasWork = true;
                     break;
                 }
@@ -113,13 +119,23 @@ public final class StarlightChunkRelighter {
         }
     }
 
-    /** Returns whether ScalableLux or Moonrise public bulk chunk relighting is active for {@code world}. */
+    /** Returns whether bulk chunk relighting through ScalableLux or Moonrise is active for {@code world}. */
     public static boolean isAvailable(ServerWorld world) {
+        Kind kind = kindOf(world);
+        return kind == Kind.MOONRISE || kind == Kind.SCALABLELUX;
+    }
+
+    /** Returns whether {@code world}'s light engine is a Starlight one, also when it cannot be asked to relight in bulk. */
+    public static boolean isStarlightEngine(ServerWorld world) {
+        return kindOf(world) != Kind.NONE;
+    }
+
+    private static Kind kindOf(ServerWorld world) {
         if (world == null) {
-            return false;
+            return Kind.NONE;
         }
         LightingProvider provider = world.getChunkManager().getLightingProvider();
-        return provider != null && resolveBackend(provider).kind != Kind.NONE;
+        return provider == null ? Kind.NONE : resolveBackend(provider).kind;
     }
 
     /** Queues chunk {@code (cx, cz)} for coalesced bulk relighting. */
@@ -132,26 +148,25 @@ public final class StarlightChunkRelighter {
         state.lastWriteTick = currentTick(world);
     }
 
-    /** Returns whether {@code world} has dirty chunks, queued relight stripes, or an active Starlight batch. */
+    /** Returns whether {@code world} has dirty chunks or an active Starlight batch. */
     public static synchronized boolean hasPending(ServerWorld world) {
         if (world == null) {
             return false;
         }
         WorldState state = STATES.get(world);
         return state != null
-            && (!state.dirtyChunks.isEmpty() || !state.pendingStripes.isEmpty() || state.inFlight.get() > 0);
+            && (!state.dirtyChunks.isEmpty() || state.inFlight.get() > 0);
     }
 
-    /** Names what keeps {@link #hasPending} true ("dirty", "stripes", "inflight"), or null; for the bench probe. */
+    /** Names what keeps {@link #hasPending} true ("dirty", "inflight"), or null; for the bench probe. */
     public static synchronized String pendingReason(ServerWorld world) {
         WorldState state = world == null ? null : STATES.get(world);
         if (state == null) return null;
         if (state.inFlight.get() > 0) return "inflight";
-        if (!state.pendingStripes.isEmpty()) return "stripes";
         return state.dirtyChunks.isEmpty() ? null : "dirty";
     }
 
-    /** Clears all queued per-world dirty sets and pending stripes. */
+    /** Clears all queued per-world dirty sets. */
     public static synchronized void clearAll() {
         STATES.clear();
     }
@@ -176,88 +191,37 @@ public final class StarlightChunkRelighter {
         return expanded;
     }
 
+    /** Chunks one ScalableLux task relights, and the chunk whose 5x5 surroundings that task holds. */
+    record Tile(ChunkPos centre, LongSet chunks) {}
+
     /**
-     * Partitions {@code expandedChunks} into bounded {@code tileEdge x tileEdge} chunk tiles overlapping on a
-     * 1-chunk seam in both X and Z so synchronous server-thread relighting stays well within a 50 ms tick budget.
+     * Partitions {@code chunks} into {@link #TILE_EDGE} tiles on a grid from the smallest corner, row by row. A tile's
+     * centre is its grid cell's, also when the cell is only partly used: centred on its chunks instead, a narrow tile at
+     * the far edge would hold chunks of its neighbour too, and the two would wait for each other.
      */
-    static List<LongSet> planOverlappingTiles(LongSet expandedChunks, int tileEdge) {
-        if (expandedChunks == null || expandedChunks.isEmpty()) {
+    static List<Tile> planTiles(LongSet chunks) {
+        if (chunks == null || chunks.isEmpty()) {
             return Collections.emptyList();
         }
-        int edge = Math.max(2, tileEdge);
-        if (expandedChunks.size() <= edge * edge) {
-            return Collections.singletonList(new LongOpenHashSet(expandedChunks));
-        }
-
         int minCx = Integer.MAX_VALUE;
-        int maxCx = Integer.MIN_VALUE;
         int minCz = Integer.MAX_VALUE;
-        int maxCz = Integer.MIN_VALUE;
-        LongIterator boundsIt = expandedChunks.iterator();
-        while (boundsIt.hasNext()) {
-            long key = boundsIt.nextLong();
-            int cx = ChunkPos.getPackedX(key);
-            int cz = ChunkPos.getPackedZ(key);
-            if (cx < minCx) minCx = cx;
-            if (cx > maxCx) maxCx = cx;
-            if (cz < minCz) minCz = cz;
-            if (cz > maxCz) maxCz = cz;
+        LongIterator bounds = chunks.iterator();
+        while (bounds.hasNext()) {
+            long key = bounds.nextLong();
+            minCx = Math.min(minCx, ChunkPos.getPackedX(key));
+            minCz = Math.min(minCz, ChunkPos.getPackedZ(key));
         }
-
-        int stride = edge - 1;
-        int txMax = maxCx > minCx ? (maxCx - minCx - 1) / stride : 0;
-        int tzMax = maxCz > minCz ? (maxCz - minCz - 1) / stride : 0;
-        // Row-major (tz, tx) key order preserves spatial locality and keeps adjacent seam tiles paired.
-        TreeMap<Long, LongOpenHashSet> byTile = new TreeMap<>();
-
-        LongIterator it = expandedChunks.iterator();
+        TreeMap<Long, Tile> byCell = new TreeMap<>();
+        LongIterator it = chunks.iterator();
         while (it.hasNext()) {
             long key = it.nextLong();
-            int dx = ChunkPos.getPackedX(key) - minCx;
-            int dz = ChunkPos.getPackedZ(key) - minCz;
-
-            int tx0 = dx / stride;
-            int txA;
-            int txB = -1;
-            if (tx0 <= txMax) {
-                txA = tx0;
-                if (dx % stride == 0 && tx0 > 0) {
-                    txB = tx0 - 1;
-                }
-            } else {
-                txA = txMax;
-            }
-
-            int tz0 = dz / stride;
-            int tzA;
-            int tzB = -1;
-            if (tz0 <= tzMax) {
-                tzA = tz0;
-                if (dz % stride == 0 && tz0 > 0) {
-                    tzB = tz0 - 1;
-                }
-            } else {
-                tzA = tzMax;
-            }
-
-            addChunkToTile(byTile, txA, tzA, key);
-            if (txB >= 0) {
-                addChunkToTile(byTile, txB, tzA, key);
-            }
-            if (tzB >= 0) {
-                addChunkToTile(byTile, txA, tzB, key);
-                if (txB >= 0) {
-                    addChunkToTile(byTile, txB, tzB, key);
-                }
-            }
+            int tx = (ChunkPos.getPackedX(key) - minCx) / TILE_EDGE;
+            int tz = (ChunkPos.getPackedZ(key) - minCz) / TILE_EDGE;
+            ChunkPos centre = new ChunkPos(minCx + tx * TILE_EDGE + TILE_EDGE / 2, minCz + tz * TILE_EDGE + TILE_EDGE / 2);
+            byCell.computeIfAbsent(((long) tz << 32) | tx, ignored -> new Tile(centre, new LongOpenHashSet()))
+                .chunks().add(key);
         }
-        return new ArrayList<>(byTile.values());
-    }
-
-    private static void addChunkToTile(
-            TreeMap<Long, LongOpenHashSet> byTile, int tx, int tz, long chunkKey) {
-        long tileKey = (((long) tz) << 32) | (tx & 0xFFFFFFFFL);
-        byTile.computeIfAbsent(tileKey, ignored -> new LongOpenHashSet()).add(chunkKey);
+        return new ArrayList<>(byCell.values());
     }
 
     private static long currentTick(ServerWorld world) {
@@ -270,13 +234,11 @@ public final class StarlightChunkRelighter {
         for (ServerWorld world : server.getWorlds()) {
             long now = currentTick(world);
             Backend backend = resolveBackend(world.getChunkManager().getLightingProvider());
-            if (backend.kind == Kind.NONE) {
+            if (backend.kind != Kind.MOONRISE && backend.kind != Kind.SCALABLELUX) {
                 continue;
             }
-            boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates();
             boolean writesPending = FabricWorldAccess.hasPendingWritesFor(world);
 
-            LongSet stripeToRun = null;
             LongOpenHashSet dirtySnapshot = null;
             WorldState state;
             synchronized (StarlightChunkRelighter.class) {
@@ -284,11 +246,7 @@ public final class StarlightChunkRelighter {
                 if (state == null) {
                     continue;
                 }
-                if (!state.pendingStripes.isEmpty()) {
-                    if (!lightBusy && !writesPending) {
-                        stripeToRun = state.pendingStripes.pollFirst();
-                    }
-                } else if (!state.dirtyChunks.isEmpty() && state.inFlight.get() == 0 && !writesPending) {
+                if (!state.dirtyChunks.isEmpty() && state.inFlight.get() == 0 && !writesPending) {
                     int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
                     if (activeJobs == 0 || (now > state.lastWriteTick && now - state.lastWriteTick >= 2)) {
                         dirtySnapshot = new LongOpenHashSet(state.dirtyChunks);
@@ -297,10 +255,6 @@ public final class StarlightChunkRelighter {
                 }
             }
 
-            if (stripeToRun != null) {
-                runScalableLuxStripe(world, backend, stripeToRun);
-                continue;
-            }
             if (dirtySnapshot != null) {
                 LongSet halo = expandWithHalo(dirtySnapshot);
                 if (backend.kind == Kind.MOONRISE) {
@@ -308,26 +262,8 @@ public final class StarlightChunkRelighter {
                     if (!batch.isEmpty()) {
                         dispatchMoonrise(world, state, backend, batch);
                     }
-                } else if (backend.kind == Kind.SCALABLELUX && backend.slScheduleChunkLight != null) {
+                } else {
                     dispatchScalableLux(world, state, backend, halo);
-                } else if (backend.kind == Kind.SCALABLELUX) {
-                    List<LongSet> stripes = planOverlappingTiles(halo, TILE_EDGE);
-                    if (!stripes.isEmpty()) {
-                        LongSet first = null;
-                        synchronized (StarlightChunkRelighter.class) {
-                            if (!lightBusy) {
-                                first = stripes.get(0);
-                                for (int i = 1; i < stripes.size(); i++) {
-                                    state.pendingStripes.addLast(stripes.get(i));
-                                }
-                            } else {
-                                state.pendingStripes.addAll(stripes);
-                            }
-                        }
-                        if (first != null) {
-                            runScalableLuxStripe(world, backend, first);
-                        }
-                    }
                 }
             }
         }
@@ -355,7 +291,7 @@ public final class StarlightChunkRelighter {
         if (srv == null) return;
         boolean more;
         synchronized (StarlightChunkRelighter.class) {
-            more = !state.dirtyChunks.isEmpty() || !state.pendingStripes.isEmpty();
+            more = !state.dirtyChunks.isEmpty();
         }
         if (more) {
             srv.execute(() -> onServerTick(srv));
@@ -385,8 +321,9 @@ public final class StarlightChunkRelighter {
     }
 
     /**
-     * Queues each tile's relight as a ScalableLux task centred on the tile, so its workers run the relight under their
-     * own area lock, in parallel where tiles do not overlap, instead of inside a server tick.
+     * Queues each tile's relight as a ScalableLux task centred on the tile, so its workers run it holding the area it
+     * writes ({@link #TILE_EDGE}), with the tile's chunks ticketed until it is done. Neighbouring tiles hold areas that do
+     * not overlap, so they relight in parallel. On the server thread (tickets).
      */
     private static void dispatchScalableLux(ServerWorld world, WorldState state, Backend backend, LongSet halo) {
         Object lightEngine;
@@ -397,54 +334,33 @@ public final class StarlightChunkRelighter {
             return;
         }
         if (lightEngine == null) return;
-        // Dispatch typical edits in one batch so seam chunks aren't relit 2-4x by overlapping 3x3 tiles.
-        List<LongSet> tiles = halo.size() <= 144
-            ? Collections.singletonList(halo)
-            : planOverlappingTiles(halo, WORKER_TILE_EDGE);
-        for (LongSet tile : tiles) {
-            Set<ChunkPos> batch = filterLightReadyChunks(world, tile);
+        for (Tile tile : planTiles(halo)) {
+            Set<ChunkPos> batch = filterLightReadyChunks(world, tile.chunks());
             if (batch.isEmpty()) continue;
-            int minCx = Integer.MAX_VALUE, maxCx = Integer.MIN_VALUE, minCz = Integer.MAX_VALUE, maxCz = Integer.MIN_VALUE;
-            for (ChunkPos pos : batch) {
-                minCx = Math.min(minCx, pos.x);
-                maxCx = Math.max(maxCx, pos.x);
-                minCz = Math.min(minCz, pos.z);
-                maxCz = Math.max(maxCz, pos.z);
-            }
-            ChunkPos centre = new ChunkPos((minCx + maxCx) >> 1, (minCz + maxCz) >> 1);
+            Long ticketId = NEXT_TICKET_ID.incrementAndGet();
+            for (ChunkPos pos : batch) world.getChunkManager().addTicket(RELIGHT_TICKET, pos, 0, ticketId);
             state.inFlight.incrementAndGet();
+            Runnable done = () -> {
+                world.getServer().execute(() -> {
+                    for (ChunkPos pos : batch) world.getChunkManager().removeTicket(RELIGHT_TICKET, pos, 0, ticketId);
+                });
+                releaseInFlight(world, state);
+            };
             Runnable relight = () -> {
                 try {
                     backend.slRelightChunks.invoke(lightEngine, batch, (Consumer<ChunkPos>) null, (IntConsumer) n -> {});
                 } catch (Throwable t) {
-                    LOGGER.warn("ScalableLux public relightChunks task failed for {} chunks", batch.size(), t);
+                    LOGGER.warn("ScalableLux relightChunks task failed for {} chunks", batch.size(), t);
                 } finally {
-                    releaseInFlight(world, state);
+                    done.run();
                 }
             };
             try {
-                backend.slScheduleChunkLight.invoke(lightEngine, centre, relight);
+                backend.slScheduleChunkLight.invoke(lightEngine, tile.centre(), relight);
             } catch (Throwable t) {
-                state.inFlight.decrementAndGet();
-                LOGGER.warn("ScalableLux scheduleChunkLight failed; relighting {} chunks on the server thread", batch.size(), t);
-                runScalableLuxStripe(world, backend, tile);
+                LOGGER.warn("ScalableLux scheduleChunkLight failed; {} chunks keep their old light", batch.size(), t);
+                done.run();
             }
-        }
-    }
-
-    private static void runScalableLuxStripe(ServerWorld world, Backend backend, LongSet stripeKeys) {
-        Set<ChunkPos> batch = filterLightReadyChunks(world, stripeKeys);
-        if (batch.isEmpty()) {
-            return;
-        }
-        try {
-            Object lightEngine = backend.slGetLightEngine.invoke(world.getChunkManager().getLightingProvider());
-            if (lightEngine == null) {
-                return;
-            }
-            backend.slRelightChunks.invoke(lightEngine, batch, (Consumer<ChunkPos>) null, (IntConsumer) n -> {});
-        } catch (Throwable t) {
-            LOGGER.warn("ScalableLux public relightChunks stripe failed for {} chunks", batch.size(), t);
         }
     }
 
@@ -454,36 +370,38 @@ public final class StarlightChunkRelighter {
 
     private static Backend detectBackend(Class<?> providerClass) {
         ClassLoader cl = providerClass.getClassLoader();
+        Class<?> moonrise = implemented(providerClass, "ca.spottedleaf.moonrise.patches.starlight.light.StarLightLightingProvider");
+        Class<?> scalableLux = moonrise != null ? null
+            : implemented(providerClass, "ca.spottedleaf.starlight.common.light.StarLightLightingProvider");
         try {
-            Class<?> moonriseIface = Class.forName(
-                "ca.spottedleaf.moonrise.patches.starlight.light.StarLightLightingProvider", false, cl);
-            if (moonriseIface.isAssignableFrom(providerClass)) {
-                Method relight = moonriseIface.getMethod(
+            if (moonrise != null) {
+                Method relight = moonrise.getMethod(
                     "starlight$serverRelightChunks", Collection.class, Consumer.class, IntConsumer.class);
+                if (relight.getReturnType() != int.class) throw new NoSuchMethodException(relight + " does not return int");
                 return new Backend(Kind.MOONRISE, relight, null, null, null);
             }
-        } catch (Throwable ignored) {}
-
-        try {
-            Class<?> slIface = Class.forName(
-                "ca.spottedleaf.starlight.common.light.StarLightLightingProvider", false, cl);
-            if (slIface.isAssignableFrom(providerClass)) {
-                Method getLightEngine = slIface.getMethod("getLightEngine");
-                Class<?> slEngineClass = Class.forName(
-                    "ca.spottedleaf.starlight.common.light.StarLightInterface", false, cl);
-                Method relightChunks = slEngineClass.getMethod(
-                    "relightChunks", Set.class, Consumer.class, IntConsumer.class);
-                Method schedule = null;
-                try {
-                    schedule = slEngineClass.getMethod("scheduleChunkLight", ChunkPos.class, Runnable.class);
-                } catch (NoSuchMethodException absent) {
-                    // Older builds: relight on the server thread in small stripes instead.
-                }
-                return new Backend(Kind.SCALABLELUX, null, getLightEngine, relightChunks, schedule);
+            if (scalableLux != null) {
+                Class<?> engine = Class.forName("ca.spottedleaf.starlight.common.light.StarLightInterface", false, cl);
+                return new Backend(Kind.SCALABLELUX, null, scalableLux.getMethod("getLightEngine"),
+                    engine.getMethod("relightChunks", Set.class, Consumer.class, IntConsumer.class),
+                    engine.getMethod("scheduleChunkLight", ChunkPos.class, Runnable.class));
             }
-        } catch (Throwable t) {
-            LOGGER.warn("ScalableLux public relight API unavailable; falling back to per-block checks", t);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            // once per light provider class: resolveBackend keeps the result
+            LOGGER.warn("{} has no bulk relight methods BuildPali knows; big edits light block by block (slower)",
+                moonrise != null ? "Moonrise" : "ScalableLux", e);
+            return Backend.UNSUPPORTED;
         }
         return Backend.NONE;
+    }
+
+    /** The interface {@code name} when {@code providerClass} implements it; null when that mod is not installed. */
+    private static Class<?> implemented(Class<?> providerClass, String name) {
+        try {
+            Class<?> iface = Class.forName(name, false, providerClass.getClassLoader());
+            return iface.isAssignableFrom(providerClass) ? iface : null;
+        } catch (ClassNotFoundException absent) {
+            return null;
+        }
     }
 }
