@@ -7,6 +7,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgu
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -25,6 +26,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
  * Registers /bp selection: selection modes, expanding and reshaping the selection, and stored regions.
  */
 public final class SelCommands {
+
+    private static final java.util.Map<String, CommandOptions.Kind> CONNECTED = OptionsArgument.declare(
+        "connect", CommandOptions.Kind.VALUE, "match", CommandOptions.Kind.VALUE);
+    private static final java.util.Map<String, String[]> CONNECTED_VALUES = java.util.Map.of(
+        "connect", new String[]{"face", "edge", "corner"}, "match", new String[]{"block", "state", "solid", "any"});
     private SelCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -219,12 +225,12 @@ public final class SelCommands {
                             NumberArguments.height(ctx, "height"));
                     }))));
 
-        // ========== FUZZY SELECTION ==========
-        sel.then(CommandManager.literal("fuzzy")
-            .executes(ctx -> SelCommandExecutor.executeSelFuzzy(ctx, 50_000))
-            .then(CommandManager.argument("limit", IntegerArgumentType.integer(1, 500_000))
-                .executes(ctx -> SelCommandExecutor.executeSelFuzzy(ctx,
-                    IntegerArgumentType.getInteger(ctx, "limit")))));
+        // ========== CONNECTED SELECTION ==========
+        sel.then(CommandManager.literal("connected")
+            .executes(ctx -> selectConnected(ctx, 50_000, CommandOptions.none()))
+            .then(OptionsArgument.attach(CommandManager.argument("limit", IntegerArgumentType.integer(1, 500_000)),
+                CONNECTED, CONNECTED_VALUES, (ctx, o) -> selectConnected(ctx, IntegerArgumentType.getInteger(ctx, "limit"), o)))
+            .then(OptionsArgument.slot(CONNECTED, CONNECTED_VALUES, (ctx, o) -> selectConnected(ctx, 50_000, o))));
 
         // ========== ELLIPSOID SELECTION ==========
         sel.then(CommandManager.literal("ellipsoid")
@@ -297,6 +303,18 @@ public final class SelCommands {
         WandEventHandler.setWandActive(player, active);
         player.sendMessage(BuildPaliCoreFabricMod.msg(active ? "msg.sel.wand.on" : "msg.sel.wand.off"), false);
         return 1;
+    }
+
+    /** /bp selection connected [limit] [connect=face|edge|corner] [match=block|state|solid|any] */
+    private static int selectConnected(CommandContext<ServerCommandSource> ctx, int limit, CommandOptions options) {
+        String connect = OptionsArgument.choice(ctx, options, "connect", "face", CONNECTED_VALUES.get("connect"));
+        String match = OptionsArgument.choice(ctx, options, "match", "block", CONNECTED_VALUES.get("match"));
+        if (connect == null || match == null) return 0;
+        var how = new ConnectedSelector.Options();
+        how.maxBlocks = limit;
+        how.connect = ConnectedSelector.Connect.valueOf(connect.toUpperCase(java.util.Locale.ROOT));
+        how.compare = ConnectedSelector.Compare.valueOf(match.toUpperCase(java.util.Locale.ROOT));
+        return SelCommandExecutor.executeSelConnected(ctx, how);
     }
 
     private static int[] resolveSelCenter(CommandContext<ServerCommandSource> ctx, CommandOptions options) {

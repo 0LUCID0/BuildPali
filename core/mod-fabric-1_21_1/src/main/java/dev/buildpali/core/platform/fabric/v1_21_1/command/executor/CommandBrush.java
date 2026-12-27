@@ -1,8 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.logic.command.syntax.BrushCommandText;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -14,25 +17,24 @@ import java.util.Random;
  * FastAsyncWorldEdit's command and scattercommand brushes: each dab runs the brush's commands
  * ({@code ;}-separated, as the player, with the player's permissions) at the clicked block —
  * or, scattered, at {@code points} random ground blocks under the brush at least
- * {@code spacing} apart. {x} {y} {z} and {size} in a command are the point and the radius.
+ * {@code spacing} apart. What a command can name is in {@link BrushCommandText}.
  * Whatever the commands edit is undone as those commands are; the brush itself writes nothing.
  */
 public final class CommandBrush implements BrushTool {
 
-    private final List<String> commands = new ArrayList<>();
+    private final BrushCommandText text;
     private final int points, spacing;
     private int size;
     private Block material = new FabricBlockImpl("minecraft:air");
     private final Random random = new Random();
 
-    /** @param points 0: run once at the clicked block; more: scattered over the ground */
+    /**
+     * @throws InputException when a command has a place that cannot be filled
+     * @param points 0: run once at the clicked block; more: scattered over the ground
+     */
     public CommandBrush(int radius, String commands, int points, int spacing) {
         this.size = Math.max(1, radius);
-        for (String c : commands.split(";")) {
-            String t = c.trim();
-            if (t.startsWith("/")) t = t.substring(1);
-            if (!t.isEmpty()) this.commands.add(t);
-        }
+        this.text = new BrushCommandText(commands);
         this.points = Math.max(0, Math.min(64, points));
         this.spacing = Math.max(0, spacing);
     }
@@ -44,12 +46,12 @@ public final class CommandBrush implements BrushTool {
 
     @Override
     public String getDisplayName() {
-        return (points > 0 ? "Scatter command (" + points + ")" : "Command") + " brush: " + String.join("; ", commands);
+        return (points > 0 ? "Scatter command (" + points + ")" : "Command") + " brush: " + String.join("; ", text.commands());
     }
 
     @Override
     public void apply(BrushContext context) {
-        if (!(context instanceof SessionBrushContext ctx) || commands.isEmpty()) return;
+        if (!(context instanceof SessionBrushContext ctx) || text.commands().isEmpty()) return;
         ServerPlayerEntity player = ctx.player();
         if (player == null) return;
         List<BlockPos3i> at = new ArrayList<>();
@@ -72,11 +74,14 @@ public final class CommandBrush implements BrushTool {
         }
         var manager = player.getServer().getCommandManager();
         for (BlockPos3i p : at) {
-            for (String cmd : commands) {
-                String line = cmd.replace("{x}", String.valueOf(p.getX())).replace("{y}", String.valueOf(p.getY()))
-                    .replace("{z}", String.valueOf(p.getZ())).replace("{size}", String.valueOf(size));
-                manager.executeWithPrefix(player.getCommandSource(), line);
+            List<String> lines;
+            try {
+                lines = text.at(p.getX(), p.getY(), p.getZ(), size);
+            } catch (InputException refused) {   // a formula with no result at this point
+                player.sendMessage(BuildPaliCoreFabricMod.msg(refused.getKey(), refused.getArgs()), false);
+                continue;
             }
+            for (String line : lines) manager.executeWithPrefix(player.getCommandSource(), line);
         }
     }
 
@@ -118,7 +123,7 @@ public final class CommandBrush implements BrushTool {
 
     @Override
     public BrushTool copy() {
-        CommandBrush b = new CommandBrush(size, String.join(";", commands), points, spacing);
+        CommandBrush b = new CommandBrush(size, String.join(";", text.commands()), points, spacing);
         b.setMask(getMask());
         return b;
     }

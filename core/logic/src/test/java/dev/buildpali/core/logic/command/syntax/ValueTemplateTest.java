@@ -105,6 +105,22 @@ class ValueTemplateTest {
     }
 
     @Test
+    void theTemplateOfAFunctionKeepsItsOwnNames() {
+        // i is nbt's; the outer r goes in, and what nbt reads again is written for it
+        assertEquals("nbt(chest,'{a:$(i),b:10,c:$calc(($(i))*(10.0)),d:20,e:$$5}',i=1..3) 10",
+            fill("nbt(chest,'{a:$i,b:$r,c:$calc($i*$r),d:$calc($r*2),e:$$5}',i=1..3) $r"));
+        assertEquals("sign(stone,'a','$(i)',i=1..10)", fill("sign($word,'a','$i',i=1..$r)"));
+        assertEquals("nbt(chest,'$$r $$$$ $$calc(1)')", fill("nbt(chest,'$tricky')"));
+        assertEquals("nbt(chest,'it''s')", ValueTemplate.fill("nbt(chest,'$q')", new Values(false, "q", "it's"), null));
+        refused("unknown_name", 1, "nbt(chest,'$j',i=1..3)");
+        // no template of a function: an ordinary quoted word
+        assertEquals("say('10')", fill("say('$r')"));
+        for (String text : new String[]{"nbt(chest,'{a:$(i)} $$',i=1..3) $x", "nbt(chest,'{a:"}) {
+            assertEquals(text, fill(ValueTemplate.escape(text)), text);
+        }
+    }
+
+    @Test
     void aRegularExpressionKeepsItsDollar() {
         assertEquals("regex('.*_log$') 10", fill("regex('.*_log$') $r"));
     }

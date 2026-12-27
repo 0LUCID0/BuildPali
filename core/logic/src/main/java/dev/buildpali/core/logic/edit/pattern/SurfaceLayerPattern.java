@@ -51,6 +51,11 @@ public class SurfaceLayerPattern implements Pattern {
     public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
 
     @Override
+    public boolean needsAllCells() {
+        return inner.needsAllCells();
+    }
+
+    @Override
     public int readDistance() {
         return ReadDistance.max(depth, ReadDistance.of(inner));   // the cells above, then the inner pattern
     }

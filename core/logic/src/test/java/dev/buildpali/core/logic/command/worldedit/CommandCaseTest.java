@@ -99,6 +99,19 @@ class CommandCaseTest {
     }
 
     @Test
+    void quotedTextKeepsItsSpacesAndCaseInEveryCommand() throws Exception {
+        for (String line : new String[]{"set %s", "walls %s", "replace air %s", "sphere %s 2 0 0 0"}) {
+            resolved.clear();
+            CommandResult result = run("/bp " + String.format(line, "sign(Oak_Sign,'It''s No. 1 seed=x','B  c')"));
+            assertTrue(result.isSuccess(), line + ": " + result.getMessage());
+            assertTrue(resolvedExactly("It\\'s No. 1 seed=x"), line + ": resolver got " + resolved);
+            assertTrue(resolvedExactly("B  c"), line + ": resolver got " + resolved);
+        }
+        run("/bp set nbt(chest,'{Lock:\"My Key\"}')");
+        assertTrue(resolvedExactly("chest{Lock:\"My Key\"}"), "resolver got " + resolved);
+    }
+
+    @Test
     void lowersOnlyOutsideSnbtAndDoubleQuotes() {
         assertEquals("set chest{CustomName:'{\"text\":\"A}B\"}'}",
             WorldEditCommands.lowerOutsideLiterals("SET Chest{CustomName:'{\"text\":\"A}B\"}'}"));

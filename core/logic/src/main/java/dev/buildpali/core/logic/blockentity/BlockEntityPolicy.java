@@ -173,6 +173,16 @@ public final class BlockEntityPolicy {
         return new Result(blocked.isEmpty() ? data : out, blocked);
     }
 
+    /** The keys a block entity of {@code type} can carry, for the hint about a mistyped one; empty for a type not listed. */
+    public static Set<String> knownKeys(String type) {
+        Set<String> own = KEYS.get(bare(type));
+        if (own == null) return Collections.emptySet();
+        Set<String> all = new HashSet<>(COMMON);
+        all.addAll(own);
+        if (PRIVILEGED_TYPES.contains(bare(type))) all.add("Command");
+        return all;
+    }
+
     // ---------------------------------------------------------------- the value walk
 
     private static final class Ctx {

@@ -162,7 +162,7 @@ final class EditorBrushActionDispatcher {
             case "stencil" -> {
                 String[] sp = block.split("\\|");
                 try {
-                    yield new StencilBrush(r, PatternParser.parse(sp[0].trim(), ShapeBlockResolver::resolveBlock),
+                    yield new StencilBrush(r, PatternParser.parsePerCell(sp[0].trim(), ShapeBlockResolver::resolveBlock),
                         sp.length > 1 ? sp[1].trim() : "", Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
                         sp.length > 2 && "white".equalsIgnoreCase(sp[2].trim()));
                 } catch (Exception e) {
@@ -171,14 +171,14 @@ final class EditorBrushActionDispatcher {
             }
             case "surface" -> {
                 try {
-                    yield new SurfaceBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new SurfaceBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "catenary" -> {
                 try {
-                    yield new CatenaryBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new CatenaryBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
                         Math.clamp(p.amount(), 100, 1000) / 100.0, r - 1, false, false);
                 } catch (Exception e) {
                     yield null;
@@ -186,7 +186,7 @@ final class EditorBrushActionDispatcher {
             }
             case "shatter" -> {
                 try {
-                    yield new ShatterBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new ShatterBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
                         Math.clamp(p.amount(), 2, 64));
                 } catch (Exception e) {
                     yield null;
@@ -203,7 +203,7 @@ final class EditorBrushActionDispatcher {
             case "sweep" -> new SweepBrush(-1);
             case "surfacespline" -> {
                 try {
-                    yield new SurfaceSplineBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new SurfaceSplineBrush(PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock),
                         r - 1, 0.5);
                 } catch (Exception e) {
                     yield null;
@@ -212,7 +212,7 @@ final class EditorBrushActionDispatcher {
             case "structure" -> new StructureBrush(r, p.block());
             case "recursive" -> {
                 try {
-                    yield new RecursiveBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new RecursiveBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -250,7 +250,7 @@ final class EditorBrushActionDispatcher {
                 r, p.block() == null || p.block().isBlank() ? "minecraft:oak" : p.block(), Math.clamp(p.amount(), 1, 100));
             case "draw" -> {
                 try {
-                    yield new DrawBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new DrawBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -262,14 +262,14 @@ final class EditorBrushActionDispatcher {
                 if (ScriptBrush.check(expr) != null) yield null;
                 try {
                     yield new ScriptBrush(r,
-                        PatternParser.parse(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
+                        PatternParser.parsePerCell(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
                 } catch (Exception e) {
                     yield null;
                 }
             }
             case "pattern", "sphere" -> {
                 try {
-                    yield new SphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
+                    yield new SphereBrush(r, PatternParser.parsePerCell(block, ShapeBlockResolver::resolveBlock), false);
                 } catch (Exception e) {
                     yield new SphereBrush(r, new FabricBlockImpl(block), false);
                 }

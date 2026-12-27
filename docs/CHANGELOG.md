@@ -15,10 +15,17 @@
 - 명령의 비율은 모두 0..1입니다: `/bp edit flora 0.3`, `/bp edit maze stone 3 1 loops=0.3`. `30`을 치면 `0.3`이라고 알려 줍니다. `we_compat`의 `//flora` `//forest` `/forestgen` `/pumpkins`는 WorldEdit처럼 0~100을 받습니다.
 - 인자 이름을 통일했습니다(블록은 `<pattern>`, 반복은 `<iterations>`, 거리는 `<amount>`). `edit distort`의 순서가 `selection refine distort`와 같은 `<size> [amount]`로 바뀌었습니다. 뒤에 글자가 바로 붙을 때는 `$(이름)`으로 씁니다.
 - `pick(패턴,...)` 패턴은 목록에서 하나를 비율에 따라 골라 편집 전체에 씁니다.
+- `exact(패턴,...)` 패턴은 비율대로 정확한 개수를 무작위 자리에 놓습니다: `/bp edit set exact(stone,weight(3,dirt))`는 1000칸에서 돌 250개, 흙 750개입니다.
+- `sign(oak_sign,'No. $i',i=1..20)`과 `nbt(블록,'데이터',i=1..20)`으로 글이나 데이터가 든 블록을 번호를 매겨 놓을 수 있습니다. `exact(...)`로 감싸면 번호마다 하나씩 무작위 자리에 놓입니다.
 - `surfacepaint(프리셋)` 패턴으로 곡면의 겉 땅을 모양에 맞게 칠할 수 있습니다(평평한 곳은 풀, 가파른 곳은 돌, 오목한 곳은 이끼 등). 프리셋을 이름으로 쓸 때만 동작하고, 같은 시드로 여러 번 칠해도 이음매가 없으며, 떨어지는 모래나 덮인 잔디는 남기지 않습니다.
 - 곡면 건축에 광원을 놓는 `/bp edit light place`: 목표 블록 빛(기본: 몹이 생기지 않는 1)을 실제 빛 퍼짐으로 계산해 가장 적은 광원으로 맞추고, 놓은 뒤 게임의 빛으로 어두운 칸을 다시 셉니다. `/bp edit light dark`는 지금 어두운 칸을 세고 표시합니다.
 
 ### Changed
+
+- `/bp selection fuzzy`는 `/bp selection connected`가 되었습니다. `connect=face|edge|corner`로 어떻게 닿아야 이어진 것인지, `match=block|state|solid|any`로 무엇을 같은 블록으로 볼지 고릅니다.
+- 명령 브러시의 명령에서는 자리와 반경을 `$x` `$y` `$z` `$size`로 쓰고 `$calc($y+1)`처럼 계산할 수 있습니다(`{x}` 표기는 없어졌습니다). 내 변수는 `$$이름`입니다.
+- 수식의 논리 연산은 `&&`와 `||`만 받습니다. 한 글자만 쓰면 고친 형태를 알려 줍니다. 값이 음수인 변수도 거듭제곱에서 바르게 계산합니다(`$r`이 -3이면 `$r**2`는 9).
+- `we_compat`에 `//hsphere` `//hcyl` `//hpyramid` `//outset` `//inset` `//trim` `//snowsmooth` `//update` `//calculate` `/ceil` 등을 더했습니다. `//stack` `//move`의 첫 수와 `//cyl`의 높이는 생략할 수 있습니다(1).
 - 별칭의 인자 자리도 변수처럼 `$이름`으로 쓰고, 타입은 명령 뒤에 선언합니다: `/bp custom alias add ball "bp generate sphere $b $r" b=pattern r=integer(default=8)`. `$이름?`(생략 가능), `$...`(남은 단어), `$calc(식)`도 됩니다. 중괄호 자리 `{b:pattern}`은 고친 형태를 보여 주며 거절하므로, 저장해 둔 별칭은 다시 만들어야 합니다.
 - 높이 마스크는 `y(65..)`, `y(64..128)`, 식 마스크는 `expr(식)`으로만 씁니다. `y>64`, `y=64..128`, `=식`은 고친 형태를 보여 주며 거절합니다.
 - 명령 변수의 이름은 소문자·숫자·`_`만 씁니다. 대문자로 쓰면 소문자 이름을 알려 주며 거절합니다. `x`나 `pi` 같은 수식의 이름도 변수로 쓸 수 있습니다.
@@ -52,6 +59,8 @@
 - 에디터에서 단축키와 마우스 조작을 바꾸고 패턴을 슬롯에 저장할 수 있습니다. WorldEdit 호환 별칭과 예제 패턴은 선택 설치 팩으로 제공합니다.
 
 ### Fixed
+- 옛 명령 이름을 보내던 곳을 고쳤습니다. 1인칭 도구의 복제, 대상 정보의 "선택 영역에서 세기", 매크로 루트 명령(`/bp custom macro root add`로 만든 `/이름`)이 다시 동작합니다. 채팅 안내, 툴팁, 명령 기록에 없는 명령이 나오던 것도 바로잡았습니다.
+- `/bp selection connected`(예전 `selection fuzzy`), `/bp selection face`, `/bp tool apply`가 바라보는 블록에서 동작합니다. 예전에는 플레이어가 선 칸을 읽었습니다.
 - 블록 상태를 적은 마스크(`/bp edit replace oak_stairs[facing=north] gold_block`, `mask set [facing=north]`)가 맞는 블록을 건너뛰지 않습니다.
 - ScalableLux를 함께 쓰는 서버에서 큰 편집의 빛을 다시 계산할 때, 다른 빛 계산과 같은 청크를 동시에 고치지 않습니다. 설치된 ScalableLux나 Moonrise 버전에 필요한 기능이 없으면 로그에 한 번 알리고 블록 단위로 빛을 계산합니다.
 - 여러 사람이 같은 칸을 고친 뒤 먼저 고친 사람이 `undo`하면 뒤 사람이 놓은 블록까지 지우던 문제를 고쳤습니다. 이제 `undo`는 자기 편집만 없던 일로 하고, `redo`는 지금 하는 새 편집처럼 동작합니다. 다른 사람이 바꾼 칸을 남겨 두거나 덮어쓰면 그 수를 알려 줍니다. `history rollback`도 같은 방식으로, 대상 플레이어 뒤에 다른 사람이 바꾼 칸을 남겨 둡니다.

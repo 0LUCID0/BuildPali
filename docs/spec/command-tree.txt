@@ -798,6 +798,10 @@ bp selection chunk
 bp selection chunk <opts>
 bp selection chunks
 bp selection clear
+bp selection connected
+bp selection connected <limit>
+bp selection connected <limit> <opts>
+bp selection connected <opts>
 bp selection contract
 bp selection contract <amount>
 bp selection contract <amount> <dir>
@@ -820,8 +824,6 @@ bp selection expand max up
 bp selection expand max vertical
 bp selection face
 bp selection face <limit>
-bp selection fuzzy
-bp selection fuzzy <limit>
 bp selection grow
 bp selection grow <amount>
 bp selection info

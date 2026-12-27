@@ -34,7 +34,7 @@ public class SingleBlockPattern implements Pattern {
 
     @Override
     public String toString() {
-        return block.getId();
+        return NbtFunctions.text(block);
     }
 }
 

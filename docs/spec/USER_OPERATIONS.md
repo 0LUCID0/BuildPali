@@ -49,6 +49,7 @@
 | CMD-HELP-03 | 등록된 모든 명령에 도움말 항목이 있다 | `help.covers_every_command` | `HelpRegistry`, `HelpDefaultCategories` |
 | CMD-HELP-04 | 잘못된 경로에서 돌아가기를 누르면 마지막으로 맞은 도움말이 열린다. 첫 단어부터 틀리면 첫 화면으로 돌아간다 | `help.bare_equals_help` | `HelpPageFormatter`, `HelpTreeResolver` |
 | CMD-HELP-05 | 노란색 항목 이름을 누르면 도움말이 열리고, 사용법과 예시의 `[입력]` 줄을 누르면 채팅창에 명령이 들어간다. 그룹에 명령 목록이 있으면 `명령어` 제목이 붙는다 | `help.bare_equals_help`, 수동(색상) | `HelpPageFormatter` |
+| CMD-HELP-06 | BuildPali가 스스로 내놓는 명령(도움말 예시, 문법 도움말의 패턴·마스크, AI 프롬프트의 예시, 채팅 안내, GUI가 보내거나 보여 주는 줄)은 모두 지금의 명령 트리와 해석기에 맞는다. 안내에는 끌 수 있는 단축 이름(`sys`, `clip`) 대신 전체 이름을 쓴다 | `GivenCommandsTest` | `HelpDefaultCategories`, `AiService`, `GuiEditorPackets` |
 
 #### 좌표와 영역 지정
 
@@ -76,7 +77,8 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SELECTION-09 | `selection fuzzy [max]`는 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000) | `FuzzySelectorOptionsTest` | `SelFuzzyHandler`, `SelTransformHandler` |
+| CMD-SELECTION-09 | `selection connected [limit]`는 바라보는 블록과 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000). `connect=face/edge/corner`는 닿는 방식(기본 `face`), `match=block/state/solid/any`는 같은 블록으로 보는 기준(기본 `block`)이다 | `ConnectedSelectorOptionsTest`, `selection.connected_options` | `ConnectedSelector`, `SelConnectedHandler`, `SelCommands` |
+| CMD-SELECTION-14 | 바라보는 블록에 하는 명령(`selection connected`, `selection face`, `tool apply`)은 설정한 거리 안에서 조준한 블록을 쓴다. 엔티티는 지나치고, 조준한 블록이 없으면 이유를 말하고 아무것도 바꾸지 않는다 | `brush.commands_use_looked_at`, `selection.connected_options` | `RaycastHelper`, `SelLassoHandler`, `BrushCommandExecutor`, `SelConnectedHandler` |
 | CMD-SELECTION-10 | `selection ellipsoid <rx ry rz> [at=x,y,z]`는 서버 작업량 한도 이내(기본 256, 최대 512)의 반지름으로 타원체를 선택한다 | `schem.nbt_keeps_copy_shape` | `SelGeometryHandler`, `SelCommands` |
 | CMD-SELECTION-11 | `selection grow [1~64]`는 선택 영역을 이웃 블록으로 넓힌다 | 수동 | `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-12 | `selection union`/`intersect`/`subtract`는 지금 선택 영역과 저장된 영역(`selection region save`)을 합치고 겹치고 뺀다 | `selection.union_fills_only_boxes` | `SelStorageHandler`, `SelCommands` |
@@ -214,6 +216,11 @@
 | CMD-PAT-11 | `surfacepaint`의 결과는 칠하기 전 9칸 안의 점유(재료가 아님), 프리셋, 패턴의 `seed`(기본 0, 명령 시드가 아님)로만 정해져, 처리 순서·스레드·겹쳐 칠한 붓질이 모두 같은 블록을 낸다 | `SurfacePaintTest` | `SurfacePaint`, `SmoothingField`, `PositionRandom`, `SurfacePaintPattern` |
 | CMD-PAT-12 | `surfacepaint`가 놓는 블록은 그 자리에서 살아남는다: 아래가 빈 모래·자갈·콘크리트 가루는 사암·조약돌·콘크리트로, 위가 막히거나 물인 잔디·균사체·회백토는 흙으로, 물에 닿은 콘크리트 가루는 콘크리트로 바뀌고, 잎은 `persistent=true`로 놓인다 | `SurfacePaintTest` | `PaintPhysics`, `SurfacePaint` |
 | CMD-PAT-13 | `pick(패턴,...)`은 목록에서 하나를 비율(`weight`)에 따라 골라 편집 전체에 쓴다. 같은 시드면 같은 것을 고른다 | `PickPatternTest` | `PickPattern`, `PatternFunctions` |
+| CMD-PAT-14 | `exact(패턴,...)`은 목록의 각 항목에 비율(`weight`)대로 정확한 칸 수를 준다. 마스크와 선택 모양까지 거친, 실제로 쓰는 칸만 센다. 나누어떨어지지 않으면 최대 잔여법이다(1:1:1에 10칸이면 4, 3, 3). 어느 칸이 무엇을 받는지는 칸의 위치와 시드로만 정해져 처리 순서와 무관하다. 다른 패턴 안에 있으면 자기에게 온 칸만 센다 | `ExactPatternTest`, `pattern.exact_numbered_signs` | `ExactCells`, `ExactPattern`, `WholeAreaCells`, `AsyncEditSession` |
+| CMD-PAT-15 | `exact(...)`의 개수를 지킬 수 없는 곳은 이유를 알리며 거절한다: 브러시처럼 칸마다 따로 정하는 도구, `spread` 무리·`buffer`·`noaxis`와 다른 `exact` 안, `mask transform`이 켜진 편집, 200만 칸이 넘는 편집. 거절된 편집은 아무것도 쓰지 않는다 | `ExactPatternTest` | `PatternFunctions`, `PatternParser`, `WholeAreaException` |
+| CMD-PAT-16 | `nbt(블록,'SNBT 틀',i=1..20)`은 데이터가 든 블록이다. 틀은 다른 틀과 같은 규칙으로 채우고(`$i`, `$(i)`, `$calc($i*3)`, `$$`, 따옴표는 두 번) 범위의 수마다 원소 하나가 되어, 놓는 방식은 둘러싼 패턴이 정한다(목록은 칸마다 무작위, `linear`는 차례로, `exact`는 하나씩). 틀 밖의 변수도 틀 안에 들어가고, 틀이 선언한 이름이 먼저다. 쓰는 데이터는 블록 엔티티 정책(CMD-PERM-02)을 거친다 | `NbtFunctionsTest`, `ValueTemplateTest`, `CommandVariablesTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `ValueTemplate`, `QuotedLiteral`, `BlockEntityPolicy` |
+| CMD-PAT-17 | `nbt`는 놓기 전에 거절한다: 따옴표 없는 데이터(고친 형태를 보여 줌), 모르는 이름, 4096개가 넘는 범위, 데이터가 없는 블록, 그 블록에 없는 데이터 이름(가까운 이름을 제안). 종류를 모르는 모드 블록의 데이터 이름은 검사하지 않는다 | `NbtFunctionsTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `FabricBlockInfo`, `BlockEntityPolicy` |
+| CMD-PAT-18 | `sign(표지판,'첫 줄',...,'넷째 줄',i=1..20)`은 앞면 글이 든 표지판이다. 줄은 그냥 글이고 `nbt`와 같은 틀이다. 따옴표 안의 공백과 대문자는 어느 편집·도형 명령에서도 그대로다 | `NbtFunctionsTest`, `CommandCaseTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `CommandWords` |
 
 #### 마스크 (Mask) — 편집 필터
 
@@ -264,6 +271,7 @@
 | CMD-EXPR-02 | 식의 `is('마스크', dx, dy, dz)`는 지금 블록에서 그만큼 떨어진 블록이 마스크에 맞으면 1이다. 식 마스크(`expr(...)`)는 묶이기 전에는 모두 통과시키고, 따옴표 안의 틀린 마스크는 마스크를 만들 때 거절한다 | `ExpressionWorldFunctionsTest` | `ExpressionParser`, `MaskExpressionWorld`, `ExpressionMask` |
 | CMD-EXPR-04 | 수식 `approx(a,b)`는 FAWE의 `double` 비트 순서 거리 판정(450359963단계 이하 포함)과 같은 결과를 1 또는 0으로 돌려준다. `we_compat`의 수식과 수식 마스크에서 `a ~= b`를 `approx(a,b)`로 변환한다 | `ExpressionParserTest`, `AliasArgsTest` | `ExpressionParser`, `WorldEditExpressions`, `WorldEditMasks`, `AliasArgs` |
 | CMD-EXPR-05 | 수식은 한 번 컴파일해 칸마다 계산만 하고, 여러 스레드가 함께 써도 결과가 같다. 256단계보다 깊게 겹친 식은 거절한다 | `CompiledExpressionTest` | `ExpressionParser`, `CompiledExpression` |
+| CMD-EXPR-06 | 수식의 논리 연산(그리고 `&&`, 또는)과 비교(`==`, `!=`)는 두 글자로만 쓴다. 한 글자만 쓴 것(`x<1 & y>2`, 뒤가 빈 `x =`)은 온전한 연산자를 보여 주며 거절한다. 앞에 붙는 아님 `!x`는 그대로다 | `CompiledExpressionTest` | `ExpressionParser` |
 | CMD-EXPR-03 | 스크립트 브러시의 `is()`는 클릭한 자리 주변의 월드를 읽고, 같은 획에서 놓은 블록은 읽지 않는다 | `ScriptBrushWorldTest` | `ScriptBrush`, `MaskExpressionWorld` |
 | CMD-EDIT-DEFORM-01 | `edit deform`은 `is()`를 거절한다(월드가 없고, 깎기 모드는 못 읽는 칸을 지우므로) | `ExpressionWorldFunctionsTest` | `DeformExpression`, `DeformSelectionCommand` |
 
@@ -328,6 +336,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SYS-MACRO-01 | `custom macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
+| CMD-SYS-MACRO-02 | `custom macro root add <이름>`을 하면 `/<이름>`이 그 매크로를 재생하고, `root delete`로 없앤다 | `commands.macro_root_plays` | `MacroCommands`, `DynamicRootCommandManager` |
 
 #### 지형 생성
 
@@ -431,6 +440,7 @@
 | CMD-SYS-ALIAS-02 | 별칭의 인자 자리 `$이름`은 부를 때 준 값이나 기본값으로 채운다. 타입은 따옴표로 감싼 명령 뒤에 `이름=타입`으로 선언한다. 단어는 본문에 나온 순서로 가고, 선언한 자리끼리는 선언한 순서로 간다 | `AliasArgsTest`, `commands.alias_args_one_way` | `AliasTemplate`, `AliasArgs`, `AliasContext` |
 | CMD-SYS-ALIAS-06 | 별칭에서 `$이름?`은 받은 값을 `이름=값`으로 쓰거나 아무것도 쓰지 않고, `$...`은 남은 단어 전부, `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player`는 부른 사람의 상황 값이다. `$calc(식)`은 받은 수로 계산하며, 받은 값이 변수면 그 줄의 변수로 계산한다. `$$이름`은 부른 사람의 변수다 | `AliasArgsTest`, `commands.alias_args_one_way` | `ValueTemplate`, `AliasArgs`, `AliasContext` |
 | CMD-SYS-ALIAS-07 | 틀린 별칭 정의(모르는 타입, 본문에 없는 이름의 선언, 두 번째 `$...`, 닫히지 않은 따옴표, 중괄호 자리)는 저장하거나 가져올 때 이유와 고친 형태를 보여 주며 거절한다 | `AliasArgsTest`, `commands.alias_info_transfer_palette` | `AliasTemplate`, `AliasMutationCommandHandler`, `AliasTransfer` |
+| CMD-SYS-ALIAS-08 | 기본값이 있는 자리는 단어가 타입에 맞지 않고 뒤에 `$...`이 있으면 기본값을 쓰고 단어를 뒤로 넘긴다: `//stack up`은 개수 1에 방향 `up`이다 | `PresetPackManagerTest` | `AliasArgs` |
 | CMD-SYS-ALIAS-03 | `custom alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-04 | 기본 명령어 이름은 별칭 이름으로 거절된다 | 수동 | `CommandUtils`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
@@ -444,8 +454,10 @@
 | CMD-SYS-ARGS-03 | 변수 이름은 소문자·숫자·`_`만이다. 대문자가 있으면 소문자 이름을 보여 주며 거절하고, 상황 값 이름(`pos`, `facing` …)과 `calc`도 거절한다. 수식이 쓰는 이름(`x`, `pi` …)은 변수로 쓸 수 있다 | `ValueTemplateTest` | `ValueTemplate`, `ArgsCommands` |
 | CMD-SYS-ARGS-04 | `$이름`은 명령을 읽기 전에 한 번만 풀리므로 `/bp`의 모든 인자(숫자, 방향, 패턴, 옵션)와 `execute … run bp …`에서 쓴다. 값은 한 단어 안에만 들어가고, 띄어쓰기로 여러 단어가 되거나 괄호를 깨는 값은 거절한다. 나중에 쓸 글을 저장하는 명령(`custom`, `tool bind command`, 명령 브러시의 명령 글)과 `ai`·`help`는 글을 그대로 두고, 별칭은 펼친 명령에서 푼다. 매크로는 `$이름`을 그대로 녹화한다. 플레이어가 없는 실행(콘솔, 명령 블록)은 서버 변수만 쓴다 | `CommandVariablesTest`, `LineVariablesTest`, `CommandMixinsApplyTest` | `CommandVariables`, `LineVariables`, `CommandLineMixin`, `CommandExecutionHelper` |
 | CMD-SYS-ARGS-05 | 채팅창에서 `$`를 치면 쓸 수 있는 변수가 값과 함께 뜨고, 숫자 자리와 `$calc(` 안에서는 숫자인 변수만 뜬다. `$이름`이 든 인자는 빨갛게 표시되지 않고 그 뒤 인자의 탭 완성도 이어진다. 틀린 단어는 그대로 빨갛다 | `CommandVariablesTest`, `LineVariablesTest`, `chat.variables_shown_and_completed`, 수동 | `CommandVariables`, `LineVariables`, `ChatVariablesMixin`, `CommandCompletionMixin`, `VariableInput` |
+| CMD-SYS-ARGS-06 | 명령 브러시의 명령 글에서 `$x` `$y` `$z`는 찍힌 자리, `$size`는 반경이고 `$calc(식)`도 쓴다. `$$이름`은 부른 사람의 변수다. 모르는 이름과 중괄호 자리(`{x}`)는 브러시를 묶을 때 거절하고, `$`를 치면 쓸 수 있는 이름이 뜬다 | `BrushCommandTextTest`, `brush.command_places` | `BrushCommandText`, `CommandBrush`, `BrushAdvancedCommands` |
 | CMD-TEMPLATE-01 | 틀 치환은 명령 변수, 계획, 사용자 함수가 함께 쓴다: `$이름`과 `$(이름)`은 값, `$이름.부분`은 부분, `$$`는 글자 `$`, `$이름?`는 계획에서만 생략할 수 있는 자리. 넣은 값은 다시 읽지 않고, `regex('…')` 안은 건드리지 않는다. 모르는 이름은 위치와 가까운 이름을 알리며 거절하고, 이름이 뒤따르지 않는 `$`도 거절한다 | `ValueTemplateTest`, `CommandValidationTest`, `ArgsServiceTest`, `UserFunctionsTest` | `ValueTemplate`, `CommandValidation`, `ArgsService`, `UserFunctions` |
 | CMD-TEMPLATE-02 | 틀은 `$calc(식)` 안에서만 계산한다. 식 안의 값에도 `$`를 붙이고(`$calc($i*3)`), 값은 부호까지 한 수로 들어간다(-3의 `$r**2`는 9). 칸 위치·우연·월드를 읽는 이름과 유한하지 않은 결과는 거절한다. 정수 결과는 소수점 없이, 나머지는 유효 숫자 10자리로 적는다 | `ValueTemplateTest`, `CompiledExpressionTest` | `ValueTemplate`, `ExpressionParser` |
+| CMD-TEMPLATE-06 | 수식에 글로 들어간 음수도 거듭제곱에서는 한 수다: `$r`이 -3이면 `$r**2`는 `(-3)**2`로 풀린다. 다른 자리에서는 값을 그대로 적는다 | `CommandVariablesTest` | `ValueTemplate` |
 | CMD-TEMPLATE-05 | 다르게 쓴 계산은 고친 형태를 보여 주며 거절한다: `$calc(r*2)`에는 `$calc($r*2)`, `$(r+1)`에는 `$calc($r+1)`, 계획 변수 `=oy - 60`에는 `$calc($oy - 60)`. 보여 주는 형태는 실제로 계산되는 것뿐이다 | `ValueTemplateTest`, `CommandValidationTest` | `ValueTemplate`, `CommandValidation` |
 | CMD-TEMPLATE-03 | 범위 `a..b`는 두 끝을 포함해 작은 수부터 글을 펼친다. 4096개를 넘거나, 거꾸로 적거나, 한쪽이 빈 범위와 65536자를 넘는 결과는 거절한다 | `ValueTemplateTest` | `ValueTemplate` |
 | CMD-TEMPLATE-04 | 틀과 수식은 언어가 아니다: 반복문, 재귀, 변수 바꾸기, 명령 실행과 명령 결과 읽기를 거절한다 | `ValueTemplateTest`, `CompiledExpressionTest` | `ValueTemplate`, `ExpressionParser` |
@@ -798,7 +810,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
 | ADM-CFG-01 | `selections.json`은 최근 30일 안에 저장된 플레이어 선택만, 최신 1000명분까지 남기고 나머지는 버린다 | `SelectionPersistenceKeepTest` | `SelectionPersistenceService` |
-| ADM-CFG-02 | 반경 한도는 `maxBrushRadius` 1~128(기본 24), `maxShapeRadius` 1~64(기본 64), `maxBiomeRadius` 1~256(기본 64)로 잘리고, 에디터가 보내는 편집은 이 한도에 맞춰진다 | 수동 | `BuildPaliConfig`, `EditLimits`, `EditorBrushActionDispatcher` |
+| ADM-CFG-02 | 반경 한도는 `maxBrushRadius` 1~128(기본 64), `maxShapeRadius` 1~64(기본 64), `maxBiomeRadius` 1~256(기본 64)로 잘리고, 에디터가 보내는 편집은 이 한도에 맞춰진다 | 수동 | `BuildPaliConfig`, `EditLimits`, `EditorBrushActionDispatcher` |
 | ADM-CFG-03 | `config/worldedit/schematics`의 설계도도 BuildPali 설계도 목록에 나오고 불러올 수 있으며, BuildPali에서 그 폴더의 파일을 지우지는 않는다 | `schem.worldedit_interop` | `SchematicManagerState` |
 | ADM-CFG-04 | 편집 틱 예산은 `50ms` 틱 주기에서 이번 틱에 이미 쓴 시간, 안전 여유(전용 4ms·통합 6ms), 최근 부작용 평균(상한 15ms)을 뺀 남은 시간을 `tickTimeBudgetMs`(기본 40ms, 5~45ms로 잘림) 상한과 최소 2ms 보장 사이에서 쓰며, 바닐라 서버 작업 큐가 밀리면 자동으로 양보하고 비-벌크 칸 반복도 마감 시간에 맞춰 틱을 나눈다. 설정을 읽기 전 편집과 에디터 설정의 기본값·슬라이더 범위도 같은 상한 값을 쓴다 | `EditTickBudgetConsumersTest`, `EditorSettingsTickBudgetTest`, `TickBudgetTrackerTest`, `BoxFillFastPathTest`, `edit.busy_tick_budget` | `EditTickBudget`, `TickBudgetTracker`, `FabricScheduler`, `BatchQueuePumpController`, `BatchBlockWriter`, `BatchQueueImpl`, `FabricWorldAccess`, `BuildPaliConfig`, `ShapeCommandExecutor`, `EditorSettingsState`, `ImGuiOverlayPanels` |
 | ADM-CFG-05 | 클라이언트 블록·섹션 갱신 패킷 전송은 틱마다 월드의 플레이어 중 가장 느린 클라이언트가 바닐라 청크 묶음 응답으로 알린 속도(올림)만큼 청크를 보내되, 16청크 아래로는 내리지 않고 `maxClientChunksPerTick`(기본 64, 1~256) 위로는 올리지 않는다. 청크 묶음 응답을 한 번도 보내지 않은 플레이어(바닐라 청크 묶음을 쓰지 않는 청크 로더)는 속도 계산에서 빼고, 응답한 플레이어가 없으면 `maxClientChunksPerTick`을 그대로 쓴다. 바이트 상한 `maxClientBytesPerTick`(기본 1,048,576, 16,384~16,777,216)은 같은 비율로 줄인다. 그 안에서 조명 엔진이 한가해진 뒤(최대 6틱 대기) 감시 중인 플레이어와 가장 가까운 청크부터 틱마다 나눠 보낸다. 감시자가 없는 청크는 대기열에서 버리고, 상한보다 큰 단일 청크는 최소 1청크씩 진행한다 | `ClientUpdateBudgetTest`, `ChunkUpdatePacerTest`, `edit.client_update_pacing` | `ClientUpdateBudget`, `ChunkUpdatePacer`, `FabricChunkUpdatePacer`, `ChunkDataSenderAccessor`, `FabricBulkPlacementHelper`, `BuildPaliConfig`, `SysConfig` |

@@ -47,6 +47,15 @@ class EditSessionPatternApplier {
         applyExplicit(pos, pattern, currentBlock, setBlockAction);
     }
 
+    /** The block at {@code pos} as patterns see it, or null when nothing reads the world for them. */
+    Block currentAt(BlockPos3i pos) {
+        return currentBlocks == null ? null : currentBlocks.apply(pos);
+    }
+
+    void placeAll(WholeAreaCells cells, BiConsumer<BlockPos3i, Block> setBlockAction) {
+        cells.place(patternContext, setBlockAction);
+    }
+
     private void applyExplicit(BlockPos3i pos, Pattern pattern, Block current, BiConsumer<BlockPos3i, Block> setBlockAction) {
         Block block = pattern.apply(patternContext, pos, current);
         if (block == null || block == current) {

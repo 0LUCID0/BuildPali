@@ -7,6 +7,12 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.command.syntax.BrushCommandText;
 import dev.buildpali.core.logic.brush.DeformBrush;
 import dev.buildpali.core.logic.brush.MorphBrush;
 import dev.buildpali.core.logic.brush.SnowSmoothBrush;
@@ -30,6 +36,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Registers the less common /bp tool brush subcommands and /bp custom brush saved-recipe management.
@@ -190,18 +197,16 @@ final class BrushAdvancedCommands {
         brush.then(CommandManager.literal("command")
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                 .then(CommandManager.argument("commands", StringArgumentType.greedyString())
-                    .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
-                        new CommandBrush(NumberArguments.brushRadius(ctx, "radius"),
-                            StringArgumentType.getString(ctx, "commands"), 0, 0))))));
+                    .suggests(BrushAdvancedCommands::suggestPlaces)
+                    .executes(ctx -> bindCommands(ctx, 0, 0)))));
         brush.then(CommandManager.literal("scattercommand")
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                 .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 64))
                     .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 32))
                         .then(CommandManager.argument("commands", StringArgumentType.greedyString())
-                            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
-                                new CommandBrush(NumberArguments.brushRadius(ctx, "radius"),
-                                    StringArgumentType.getString(ctx, "commands"), IntegerArgumentType.getInteger(ctx, "points"),
-                                    IntegerArgumentType.getInteger(ctx, "spacing")))))))));
+                            .suggests(BrushAdvancedCommands::suggestPlaces)
+                            .executes(ctx -> bindCommands(ctx, IntegerArgumentType.getInteger(ctx, "points"),
+                                IntegerArgumentType.getInteger(ctx, "spacing"))))))));
 
         // /bp tool brush structure <id>
         brush.then(CommandManager.literal("structure")
@@ -313,5 +318,29 @@ final class BrushAdvancedCommands {
                     .then(CommandManager.argument("density", RatioArgumentType.ratio())
                         .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
                             NumberArguments.brushRadius(ctx, "radius"), RatioArgumentType.getPercent(ctx, "density")))))));
+    }
+
+    private static int bindCommands(CommandContext<ServerCommandSource> ctx, int points, int spacing)
+            throws CommandSyntaxException {
+        CommandBrush brush;
+        try {
+            brush = new CommandBrush(NumberArguments.brushRadius(ctx, "radius"), StringArgumentType.getString(ctx, "commands"), points, spacing);
+        } catch (InputException refused) {   // said now, not at the first click
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(refused.getKey(), refused.getArgs()));
+            return 0;
+        }
+        return ProceduralBrushHandler.bindSimple(ctx, brush);
+    }
+
+    /** After a {@code $} in a brush's commands: the names the brush fills. */
+    private static CompletableFuture<Suggestions> suggestPlaces(CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        int dollar = typed.lastIndexOf('$');
+        if (dollar < 0 || dollar > 0 && typed.charAt(dollar - 1) == '$') return builder.buildFuture();
+        String name = typed.substring(dollar + 1);
+        SuggestionsBuilder at = builder.createOffset(builder.getStart() + dollar);
+        for (String choice : BrushCommandText.NAMES) if (choice.startsWith(name)) at.suggest("$" + choice);
+        if ("calc".startsWith(name)) at.suggest("$calc(");
+        return at.buildFuture();
     }
 }

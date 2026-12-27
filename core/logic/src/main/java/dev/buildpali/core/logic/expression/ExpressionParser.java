@@ -221,7 +221,7 @@ public final class ExpressionParser {
     private void parseOr() {
         parseAnd();
         while (eat('|')) {
-            eat('|');   // || or |
+            second('|', "||");
             parseAnd();
             out.add(Op.OR);
         }
@@ -230,7 +230,7 @@ public final class ExpressionParser {
     private void parseAnd() {
         parseComparison();
         while (eat('&')) {
-            eat('&');   // && or &
+            second('&', "&&");
             parseComparison();
             out.add(Op.AND);
         }
@@ -244,13 +244,25 @@ public final class ExpressionParser {
             } else if (eat('>')) {
                 rightSide(eat('=') ? Op.GE : Op.GT);
             } else if (eat('=')) {
-                if (eat('=')) rightSide(Op.EQ);
+                second('=', "==");
+                rightSide(Op.EQ);
             } else if (eat('!')) {
-                if (eat('=')) rightSide(Op.NE);
+                second('=', "!=");
+                rightSide(Op.NE);
             } else {
                 return;
             }
         }
+    }
+
+    /** The second character of an operator, right after the first; without it the refusal shows the whole operator. */
+    private void second(char expected, String operator) {
+        if (ch != expected) {
+            String written = operator.substring(0, 1);
+            throw new InputException("msg.parse.expr.half_operator", "Write " + operator + ", not " + written + " alone",
+                "written", written, "fixed", operator);
+        }
+        nextChar();
     }
 
     private void rightSide(Op comparison) {

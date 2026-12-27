@@ -2,7 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionOperations;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -251,12 +251,12 @@ public final class SelTransformHandler {
         return 1;
     }
 
-    public static int executeSelFuzzy(CommandContext<ServerCommandSource> ctx, int maxBlocks) {
-        return SelFuzzyHandler.executeSelFuzzy(ctx, maxBlocks);
+    public static int executeSelConnected(CommandContext<ServerCommandSource> ctx, ConnectedSelector.Options options) {
+        return SelConnectedHandler.executeSelConnected(ctx, options);
     }
 
-    public static int fuzzySelectAt(ServerPlayerEntity player, BlockPos3i target, int maxBlocks) {
-        return SelFuzzyHandler.fuzzySelectAt(player, target, maxBlocks);
+    public static int connectedSelectAt(ServerPlayerEntity player, BlockPos3i target, ConnectedSelector.Options options) {
+        return SelConnectedHandler.connectedSelectAt(player, target, options);
     }
 
     /**

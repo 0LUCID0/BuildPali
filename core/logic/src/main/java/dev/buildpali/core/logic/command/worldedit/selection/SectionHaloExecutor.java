@@ -38,7 +38,8 @@ final class SectionHaloExecutor {
         }
         AsyncEditSession session = context.getSession();
         WorldAccess world = context.getWorldAccess();
-        if (session == null || world == null || session.hasWriteTransform() || !session.isChunkBatching()) {
+        if (session == null || world == null || session.hasWriteTransform() || !session.isChunkBatching()
+                || pattern.needsAllCells()) {
             return false;
         }
         int totalRadius = maxReadDistance(context.getActiveMask(), context.getGlobalMask(), fromMask, pattern);

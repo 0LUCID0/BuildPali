@@ -40,6 +40,6 @@ public class BiomeApplyPattern implements Pattern {
 
     @Override
     public String toString() {
-        return "$" + biome;
+        return "biome(" + biome + ")";
     }
 }

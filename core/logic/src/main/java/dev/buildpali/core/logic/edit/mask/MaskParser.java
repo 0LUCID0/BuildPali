@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
-import dev.buildpali.api.command.syntax.RegexLiteral;
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
@@ -104,7 +104,7 @@ public final class MaskParser {
         char before = 0;   // the last non-space character outside brackets
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            int literalEnd = RegexLiteral.end(s, i);
+            int literalEnd = QuotedLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -165,7 +165,7 @@ public final class MaskParser {
         int depth = 0;
         for (int i = 0; i < expr.length(); i++) {
             char ch = expr.charAt(i);
-            int literalEnd = RegexLiteral.end(expr, i);
+            int literalEnd = QuotedLiteral.end(expr, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -328,7 +328,7 @@ public final class MaskParser {
         char quote = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            int literalEnd = (braces == 0 && quote == 0) ? RegexLiteral.end(s, i) : i;
+            int literalEnd = (braces == 0 && quote == 0) ? QuotedLiteral.end(s, i) : i;
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;

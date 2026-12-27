@@ -594,17 +594,17 @@ class MaskTest {
     @Test
     @DisplayName("expr(...) wraps expression masks in unified function syntax")
     void testExprFunctionMask() {
-        Mask m = MaskParser.parse("expr(y>64 & x<10)");
+        Mask m = MaskParser.parse("expr(y>64 && x<10)");
         assertTrue(m.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
         assertFalse(m.test(BlockPos3i.of(10, 65, 0), "minecraft:stone"));
         assertFalse(m.test(BlockPos3i.of(5, 64, 0), "minecraft:stone"));
 
-        Mask orExpr = MaskParser.parse("expr(y<10 | y>100)");
+        Mask orExpr = MaskParser.parse("expr(y<10 || y>100)");
         assertTrue(orExpr.test(BlockPos3i.of(0, 5, 0), "minecraft:stone"));
         assertTrue(orExpr.test(BlockPos3i.of(0, 101, 0), "minecraft:stone"));
         assertFalse(orExpr.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
 
-        Mask combined = MaskParser.parse("stone&expr(y>64 & x<10)");
+        Mask combined = MaskParser.parse("stone&expr(y>64 && x<10)");
         assertTrue(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
         assertFalse(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:dirt"));
 

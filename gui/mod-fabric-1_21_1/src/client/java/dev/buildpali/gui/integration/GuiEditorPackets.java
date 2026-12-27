@@ -309,7 +309,6 @@ public final class GuiEditorPackets {
     public static void selFilter(String mask) {
         String m = mask == null ? "" : mask.trim();
         if (m.isEmpty()) return;
-        recordExecutedCommand("/bp selection filter " + m);
         send("op", "sel_filter", "", m.length() > 256 ? m.substring(0, 256) : m, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -376,20 +375,17 @@ public final class GuiEditorPackets {
     /** Places a block, item or text display at {@code at}; undoable. */
     public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw) {
         String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
-        recordExecutedCommand("/bp display spawn " + (kind == null ? "block" : kind) + " " + c);
         send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, "");
     }
 
     /** Changes a display's content (blank keeps it), size and turn; undoable. */
     public static void displayEdit(UUID id, String content, float scale, int yaw) {
         String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
-        recordExecutedCommand("/bp display edit " + id);
         send("op", "display_edit", "", c, Math.round(scale * 100), yaw, BlockPos.ORIGIN, id.toString());
     }
 
     /** Removes a display; undoable. */
     public static void displayDelete(UUID id) {
-        recordExecutedCommand("/bp display delete " + id);
         send("op", "display_delete", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
@@ -402,14 +398,12 @@ public final class GuiEditorPackets {
     /** Duplicates a manageable entity with undo (§9.12). */
     public static void entityDuplicate(UUID id) {
         if (id == null) return;
-        recordExecutedCommand("/bp entity duplicate " + id);
         send("op", "entity_dup", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
     /** Deletes a Display/ArmorStand/Marker entity with undo (§9.12). */
     public static void entityDelete(UUID id) {
         if (id == null) return;
-        recordExecutedCommand("/bp entity delete " + id);
         send("op", "entity_del", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
@@ -508,8 +502,10 @@ public final class GuiEditorPackets {
 
     /** World properties: {@code what} is time (ticks), weather (clear/rain/thunder) or rule (name=value). */
     public static void world(String what, String value) {
-        recordExecutedCommand("/bp util " + (what == null ? "" : what)
-            + (value != null && !value.isBlank() ? " " + value.trim() : ""));
+        String v = value == null ? "" : value.trim();
+        if ("time".equals(what)) recordExecutedCommand("/time set " + v);
+        else if ("weather".equals(what)) recordExecutedCommand("/weather " + v);
+        else if ("rule".equals(what)) recordExecutedCommand("/gamerule " + v.replace('=', ' '));
         send("world", what, "", value == null ? "" : value, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -526,7 +522,7 @@ public final class GuiEditorPackets {
         magicSelect(clicked, (anyBlock ? "|any" : "") + (edges ? "|edges" : ""), limit, mode);
     }
 
-    /** Magic select with the options as words ({@code FuzzySelector.words}), at most {@code limit}, in {@code mode}. */
+    /** Magic select with the options as words ({@code ConnectedSelector.words}), at most {@code limit}, in {@code mode}. */
     public static void magicSelect(BlockPos clicked, String optionWords, int limit, String mode) {
         String opts = "m" + (optionWords == null ? "" : optionWords)
             + ("union".equals(mode) ? "|union" : "subtract".equals(mode) ? "|subtract" : "intersect".equals(mode) ? "|intersect" : "");
@@ -626,7 +622,8 @@ public final class GuiEditorPackets {
 
     /** Set a biome in a cuboid of {@code radius} around a clicked world point. */
     public static void applyBiome(String biomeId, BlockPos center, int radius) {
-        recordExecutedCommand("/bp generate biome " + (biomeId == null ? "" : biomeId) + " " + Math.max(0, radius));
+        recordExecutedCommand("/bp near biome " + (biomeId == null ? "" : biomeId) + " " + Math.max(0, radius)
+            + " at=" + center.getX() + "," + center.getY() + "," + center.getZ());
         send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 

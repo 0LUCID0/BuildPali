@@ -25,6 +25,9 @@ import java.util.function.Predicate;
  * <p>
  * This provides a high-level API for async world editing with
  * automatic batching, throttling, and progress tracking.
+ *
+ * <p>Parts: what the edit reads, and holding its writes for that; queueing blocks and patterns; flushing, committing and
+ * cancelling batches.</p>
  */
 public class AsyncEditSession {
 
@@ -130,6 +133,9 @@ public class AsyncEditSession {
 
     private Function<BlockPos3i, List<BlockPos3i>> writeTransform;
 
+    /** The cells whose pattern waits for all of them ({@link Pattern#needsAllCells}); null without such a pattern. */
+    private WholeAreaCells wholeArea;
+
     /**
      * Queues a block change for async processing.
      *
@@ -139,6 +145,7 @@ public class AsyncEditSession {
     public void setBlock(BlockPos3i pos, Block block) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(block, "block");
+        noteOverwritten(pos);
         if (writeTransform != null) {
             for (BlockPos3i p : writeTransform.apply(pos)) queue(p, block);
             return;
@@ -365,6 +372,7 @@ public class AsyncEditSession {
 
         synchronized (buffer) {
             for (Map.Entry<BlockPos3i, Block> entry : changes.entrySet()) {
+                noteOverwritten(entry.getKey());
                 if (writeFilter != null && !writeFilter.test(entry.getKey())) continue;
                 buffer.add(new EditSessionPendingChanges.PendingChange(entry.getKey(), entry.getValue()));
             }
@@ -381,7 +389,41 @@ public class AsyncEditSession {
      */
     public void setBlockWithPattern(BlockPos3i pos, Pattern pattern) {
         declareReads(pattern == null ? 0 : pattern.readDistance());
+        if (pattern != null && pattern.needsAllCells()) {
+            waitForAllCells(pos, pattern, pattern.readsCurrentBlock() ? patternApplier.currentAt(pos) : null);
+            return;
+        }
         patternApplier.apply(pos, pattern, writeFilter, this::setBlock);
+    }
+
+    /** Keeps the cell for {@link #commit}: its pattern can only place it once it knows every cell of the edit. */
+    private void waitForAllCells(BlockPos3i pos, Pattern pattern, Block current) {
+        Objects.requireNonNull(pos, "pos");
+        if (writeFilter != null && !writeFilter.test(pos)) return;
+        synchronized (buffer) {
+            if (wholeArea == null) wholeArea = new WholeAreaCells();
+            if (writeTransform != null || wholeArea.size() >= heldWritesLimit) {
+                wholeArea = null;
+                buffer.clear();
+                throw writeTransform != null ? WholeAreaException.transformed() : WholeAreaException.tooLarge(heldWritesLimit);
+            }
+            wholeArea.add(pos, pattern, current);
+        }
+    }
+
+    private void noteOverwritten(BlockPos3i pos) {
+        synchronized (buffer) {
+            if (wholeArea != null) wholeArea.overwritten(pos);
+        }
+    }
+
+    private void placeWholeArea() {
+        WholeAreaCells cells;
+        synchronized (buffer) {
+            cells = wholeArea;
+            wholeArea = null;
+        }
+        if (cells != null) patternApplier.placeAll(cells, this::setBlock);
     }
 
     /**
@@ -390,6 +432,10 @@ public class AsyncEditSession {
      */
     public void setBlockWithPattern(BlockPos3i pos, Pattern pattern, Block currentBlock) {
         declareReads(pattern == null ? 0 : pattern.readDistance());
+        if (pattern != null && pattern.needsAllCells()) {
+            waitForAllCells(pos, pattern, currentBlock);
+            return;
+        }
         patternApplier.applyWithCurrent(pos, pattern, currentBlock, writeFilter, this::setBlock);
     }
 
@@ -429,6 +475,7 @@ public class AsyncEditSession {
         LOGGER.trace("AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
         // Don't clear pendingBatches - they may already contain batches from auto-flush
 
+        placeWholeArea();
         CompletableFuture<Void> flushed;
         synchronized (buffer) {
             flushed = flushInternal();
@@ -485,6 +532,7 @@ public class AsyncEditSession {
     public int cancel() {
         synchronized (buffer) {
             buffer.clear();
+            wholeArea = null;
         }
         return batchQueue.cancelAllForSource(sourceId);
     }

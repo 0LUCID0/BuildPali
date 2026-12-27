@@ -53,7 +53,7 @@ final class BrushBindingHelpers {
 
     static int bindCircle(CommandContext<ServerCommandSource> ctx, int radius, boolean filled) {
         try {
-            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+            var pattern = PatternParser.parsePerCell(PatternArgumentType.getPattern(ctx, "pattern"),
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new CircleBrush(radius, pattern, filled));
@@ -231,7 +231,7 @@ final class BrushBindingHelpers {
 
     static int bindShatter(CommandContext<ServerCommandSource> ctx, String patternSpec, int radius, int pieces) {
         try {
-            var pattern = PatternParser.parse(patternSpec,
+            var pattern = PatternParser.parsePerCell(patternSpec,
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new ShatterBrush(radius, pattern, pieces));
@@ -255,7 +255,7 @@ final class BrushBindingHelpers {
 
     static int bindSurfaceSpline(CommandContext<ServerCommandSource> ctx, int radius, double tension) {
         try {
-            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+            var pattern = PatternParser.parsePerCell(PatternArgumentType.getPattern(ctx, "pattern"),
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new SurfaceSplineBrush(pattern, radius, tension));
@@ -267,7 +267,7 @@ final class BrushBindingHelpers {
 
     static int bindSpline(CommandContext<ServerCommandSource> ctx, int size) {
         try {
-            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+            var pattern = PatternParser.parsePerCell(PatternArgumentType.getPattern(ctx, "pattern"),
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new SplineBrush(pattern, size));
@@ -283,7 +283,7 @@ final class BrushBindingHelpers {
             return 0;
         }
         try {
-            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+            var pattern = PatternParser.parsePerCell(PatternArgumentType.getPattern(ctx, "pattern"),
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new CatenaryBrush(pattern, slack, size, flags.contains("h"), flags.contains("s")));
@@ -297,7 +297,7 @@ final class BrushBindingHelpers {
         String image = StringArgumentType.getString(ctx, "image");
         try {
             double[][] grey = Heightmaps.load(image);
-            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+            var pattern = PatternParser.parsePerCell(PatternArgumentType.getPattern(ctx, "pattern"),
                 ShapeBlockResolver::resolveBlock);
             return ProceduralBrushHandler.bindSimple(ctx,
                 new StencilBrush(radius, pattern, image, grey, onlyWhite));
@@ -310,7 +310,7 @@ final class BrushBindingHelpers {
     static int bindSurface(CommandContext<ServerCommandSource> ctx, int radius) {
         try {
             return ProceduralBrushHandler.bindSimple(ctx,
-                new SurfaceBrush(radius, PatternParser.parse(
+                new SurfaceBrush(radius, PatternParser.parsePerCell(
                     PatternArgumentType.getPattern(ctx, "pattern"),
                     ShapeBlockResolver::resolveBlock)));
         } catch (Exception e) {
@@ -323,7 +323,7 @@ final class BrushBindingHelpers {
         String spec = PatternArgumentType.getPattern(ctx, "pattern");
         Pattern pattern;
         try {
-            pattern = PatternParser.parse(spec,
+            pattern = PatternParser.parsePerCell(spec,
                 ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)));

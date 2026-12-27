@@ -201,7 +201,7 @@ public final class AiContextSupport {
             boolean hasTerrain = FabricLoader.getInstance().isModLoaded("buildpali-terrain");
             boolean has3dio = FabricLoader.getInstance().isModLoaded("buildpali-3dio");
             if (!hasTerrain) {
-                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-terrain mod is MISSING. Do NOT output '/bp terrain' commands. Fallback: use '/bp generate' or '/bp edit' to modify terrain blocks.\n");
+                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-terrain mod is MISSING. Do NOT output '/bp generate terrain' commands. Fallback: use '/bp generate' or '/bp edit' to modify terrain blocks.\n");
             }
             if (!has3dio) {
                 ctx.append("\n[CRITICAL CONSTRAINT] buildpali-3dio mod is MISSING. Do NOT output '/bp schematic' or '/bp generate' commands.\n");

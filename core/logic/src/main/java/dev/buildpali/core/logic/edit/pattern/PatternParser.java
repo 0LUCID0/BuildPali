@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
-import dev.buildpali.api.command.syntax.RegexLiteral;
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
@@ -85,11 +85,8 @@ public class PatternParser {
                     "Write patterns in BuildPali syntax: " + converted,
                     "converted", converted);
             }
-            WeightedPattern.WeightedEntry entry = PatternFunctions.parseWeightedEntry(part, blockResolver);
-            if (entry.getWeight() != 1.0 || isWeightCall(part)) {
-                hasWeights = true;
-            }
-            entries.add(entry);
+            if (isWeightCall(part)) hasWeights = true;
+            entries.addAll(PatternFunctions.parseEntries(part, blockResolver));
         }
 
         if (entries.isEmpty()) {
@@ -114,6 +111,13 @@ public class PatternParser {
             return new WeightedPattern(singleWeighted);
         }
         return WeightedPattern.ofPatterns(entries);
+    }
+
+    /** {@link #parse} for code that decides each cell on its own (a brush): refuses a pattern that must know all of them. */
+    public static Pattern parsePerCell(String patternString, BlockResolver blockResolver) {
+        Pattern pattern = parse(patternString, blockResolver);
+        if (pattern.needsAllCells()) throw ExactPattern.refusedPerCell();
+        return pattern;
     }
 
     private static Pattern parseItem(String item, BlockResolver blockResolver) {
@@ -213,7 +217,7 @@ public class PatternParser {
         int depth = 0;
         for (int i = open; i < s.length(); i++) {
             char c = s.charAt(i);
-            int literalEnd = RegexLiteral.end(s, i);
+            int literalEnd = QuotedLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -233,7 +237,7 @@ public class PatternParser {
         int depth = 0;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            int literalEnd = RegexLiteral.end(s, i);
+            int literalEnd = QuotedLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -265,6 +269,11 @@ public class PatternParser {
         int paren = 0;
         int bracket = 0;
         for (int i = 0; i < s.length(); i++) {
+            int literalEnd = QuotedLiteral.end(s, i);
+            if (literalEnd > i) {
+                i = literalEnd - 1;
+                continue;
+            }
             char c = s.charAt(i);
             if (c == '(') paren++;
             else if (c == ')') paren--;

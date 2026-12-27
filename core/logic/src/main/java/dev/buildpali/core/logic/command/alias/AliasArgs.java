@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.command.alias;
 
-import dev.buildpali.api.command.syntax.RegexLiteral;
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.alias.AliasTemplate.Param;
@@ -120,7 +120,7 @@ public final class AliasArgs {
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
             if (quote == 0 && braces == 0 && c == '\'') {
-                int end = RegexLiteral.end(raw, i);
+                int end = QuotedLiteral.end(raw, i);
                 if (end > i) {
                     cur.append(raw, i, end);
                     i = end - 1;
@@ -212,7 +212,7 @@ public final class AliasArgs {
                 return Result.error("alias.arg_twice", "name", p.name, "usage", usage);
             }
         }
-        int used = giveInOrder(params, loose, given);
+        int used = giveInOrder(params, loose, given, ctx);
         if (used < loose.size()) {
             return Result.error("alias.arg_extra", "extra", String.join(" ", loose.subList(used, loose.size())), "usage", usage);
         }
@@ -252,7 +252,7 @@ public final class AliasArgs {
     }
 
     /** Gives the words to the places not given by name, in order; returns how many words found a place. */
-    private static int giveInOrder(List<Param> params, List<String> loose, Map<Param, String> given) {
+    private static int giveInOrder(List<Param> params, List<String> loose, Map<Param, String> given, Context ctx) {
         int next = 0;
         for (int i = 0; i < params.size() && next < loose.size(); i++) {
             Param p = params.get(i);
@@ -266,6 +266,8 @@ public final class AliasArgs {
                 if (q.required()) laterRequired++;
             }
             if (!p.required() && loose.size() - next <= laterRequired) continue;
+            // "/stack up": a word that is no count leaves the count at its default when $... can take the word
+            if (!p.required() && restLater && ctx.check(p, loose.get(next)) != null) continue;
             int end = next + 1;
             switch (p.kind) {
                 case REST:

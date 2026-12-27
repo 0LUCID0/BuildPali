@@ -147,6 +147,12 @@ class AliasArgsTest {
     }
 
     @Test
+    void aNegativeWordIsOneNumberInAFormula() {
+        AliasArgs.Result r = AliasArgs.apply("/bowl", "'bp edit generate stone x**2<$r**2' r=integer", "-3", AliasArgs.PLAIN);
+        assertEquals("bp edit generate stone x**2<(-3)**2", r.command);
+    }
+
+    @Test
     void typesOfTheRegistryAreChecked() {
         String stack = "'edit stack $n $d' n=integer(1..64) d=direction";
         assertEquals("edit stack 3 up", run(stack, "3 up").command);

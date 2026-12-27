@@ -197,17 +197,26 @@ final class InterpretedExpression {
     private double parseOr() {
         double x = parseAnd();
         while (eat('|')) {
-            eat('|');   // || or |
+            second('|', "||");
             double right = parseAnd();
             x = (x != 0 || right != 0) ? 1.0 : 0.0;
         }
         return x;
     }
 
+    private void second(char expected, String operator) {
+        if (ch != expected) {
+            String written = operator.substring(0, 1);
+            throw new InputException("msg.parse.expr.half_operator", "Write " + operator + ", not " + written + " alone",
+                "written", written, "fixed", operator);
+        }
+        nextChar();
+    }
+
     private double parseAnd() {
         double x = parseComparison();
         while (eat('&')) {
-            eat('&');   // && or &
+            second('&', "&&");
             double right = parseComparison();
             x = (x != 0 && right != 0) ? 1.0 : 0.0;
         }
@@ -230,13 +239,11 @@ final class InterpretedExpression {
                     x = (x > parseTerm()) ? 1.0 : 0.0;
                 }
             } else if (eat('=')) {
-                if (eat('=')) {
-                    x = (x == parseTerm()) ? 1.0 : 0.0;
-                }
+                second('=', "==");
+                x = (x == parseTerm()) ? 1.0 : 0.0;
             } else if (eat('!')) {
-                if (eat('=')) {
-                    x = (x != parseTerm()) ? 1.0 : 0.0;
-                }
+                second('=', "!=");
+                x = (x != parseTerm()) ? 1.0 : 0.0;
             } else {
                 return x;
             }

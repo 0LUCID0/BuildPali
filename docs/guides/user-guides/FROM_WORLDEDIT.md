@@ -128,7 +128,7 @@ WorldEdit은 편집이 끝날 때까지 서버 스레드를 붙잡습니다. FAW
 
 WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼록)에 더해:
 
-- **여러 선택을 합치고 빼기**(`selection union`, `selection intersect`, `selection subtract`), 마술봉 선택(`selection fuzzy`), 올가미 선택(`selection lasso`).
+- **여러 선택을 합치고 빼기**(`selection union`, `selection intersect`, `selection subtract`), 마술봉 선택(`selection connected`), 올가미 선택(`selection lasso`).
 - **선택을 마스크로 거르기**: `selection trim [마스크]`는 상자를 마스크에 맞는 블록까지 줄입니다(WorldEdit `//trim`). 선택을 맞는 블록만 남은 블록 집합으로 바꾸는 필터는 GUI 선택 패널에 있습니다.
 - **어떤 모양이든 다듬기**: `selection refine grow|shrink|smooth|distort|box|convex`. 블록은 그대로이고 선택만 바뀝니다.
 - 선택은 저장하고(`selection region save`) 다시 접속해도 남게 할 수 있습니다(`SEL-10`).
@@ -157,21 +157,20 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 
 | 무리 | 이름 → 경로 |
 |---|---|
-| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 ray`/`selection pos2 ray`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `size` → `selection …`, `count` `distr` → `selection count`/`selection distribution` |
-| 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center` `line` `hollow` `stack` `move` `naturalize` `overlay` `green` `snow` `thaw` `smooth` `deform` `regen` `update`(`fixblocks` 포함) → `edit …` |
-| 도형 | `sphere` `cyl` `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` → `shape …` |
-| 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |
-| 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
+| 선택 | `wand` → `tool give selection`, `hpos1`/`hpos2` → `selection pos1 ray`/`selection pos2 ray`, `pos1` `pos2` `chunk` `expand` `contract` `shift` `outset` `inset` `trim` `size` → `selection …`, `desel` `deselect` → `selection clear`, `count` `distr` → `selection count`/`selection distribution` |
+| 편집 | `set` `replace` `walls` `faces`(`outline` 포함) `center`(`middle` 포함) `line` `hollow` `stack` `move`(둘 다 첫 수를 빼면 1) `naturalize` `overlay` `green` `snow` `thaw` `smooth` `snowsmooth` `deform` `regen` `update`(`fixblocks` 포함) → `edit …` |
+| 도형 | `sphere` `cyl`(높이를 빼면 1) `cylinder` `pyramid` `cone` `torus` `dome` `ellipsoid` `feature` `structure` → `generate …`, `hsphere` `hcyl` `hpyramid` → 같은 도형에 `hollow=true` |
+| 클립보드 | `copy` `cut` `paste` `rotate` `flip`(`mirror` 포함) → `clipboard …`, `clearclipboard` → `clipboard clear` |
+| 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear`, `snapshot` `snap` → `history snapshot` |
 | 도구 | `brush` → `tool brush`, `none` → `tool unbind`, `sp` `superpickaxe` → `tool bind superpickaxe` |
-| 주변·월드 | `drain` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `forest` `flora` → `edit …`(밀도 0~100을 0..1로 바꿔 넘김, `forestgen` `pumpkins`도 같음), `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
-| 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `navigate …` |
-| 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …` |
+| 주변·월드 | `drain` `ex` `ext` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `forest` `flora` → `edit …`(밀도 0~100을 0..1로 바꿔 넘김, `forestgen` `pumpkins`도 같음), `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `biomeinfo` → `world biome info`, `calc` `calculate` `eval` → `system calculate`, `searchitem` → `system searchitem` |
+| 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `ceil` `unstuck` → `navigate …` |
+| 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …`, `schem` → `schematic` |
 
 팩이 덮지 않는 것:
 
-- **속 빈 도형 이름**(`hsphere`, `hcyl`, `hpyramid`): 트리에 따로 없으니 `/bp sphere stone 10 -h`처럼 `-h`를 붙입니다.
 - **하위 낱말의 짧은 이름**(`/br s`, `/brush cyl`): 별칭은 첫 낱말 하나만 바꿉니다. `/bp tool brush sphere …`, `/bp tool brush cylinder …`처럼 긴 이름을 쓰거나, 자주 쓰는 조합은 자기 별칭으로 만듭니다.
-- 팩에 없는 WorldEdit 명령(`//gmask`, `//sel`, `//desel`, `//faces`, `//fixlighting` 등)은 2.1 표의 경로를 직접 쓰거나 별칭을 더합니다.
+- 팩에 없는 WorldEdit 명령(`//sel`, `//curve`, `/restore`, `/tool` 등)은 2.1 표의 경로를 직접 쓰거나 별칭을 더합니다.
 
 자기 별칭은 인자 자리를 가질 수 있습니다.
 

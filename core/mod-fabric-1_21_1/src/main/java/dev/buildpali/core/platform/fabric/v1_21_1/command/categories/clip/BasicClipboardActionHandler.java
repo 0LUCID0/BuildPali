@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -347,6 +349,13 @@ public final class BasicClipboardActionHandler {
 
     public static int executeApplyCenter(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        try {
+            PatternParser.parsePerCell(pattern, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                BuildPaliCoreFabricMod.getLocalizedString("msg.engine.bad_pattern", "detail", e)));
+            return 0;
+        }
         return applyOp(ctx, p -> ClipboardEngine.applyCenter(p, pattern));
     }
 

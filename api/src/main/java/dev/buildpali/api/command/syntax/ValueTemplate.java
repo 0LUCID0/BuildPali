@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
  * <p>{@code $name} and {@code $(name)} are the value, {@code $name.2} a part of it, {@code $name?} an optional place,
  * {@code $...} the words left over (an alias), {@code $calc(formula)} a number from the formula layer, {@code $$} a plain {@code $}. A named value has its {@code $}
  * inside {@code $calc(...)} too: {@code $calc($r*2)}. Values go in as they are and are not read again, so a template
- * cannot recurse, loop or change a name. The text in {@code regex('...')} is left alone.</p>
+ * cannot recurse, loop or change a name. The text in {@code regex('...')} is left alone; the quoted template of
+ * {@code nbt(chest,'...',i=1..3)} gets the outer values but keeps its own names and {@code $$}.</p>
  *
  * <p>Parts: the scope and formula it is given; filling a text; {@code $calc} and its corrections; ranges; names.</p>
  */
@@ -34,6 +35,8 @@ public final class ValueTemplate {
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]*");
     private static final Pattern RANGE = Pattern.compile("(-?\\d{1,9})\\.\\.(-?\\d{1,9})");
     private static final Pattern NUMBER = Pattern.compile("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
+    /** A power after a place: {@code **}, or {@code ^} unless coordinates as seen ({@code ^ ^ ^5}) follow. */
+    private static final Pattern RAISED = Pattern.compile("\\s*(\\*\\*|\\^(?!\\S*\\s+\\^))");
     /** {@code $calc} and the values of the situation, which no declaration may take. */
     private static final Set<String> TAKEN = new HashSet<>(Arrays.asList(
         "calc", "pos", "pos1", "pos2", "facing", "hand", "player"));
@@ -68,6 +71,11 @@ public final class ValueTemplate {
          * passed on with the values put in, instead of being calculated here.
          */
         default boolean passesNames() {
+            return false;
+        }
+
+        /** Whether the text is a template that is filled again later, so {@code $$} has to stay {@code $$}. */
+        default boolean keepsEscapes() {
             return false;
         }
     }
@@ -136,6 +144,64 @@ public final class ValueTemplate {
         }
     }
 
+    /**
+     * What an outer template knows inside the quoted template of a function: the names declared there stay names for the
+     * function to fill, and the outer values go in written so that it reads them back as they are.
+     */
+    private static final class Outer implements Scope {
+        private final Scope outer;
+        private final Set<String> declared;
+
+        Outer(Scope outer, Set<String> declared) {
+            this.outer = outer;
+            this.declared = declared;
+        }
+
+        @Override
+        public String value(String name) {
+            return declared.contains(name) ? "$(" + name + ")" : quoted(outer.value(name));
+        }
+
+        @Override
+        public String part(String name, String part) {
+            return declared.contains(name) ? null : quoted(outer.part(name, part));
+        }
+
+        private String quoted(String value) {
+            if (value == null) return null;
+            // a name the outer scope passes on is filled by the next template around this one
+            String kept = outer.passesNames() ? value : value.replace("$", "$$");
+            return kept.replace("'", "''");
+        }
+
+        @Override
+        public Collection<String> names() {
+            Set<String> all = new LinkedHashSet<>(outer.names());
+            all.addAll(declared);
+            return all;
+        }
+
+        @Override
+        public boolean optionalPlaces() {
+            return outer.optionalPlaces();
+        }
+
+        @Override
+        public String rest() {
+            return quoted(outer.rest());
+        }
+
+        @Override
+        public boolean passesNames() {
+            return true;
+        }
+
+        @Override
+        public boolean keepsEscapes() {
+            return true;
+        }
+    }
+
     /** {@code text} with every place filled from {@code scope}. */
     public static String fill(String text, Scope scope, Formula formula) {
         if (text.indexOf('$') < 0) return text;
@@ -143,9 +209,11 @@ public final class ValueTemplate {
         int i = 0;
         while (i < text.length()) {
             char c = text.charAt(i);
-            int literalEnd = RegexLiteral.end(text, i);
+            int literalEnd = QuotedLiteral.end(text, i);
             if (literalEnd > i) {
-                out.append(text, i, literalEnd);
+                boolean own = QuotedLiteral.isTemplate(text, i) && text.indexOf('$', i) < literalEnd;
+                out.append(own ? fill(text.substring(i, literalEnd),
+                    new Outer(scope, QuotedLiteral.declaredAfter(text, literalEnd)), formula) : text.substring(i, literalEnd));
                 i = literalEnd;
             } else if (c != '$') {
                 out.append(c);
@@ -153,6 +221,11 @@ public final class ValueTemplate {
             } else {
                 int before = out.length();
                 i = fillPlace(text, i, scope, formula, out);
+                // a formula reads -3**2 as -(3**2): the value is one number, so it is (-3)**2
+                if (out.length() > before && out.charAt(before) == '-' && RAISED.matcher(text).region(i, text.length()).lookingAt()
+                        && NUMBER.matcher(out.substring(before)).matches()) {
+                    out.insert(before, '(').append(')');
+                }
                 // a place that gives nothing takes the space before it along
                 if (out.length() == before && before > 0 && out.charAt(before - 1) == ' '
                         && (i == text.length() || text.charAt(i) == ' ')) {
@@ -172,7 +245,7 @@ public final class ValueTemplate {
         int i = at + 1;
         char next = charAt(text, i);
         if (next == '$') {
-            out.append('$');
+            out.append(scope.keepsEscapes() ? "$$" : "$");
             return i + 1;
         }
         if (next == '(') {
@@ -352,7 +425,7 @@ public final class ValueTemplate {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < text.length()) {
-            int end = Math.max(RegexLiteral.end(text, i), i + 1);
+            int end = Math.max(QuotedLiteral.end(text, i), i + 1);
             if (text.charAt(i) == '$') out.append('$');
             out.append(text, i, end);
             i = end;
@@ -418,6 +491,11 @@ public final class ValueTemplate {
             @Override
             public boolean passesNames() {
                 return outer.passesNames();
+            }
+
+            @Override
+            public boolean keepsEscapes() {
+                return outer.keepsEscapes();
             }
         };
     }

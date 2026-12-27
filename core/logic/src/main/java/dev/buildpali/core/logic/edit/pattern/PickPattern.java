@@ -4,7 +4,6 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.mask.MaskFunctions;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 
 import java.util.ArrayList;
@@ -58,6 +57,12 @@ public final class PickPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        for (WeightedPattern.WeightedEntry e : entries) if (e.getPattern().needsAllCells()) return true;
+        return false;
+    }
+
+    @Override
     public int readDistance() {
         int d = 0;
         for (WeightedPattern.WeightedEntry e : entries) d = ReadDistance.max(d, ReadDistance.of(e.getPattern()));
@@ -66,16 +71,6 @@ public final class PickPattern implements Pattern {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder("pick(");
-        for (int i = 0; i < entries.size(); i++) {
-            Pattern p = entries.get(i).getPattern();
-            double weight = entries.get(i).getWeight();
-            boolean list = p instanceof RandomPattern || p instanceof WeightedPattern;
-            if (i > 0) sb.append(',');
-            if (weight != 1.0) sb.append("weight(").append(MaskFunctions.formatNum(weight)).append(',');
-            sb.append(list ? "(" + p + ")" : p.toString());
-            if (weight != 1.0) sb.append(')');
-        }
-        return sb.append(')').toString();
+        return "pick(" + WeightedPattern.listText(entries) + ")";
     }
 }

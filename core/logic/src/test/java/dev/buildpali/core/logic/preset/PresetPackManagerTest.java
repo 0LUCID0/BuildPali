@@ -235,6 +235,18 @@ class PresetPackManagerTest {
             assertEquals(n[2], AliasArgs.apply("/" + n[0], decoded.getAliases().get(n[0]), n[1], AliasArgs.PLAIN).command);
         }
 
+        // optional first arguments (//stack [count] [offset]) and the hollow shapes WorldEdit names apart
+        String[][] forms = {
+            {"stack", "", "bp edit stack 1"}, {"stack", "3", "bp edit stack 3"}, {"stack", "up", "bp edit stack 1 up"},
+            {"stack", "3 up -a", "bp edit stack 3 up -a"}, {"move", "north", "bp edit move 1 north"},
+            {"cyl", "stone 5", "bp generate cylinder stone 5 1"}, {"cyl", "stone 5 -h", "bp generate cylinder stone 5 1 -h"},
+            {"hcyl", "stone 5 8", "bp generate cylinder stone 5 8 hollow=true"},
+            {"hsphere", "stone 5", "bp generate sphere stone 5 hollow=true"},
+            {"hpyramid", "stone 5", "bp generate pyramid stone 5 hollow=true"}};
+        for (String[] f : forms) {
+            assertEquals(f[2], AliasArgs.apply("/" + f[0], decoded.getAliases().get(f[0]), f[1], AliasArgs.PLAIN).command, f[0] + " " + f[1]);
+        }
+
         // Verify WorldEdit pattern/mask/rest conversions through AliasArgs.apply
         AliasArgs.Result setRes = AliasArgs.apply("/set", decoded.getAliases().get("set"), "50%stone,50%dirt", AliasArgs.PLAIN);
         assertTrue(setRes.ok(), "set failed: " + setRes.errorKey);

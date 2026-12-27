@@ -338,6 +338,7 @@
 | `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
 | `/bp selection chunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection clear` |  | 선택 영역 해제 |
+| `/bp selection connected` | `<limit> <opts>`<br>`<opts>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
 | `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
@@ -348,7 +349,6 @@
 | `/bp selection expand max up` |  | 월드 꼭대기 끝까지 확장 |
 | `/bp selection expand max vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
 | `/bp selection face` | `<limit>` | 바라보는 면에서 이어진 같은 블록 선택 |
-| `/bp selection fuzzy` | `<limit>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
 | `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
 | `/bp selection info` |  | 선택 영역 정보 |
 | `/bp selection inset` | `<amount>` | 모든 면 안쪽으로 줄이기 |

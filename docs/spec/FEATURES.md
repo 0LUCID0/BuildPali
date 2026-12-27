@@ -64,7 +64,7 @@
 | SEL-05 | 청크 선택 | `//chunk` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
 | SEL-06 | 선택 해제·편집 막대 끄기 | `//desel` `/toggleeditwand` | 완료 | 통합 | `sel.toggleeditwand_report` | `SelCommandExecutor`, `WandEventHandler`, `SelCommands` |
 | SEL-07 | 다중 선택(합집합) | Axiom 다중 선택 | 완료 | 통합 | `selection.union_fills_only_boxes` | `SelectionCombine`, `EditorOpActionDispatcher`, `SelStorageHandler` |
-| SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `FuzzySelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
+| SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `ConnectedSelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
 | SEL-09 | 올가미·자유 선택 | Axiom Lasso / Freehand | 완료 | 통합 | `selection.freehand_paint`, `selection.lasso_triangle` | `SelLassoHandler`, `SelMaskFilterHandler`, `ScreenLasso`, `EditorOpActionDispatcher` |
 | SEL-10 | 선택 저장·유지 | (BP) 선택 저장 | 완료 | 단위 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | `SelectionPersistenceService`, `SelectionStorage`, `SelStorageHandler` |
 

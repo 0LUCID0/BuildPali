@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.Mo
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.server.world.ServerWorld;
@@ -104,12 +105,12 @@ public final class BlockEntityPolicyCases {
         GuiEditorPackets.pasteAt(signAt);
     }
 
-    /** Fills the one block {@code p} with an NBT pattern from chat ({@code /bp set}) or the GUI's set op. */
+    /** Fills the one block {@code p} with an NBT pattern from chat ({@code /bp edit set}) or the GUI's set op. */
     private static void setWithNbt(BlockPos p, String pattern, boolean gui, String blockId) {
         step(4, () -> select(p, p));
         step(4, () -> {
             if (gui) GuiEditorPackets.op("set", pattern);
-            else runCommand("set " + pattern);
+            else runCommand("edit set " + pattern);
         });
         stepUntil(10, 400, () -> serverHas(p, blockId));
     }
@@ -259,5 +260,77 @@ public final class BlockEntityPolicyCases {
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
+
+        // exact(sign(...)) as typed in chat: twenty numbered signs on twenty cells, one each; nbt(...) obeys the policy
+        CASES.add(new Case("pattern.exact_numbered_signs", 384,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(384);
+                step(2, () -> {
+                    actor(true);
+                    select(r.add(1, 0, 1), r.add(5, 0, 4));
+                });
+                step(2, () -> runCommand("edit set exact(stone,weight(3,dirt))"));
+                stepUntil(10, 400, () -> countOf(MC, 384, "minecraft:dirt") + countOf(MC, 384, "minecraft:stone") == 20);
+                step(4, () -> {
+                    problemUnless(countOf(MC, 384, "minecraft:stone") == 5, "stone " + countOf(MC, 384, "minecraft:stone") + " of 20 (5)");
+                    select(r.add(1, 1, 1), r.add(5, 1, 4));
+                });
+                step(2, () -> runCommand("edit set exact(sign(oak_sign,'No. $i of $calc(4*5)',i=1..20))"));
+                stepUntil(10, 400, () -> countOf(MC, 384, "minecraft:oak_sign") == 20);
+                step(10, () -> {
+                    String read = signLines(r.add(1, 1, 1), r.add(5, 1, 4));
+                    for (int i = 1; i <= 20; i++) {
+                        problemUnless(read.contains("|No. " + i + " of 20|"), "no sign " + i + " in " + read);
+                    }
+                });
+                step(2, () -> {
+                    aiRun(true);
+                    select(r.add(8, 1, 8), r.add(8, 1, 8));
+                });
+                step(2, () -> runCommand("edit set nbt(command_block,'{Command:\"say pwned\",auto:1b}')"));
+                stepUntil(10, 400, () -> serverHas(r.add(8, 1, 8), "minecraft:command_block"));
+                step(4, () -> {
+                    aiRun(false);
+                    String data = nbt(r.add(8, 1, 8));
+                    expect("ai_nbt_auto", data, "auto:1b", true);
+                    expect("ai_nbt_command", data, "say pwned", false);
+                    select(r.add(9, 1, 9), r.add(9, 1, 9));
+                });
+                // refused: a name no sign has, and a block without data
+                step(2, () -> runCommand("edit set nbt(oak_sign,'{front_txt:{}}')"));
+                step(2, () -> runCommand("edit set nbt(stone,'{Lock:\"a\"}')"));
+                step(20, () -> {
+                    problemUnless(serverHas(r.add(9, 1, 9), "minecraft:air"), "data that does not fit was placed");
+                    seen.append(" done");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS 5 stone and 15 dirt, signs 1..20 once each" : "FAIL " + problems) + " ||" + seen;
+            }, 3));
+    }
+
+    private static void problemUnless(boolean ok, String problem) {
+        if (!ok) problems.add(problem);
+    }
+
+    /** The first line of every sign in the box, each between bars. */
+    private static String signLines(BlockPos from, BlockPos to) {
+        return onServer(server -> {
+            StringBuilder out = new StringBuilder("|");
+            for (BlockPos p : BlockPos.iterate(from, to)) {
+                if (server.getOverworld().getBlockEntity(p) instanceof SignBlockEntity sign) {
+                    out.append(sign.getFrontText().getMessage(0, false).getString()).append('|');
+                }
+            }
+            return out.toString();
+        }, "(query failed)");
     }
 }

@@ -892,7 +892,7 @@ public final class BrushCases {
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
                     runCommand("tool scroll size");
-                    teleportLooking(r.add(5, 9, 5), 0f, 90f);
+                    teleportLooking(r.add(5, 6, 5), 0f, 90f);
                 }
                 if (step < 12) return false;
                 if (step == 12) {
@@ -1023,6 +1023,132 @@ public final class BrushCases {
                 return (painted && masked && listed)
                     ? "PASS the loaded brush painted gold around the click and its saved air mask kept the stone; brush saved listed it"
                     : "FAIL loaded brush painted " + painted + ", saved mask kept the stone " + masked + ", listed " + listed;
+            }, 2));
+
+        // /bp selection face and /bp tool apply work on the block looked at, not on the cell the player stands in
+        CASES.add(new Case("brush.commands_use_looked_at", 382,
+            () -> {
+                BlockPos r = regionMin(382);
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 7));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(382);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(7, 1, 7), "minecraft:stone")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runCommand("selection clear");
+                    teleportLooking(r.add(5, 8, 5), 0f, 90f);
+                }
+                if (step == 10) { runCommand("selection face"); runCommand("edit set gold_block"); }
+                if (step == 25) {
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("tool brush sphere diamond_block 1");
+                    runCommand("tool apply");
+                }
+                return step > 45;
+            },
+            () -> {
+                BlockPos r = regionMin(382);
+                // the corners lie outside the brush, which paints over the middle afterwards
+                boolean face = serverHas(r.add(3, 1, 3), "minecraft:gold_block") && serverHas(r.add(7, 1, 7), "minecraft:gold_block");
+                boolean applied = serverHas(r.add(5, 1, 5), "minecraft:diamond_block") && serverHas(r.add(5, 2, 5), "minecraft:diamond_block");
+                boolean feet = serverHas(r.add(5, 8, 5), "minecraft:diamond_block");
+                runCommand("tool unbind");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                return face && applied && !feet
+                    ? "PASS selection face took the 5x5 face looked at; tool apply painted there, not at the feet"
+                    : "FAIL face " + face + ", brush at the block looked at " + applied + ", at the feet " + feet;
+            }, 3));
+
+        // A macro given its own root command: /name plays it
+        CASES.add(new Case("commands.macro_root_plays", 383,
+            () -> {
+                BlockPos r = regionMin(383);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 2));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(383);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(2, 1, 2), "minecraft:stone")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runCommand("custom macro record bpt_macro");
+                    runCommand("edit set diamond_block");
+                    runCommand("custom macro stop");
+                    runCommand("custom macro root add bpt_macro");
+                }
+                if (step == 10) {
+                    GuiEditorPackets.selectPos(1, r.add(5, 1, 5));
+                    GuiEditorPackets.selectPos(2, r.add(6, 1, 5));
+                }
+                if (step == 15) runRaw("/bpt_macro");
+                return step > 35;
+            },
+            () -> {
+                BlockPos r = regionMin(383);
+                boolean recorded = serverHas(r.add(2, 1, 2), "minecraft:diamond_block");
+                boolean played = serverHas(r.add(5, 1, 5), "minecraft:diamond_block") && serverHas(r.add(6, 1, 5), "minecraft:diamond_block");
+                runCommand("custom macro root delete bpt_macro");
+                runCommand("custom macro delete bpt_macro");
+                extraStep = 0;
+                return recorded && played
+                    ? "PASS /bpt_macro played the recorded edit on the new selection"
+                    : "FAIL recorded " + recorded + ", played by its root command " + played;
+            }, 3));
+
+        // The command brush: $x $y $z $size and $calc in its commands are the clicked block and the radius; a place in
+        //     braces is refused when the brush is bound (the brush bound before stays).
+        CASES.add(new Case("brush.command_places", 380,
+            () -> {
+                BlockPos r = regionMin(380);
+                GuiEditorPackets.selectPos(1, r.add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, r.add(5, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(380);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(5, 1, 5), "minecraft:stone")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("tool brush command 1 bp generate sphere gold_block $size at=$x,$calc($y+2),$z");
+                    chatMark = CHAT.size();
+                    runCommand("tool brush command 3 bp generate sphere dirt {size} at={x},{y},{z}");
+                    teleportLooking(r.add(5, 6, 5), 0f, 90f);
+                }
+                if (step == 10) rightClickBlock(r.add(5, 1, 5));
+                return step > 30;
+            },
+            () -> {
+                BlockPos r = regionMin(380);
+                boolean above = serverHas(r.add(5, 3, 5), "minecraft:gold_block") && serverHas(r.add(4, 3, 5), "minecraft:gold_block");
+                boolean kept = serverHas(r.add(5, 1, 5), "minecraft:stone") && !serverHas(r.add(3, 3, 5), "minecraft:gold_block");
+                boolean told = chatSince(chatMark, "$size");
+                runCommand("tool unbind");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                return above && kept && told
+                    ? "PASS a radius 1 gold sphere stands 2 above the click; {size} was refused with $size"
+                    : "FAIL sphere 2 above " + above + ", the rest kept " + kept + ", refusal shows $size " + told;
             }, 2));
 
         // FastAsyncWorldEdit 의 spline 브러시 — 높이와 깊이가 다른 흰 양털 줄 둘을 클릭(각각 모양), 두 번째를 한 번 더

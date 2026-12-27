@@ -23,6 +23,7 @@ public final class TestCommandTree {
         if (dispatcher != null) return dispatcher;
         CommandDispatcher<ServerCommandSource> raw = new CommandDispatcher<>();
         LiteralArgumentBuilder<ServerCommandSource> bpRoot = CommandManager.literal("bp");
+        HelpCommands.register(bpRoot, raw);
         EditCommands.register(bpRoot, raw);
         UtilCommands.register(bpRoot, raw);
         GenCommands.register(bpRoot, raw);

@@ -52,6 +52,11 @@ public class ScatterPattern implements Pattern {
     public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
 
     @Override
+    public boolean needsAllCells() {
+        return inner.needsAllCells();
+    }
+
+    @Override
     public int readDistance() {
         return ReadDistance.of(inner);
     }

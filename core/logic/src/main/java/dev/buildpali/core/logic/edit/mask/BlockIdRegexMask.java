@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
-import dev.buildpali.api.command.syntax.RegexLiteral;
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
@@ -25,7 +25,7 @@ public final class BlockIdRegexMask implements Mask {
 
     static Mask parse(String literal) {
         String s = literal.trim();
-        if (!s.startsWith("'") || RegexLiteral.quotedEnd(s, 0) != s.length()) {
+        if (!s.startsWith("'") || QuotedLiteral.quotedEnd(s, 0) != s.length()) {
             throw new InputException("msg.parse.mask.regex_quote", "Enclose the block ID regex in single quotes.");
         }
         return new BlockIdRegexMask(s.substring(1, s.length() - 1).replace("''", "'"));

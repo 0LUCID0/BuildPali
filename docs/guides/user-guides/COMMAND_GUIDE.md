@@ -856,6 +856,9 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 모드 | `create:cogwheel` | 모드 블록 |
 | 랜덤 | `stone,dirt,sand` | 균등 분포 |
 | 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
+| 정확한 개수 | `exact(stone,weight(3,dirt))` | 비율대로 정확한 칸 수를 무작위 자리에 (브러시에서는 못 씀) |
+| 글이 든 표지판 | `sign(oak_sign,'No. $i',i=1..20)` | 번호마다 하나. `exact(...)`로 감싸면 번호마다 한 칸씩 |
+| 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
 
 ### 패턴 함수
 ```bash

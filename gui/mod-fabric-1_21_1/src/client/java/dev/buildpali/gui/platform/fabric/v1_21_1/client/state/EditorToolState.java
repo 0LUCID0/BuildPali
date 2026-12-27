@@ -268,16 +268,17 @@ public class EditorToolState extends EditorToolInteractionState {
     public boolean magicSurface = false;
     public String magicDir = "all";
 
-    /** The magic select's options as the words the server and the preview both read (FuzzySelector.parse). */
+    /** The magic select's options as the words the server and the preview both read (ConnectedSelector.parse). */
     public String magicWords() {
-        var c = magicAnyBlock ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.ANY
-            : "state".equals(magicCompare) ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.STATE
-            : "solid".equals(magicCompare) ? dev.buildpali.core.logic.edit.FuzzySelector.Compare.SOLID
-            : dev.buildpali.core.logic.edit.FuzzySelector.Compare.BLOCK;
-        var d = "up".equals(magicDir) ? dev.buildpali.core.logic.edit.FuzzySelector.Direction.UP
-            : "down".equals(magicDir) ? dev.buildpali.core.logic.edit.FuzzySelector.Direction.DOWN
-            : dev.buildpali.core.logic.edit.FuzzySelector.Direction.ALL;
-        return dev.buildpali.core.logic.edit.FuzzySelector.words(c, magicEdges, magicRange, magicSurface, d);
+        var c = magicAnyBlock ? dev.buildpali.core.logic.edit.ConnectedSelector.Compare.ANY
+            : "state".equals(magicCompare) ? dev.buildpali.core.logic.edit.ConnectedSelector.Compare.STATE
+            : "solid".equals(magicCompare) ? dev.buildpali.core.logic.edit.ConnectedSelector.Compare.SOLID
+            : dev.buildpali.core.logic.edit.ConnectedSelector.Compare.BLOCK;
+        var d = "up".equals(magicDir) ? dev.buildpali.core.logic.edit.ConnectedSelector.Direction.UP
+            : "down".equals(magicDir) ? dev.buildpali.core.logic.edit.ConnectedSelector.Direction.DOWN
+            : dev.buildpali.core.logic.edit.ConnectedSelector.Direction.ALL;
+        return dev.buildpali.core.logic.edit.ConnectedSelector.words(c, magicEdges ? dev.buildpali.core.logic.edit.ConnectedSelector.Connect.CORNER
+            : dev.buildpali.core.logic.edit.ConnectedSelector.Connect.FACE, magicRange, magicSurface, d);
     }
 
     public void activateFreehandSelectTool() {

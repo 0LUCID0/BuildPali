@@ -31,20 +31,20 @@ final class HelpFlowRegistry {
         flow("selection union").related("selection intersect", "selection subtract", "selection wand mode");
         flow("selection lasso").related("selection lasso3d");
         flow("selection lasso3d").related("selection lasso");
-        flow("selection face").next("edit", "clipboard copy").related("selection fuzzy");
+        flow("selection face").next("edit", "clipboard copy").related("selection connected");
         flow("selection lasso add").next("selection lasso finish");
         flow("selection lasso finish").next("edit", "clipboard copy");
         flow("selection lasso3d add").next("selection lasso3d finish");
         flow("selection lasso3d finish").next("edit", "clipboard copy");
         flow("selection refine").prev("selection pos2").next("edit", "clipboard copy").related("selection adjust");
-        for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "fuzzy", "grow"}) flow("selection " + s).next("edit", "clipboard copy");
+        for (String s : new String[]{"sphere", "cylinder", "ellipsoid", "connected", "grow"}) flow("selection " + s).next("edit", "clipboard copy");
         String[] checks = {"gravity", "walk", "water"};
         for (String c : checks) {
             flow("selection check " + c).related(java.util.Arrays.stream(checks).filter(o -> !o.equals(c))
                 .map(o -> "selection check " + o).toArray(String[]::new));
         }
         flow("selection sphere").related("selection cylinder", "selection ellipsoid");
-        flow("selection fuzzy").related("selection grow");
+        flow("selection connected").related("selection grow");
 
         // ---- edit: on the selection, undone like any edit
         flow("edit").prev("selection").next("history undo");

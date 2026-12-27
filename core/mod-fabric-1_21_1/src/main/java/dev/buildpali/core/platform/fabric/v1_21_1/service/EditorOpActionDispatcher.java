@@ -11,6 +11,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.HistorySummary;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelConnectedHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
@@ -24,7 +25,7 @@ import net.minecraft.util.math.Direction;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import java.util.ArrayList;
@@ -35,7 +36,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
-import net.minecraft.registry.Registries;
 import net.minecraft.world.GameRules;
 
 /**
@@ -249,24 +249,19 @@ final class EditorOpActionDispatcher {
             if (p.center() == null) return;
             int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
             BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
-            // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "edges"
+            // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "connect=corner"
             // (joined at an edge or corner too), and the mode "union" / "subtract" (else a new selection)
             String o = p.brushType() == null ? "" : p.brushType();
             if (o.isEmpty() || "sphere".equals(o)) {
-                SelTransformHandler.fuzzySelectAt(player, at, max);
+                var plain = new ConnectedSelector.Options();
+                plain.maxBlocks = max;
+                SelTransformHandler.connectedSelectAt(player, at, plain);
             } else {
-                // the options as words (FuzzySelector.parse, the one reader the editor's preview uses too)
-                var world = player.getServerWorld();
-                var opts = FuzzySelector.parse(o, new FuzzySelector.Options());
+                // the options as words (ConnectedSelector.parse, the one reader the editor's preview uses too)
+                var opts = SelConnectedHandler.readFrom(player.getServerWorld(),
+                    ConnectedSelector.parse(o, new ConnectedSelector.Options()));
                 opts.maxBlocks = max;
-                opts.id = q -> Registries.BLOCK.getId(world.getBlockState(
-                    new BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString();
-                opts.state = q -> world.getBlockState(new BlockPos(q.getX(), q.getY(), q.getZ())).toString();
-                opts.solid = q -> {
-                    BlockPos bp = new BlockPos(q.getX(), q.getY(), q.getZ());
-                    return !world.getBlockState(bp).getCollisionShape(world, bp).isEmpty();
-                };
-                var r = FuzzySelector.select(at, opts);
+                var r = ConnectedSelector.select(at, opts);
                 if (r.positions.isEmpty()) return;
                 java.util.Set<String> words = new java.util.HashSet<>(java.util.Arrays.asList(o.split("\\|")));
                 SelMaskFilterHandler.combineSelection(player, r.positions,

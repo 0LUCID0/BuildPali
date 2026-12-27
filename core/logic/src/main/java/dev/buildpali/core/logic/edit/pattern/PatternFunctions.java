@@ -66,7 +66,10 @@ public final class PatternFunctions {
         u.put("clipboard", "clipboard([x,y,z])");
         u.put("weight", "weight(ratio,pattern)");
         u.put("pick", "pick(pattern,...)");
+        u.put("exact", "exact(pattern,...)");
         u.put("keep", "keep(block|[state])");
+        u.put("nbt", "nbt(block,'{SNBT with $i}',i=1..20)");
+        u.put("sign", "sign(block,'line 1',...,'line 4',i=1..20)");
         u.put("typeswap", "typeswap(from,to)");
         u.put("anystate", "anystate(block|#tag)");
         u.put("noise", "noise(simplex|perlin|ridged|voronoi,pattern...,size=blocks)");
@@ -117,6 +120,11 @@ public final class PatternFunctions {
         if (!USAGE.containsKey(fn)) {
             throw new InputException("msg.parse.pattern.unknown_function",
                 "Unknown pattern function '" + name + "()' in " + token, "name", name, "token", token);
+        }
+
+        if (NbtFunctions.isFunction(fn)) {
+            List<Block> blocks = NbtFunctions.blocks(fn, argsText, token, r);
+            return blocks.size() == 1 ? new SingleBlockPattern(blocks.get(0)) : new RandomPattern(blocks);
         }
 
         List<String> a = new ArrayList<>();
@@ -172,8 +180,15 @@ public final class PatternFunctions {
             case "pick": {
                 if (a.isEmpty()) throw usage(fn, token);
                 List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
-                for (String entry : a) entries.add(parseWeightedEntry(entry, r));
+                for (String entry : a) entries.addAll(parseEntries(entry, r));
                 return new PickPattern(entries);
+            }
+            case "exact": {
+                if (a.isEmpty()) throw usage(fn, token);
+                List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+                for (String entry : a) entries.addAll(parseEntries(entry, r));
+                for (WeightedPattern.WeightedEntry e : entries) cellByCell(e.getPattern(), fn);
+                return new ExactPattern(entries);
             }
             case "keep":
                 requireCount(fn, a, 1, 1, token);
@@ -224,13 +239,13 @@ public final class PatternFunctions {
                 int dx = MaskFunctions.intArg(a.get(0), token);
                 int dy = a.size() == 4 ? MaskFunctions.intArg(a.get(1), token) : dx;
                 int dz = a.size() == 4 ? MaskFunctions.intArg(a.get(2), token) : dx;
-                Pattern inner = PatternParser.parse(a.get(a.size() - 1), r);
+                Pattern inner = cellByCell(PatternParser.parse(a.get(a.size() - 1), r), fn);
                 return new SpreadPattern(inner, mode, dx, dy, dz);
             }
             case "surfacespread": {
                 requireCount(fn, a, 2, 2, token);
                 int moves = MaskFunctions.intArg(a.get(0), token);
-                return new SpreadPattern(PatternParser.parse(a.get(1), r), SpreadPattern.Mode.SURFACE, moves, 0, 0);
+                return new SpreadPattern(cellByCell(PatternParser.parse(a.get(1), r), fn), SpreadPattern.Mode.SURFACE, moves, 0, 0);
             }
             case "offset": {
                 if (a.size() == 2) {
@@ -266,10 +281,10 @@ public final class PatternFunctions {
             }
             case "buffer":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(PatternParser.parse(a.get(0), r), false);
+                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
             case "buffer2d":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(PatternParser.parse(a.get(0), r), true);
+                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
             case "noaxis": {
                 requireCount(fn, a, 2, 2, token);
                 String ax = a.get(0).toLowerCase(Locale.ROOT);
@@ -277,7 +292,7 @@ public final class PatternFunctions {
                     : "y".equals(ax) ? ShiftedPattern.Mode.NO_Y
                     : "z".equals(ax) ? ShiftedPattern.Mode.NO_Z : null;
                 if (mode == null) throw usage(fn, token);
-                return new ShiftedPattern(PatternParser.parse(a.get(1), r), mode, 0, 0, 0);
+                return new ShiftedPattern(cellByCell(PatternParser.parse(a.get(1), r), fn), mode, 0, 0, 0);
             }
             case "height": {
                 if (a.isEmpty() || a.size() % 2 != 0) throw usage(fn, token);
@@ -349,6 +364,17 @@ public final class PatternFunctions {
      * {@code weight(ratio, pattern)} call, returns its pattern with that weight; otherwise returns
      * weight {@code 1.0}.
      */
+    /** One item of a list as its entries: {@code nbt(...,i=1..20)} is twenty of them, everything else one. */
+    static List<WeightedPattern.WeightedEntry> parseEntries(String item, PatternParser.BlockResolver r) {
+        String[] call = PatternParser.splitCall(PatternParser.unwrapOuterParens(item.trim()));
+        if (call == null || !NbtFunctions.isFunction(call[0])) return Collections.singletonList(parseWeightedEntry(item, r));
+        List<WeightedPattern.WeightedEntry> out = new ArrayList<>();
+        for (Block b : NbtFunctions.blocks(call[0], call[1], item.trim(), r)) {
+            out.add(new WeightedPattern.WeightedEntry(new SingleBlockPattern(b), 1.0));
+        }
+        return out;
+    }
+
     static WeightedPattern.WeightedEntry parseWeightedEntry(String item, PatternParser.BlockResolver r) {
         String s = PatternParser.unwrapOuterParens(item.trim());
         String[] callParts = PatternParser.splitCall(s);
@@ -393,13 +419,13 @@ public final class PatternFunctions {
             : MaskFunctions.DEFAULT_NOISE_SIZE;
         if (size <= 0 || Double.isNaN(size) || Double.isInfinite(size)) throw usage("noise", token);
 
-        int count = a.size() - 1;
-        Pattern[] patterns = new Pattern[count];
-        double[] weights = new double[count];
-        for (int i = 0; i < count; i++) {
-            WeightedPattern.WeightedEntry e = parseWeightedEntry(a.get(i + 1), r);
-            patterns[i] = e.getPattern();
-            weights[i] = e.getWeight();
+        List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+        for (String entry : a.subList(1, a.size())) entries.addAll(parseEntries(entry, r));
+        Pattern[] patterns = new Pattern[entries.size()];
+        double[] weights = new double[entries.size()];
+        for (int i = 0; i < weights.length; i++) {
+            patterns[i] = entries.get(i).getPattern();
+            weights[i] = entries.get(i).getWeight();
         }
         return new NoisePickPattern(kind, size, patterns, weights);
     }
@@ -441,10 +467,7 @@ public final class PatternFunctions {
                 "Gradient axis must be x, y, z, radial, line(...), or sphere(...) — " + token, "text", token);
         }
 
-        Pattern[] stops = new Pattern[a.size() - 1];
-        for (int i = 0; i < stops.length; i++) {
-            stops[i] = PatternParser.parse(a.get(i + 1), r);
-        }
+        Pattern[] stops = parseList(a.subList(1, a.size()), r);
 
         Double from = opt.containsKey("from") ? MaskFunctions.doubleArg(opt.get("from"), token) : null;
         Double to = opt.containsKey("to") ? MaskFunctions.doubleArg(opt.get("to"), token) : null;
@@ -486,11 +509,11 @@ public final class PatternFunctions {
     }
 
     private static Pattern[] parseList(List<String> args, PatternParser.BlockResolver r) {
-        Pattern[] out = new Pattern[args.size()];
-        for (int i = 0; i < args.size(); i++) {
-            out[i] = PatternParser.parse(args.get(i), r);
+        List<Pattern> out = new ArrayList<>();
+        for (String arg : args) {
+            for (WeightedPattern.WeightedEntry e : parseEntries(arg, r)) out.add(e.getPattern());
         }
-        return out;
+        return out.toArray(new Pattern[0]);
     }
 
     private static Pattern parseKeep(String spec, PatternParser.BlockResolver r, String token) {
@@ -596,7 +619,16 @@ public final class PatternFunctions {
         if (a.size() < min || a.size() > max) throw usage(fn, token);
     }
 
-    private static InputException usage(String fn, String token) {
+    /** Refuses a pattern that counts its cells inside {@code fn}, which asks for some cells several times or for none. */
+    private static Pattern cellByCell(Pattern inner, String fn) {
+        if (inner.needsAllCells()) {
+            throw new InputException("msg.parse.pattern.exact_inside",
+                "exact(...) counts the cells it fills, so it cannot be inside " + fn + "(...)", "function", fn);
+        }
+        return inner;
+    }
+
+    static InputException usage(String fn, String token) {
         String usage = USAGE.get(fn);
         return new InputException("msg.parse.pattern.function_usage",
             "Write it " + usage + " — " + token, "usage", usage, "token", token);

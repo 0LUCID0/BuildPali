@@ -57,6 +57,22 @@ class CommandVariablesTest {
     }
 
     @Test
+    void quotedDataIsPartOfItsWord() {
+        assertEquals("bp edit set nbt(chest,'{a:$(i), b:\"x) y\"}',i=1..3) mask=air",
+            fill("bp edit set nbt(chest,'{a:$i, b:\"x) y\"}',i=1..$r) mask=air"));
+    }
+
+    @Test
+    void aNegativeNumberIsOneNumberInAFormula() {
+        assertEquals("bp edit generate stone x**2<(-3)**2", fill("bp edit generate stone x**2<$calc(-$r)**2"));
+        assertEquals("bp mask set expr(y<(-3) ** 2)", fill("bp mask set expr(y<$calc(-$r) ** 2)"));
+        assertEquals("bp edit generate stone (-6)^2", fill("bp edit generate stone $calc(-$r*2)^2"));
+        // everywhere else it is written as it is
+        assertEquals("bp edit generate stone x>-3-3", fill("bp edit generate stone x>$calc(-$r)-$r"));
+        assertEquals("bp near raise -3 ^ ^ ^5", fill("bp near raise $calc(-$r) ^ ^ ^5"));
+    }
+
+    @Test
     void valuesAreNotReadAgain() {
         assertEquals("bp near sign $r", fill("bp near sign $money"));
         assertEquals("bp near sign $5", fill("bp near sign $$5"));

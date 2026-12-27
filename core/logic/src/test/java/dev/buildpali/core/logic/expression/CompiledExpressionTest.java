@@ -27,7 +27,7 @@ class CompiledExpressionTest {
     private static final String[] VALID = {
         "1", ".5", "1.", "x", " y ", "pi", "e * tau", "1+2*3", "1 - 2 - 3", "8/4/2", "7 % 4 * 2", "x/0", "0/0", "-x", "+x", "--x", "- -x", "!x", "!!x",
         "-2**2", "2**3**2", "2**-2", "2 ** x", "(1+2)*3", "((x))", "x < y", "x<=y", "x > y", "x>=y", "x == y", "x != y", "x < y < z",
-        "x < 1 && y > 2", "x < 1 & y > 2", "x < 1 || y > 2", "x < 1 | y > 2", "x > 5 || y > 5 && z > 5", "!(x < 1) == 1", "x =", "x !", "1 = = 1",
+        "x < 1 && y > 2", "x < 1 || y > 2", "x > 5 || y > 5 && z > 5", "!(x < 1) == 1",
         "sin(x)", "cos(x)", "tan(x)", "asin(x/2)", "acos(x)", "atan(x)", "deg(x)", "rad(x)", "sinh(x)", "cosh(x)", "tanh(x)",
         "sqrt(x)", "cbrt(x)", "exp(x)", "ln(x)", "log(x)", "log2(x)", "abs(x)", "floor(x)", "ceil(x)", "round(x)", "sign(x)",
         "min(x,y)", "max(x, y)", "pow(x,2)", "atan2(y,x)", "mod(x,3)", "approx(x, x+0.0000000001)", "SIN(X) + Max(Y, Z)", "sin (x)",
@@ -38,7 +38,7 @@ class CompiledExpressionTest {
     private static final String[] INVALID = {
         "", "   ", "1+", "*2", "(1", "1)", "1 2", "x y", "2^3", "2* *3", "1 ~= 1", "1.2.3", ".", "sin", "sin(", "sin()", "sin(1", "sin(1,2)",
         "min(1)", "min(1", "min(1,2", "min(1,2,3)", "foo", "foo(1)", "simplex(1,2)", "simplex(1,2,3", "simplex(1,2,3 ,4)", "simplex(1,2,3,4)",
-        "is(stone)", "is('stone", "is('stone', 1)", "is('stone', 1, 2)", "is('stone', 1, 2, 3, 4)", "is('stone'", "is('  ')", "is()", "x = 3", "x $ 2", "\"a\""
+        "is(stone)", "is('stone", "is('stone', 1)", "is('stone', 1, 2)", "is('stone', 1, 2, 3, 4)", "is('stone'", "is('  ')", "is()", "x = 3", "x =", "x !", "1 = = 1", "x < 1 & y > 2", "x < 1 | y > 2", "x & & y", "x $ 2", "\"a\""
     };
 
     private static void sameRefusal(String text, RuntimeException old, RuntimeException now) {
@@ -75,6 +75,16 @@ class CompiledExpressionTest {
             sameRefusal(text, old, ExpressionParser.validateError(text));
         }
         for (String text : VALID) assertNull(ExpressionParser.validateError(text), text);
+    }
+
+    @Test
+    void halfAnOperatorIsRefusedWithTheWholeOne() {
+        String[][] cases = {{"x < 1 & y > 2", "&&"}, {"x < 1 | y > 2", "||"}, {"x = 3", "=="}, {"x =", "=="}, {"x !", "!="}};
+        for (String[] c : cases) {
+            RuntimeException refused = ExpressionParser.validateError(c[0]);
+            assertEquals("msg.parse.expr.half_operator", ((InputException) refused).getKey(), c[0]);
+            assertArrayEquals(new Object[]{"written", c[1].substring(0, 1), "fixed", c[1]}, ((InputException) refused).getArgs(), c[0]);
+        }
     }
 
     /** Random formulas, some then broken by cutting or swapping a character: result or refusal, both readers agree. */

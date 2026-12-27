@@ -59,6 +59,12 @@ public class NoisePickPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        for (Pattern p : entries) if (p.needsAllCells()) return true;
+        return false;
+    }
+
+    @Override
     public int readDistance() {
         int d = 0;
         for (Pattern p : entries) d = ReadDistance.max(d, ReadDistance.of(p));

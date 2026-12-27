@@ -12,16 +12,18 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
 /**
- * Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
+ * Finds the block a player looks at, for the commands that work on it, and sets selection point 1 or 2 there (hpos).
  */
 public final class RaycastHelper {
 
     private RaycastHelper() {}
 
-    // Compute HPos target (hit-position) from player - placeholder uses player's block position
+    /** The block {@code player} looks at within the configured distance, entities ignored; null when there is none. */
     public static BlockPos3i getHPosTarget(ServerPlayerEntity player) {
-        if (player == null) return BlockPos3i.of(0, 0, 0);
-        BlockPos pos = player.getBlockPos();
+        BuildPaliConfig config = BuildPaliCoreFabricMod.getConfig();
+        BlockHitResult hit = raycastBlockOnly(player, config.getRayTraceDistance(), config.isIncludeFluids());
+        if (hit == null || hit.getType() != HitResult.Type.BLOCK) return null;
+        BlockPos pos = hit.getBlockPos();
         return BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
     }
 

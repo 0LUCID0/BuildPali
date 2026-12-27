@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
-import dev.buildpali.api.command.syntax.RegexLiteral;
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.expression.WorldEditExpressions;
 
 import dev.buildpali.api.msg.InputException;
@@ -95,7 +95,7 @@ public final class WorldEditMasks {
         int start = 0, depth = 0;
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
-            int end = RegexLiteral.end(source, i);
+            int end = QuotedLiteral.end(source, i);
             if (end > i) { i = end - 1; continue; }
             if (c == '\\') { i++; continue; }
             if (c == '(' || c == '[' || c == '{') depth++;

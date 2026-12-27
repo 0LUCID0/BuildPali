@@ -91,6 +91,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 높이 | `height(범위, 패턴, ...)` | 높이 구간마다 다른 패턴(양 끝 포함, 구간 밖은 그대로) | 없음(`edit layers`를 대신함) | ✓ (BP 추가) |
 | 고르기 | `pick(p, ...)` | 목록에서 하나를 골라 편집 전체에 쓰기 | | ✓ |
+| 고르기 | `exact(p, ...)` | 비율대로 정확한 칸 수를 무작위 자리에([CMD-PAT-14](../spec/USER_OPERATIONS.md)) | | ✓ |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표로 돌아가며(`linear`는 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
@@ -100,7 +101,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 바이옴 | `biomesurface()` | 그 바이옴에 맞는 표면 블록 | BP `#biome`(인자 없음) | ✓ (BP 추가, 이름이 FAWE `#biome[..]`와 겹침) |
 | 색 | `color(c)`, `lighten()`, `darken()`, `anglecolor()`, `saturate(r,g,b)`, `desaturate(%)`, `averagecolor(r,g,b)` | 색 기반 블록 고르기 | FAWE 색 함수 | ✓ |
 | 식 | `expr(...)` | 식으로 값 | `=...` | ✗ (패턴에는 없음) |
-| 블록 데이터 | 블록의 `{NBT}` | 표지판 글·머리 주인·스포너 | WorldEdit `oak_sign|글` | ✗ (`|` 형식 없음) |
+| 블록 데이터 | `nbt(블록, '틀', i=1..20)`, `sign(표지판, '줄', ...)` | 데이터가 든 블록, 범위의 수마다 하나([CMD-PAT-16](../spec/USER_OPERATIONS.md)). 고정된 데이터는 바닐라처럼 블록의 `{NBT}`로도 씀 | WorldEdit `oak_sign|글` | ✓ (`|` 형식 없음) |
 
 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고릅니다(`PositionRandom`). 그래서 같은 시드면 같은 칸에 같은 블록이 나오고, 어느 스레드가 어떤 순서로 칸을 처리해도 결과가 같습니다. 시드는 패턴 문법이 아니라 명령 단어 `seed=`로 줍니다(사양은 [USER_OPERATIONS](../spec/USER_OPERATIONS.md)의 `CMD-SEED-01`).
 
@@ -113,7 +114,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 상태 | `[facing=north]`, `[waterlogged]` | 블록 무관하게 상태가 맞음 / 속성이 있음. 적은 속성은 모두 있어야 함 | `^[..]`(속성 없는 블록도 통과) → `([a=b]|![a])`, `^=[..]` → `[a=b]` |
 | 태그 | `#logs` | 태그의 블록 | `##logs` |
 | 높이 | `y(65..)`, `y(..127)`, `y(64..128)` | 높이, 양 끝 포함 | |
-| 식 | `expr(y<64 && x<0)` (지금은 식 안의 `&`, `|`도 받음) | 식이 참인 곳 | `=y<64&&x<0` |
+| 식 | `expr(y<64 && x<0)` | 식이 참인 곳 | `=y<64&&x<0` |
 | 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
 | 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
@@ -142,7 +143,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 - **없는 것 [정함: 정규형에 넣고 구현은 나중]**: 패턴의 `offhand`·`slot`·`pos1`, `#fullcopy`, 패턴의 식, 표지판·머리·스포너 데이터, 마스크의 `#id`·`#data`. 문법과 이름은 지금 정해 두고, 구현 전까지는 읽을 때 "아직 지원하지 않음"으로 거절합니다(조용히 무시하지 않음).
 - **BP만 있는 것**: `scatter`, `gradient`, `hotbar`, `biomesurface`, `height`, `natural`·`ores` 같은 이름 마스크. 정규형 함수 이름을 위 표대로 붙입니다.
 
-표지판·머리·스포너의 `|` 데이터(`oak_sign|글`)는 블록의 `{NBT}`로 씁니다. 함수 이름은 영어 하나로 두고, GUI에는 번역된 이름으로 보입니다.
+표지판·머리·스포너의 `|` 데이터(`oak_sign|글`)는 `sign(...)`이나 `nbt(...)`로 씁니다. 함수 이름은 영어 하나로 두고, GUI에는 번역된 이름으로 보입니다.
 
 ### 2.4 이름 붙인 값 (프리셋)
 
