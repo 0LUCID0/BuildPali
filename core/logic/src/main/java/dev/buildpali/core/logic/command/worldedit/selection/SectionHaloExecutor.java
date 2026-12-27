@@ -233,6 +233,7 @@ final class SectionHaloExecutor {
                                             if (cached != null) {
                                                 ok = cached;
                                             } else {
+                                                mpos.set(x, y, z);   // a state mask reads the block at the position
                                                 String currentId = current.getId();
                                                 ok = (fromMask == null || fromMask.test(mpos, currentId))
                                                     && (activeMask == null || activeMask.test(mpos, currentId))
