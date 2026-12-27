@@ -69,7 +69,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 인자 규칙 **[정함, 2026-12-06]** (명세: [CMD-MASK-04](../spec/USER_OPERATIONS.md)):
 
 - **나누기:** 함수 안에서는 `,`가 가장 약합니다. `[ ]`·`( )` 밖의 `,`에서 인자를 먼저 나누고 조각마다 읽으므로 `touching(stone|dirt,1..3)`은 `touching((stone|dirt), 1..3)`입니다. 패턴의 섞기 목록을 한 인자로 넘기려면 괄호로 묶습니다: `weight(3,(stone,dirt))`.
-- **순서:** 바닐라 명령(`/setblock x y z 블록 [mode]`)과 같이 ① 꼭 필요한 설정(좌표·수·종류) ② 대상(블록·마스크·패턴, 여러 개면 이어서) ③ 생략할 수 있는 것 ④ 이름 붙인 인자(`size=10`)는 맨 끝. 예: `offset(0,-1,0,stone)`, `touching(stone[,1..3])`, `weight(3,stone)`, `noise(simplex, stone, dirt, size=10)`, `gradient(y, stone, dirt, dither=0.3)`.
+- **순서:** 바닐라 명령(`/setblock x y z 블록 [mode]`)과 같이 ① 꼭 필요한 설정(좌표·수·종류) ② 대상(블록·마스크·패턴, 여러 개면 이어서) ③ 생략할 수 있는 것 ④ 이름 붙인 인자(`size=10`)는 맨 끝. 예: `offset(0,-1,0,stone)`, `touching(stone[,1..3])`, `weight(3,stone)`, `noise(simplex, stone, dirt, size=10)`, `gradient(y, stone, dirt, dither=blue)`.
 
 **패턴**
 
@@ -85,10 +85,11 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 바꾸기 | `typeswap(a, b)` | 이름의 일부를 바꿔 같은 계열로 | FAWE `#typeswap`, `#ts` | ✓ |
 | 무작위 | `anystate(oak_log)`, `anystate(#logs)` | 아무 상태 | `*oak_log`, `##*logs` | ✓ |
 | 태그 | `#logs` | 태그의 블록 중 하나 | `##logs` | ✓ (`##` 표기) |
-| 노이즈 | `noise(simplex|perlin|ridged|voronoi, 패턴..., size=)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
+| 노이즈 | `noise(simplex|perlin|ridged|voronoi, 패턴..., size=, seed=)` | 노이즈로 고르기 | `#simplex`, `#perlin`, `#rmf`, `#voronoi` | ✓ |
 | 비율 | `weight(n, p)` | 상대 비율로 섞기(기본 1) | `50%stone`, `stone:3` | ✓ (정규형) |
 | 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
-| 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
+| 흩기 | `spaced(거리, 패턴)`, `spaced2d(거리, 패턴)` | 서로 거리보다 가깝지 않게 흩뿌리기(입체 / 가로만) | 없음 | ✓ (BP 추가) |
+| 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, blend=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 섞는 방식(`none`·`blue`·`bayer`), `blend=`은 섞이는 폭(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 높이 | `height(범위, 패턴, ...)` | 높이 구간마다 다른 패턴(양 끝 포함, 구간 밖은 그대로) | 없음(`edit layers`를 대신함) | ✓ (BP 추가) |
 | 고르기 | `pick(p, ...)` | 목록에서 하나를 골라 편집 전체에 쓰기 | | ✓ |
 | 고르기 | `exact(p, ...)` | 비율대로 정확한 칸 수를 무작위 자리에([CMD-PAT-14](../spec/USER_OPERATIONS.md)) | | ✓ |

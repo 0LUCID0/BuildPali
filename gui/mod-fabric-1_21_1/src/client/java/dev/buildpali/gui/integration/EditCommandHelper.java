@@ -65,7 +65,7 @@ public final class EditCommandHelper {
             list.append(id.startsWith("minecraft:") ? id.substring(10) : id);
         }
         String a = axis == null || axis.isBlank() ? "y" : axis.trim();
-        return "gradient(" + a + "," + list + (dither ? ",dither=true" : "") + ")";
+        return "gradient(" + a + "," + list + (dither ? ",dither=blue" : "") + ")";
     }
 
     /**

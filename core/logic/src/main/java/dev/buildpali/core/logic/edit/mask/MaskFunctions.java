@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
+import dev.buildpali.core.logic.edit.NoiseField;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -36,7 +37,7 @@ public final class MaskFunctions {
     public static final double DEFAULT_NOISE_SIZE = 16;
 
     /** The named arguments each function takes (written {@code name=value} after the others). */
-    private static final Map<String, List<String>> NAMED_ARGS = Collections.singletonMap("noise", Collections.singletonList("size"));
+    private static final Map<String, List<String>> NAMED_ARGS = Collections.singletonMap("noise", Arrays.asList("size", "seed"));
 
     /** Every function with how it is called, for the refusal message and the help; ordered as the help lists them. */
     public static final Map<String, String> USAGE;
@@ -60,7 +61,7 @@ public final class MaskFunctions {
         u.put("roc", "roc(min..max[,exposed])");
         u.put("extrema", "extrema(min..max[,exposed])");
         u.put("surfaceangle", "surfaceangle(min..max[,size])");
-        u.put("noise", "noise(simplex|perlin|ridged|voronoi,min..max[,size=blocks])");
+        u.put("noise", "noise(simplex|perlin|ridged|voronoi,min..max[,size=blocks,seed=0])");
         u.put("brightness", "brightness(min..max[,sky])");
         u.put("radius", "radius(min..max)");
         u.put("expr", "expr(expression)");
@@ -189,17 +190,12 @@ public final class MaskFunctions {
             }
             case "noise": {
                 requireCount(fn, a, 2, 2, token);
-                String kind = a.get(0).toLowerCase(Locale.ROOT);
                 double[] r = numRange(a.get(1), Quantity.FRACTION, token);
                 double lo = Double.isNaN(r[0]) ? 0 : r[0];
                 double hi = Double.isNaN(r[1]) ? 1 : r[1];
-                double size = opt.containsKey("size") ? num(opt.get("size"), Quantity.PLAIN, token) : DEFAULT_NOISE_SIZE;
-                if (lo < 0 || hi > 1 || lo > hi || size <= 0) throw usage(fn, token);
-                if (kind.equals("simplex")) return new SimplexMask(size, lo * 100, hi * 100);
-                if (kind.equals("perlin")) return new NoiseMask(NoiseMask.Kind.PERLIN, 1.0 / size, lo, hi, 0L);
-                if (kind.equals("ridged")) return new NoiseMask(NoiseMask.Kind.RIDGED, 1.0 / size, lo, hi, 0L);
-                if (kind.equals("voronoi")) return new NoiseMask(NoiseMask.Kind.VORONOI, 1.0 / size, lo, hi, 0L);
-                throw usage(fn, token);
+                NoiseField noise = noiseField(a.get(0), opt, token);
+                if (noise == null || lo < 0 || hi > 1 || lo > hi) throw usage(fn, token);
+                return new NoiseMask(noise, lo, hi);
             }
             case "brightness": {
                 requireCount(fn, a, 1, 2, token);
@@ -217,6 +213,14 @@ public final class MaskFunctions {
             default:
                 throw usage(fn, token);
         }
+    }
+
+    /** The noise {@code kind} with {@code size=} and {@code seed=}, for the mask and the pattern; null when one is wrong. */
+    public static NoiseField noiseField(String kind, Map<String, String> opt, String token) {
+        NoiseField.Kind k = NoiseField.Kind.of(kind);
+        double size = opt.containsKey("size") ? num(opt.get("size"), Quantity.PLAIN, token) : DEFAULT_NOISE_SIZE;
+        if (k == null || !(size > 0) || Double.isInfinite(size)) return null;
+        return new NoiseField(k, size, opt.containsKey("seed") ? intArg(opt.get("seed"), token) : 0);
     }
 
     /** The masks named without arguments, or null when {@code fn} is not one. */

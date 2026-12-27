@@ -559,6 +559,33 @@ class MaskTest {
     }
 
     @Test
+    @DisplayName("noise() is the same noise in a mask and in a pattern, and seed= gives another one")
+    void noiseAgreesWithThePatternAndTakesASeed() {
+        for (String kind : new String[]{"simplex", "perlin", "ridged", "voronoi"}) {
+            for (String seed : new String[]{"", ",seed=5"}) {
+                Mask low = MaskParser.parse("noise(" + kind + ",0..0.5,size=9" + seed + ")");
+                dev.buildpali.api.edit.pattern.Pattern halves = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+                    "noise(" + kind + ",stone,dirt,size=9" + seed + ")", id -> new dev.buildpali.api.world.impl.SimpleBlock(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id)));
+                Mask other = MaskParser.parse("noise(" + kind + ",0..0.5,size=9,seed=6)");
+                int differ = 0, in = 0;
+                for (int x = -20; x < 20; x++) {
+                    for (int z = -20; z < 20; z++) {
+                        BlockPos3i pos = BlockPos3i.of(x, 7, z);
+                        boolean here = low.test(pos, "minecraft:stone");
+                        assertEquals(here, halves.apply(null, pos, null).getId().equals("minecraft:stone"), kind + seed + " " + pos);
+                        if (here) in++;
+                        if (here != other.test(pos, "minecraft:stone")) differ++;
+                    }
+                }
+                assertTrue(in > 80 && in < 1520, kind + seed + ": " + in + " of 1600");
+                assertTrue(differ > 160, kind + seed + ": another seed changed " + differ + " of 1600");
+            }
+        }
+        assertEquals("noise(voronoi,0..0.5,size=12,seed=-3)", MaskParser.parse("noise(voronoi,0..0.5,size=12,seed=-3)").toString());
+        assertRefused("noise(simplex,0..1,seed=1.5)", "1.5");
+    }
+
+    @Test
     @DisplayName("toString of chance and noise masks uses native syntax and round-trips through MaskParser")
     void testNativeToStringAndNoiseKinds() {
         Mask chance = MaskParser.parse("chance(0.5)");

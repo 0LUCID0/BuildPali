@@ -116,13 +116,17 @@ class BlockPatternModelShareTest {
 
     @Test
     void multiTypePatternsRoundTripCleanly() {
-        BlockPatternModel grad = of("gradient(-y,deepslate,tuff,stone,andesite,dither=true,curve=smooth)");
+        BlockPatternModel grad = of("gradient(-y,deepslate,tuff,stone,andesite,dither=blue,curve=smooth)");
         assertEquals(BlockPatternModel.PatternType.GRADIENT, grad.getPatternType());
         assertEquals("-y", grad.getGradientAxis());
         assertTrue(grad.isGradientDither());
         assertTrue(grad.isGradientSmooth());
         assertEquals(4, grad.getEntries().size());
-        assertEquals("gradient(-y,deepslate,tuff,stone,andesite,dither=true,curve=smooth)", grad.toPatternString());
+        assertEquals("gradient(-y,deepslate,tuff,stone,andesite,dither=blue,curve=smooth)", grad.toPatternString());
+        for (String kept : new String[]{"gradient(y,stone,dirt,dither=bayer,blend=0.5)", "noise(simplex,weight(70,stone),weight(30,dirt),size=10,seed=4)"}) {
+            assertEquals(kept, of(kept).toPatternString(), "what the panel does not show stays");
+        }
+        assertFalse(of("gradient(y,stone,dirt,dither=none,blend=0.5)").isGradientDither());
 
         BlockPatternModel perlin = of("noise(perlin,weight(60,stone_bricks),weight(40,mossy_stone_bricks),size=12)");
         assertEquals(BlockPatternModel.PatternType.PERLIN, perlin.getPatternType());

@@ -9,6 +9,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
@@ -384,6 +385,61 @@ public final class BlockEntityPolicyCases {
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS 8 signs, 2 spheres, 4 cones, 100 cells" : "FAIL " + problems) + " ||" + seen;
             }, 4));
+
+        // spaced() keeps its distance in a real edit, spaced2d() puts flowers on the ground, a bayer gradient is half and half
+        CASES.add(new Case("pattern.spaced_and_dither", 386,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(386);
+                String at = " box=" + corner(r, 0, 0, 0) + "..";
+                step(2, () -> actor(true));
+                step(2, () -> runCommand("edit set spaced(4,emerald_block)" + at + corner(r, 9, 5, 9) + " seed=3"));
+                step(20, () -> spacing(r, "minecraft:emerald_block", 4, 5));
+                step(2, () -> runCommand("edit set grass_block" + " box=" + corner(r, 0, 6, 0) + ".." + corner(r, 9, 6, 9)));
+                step(20, () -> runCommand("edit set spaced2d(3,poppy) box=" + corner(r, 0, 7, 0) + ".." + corner(r, 9, 8, 9)
+                    + " mask=air&above(grass_block)"));
+                step(20, () -> spacing(r, "minecraft:poppy", 3, 5));
+                // one flat layer half way along the gradient: the weave gives each block exactly half of an 8x8 tile
+                step(2, () -> runCommand("edit set gradient(y,gold_block,iron_block,from=" + (r.getY() + 9) + ",to=" + (r.getY() + 11)
+                    + ",dither=bayer) box=" + corner(r, 0, 10, 0) + ".." + corner(r, 7, 10, 7)));
+                step(20, () -> {
+                    int gold = countOf(MC, 386, "minecraft:gold_block"), iron = countOf(MC, 386, "minecraft:iron_block");
+                    problemUnless(gold == 32 && iron == 32, "bayer gave " + gold + " gold, " + iron + " iron");
+                    seen.append(" done");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS spaced blocks, flowers and an even weave" : "FAIL " + problems) + " ||" + seen;
+            }, 4));
+    }
+
+    private static String corner(BlockPos r, int x, int y, int z) {
+        return (r.getX() + x) + "," + (r.getY() + y) + "," + (r.getZ() + z);
+    }
+
+    /** Asks for at least {@code least} blocks {@code id} in region 386, no two nearer than {@code distance}. */
+    private static void spacing(BlockPos r, String id, int distance, int least) {
+        List<BlockPos> found = onServer(server -> {
+            List<BlockPos> cells = new ArrayList<>();
+            for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) {
+                if (Registries.BLOCK.getId(server.getOverworld().getBlockState(p).getBlock()).toString().equals(id)) cells.add(p.toImmutable());
+            }
+            return cells;
+        }, List.<BlockPos>of());
+        for (BlockPos a : found) {
+            for (BlockPos b : found) {
+                problemUnless(a.equals(b) || a.getSquaredDistance(b) >= distance * distance, id + " at " + a + " and " + b);
+            }
+        }
+        problemUnless(found.size() >= least, found.size() + " " + id);
+        seen.append(' ').append(found.size()).append(' ').append(id);
     }
 
     private static void problemUnless(boolean ok, String problem) {

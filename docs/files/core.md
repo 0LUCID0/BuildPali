@@ -261,6 +261,7 @@ Resolves block and selection data used by edit operations.
 - `CoreEditModule.java` — Main facade for the edit system in core:logic.
 - `FunctionValues.java` — Parses numeric and block-coordinate values for typed calls, keeping positions distinct from displacements.
 - `ImagePalette.java` — The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16 concretes, 16 wools and 17 terracottas, the blocks that tile flat in one colour.
+- `NoiseField.java` — The 3D noise behind noise(...): one kind, size and seed, read by the mask and the pattern alike, so a mask picks out exactly the patches a pattern with the same arguments makes.
 - `NoiseFunctions.java` — The noises FastAsyncWorldEdit's noise patterns pick blocks by (#simplex, #perlin, #rmf, #voronoi), each 0..1 at a point, the same every time for the same point.
 - `NoiseKind.java` — The 2D noise set for height fields (edit noise , the noise brush): each kind's word and other names, and the seeded field it samples, so the command, the brush and their suggestions read one list and one implementation.
 - `Oklab.java` — The one colour model every "nearest block by colour" choice uses (image blocks, colour patterns, the client's gradients and colour filter).
@@ -313,14 +314,13 @@ Decides which positions an edit may affect.
 - `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
-- `NoiseMask.java` — A mask that passes blocks based on a Perlin-noise value at their position.
+- `NoiseMask.java` — noise(kind,min..max): the cells whose noise lies in a band of 0..1, so the same place always answers the same.
 - `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
 - `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
 - `RadiusMask.java` — FastAsyncWorldEdit's radius mask {[min][max]}: blocks between min and max blocks from where the edit starts — a brush's clicked block, so a sphere brush with {[3][5]} paints a shell.
 - `ReadDistance.java` — Arithmetic on declared read distances of masks and patterns, so a composite or an offset never overflows past #UNBOUNDED and an edit can tell whether it must decide its whole area before writing.
 - `RegionMask.java` — A mask that passes only for blocks inside the player's current selection region (pos1/pos2 bounding box).
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
-- `SimplexMask.java` — FastAsyncWorldEdit's #simplex[scale][min][max]: blocks where simplex noise, stretched over scale blocks, is between min and max percent (0 the lowest, 100 the highest) — a band of the noise, so the same place always a...
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
 - `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
@@ -384,6 +384,7 @@ Batches block changes and coordinates edit execution.
 Surface painting: recolours a surface's ground by its shape through opt-in presets, deterministic and physical (SURFACE_PAINT_DESIGN).
 
 - `BlueNoise.java` — The dither thresholds surface painting picks blocks with: one tiling 64x64 blue-noise table, made once from a fixed seed by void-and-cluster, so thresholds scatter evenly with no axis pattern and never depend on the o...
+- `Dither.java` — The ways to mix two blocks where one gives way to the other: a threshold for each cell, from its position alone, so chunks, threads and a repeated edit agree and changing one cell never moves its neighbours.
 - `PaintPhysics.java` — Whether a painted block survives where it is put, and what replaces it when it would not (sand falling off an overhang, grass going to dirt under cover, powder setting in water): the correctness step every preset passes.
 - `PaintPreset.java` — The style half of surface painting as data: which surface measures move the score, by how much, and which blocks the score maps to, layer by layer, so no look is baked into the rule and each preset is opt-in by name.
 - `SurfacePaint.java` — Recolours a surface's ground by its shape (SURFACE_PAINT_DESIGN): one score per cell from the normal, hollowness, depth, noise and a painted light, mapped through a preset's block ramp with blue-noise dither, then kep...
@@ -399,15 +400,14 @@ Selects which block an edit places at a position.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
 - `ExactCells.java` — One edit's cells for its ExactPatterns: collects them, then shares them out by the rank of each cell's hash.
 - `ExactPattern.java` — exact(stone,weight(3,dirt)): a list whose entries get exactly their share of the edit's cells, at random places.
-- `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
+- `GradientPattern.java` — gradient(axis,pattern,...), like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from one end to the other.
 - `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
 - `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
 - `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
 - `NbtFunctions.java` — Reads the pattern functions that put blocks with data: nbt(block,'SNBT',i=1..20) and sign(block,'text',...).
-- `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
-- `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
+- `NoisePickPattern.java` — noise(kind,pattern,...): a weighted list picked by noise instead of at random, so the picks come in smooth patches (cells for voronoi) about size blocks across.
 - `PatternCompletion.java` — Finds where pattern Tab completion is typing and what canonical text to offer for a number, so completion only suggests forms the pattern parser accepts (weight(60,stone), never the refused 60%stone).
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
@@ -415,11 +415,12 @@ Selects which block an edit places at a position.
 - `PickPattern.java` — pick(stone,weight(3,dirt)): one entry of the list for the whole edit, chosen by weight from the command's seed.
 - `PositionRandom.java` — Random choices made from a cell's position and the command's seed, so a pattern gives the same block for the same cell whatever thread or order the cells are processed in, and the same seed repeats a result.
 - `RandomPattern.java` — Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
-- `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block, rolled from the position and the seed.
+- `ScatterPattern.java` — scatter(chance,pattern): each cell gets the inner pattern with the given chance, rolled from its position and the command's seed; the others keep their block.
 - `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around), the player, by id (for #clipboard and hand, which are bound per player), and the command's seed (random patterns pick from it).
 - `ShadePattern.java` — FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is nearest a colour worked out from its own — #darken / #lighten: the nearest one darker / lighter; #desaturate[percent]: that m...
 - `ShiftedPattern.java` — FastAsyncWorldEdit's patterns that evaluate another pattern somewhere else: #offset[pattern][dx][dy][dz]: what the pattern gives that far away (#offset[#existing][0][-1][0] copies the block below up); #!x[pattern] (al...
 - `SingleBlockPattern.java` — Simple single-block pattern implementation.
+- `SpacedPattern.java` — spaced(distance,pattern): scattered cells that are never closer than distance to each other, where scatter rolls every cell alone and leaves clumps and gaps.
 - `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
 - `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
 - `SurfacePaintPattern.java` — surfacepaint(preset, seed=, depth=, shade=): paints the surface of whatever the edit covers with SurfacePaint, keeping one painter per edit so its tiles are read once and the player's colours apply.
@@ -868,6 +869,7 @@ Regression tests for core logic edit operation behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
 
+- `DitherTest.java` — Dither thresholds are even on a floor and on both walls, and the chosen cells touch less than random ones do.
 - `SurfacePaintTest.java` — Surface painting is deterministic, seamless across strokes and physical, and its blue-noise dither beats plain rounding on banding, terrace-edge alignment and colour error (SURFACE_PAINT_DESIGN, 검증).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
@@ -883,6 +885,7 @@ Regression tests for core logic edit pattern behavior.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
 - `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
+- `SpacedPatternTest.java` — spaced(): no two chosen cells nearer than the distance, no large hole, the same cells from any order.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/remap
 

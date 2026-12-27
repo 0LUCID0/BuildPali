@@ -209,7 +209,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=)` 등 함수 문법을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser`, `PatternFunctions` |
+| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius` | `PatternParser`, `PatternFunctions` |
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다 | `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
@@ -225,6 +225,9 @@
 | CMD-PAT-16 | `nbt(블록,'SNBT 틀',i=1..20)`은 데이터가 든 블록이다. 틀은 다른 틀과 같은 규칙으로 채우고(`$i`, `$(i)`, `$calc($i*3)`, `$$`, 따옴표는 두 번) 범위의 수마다 원소 하나가 되어(범위가 여럿이면 모든 조합, 뒤의 범위가 먼저 돈다. 뒤의 범위는 앞의 이름을 쓸 수 있다: `r=1..$f`). `where=식`을 두면 식이 0이 아닌 조합만 남는다(`where=$r!=3`, 식은 `$calc`와 같음), 놓는 방식은 둘러싼 패턴이 정한다(목록은 칸마다 무작위, `linear`는 차례로, `exact`는 하나씩). 틀 밖의 변수도 틀 안에 들어가고, 틀이 선언한 이름이 먼저다. 쓰는 데이터는 블록 엔티티 정책(CMD-PERM-02)을 거친다 | `NbtFunctionsTest`, `ValueTemplateTest`, `CommandVariablesTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `ValueTemplate`, `QuotedLiteral`, `BlockEntityPolicy` |
 | CMD-PAT-17 | `nbt`는 놓기 전에 거절한다: 따옴표 없는 데이터(고친 형태를 보여 줌), 모르는 이름, 모두 합쳐 4096개가 넘는 범위, 두 번 쓴 범위 이름, 남는 조합이 없는 `where`, 범위 없는 `where`, 데이터가 없는 블록, 그 블록에 없는 데이터 이름(가까운 이름을 제안). 종류를 모르는 모드 블록의 데이터 이름은 검사하지 않는다 | `NbtFunctionsTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `FabricBlockInfo`, `BlockEntityPolicy` |
 | CMD-PAT-18 | `sign(표지판,'첫 줄',...,'넷째 줄',i=1..20)`은 앞면 글이 든 표지판이다. 줄은 그냥 글이고 `nbt`와 같은 틀이다. 따옴표 안의 공백과 대문자는 어느 편집·도형 명령에서도 그대로다 | `NbtFunctionsTest`, `CommandCaseTest`, `pattern.exact_numbered_signs` | `NbtFunctions`, `CommandWords` |
+| CMD-PAT-19 | `spaced(거리,패턴)`은 고른 칸끼리 `거리`(블록, 1~1000, 소수 가능)보다 가깝지 않게 흩뿌리고 나머지 칸은 그대로 둔다. `spaced2d`는 가로(x·z) 거리만 재어 기둥째 고르므로 땅 위에 놓는 것에 쓴다. 어느 칸인지는 위치와 명령 시드로만 정해져 순서와 스레드에 상관없이 같다 | `SpacedPatternTest`, `PatternDeterminismTest` | `SpacedPattern`, `PatternFunctions`, `PositionRandom` |
+| CMD-PAT-20 | `noise(...)`의 `seed=정수`(기본 0)는 다른 무늬를 고른다. 명령의 `seed=`와 따로이며, 종류·`size`·`seed`가 같으면 마스크와 패턴이 같은 무늬를 읽는다 | `MaskTest` | `NoiseField`, `NoiseMask`, `NoisePickPattern` |
+| CMD-PAT-21 | `gradient`의 `dither=`는 섞는 방식이다: `none`(기본), `blue`(고르게 흩어짐), `bayer`(8칸마다 되풀이되는 규칙 무늬). `blend=`(0 초과 1 이하, 기본 1)은 띠에서 섞이는 폭이고, `blend=`만 쓰면 `blue`로 섞는다. 위치만으로 정해지며 바닥과 두 방향 벽에서 비율이 같다. `true`나 수를 쓰면 쓰는 법을 보여 주며 거절한다 | `DitherTest`, `GradientPatternTest`, `BlockPatternModelShareTest` | `Dither`, `GradientPattern`, `BlueNoise`, `BlockPatternModel` |
 
 #### 마스크 (Mask) — 편집 필터
 

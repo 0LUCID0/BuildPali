@@ -885,8 +885,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp edit set "hand()"                               # 손에 든 블록
 /bp edit set "biomesurface()"                       # 바이옴 표면 블록
 /bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
-/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴
-/bp edit set "gradient(y,stone,andesite,dirt,dither=true)"   # 그라디언트 패턴
+/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴 (seed=2를 붙이면 다른 무늬)
+/bp edit set "gradient(y,stone,andesite,dirt,dither=blue)"   # 그라디언트 패턴 (dither=bayer는 규칙 무늬, blend=0.5는 섞이는 폭)
+/bp edit set "spaced(8,glowstone)"                  # 서로 8블록보다 가깝지 않게 흩뿌리기
+/bp edit set "spaced2d(6,poppy)" mask=air&above(grass_block)  # 땅 위에는 가로 거리만 재는 spaced2d
 /bp edit set "height(0..10,stone,11..20,dirt)"                # 높이 구간마다 다른 패턴
 ```
 

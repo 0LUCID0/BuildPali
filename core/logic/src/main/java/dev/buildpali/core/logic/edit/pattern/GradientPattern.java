@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.paint.Dither;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -10,27 +11,22 @@ import dev.buildpali.core.logic.edit.PlayerEditState;
 import java.util.Locale;
 
 /**
- * A gradient of blocks, like Axiom's Gradient Painter: {@code #gradient[axis][list]}. The list's
- * entries (blocks or patterns) take equal bands from one end to the other:
+ * {@code gradient(axis,pattern,...)}, like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from
+ * one end to the other.
  * <ul>
- *   <li>axis {@code x}, {@code y} or {@code z} runs across the player's selection box, low to high
- *       ({@code -y}: high to low); {@code radial} (or {@code r}) runs from the box's centre out to
- *       its corners;</li>
- *   <li>{@code #gradient[y][list][dither]} blends each band into the next with a fixed per-block
- *       noise instead of a hard edge (the same block always gets the same answer, so an undo and
- *       redo match);</li>
- *   <li>{@code #gradient[y][list][from][to]} runs between two coordinates on the axis (for radial,
- *       two distances from the box's centre) instead of the box's ends — what a brush needs;</li>
- *   <li>{@code #gradient[line:x,y,z:x,y,z][list]} runs from the first point to the second, the same across every
- *       plane square to that direction; {@code #gradient[sphere:x,y,z:x,y,z][list]} runs out from the first point,
- *       the second point's distance being the last entry's (the gradient tool sends these);</li>
- *   <li>{@code smooth} eases the run in and out (the end entries get wider bands), {@code in} eases it at the start
- *       only (the first entries wider), {@code out} at the end only; {@code cut} leaves the blocks
- *       past either end as they are instead of giving them the end entries. Both go after the list, with
- *       {@code dither}, in any order.</li>
+ *   <li>axis {@code x}, {@code y} or {@code z} runs across the player's selection box, low to high ({@code -y}: high to
+ *       low); {@code radial} runs from the box's centre out to its corners;</li>
+ *   <li>{@code from=} and {@code to=} run it between two coordinates on the axis (for radial, two distances from the
+ *       centre) instead of the box's ends: what a brush needs;</li>
+ *   <li>{@code line(...)} runs from the first point to the second, the same across every plane square to that direction;
+ *       {@code sphere(...)} runs out from the first point, the second one's distance being the last entry's (the gradient
+ *       tool sends these);</li>
+ *   <li>{@code dither=} mixes each band into the next by a {@link Dither}, over {@code blend=} of a band;</li>
+ *   <li>{@code curve=smooth} eases the run in and out (the end entries get wider bands), {@code in} at the start only,
+ *       {@code out} at the end only; {@code cut=true} leaves the blocks past either end as they are.</li>
  * </ul>
- * The box is the player's selection, bound before each edit ({@link PlayerEditState}); with
- * neither a box nor a range the pattern keeps every block as it is.
+ * The box is the player's selection, bound before each edit ({@link PlayerEditState}); with neither a box nor a range the
+ * pattern keeps every block as it is.
  */
 public class GradientPattern implements Pattern {
 
@@ -72,7 +68,8 @@ public class GradientPattern implements Pattern {
     private final Axis axis;
     private final boolean reversed;
     private final Pattern[] stops;
-    private final double ditherStrength;
+    private final Dither dither;
+    private final double blend;
     private final Double from;
     private final Double to;
     private final double[] p1;
@@ -80,37 +77,19 @@ public class GradientPattern implements Pattern {
     private final Curve curve;
     private final boolean cut;
 
-    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to) {
-        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, null, null, Curve.LINEAR, false);
-    }
-
     /**
-     * {@code p1}, {@code p2}: the two points of a LINE or SPHERE (x, y, z each); {@code smooth}: ease in and out;
-     * {@code cut}: leave blocks past the ends as they are.
+     * {@code blend}: how much of a band is mixed into its neighbour ({@code 1} = all of it); {@code p1}, {@code p2}: the
+     * two points of a LINE or SPHERE (x, y, z each); {@code cut}: leave blocks past the ends as they are.
      */
-    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
-                           double[] p1, double[] p2, boolean smooth, boolean cut) {
-        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, p1, p2, smooth ? Curve.SMOOTH : Curve.LINEAR, cut);
-    }
-
-    /** As above, with any {@link Curve}. */
-    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, boolean dither, Double from, Double to,
-                           double[] p1, double[] p2, Curve curve, boolean cut) {
-        this(axis, reversed, stops, dither ? 1.0 : 0.0, from, to, p1, p2, curve, cut);
-    }
-
-    /** Full constructor accepting a numeric {@code ditherStrength} ({@code 0} = none, {@code 1} = full band width). */
-    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, double ditherStrength, Double from, Double to,
+    public GradientPattern(Axis axis, boolean reversed, Pattern[] stops, Dither dither, double blend, Double from, Double to,
                            double[] p1, double[] p2, Curve curve, boolean cut) {
         if (stops == null || stops.length == 0) throw new InputException("msg.parse.pattern.gradient_needs_list", "A gradient needs a list");
         if ((from == null) != (to == null)) throw new InputException("msg.parse.pattern.gradient_range_needs_both_ends", "A gradient range needs both ends");
-        if (ditherStrength < 0 || Double.isNaN(ditherStrength) || Double.isInfinite(ditherStrength)) {
-            throw new InputException("msg.parse.pattern.invalid_dither", "Invalid dither strength: " + ditherStrength, "value", Double.toString(ditherStrength));
-        }
         this.axis = axis;
         this.reversed = reversed;
         this.stops = stops.clone();
-        this.ditherStrength = ditherStrength;
+        this.dither = dither;
+        this.blend = blend;
         this.from = from;
         this.to = to;
         if ((axis == Axis.LINE || axis == Axis.SPHERE) && (p1 == null || p2 == null || p1.length != 3 || p2.length != 3)) {
@@ -216,19 +195,8 @@ public class GradientPattern implements Pattern {
     int band(double t, BlockPos3i pos) {
         int n = stops.length;
         double at = t * n;
-        if (ditherStrength > 0) at += (noise(pos) - 0.5) * ditherStrength;
+        if (dither != Dither.NONE) at += (dither.at(pos.getX(), pos.getY(), pos.getZ()) - 0.5) * blend;
         return Math.max(0, Math.min(n - 1, (int) Math.floor(at)));
-    }
-
-    /** A fixed value in [0, 1) for each block. */
-    static double noise(BlockPos3i pos) {
-        long h = pos.getX() * 0x9E3779B97F4A7C15L ^ pos.getY() * 0xC2B2AE3D27D4EB4FL ^ pos.getZ() * 0x165667B19E3779F9L;
-        h ^= h >>> 33;
-        h *= 0xFF51AFD7ED558CCDL;
-        h ^= h >>> 33;
-        h *= 0xC4CEB9FE1A85EC53L;
-        h ^= h >>> 33;
-        return (h >>> 11) * 0x1.0p-53;
     }
 
     @Override
@@ -247,10 +215,9 @@ public class GradientPattern implements Pattern {
         if (from != null) {
             sb.append(",from=").append(fmt(from)).append(",to=").append(fmt(to));
         }
-        if (ditherStrength > 0) {
-            sb.append(",dither=").append(ditherStrength == 1.0
-                ? "true"
-                : dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(ditherStrength));
+        if (dither != Dither.NONE) {
+            sb.append(",dither=").append(dither.word());
+            if (blend != 1.0) sb.append(",blend=").append(dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(blend));
         }
         if (curve != Curve.LINEAR) {
             sb.append(",curve=").append(curve.name().toLowerCase(Locale.ROOT));
