@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -159,6 +160,8 @@ public final class ServerEditorActionHandler {
 
             if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
             EditorBrushActionDispatcher.handleBrush(player, p);
+        } catch (InputException refused) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", refused));
         } catch (Exception e) {
             LOGGER.error("editor action failed", e);
         }

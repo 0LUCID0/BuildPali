@@ -653,7 +653,7 @@ public final class GenMazeCases {
                     BlockPos m = regionMin(regions[i]).add(1, 1, 1);
                     runCommand("selection pos1 " + xyz(m).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(m.add(20, 8, 20)).replace(',', ' '));
-                    runCommand("edit maze stone_bricks 3 1 levels=3 up=5 goal=gold_block entrances=s seed=21" + path[i]);
+                    runCommand("edit maze stone_bricks 3 1 levels=3 up=0.05 goal=gold_block entrances=s seed=21" + path[i]);
                 }
             },
             () -> {

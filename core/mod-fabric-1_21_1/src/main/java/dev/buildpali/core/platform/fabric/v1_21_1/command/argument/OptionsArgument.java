@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -7,6 +10,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.syntax.BoxOption;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
@@ -26,6 +31,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.text.Texts;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -90,6 +96,13 @@ public final class OptionsArgument {
                     options = CommandOptions.parse(StringArgumentType.getString(ctx, NAME), declared,
                         flags(), owner(ctx.getSource()));
                 } catch (OptionException e) {
+                    var nodes = ctx.getNodes();
+                    Text number = nodes.size() < 2 ? null
+                        : numberRefusal(nodes.get(nodes.size() - 2).getNode(), StringArgumentType.getString(ctx, NAME));
+                    if (number != null) {
+                        ctx.getSource().sendError(number);
+                        return 0;
+                    }
                     String hint = declared.isEmpty() ? null : String.join(", ", declared.keySet());
                     PlayerOutput.error(ctx.getSource(),
                         BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word()), hint);
@@ -97,6 +110,26 @@ public final class OptionsArgument {
                 }
                 return run.run(ctx, options);
             });
+    }
+
+    /**
+     * Why the number that starts {@code raw} was not taken by the number argument beside this slot under {@code parent}
+     * ("30" where a share 0..1 is due); null when no number was typed. The slot takes any text, so without this the
+     * number would be reported as an unknown option.
+     */
+    static Text numberRefusal(CommandNode<ServerCommandSource> parent, String raw) {
+        if (!raw.matches("-?\\.?\\d.*")) return null;
+        for (CommandNode<ServerCommandSource> child : parent.getChildren()) {
+            if (!(child instanceof ArgumentCommandNode<?, ?> arg)) continue;
+            var type = arg.getType();
+            if (!(type instanceof RatioArgumentType || type instanceof IntegerArgumentType || type instanceof DoubleArgumentType)) continue;
+            try {
+                type.parse(new StringReader(raw));
+            } catch (CommandSyntaxException refused) {
+                return Texts.toText(refused.getRawMessage());
+            }
+        }
+        return null;
     }
 
     /**
@@ -394,8 +427,9 @@ public final class OptionsArgument {
             case "mask", "ground" -> "mask expression";
             case "mid", "base" -> "pattern";
             case "seed" -> "integer seed";
-            case "scale", "density" -> "number";
-            case "depth", "radius", "height", "width", "levels", "up", "loops", "points" -> "integer";
+            case "scale" -> "number";
+            case "density", "up", "loops" -> "number 0..1";
+            case "depth", "radius", "height", "width", "levels", "points" -> "integer";
             default -> "value";
         };
     }

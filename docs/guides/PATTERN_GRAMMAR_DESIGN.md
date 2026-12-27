@@ -27,7 +27,7 @@
 | 태그 표기가 바닐라와 다름 | WorldEdit `##logs`, 바닐라 명령 `#logs` |
 | 이름 붙인 패턴이 없음 | 두 도구 모두 저장·재사용·변수 없음 |
 
-BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지원하지만, 패턴 문법 안의 `$`는 FAWE 바이옴 패턴(`$plains`)과 겹칩니다.
+BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을 이미 지원하지만, 패턴 문법 안의 `$`는 FAWE 바이옴 패턴(`$plains`)과 겹칩니다.
 
 ## 2. 설계안
 
@@ -42,7 +42,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 블록 | 바닐라 블록 문법 그대로: id, `[상태]`, `{NBT}` | `oak_stairs[facing=north]`, `chest{Lock:"key"}` |
 | 태그 | 바닐라 명령과 같은 `#` | `#logs`, `#minecraft:leaves` |
 | 함수 | `이름(인자, 이름=값)` | `noise(simplex, stone, dirt, size=10)` |
-| 이름 붙인 값 | `$이름` | `$myWall`, `$myWall[2]`, `$myWall?` |
+| 이름 붙인 값 | `$이름` | `$my_wall`, `$my_wall.2` |
 | 연산자 | 아래 표 | `stone,dirt`, `stone&!air` |
 
 `#` 뒤에 괄호가 오지 않으면 태그, 괄호 대신 함수는 항상 `이름(...)`입니다. 출처·노이즈·변형·위치는 모두 함수입니다. 그래서 `#`의 뜻은 태그 하나뿐입니다.
@@ -90,6 +90,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 흩기·층 | `scatter(밀도, 패턴)`, `surfacelayer(깊이, 패턴)` | 일부 칸에만 / 표면 위 N층 | `#scatter[0.3](stone)`, `%2%stone` | ✓ (BP 추가) |
 | 그라데이션 | `gradient(축, 패턴..., from=, to=, dither=, curve=, cut=)` | 축(x·y·z·radial·line(...)·sphere(...))을 따라 섞기. `dither=`는 `true`/`false` 또는 세기 실수(`0.3`) | `#gradient`, `#grad` | ✓ (BP 추가) |
 | 높이 | `height(범위, 패턴, ...)` | 높이 구간마다 다른 패턴(양 끝 포함, 구간 밖은 그대로) | 없음(`edit layers`를 대신함) | ✓ (BP 추가) |
+| 고르기 | `pick(p, ...)` | 목록에서 하나를 골라 편집 전체에 쓰기 | | ✓ |
 | 펼치기 | `spread(dx,dy,dz, p)`, `solidspread(...)`, `surfacespread(거리, p)` | 무작위로 흩뜨려 고르기 | `#spread`, `#solidspread`, `#surfacespread` | ✓ |
 | 위치 | `offset(이동량,p)`, `offset(x,y,z,p)`, `randomoffset(x,y,z, p)`, `relative(p)` | 떨어진 곳의 값 / 클릭 기준 | `#offset`, `#randomoffset`, `#relative`, `#rel` | ✓ |
 | 위치 | `linear(p)`, `linear2d(p, ...)`, `linear3d(p, ...)` | 좌표로 돌아가며(`linear`는 x+y+z 순서, 처리 순서와 무관) | `#linear`, `#l2d`, `#l3d` | ✓ |
@@ -111,8 +112,8 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 | 블록 | `stone`, `minecraft:stone`, `oak_stairs[facing=north]` | 마인크래프트 블록 표기 | 같음 |
 | 상태 | `[facing=north]`, `[waterlogged]` | 블록 무관하게 상태가 맞음 / 속성이 있음. 적은 속성은 모두 있어야 함 | `^[..]`(속성 없는 블록도 통과) → `([a=b]|![a])`, `^=[..]` → `[a=b]` |
 | 태그 | `#logs` | 태그의 블록 | `##logs` |
-| 높이 | `y>64`, `y<128`, `y=64..128` | 높이 | BP 형식 |
-| 식 | `expr(y<64 & x<0)` 또는 `=y<64&&x<0` | 식이 참인 곳(`expr(...)`는 바깥과 같은 `&`/`|` 및 식 언어 연산자 지원) | `=y<64&&x<0` |
+| 높이 | `y(65..)`, `y(..127)`, `y(64..128)` | 높이, 양 끝 포함 | |
+| 식 | `expr(y<64 && x<0)` (지금은 식 안의 `&`, `|`도 받음) | 식이 참인 곳 | `=y<64&&x<0` |
 | 상수 | `true`, `false` | 전부 / 없음 | `all`, `any` / `none` |
 | 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
@@ -124,7 +125,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 마스크에서 정한 것:
 
-- **괄호는 셋, 뜻은 하나씩.** `[ ]`는 마인크래프트 블록 상태만, `( )`는 묶기와 함수 호출, `{ }`는 NBT만(예약, 아직 구현 안 함). 별칭 자리표시자 `{이름}`은 `AliasArgs`에서 블록 ID·상태(`A-Za-z0-9_]`) 바로 뒤를 제외하고, `:타입`이 붙은 경우 내장 타입(`BUILT_IN_TYPES`)일 때만 자리표시자로 인식해 SNBT `{...}`와 겹치지 않게 합니다.
+- **괄호는 셋, 뜻은 하나씩.** `[ ]`는 마인크래프트 블록 상태만, `( )`는 묶기와 함수 호출, `{ }`는 NBT만(예약, 아직 구현 안 함). 별칭의 자리도 `$이름`이라 중괄호를 쓰지 않습니다([CMD-SYS-ALIAS-02](../spec/USER_OPERATIONS.md)).
 - **함수는 `이름(인자)`, 인자가 없어도 `()`.** 괄호 없는 이름은 블록입니다(`air`는 블록 공기). 블록이 아닌 함수 이름을 괄호 없이 쓰면 `solid()`처럼 고친 형태를 알려 주며 거절합니다.
 - **범위는 마인크래프트의 `a..b`.** 인자는 쉼표로 나눕니다(`touching(stone,1..3)`).
 - **수는 그 값의 기본 단위, 다른 단위는 단위 함수로 [정함, 2026-12-06]** (명세: [CMD-MASK-04](../spec/USER_OPERATIONS.md)). 범위와 수는 모두 실수입니다. 기본 단위는 비율·확률·노이즈 값 0..1(바닐라 `random_chance`와 같음), 각도는 도(바닐라 회전과 같음), 거리·크기는 블록, 밝기는 0..15. 다른 단위로 쓴 수는 그 단위의 이름으로 감쌉니다: `percent(30)`, `deg(30)`, `rad(0.5)`, `slope(0.5)`(기울기). 단위 함수는 수 하나나 범위(`percent(30..70)`)를 받고, 그 자리의 기본 단위로 바꿉니다. 그래서 식(`=...`)에서는 `deg(30)`이 라디안이 됩니다(`sin`, `cos`이 라디안을 받음). 그 값이 받지 않는 단위(`chance(deg(30))`)는 거절합니다. `30d` 같은 접미사는 쓰지 않습니다.
@@ -145,13 +146,13 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 ### 2.4 이름 붙인 값 (프리셋)
 
-명세: [CMD-SYS-ARGS-01](../spec/USER_OPERATIONS.md). 표기는 [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 3장으로 바뀝니다(`$이름[2]` → `$이름.2`, `$이름?` → `pick($이름)`).
+명세: [CMD-SYS-ARGS-01](../spec/USER_OPERATIONS.md), [CMD-PAT-13](../spec/USER_OPERATIONS.md). 표기는 [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 3장이 정합니다.
 
 `$이름`은 프리셋과 인자 변수를 함께 가리킵니다. **[정함]**
 
-- 프리셋 파일의 `patterns`, `masks` 칸과 `/bp args`의 변수는 같은 이름 공간입니다. 재료 칸에서 저장한 패턴 = 그 이름의 값. 같은 이름이 두 곳에서 오면 가져올 때 묻습니다.
-- `$이름[2]`(목록의 두 번째), `$이름?`(비율에 따라 하나)는 지금 인자 변수 문법 그대로.
-- 정규형에서는 바이옴이 `biome(plains)`이므로 `$`는 이름 붙인 값만 뜻합니다. 호환 입력의 `$plains`는 그런 이름의 값이 없을 때만 바이옴으로 읽고, 기록에는 `biome(plains)`로 남깁니다.
+- 프리셋 파일의 `patterns`, `masks` 칸과 `/bp custom arguments`의 변수는 같은 이름 공간입니다. 재료 칸에서 저장한 패턴 = 그 이름의 값. 같은 이름이 두 곳에서 오면 가져올 때 묻습니다.
+- `$이름.2`는 목록의 두 번째, `pick($이름)`은 비율에 따라 하나입니다. 고르기는 글을 바꾸는 치환이 아니라 패턴 함수라서, 같은 시드면 같은 것이 나옵니다.
+- 정규형에서는 바이옴이 `biome(plains)`이므로 `$`는 이름 붙인 값만 뜻합니다. `$plains`는 그런 이름의 값이 없고 바이옴이 있으면 `biome(plains)`를 보여 주며 거절합니다.
 
 ### 2.5 호환 입력과 정규형
 
@@ -165,7 +166,7 @@ BP의 인자 변수(`/bp args add`, `$name`)는 이름 붙인 값을 이미 지�
 
 ISO EBNF 표기입니다: `=` 정의, `,` 이어짐, `|` 고르기, `[ ]` 있어도 되고 없어도 됨, `{ }` 0번 이상 반복, `" "` 글자 그대로, `(* *)` 설명. 연산자 앞뒤 공백은 무시합니다. 다만 한 단어를 받는 명령 인자는 괄호 밖 공백에서 끝납니다(`PatternArgumentType`).
 
-**마스크 [정함, 구현과 같음: `MaskParser`]**
+**마스크 [정함, 구현과 같음: `MaskParser`]** (높이와 `=` 식 줄은 [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 2.1에 맞춰 ROADMAP 2에서 `y(...)`, `expr(...)`로 바뀝니다)
 
 ```ebnf
 mask       = "=" , expression          (* 맨 앞의 = : 뒤 전체가 식, && || 공백 그대로 *)
@@ -226,7 +227,7 @@ call       = name , "(" , [ args ] , ")" ;                  (* 인자가 없어�
 args       = value , { "," , value } , { "," , name , "=" , value }   (* 이름 붙인 인자는 맨 끝 *)
            | name , "=" , value , { "," , name , "=" , value } ;
 value      = bound | pattern | mask | name ;                (* 어느 것인지는 함수가 정함 *)
-ref        = "$" , name , [ "[" , int , "]" | "?" ] ;       (* 명령 전 ArgsService가 먼저 치환 *)
+ref        = "$" , name , [ "." , int ] | "$(" , name , ")" ;   (* 명령 전 ArgsService가 먼저 치환 *)
 ```
 
 EBNF 밖의 패턴 규칙(읽은 뒤 거절):
@@ -246,8 +247,8 @@ EBNF 밖의 패턴 규칙(읽은 뒤 거절):
 | 계단으로 바꾸되 방향 유지 | `^oak_stairs` | `keep(oak_stairs)` |
 | 공기 위에 있는 돌 | `stone >air` | `stone & above(air)` |
 | 흙이나 돌이 아닌 것 | `!dirt,stone` | `!(dirt | stone)` |
-| 64 아래만 | `=y<64` | `expr(y < 64)` |
-| 저장한 벽 재료 | (없음) | `$myWall` |
+| 64 아래만 | `=y<64` | `y(..63)` 또는 `expr(y < 64)` |
+| 저장한 벽 재료 | (없음) | `$my_wall` |
 | 노이즈로 돌·안산암 | `#simplex[10][stone,andesite]` | `noise(simplex, stone, andesite, size=10)` |
 
 ## 4. 아직 보지 않은 것

@@ -85,7 +85,10 @@ Defines typed arguments and options for editor commands.
 
 - `ArgType.java` — Enum representing command argument types.
 - `BlockBoxArgument.java` — Encodes and reads inclusive block coordinates used by editor commands and offline previews.
+- `ClosestName.java` — Decides which known name a mistyped one was most likely meant to be, for the hint in a refusal.
 - `CommandValidation.java` — Pre-execution validation contract for /bp command lines and multi-step plans with $var/$calc substitution.
+- `RegexLiteral.java` — Decides where the quoted text of regex('...') ends, so that every reader of a command line leaves the Java regex in it alone.
+- `ValueTemplate.java` — The template layer: puts named values into a text and repeats a text over a range, without ever calculating itself.
 
 ## api/src/main/java/dev/buildpali/api/concurrency
 

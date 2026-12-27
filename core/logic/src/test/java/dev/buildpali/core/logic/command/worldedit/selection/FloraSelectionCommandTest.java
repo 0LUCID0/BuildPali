@@ -35,17 +35,17 @@ class FloraSelectionCommandTest {
     @Test
     void oneNumberIsTheDensityTwoAreRadiusAndDensity() {
         Pattern p = Pattern.compile(new FloraSelectionCommand().getPatternString());
-        Matcher one = p.matcher("flora 10");
+        Matcher one = p.matcher("flora 0.1");
         assertTrue(one.matches());
-        assertEquals("10", one.group(1));
+        assertEquals("0.1", one.group(1));
         assertNull(one.group(2));
-        Matcher two = p.matcher("flora 8 20");
+        Matcher two = p.matcher("flora 8 0.2");
         assertTrue(two.matches());
         assertEquals("8", two.group(1));
-        assertEquals("20", two.group(2));
+        assertEquals("0.2", two.group(2));
         assertTrue(p.matcher("flora").matches());
         assertFalse(p.matcher("flora stone").matches());
-        Matcher at = p.matcher("flora 8 20 -5 64 12");
+        Matcher at = p.matcher("flora 8 0.2 -5 64 12");
         assertTrue(at.matches());
         assertEquals("-5", at.group(3));
         assertEquals("64", at.group(4));

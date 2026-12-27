@@ -153,7 +153,7 @@ class MazeExtrasTest {
                 Map<Character, String> c = new HashMap<>();
                 c.put('a', cand);
                 c.put('e', "s");
-                c.put('v', "1");
+                c.put('v', "0.01");
                 c.put('g', "gold_block");   // the graph builder, so it is measured
                 c.put('r', String.valueOf(seed));
                 MazeBuilder.Built b = MazeBuilder.build(0, Y, 0, 60, Y + 2, 60, 3, 1, c, null, Double.NaN, Double.NaN, 1);

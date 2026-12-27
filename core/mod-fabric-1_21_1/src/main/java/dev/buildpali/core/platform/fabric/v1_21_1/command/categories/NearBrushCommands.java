@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -72,29 +73,29 @@ public final class NearBrushCommands {
             .then(OptionsArgument.slot(DECLARED, (ctx, o) -> apply(ctx, o, "flatten", new FlattenBrush(r(ctx), 8))))
             .executes(ctx -> apply(ctx, CommandOptions.none(), "flatten", new FlattenBrush(r(ctx), 8)))));
 
-        // /bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+        // /bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
         near.then(literal("morph").then(radius()
-            .then(CommandManager.argument("erodeFaces", IntegerArgumentType.integer(1, 6))
-                .then(CommandManager.argument("erodePasses", IntegerArgumentType.integer(0, 10))
-                    .then(CommandManager.argument("dilateFaces", IntegerArgumentType.integer(1, 6))
-                        .then(run(CommandManager.argument("dilatePasses", IntegerArgumentType.integer(0, 10)), "morph",
-                            ctx -> new MorphBrush(r(ctx), i(ctx, "erodeFaces"), i(ctx, "erodePasses"),
-                                i(ctx, "dilateFaces"), i(ctx, "dilatePasses")))))))));
+            .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
+                .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
+                    .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
+                        .then(run(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10)), "morph",
+                            ctx -> new MorphBrush(r(ctx), i(ctx, "erode_faces"), i(ctx, "erode_iterations"),
+                                i(ctx, "dilate_faces"), i(ctx, "dilate_iterations")))))))));
 
-        // /bp near scatter|splatter <block> <radius> <density%>
+        // /bp near scatter|splatter <pattern> <radius> <density 0..1>
         near.then(literal("scatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
-            .then(run(CommandManager.argument("density", NumberArguments.density()), "scatter",
-                ctx -> new ScatterBrush(r(ctx), block(ctx, "pattern"), NumberArguments.density(ctx, "density") / 100))))));
+            .then(run(CommandManager.argument("density", RatioArgumentType.ratio()), "scatter",
+                ctx -> new ScatterBrush(r(ctx), block(ctx, "pattern"), RatioArgumentType.getRatio(ctx, "density")))))));
         near.then(literal("splatter").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(radius()
-            .then(run(CommandManager.argument("density", NumberArguments.density()), "splatter",
-                ctx -> new SplatterBrush(r(ctx), block(ctx, "pattern"), NumberArguments.density(ctx, "density") / 100))))));
+            .then(run(CommandManager.argument("density", RatioArgumentType.ratio()), "splatter",
+                ctx -> new SplatterBrush(r(ctx), block(ctx, "pattern"), RatioArgumentType.getRatio(ctx, "density")))))));
 
-        // /bp near layer <top> <radius> [mid=] [base=] [at=] [mask=]
-        near.then(literal("layer").then(CommandManager.argument("top", PatternArgumentType.pattern()).then(
+        // /bp near layer <pattern> <radius> [mid=] [base=] [at=] [mask=]
+        near.then(literal("layer").then(CommandManager.argument("pattern", PatternArgumentType.pattern()).then(
             run(radius(), "layer", LAYER_OPTS, (ctx, o) -> {
                 String mid = o.value("mid", null);
                 String base = o.value("base", null);
-                return new LayerBrush(r(ctx), block(ctx, "top"),
+                return new LayerBrush(r(ctx), block(ctx, "pattern"),
                     mid != null && !mid.isBlank() ? new FabricBlockImpl(mid.trim()) : null,
                     base != null && !base.isBlank() ? new FabricBlockImpl(base.trim()) : null);
             }))));

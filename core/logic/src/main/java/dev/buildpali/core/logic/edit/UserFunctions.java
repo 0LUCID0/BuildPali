@@ -2,6 +2,8 @@ package dev.buildpali.core.logic.edit;
 
 import com.google.gson.Gson;
 import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.api.command.syntax.ClosestName;
+import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.impl.SimpleBlock;
@@ -61,8 +63,8 @@ public final class UserFunctions {
             Set<String> names = new HashSet<>();
             boolean optional = false;
             for (Parameter p : d.parameters) {
-                if (p == null || !identifier(p.name) || p.type == null || !names.add(p.name))
-                    throw invalid("Invalid parameter in " + d.name);
+                if (p == null || p.type == null || !names.add(p.name)) throw invalid("Invalid parameter in " + d.name);
+                ValueTemplate.requireFree(p.name);
                 if (p.fallback != null && p.fallback.trim().isEmpty()) throw invalid("Empty default: " + p.name);
                 if (optional && p.fallback == null) throw invalid("Required parameter after optional: " + p.name);
                 optional = p.fallback != null;
@@ -83,9 +85,17 @@ public final class UserFunctions {
         return token.startsWith("$") && ACTIVE.get() != null;
     }
 
+    /** The value bound to {@code $name} or {@code $(name)}: a template's notation, but bound as a typed value instead of text. */
     public static <T> T parameter(String token, Class<T> type) {
-        Object value = ACTIVE.get().values.get(token.substring(1));
-        if (!type.isInstance(value)) throw invalid("Unknown parameter or wrong type: " + token);
+        String name = ValueTemplate.soleName(token);
+        if (name == null) throw invalid("Not a parameter: " + token);
+        Map<String, Object> values = ACTIVE.get().values;
+        if (!values.containsKey(name)) {
+            String near = ClosestName.of(name, values.keySet());
+            throw invalid("Unknown parameter: " + token + (near == null ? "" : ", did you mean $" + near + "?"));
+        }
+        Object value = values.get(name);
+        if (!type.isInstance(value)) throw invalid("Wrong type for parameter: " + token);
         return type.cast(value);
     }
 

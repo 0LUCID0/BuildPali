@@ -221,8 +221,8 @@ public final class ProceduralBrushHandler {
     }
 
     public static int executeBrushGradient(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-        String innerBlock = PatternArgumentType.getPattern(ctx, "innerBlock");
-        String outerBlock = PatternArgumentType.getPattern(ctx, "outerBlock");
+        String innerBlock = PatternArgumentType.getPattern(ctx, "inner");
+        String outerBlock = PatternArgumentType.getPattern(ctx, "outer");
         int radius = NumberArguments.brushRadius(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
         try {

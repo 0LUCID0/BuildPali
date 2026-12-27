@@ -22,9 +22,9 @@ public final class DeformExpression {
     private static final class Step {
         final int axis;
         final char op;
-        final ExpressionParser rhs;
+        final CompiledExpression rhs;
 
-        Step(int axis, char op, ExpressionParser rhs) {
+        Step(int axis, char op, CompiledExpression rhs) {
             this.axis = axis;
             this.op = op;
             this.rhs = rhs;
@@ -55,15 +55,16 @@ public final class DeformExpression {
             if (part.trim().isEmpty()) continue;
             Matcher m = ASSIGN.matcher(part);
             if (!m.matches()) throw new InputException("msg.parse.expr.not_assignment_x_y_z", "not an assignment to x, y or z: " + part.trim(), "part", part.trim());
-            RuntimeException error = ExpressionParser.validateError(m.group(3));
-            if (error != null) throw new InputException("msg.parse.expr.bad_step", m.group(3) + ": " + error.getMessage(),
+            CompiledExpression rhs;
+            try {
+                rhs = ExpressionParser.compile(m.group(3));
+            } catch (RuntimeException error) {
+                throw new InputException("msg.parse.expr.bad_step", m.group(3) + ": " + error.getMessage(),
                 "expression", m.group(3), "error", error).withCause(error);
-            if (!ExpressionParser.worldMasks(m.group(3)).isEmpty()) {
-                throw new InputException("msg.parse.expr.needs_world",
-                    "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
             }
+            if (!rhs.worldMasks().isEmpty()) throw ExpressionParser.needsWorld();
             char op = m.group(2).isEmpty() ? '=' : m.group(2).charAt(0);
-            steps.add(new Step("xyz".indexOf(m.group(1)), op, new ExpressionParser(m.group(3))));
+            steps.add(new Step("xyz".indexOf(m.group(1)), op, rhs));
         }
         if (steps.isEmpty()) throw new InputException("msg.parse.expr.no_assignments", "no assignments");
         return new DeformExpression(Collections.unmodifiableList(steps), src.trim());

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.gui.integration.CommandContextHelper;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class MazeSettings {
         if (!w.isEmpty()) o.put('e', w);
         if (levels > 1) {
             o.put('l', String.valueOf(levels));
-            o.put('v', String.valueOf(up));
+            o.put('v', CommandContextHelper.ratio(up));
         }
         if (door > 0) o.put('w', String.valueOf(door));
         if (height > 0) o.put('h', String.valueOf(height));
@@ -69,7 +70,7 @@ public final class MazeSettings {
             o.remove('a');
             o.remove('v');
         } else if (braid > 0) {
-            o.put('b', String.valueOf(braid));
+            o.put('b', CommandContextHelper.ratio(braid));
         }
         String g = goal == null ? "" : goal.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_:]", "");
         if (!g.isEmpty()) o.put('g', g);

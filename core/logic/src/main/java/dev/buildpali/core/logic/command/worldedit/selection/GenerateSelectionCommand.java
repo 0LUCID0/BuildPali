@@ -4,6 +4,7 @@ import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.expression.CompiledExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskExpressionWorld;
@@ -47,15 +48,16 @@ public class GenerateSelectionCommand implements SelectionCommand {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_pattern", "detail", e));
         }
 
-        ExpressionParser parser;
+        CompiledExpression formula;
+        CompiledExpression.World world = null;
         SelectionBounds bounds = context.getBounds();
         try {
-            parser = new ExpressionParser(expression);
-            if (MaskExpressionWorld.checkMasks(expression)) {
+            formula = ExpressionParser.compile(expression);
+            if (MaskExpressionWorld.checkMasks(formula)) {
                 // is() reads the world; the selection is #region for the masks inside it
-                parser.withWorld(new MaskExpressionWorld(MaskBinding.accessor(context.getWorldAccess(),
+                world = new MaskExpressionWorld(MaskBinding.accessor(context.getWorldAccess(),
                     BlockPos3i.of(bounds.minX(), bounds.minY(), bounds.minZ()),
-                    BlockPos3i.of(bounds.maxX(), bounds.maxY(), bounds.maxZ()))));
+                    BlockPos3i.of(bounds.maxX(), bounds.maxY(), bounds.maxZ())));
             }
         } catch (Exception e) {
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
@@ -72,7 +74,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
                 ExpressionBudget.check();   // the player's //timeout
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     try {
-                        if (parser.evaluateAt(x - cx, y - cy, z - cz, x, y, z) > 0) {
+                        if (formula.evaluateAt(x - cx, y - cy, z - cz, x, y, z, world) > 0) {
                             // Note: session pattern handles masking internally or we can wrap it,
                             // but session pattern placement is directly delegating.
                             // To be safe, we can test custom mask manually if the session doesn't filter pattern block pos:

@@ -76,7 +76,7 @@ public final class SelectionCombine {
      * The selection reshaped ({@code /bp selection refine}): {@code op} on the selection there is, whatever its shape; the
      * selection before kept for undo. Says how many blocks it has now, or why it did not.
      */
-    public static int refine(ServerPlayerEntity player, String op, int a, int b) {
+    public static int refine(ServerPlayerEntity player, String op, int a, double b) {
         String id = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         Region now = current(sel);
@@ -89,8 +89,8 @@ public final class SelectionCombine {
             out = switch (op) {
                 case "grow" -> dev.buildpali.core.logic.edit.SelectionRefine.grow(now, a);
                 case "shrink" -> dev.buildpali.core.logic.edit.SelectionRefine.shrink(now, a);
-                case "smooth" -> dev.buildpali.core.logic.edit.SelectionRefine.smooth(now, a, b / 100.0);
-                case "distort" -> dev.buildpali.core.logic.edit.SelectionRefine.distort(now, a, b, player.getRandom().nextLong());
+                case "smooth" -> dev.buildpali.core.logic.edit.SelectionRefine.smooth(now, a, b);
+                case "distort" -> dev.buildpali.core.logic.edit.SelectionRefine.distort(now, a, (int) b, player.getRandom().nextLong());
                 case "bbox" -> dev.buildpali.core.logic.edit.SelectionRefine.boundingBox(now);
                 case "hull" -> dev.buildpali.core.logic.edit.SelectionRefine.convexHull(now);
                 default -> now;

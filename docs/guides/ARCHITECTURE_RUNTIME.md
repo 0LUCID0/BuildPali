@@ -160,7 +160,7 @@ BuildPali의 쓰기는 기본적으로 이웃에 알리지 않습니다(`Placeme
 - 별칭은 `/bp <이름>`으로 실행됩니다. 이름이 비어 있으면 루트 명령(`/<이름>`)으로도 붙입니다(`DynamicRootCommandManager`).
 - 루트 명령은 Fabric 명령 등록 이벤트의 늦은 단계(`buildpali:root_aliases`)에서, 디스패처마다 한 번씩 붙입니다. `/reload`로 디스패처가 새로 만들어져도 다시 붙습니다.
 - WorldEdit이 설치되어 있으면 `//<이름>` 형태의 루트는 만들지 않습니다.
-- 인자 치환은 `AliasArgs` 하나가 맡습니다(위치 인자, 이름 인자, `{@pos}` 같은 문맥 값, `$변수`).
+- 인자 치환은 `AliasArgs` 하나가 맡습니다(순서나 이름으로 준 인자, `$pos` 같은 상황 값). 정의를 읽고 검사하는 것은 `AliasTemplate`입니다.
 - 서버의 실제 명령 경로 목록은 하네스 `docs.command_tree_dump`가 `command-tree.txt`로 씁니다. 문서의 명령은 이 목록과 대조합니다.
 
 ---

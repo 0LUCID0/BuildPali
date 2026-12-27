@@ -99,4 +99,16 @@ class UserFunctionsTest {
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("either(true)"));
         assertThrows(IllegalArgumentException.class, () -> PatternParser.parse("choose_block(true,stone)", SimpleBlock::of));
     }
+
+    @Test void parametersAreWholeNamesOfTheTemplateLayer() {
+        load("{'type':'mask','name':'pair','parameters':[{'name':'a','type':'mask'},{'name':'b','type':'mask'}],'body':'$(a)|$b'}");
+        assertTrue(MaskParser.parse("pair(false,true)").test(BlockPos3i.of(0,0,0), "minecraft:stone"));
+        load("{'type':'mask','name':'typo','parameters':[{'name':'match','type':'mask'}],'body':'$mach'}");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("typo(true)"), "a body is read where it is used");
+        assertTrue(e.getMessage().contains("$match"), e.getMessage());
+        for (String taken : new String[]{"calc", "pos1", "facing", "Match"}) {
+            assertThrows(IllegalArgumentException.class, () -> load("{'type':'mask','name':'f','parameters':[{'name':'"
+                + taken + "','type':'mask'}],'body':'$" + taken + "'}"), taken);
+        }
+    }
 }

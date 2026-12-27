@@ -332,9 +332,9 @@ public final class GuiEditorPackets {
         send("op", "palette_replace", "", m, 1, 1, BlockPos.ORIGIN, "");
     }
 
-    /** Distort Selection: blocks shift up to {@code strength} along a noise of wavelength {@code scale}. */
+    /** Distort Selection: blocks shift up to {@code strength} along a noise with bends {@code scale} long. */
     public static void distort(int strength, int scale) {
-        recordExecutedCommand("/bp edit distort " + strength + " " + scale);
+        recordExecutedCommand("/bp edit distort " + scale + " " + strength);
         send("op", "distort", "", "", scale, strength, BlockPos.ORIGIN, "");
     }
 

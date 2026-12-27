@@ -28,21 +28,21 @@ public final class GenMazeAndShapeCommandHandler {
      * a half or quarter maze), so it is an edit, not a generator at a point.
      */
     public static void registerMaze(LiteralArgumentBuilder<ServerCommandSource> edit) {
-        // /bp edit maze <wallBlock> [roomSize] [wallThickness] [name=value ...] in any order (MAZE_OPTIONS)
+        // /bp edit maze <pattern> [room] [thickness] [name=value ...] in any order (MAZE_OPTIONS)
         edit.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "maze"))
-            .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> GenExecutionHelper.executeMaze(ctx, 5, 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
-                .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
-                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
-                    .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
+                .then(CommandManager.argument("room", IntegerArgumentType.integer(1, 50))
+                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "room"), 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
+                    .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10))
                         .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
-                            IntegerArgumentType.getInteger(ctx, "roomSize"),
-                            IntegerArgumentType.getInteger(ctx, "wallThickness"), dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
+                            IntegerArgumentType.getInteger(ctx, "room"),
+                            IntegerArgumentType.getInteger(ctx, "thickness"), dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                         .then(OptionsArgument.slot(MAZE_DECLARED, MAZE_VALUES,
                                 (ctx, o) -> GenExecutionHelper.executeMazeOptions(ctx,
-                                    IntegerArgumentType.getInteger(ctx, "roomSize"),
-                                    IntegerArgumentType.getInteger(ctx, "wallThickness"), mazeLine(o))))))));
+                                    IntegerArgumentType.getInteger(ctx, "room"),
+                                    IntegerArgumentType.getInteger(ctx, "thickness"), mazeLine(o))))))));
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
@@ -104,14 +104,14 @@ public final class GenMazeAndShapeCommandHandler {
                     return GenExecutionHelper.executeTree(ctx, pos, salt);
                 })));
 
-        // /bp generate maze <pattern> <width> <depth> [roomSize] [wallThickness] [<opts>]
+        // /bp generate maze <pattern> <width> <depth> [room] [thickness] [<opts>]
         var mazeWallThickness = attachGenerateMazeOptions(
-            CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10)),
-            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
-            ctx -> IntegerArgumentType.getInteger(ctx, "wallThickness"));
+            CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10)),
+            ctx -> IntegerArgumentType.getInteger(ctx, "room"),
+            ctx -> IntegerArgumentType.getInteger(ctx, "thickness"));
         var mazeRoomSize = attachGenerateMazeOptions(
-            CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50)).then(mazeWallThickness),
-            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
+            CommandManager.argument("room", IntegerArgumentType.integer(1, 50)).then(mazeWallThickness),
+            ctx -> IntegerArgumentType.getInteger(ctx, "room"),
             ctx -> 1);
         var mazeDepth = attachGenerateMazeOptions(
             CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)).then(mazeRoomSize),

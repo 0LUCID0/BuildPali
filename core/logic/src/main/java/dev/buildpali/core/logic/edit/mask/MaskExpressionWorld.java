@@ -1,7 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.expression.ExpressionParser;
+import dev.buildpali.core.logic.expression.CompiledExpression;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Answers an expression's {@code is('mask', dx, dy, dz)} through the mask parser and a bound world, so the mask text
  * inside an expression means exactly what the same text means as a mask anywhere else.
  */
-public final class MaskExpressionWorld implements ExpressionParser.World {
+public final class MaskExpressionWorld implements CompiledExpression.World {
 
     private final WorldAwareMask.WorldAccessor accessor;
     /** Each mask text parsed and bound once; edits ask the same few texts millions of times. */
@@ -33,12 +33,12 @@ public final class MaskExpressionWorld implements ExpressionParser.World {
     }
 
     /**
-     * Parses every mask {@code expression}'s {@code is()} calls read, so a bad one is refused before any block is
+     * Parses every mask {@code formula}'s {@code is()} calls read, so a bad one is refused before any block is
      * decided. Throws the mask parser's refusal; returns true when the expression reads the world at all.
      */
-    public static boolean checkMasks(String expression) {
+    public static boolean checkMasks(CompiledExpression formula) {
         boolean any = false;
-        for (String text : ExpressionParser.worldMasks(expression)) {
+        for (String text : formula.worldMasks()) {
             MaskParser.parse(text);
             any = true;
         }

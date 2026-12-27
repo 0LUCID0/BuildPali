@@ -207,12 +207,13 @@ public final class EditCommandHelper {
     /** Flora over the selection; {@code percent} of the surface (1-100, whole). */
     public static void sendFloraCommand(double percent) {
         int pct = (int) Math.max(1, Math.min(100, Math.round(percent)));
-        GuiEditorPackets.bpCommand("edit flora " + pct);
+        GuiEditorPackets.bpCommand("edit flora " + CommandContextHelper.ratio(pct));
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.flora", pct).getString(), false);
     }
 
-    public static void sendForestCommand(String treeType, double density) {
-        GuiEditorPackets.bpCommand("edit forest " + CommandContextHelper.sanitizeCommandToken(treeType) + " " + density);
+    /** Trees over the selection's ground, tried on {@code percent} of its columns. */
+    public static void sendForestCommand(String treeType, double percent) {
+        GuiEditorPackets.bpCommand("edit forest " + CommandContextHelper.sanitizeCommandToken(treeType) + " " + CommandContextHelper.ratio(percent));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.forest", treeType).getString(), false);
     }
 

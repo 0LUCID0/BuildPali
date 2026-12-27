@@ -236,9 +236,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Command Utility Methods ==========
 
-    public static String prepareCommand(ServerCommandSource source, String command) {
-        return CommandExecutionHelper.prepareCommand(source, command);
-    }
 
     public static void recordCommand(ServerCommandSource source, String command) {
         CommandExecutionHelper.recordCommand(source, command);
@@ -377,8 +374,11 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader::signaturesOf);
         dev.buildpali.api.command.syntax.CommandValidation.setValidator(
             dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader::validate);
-        dev.buildpali.api.command.syntax.CommandValidation.setExprEvaluator(
-            (expr, x, y, z) -> new dev.buildpali.core.logic.expression.ExpressionParser(expr).evaluate(x, y, z));
+        dev.buildpali.api.command.syntax.CommandValidation.setFormula(
+            dev.buildpali.core.logic.expression.ExpressionParser.VALUES);
+        dev.buildpali.api.command.syntax.CommandValidation.setLineFiller((source, line) ->
+            source instanceof ServerCommandSource s && s.getServer() != null
+                ? dev.buildpali.core.platform.fabric.v1_21_1.command.LineVariables.fill(s, line) : line);
 
         BuildPaliConfigLoader configLoader = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir());
         this.config = configLoader.load();

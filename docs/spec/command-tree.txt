@@ -44,8 +44,8 @@ bp custom alias info <name>
 bp custom alias list
 bp custom alias list all
 bp custom alias rename
-bp custom alias rename <oldname>
-bp custom alias rename <oldname> <newname>
+bp custom alias rename <from>
+bp custom alias rename <from> <to>
 bp custom alias root
 bp custom alias root add
 bp custom alias root add <name>
@@ -122,22 +122,22 @@ bp edit center
 bp edit center <pattern>
 bp edit center <pattern> <opts>
 bp edit clone
-bp edit clone <count>
-bp edit clone <count> <dir>
-bp edit clone <count> <dir> <opts>
-bp edit clone <count> <opts>
+bp edit clone <amount>
+bp edit clone <amount> <dir>
+bp edit clone <amount> <dir> <opts>
+bp edit clone <amount> <opts>
 bp edit deform
 bp edit deform <expression>
 bp edit deform <expression> <opts>
 bp edit dilate
 bp edit dilate <opts>
 bp edit distort
-bp edit distort <strength>
-bp edit distort <strength> <scale>
+bp edit distort <size>
+bp edit distort <size> <amount>
 bp edit erode
+bp edit erode <iterations>
+bp edit erode <iterations> <opts>
 bp edit erode <opts>
-bp edit erode <passes>
-bp edit erode <passes> <opts>
 bp edit extrude
 bp edit extrude <amount>
 bp edit extrude <amount> <dir>
@@ -183,8 +183,8 @@ bp edit light clear <opts>
 bp edit light dark
 bp edit light dark <opts>
 bp edit light place
-bp edit light place <block>
-bp edit light place <block> <opts>
+bp edit light place <pattern>
+bp edit light place <pattern> <opts>
 bp edit light relight
 bp edit light relight <opts>
 bp edit light sky
@@ -197,13 +197,13 @@ bp edit lower
 bp edit lower <amount>
 bp edit lower <amount> <opts>
 bp edit maze
-bp edit maze <wallBlock>
-bp edit maze <wallBlock> <roomSize>
-bp edit maze <wallBlock> <roomSize> <wallThickness>
-bp edit maze <wallBlock> <roomSize> <wallThickness> <opts>
+bp edit maze <pattern>
+bp edit maze <pattern> <room>
+bp edit maze <pattern> <room> <thickness>
+bp edit maze <pattern> <room> <thickness> <opts>
 bp edit morph
-bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
-bp edit morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
+bp edit morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
+bp edit morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>
 bp edit move
 bp edit move <amount>
 bp edit move <amount> <dir>
@@ -236,8 +236,8 @@ bp edit remap <from>
 bp edit remap <from> <opts>
 bp edit remap <from> <to>
 bp edit remap <from> <to> <opts>
-bp edit remap form <fromForm> <toForm>
-bp edit remap form <fromForm> <toForm> <opts>
+bp edit remap form <from> <to>
+bp edit remap form <from> <to> <opts>
 bp edit remap material <from>
 bp edit remap material <from> <opts>
 bp edit remap material <from> <to>
@@ -270,9 +270,9 @@ bp edit snow
 bp edit snow <opts>
 bp edit snowsmooth
 bp edit snowsmooth <iterations>
-bp edit snowsmooth <iterations> <maxStack>
-bp edit snowsmooth <iterations> <maxStack> <opts>
 bp edit snowsmooth <iterations> <opts>
+bp edit snowsmooth <iterations> <stack>
+bp edit snowsmooth <iterations> <stack> <opts>
 bp edit snowsmooth <opts>
 bp edit splatter
 bp edit splatter <pattern> <density>
@@ -286,9 +286,9 @@ bp edit surface
 bp edit surface <pattern>
 bp edit surface <pattern> <opts>
 bp edit swap
-bp edit swap <block1>
-bp edit swap <block1> <block2>
-bp edit swap <block1> <block2> <opts>
+bp edit swap <first>
+bp edit swap <first> <second>
+bp edit swap <first> <second> <opts>
 bp edit thaw
 bp edit thaw <opts>
 bp edit update
@@ -330,8 +330,8 @@ bp generate feature <id>
 bp generate feature <id> <opts>
 bp generate heightmap
 bp generate heightmap <file> <pattern>
-bp generate heightmap <file> <pattern> <maxHeight>
-bp generate heightmap <file> <pattern> <maxHeight> <opts>
+bp generate heightmap <file> <pattern> <height>
+bp generate heightmap <file> <pattern> <height> <opts>
 bp generate heightmap <file> <pattern> <opts>
 bp generate image
 bp generate image <file>
@@ -340,10 +340,10 @@ bp generate image <file> <width> <opts>
 bp generate maze
 bp generate maze <pattern> <width> <depth>
 bp generate maze <pattern> <width> <depth> <opts>
-bp generate maze <pattern> <width> <depth> <roomSize>
-bp generate maze <pattern> <width> <depth> <roomSize> <opts>
-bp generate maze <pattern> <width> <depth> <roomSize> <wallThickness>
-bp generate maze <pattern> <width> <depth> <roomSize> <wallThickness> <opts>
+bp generate maze <pattern> <width> <depth> <room>
+bp generate maze <pattern> <width> <depth> <room> <opts>
+bp generate maze <pattern> <width> <depth> <room> <thickness>
+bp generate maze <pattern> <width> <depth> <room> <thickness> <opts>
 bp generate path
 bp generate path clear
 bp generate path line
@@ -375,8 +375,8 @@ bp generate text
 bp generate text <pattern> <text>
 bp generate text <pattern> <text> <opts>
 bp generate torus
-bp generate torus <pattern> <majorRadius> <minorRadius>
-bp generate torus <pattern> <majorRadius> <minorRadius> <opts>
+bp generate torus <pattern> <major_radius> <minor_radius>
+bp generate torus <pattern> <major_radius> <minor_radius> <opts>
 bp generate tree
 bp generate tree <type>
 bp generate tree <type> <opts>
@@ -449,7 +449,7 @@ bp history snapshot restore
 bp history snapshot restore <name>
 bp history snapshot save
 bp history snapshot save <name>
-bp history snapshot use <nameOrIndex>
+bp history snapshot use <name>
 bp history timezone
 bp history timezone <zone>
 bp history tool
@@ -555,16 +555,16 @@ bp near gravity
 bp near gravity <radius>
 bp near gravity <radius> <opts>
 bp near layer
-bp near layer <top> <radius>
-bp near layer <top> <radius> <opts>
+bp near layer <pattern> <radius>
+bp near layer <pattern> <radius> <opts>
 bp near lower
 bp near lower <radius>
 bp near lower <radius> <amount>
 bp near lower <radius> <amount> <opts>
 bp near lower <radius> <opts>
 bp near morph
-bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
-bp near morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>
+bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
+bp near morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>
 bp near pull
 bp near pull <radius>
 bp near pull <radius> <opts>
@@ -819,9 +819,9 @@ bp selection expand max down
 bp selection expand max up
 bp selection expand max vertical
 bp selection face
-bp selection face <maxBlocks>
+bp selection face <limit>
 bp selection fuzzy
-bp selection fuzzy <maxBlocks>
+bp selection fuzzy <limit>
 bp selection grow
 bp selection grow <amount>
 bp selection info
@@ -832,7 +832,7 @@ bp selection lasso
 bp selection lasso add
 bp selection lasso add <point>
 bp selection lasso clear
-bp selection lasso finish <minY> <maxY>
+bp selection lasso finish <min_y> <max_y>
 bp selection lasso3d
 bp selection lasso3d add
 bp selection lasso3d add <point>
@@ -848,18 +848,18 @@ bp selection refine box
 bp selection refine convex
 bp selection refine distort
 bp selection refine distort <size>
-bp selection refine distort <size> <strength>
+bp selection refine distort <size> <amount>
 bp selection refine grow
 bp selection refine grow <amount>
 bp selection refine shrink
 bp selection refine shrink <amount>
 bp selection refine smooth
 bp selection refine smooth <radius>
-bp selection refine smooth <radius> <thresholdPercent>
+bp selection refine smooth <radius> <threshold>
 bp selection region
 bp selection region clear
 bp selection region delete
-bp selection region delete <nameOrIndex>
+bp selection region delete <name>
 bp selection region list
 bp selection region save
 bp selection region save <name>
@@ -936,7 +936,7 @@ bp tool bind flood
 bp tool bind flood <pattern>
 bp tool bind flood <pattern> <radius>
 bp tool bind longrangebuild
-bp tool bind longrangebuild <leftClick> <rightClick>
+bp tool bind longrangebuild <left> <right>
 bp tool bind navwand
 bp tool bind replace
 bp tool bind replace <pattern>
@@ -990,7 +990,7 @@ bp tool brush flatten
 bp tool brush flatten <radius>
 bp tool brush flatten <radius> <depth>
 bp tool brush gradient
-bp tool brush gradient <innerBlock> <outerBlock> <radius>
+bp tool brush gradient <inner> <outer> <radius>
 bp tool brush gravity
 bp tool brush gravity <radius>
 bp tool brush heightmap <image>
@@ -1004,16 +1004,16 @@ bp tool brush item <item> <radius>
 bp tool brush item <item> <radius> <density>
 bp tool brush item <item> <radius> <density> <opts>
 bp tool brush layer
-bp tool brush layer <topBlock>
-bp tool brush layer <topBlock> <opts>
-bp tool brush layer <topBlock> <radius>
-bp tool brush layer <topBlock> <radius> <opts>
+bp tool brush layer <pattern>
+bp tool brush layer <pattern> <opts>
+bp tool brush layer <pattern> <radius>
+bp tool brush layer <pattern> <radius> <opts>
 bp tool brush line
 bp tool brush line <pattern>
 bp tool brush lower
 bp tool brush lower <radius>
 bp tool brush morph
-bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+bp tool brush morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
 bp tool brush noise
 bp tool brush noise <type>
 bp tool brush noise <type> <radius>
@@ -1051,7 +1051,7 @@ bp tool brush sphere <pattern> <radius>
 bp tool brush sphere <pattern> <radius> <opts>
 bp tool brush splatter
 bp tool brush splatter <pattern> <radius>
-bp tool brush splatter <pattern> <radius> <strength>
+bp tool brush splatter <pattern> <radius> <density>
 bp tool brush spline <pattern>
 bp tool brush spline <pattern> <size>
 bp tool brush stencil <pattern> <image>
@@ -1066,8 +1066,8 @@ bp tool brush surfacespline <pattern> <radius> <tension>
 bp tool brush sweep
 bp tool brush sweep <count>
 bp tool brush texture
-bp tool brush texture <flatBlock> <steepBlock> <radius>
-bp tool brush texture <flatBlock> <steepBlock> <radius> <slope>
+bp tool brush texture <flat> <steep> <radius>
+bp tool brush texture <flat> <steep> <radius> <slope>
 bp tool give selection
 bp tool info
 bp tool list

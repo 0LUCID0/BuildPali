@@ -67,7 +67,7 @@ class AliasStoreTest {
     void savedAliasesComeBackWithTheirMarks(@TempDir Path dir) {
         Path file = dir.resolve("aliases.json");
         CommandAliasRegistry reg = new CommandAliasRegistry();
-        reg.registerAlias(A, "Alice", "tower", "bp generate cyl {block} {r:int=4} 20");
+        reg.registerAlias(A, "Alice", "tower", "'bp generate cyl $block $r 20' r=integer(default=4)");
         reg.registerAlias(B, "Bob", "tower", "bp generate cyl stone 9 9");
         reg.publishAliasGlobally(A, "tower");
         reg.shareAliasWithPlayer(B, "tower", C);
@@ -75,7 +75,7 @@ class AliasStoreTest {
 
         CommandAliasRegistry back = new CommandAliasRegistry();
         AliasStorage.load(file, back);
-        assertEquals("bp generate cyl {block} {r:int=4} 20", back.lookup(A, false, "tower").template);
+        assertEquals("'bp generate cyl $block $r 20' r=integer(default=4)", back.lookup(A, false, "tower").template);
         assertEquals("bp generate cyl stone 9 9", back.lookup(B, false, "tower").template);
         assertEquals(A, back.publishedOwner("tower"));
         assertTrue(back.getSharedWithPlayers(B, "tower").contains(C));

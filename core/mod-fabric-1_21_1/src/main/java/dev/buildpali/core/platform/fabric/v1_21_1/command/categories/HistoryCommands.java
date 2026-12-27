@@ -376,10 +376,10 @@ public final class HistoryCommands {
                         StringArgumentType.getString(ctx, "name")))))
             // use <name|number>: a number is the snapshot's place in the list
             .then(CommandManager.literal("use")
-                .then(CommandManager.argument("nameOrIndex", StringArgumentType.word())
+                .then(CommandManager.argument("name", StringArgumentType.word())
                     .suggests(snapshotSuggest)
                     .executes(ctx -> {
-                        String v = StringArgumentType.getString(ctx, "nameOrIndex");
+                        String v = StringArgumentType.getString(ctx, "name");
                         return v.matches("[1-9][0-9]{0,8}")
                             ? HistorySnapshotHandler.executeSnapSel(ctx, Integer.parseInt(v))
                             : HistorySnapshotHandler.executeSnapUse(ctx, v);

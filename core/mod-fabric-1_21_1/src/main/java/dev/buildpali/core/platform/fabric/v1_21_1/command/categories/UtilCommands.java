@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
@@ -356,33 +357,33 @@ public final class UtilCommands {
                     FeatureScatter.treeTypes(), builder))
                 .then(OptionsArgument.attach(
                     CommandManager.argument("radius", NumberArguments.workloadRadius())
-                        .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
-                            OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, NumberArguments.density(ctx, "density"), o))),
-                    OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, 5, o)))));
+                        .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
+                            OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, RatioArgumentType.getRatio(ctx, "density"), o))),
+                    OptionsArgument.AT_MASK, (ctx, o) -> executeNearForest(ctx, 0.05, o)))));
 
         near.then(CommandManager.literal("pumpkins")
-            .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 2, CommandOptions.none()))
+            .executes(ctx -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 0.02, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", NumberArguments.workloadRadius())
-                    .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
+                    .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
                         OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx,
                             NumberArguments.workloadRadius(ctx, "radius"),
-                            NumberArguments.density(ctx, "density"), o))),
-                OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx, NumberArguments.workloadRadius(ctx, "radius"), 2, o)))
+                            RatioArgumentType.getRatio(ctx, "density"), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> executeNearPumpkins(ctx, NumberArguments.workloadRadius(ctx, "radius"), 0.02, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
-                (ctx, o) -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 2, o))));
+                (ctx, o) -> executeNearPumpkins(ctx, Math.min(10, EditLimits.workloadRadius()), 0.02, o))));
 
         near.then(CommandManager.literal("flora")
-            .executes(ctx -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 20, CommandOptions.none()))
+            .executes(ctx -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 0.2, CommandOptions.none()))
             .then(OptionsArgument.attach(
                 CommandManager.argument("radius", NumberArguments.workloadRadius())
-                    .then(OptionsArgument.attach(CommandManager.argument("density", NumberArguments.density()),
+                    .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
                         OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx,
                             NumberArguments.workloadRadius(ctx, "radius"),
-                            (int) Math.round(NumberArguments.density(ctx, "density")), o))),
-                OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx, NumberArguments.workloadRadius(ctx, "radius"), 20, o)))
+                            RatioArgumentType.getRatio(ctx, "density"), o))),
+                OptionsArgument.AT_MASK, (ctx, o) -> executeNearFlora(ctx, NumberArguments.workloadRadius(ctx, "radius"), 0.2, o)))
             .then(OptionsArgument.slot(OptionsArgument.AT_MASK,
-                (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 20, o))));
+                (ctx, o) -> executeNearFlora(ctx, Math.min(10, EditLimits.workloadRadius()), 0.2, o))));
 
         // ========== FIX LIGHTING ==========
         worldCat.then(CommandManager.literal("relight")
@@ -415,7 +416,7 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forestGen(player, radius, type, density, center, options.value("mask", null)), type);
+            FeatureScatter.forestGen(player, radius, type, density * 100, center, options.value("mask", null)), type);
     }
 
     private static int executeNearPumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density, CommandOptions options) {
@@ -425,13 +426,13 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.pumpkins(player, radius, density, center, options.value("mask", null)), "pumpkins");
+            FeatureScatter.pumpkins(player, radius, density * 100, center, options.value("mask", null)), "pumpkins");
     }
 
-    private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, int density, CommandOptions options) {
+    private static int executeNearFlora(CommandContext<ServerCommandSource> ctx, int radius, double density, CommandOptions options) {
         int[] at = OptionsArgument.at(ctx, options);
         if (at == OptionsArgument.INVALID_POS) return 0;
-        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density, at, options.value("mask", null), null);
+        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + RatioArgumentType.text(density), at, options.value("mask", null), null);
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, Integer> dressRadius() {

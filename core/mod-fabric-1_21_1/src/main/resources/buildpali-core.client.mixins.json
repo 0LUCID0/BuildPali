@@ -4,6 +4,7 @@
   "package": "dev.buildpali.core.platform.fabric.v1_21_1.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ChatVariablesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

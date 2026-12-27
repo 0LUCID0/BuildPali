@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -505,7 +506,7 @@ final class EditorOpActionDispatcher {
             // the selection as displays turned by any angle, and the selection edits of the edit panel
             case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays=true";
             case "palette_replace" -> replacePairs(block + mask);
-            case "distort"        -> "edit distort " + Math.clamp(amount, 1, 8) + " " + Math.clamp(radius, 2, 64);
+            case "distort"        -> "edit distort " + Math.clamp(radius, 2, 64) + " " + Math.clamp(amount, 1, 8);
             case "shatter"        -> "edit shatter " + Math.clamp(amount, 2, 64) + " " + Math.clamp(radius, 1, 4);
             case "autoshade"      -> block.isEmpty() ? null
                 : "edit autoshade " + noSpaces(block) + " " + (dir.isEmpty() ? "up" : dir);
@@ -549,7 +550,7 @@ final class EditorOpActionDispatcher {
 
     /** The Clentaminator's mode and option (ground, "tall", crop[:grown]) as {@code near dress}. */
     private static String dressCommand(String mode, String option, int radius, int density) {
-        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + Math.clamp(density, 1, 100);
+        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + RatioArgumentType.ofPercent(Math.clamp(density, 1, 100));
         String opt = noSpaces(option).toLowerCase(Locale.ROOT);
         return switch (mode) {
             case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);

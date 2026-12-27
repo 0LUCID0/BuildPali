@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -53,7 +54,7 @@ final class EditCommandExecutors {
 
     /** {@code edit caves}: density and an optional {@code seed=} (an integer) passed to the carver. */
     static int executeCaves(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options) {
-        String line = String.format(Locale.ROOT, "caves %.2f", density);
+        String line = "caves " + RatioArgumentType.text(density);
         if (options.has("seed")) {
             String raw = options.value("seed", "");
             try {
@@ -102,9 +103,8 @@ final class EditCommandExecutors {
         if (mask == null && box == null) {
             Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
             var player = ctx.getSource().getPlayer();
-            boolean isArg = player != null && pattern.trim().startsWith("$")
-                && !ArgsService.getInstance()
-                    .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
+            boolean isArg = player != null && biome.matches() && biome.group(1) != null
+                && ArgsService.getInstance().getArg(player.getUuidAsString(), biome.group(1)) != null;
             if (biome.matches() && !isArg) {
                 String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
                 if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
@@ -175,8 +175,8 @@ final class EditCommandExecutors {
         return executeWithOptions(ctx, "overlay " + pattern, options);
     }
 
-    static int executeFlora(CommandContext<ServerCommandSource> ctx, int density, CommandOptions options) {
-        return executeWithOptions(ctx, "flora " + density, options);
+    static int executeFlora(CommandContext<ServerCommandSource> ctx, double density, CommandOptions options) {
+        return executeWithOptions(ctx, "flora " + RatioArgumentType.text(density), options);
     }
 
     static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density, CommandOptions options) {
@@ -185,7 +185,7 @@ final class EditCommandExecutors {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forest(player, type, density, box), type);
+            FeatureScatter.forest(player, type, density * 100, box), type);
     }
 
     static int executeGreen(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
@@ -246,9 +246,9 @@ final class EditCommandExecutors {
         return 1;
     }
 
-    static int executeDistort(CommandContext<ServerCommandSource> ctx, int scale) throws CommandSyntaxException {
+    static int executeDistort(CommandContext<ServerCommandSource> ctx, int amount) throws CommandSyntaxException {
         dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps.distort(
-            ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "strength"), scale);
+            ctx.getSource().getPlayerOrThrow(), amount, IntegerArgumentType.getInteger(ctx, "size"));
         return 1;
     }
 
@@ -415,7 +415,7 @@ final class EditCommandExecutors {
         }
         LightOptions lo = lightOptions(ctx, options, true);
         if (lo == null) return 0;
-        String text = PatternArgumentType.getPattern(ctx, "block").trim();
+        String text = PatternArgumentType.getPattern(ctx, "pattern").trim();
         net.minecraft.block.BlockState state;
         try {
             state = net.minecraft.command.argument.BlockArgumentParser
@@ -492,8 +492,8 @@ final class EditCommandExecutors {
     }
 
     static int executeSwap(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        String block1 = PatternArgumentType.getPattern(ctx, "block1");
-        String block2 = PatternArgumentType.getPattern(ctx, "block2");
+        String block1 = PatternArgumentType.getPattern(ctx, "first");
+        String block2 = PatternArgumentType.getPattern(ctx, "second");
         return executeWithOptions(ctx, "swap " + block1 + " " + block2, options);
     }
 

@@ -1,6 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
-import dev.buildpali.core.logic.edit.mask.BlockIdRegexMask;
+import dev.buildpali.api.command.syntax.RegexLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.msg.InputException;
@@ -213,7 +213,7 @@ public class PatternParser {
         int depth = 0;
         for (int i = open; i < s.length(); i++) {
             char c = s.charAt(i);
-            int literalEnd = BlockIdRegexMask.literalEnd(s, i);
+            int literalEnd = RegexLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -233,7 +233,7 @@ public class PatternParser {
         int depth = 0;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            int literalEnd = BlockIdRegexMask.literalEnd(s, i);
+            int literalEnd = RegexLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;

@@ -58,6 +58,7 @@ public final class FormReader {
             return ranged("number", d.getMinimum(), -Double.MAX_VALUE, d.getMaximum(), Double.MAX_VALUE);
         if (t instanceof FloatArgumentType f)
             return ranged("number", f.getMinimum(), -Float.MAX_VALUE, f.getMaximum(), Float.MAX_VALUE);
+        if (t instanceof RatioArgumentType) return "number(0..1)";
         if (t instanceof BoolArgumentType) return "boolean";
         if (t instanceof StringArgumentType s) return s.getType() == StringArgumentType.StringType.SINGLE_WORD ? "word" : "string";
         if (t instanceof PatternArgumentType) return "pattern";
@@ -318,6 +319,7 @@ public final class FormReader {
             double v = Math.max(d.getMinimum(), Math.min(d.getMaximum(), 5.0));
             return plain(v);
         }
+        if (t instanceof RatioArgumentType) return "0.5";
         if (t instanceof FloatArgumentType f) {
             float v = Math.max(f.getMinimum(), Math.min(f.getMaximum(), 5.0f));
             return plain(v);

@@ -172,11 +172,11 @@ public final class McpSchemaGenerator {
         planProps.add("origin", posSchema("Anchor point {x, y, z} for $origin/$ox/$oy/$oz in plan variables and steps."));
         JsonObject planVars = new JsonObject();
         planVars.addProperty("type", "object");
-        planVars.addProperty("description", "Named plan variables (values starting with '=' are arithmetic expressions).");
+        planVars.addProperty("description", "Named plan variables; a value may use the ones declared before it: $calc($oy - 60).");
         planProps.add("vars", planVars);
         JsonObject planSteps = new JsonObject();
         planSteps.addProperty("type", "array");
-        planSteps.addProperty("description", "Ordered list of /bp command steps supporting $var and $calc(...) placeholders.");
+        planSteps.addProperty("description", "Ordered list of /bp command steps; $name is a value, $calc($oy + 4) a calculation, $$ a plain dollar.");
         JsonObject stepItem = new JsonObject();
         stepItem.addProperty("type", "string");
         planSteps.add("items", stepItem);

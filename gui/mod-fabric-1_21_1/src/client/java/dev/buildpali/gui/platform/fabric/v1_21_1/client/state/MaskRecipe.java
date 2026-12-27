@@ -112,7 +112,7 @@ public final class MaskRecipe {
                 case UNDER: t = "below(" + w + ")"; break;
                 case TOUCHING: t = "touching(" + w + "," + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
                 case BESIDE: t = "beside(" + w + "," + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
-                case HEIGHT: t = "y=" + Math.min(a, b) + ".." + Math.max(a, b); break;
+                case HEIGHT: t = "y(" + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
                 case ANGLE: t = "angle(" + Math.min(a, b) + ".." + Math.max(a, b) + ")"; break;
                 case SURFACE: t = "surface()"; break;
                 case IN_SELECTION: t = "region()"; break;
@@ -169,7 +169,7 @@ public final class MaskRecipe {
 
     private static final Pattern TOUCHING = Pattern.compile("touching\\((.+),(-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern BESIDE = Pattern.compile("beside\\((.+),(-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern HEIGHT = Pattern.compile("y=(-?\\d+)\\.\\.(-?\\d+)");
+    private static final Pattern HEIGHT = Pattern.compile("y\\((-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern ANGLE = Pattern.compile("angle\\((-?\\d+)\\.\\.(-?\\d+)\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern RANDOM = Pattern.compile("chance\\(percent\\((\\d+)\\)\\)", Pattern.CASE_INSENSITIVE);
     private static final Pattern CALL = Pattern.compile("(above|below|biome)\\((.+)\\)", Pattern.CASE_INSENSITIVE);
@@ -179,14 +179,7 @@ public final class MaskRecipe {
         MaskRecipe r = new MaskRecipe();
         if (mask == null || mask.trim().isEmpty()) return r;
         String m = mask.trim();
-        if (m.startsWith("=")) {   // a whole expression keeps its own && and ||: one text condition
-            List<Cond> g = new ArrayList<Cond>();
-            Cond c = new Cond(Kind.TEXT);
-            c.what = m;
-            g.add(c);
-            r.groups.add(g);
-            return r;
-        }
+
         for (String part : splitTop(m, '|')) {
             List<Cond> g = new ArrayList<Cond>();
             for (String and : splitTop(part, '&')) {

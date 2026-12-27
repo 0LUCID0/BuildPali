@@ -86,7 +86,7 @@ class EditorOpCommandTest {
     @Test
     void thePointToolsBecomeCommandsAtTheClickedBlock() {
         assertEquals("clipboard paste at=3,64,-7", EditorOpActionDispatcher.opCommand("paste_at", "", "", "", 1, 1, AT));
-        assertEquals("near dress crops carrots 3 density=80 grown=true at=3,64,-7",
+        assertEquals("near dress crops carrots 3 density=0.8 grown=true at=3,64,-7",
             EditorOpActionDispatcher.opCommand("clentaminate", "carrots:grown", "crops", "", 80, 3, AT));
         assertEquals("generate text stone_bricks \"Hi \\\"there\\\"\" scale=2 depth=3 dir=east floor=true font=suit at=3,64,-7",
             EditorOpActionDispatcher.opCommand("text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT));

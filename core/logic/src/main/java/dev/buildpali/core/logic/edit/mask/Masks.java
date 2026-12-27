@@ -50,20 +50,6 @@ public final class Masks {
         return new BoundedHeightMask(minY, maxY);
     }
 
-    /**
-     * Creates a mask that only passes for blocks above the specified Y level.
-     */
-    public static Mask aboveY(int y) {
-        return (pos, blockId) -> pos.getY() > y;
-    }
-
-    /**
-     * Creates a mask that only passes for blocks below the specified Y level.
-     */
-    public static Mask belowY(int y) {
-        return (pos, blockId) -> pos.getY() < y;
-    }
-
     // ========================================================================
     // Region Masks
     // ========================================================================

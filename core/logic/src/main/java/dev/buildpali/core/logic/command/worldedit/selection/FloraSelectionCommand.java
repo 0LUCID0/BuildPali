@@ -44,7 +44,7 @@ public class FloraSelectionCommand implements SelectionCommand {
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         String first = context.getGroup(1), second = context.getGroup(2);
         boolean around = second != null;
-        double density = Math.max(0, Math.min(100, Double.parseDouble(around ? second : first != null ? first : "5")));
+        double density = Math.max(0, Math.min(1, Double.parseDouble(around ? second : first != null ? first : "0.05")));
         int minX, maxX, minY, maxY, minZ, maxZ, radius = 0;
         BlockPos3i centre = context.getPlacement();
         if (context.getGroup(3) != null) {
@@ -78,7 +78,7 @@ public class FloraSelectionCommand implements SelectionCommand {
                     int dx = x - centre.getX(), dz = z - centre.getZ();
                     if (dx * dx + dz * dz > radius * radius) continue;
                 }
-                if (random.nextDouble() * 100 >= density) continue;
+                if (random.nextDouble() >= density) continue;
                 int top = WorldEditCommandsHelper.findTopSolidY(context.getWorldAccess(), x, z, minY, maxY);
                 if (top < minY) continue;
                 Block ground = context.getWorldAccess().getBlock(BlockPos3i.of(x, top, z));
@@ -128,6 +128,6 @@ public class FloraSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: flora [density]  or  flora <radius> <density>\nExample: flora 10";
+        return "Usage: flora [density]  or  flora <radius> <density>\nExample: flora 0.1";
     }
 }

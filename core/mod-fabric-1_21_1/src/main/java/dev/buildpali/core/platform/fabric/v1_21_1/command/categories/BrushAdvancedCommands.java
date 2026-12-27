@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -65,9 +66,9 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> BrushBindingHelpers.bindItem(ctx, 2, 100, "up"))
                 .then(CommandManager.argument("radius", NumberArguments.strokeRadius())
                     .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 100, "up"))
-                    .then(CommandManager.argument("density", NumberArguments.density())
+                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
                         .executes(ctx -> BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                            (int) Math.round(NumberArguments.density(ctx, "density")), "up"))
+                            RatioArgumentType.getPercent(ctx, "density"), "up"))
                         .then(OptionsArgument.slot(
                             OptionsArgument.declare(
                                 "dir", CommandOptions.Kind.VALUE),
@@ -75,7 +76,7 @@ final class BrushAdvancedCommands {
                             (ctx, o) -> {
                                 String dir = OptionsArgument.dir(ctx, o, "up", false);
                                 return dir == null ? 0 : BrushBindingHelpers.bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                                    (int) Math.round(NumberArguments.density(ctx, "density")), dir);
+                                    RatioArgumentType.getPercent(ctx, "density"), dir);
                             }))))));
 
         // /bp tool brush shatter [pattern] [radius] [pieces]
@@ -115,9 +116,9 @@ final class BrushAdvancedCommands {
                 .executes(ctx -> BrushBindingHelpers.bindSurfaceSpline(ctx, 0, 0.5))
                 .then(CommandManager.argument("radius", NumberArguments.strokeRadius())
                     .executes(ctx -> BrushBindingHelpers.bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 0.5))
-                    .then(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0, 1))
+                    .then(CommandManager.argument("tension", RatioArgumentType.ratio())
                         .executes(ctx -> BrushBindingHelpers.bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                            DoubleArgumentType.getDouble(ctx, "tension")))))));
+                            RatioArgumentType.getRatio(ctx, "tension")))))));
 
         // /bp tool brush spline <pattern> [size]
         brush.then(CommandManager.literal("spline")
@@ -261,7 +262,7 @@ final class BrushAdvancedCommands {
                         NumberArguments.brushRadius(ctx, "radius"),
                         ExpressionArgumentType.getExpression(ctx, "expression"))))));
 
-        // /bp tool brush dilate [radius], /bp tool brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+        // /bp tool brush dilate [radius], /bp tool brush morph <radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>
         brush.then(CommandManager.literal("dilate")
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 MorphBrush.dilate(5)))
@@ -272,14 +273,14 @@ final class BrushAdvancedCommands {
             .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                 new MorphBrush(5, 4, 1, 5, 1)))
             .then(CommandManager.argument("radius", NumberArguments.brushRadius())
-                .then(CommandManager.argument("erodeFaces", IntegerArgumentType.integer(1, 6))
-                    .then(CommandManager.argument("erodePasses", IntegerArgumentType.integer(0, 10))
-                        .then(CommandManager.argument("dilateFaces", IntegerArgumentType.integer(1, 6))
-                            .then(CommandManager.argument("dilatePasses", IntegerArgumentType.integer(0, 10))
+                .then(CommandManager.argument("erode_faces", IntegerArgumentType.integer(1, 6))
+                    .then(CommandManager.argument("erode_iterations", IntegerArgumentType.integer(0, 10))
+                        .then(CommandManager.argument("dilate_faces", IntegerArgumentType.integer(1, 6))
+                            .then(CommandManager.argument("dilate_iterations", IntegerArgumentType.integer(0, 10))
                                 .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
                                     new MorphBrush(NumberArguments.brushRadius(ctx, "radius"),
-                                        IntegerArgumentType.getInteger(ctx, "erodeFaces"), IntegerArgumentType.getInteger(ctx, "erodePasses"),
-                                        IntegerArgumentType.getInteger(ctx, "dilateFaces"), IntegerArgumentType.getInteger(ctx, "dilatePasses"))))))))));
+                                        IntegerArgumentType.getInteger(ctx, "erode_faces"), IntegerArgumentType.getInteger(ctx, "erode_iterations"),
+                                        IntegerArgumentType.getInteger(ctx, "dilate_faces"), IntegerArgumentType.getInteger(ctx, "dilate_iterations"))))))))));
 
         // /bp tool brush snowsmooth [radius] [iterations]
         brush.then(CommandManager.literal("snowsmooth")
@@ -293,7 +294,7 @@ final class BrushAdvancedCommands {
                         new SnowSmoothBrush(NumberArguments.brushRadius(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "iterations"), 1))))));
 
-        // /bp tool brush feature <id> [radius] [density%]
+        // /bp tool brush feature <id> [radius] [density]
         brush.then(CommandManager.literal("feature")
             .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature.usage"), false); return 0; })
             .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
@@ -309,8 +310,8 @@ final class BrushAdvancedCommands {
                 .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                     .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
                         NumberArguments.brushRadius(ctx, "radius"), 5))
-                    .then(CommandManager.argument("density", NumberArguments.density())
+                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
                         .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
-                            NumberArguments.brushRadius(ctx, "radius"), (int) Math.round(NumberArguments.density(ctx, "density"))))))));
+                            NumberArguments.brushRadius(ctx, "radius"), RatioArgumentType.getPercent(ctx, "density")))))));
     }
 }

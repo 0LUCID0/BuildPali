@@ -45,7 +45,7 @@ public final class GenCommandHelper {
 
     /** {@code density} is a percentage (50 carves what the default does). */
     public static void sendGenCavesCommand(double density) {
-        String cmd = String.format(Locale.ROOT, "edit caves %.1f", density)
+        String cmd = "edit caves " + CommandContextHelper.ratio(density)
             + CommandContextHelper.crosshairAtOption();
         CommandContextHelper.sendCommand(cmd);
     }
@@ -104,7 +104,7 @@ public final class GenCommandHelper {
     }
 
     /**
-     * {@code upPercent}: share of rooms with a way up (-1 for the usual); {@code door}: doorway width (0 for the usual);
+     * {@code upPercent}: percent of rooms with a way up (-1 for the usual); {@code door}: doorway width (0 for the usual);
      * {@code seed}: blank for a new maze, or a number to build the same one again.
      */
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm, String shape,
@@ -116,7 +116,7 @@ public final class GenCommandHelper {
         String w = ways == null ? "" : ways.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9,./-]", "");
         if (!w.isEmpty()) cmd += " entrances=" + w;
         if (levels > 1) cmd += " levels=" + levels;
-        if (levels > 1 && upPercent >= 0) cmd += " up=" + upPercent;
+        if (levels > 1 && upPercent >= 0) cmd += " up=" + CommandContextHelper.ratio(upPercent);
         if (door > 0) cmd += " width=" + door;
         String r = seed == null ? "" : seed.trim();
         if (r.matches("-?\\d{1,18}")) cmd += " seed=" + r;

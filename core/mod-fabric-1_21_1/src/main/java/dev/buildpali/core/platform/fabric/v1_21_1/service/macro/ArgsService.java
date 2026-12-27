@@ -1,19 +1,21 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
+import dev.buildpali.api.command.syntax.ValueTemplate;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
-import dev.buildpali.core.logic.edit.mask.MaskFunctions;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.expression.ExpressionParser;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Random;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,22 +23,17 @@ import org.slf4j.LoggerFactory;
  * 커스텀 인자/플래그 관리 서비스
  * 플레이어가 자주 사용하는 값을 변수로 저장하고 명령어에서 사용할 수 있습니다.
  *
- * 예: /bp args add blocks stone,dirt,grass_block
+ * 예: /bp custom arguments add blocks stone,dirt,grass_block
  *     /bp edit set $blocks  -> stone,dirt,grass_block 으로 치환
  *
- * <p>In a command: {@code $name} anywhere in a word ({@code 50%$stone,$dirt}), {@code $name[2]} the second item of a
- * list, {@code $name?} one item at random (by the list's weights), {@code $$} a plain {@code $}. A name that is no
- * variable stays as written and is reported ({@link Resolved#unknown}). Players' variables and the global ones set by
- * an admin are saved (config/buildpali_args.json) and come back after a restart.
+ * <p>In a command: {@code $name} anywhere in a word, {@code $name.2} the second item of a list, {@code $$} a plain
+ * {@code $} ({@link ValueTemplate} owns the notation). A name that is no variable is refused. Players' variables and
+ * the global ones set by an admin are saved (config/buildpali_args.json) and come back after a restart.
  */
 public class ArgsService {
     private static final ArgsService INSTANCE = new ArgsService();
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
-    /** $$, or $name with an optional [n] or ?; a name may be a tag (c:ores, minecraft:mineable/axe). */
-    private static final Pattern VAR = Pattern.compile(
-        "\\$\\$|\\$([A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z0-9_/.]+)?)(\\[(\\d+)\\]|\\?)?");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Random RANDOM = new Random();
 
     /** Where the variables are saved; null until the server sets it (then nothing is saved). */
     private Path file;
@@ -138,7 +135,7 @@ public class ArgsService {
      */
     public void setArg(String playerId, String name, String value) {
         playerArgs.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
-            .put(name.toLowerCase(Locale.ROOT), value);
+            .put(name, value);
         save();
     }
 
@@ -157,36 +154,34 @@ public class ArgsService {
      * 인자 가져오기
      */
     public String getArg(String playerId, String name) {
-        String nameLower = name.toLowerCase(Locale.ROOT);
-
         // 1. 플레이어 인자 먼저 확인
         Map<String, String> playerArg = playerArgs.get(playerId);
         if (playerArg != null) {
-            String val = playerArg.get(nameLower);
+            String val = playerArg.get(name);
             if (val != null) return val;
         }
 
         // 2. 활성 통합 프리셋 팩의 patterns / masks 확인 ($이름 공유 네임스페이스)
         var pLookup = presetLookup;
         if (pLookup != null) {
-            String presetVal = pLookup.apply(nameLower);
+            String presetVal = pLookup.apply(name);
             if (presetVal != null) return presetVal;
         }
 
         // 3. 전역 인자 확인
-        String globalVal = globalArgs.get(nameLower);
+        String globalVal = globalArgs.get(name);
         if (globalVal != null) return globalVal;
 
-        // 3. 동적 태그 바인딩 (e.g. $c:ores, $minecraft:logs, $small_flowers)
+        // 3. 동적 태그 바인딩 (e.g. $logs, $small_flowers)
         try {
             PlatformBlockInfo info = PlatformBlockInfo.get();
-            String tagId = PlatformBlockInfo.namespaced(nameLower);
+            String tagId = PlatformBlockInfo.namespaced(name);
             if (info.tagExists(tagId)) {
                 List<String> blocks = info.tagBlocks(tagId);
                 if (!blocks.isEmpty()) return String.join(",", blocks);
             }
-            if (info.tagExists("c:" + nameLower)) {
-                List<String> blocks = info.tagBlocks("c:" + nameLower);
+            if (info.tagExists("c:" + name)) {
+                List<String> blocks = info.tagBlocks("c:" + name);
                 if (!blocks.isEmpty()) return String.join(",", blocks);
             }
         } catch (Exception ignored) {}
@@ -199,7 +194,7 @@ public class ArgsService {
      */
     public boolean removeArg(String playerId, String name) {
         Map<String, String> playerArg = playerArgs.get(playerId);
-        if (playerArg != null && playerArg.remove(name.toLowerCase(Locale.ROOT)) != null) {
+        if (playerArg != null && playerArg.remove(name) != null) {
             save();
             return true;
         }
@@ -249,7 +244,7 @@ public class ArgsService {
      * 전역 인자 추가 (admin)
      */
     public void setGlobalArg(String name, String value) {
-        globalArgs.put(name.toLowerCase(Locale.ROOT), value);
+        globalArgs.put(name, value);
         save();
     }
 
@@ -257,7 +252,7 @@ public class ArgsService {
      * 전역 인자 삭제 (admin)
      */
     public boolean removeGlobalArg(String name) {
-        boolean removed = globalArgs.remove(name.toLowerCase(Locale.ROOT)) != null;
+        boolean removed = globalArgs.remove(name) != null;
         if (removed) save();
         return removed;
     }
@@ -271,160 +266,95 @@ public class ArgsService {
         return playerArg != null ? playerArg.size() : 0;
     }
 
-    /** A command with its variables replaced, and the names that were no variable (left as written). */
-    public record Resolved(String command, List<String> unknown) {}
+    /** The names {@code playerId} can use in a command; an empty id (the console) has the global ones. */
+    public ValueTemplate.Scope scope(String playerId) {
+        return new PlayerScope(playerId);
+    }
+
+    /** The names a player's command line can use ({@code $name}); item n of a comma list is its part {@code .n}. */
+    private final class PlayerScope implements ValueTemplate.Scope {
+        private final String playerId;
+
+        PlayerScope(String playerId) {
+            this.playerId = playerId;
+        }
+
+        @Override
+        public String value(String name) {
+            return getArg(playerId, name);
+        }
+
+        @Override
+        public String part(String name, String part) {
+            if (!part.matches("[0-9]{1,6}")) return null;
+            List<String> items = MaskParser.splitTop(getArg(playerId, name), ',', false);
+            int n = Integer.parseInt(part);
+            return n >= 1 && n <= items.size() ? unweighted(items.get(n - 1)) : null;
+        }
+
+        @Override
+        public Collection<String> names() {
+            return listArgs(playerId).keySet();
+        }
+    }
 
     /**
-     * 명령어 내 $변수 치환
-     * 예: "set $blocks" -> "set stone,dirt,grass_block"; "set 50%$stone,$dirt" too; "$$" -> "$"
+     * 명령어 내 $변수 치환 (기호는 {@link ValueTemplate})
+     * 예: "set $blocks" -> "set stone,dirt,grass_block"; "set $blocks.2" -> "set dirt"; "$$" -> "$"
+     *
+     * @throws InputException naming the variable that does not exist (and a close name), or a place that cannot be read
      */
     public String resolveArgs(String playerId, String command) {
-        return resolve(playerId, command).command();
-    }
-
-    /** {@link #resolveArgs}, with the names that matched no variable. */
-    public Resolved resolve(String playerId, String command) {
-        if (command == null || command.indexOf('$') < 0) return new Resolved(command, List.of());
-        List<String> unknown = new ArrayList<>();
-        var m = VAR.matcher(command);
-        StringBuilder sb = new StringBuilder();
-        while (m.find()) {
-            String rep;
-            if (m.group().equals("$$")) {
-                rep = "$";
-            } else {
-                String value = getArg(playerId, m.group(1));
-                if (value == null) {
-                    unknown.add("$" + m.group(1));
-                    rep = m.group();
-                } else {
-                    rep = pick(value, m.group(2), m.group(3));
-                    if (rep == null) {
-                        unknown.add(m.group());   // [n] past the list's end
-                        rep = m.group();
-                    }
-                }
-            }
-            m.appendReplacement(sb, Matcher.quoteReplacement(rep));
-        }
-        m.appendTail(sb);
-        return new Resolved(sb.toString(), unknown);
+        if (command == null) return null;
+        return orBiomeHint(() -> ValueTemplate.fill(command, scope(playerId), ExpressionParser.VALUES));
     }
 
     /**
-     * The value, or one item of it: {@code [n]} the n-th (from 1) of its comma list, its weight dropped; {@code ?} one
-     * at random by the weights ("50%grass_block,30%dirt"). null when n is past the end.
+     * A whole command line with its {@code $name}s filled, before it is read ({@link CommandVariables}).
+     *
+     * @param category whether a word is a category of {@code /bp}
+     * @throws InputException as {@link #resolveArgs}, or when a value would become more than one word
      */
-    static String pick(String value, String selector, String index) {
-        if (selector == null) return value;
-        String[] items = MaskParser.splitTop(value, ',', false).toArray(new String[0]);
-        if (index != null) {
-            int n = Integer.parseInt(index);
-            return n >= 1 && n <= items.length ? unweighted(items[n - 1]) : null;
-        }
-        double total = 0;
-        double[] w = new double[items.length];
-        for (int i = 0; i < items.length; i++) {
-            w[i] = weight(items[i]);
-            total += w[i];
-        }
-        double r = RANDOM.nextDouble() * total;
-        for (int i = 0; i < items.length; i++) {
-            r -= w[i];
-            if (r < 0) return unweighted(items[i]);
-        }
-        return unweighted(items[items.length - 1]);
+    public String resolveLine(String playerId, String line, Predicate<String> category) {
+        return orBiomeHint(() -> CommandVariables.fill(line, category, scope(playerId), ExpressionParser.VALUES));
     }
 
-    /** Extracts {@code [ratioText, innerPattern]} from {@code weight(n, pattern)}, or null. */
-    private static String[] parseNativeWeight(String trimmed) {
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (!lower.startsWith("weight") || !trimmed.endsWith(")")) return null;
-        int open = trimmed.indexOf('(');
-        if (open < 6 || !trimmed.substring(6, open).trim().isEmpty()) return null;
-        List<String> args = MaskParser.splitTop(trimmed.substring(open + 1, trimmed.length() - 1), ',', false);
-        if (args.size() != 2) return null;
-        return new String[]{args.get(0).trim(), args.get(1).trim()};
+    private static String orBiomeHint(Supplier<String> filling) {
+        try {
+            return filling.get();
+        } catch (ValueTemplate.TemplateException e) {
+            // FAWE's $plains: no value of that name, but a biome, which has its own notation here
+            String name = e.unknownName();
+            if (name == null || !PlatformBlockInfo.installed() || !PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(name))) throw e;
+            String converted = "biome(" + name + ")";
+            throw new InputException("msg.parse.pattern.worldedit_form",
+                "Write patterns in BuildPali syntax: " + converted, "converted", converted);
+        }
     }
 
-    private static double weight(String item) {
-        String trimmed = item.trim();
-        String[] nw = parseNativeWeight(trimmed);
-        if (nw != null) {
-            try {
-                return MaskFunctions.num(nw[0], MaskFunctions.Quantity.FRACTION, trimmed);
-            } catch (RuntimeException ignored) {}
-        }
-        int pct = trimmed.indexOf('%');
-        if (pct > 0) {
-            try {
-                return Double.parseDouble(trimmed.substring(0, pct).trim());
-            } catch (NumberFormatException ignored) {}
-        }
-        int colon = trailingRatioColon(trimmed);
-        if (colon > 0) {
-            try {
-                return Double.parseDouble(trimmed.substring(colon + 1).trim());
-            } catch (NumberFormatException ignored) {}
-        }
-        return 1;
-    }
-
+    /** A list item without the {@code weight(n, ...)} around it. */
     private static String unweighted(String item) {
         String s = item.trim();
-        String[] nw = parseNativeWeight(s);
-        if (nw != null) {
-            try {
-                MaskFunctions.num(nw[0], MaskFunctions.Quantity.FRACTION, s);
-                return nw[1];
-            } catch (RuntimeException ignored) {}
-        }
-        int pct = s.indexOf('%');
-        if (pct > 0) {
-            try {
-                Double.parseDouble(s.substring(0, pct).trim());
-                return s.substring(pct + 1).trim();
-            } catch (NumberFormatException ignored) {}
-        }
-        int colon = trailingRatioColon(s);
-        if (colon > 0) {
-            try {
-                Double.parseDouble(s.substring(colon + 1).trim());
-                return s.substring(0, colon).trim();
-            } catch (NumberFormatException ignored) {}
-        }
-        return s;
-    }
-
-    private static int trailingRatioColon(String item) {
-        int depth = 0;
-        int lastColon = -1;
-        for (int i = 0; i < item.length(); i++) {
-            char c = item.charAt(i);
-            if (c == '[' || c == '{') depth++;
-            else if ((c == ']' || c == '}') && depth > 0) depth--;
-            else if (c == ':' && depth == 0) lastColon = i;
-        }
-        if (lastColon <= 0 || lastColon >= item.length() - 1) return -1;
-        String suffix = item.substring(lastColon + 1).trim();
-        return suffix.matches("\\d+(?:\\.\\d+)?") ? lastColon : -1;
+        if (!s.toLowerCase(Locale.ROOT).startsWith("weight") || !s.endsWith(")")) return s;
+        int open = s.indexOf('(');
+        if (open < 6 || !s.substring(6, open).trim().isEmpty()) return s;
+        List<String> args = MaskParser.splitTop(s.substring(open + 1, s.length() - 1), ',', false);
+        return args.size() == 2 ? args.get(1).trim() : s;
     }
 
     /**
      * 인자 정보
      */
     public ArgInfo getArgInfo(String playerId, String name) {
-        String nameLower = name.toLowerCase(Locale.ROOT);
-
         Map<String, String> playerArg = playerArgs.get(playerId);
         if (playerArg != null) {
-            String val = playerArg.get(nameLower);
+            String val = playerArg.get(name);
             if (val != null) {
                 return new ArgInfo(name, val, false);
             }
         }
 
-        String globalVal = globalArgs.get(nameLower);
+        String globalVal = globalArgs.get(name);
         if (globalVal != null) {
             return new ArgInfo(name, globalVal, true);
         }

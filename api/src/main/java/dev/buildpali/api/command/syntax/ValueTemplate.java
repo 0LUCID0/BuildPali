@@ -1,0 +1,486 @@
+package dev.buildpali.api.command.syntax;
+
+import dev.buildpali.api.msg.InputException;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The template layer: puts named values into a text and repeats a text over a range, without ever calculating itself.
+ *
+ * <p>{@code $name} and {@code $(name)} are the value, {@code $name.2} a part of it, {@code $name?} an optional place,
+ * {@code $...} the words left over (an alias), {@code $calc(formula)} a number from the formula layer, {@code $$} a plain {@code $}. A named value has its {@code $}
+ * inside {@code $calc(...)} too: {@code $calc($r*2)}. Values go in as they are and are not read again, so a template
+ * cannot recurse, loop or change a name. The text in {@code regex('...')} is left alone.</p>
+ *
+ * <p>Parts: the scope and formula it is given; filling a text; {@code $calc} and its corrections; ranges; names.</p>
+ */
+public final class ValueTemplate {
+
+    /** The most texts one range may give. */
+    public static final int MAX_EXPANSIONS = 4096;
+    /** The longest text a filled template may become. */
+    public static final int MAX_LENGTH = 65536;
+
+    private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]*");
+    private static final Pattern RANGE = Pattern.compile("(-?\\d{1,9})\\.\\.(-?\\d{1,9})");
+    private static final Pattern NUMBER = Pattern.compile("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
+    /** {@code $calc} and the values of the situation, which no declaration may take. */
+    private static final Set<String> TAKEN = new HashSet<>(Arrays.asList(
+        "calc", "pos", "pos1", "pos2", "facing", "hand", "player"));
+
+    private ValueTemplate() {}
+
+    /** The names a template can see. */
+    public interface Scope {
+        /** The value of {@code name}, or null when there is none. */
+        String value(String name);
+
+        /** The part {@code part} of the value of {@code name} (a list's item from 1, or a property), or null when it has none. */
+        default String part(String name, String part) {
+            return null;
+        }
+
+        /** Every name, for the hint about a mistyped one. */
+        Collection<String> names();
+
+        /** Whether {@code $name?} (written as {@code name=value}, or as nothing without a value) means something here. */
+        default boolean optionalPlaces() {
+            return false;
+        }
+
+        /** What {@code $...} stands for (the words no other place took), or null where it means nothing. */
+        default String rest() {
+            return null;
+        }
+
+        /**
+         * Whether a value may itself be a {@code $name} that a later filling knows: a {@code $calc(...)} over one is
+         * passed on with the values put in, instead of being calculated here.
+         */
+        default boolean passesNames() {
+            return false;
+        }
+    }
+
+    /** The formula layer, as {@code $calc(...)} calls it. */
+    public interface Formula {
+        /** The number {@code expression} gives; named values are already numbers in it. */
+        double evaluate(String expression);
+    }
+
+    /** A template that cannot be filled, and where in its text the reason is. */
+    public static final class TemplateException extends InputException {
+        private static final long serialVersionUID = 1L;
+        private final int position;
+        private String unknownName;
+
+        TemplateException(int position, String key, String english, Object... args) {
+            super(key, english, args);
+            this.position = position;
+        }
+
+        public int position() {
+            return position;
+        }
+
+        /** The name nothing defines, or null when the refusal is about something else. */
+        public String unknownName() {
+            return unknownName;
+        }
+    }
+
+    /** The outer scope inside {@code $calc(...)}: every value is a number, in brackets so that {@code $r**2} of -3 is 9. */
+    private static final class Numbers implements Scope {
+        private final Scope outer;
+        private final boolean passNames;
+
+        Numbers(Scope outer, boolean passNames) {
+            this.outer = outer;
+            this.passNames = passNames;
+        }
+
+        @Override
+        public String value(String name) {
+            return number(name, outer.value(name));
+        }
+
+        @Override
+        public String part(String name, String part) {
+            return number(name + "." + part, outer.part(name, part));
+        }
+
+        @Override
+        public Collection<String> names() {
+            return outer.names();
+        }
+
+        private String number(String name, String value) {
+            if (value == null) return null;
+            if (passNames && value.indexOf('$') >= 0) return "(" + value + ")";
+            double number = NUMBER.matcher(value.trim()).matches() ? Double.parseDouble(value.trim()) : Double.NaN;
+            if (Double.isNaN(number) || Double.isInfinite(number)) {
+                throw new InputException("msg.parse.template.not_number",
+                    "$" + name + " is not a number: " + value, "name", name, "value", value);
+            }
+            return "(" + BigDecimal.valueOf(number).toPlainString() + ")";
+        }
+    }
+
+    /** {@code text} with every place filled from {@code scope}. */
+    public static String fill(String text, Scope scope, Formula formula) {
+        if (text.indexOf('$') < 0) return text;
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+            int literalEnd = RegexLiteral.end(text, i);
+            if (literalEnd > i) {
+                out.append(text, i, literalEnd);
+                i = literalEnd;
+            } else if (c != '$') {
+                out.append(c);
+                i++;
+            } else {
+                int before = out.length();
+                i = fillPlace(text, i, scope, formula, out);
+                // a place that gives nothing takes the space before it along
+                if (out.length() == before && before > 0 && out.charAt(before - 1) == ' '
+                        && (i == text.length() || text.charAt(i) == ' ')) {
+                    out.setLength(before - 1);
+                }
+            }
+            if (out.length() > MAX_LENGTH) {
+                throw new TemplateException(i, "msg.parse.template.too_long",
+                    "The filled text is longer than " + MAX_LENGTH + " characters", "max", MAX_LENGTH);
+            }
+        }
+        return out.toString();
+    }
+
+    /** Fills the place whose {@code $} is at {@code at}; returns where the text goes on. */
+    private static int fillPlace(String text, int at, Scope scope, Formula formula, StringBuilder out) {
+        int i = at + 1;
+        char next = charAt(text, i);
+        if (next == '$') {
+            out.append('$');
+            return i + 1;
+        }
+        if (next == '(') {
+            int close = closing(text, i);
+            if (close < 0) throw unclosed(at, "$(");
+            String name = text.substring(i + 1, close).trim();
+            if (nameEnd(name, 0) != name.length() || name.isEmpty()) {
+                String calculation = asCalculation(name, scope, formula);
+                throw calculation != null ? writeAs(at, calculation) : strayDollar(at);
+            }
+            out.append(valueOf(name, at, scope));
+            return close + 1;
+        }
+        if (text.startsWith("...", i)) {
+            String rest = scope.rest();
+            if (rest == null) throw strayDollar(at);
+            out.append(rest);
+            return i + 3;
+        }
+        int end = nameEnd(text, i);
+        if (end == i) throw strayDollar(at);
+        String name = text.substring(i, end);
+        if (name.equals("calc") && charAt(text, end) == '(') {
+            if (scope instanceof Numbers) {
+                throw new TemplateException(at, "msg.parse.template.calc_inside",
+                    "Inside $calc(...) brackets are enough: write (...) without $calc");
+            }
+            int close = closing(text, end);
+            if (close < 0) throw unclosed(at, "$calc(");
+            String passed = scope.passesNames() ? passed(text.substring(end + 1, close), scope) : null;
+            if (passed != null) {
+                out.append("$calc(").append(passed).append(')');
+                return close + 1;
+            }
+            out.append(calculate(text.substring(end + 1, close), at, scope, formula));
+            return close + 1;
+        }
+        if (charAt(text, end) == '?') {
+            if (!scope.optionalPlaces()) {
+                throw new TemplateException(at, "msg.parse.template.optional_not_here",
+                    "$" + name + "? is an optional place of an alias or a plan; one item of a list at random is pick($" + name + ")",
+                    "name", name);
+            }
+            String value = scope.value(name);
+            if (value != null) out.append(name).append('=').append(value);
+            return end + 1;
+        }
+        int partEnd = charAt(text, end) == '.' ? partEnd(text, end + 1) : end + 1;
+        if (partEnd > end + 1) {
+            String part = text.substring(end + 1, partEnd);
+            // only the part has to be a number: the whole may be a list
+            valueOf(name, at, scope instanceof Numbers ? ((Numbers) scope).outer : scope);
+            String value = scope.part(name, part);
+            if (value == null) {
+                throw new TemplateException(at, "msg.parse.template.no_part",
+                    "$" + name + " has no part ." + part + " (text right after a value: $(" + name + ")." + part + ")",
+                    "name", name, "part", part);
+            }
+            out.append(value);
+            return partEnd;
+        }
+        out.append(valueOf(name, at, scope));
+        return end;
+    }
+
+    /** The calculation with its values put in, when one of them is a name for a later filling; null when none is. */
+    private static String passed(String expression, Scope scope) {
+        try {
+            String filled = fill(expression, new Numbers(scope, true), null);
+            return filled.indexOf('$') >= 0 ? filled : null;
+        } catch (InputException refused) {
+            return null;   // calculating it says what is wrong
+        }
+    }
+
+    private static String valueOf(String name, int at, Scope scope) {
+        String value = scope.value(name);
+        if (value == null) throw unknown(name, at, scope);
+        return value;
+    }
+
+    /** The refusal of a name nothing defines, with the close name it may have been meant to be. */
+    private static TemplateException unknown(String name, int at, Scope scope) {
+        String near = ClosestName.of(name, scope.names());
+        TemplateException refusal;
+        if (near == null) {
+            refusal = new TemplateException(at, "msg.parse.template.unknown_name",
+                "No value is named $" + name + " ($$ is a plain $)", "name", name);
+        } else {
+            refusal = new TemplateException(at, "msg.parse.template.unknown_name_near",
+                "No value is named $" + name + ": did you mean $" + near + "? ($$ is a plain $)", "name", name, "near", near);
+        }
+        refusal.unknownName = name;
+        return refusal;
+    }
+
+    private static TemplateException writeAs(int at, String fixed) {
+        return new TemplateException(at, "msg.parse.template.write_as", "Write it " + fixed, "fixed", fixed);
+    }
+
+    private static TemplateException strayDollar(int at) {
+        return new TemplateException(at, "msg.parse.template.stray_dollar",
+            "A $ is followed by a name; write $$ for a plain $");
+    }
+
+    private static TemplateException unclosed(int at, String open) {
+        return new TemplateException(at, "msg.parse.template.unclosed", open + "...) is not closed", "open", open);
+    }
+
+    private static String calculate(String expression, int at, Scope scope, Formula formula) {
+        try {
+            return calculate(expression, scope, formula);
+        } catch (RuntimeException e) {
+            String fixed = asCalculation(expression, scope, formula);
+            if (fixed != null) throw writeAs(at, fixed);
+            TemplateException failure = new TemplateException(at, "msg.parse.template.calc",
+                "$calc(" + expression + "): " + e.getMessage(), "expression", expression, "error", e);
+            failure.initCause(e);
+            throw failure;
+        }
+    }
+
+    private static String calculate(String expression, Scope scope, Formula formula) {
+        if (formula == null) throw new IllegalStateException("No formula layer is registered");
+        double result = formula.evaluate(fill(expression, new Numbers(scope, false), null));
+        if (Double.isNaN(result) || Double.isInfinite(result)) {
+            throw new InputException("msg.parse.template.not_finite", "The result is not a finite number");
+        }
+        return number(result);
+    }
+
+    /**
+     * How a calculation written without its notation is written: {@code r*2} is {@code $calc($r*2)}. Null when it is no
+     * calculation over the names of {@code scope}, so what this returns can always be filled.
+     */
+    public static String asCalculation(String expression, Scope scope, Formula formula) {
+        StringBuilder fixed = new StringBuilder();
+        int i = 0;
+        while (i < expression.length()) {
+            boolean place = expression.charAt(i) == '$';
+            int end = place ? placeEnd(expression, i) : nameEnd(expression, i);
+            if (end == i) {
+                fixed.append(expression.charAt(i++));
+                continue;
+            }
+            String word = expression.substring(i, end);
+            String name = word.toLowerCase(Locale.ROOT);
+            boolean named = !place && charAt(expression, end) != '(' && scope.value(name) != null;
+            fixed.append(named ? "$" + name : word);
+            i = end;
+        }
+        try {
+            calculate(fixed.toString(), scope, formula);
+            return "$calc(" + fixed + ")";
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The end of the {@code $name}, {@code $name.part} or {@code $(name)} at {@code at}. */
+    private static int placeEnd(String text, int at) {
+        int end = charAt(text, at + 1) == '(' ? closing(text, at + 1) + 1 : nameEnd(text, at + 1);
+        return Math.max(charAt(text, end) == '.' ? partEnd(text, end + 1) : end, at + 1);
+    }
+
+    /** A number as a template writes it: a whole one without a point ({@code 3.0} would be a double tag in SNBT), others short. */
+    public static String number(double value) {
+        if (value == Math.rint(value)) return new BigDecimal(value).toBigInteger().toString();
+        // ten digits: 0.1 + 0.2 is 0.3
+        BigDecimal shortened = new BigDecimal(value).round(new MathContext(10));
+        return shortened.signum() == 0 ? "0" : shortened.stripTrailingZeros().toPlainString();
+    }
+
+    /** {@code text} written so that filling it gives {@code text} back. */
+    public static String escape(String text) {
+        if (text.indexOf('$') < 0) return text;
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
+            int end = Math.max(RegexLiteral.end(text, i), i + 1);
+            if (text.charAt(i) == '$') out.append('$');
+            out.append(text, i, end);
+            i = end;
+        }
+        return out.toString();
+    }
+
+    /**
+     * {@code text} filled once for each whole number of {@code range} ({@code 1..20}, both ends included, in order), in
+     * which {@code name} is that number. {@code name} must be free to declare ({@link #requireFree}).
+     */
+    public static List<String> expand(String text, String name, String range, Scope scope, Formula formula) {
+        requireFree(name);
+        Matcher m = RANGE.matcher(range.trim());
+        if (!m.matches()) {
+            throw new InputException("msg.parse.template.bad_range", "Not a range like 1..20: " + range, "range", range);
+        }
+        int from = Integer.parseInt(m.group(1));
+        int to = Integer.parseInt(m.group(2));
+        if (to < from) {
+            throw new InputException("msg.parse.template.reversed_range",
+                "A range goes up, lowest first: " + to + ".." + from, "range", to + ".." + from);
+        }
+        if ((long) to - from + 1 > MAX_EXPANSIONS) {
+            throw new InputException("msg.parse.template.range_too_long",
+                "The range " + range + " gives more than " + MAX_EXPANSIONS + " texts", "range", range, "max", MAX_EXPANSIONS);
+        }
+        List<String> out = new ArrayList<>(to - from + 1);
+        for (int i = from; i <= to; i++) out.add(fill(text, inside(scope, name, String.valueOf(i)), formula));
+        return out;
+    }
+
+    /** {@code outer} with one more name, which hides an outer one of the same name. */
+    private static Scope inside(Scope outer, String name, String value) {
+        return new Scope() {
+            @Override
+            public String value(String asked) {
+                return asked.equals(name) ? value : outer.value(asked);
+            }
+
+            @Override
+            public String part(String asked, String part) {
+                return asked.equals(name) ? null : outer.part(asked, part);
+            }
+
+            @Override
+            public Collection<String> names() {
+                Set<String> all = new LinkedHashSet<>(outer.names());
+                all.add(name);
+                return all;
+            }
+
+            @Override
+            public boolean optionalPlaces() {
+                return outer.optionalPlaces();
+            }
+
+            @Override
+            public String rest() {
+                return outer.rest();
+            }
+
+            @Override
+            public boolean passesNames() {
+                return outer.passesNames();
+            }
+        };
+    }
+
+    /** Whether {@code name} has the shape of a name: {@code [a-z_][a-z0-9_]*}. */
+    public static boolean isName(String name) {
+        return name != null && NAME.matcher(name).matches();
+    }
+
+    /**
+     * Refuses to declare {@code name}: it is no name, or it already means something in every template ({@code calc}, a
+     * value of the situation). A name of the formula language is free: {@code $x} has its {@code $} and {@code x} has none.
+     */
+    public static void requireFree(String name) {
+        if (!isName(name)) {
+            String small = name == null ? null : name.toLowerCase(Locale.ROOT);
+            if (isName(small)) throw writeAs(0, small);
+            throw new InputException("msg.parse.template.bad_name",
+                "Not a name (small letters, digits and _, no digit first): " + name, "name", String.valueOf(name));
+        }
+        if (TAKEN.contains(name)) {
+            throw new InputException("msg.parse.template.taken_name", "The name " + name + " already has a meaning", "name", name);
+        }
+    }
+
+    /** The name in a text that is only {@code $name} or {@code $(name)}, else null. */
+    public static String soleName(String text) {
+        if (text.length() < 2 || text.charAt(0) != '$') return null;
+        boolean wrapped = text.charAt(1) == '(' && text.endsWith(")");
+        String name = wrapped ? text.substring(2, text.length() - 1).trim() : text.substring(1);
+        return isName(name) ? name : null;
+    }
+
+    private static char charAt(String text, int i) {
+        return i < text.length() ? text.charAt(i) : 0;
+    }
+
+    private static boolean isNameChar(char c, boolean first) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || (!first && c >= '0' && c <= '9');
+    }
+
+    /** Capitals are read as part of a name, so that {@code $myWall} is reported as a whole instead of filling {@code $my}. */
+    private static int nameEnd(String text, int from) {
+        int i = from;
+        while (i < text.length() && isNameChar(text.charAt(i), i == from)) i++;
+        return i;
+    }
+
+    /** The end of a part: a number or a name. */
+    private static int partEnd(String text, int from) {
+        int i = from;
+        while (i < text.length() && text.charAt(i) >= '0' && text.charAt(i) <= '9') i++;
+        return i > from ? i : nameEnd(text, from);
+    }
+
+    /** Where the bracket opened at {@code open} closes, or -1. */
+    private static int closing(String text, int open) {
+        int depth = 0;
+        for (int i = open; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '(') depth++;
+            else if (c == ')' && --depth == 0) return i;
+        }
+        return -1;
+    }
+}

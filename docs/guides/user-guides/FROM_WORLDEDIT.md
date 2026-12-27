@@ -74,7 +74,7 @@ WorldEdit과 다른 점:
 - **순서와 묶음이 자유롭습니다.** 공통 파서 하나가 플래그를 이름으로 펼친 뒤 명령에 넘깁니다.
 - **명령에 없는 옵션은 거절합니다.** 펼친 이름이 그 명령에 선언돼 있지 않으면 어느 이름이 없는지 알려 주고 실행하지 않습니다. 받기만 하고 효과가 없는 옵션은 두지 않습니다.
 - **값을 받는 옵션은 이름으로만 씁니다.** 예: `edit maze`의 `algo=prim shape=circle levels=3`, `distr`의 `from=clipboard`.
-- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp custom flag set m algo=prim shape=circle loops=20` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `custom flag list`, `custom flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
+- **사용자 플래그.** 기본 사전이 쓰지 않는 글자에 자기 묶음을 붙일 수 있습니다. `/bp custom flag set m algo=prim shape=circle loops=0.2` 뒤에는 `-m`이 그 세 옵션입니다. 기본 글자는 다시 정할 수 없습니다. `custom flag list`, `custom flag delete`로 관리하고, 별칭과 같은 곳(`CommandAliasRegistry`)에 플레이어별로 저장됩니다.
 - GUI와 명령 기록에는 펼친 원래 형태가 남습니다. 다른 사람이 복사해 실행해도 같은 결과가 나오게 하려는 것입니다.
 
 ### 2.4 브러시는 `/bp tool brush`
@@ -163,7 +163,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | 클립보드 | `copy` `cut` `paste` `rotate` `flip` → `clipboard …`, `clearclipboard` → `clipboard clear` |
 | 기록 | `undo` `redo` → `history …`, `clearhistory` → `history clear` |
 | 도구 | `brush` → `tool brush`, `none` → `tool unbind`, `sp` `superpickaxe` → `tool bind superpickaxe` |
-| 주변·월드 | `drain` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
+| 주변·월드 | `drain` `ex` `extinguish` `forestgen` `pumpkins` → `near …`, `fixwater` `fixlava` → `near fix water/lava`, `butcher` → `near remove mobs`, `removeabove` `removebelow` → `near remove above/below`, `removenear` → `near remove block`, `replacenear` → `near replace`, `remove` → `near remove entity`, `forest` `flora` → `edit …`(밀도 0~100을 0..1로 바꿔 넘김, `forestgen` `pumpkins`도 같음), `setbiome` → `edit biome set`, `biomelist` → `world biome list`, `searchitem` → `system searchitem` |
 | 이동 | `jumpto` `j` `thru` `up` `ascend` `descend` `unstuck` → `navigate …` |
 | 설계도 | `schemload` `schemsave` `schemdelete` `schemlist` → `schematic …` |
 
@@ -176,7 +176,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 자기 별칭은 인자 자리를 가질 수 있습니다.
 
 ```bash
-/bp custom alias add hs bp generate sphere {block:pattern=stone} {radius:int=8} -h
+/bp custom alias add hs "bp generate sphere $block $radius -h" block=pattern(default=stone) radius=integer(default=8)
 /bp hs glass 12           # → /bp generate sphere glass 12 -h
 ```
 

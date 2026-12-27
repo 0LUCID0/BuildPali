@@ -129,10 +129,10 @@ Registers and dispatches editor commands.
 
 Resolves command aliases and their arguments.
 
-- `AliasArgs.java` — An alias template filled with what the player typed - the one place both ways of running an alias go through (/name ...
+- `AliasArgs.java` — An alias filled with what the player typed: the one place both ways of running an alias go through (/name ...
 - `AliasMemoryStore.java` — Manages the in-memory storage, ownership namespaces, and permission sharing for command aliases.
-- `AliasParameterParser.java` — Handles parsing, validation, and substitution of alias parameter templates.
 - `AliasStorage.java` — Persistent storage for command aliases.
+- `AliasTemplate.java` — An alias as it is written and stored: the command with $name places, and the types declared beside it.
 - `CommandAliasRegistry.java` — Command alias system for BuildPali.
 - `CommandAliasServiceImpl.java` — Default implementation of CommandAliasService.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
@@ -152,6 +152,7 @@ Defines typed arguments and options for editor commands.
 - `BoxOption.java` — Parses a bounding box option box=x1,y1,z1..x2,y2,z2 for selection commands so inline box overrides share one format everywhere.
 - `CommandOptions.java` — Reads the options at the end of any /bp command in one way: name=value words, and one-letter flags that the FlagDictionary expands to them, in any order or bundle (-eb = -b -e).
 - `CommandTreeLint.java` — Checks the /bp command paths against the structure rules (one command, one path), so a path that breaks them fails a test instead of reaching players.
+- `CommandVariables.java` — Where $name counts in a /bp line: filled once before the line is read, and shown as valid while typed.
 - `FlagDictionary.java` — The one place a one-letter flag gets its meaning: built-in letters fixed for every command, plus each player's own letters, each expanding to name=value options.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
@@ -299,7 +300,7 @@ Decides which positions an edit may affect.
 - `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
 - `CompositeMask.java` — AND, OR, XOR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
-- `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
+- `ExpressionMask.java` — The expression mask expr(y>64 && x<0): matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
 - `FaweMaskSyntax.java` — Reads FAWE's bracketed arguments ([stone][1][3]), which only the conversion of FAWE masks and patterns into BuildPali's spelling needs (WorldEditMasks, the pattern syntax); /bp masks call functions instead.
 - `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
 - `Mask.java` — A mask determines which blocks should be affected by an operation.
@@ -404,6 +405,7 @@ Selects which block an edit places at a position.
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
+- `PickPattern.java` — pick(stone,weight(3,dirt)): one entry of the list for the whole edit, chosen by weight from the command's seed.
 - `PositionRandom.java` — Random choices made from a cell's position and the command's seed, so a pattern gives the same block for the same cell whatever thread or order the cells are processed in, and the same seed repeats a result.
 - `RandomPattern.java` — Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
 - `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block, rolled from the position and the seed.
@@ -478,9 +480,10 @@ Supplies diagnostics for editing examples.
 
 Evaluates bounded expressions used in edits.
 
+- `CompiledExpression.java` — A formula read once by ExpressionParser and evaluated per cell; it never changes, so threads can share one.
 - `DeformExpression.java` — WorldEdit's deform expressions: statements separated by ; that move a point — x*=1.5; y-=0.2*sin(x*3) — each an assignment to x, y or z (=, +=, -=, *=, /=) whose right side is an ExpressionParser expression of the cur...
 - `ExpressionBudget.java` — WorldEdit's //timeout for BuildPali: how long an expression-driven edit (generate, deform, the script brush) may keep evaluating before it stops.
-- `ExpressionParser.java` — Mathematical expression parser and evaluator for 3D generation.
+- `ExpressionParser.java` — The formula layer's only reader: turns a formula's text into a CompiledExpression once, and owns its names and grammar.
 - `WorldEditExpressions.java` — Translates FAWE comparison expressions into native function calls while preserving operand boundaries.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/extension
@@ -784,14 +787,16 @@ Regression tests for core logic clipboard transform behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/form
 
 - `CommandGrammarTest.java` — Checks the typed-line reading and the GBNF and JSON schema made from it.
-- `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, fallback arithmetic, ExpressionParser hook, and plan resolution.
+- `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, and plans: their variables, formulas and the places in their steps.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 
 - `BoxOptionTest.java` — Unit tests for BoxOption parsing and syntax rejection.
 - `CommandOptionsTest.java` — Proves options read the same in any order or bundle, flags mean one thing everywhere, and player flags cannot take a built-in letter.
 - `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
+- `CommandVariablesTest.java` — Variables in a whole /bp line: filled in every word once, one word each, stored texts kept, names completed.
 - `PosOptionTest.java` — Unit tests for PosOption coordinate parsing and syntax rejection.
+- `ValueTemplateTest.java` — Proves the template layer fills names, parts, ranges and $calc as the symbol table says, refuses the rest at its place, and never calculates outside $calc, reads a value again, loops, or runs anything.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
@@ -866,6 +871,7 @@ Regression tests for core logic edit pattern behavior.
 - `HeightPatternTest.java` — height(): each band's pattern at the Y it covers, ends included, first band wins, other heights left alone.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
+- `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/remap
@@ -884,8 +890,10 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 
+- `CompiledExpressionTest.java` — Proves the compiled formula gives what the per-cell reader (InterpretedExpression) gave, results and refusals, also when threads share it, and that a formula stays one expression: no loops, assignments, recursion or c...
 - `DeformExpressionTest.java` — WorldEdit's deform statements over BuildPali's expression parser.
 - `ExpressionParserTest.java` — Pins expression operator precedence (comparisons bind tighter than &&, && tighter than ||) and the angle units.
+- `InterpretedExpression.java` — The evaluator that read the text again for every cell, kept only as the reference CompiledExpression is compared with.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/generator/tree
 
@@ -1017,6 +1025,12 @@ Connects client-side editing services to the game.
 - `SelectionRenderer.java` — Fallback selection box renderer for the core module.
 - `VisualizerClientInit.java` — Holds the client's copy of the selection corners for SelectionRenderer, plus a render hook used only as an entrypoint.
 
+## core/mod-fabric-1_21_1/src/client/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/client
+
+Client-only game hooks of the core module: how /bp lines look and complete in the game's own command input.
+
+- `ChatVariablesMixin.java` — The chat and command block input: a $name in a /bp line is not marked red where a number, direction or point is due, the arguments after it still complete, and the name itself completes.
+
 ## core/mod-fabric-1_21_1/src/client/resources
 
 - `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
@@ -1064,13 +1078,13 @@ Stores copied blocks and their placement bounds.
 
 Registers and dispatches editor commands.
 
-- `AliasContext.java` — What an alias takes from the game: the {@name} values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
-- `AliasSuggestions.java` — Suggestions for an alias's arguments by the placeholder the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument...
+- `AliasContext.java` — What an alias takes from the game: the $name situation values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
+- `AliasSuggestions.java` — Suggestions for an alias's arguments by the place the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument not gi...
 - `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
 - `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
-- `CommandExecutionHelper.java` — Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
+- `CommandExecutionHelper.java` — Runs edit commands: records them for a macro, checks their mask, holds the ones over the player's limit.
 - `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `CommandRegistryState.java` — Shared state for command registry.
 - `CommandServices.java` — Central service locator for command-related services.
@@ -1078,6 +1092,7 @@ Registers and dispatches editor commands.
 - `DynamicRootCommandManager.java` — Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
 - `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
+- `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
@@ -1095,10 +1110,11 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
-- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, density as one percentage, and semantic radius bounds (brush, search, workload, s...
+- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked against the...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...
+- `RatioArgumentType.java` — A share of something (density, chance, threshold) from 0 to 1 in every command, as in patterns, masks and vanilla's integrity; a percentage out of WorldEdit habit is refused with the number to type instead.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
@@ -1320,7 +1336,6 @@ Provides access to block data and lighting for edits.
 Hooks game events and rendering for editor behavior.
 
 - `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
-- `BrushRecipeCaptureMixin.java` — Saved brushes (/bp tool brush save): a /bp tool brush command that binds a brush is remembered as that brush's binding line.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
 - `ChunkDataSenderAccessor.java` — Exposes the chunks-per-tick rate a client last reported to vanilla's chunk batching, so edit resends follow the same per-client flow control instead of a fixed rate.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
@@ -1329,6 +1344,8 @@ Hooks game events and rendering for editor behavior.
 - `ChunkSectionVersionMixin.java` — Increments a per-section version counter whenever ChunkSection.setBlockState mutates a block.
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
+- `CommandCompletionMixin.java` — A completion request for a /bp line that ends in a $name is answered with the player's variables.
+- `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place, and a /bp tool brush line that binds a brush is remembered for saved brushes.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
@@ -1577,12 +1594,15 @@ Checks the availability of localized core messages.
 
 - `FormReaderValidationTest.java` — Verifies FormReader#validate checks syntax, ranges, options, and fix examples without executing commands.
 - `OptionsCompletionTest.java` — Verifies declaration-driven tab completion for options, choices, booleans, masks, patterns, points, directions, axes, and duplicate-option filtering across the live /bp command tree.
+- `RatioArgumentTypeTest.java` — A share is 0..1, and a percentage is refused with the share it stands for.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
+- `CommandMixinsApplyTest.java` — The hooks that fill and complete $names are really in Minecraft's command classes (a missed target would leave them out).
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
+- `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
 - `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the category registrations with every permission check opened, so tests see the shape of the tree, not who may run it.
@@ -1629,7 +1649,7 @@ Checks live-world edit services and wand settings.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 
-- `ArgsServiceTest.java` — $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart.
+- `ArgsServiceTest.java` — $variables in a command: inside a word, $$, list items, $calc, unknown names refused, and saved across a restart.
 - `MacroStorageTest.java` — Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection

@@ -11,6 +11,8 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import dev.buildpali.api.command.syntax.ValueTemplate;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 
@@ -114,6 +116,17 @@ public final class ArgsCommands {
         parent.then(args);
     }
 
+    /** Whether a variable may be called {@code name}; tells the source why not. */
+    private static boolean mayDeclare(ServerCommandSource source, String name) {
+        try {
+            ValueTemplate.requireFree(name);
+            return true;
+        } catch (InputException refused) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", refused));
+            return false;
+        }
+    }
+
     private static int executeAdd(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
@@ -124,6 +137,7 @@ public final class ArgsCommands {
         String name = StringArgumentType.getString(ctx, "name");
         String value = StringArgumentType.getString(ctx, "value");
         String playerId = player.getUuidAsString();
+        if (!mayDeclare(ctx.getSource(), name)) return 0;
 
         ArgsService.getInstance().setArg(playerId, name, value);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.added",
@@ -239,6 +253,7 @@ public final class ArgsCommands {
     private static int executeGlobalAdd(CommandContext<ServerCommandSource> ctx) {
         String name = StringArgumentType.getString(ctx, "name");
         String value = StringArgumentType.getString(ctx, "value");
+        if (!mayDeclare(ctx.getSource(), name)) return 0;
 
         ArgsService.getInstance().setGlobalArg(name, value);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.global.added",

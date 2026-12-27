@@ -335,7 +335,8 @@ public final class AiCommandRunner {
                 int result;
                 BlockEntityWriteScope.enterAi(aiPlayer);
                 try {
-                    result = mgr.getDispatcher().execute(cleanCmd, source.withOutput(captured));
+                    // past CommandManager, so the line is filled here
+                    result = mgr.getDispatcher().execute(CommandValidation.fillLine(source, cleanCmd), source.withOutput(captured));
                 } finally {
                     BlockEntityWriteScope.exitAi(aiPlayer);
                 }

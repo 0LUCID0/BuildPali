@@ -10,8 +10,8 @@ public final class MazeOptionNames {
     /** Name, engine letter ("" for none), and values to suggest separated by "|". */
     public static final String[][] OPTIONS = {
         {"algo", "a", String.join("|", MazeAlgorithmKind.words())}, {"shape", "s", "rect|circle|half|quarter"},
-        {"entrances", "e", "1|2|4|0|n|n,s|e,w|ne,sw|45d|in|n,in"}, {"levels", "l", "2|3|4"}, {"up", "v", "5|10|20|40"},
-        {"width", "w", "1|2|3"}, {"seed", "r", "1|42|2026"}, {"loops", "b", "10|25|50"},
+        {"entrances", "e", "1|2|4|0|n|n,s|e,w|ne,sw|45d|in|n,in"}, {"levels", "l", "2|3|4"}, {"up", "v", "0.05|0.1|0.2|0.4"},
+        {"width", "w", "1|2|3"}, {"seed", "r", "1|42|2026"}, {"loops", "b", "0.1|0.25|0.5"},
         {"goal", "g", "gold_block|diamond_block|beacon|lantern"}, {"climb", "c", "scaffolding|ladder"},
         {"difficulty", "d", "easy|normal|hard"}, {"path", "p", "red_carpet|red_carpet,first|white_carpet|redstone_wire"},
         {"materials", "m", "stone_bricks/mossy_stone_bricks/cracked_stone_bricks|oak_leaves/spruce_leaves"},

@@ -14,11 +14,12 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
-import java.util.regex.Pattern;
 
 /**
  * Handles listing and inspecting aliases.
@@ -45,7 +46,7 @@ public final class AliasQueryCommandHandler {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.header"), false);
                 for (var entry : aliases.entrySet()) {
                     String name = entry.getKey();
-                    String cmd = entry.getValue();
+                    String cmd = AliasTemplate.bodyOf(entry.getValue());
                     source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.entry", "name", name, "command", cmd), false);
                 }
             }
@@ -82,7 +83,7 @@ public final class AliasQueryCommandHandler {
                         boolean isPublished = registry.isPublishedGlobally(alias.aliasName);
                         String publishedTag = isPublished ? " §a[global]" : "";
                         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.alias.entry",
-                            "name", alias.aliasName, "published", publishedTag, "command", alias.command), false);
+                            "name", alias.aliasName, "published", publishedTag, "command", AliasTemplate.bodyOf(alias.command)), false);
                     }
                 }
             }
@@ -108,7 +109,7 @@ public final class AliasQueryCommandHandler {
 
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.listglobal.header", "count", String.valueOf(globalAliases.size())), false);
             for (var entry : globalAliases.entrySet()) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.entry", "name", entry.getKey(), "command", entry.getValue()), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.entry", "name", entry.getKey(), "command", AliasTemplate.bodyOf(entry.getValue())), false);
             }
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
@@ -152,8 +153,11 @@ public final class AliasQueryCommandHandler {
         }
 
         var ctxNames = new ArrayList<String>();
-        var cm = Pattern.compile("\\{@([A-Za-z_][A-Za-z0-9_]*)\\}").matcher(t);
-        while (cm.find()) if (!ctxNames.contains("@" + cm.group(1))) ctxNames.add("@" + cm.group(1));
+        try {
+            for (String s : AliasTemplate.parse(t).situation) ctxNames.add("$" + s);
+        } catch (InputException refused) {   // it came from a file: say what running it would say
+            source.sendError(BuildPaliCoreFabricMod.msg(refused.getKey(), refused.getArgs()));
+        }
         if (!ctxNames.isEmpty()) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.context", "names", String.join(", ", ctxNames)), false);
         }

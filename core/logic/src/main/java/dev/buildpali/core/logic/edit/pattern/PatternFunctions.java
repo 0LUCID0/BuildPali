@@ -29,6 +29,9 @@ import java.util.regex.Matcher;
  *
  * <p>WorldEdit and FAWE pattern spellings are rejected by {@link PatternParser} with a hint
  * produced by {@link WorldEditPatterns}.</p>
+ *
+ * <p>Parts: names, named arguments and usage lines; {@link #call}, which builds each function's pattern; readers of
+ * the noise, gradient, list, keep and state arguments; argument count and usage refusals.</p>
  */
 public final class PatternFunctions {
     private PatternFunctions() {}
@@ -62,6 +65,7 @@ public final class PatternFunctions {
         u.put("hotbar", "hotbar()");
         u.put("clipboard", "clipboard([x,y,z])");
         u.put("weight", "weight(ratio,pattern)");
+        u.put("pick", "pick(pattern,...)");
         u.put("keep", "keep(block|[state])");
         u.put("typeswap", "typeswap(from,to)");
         u.put("anystate", "anystate(block|#tag)");
@@ -164,6 +168,12 @@ public final class PatternFunctions {
                         "Invalid weight in pattern: " + token, "part", token);
                 }
                 return PatternParser.parse(a.get(1), r);
+            }
+            case "pick": {
+                if (a.isEmpty()) throw usage(fn, token);
+                List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+                for (String entry : a) entries.add(parseWeightedEntry(entry, r));
+                return new PickPattern(entries);
             }
             case "keep":
                 requireCount(fn, a, 1, 1, token);

@@ -42,17 +42,18 @@ class InputExceptionKeysTest {
         assertTrue(e.getMessage().contains("Unknown function: nosuchfn"), e.getMessage());
     }
 
-    /** Every key thrown in the logic code is in both lang files, and every name it passes is a placeholder there. */
+    /** Every key thrown in the logic code and the api's command syntax is in both lang files, and every name it passes is a placeholder there. */
     @Test
     void everyThrownKeyIsInBothLangFilesWithItsPlaceholders() throws IOException {
         Path lang = Paths.get("../mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang");
         JsonObject en = JsonParser.parseString(new String(Files.readAllBytes(lang.resolve("en_us.json")), StandardCharsets.UTF_8)).getAsJsonObject();
         JsonObject ko = JsonParser.parseString(new String(Files.readAllBytes(lang.resolve("ko_kr.json")), StandardCharsets.UTF_8)).getAsJsonObject();
-        Pattern thrown = Pattern.compile("new InputException\\(\\s*(?:[^\"]*\\?\\s*)?\"(msg\\.parse\\.[a-z0-9_.]+)\"(?:\\s*:\\s*\"(msg\\.parse\\.[a-z0-9_.]+)\")?([^;]*);", Pattern.DOTALL);
+        Pattern thrown = Pattern.compile("new (?:Input|Template)Exception\\((?:at,|i,)?\\s*(?:[^\"]*\\?\\s*)?\"(msg\\.parse\\.[a-z0-9_.]+)\"(?:\\s*:\\s*\"(msg\\.parse\\.[a-z0-9_.]+)\")?([^;]*);", Pattern.DOTALL);
         Pattern named = Pattern.compile(",\\s*\"([a-zA-Z]\\w*)\"\\s*,");
         List<String> problems = new ArrayList<>();
         int keys = 0;
-        try (Stream<Path> files = Files.walk(Paths.get("src/main/java"))) {
+        try (Stream<Path> files = Stream.concat(Files.walk(Paths.get("src/main/java")),
+                Files.walk(Paths.get("../../api/src/main/java/dev/buildpali/api/command/syntax")))) {
             for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
                 String src = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
                 Matcher m = thrown.matcher(src);

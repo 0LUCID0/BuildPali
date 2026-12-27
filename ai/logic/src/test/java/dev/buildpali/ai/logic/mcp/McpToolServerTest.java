@@ -10,6 +10,7 @@ import dev.buildpali.api.command.model.CommandRegistry;
 import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.command.spi.CommandHandler;
 import dev.buildpali.api.command.syntax.ArgType;
+import dev.buildpali.api.command.syntax.CommandValidation;
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.ChangeSet;
@@ -394,16 +395,26 @@ public class McpToolServerTest {
         plan.add("origin", origin);
         JsonObject vars = new JsonObject();
         vars.addProperty("mat", "stone");
-        vars.addProperty("h", "=oy - 60");
+        vars.addProperty("h", "$calc($oy - 60)");
         plan.add("vars", vars);
         com.google.gson.JsonArray steps = new com.google.gson.JsonArray();
         steps.add("/bp generate cuboid $mat 5 $h 5 at=$origin");
         steps.add("/bp edit bogus $missing");
         plan.add("steps", steps);
 
+        // the formula layer lives in core and registers itself at start-up: here it is a stand-in that knows this one
+        CommandValidation.setFormula(expression -> {
+            assertEquals("(64.0) - 60", expression);
+            return 4;
+        });
         JsonObject planCall = new JsonObject();
         planCall.add("plan", plan);
-        JsonObject planOut = server.callTool("command.validate", planCall, op);
+        JsonObject planOut;
+        try {
+            planOut = server.callTool("command.validate", planCall, op);
+        } finally {
+            CommandValidation.setFormula(null);
+        }
         assertFalse(planOut.get("valid").getAsBoolean());
         assertTrue(planOut.getAsJsonArray("steps").get(0).getAsJsonObject().get("valid").getAsBoolean());
         assertEquals("/bp generate cuboid stone 5 4 5 at=10,64,20",

@@ -1,4 +1,7 @@
 // Builds the editor GUI Fabric 1.21.1 mod (ImGui editor, viewport overlays) and its in-game harness run tasks.
+import java.nio.file.FileSystems
+import java.nio.file.Files
+
 plugins {
     id("fabric-loom")
     `java-library`
@@ -279,6 +282,15 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
+            // The loader remaps every jar in mods/ from intermediary and refuses an access widener that says "named".
+            // This dev jar already has yarn names, which remapping leaves alone, so only the copy's header changes.
+            FileSystems.newFileSystem(modsDir.resolve("buildpali-core.jar").toPath()).use { jar ->
+                val widener = jar.getPath("buildpali-core.accesswidener")
+                val text = Files.readString(widener)
+                val header = Regex("""^(accessWidener\s+v\d+\s+)named""")
+                check(header.containsMatchIn(text)) { "buildpali-core.accesswidener no longer starts with a 'named' header" }
+                Files.writeString(widener, text.replaceFirst(header, "$1intermediary"))
+            }
             println("[gui] Copied ${coreJar.name} -> buildpali-core.jar")
         } else {
             println("[gui] WARN: buildpali-core.jar not found for gui individual run")

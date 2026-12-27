@@ -51,7 +51,7 @@ public final class HarnessCommandAudit {
         "system job status", "system job list", "system info", "tool info",
         // routed to engine commands that never existed (cliphistory, queue, sys, flora)
         "history clipboard list", "history undo clipboard", "system job pause 1", "system configuration", "system configuration includeFluids",
-        "system configuration limit", "help edit", "edit flora 5", "near flora 3 5",
+        "system configuration limit", "help edit", "edit flora 0.05", "near flora 3 0.05",
         "tool brush catenary stone 1.3 1 -h style=chain", "tool brush surfacespline stone 1 0.5", "tool brush sweep 5", "tool brush cliff 4", "tool brush image bp_test_colour 3", "tool unbind",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schematic list", "schematic formats", "schematic loadall bp_no_such_folder", "schematic unload",

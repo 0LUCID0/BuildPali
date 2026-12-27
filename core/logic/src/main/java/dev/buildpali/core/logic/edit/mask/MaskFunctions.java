@@ -46,6 +46,7 @@ public final class MaskFunctions {
                                      "natural", "ores", "logs", "leaves", "liquid", "hotbar"}) {
             u.put(n, n + "()");
         }
+        u.put("y", "y(min..max)");
         u.put("axis", "axis(x|y|z)");
         u.put("above", "above(mask)");
         u.put("below", "below(mask)");
@@ -114,6 +115,12 @@ public final class MaskFunctions {
                 int axis = "xyz".indexOf(a.get(0).toLowerCase(Locale.ROOT));
                 if (a.get(0).length() != 1 || axis < 0) throw usage(fn, token);
                 return new AxisMask(axis);
+            }
+            case "y": {
+                requireCount(fn, a, 1, 1, token);
+                int[] r = intRange(a.get(0), Integer.MIN_VALUE, Integer.MAX_VALUE, token);
+                if (r[0] > r[1]) throw usage(fn, token);
+                return Masks.heightRange(r[0], r[1]);
             }
             case "above":
                 requireCount(fn, a, 1, 1, token);

@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.api.command.syntax.ClosestName;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
@@ -22,11 +23,11 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.core.logic.command.alias.AliasParameterParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSuggestions;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias.AliasTransfer;
@@ -112,10 +113,10 @@ public final class AliasCommands {
 
         // /bp alias rename <old> <new> - rename an alias
         alias.then(literalWithUsage("rename", "usage.alias.rename")
-            .then(CommandManager.argument("oldname", StringArgumentType.word())
+            .then(CommandManager.argument("from", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(ctx -> sendUsage(ctx, "usage.alias.rename"))
-                .then(CommandManager.argument("newname", StringArgumentType.word())
+                .then(CommandManager.argument("to", StringArgumentType.word())
                     .executes(AliasMutationCommandHandler::executeAliasRename))));
 
         // /bp alias info <name> - show alias details
@@ -371,7 +372,7 @@ public final class AliasCommands {
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.header", "count", String.valueOf(roots.size())), false);
         roots.forEach((name, entry) -> {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.list.entry",
-                "name", name, "target", entry.targetCommand(), "type", BuildPaliCoreFabricMod.getLocalizedString(entry.isMacro() ? "alias.root.type.macro" : "alias.root.type.alias")), false);
+                "name", name, "target", AliasTemplate.bodyOf(entry.targetCommand()), "type", BuildPaliCoreFabricMod.getLocalizedString(entry.isMacro() ? "alias.root.type.macro" : "alias.root.type.alias")), false);
         });
         // the aliases that are not root commands (another mod has the name, or it is reserved): /bp <name> only
         var missed = RootAliasCommands.notMounted;
@@ -408,25 +409,7 @@ public final class AliasCommands {
             }
             candidates.addAll(registry.getGlobalAliases().keySet());
         }
-        return nearestCandidate(typed, candidates);
-    }
-
-    static String nearestCandidate(String typed, Iterable<String> candidates) {
-        if (typed == null || typed.isEmpty() || candidates == null) return null;
-        String needle = typed.toLowerCase(Locale.ROOT);
-        String best = null;
-        int bestDist = Integer.MAX_VALUE;
-        for (String cand : candidates) {
-            String lc = cand.toLowerCase(Locale.ROOT);
-            if (lc.equals(needle)) continue;
-            int d = levenshtein(needle, lc);
-            int maxLen = Math.max(needle.length(), lc.length());
-            if (d <= 2 && d * 2 <= maxLen && d < bestDist) {
-                bestDist = d;
-                best = cand;
-            }
-        }
-        return best;
+        return ClosestName.of(typed, candidates);
     }
 
     private static CommandNode<ServerCommandSource> bpRootNode(CommandContext<ServerCommandSource> ctx) {
@@ -450,20 +433,5 @@ public final class AliasCommands {
         } catch (RuntimeException e) {
             return true;
         }
-    }
-
-    private static int levenshtein(String a, String b) {
-        int[] prev = new int[b.length() + 1];
-        for (int j = 0; j <= b.length(); j++) prev[j] = j;
-        for (int i = 1; i <= a.length(); i++) {
-            int[] curr = new int[b.length() + 1];
-            curr[0] = i;
-            for (int j = 1; j <= b.length(); j++) {
-                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-                curr[j] = Math.min(Math.min(curr[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
-            }
-            prev = curr;
-        }
-        return prev[b.length()];
     }
 }

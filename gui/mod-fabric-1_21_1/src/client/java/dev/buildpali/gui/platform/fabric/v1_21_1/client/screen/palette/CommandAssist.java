@@ -5,6 +5,7 @@ import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.SuggestionContext;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.VariableInput;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.command.CommandSource;
 
@@ -40,7 +41,7 @@ public final class CommandAssist {
         CommandDispatcher<CommandSource> dispatcher = handler.getCommandDispatcher();
         CommandSource source = handler.getCommandSource();
         String cmd = input.substring(1);
-        ParseResults<CommandSource> parse = dispatcher.parse(cmd, source);
+        ParseResults<CommandSource> parse = VariableInput.parse(dispatcher, cmd, source);
         // the node the last word hangs from: its children are what can come there
         SuggestionContext<CommandSource> at = parse.getContext().findSuggestionContext(cmd.length());
         CommandNode<CommandSource> parent = at.parent;
