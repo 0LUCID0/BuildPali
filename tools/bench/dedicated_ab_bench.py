@@ -1,6 +1,7 @@
 """Dedicated-server A/B benchmark runner for native BuildPali (Fabric: Vanilla/Moonrise/ScalableLux) vs FAWE (Paper) under identical JVM, world, and client packet accounting."""
 import argparse
 import glob
+import inspect
 import hashlib
 import json
 import math
@@ -538,6 +539,35 @@ def rcon_fill(rc, box, block):
                 rc.cmd(f"fill {ax} {ay} {az} {min(ax + 31, x2)} {min(ay + 31, y2)} {min(az + 31, z2)} {block}")
 
 
+def freeze_lava(rc, bounds, y1=-64, y2=127):
+    """Untimed, for every engine: turns the lava between y1 and y2 into obsidian. Generated lava creeps on for minutes, a
+    step every 1.5 s, and each step asks for light: one that fell into the settle check added up to a second."""
+    x1, z1, x2, z2 = bounds
+    rc.cmd("gamerule commandModificationBlockLimit 1000000")
+    changed = 0
+    for ax in range(x1, x2 + 1, 64):
+        for az in range(z1, z2 + 1, 64):
+            reply = rc.cmd(f"fill {ax} {y1} {az} {min(ax + 63, x2)} {y2} {min(az + 63, z2)} "
+                           "minecraft:obsidian replace minecraft:lava") or ""
+            if "not loaded" in reply.lower() or "too many" in reply.lower():
+                raise RuntimeError(f"lava not replaced at {ax},{az}: {reply}")
+            changed += int(next((w for w in reply.split() if w.isdigit()), 0))
+    rc.cmd("gamerule commandModificationBlockLimit 32768")
+    print(f"[world] lava blocks turned to obsidian: {changed}", flush=True)
+
+
+def freeze_lava_around_player(rc, positions):
+    """Untimed: the same for the chunks that tick around each place the player stands in the run. With simulation
+    distance 10 fluids still flow 11 chunks away. Drops the forced chunks again: run it before the suite's own."""
+    for px, _, pz in dict.fromkeys(positions):
+        cx, cz = px >> 4, pz >> 4
+        x1, z1, x2, z2 = (cx - 11) * 16, (cz - 11) * 16, (cx + 11) * 16 + 15, (cz + 11) * 16 + 15
+        box = (x1 + 1, 0, z1 + 1, x2 - 1, 0, z2 - 1)  # hold_loaded takes the chunks of a box one block wider
+        hold_loaded(rc, box)
+        freeze_lava(rc, (x1, z1, x2, z2))
+        release_loaded(rc, box)
+
+
 def real_setup(rc):
     """Untimed: builds the contents box and generates the far terrain, then lets the far chunks unload."""
     x1, y1, z1, x2, y2, z2 = REAL_CONTENTS
@@ -550,6 +580,7 @@ def real_setup(rc):
     hold_loaded(rc, REAL_FAR)
     # Freshly generated chunks still run their worldgen fluid ticks: let lava and water settle while loaded, or
     # they flow between the snapshot and the check and read as wrong blocks.
+    freeze_lava(rc, (REAL_FAR[0], REAL_FAR[2], REAL_FAR[3], REAL_FAR[5]))
     time.sleep(60.0)
     release_loaded(rc, REAL_FAR)
     for tag in REAL_OVERLAY_CLEAR:
@@ -637,6 +668,81 @@ def measured_order(steps, round_idx, rotate, inner_reps, discard_first):
     return out
 
 
+# Set to a folder (BENCH_TEMPLATES) to keep each prepared world and start every server from a copy of it: generating and
+# preparing one took about three quarters of a measurement.
+TEMPLATE_ROOT = os.environ.get("BENCH_TEMPLATES", "")
+
+
+def template_dir(server_dir: str, engine: str, suite: str) -> str:
+    """The prepared world for this engine, light engine and suite; its name changes with the code that prepares it."""
+    mods = glob.glob(os.path.join(server_dir, "mods", "*.jar"))
+    light = sorted(os.path.basename(m) for m in mods if os.path.basename(m).startswith(("ScalableLux", "Moonrise")))
+    parts = [SEED, engine, suite, repr(light), repr(build_steps(suite)), repr((REAL_FAR, REAL_CONTENTS, REAL_OVERLAY_CLEAR))]
+    parts += [inspect.getsource(fn) for fn in (open_session, prepare_world, freeze_lava, freeze_lava_around_player,
+                                               real_setup, rcon_fill)]
+    key = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:12]
+    return os.path.join(TEMPLATE_ROOT, f"{engine}-{light[0].split('-')[0] if light else 'own'}-{suite}-{key}")
+
+
+def open_session(rc, bot, is_fabric: bool):
+    """Fixed game rules and the watching player, the same for every engine."""
+    rc.cmd("gamerule doDaylightCycle false")
+    rc.cmd("gamerule doMobSpawning false")
+    rc.cmd("gamerule doWeatherCycle false")
+    # No random ticks: grass spreading or buds growing during a task would change blocks the checks compare.
+    rc.cmd("gamerule randomTickSpeed 0")
+    rc.cmd("time set noon")
+
+    bot.connect(timeout_s=30.0)
+    time.sleep(0.5)
+    rc.cmd("op BenchPlayer")
+    rc.cmd("gamemode creative BenchPlayer")
+    rc.cmd("tp BenchPlayer 0 200 0")
+    wait_bot_quiet(bot, quiet_s=1.5, timeout_s=15.0)
+    if is_fabric:
+        bot.send_command("/bp system configuration fast on")
+        time.sleep(0.5)
+
+
+def prepare_world(rc, suite: str):
+    """Untimed: generates the suite's terrain, stops its lava and builds what the tasks need."""
+    steps, fl_bounds = build_steps(suite)
+    freeze_lava_around_player(rc, [HOME] + [st["copy_from"][:3] for st in steps if st.get("copy_from")]
+                              + [st["pos"] for st in steps])
+    wait_for_forceload(rc, *fl_bounds)
+    freeze_lava(rc, fl_bounds)
+    if suite == "real":
+        real_setup(rc)
+        wait_world_idle(rc, "setup")
+
+
+def make_template(java_exe: str, server_dir: str, jar_name: str, extra_jvm, is_fabric: bool, suite: str, target: str):
+    """Prepares a world on a server of its own and keeps it, without the player's data, as target."""
+    print(f"[world] preparing {os.path.basename(target)}", flush=True)
+    write_server_config(server_dir, "bp-template")
+    proc, lf = start_server(java_exe, server_dir, jar_name, extra_jvm, "console-template.log")
+    rc = RconClient("127.0.0.1", RCON_PORT, "bp-template")
+    bot = Mc1211Bot("127.0.0.1", SERVER_PORT, "BenchPlayer")
+    done = False
+    try:
+        open_session(rc, bot, is_fabric)
+        prepare_world(rc, suite)
+        wait_world_idle(rc, "template")
+        rc.cmd("save-all flush")
+        done = True
+    finally:
+        bot.close()
+        stop_server(rc, proc, lf)
+    if done and proc.returncode == 0:
+        # copied under another name first: an interrupted copy is never taken for a finished one
+        shutil.copytree(os.path.join(server_dir, WORLD_NAME), target + ".part",
+                        ignore=shutil.ignore_patterns("session.lock", "playerdata", "stats", "advancements"))
+        os.replace(target + ".part", target)
+    shutil.rmtree(os.path.join(server_dir, WORLD_NAME), ignore_errors=True)
+    if not os.path.isdir(target):
+        raise RuntimeError(f"could not prepare {target} (server exit code {proc.returncode})")
+
+
 def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, round_idx: int,
                      history_mode: str = "hybrid", rotate: bool = False, inner_reps: int = 1,
                      discard_first: bool = True):
@@ -645,6 +751,11 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
     jar_name = "fabric-server-launch.jar" if is_fabric else "paper-1.21.1-133.jar"
     extra_jvm = ["-Dbuildpali.serverBench=true", f"-Dbuildpali.historyMode={history_mode.upper()}"] if is_fabric else []
     password = f"bp-{engine}-{round_idx}"
+    if TEMPLATE_ROOT:
+        template = template_dir(server_dir, engine, suite)
+        if not os.path.isdir(template):
+            make_template(java_exe, server_dir, jar_name, extra_jvm, is_fabric, suite, template)
+        shutil.copytree(template, os.path.join(server_dir, WORLD_NAME))
     write_server_config(server_dir, password)
 
     proc, lf = start_server(java_exe, server_dir, jar_name, extra_jvm, f"console-r{round_idx}.log")
@@ -652,32 +763,20 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
     rc = RconClient("127.0.0.1", RCON_PORT, password)
     bot = Mc1211Bot("127.0.0.1", SERVER_PORT, "BenchPlayer")
     try:
-        rc.cmd("gamerule doDaylightCycle false")
-        rc.cmd("gamerule doMobSpawning false")
-        rc.cmd("gamerule doWeatherCycle false")
-        # No random ticks: grass spreading or buds growing during a task would change blocks the checks compare.
-        rc.cmd("gamerule randomTickSpeed 0")
-        rc.cmd("time set noon")
-
-        bot.connect(timeout_s=30.0)
-        time.sleep(0.5)
-        rc.cmd("op BenchPlayer")
-        rc.cmd("gamemode creative BenchPlayer")
-        rc.cmd("tp BenchPlayer 0 200 0")
-        wait_bot_quiet(bot, quiet_s=1.5, timeout_s=15.0)
-        if is_fabric:
-            bot.send_command("/bp system configuration fast on")
-            time.sleep(0.5)
+        open_session(rc, bot, is_fabric)
+        # The game saves every edited chunk at tick 6000, all in one tick: 1.4 s for whichever task it fell into.
+        rc.cmd("save-off")
 
         info = rc.cmd_json("bpbench info")
         print(f"[{engine} r{round_idx}] info={info}", flush=True)
 
         steps, fl_bounds = build_steps(suite)
         steps = measured_order(steps, round_idx, rotate, inner_reps, discard_first)
-        wait_for_forceload(rc, *fl_bounds)
-        if suite == "real":
-            real_setup(rc)
-            wait_world_idle(rc, "setup")
+        if TEMPLATE_ROOT:
+            wait_for_forceload(rc, *fl_bounds)
+            wait_world_idle(rc, "loading the prepared world")
+        else:
+            prepare_world(rc, suite)
         if SETTLE_WORLD:
             wait_world_idle(rc, "forceload")
 

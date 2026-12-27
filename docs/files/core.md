@@ -1652,7 +1652,7 @@ Checks live-world edit services and wand settings.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
 - `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
-- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, tiles that fit the area a ScalableLux task holds, and null-world guards.
+- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter which neighbours light reaches, tiles that fit the area a ScalableLux task holds, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 
 ## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command
