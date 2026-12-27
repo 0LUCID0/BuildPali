@@ -70,7 +70,7 @@ public final class ClipCommands {
         // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [moveselection=true|-s] [at=]
         clip.then(OptionsArgument.attach(CommandManager.literal("paste"),
             OptionsArgument.declare(
-                "at", CommandOptions.Kind.VALUE,
+                "at", CommandOptions.Kind.WHOLE,
                 "skipair", CommandOptions.Kind.BOOLEAN,
                 "origin", CommandOptions.Kind.BOOLEAN,
                 "moveselection", CommandOptions.Kind.BOOLEAN),

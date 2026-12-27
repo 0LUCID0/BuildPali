@@ -66,7 +66,7 @@
 
 #### 1. 기본 채우기 / 교체
 ```bash
-/bp edit set <패턴> [mask=...] [box=x1,y1,z1..x2,y2,z2]
+/bp edit set <패턴> [mask=...] [box=x1,y1,z1..x2,y2,z2 또는 at=x,y,z]   # at=은 그 한 칸만
 /bp edit replace <대상> <교체> [mask=...] [box=...]
 /bp edit set stone box=pos1..10,70,20            # 첫 번째 선택점부터 지정한 좌표까지
 /bp edit replace <교체>                          # 공기가 아닌 블록 전부를 교체
@@ -82,6 +82,21 @@
 # 브러시와 같은 연산입니다. gravity 브러시의 선택 영역 형태는 /bp edit fall이고, pull은 선 자리를 기준으로 당겨 선택 영역 형태가 없습니다(옮기기는 /bp edit move).
 /bp edit set air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
+
+#### 값을 바꿔 가며 되풀이 — `for=`
+
+아무 명령에나 붙입니다. `$i`에 수가 하나씩 들어가고, 되돌리기는 한 번입니다.
+
+```
+/bp generate sphere stone 3 at=$i*10,64,0 for=(i=1..5)             # x=10, 20, 30, 40, 50에 구 다섯 개
+/bp edit set stone at=$i,63+$i,0 for=(i=1..10)                     # 한 칸씩 올라가는 계단 (at=은 그 한 칸만)
+/bp edit set sign(oak_sign,'$f층 $r호') at=100+$r,63+$f,0 for=(f=1..4,r=1..$f)
+                                                                   # 범위 여럿은 모든 조합. r이 $f까지라 1·2·3·4개
+/bp generate cylinder stone 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)   # 가운데 하나를 뺀 기둥 줄
+```
+
+- 숫자 자리에서는 `100+$r`, `$i*10`처럼 바로 계산합니다. 좌표는 정수가 되어야 합니다. 값이 하나라도 틀리면 아무것도 놓지 않고 어느 줄인지 알려 줍니다.
+- 모두 합쳐 4096번까지입니다.
 
 #### 2. 구조 윤곽 및 중공
 ```bash
@@ -671,7 +686,8 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp edit set $<name>          # 단어 안에서도: weight(3,$<name>),dirt
 /bp edit set $<name>.2        # 목록의 두 번째 항목
 /bp edit set pick($<name>)    # 비율에 따라 하나를 골라 편집 전체에
-/bp generate sphere stone $calc($r*2+1)  # 계산: 변수 r의 두 배 더하기 1
+/bp generate sphere stone $r*2+1 at=100+$r,64,0   # 숫자 자리(반지름, 좌표, 횟수, 숫자 옵션)는 바로 계산
+/bp edit set sign(oak_sign,'$calc($r*2+1)번')      # 글이 섞이는 자리는 $calc( )로 계산. '$f-$r'은 글자 그대로 3-2
 ```
 - 변수는 `/bp` 명령의 어느 인자에나 씁니다. `$`를 치면 쓸 수 있는 변수와 값이 목록에 뜹니다.
 - 값 하나는 한 단어 안에 들어갑니다. `stone mask=air`처럼 띄어 쓴 값은 거절하므로 `$block mask=$where`처럼 나눠 씁니다.
@@ -858,6 +874,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
 | 정확한 개수 | `exact(stone,weight(3,dirt))` | 비율대로 정확한 칸 수를 무작위 자리에 (브러시에서는 못 씀) |
 | 글이 든 표지판 | `sign(oak_sign,'No. $i',i=1..20)` | 번호마다 하나. `exact(...)`로 감싸면 번호마다 한 칸씩 |
+| 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `linear(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
+| 일부 조합만 | `sign(oak_sign,'$f-$r',f=1..4,r=1..$f)` | 계단처럼 1개, 2개, 3개, 4개. 조건은 `where=$r!=3`처럼 |
 | 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
 
 ### 패턴 함수

@@ -54,13 +54,13 @@ public final class EditCommands {
     /** Options of the terrain operations over the selection: the edit options and {@code edge=} (border fade). */
     private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> TERRAIN_OPTIONS =
         OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
-            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
-            "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE,
+            "edge", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE);
     /** edit surface's options: the usual mask and box, and depth= (how many blocks down from the top). */
     private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> SURFACE_OPTIONS =
         OptionsArgument.declare("mask", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
-            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE,
-            "depth", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+            "box", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE,
+            "depth", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE);
 
     /** {@code edge=<0..32>} (0 when absent), or -1 after saying the value is wrong. */
     private static int edge(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
@@ -112,8 +112,8 @@ public final class EditCommands {
 
 
         // /bp edit noise <type> [scale] [at=x,y,z]
-        var noiseOptions = OptionsArgument.declare("at", CommandOptions.Kind.VALUE,
-            "seed", CommandOptions.Kind.VALUE, "rng", CommandOptions.Kind.VALUE);
+        var noiseOptions = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE,
+            "seed", CommandOptions.Kind.WHOLE, "rng", CommandOptions.Kind.VALUE);
         var noiseValues = java.util.Map.of("rng", new String[]{"java", "splitmix64"});
         edit.then(CommandManager.literal("noise")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "noise"))
@@ -149,14 +149,14 @@ public final class EditCommands {
 
         // /bp edit ores [ground=<mask>] [mask=...] [box=...]: the overworld's ores through ground= (stone and its kin by default)
         var oresOptions = OptionsArgument.declare("ground", CommandOptions.Kind.VALUE,
-            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.WHOLE);
         edit.then(OptionsArgument.attach(CommandManager.literal("ores"), oresOptions,
             (ctx, o) -> EditCommandExecutors.executeInSelection(ctx,
                 o.has("ground") ? "ores " + o.value("ground", "").trim() : "ores", o)));
 
         // /bp edit caves [density 0..1] [seed=<n>] [mask=...] [box=...]
-        var cavesOptions = OptionsArgument.declare("seed", CommandOptions.Kind.VALUE,
-            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE);
+        var cavesOptions = OptionsArgument.declare("seed", CommandOptions.Kind.WHOLE,
+            "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.WHOLE);
         edit.then(OptionsArgument.attach(CommandManager.literal("caves")
                 .then(OptionsArgument.attach(CommandManager.argument("density", RatioArgumentType.ratio()),
                     cavesOptions, (ctx, o) -> EditCommandExecutors.executeCaves(ctx, RatioArgumentType.getRatio(ctx, "density"), o))),
@@ -164,11 +164,11 @@ public final class EditCommands {
 
         // ========== BASIC BLOCK OPERATIONS ==========
 
-        // /bp edit set <pattern> [mask=<mask>] [box=x1,y1,z1..x2,y2,z2]
+        // /bp edit set <pattern> [at=x,y,z] [mask=<mask>] [box=x1,y1,z1..x2,y2,z2]
         edit.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "set"))
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern()),
-                OptionsArgument.EDIT, (ctx, o) -> executeSet(ctx, o))));
+                OptionsArgument.SET, (ctx, o) -> executeSet(ctx, o))));
 
         // /bp edit replace <from> <to> [mask=<mask>] [box=...]
         edit.then(CommandManager.literal("replace")
@@ -276,11 +276,11 @@ public final class EditCommands {
             "moveselection", CommandOptions.Kind.BOOLEAN,
             "skipair", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE,
-            "box", CommandOptions.Kind.VALUE);
+            "box", CommandOptions.Kind.WHOLE);
         Map<String, CommandOptions.Kind> stackOrCloneOpts = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE,
-            "box", CommandOptions.Kind.VALUE);
+            "box", CommandOptions.Kind.WHOLE);
 
         // /bp edit move <amount> [direction] [-s] [-a] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("move")
@@ -322,7 +322,7 @@ public final class EditCommands {
 
         // /bp edit rotate <angle> [axis] [box=<...>] [displays] — rotate the selection in place about its centre;
         // displays: any angle, each block becoming a display entity turned to its exact place
-        var rotateOpts = OptionsArgument.declare("box", CommandOptions.Kind.VALUE, "displays", CommandOptions.Kind.BOOLEAN);
+        var rotateOpts = OptionsArgument.declare("box", CommandOptions.Kind.WHOLE, "displays", CommandOptions.Kind.BOOLEAN);
         edit.then(CommandManager.literal("rotate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "rotate"))
             .then(CommandManager.argument("angle", DoubleArgumentType.doubleArg(-360, 360))
@@ -544,7 +544,7 @@ public final class EditCommands {
                     "raw", CommandOptions.Kind.BOOLEAN,
                     "origin", CommandOptions.Kind.BOOLEAN,
                     "mask", CommandOptions.Kind.VALUE,
-                    "box", CommandOptions.Kind.VALUE),
+                    "box", CommandOptions.Kind.WHOLE),
                 EditCommandExecutors::executeDeform)));
 
 

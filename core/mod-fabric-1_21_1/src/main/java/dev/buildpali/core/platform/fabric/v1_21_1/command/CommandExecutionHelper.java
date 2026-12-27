@@ -35,7 +35,7 @@ public final class CommandExecutionHelper {
             if (player != null) {
                 String playerId = player.getUuidAsString();
                 var macroService = MacroService.getInstance();
-                if (macroService.isRecording(playerId)) {
+                if (macroService.isRecording(playerId) && LineRuns.recordsNow()) {
                     macroService.recordCommand(playerId, command);
                 }
             }

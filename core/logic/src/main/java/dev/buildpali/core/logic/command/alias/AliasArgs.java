@@ -225,6 +225,7 @@ public final class AliasArgs {
                 values.put(p, p.defaultValue);
                 continue;
             }
+            v = calculated(p, v);
             String why = ctx.check(p, v);
             if (why != null) {
                 return Result.error("alias.arg_type", "name", p.name, "type", p.typeName, "value", v, "why", why, "usage", usage);
@@ -267,7 +268,7 @@ public final class AliasArgs {
             }
             if (!p.required() && loose.size() - next <= laterRequired) continue;
             // "/stack up": a word that is no count leaves the count at its default when $... can take the word
-            if (!p.required() && restLater && ctx.check(p, loose.get(next)) != null) continue;
+            if (!p.required() && restLater && ctx.check(p, calculated(p, loose.get(next))) != null) continue;
             int end = next + 1;
             switch (p.kind) {
                 case REST:
@@ -332,6 +333,17 @@ public final class AliasArgs {
 
         @Override public boolean passesNames() {
             return true;
+        }
+    }
+
+    /** A calculation typed for a place of a number type as its number; any other word, and one with variables, as it is. */
+    private static String calculated(Param p, String v) {
+        if (v.indexOf('$') >= 0 || p.kind != AliasTemplate.Kind.VALUE || p.type.accepts(v) || !ValueTemplate.hasCalculation(v)) return v;
+        try {
+            String number = ValueTemplate.numbers(v, new Values(), ExpressionParser.VALUES);
+            return p.type.accepts(number) ? number : v;
+        } catch (RuntimeException noCalculation) {
+            return v;
         }
     }
 

@@ -315,11 +315,12 @@ public class ArgsService {
      * @param category whether a word is a category of {@code /bp}
      * @throws InputException as {@link #resolveArgs}, or when a value would become more than one word
      */
-    public String resolveLine(String playerId, String line, Predicate<String> category) {
-        return orBiomeHint(() -> CommandVariables.fill(line, category, scope(playerId), ExpressionParser.VALUES));
+    public List<String> resolveLine(String playerId, String line, Predicate<String> category,
+                                    CommandVariables.NumberPlaces places) {
+        return orBiomeHint(() -> CommandVariables.lines(line, category, scope(playerId), ExpressionParser.VALUES, places));
     }
 
-    private static String orBiomeHint(Supplier<String> filling) {
+    private static <T> T orBiomeHint(Supplier<T> filling) {
         try {
             return filling.get();
         } catch (ValueTemplate.TemplateException e) {

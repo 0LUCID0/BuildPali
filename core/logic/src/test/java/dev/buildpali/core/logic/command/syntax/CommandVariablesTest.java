@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -43,7 +44,98 @@ class CommandVariablesTest {
     };
 
     private static String fill(String line) {
-        return CommandVariables.fill(line, CATEGORIES::contains, SCOPE, ExpressionParser.VALUES);
+        List<String> lines = lines(line);
+        assertEquals(1, lines.size(), line);
+        return lines.get(0);
+    }
+
+    private static List<String> lines(String line) {
+        return CommandVariables.lines(line, CATEGORIES::contains, SCOPE, ExpressionParser.VALUES, CommandVariablesTest::place);
+    }
+
+    /** A small command: {@code bp generate sphere <pattern> <radius> [at= scale= mask=]}, {@code bp near raise <n 1..8>}. */
+    private static CommandOptions.Kind place(String line, int from) {
+        String word = line.substring(from);
+        String before = line.substring(0, from);
+        if (word.startsWith("at=")) return CommandOptions.Kind.WHOLE;
+        if (word.startsWith("scale=")) return CommandOptions.Kind.NUMBER;
+        if (before.matches("bp generate sphere \\S+ ") && word.matches("-?\\d+(\\.\\d+)?")) return CommandOptions.Kind.NUMBER;
+        if (before.equals("bp near raise ") && word.matches("[1-8](\\.\\d+)?")) return CommandOptions.Kind.WHOLE;
+        return CommandOptions.Kind.VALUE;
+    }
+
+    @Test
+    void aNumberPlaceCalculates() {
+        String[][] same = {
+            {"bp generate sphere $wall $r*2+1", "bp generate sphere stone,dirt 7"},
+            {"bp generate sphere stone ($r+1)/8", "bp generate sphere stone 0.5"},
+            {"bp generate sphere stone 2*3", "bp generate sphere stone 6"},
+            {"bp generate sphere stone 3 at=100+$r,$calc($r*2)+1,-$r scale=$r/2", "bp generate sphere stone 3 at=103,7,-3 scale=1.5"},
+            {"bp generate sphere stone 3 at=~$r*2,64,max(1,$rim)", "bp generate sphere stone 3 at=~6,64,5"},
+            {"bp near raise 100-95", "bp near raise 5"}, {"bp near raise 10*10", "bp near raise 100"}};
+        for (String[] c : same) assertEquals(c[1], fill(c[0]), c[0]);
+        assertEquals("bp edit set sign(oak_sign,'3-5')", fill("bp edit set sign(oak_sign,'$r-$rim')"), "a text stays a text");
+        assertEquals("bp near sign 3-5", fill("bp near sign $r-$rim"));
+        assertEquals("bp generate sphere stone 3 mask=3-5", fill("bp generate sphere stone 3 mask=$r-$rim"));
+        assertEquals(Arrays.asList("bp generate sphere stone 2 at=110,64,0", "bp generate sphere stone 4 at=120,64,0"),
+            lines("bp generate sphere stone $i*2 at=100+$i*10,64,0 for=(i=1..$r-1)"), "a range is a number place too");
+    }
+
+    @Test
+    void aNumberPlaceSaysWhatIsWrong() {
+        String[][] bad = {{"bp near raise $r/2", "msg.parse.template.whole_place", "1.5"},
+            {"bp generate sphere stone 3 at=$r/2,64,0", "msg.parse.template.whole_place", "1.5,64,0"},
+            {"bp generate sphere stone $r/0", "msg.parse.template.number_place", "$r/0"},
+            {"bp generate sphere stone $wall*2", "msg.parse.template.number_place", "stone,dirt"},
+            {"bp generate sphere stone $rin*2", "msg.parse.template.unknown_name_near", "rin"}};
+        for (String[] c : bad) {
+            InputException e = assertThrows(InputException.class, () -> fill(c[0]), c[0]);
+            assertEquals(c[1], e.getKey(), c[0]);
+            assertTrue(e.getMessage().contains(c[2]), e.getMessage());
+        }
+    }
+
+    @Test
+    void aRepeatedLineIsOneLineForEachNumber() {
+        assertEquals(Arrays.asList("bp generate sphere stone 3 at=10,64,0", "bp generate sphere stone 3 at=20,64,0"),
+            lines("bp generate sphere stone 3 at=$calc($i*10),64,0 for=(i=1..2)"));
+        assertEquals(Arrays.asList("bp edit set stone,dirt at=1,1,0", "bp edit set stone,dirt at=1,2,0", "bp edit set stone,dirt at=2,2,0"),
+            lines("bp edit set $wall at=$r,$f,0 for=(f=1..3, r=1..$f, where=$f < 3)"), "a range uses the names before it");
+        assertEquals(Arrays.asList("/bp edit smooth 3 mask=air", "/bp edit smooth 3 mask=air"),
+            lines("/bp edit smooth 3 for=(i=1..2) mask=air"), "wherever it stands, used or not");
+        assertEquals(Arrays.asList("bp edit set sign(oak_sign,'1-$(i)',i=1..2) at=1,0,0"),
+            lines("bp edit set sign(oak_sign,'$f-$i',i=1..2) at=$f,0,0 for=(f=1..1)"), "a sign's own range stays its own");
+        assertEquals(Arrays.asList("execute as @p run bp edit set stone at=1,0,0", "execute as @p run bp edit set stone at=2,0,0"),
+            lines("execute as @p run bp edit set stone at=$i,0,0 for=(i=1..2)"));
+        for (String kept : new String[]{"bp custom alias a b $i for=(i=1..2)", "bp my_alias $i for=(i=1..2)", "say for=(i=1..2)"}) {
+            assertEquals(Collections.singletonList(kept), lines(kept));
+        }
+    }
+
+    @Test
+    void aWrongRepeatIsRefused() {
+        String[][] bad = {
+            {"for=i=1..5", "msg.parse.template.write_as", "for=(i=1..5)"}, {"for=1..5", "msg.parse.template.write_as", "for=(i=1..5)"},
+            {"for=()", "msg.parse.template.write_as", "for=(i=1..5)"}, {"for=(1..5)", "msg.parse.template.bad_declaration", "1..5"},
+            {"for=(where=1)", "msg.parse.template.bad_declaration", "where=1"}, {"for=(i=1..2,i=1..2)", "msg.parse.template.taken_name", "i"},
+            {"for=(i=1..2) for=(k=1..2)", "msg.option.twice", "for"}, {"for=(i=5..1)", "msg.parse.template.reversed_range", "1..5"},
+            {"for=(i=1..5000)", "msg.parse.template.range_too_long", "5000"}, {"for=(i=1..2,where=$i>9)", "msg.parse.template.nothing_left", "$i>9"}};
+        for (String[] c : bad) {
+            InputException e = assertThrows(InputException.class, () -> lines("bp edit set stone " + c[0]), c[0]);
+            assertEquals(c[1], e.getKey(), c[0]);
+            assertTrue(e.getMessage().contains(c[2]), e.getMessage());
+        }
+    }
+
+    @Test
+    void aRepeatAtTheEndOfATypedLineIsFound() {
+        String line = "bp generate sphere stone 3";
+        for (String end : new String[]{" for=", " for=(", " for=(i=1..", " for=(i=1..5, k=1..2)"}) {
+            assertEquals(line.length(), CommandVariables.repeatStart(line + end, CATEGORIES::contains), end);
+        }
+        for (String other : new String[]{line, line + " for=(i=1..2) mask=air", "bp custom alias a b for=(i=1..2)", "say for=("}) {
+            assertEquals(-1, CommandVariables.repeatStart(other, CATEGORIES::contains), other);
+        }
     }
 
     @Test

@@ -32,7 +32,7 @@ class HeightPatternTest {
 
     @Test
     void heightsOutsideEveryBandAreLeftAlone() {
-        Pattern p = PatternParser.parse("height(0..10,stone)", RESOLVER);
+        Pattern p = PatternParser.parse("height(0..2*5,stone)", RESOLVER);
         assertNull(at(p, -1));
         assertNull(at(p, 11));
     }

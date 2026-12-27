@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Where {@code $name} counts in a {@code /bp} line: filled once before the line is read, and shown as valid while typed.
@@ -20,7 +22,12 @@ import java.util.function.ToIntFunction;
  * that store a text for later ({@code custom}, a tool's command) keep it as written, and so does an alias call: the
  * command the alias becomes is a line of its own.</p>
  *
- * <p>Parts: filling a line; the texts kept as written; reading an unfinished line with places in it; completing a name.</p>
+ * <p>Where only numbers can stand (a number argument, coordinates, a number option) a calculation is written as it is:
+ * {@code $r*2}, {@code at=100+$r,64,0}. The command tree says which places these are ({@link NumberPlaces}).</p>
+ *
+ * <p>{@code for=(i=1..5)} in a line makes it one line for each number, with {@code $i} that number.</p>
+ *
+ * <p>Parts: filling a line, once or for each number; the texts kept as written; reading an unfinished line with places in it; completing a name.</p>
  */
 public final class CommandVariables {
 
@@ -30,9 +37,24 @@ public final class CommandVariables {
     private static final int[] STAND_INS = {1, 2, 4, 8, 16, 32, 64};
     /** Coordinates are one argument of three words. */
     private static final int MAX_WORDS_AT_ONCE = 3;
+    /** The word that repeats the line. */
+    private static final String REPEAT = "for=";
 
     /** Set while an unfinished line is read: keyword arguments take a place as it stands. */
     private static final ThreadLocal<Boolean> TYPING = new ThreadLocal<>();
+
+    /** What the word that ends a line can be. */
+    public interface NumberPlaces {
+        /**
+         * For a {@code line} from its {@code bp} on: {@link CommandOptions.Kind#NUMBER} or {@link CommandOptions.Kind#WHOLE} when the word of {@code line} that starts
+         * at {@code from} is read as a number (for {@code name=value}, the value); any other kind when it is a text.
+         */
+        CommandOptions.Kind at(String line, int from);
+    }
+
+    private static final Pattern OPTION = Pattern.compile("([a-z][a-z0-9_]*=).*", Pattern.DOTALL);
+    /** A calculation without a {@code $}: nothing but numbers and signs, so a text is never taken for one while typing. */
+    private static final Pattern ONLY_NUMBERS = Pattern.compile("(?:[a-z][a-z0-9_]*=)?[-+*/%().,~^\\d]*\\d[-+*/%().,~^\\d]*");
 
     private CommandVariables() {}
 
@@ -48,20 +70,66 @@ public final class CommandVariables {
     }
 
     /**
-     * {@code line} with its places filled; a line that is no {@code /bp} command comes back as it is.
+     * The lines {@code line} stands for, their places filled: one, or with {@code for=(...)} one for each combination of
+     * its numbers. A line that is no {@code /bp} command comes back as it is.
      *
      * @param category whether a word is a category of {@code /bp} (any other first word is an alias)
      * @throws InputException when a place has no value, or its value is more than one word
      */
-    public static String fill(String line, Predicate<String> category, ValueTemplate.Scope scope, ValueTemplate.Formula formula) {
+    public static List<String> lines(String line, Predicate<String> category, ValueTemplate.Scope scope, ValueTemplate.Formula formula,
+                                     NumberPlaces places) {
         int from = bodyStart(line);
-        if (from < 0 || line.indexOf('$', from) < 0) return line;
+        if (from < 0) return Collections.singletonList(line);
         int kept = keptFrom(line, from, category);
+        List<String> words = words(line.substring(from, kept));
+        String repeat = null;
+        for (String word : words) {
+            if (!word.startsWith(REPEAT)) continue;
+            if (repeat != null) {
+                throw new InputException("msg.option.twice", "Option for is given twice", "word", "for");
+            }
+            repeat = word;
+        }
+        if (repeat != null) words.remove(repeat);
+        CommandOptions.Kind[] kinds = new CommandOptions.Kind[words.size()];   // the same in every repetition
+        if (repeat == null) return Collections.singletonList(filled(line, from, kept, words, scope, formula, places, kinds));
+        List<String> out = new ArrayList<>();
+        for (ValueTemplate.Scope each : ValueTemplate.combinations(declared(repeat), scope, formula)) {
+            out.add(filled(line, from, kept, words, each, formula, places, kinds));
+        }
+        return out;
+    }
+
+    /** What stands in the brackets of {@code for=(...)}. */
+    private static List<String> declared(String repeat) {
+        String value = repeat.substring(REPEAT.length());
+        if (value.length() > 2 && value.startsWith("(") && value.endsWith(")")) {
+            return MaskParser.splitTop(value.substring(1, value.length() - 1), ',', false);
+        }
+        String inside = value.replaceAll("^\\(|\\)$", "");
+        String fixed = REPEAT + "(" + (inside.indexOf('=') > 0 ? inside : "i=1..5") + ")";
+        throw new InputException("msg.parse.template.write_as", "Write it " + fixed, "fixed", fixed);
+    }
+
+    private static String filled(String line, int from, int kept, List<String> words, ValueTemplate.Scope scope,
+                                 ValueTemplate.Formula formula, NumberPlaces places, CommandOptions.Kind[] kinds) {
         StringBuilder out = new StringBuilder(line.substring(0, from));
         boolean first = true;
-        for (String word : words(line.substring(from, kept))) {
+        for (int i = 0; i < words.size(); i++) {
+            String word = words.get(i);
             if (!first) out.append(' ');
             first = false;
+            Matcher option = OPTION.matcher(word);
+            int value = option.matches() ? option.end(1) : 0;
+            if (ValueTemplate.hasCalculation(word.substring(value))) {
+                String head = word.substring(0, value);
+                String text = word.substring(value);
+                if (kinds[i] == null) kinds[i] = kind("bp " + out.substring(from) + head, "bp ".length() + out.length() - from, text, scope, formula, places);
+                if (kinds[i] == CommandOptions.Kind.NUMBER || kinds[i] == CommandOptions.Kind.WHOLE) {
+                    out.append(head).append(number(text, kinds[i], scope, formula));
+                    continue;
+                }
+            }
             String filled = ValueTemplate.fill(word, scope, formula);
             if (isOneWord(word) && !isOneWord(filled)) {
                 throw new InputException("msg.parse.template.several_words",
@@ -70,6 +138,39 @@ public final class CommandVariables {
             out.append(filled);
         }
         return out.append(line, kept, line.length()).toString();
+    }
+
+    /** What the place after {@code before} takes: asked with the calculated number, then with ones that fit narrow bounds. */
+    private static CommandOptions.Kind kind(String before, int from, String text, ValueTemplate.Scope scope,
+                                            ValueTemplate.Formula formula, NumberPlaces places) {
+        List<String> tries = new ArrayList<>();
+        try {
+            tries.add(ValueTemplate.numbers(text, scope, formula));
+        } catch (RuntimeException noNumber) {
+            // told once it is known that a number has to stand here
+        }
+        for (int number : STAND_INS) tries.add(ValueTemplate.withoutCalculations(text, String.valueOf(number)));
+        for (String each : tries) {
+            CommandOptions.Kind kind = places.at(before + each, from);
+            if (kind == CommandOptions.Kind.NUMBER || kind == CommandOptions.Kind.WHOLE) return kind;
+        }
+        return CommandOptions.Kind.VALUE;
+    }
+
+    private static String number(String text, CommandOptions.Kind kind, ValueTemplate.Scope scope, ValueTemplate.Formula formula) {
+        String number;
+        try {
+            number = ValueTemplate.numbers(text, scope, formula);
+        } catch (ValueTemplate.TemplateException told) {
+            throw told;
+        } catch (RuntimeException e) {
+            throw new InputException("msg.parse.template.number_place", text + ": " + e.getMessage(), "text", text, "error", e);
+        }
+        if (kind == CommandOptions.Kind.WHOLE && number.replace("..", " ").indexOf('.') >= 0) {
+            throw new InputException("msg.parse.template.whole_place",
+                text + " is " + number + ": only a whole number here", "text", text, "value", number);
+        }
+        return number;
     }
 
     /** The {@code /bp} command in {@code line} (what an {@code execute ... run} runs), or null when it has none. */
@@ -143,7 +244,7 @@ public final class CommandVariables {
      */
     public static <R> R read(String line, Predicate<String> category, Function<String, R> read, ToIntFunction<R> reach) {
         int from = bodyStart(line);
-        int kept = from < 0 || line.indexOf('$', from) < 0 ? -1 : keptFrom(line, from, category);
+        int kept = from < 0 ? -1 : keptFrom(line, from, category);
         if (kept <= from) return read.apply(line);
         Boolean outer = TYPING.get();
         TYPING.set(Boolean.TRUE);
@@ -177,6 +278,19 @@ public final class CommandVariables {
         }
     }
 
+    /**
+     * Where a {@code for=...} that ends the unfinished {@code line} starts, its space included; -1 without one. No argument
+     * of the command takes that word.
+     */
+    public static int repeatStart(String line, Predicate<String> category) {
+        int from = bodyStart(line);
+        if (from < 0 || line.indexOf(" " + REPEAT, from) < 0) return -1;
+        int kept = keptFrom(line, from, category);
+        List<String> words = words(line.substring(from, kept));
+        String last = words.get(words.size() - 1);
+        return kept == line.length() && last.startsWith(REPEAT) ? line.length() - last.length() - 1 : -1;
+    }
+
     /** {@code line} with the first {@code count} words from {@code at} on that hold a place read as {@code number}; null without them. */
     private static String withNumbers(String line, int from, int kept, int at, int count, int number) {
         StringBuilder out = new StringBuilder(line);
@@ -184,7 +298,7 @@ public final class CommandVariables {
         int done = 0;
         for (String word : words(line.substring(from, kept))) {
             int end = start + word.length();
-            if (end > at && word.indexOf('$') >= 0) {
+            if (end > at && (word.indexOf('$') >= 0 || isCalculation(word))) {
                 String digits = digits(number, word.length());
                 if (digits == null) return null;
                 out.replace(start, end, digits);
@@ -193,6 +307,10 @@ public final class CommandVariables {
             start = end + 1;
         }
         return null;
+    }
+
+    private static boolean isCalculation(String word) {
+        return ONLY_NUMBERS.matcher(word).matches() && ValueTemplate.hasCalculation(word.substring(word.indexOf('=') + 1));
     }
 
     private static String digits(int number, int length) {

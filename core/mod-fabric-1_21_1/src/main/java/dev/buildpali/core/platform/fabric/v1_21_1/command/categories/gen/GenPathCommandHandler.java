@@ -22,7 +22,7 @@ public final class GenPathCommandHandler {
     private GenPathCommandHandler() {}
 
     /** {@code points=x,y,z;x,y,z;...}: the points to use instead of the stored ones. */
-    static final Map<String, CommandOptions.Kind> PATH_OPTIONS = OptionsArgument.declare("points", CommandOptions.Kind.VALUE);
+    static final Map<String, CommandOptions.Kind> PATH_OPTIONS = OptionsArgument.declare("points", CommandOptions.Kind.WHOLE);
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         LiteralArgumentBuilder<ServerCommandSource> path = CommandManager.literal("path")

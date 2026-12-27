@@ -113,6 +113,9 @@ class ValueTemplateTest {
         assertEquals("nbt(chest,'$$r $$$$ $$calc(1)')", fill("nbt(chest,'$tricky')"));
         assertEquals("nbt(chest,'it''s')", ValueTemplate.fill("nbt(chest,'$q')", new Values(false, "q", "it's"), null));
         refused("unknown_name", 1, "nbt(chest,'$j',i=1..3)");
+        // ranges and the condition use the names of the call, and take the outer values
+        assertEquals("nbt(chest,'$(f)',f=1..10,k=1..$(f),where=$(k)!=10) 10",
+            fill("nbt(chest,'$f',f=1..$r,k=1..$f,where=$k!=$r) $r"));
         // no template of a function: an ordinary quoted word
         assertEquals("say('10')", fill("say('$r')"));
         for (String text : new String[]{"nbt(chest,'{a:$(i)} $$',i=1..3) $x", "nbt(chest,'{a:"}) {
@@ -171,7 +174,12 @@ class ValueTemplateTest {
     }
 
     private static List<String> expand(String text, String name, String range) {
-        return ValueTemplate.expand(text, name, range, SCOPE, ExpressionParser.VALUES);
+        List<String> out = new java.util.ArrayList<>();
+        for (ValueTemplate.Scope each : ValueTemplate.combinations(
+                java.util.Collections.singletonMap(name, range), null, SCOPE, ExpressionParser.VALUES)) {
+            out.add(ValueTemplate.fill(text, each, ExpressionParser.VALUES));
+        }
+        return out;
     }
 
     @Test

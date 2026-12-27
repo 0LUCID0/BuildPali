@@ -93,6 +93,8 @@ class AliasArgsTest {
         assertEquals("alias.arg_type", run("'x $w' w=word", "\"two words\"").errorKey);
         // a variable is left to the command (alias first, then $)
         assertEquals("x $size", run("'x $r' r=integer", "$size").command);
+        assertEquals("x 7", run("'x $r' r=integer", "2*3+1").command, "a number place calculates");
+        assertFalse(run("'x $r' r=integer", "3/2").ok());
     }
 
     @Test

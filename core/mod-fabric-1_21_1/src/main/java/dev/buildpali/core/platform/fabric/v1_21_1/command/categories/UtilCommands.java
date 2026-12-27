@@ -86,7 +86,7 @@ public final class UtilCommands {
             .executes(SelectionCheckHandler::executeAll)
             .then(CommandManager.literal("walk").executes(SelectionCheckHandler::executeWalk))
             .then(OptionsArgument.attach(CommandManager.literal("water"),
-                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "level", CommandOptions.Kind.VALUE),
+                OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "level", CommandOptions.Kind.WHOLE),
                 SelectionCheckHandler::executeWater))
             .then(CommandManager.literal("gravity").executes(SelectionCheckHandler::executeGravity)));
 
@@ -154,7 +154,7 @@ public final class UtilCommands {
 
         // ========== FILL COMMANDS (player position or at=x,y,z; recursive fills down to the bottom) ==========
         var fillOptions = OptionsArgument.declare(
-            "at", CommandOptions.Kind.VALUE,
+            "at", CommandOptions.Kind.WHOLE,
             "recursive", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE);
         near.then(CommandManager.literal("fill")
@@ -173,13 +173,13 @@ public final class UtilCommands {
         // /bp near dress <terrain|decorations|crops|clear> ... <radius>: terrain dressing sprayed in a ball
         var dress = CommandManager.literal("dress")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress"));
-        var dressTerrain = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+        var dressTerrain = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "density", CommandOptions.Kind.NUMBER,
             "ground", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
-        var dressDecor = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+        var dressDecor = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "density", CommandOptions.Kind.NUMBER,
             "tall", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
-        var dressCrops = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+        var dressCrops = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "density", CommandOptions.Kind.NUMBER,
             "grown", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE);
-        var dressClear = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "density", CommandOptions.Kind.VALUE,
+        var dressClear = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "density", CommandOptions.Kind.NUMBER,
             "mask", CommandOptions.Kind.VALUE);
         dress.then(CommandManager.literal("terrain")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "near", "dress terrain"))
@@ -247,7 +247,7 @@ public final class UtilCommands {
         // ========== ENTITY COMMANDS ==========
         var mobsOpts = OptionsArgument.declare(
             "armorstands", CommandOptions.Kind.BOOLEAN,
-            "at", CommandOptions.Kind.VALUE);
+            "at", CommandOptions.Kind.WHOLE);
         remove.then(CommandManager.literal("mobs")
             .executes(ctx -> UtilCommandExecutor.executeButcher(ctx, EditLimits.searchRadius(), ""))
             .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.block.Blocks;
@@ -279,7 +280,7 @@ public final class BlockEntityPolicyCases {
                     problemUnless(countOf(MC, 384, "minecraft:stone") == 5, "stone " + countOf(MC, 384, "minecraft:stone") + " of 20 (5)");
                     select(r.add(1, 1, 1), r.add(5, 1, 4));
                 });
-                step(2, () -> runCommand("edit set exact(sign(oak_sign,'No. $i of $calc(4*5)',i=1..20))"));
+                step(2, () -> runCommand("edit set exact(sign(oak_sign,'No. $calc(($f-1)*5+$r) of $calc(4*5)', f=1..4, r=1..$calc($f+4), where=$r <= 5))"));
                 stepUntil(10, 400, () -> countOf(MC, 384, "minecraft:oak_sign") == 20);
                 step(10, () -> {
                     String read = signLines(r.add(1, 1, 1), r.add(5, 1, 4));
@@ -315,6 +316,74 @@ public final class BlockEntityPolicyCases {
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS 5 stone and 15 dirt, signs 1..20 once each" : "FAIL " + problems) + " ||" + seen;
             }, 3));
+
+        // for=(...): one line per combination, each at its own at=, one undo for the whole line, all or nothing
+        CASES.add(new Case("command.repeat_for", 385,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(385);
+                int x = r.getX(), y = r.getY(), z = r.getZ();
+                step(2, () -> actor(true));
+                step(2, () -> runCommand("edit set sign(oak_sign,'$f-$r') at=" + x + "+$r," + y + "+$f,"
+                    + (z + 1) + " for=(f=1..4, r=1..$f, where=$r != 3)"));
+                stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:oak_sign") == 8);
+                step(4, () -> {
+                    String read = signLines(r.add(1, 1, 1), r.add(4, 4, 1));
+                    problemUnless(read.equals("|1-1|2-1|2-2|3-1|3-2|4-1|4-2|4-4|"), "signs " + read);
+                });
+                // the last of the five is no whole coordinate: the four before it must not be placed either
+                step(2, () -> runCommand("edit set gold_block at=" + x + "+12/$i," + y + "," + z + " for=(i=2..5)"));
+                step(20, () -> problemUnless(countOf(MC, 385, "minecraft:gold_block") == 0, "a refused line placed something"));
+                step(2, () -> runCommand("generate sphere glass 1 at=" + x + "+$i*4," + (y + 9) + "," + (z + 4) + " for=(i=1..2)"));
+                stepUntil(10, 400, () -> serverHas(r.add(4, 9, 4), "minecraft:glass") && serverHas(r.add(8, 9, 4), "minecraft:glass"));
+                // every option a shape takes, in one line: four cones of a mix, each cell only where there was air
+                step(2, () -> runCommand("generate cone weight(3,stone_bricks),mossy_stone_bricks 0+1 1+$f at=" + x
+                    + "+$r*2," + y + "+$f*3," + (z + 7) + " dir=down hollow=false diameter=false scale=1 object=false mask=air()|#leaves"
+                    + " seed=7 for=(f=1..2,r=1..$f+2,where=($f+$r)%2==0)"));
+                stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks") >= 8);
+                // cancelled while it runs: the lines still waiting do not run, and what was placed is one undo step
+                int[] placed = new int[1];
+                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10)"));
+                step(3, () -> runCommand("system job cancel"));
+                step(30, () -> {
+                    placed[0] = countOf(MC, 385, "minecraft:clay");
+                    problemUnless(placed[0] > 0 && placed[0] < 200, "cancelled after " + placed[0] + " of 200");
+                });
+                step(20, () -> {
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the cancelled line went on");
+                    if (placed[0] > 0) runCommand("history undo block");
+                });
+                step(20, () -> {
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the cancelled line");
+                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the cancelled line");
+                    runCommand("custom macro record harness_for");
+                });
+                long[] from = new long[1];
+                step(20, () -> {
+                    seen.append(" cone cells ").append(countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks"));
+                    from[0] = System.currentTimeMillis();
+                    runCommand("edit set dirt at=" + x + "+$a," + y + "," + z + "+$b for=(a=1..10,b=1..10)");
+                });
+                stepUntil(1, 600, () -> countOf(MC, 385, "minecraft:dirt") == 100);
+                step(2, () -> runCommand("custom macro stop"));
+                step(4, () -> {
+                    String chat = ToolSweepCases.chatTail();
+                    problemUnless(chat.matches("(?s).*harness_for.*\\D1( commands|개).*"), "the macro is not one line: " + chat);
+                    runCommand("custom macro delete harness_for");
+                    seen.append(" cancelled after ").append(placed[0]);
+                });
+                step(10, () -> seen.append(" 100 lines in at most ").append(System.currentTimeMillis() - from[0]).append(" ms, done"));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS 8 signs, 2 spheres, 4 cones, 100 cells" : "FAIL " + problems) + " ||" + seen;
+            }, 4));
     }
 
     private static void problemUnless(boolean ok, String problem) {

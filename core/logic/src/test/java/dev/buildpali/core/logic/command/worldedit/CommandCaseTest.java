@@ -112,6 +112,16 @@ class CommandCaseTest {
     }
 
     @Test
+    void spacesInBracketsDoNotEndAWord() throws Exception {
+        for (String line : new String[]{"set weight(3, stone),dirt", "walls linear(stone, dirt)",
+            "set nbt(chest, '{Lock:\"a  b\"}', i=1..3, where=$i == 2)"}) {
+            CommandResult result = run("/bp " + line);
+            assertTrue(result.isSuccess(), line + ": " + result.getMessage());
+        }
+        assertTrue(resolvedExactly("chest{Lock:\"a  b\"}"), "resolver got " + resolved);
+    }
+
+    @Test
     void lowersOnlyOutsideSnbtAndDoubleQuotes() {
         assertEquals("set chest{CustomName:'{\"text\":\"A}B\"}'}",
             WorldEditCommands.lowerOutsideLiterals("SET Chest{CustomName:'{\"text\":\"A}B\"}'}"));

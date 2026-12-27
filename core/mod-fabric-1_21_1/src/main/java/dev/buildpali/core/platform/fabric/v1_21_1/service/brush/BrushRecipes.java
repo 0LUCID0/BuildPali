@@ -5,9 +5,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
-import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.LineVariables;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.LineRuns;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -108,12 +107,7 @@ public final class BrushRecipes {
      * WorldEdit-style roots do: its variables are filled and its brush binding caught like a typed command's.
      */
     public static int dispatch(ServerCommandSource source, String command) throws CommandSyntaxException {
-        try {
-            return run(source, LineVariables.fill(source, command));
-        } catch (InputException refused) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", refused));
-            return 0;
-        }
+        return LineRuns.fillAndRun(source, command, line -> run(source, line));
     }
 
     private static int run(ServerCommandSource source, String command) throws CommandSyntaxException {

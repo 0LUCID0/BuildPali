@@ -101,7 +101,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 바이옴 | `biomesurface()` | 그 바이옴에 맞는 표면 블록 | BP `#biome`(인자 없음) | ✓ (BP 추가, 이름이 FAWE `#biome[..]`와 겹침) |
 | 색 | `color(c)`, `lighten()`, `darken()`, `anglecolor()`, `saturate(r,g,b)`, `desaturate(%)`, `averagecolor(r,g,b)` | 색 기반 블록 고르기 | FAWE 색 함수 | ✓ |
 | 식 | `expr(...)` | 식으로 값 | `=...` | ✗ (패턴에는 없음) |
-| 블록 데이터 | `nbt(블록, '틀', i=1..20)`, `sign(표지판, '줄', ...)` | 데이터가 든 블록, 범위의 수마다 하나([CMD-PAT-16](../spec/USER_OPERATIONS.md)). 고정된 데이터는 바닐라처럼 블록의 `{NBT}`로도 씀 | WorldEdit `oak_sign|글` | ✓ (`|` 형식 없음) |
+| 블록 데이터 | `nbt(블록, '틀', i=1..20)`, `sign(표지판, '줄', ...)` | 데이터가 든 블록, 범위의 수마다 하나, 범위가 여럿이면 조합마다 하나([CMD-PAT-16](../spec/USER_OPERATIONS.md)). 고정된 데이터는 바닐라처럼 블록의 `{NBT}`로도 씀 | WorldEdit `oak_sign|글` | ✓ (`|` 형식 없음) |
 
 무작위로 고르는 패턴(섞기 목록, `weight`, `scatter`, `spread` 무리, `hotbar()`)은 칸의 위치와 명령의 시드로 고릅니다(`PositionRandom`). 그래서 같은 시드면 같은 칸에 같은 블록이 나오고, 어느 스레드가 어떤 순서로 칸을 처리해도 결과가 같습니다. 시드는 패턴 문법이 아니라 명령 단어 `seed=`로 줍니다(사양은 [USER_OPERATIONS](../spec/USER_OPERATIONS.md)의 `CMD-SEED-01`).
 

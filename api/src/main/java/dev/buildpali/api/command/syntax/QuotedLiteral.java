@@ -46,9 +46,23 @@ public final class QuotedLiteral {
         return TEMPLATES.contains(function(text, index));
     }
 
-    /** The names the call around the literal that ends at {@code end} declares after it: {@code i} in {@code ',i=1..3)}. */
+    /**
+     * The names the call around the literal that ends at {@code end} declares after it: {@code i} in {@code ',i=1..3)}.
+     * Its condition ({@code where=...}) is no name.
+     */
     static Set<String> declaredAfter(String text, int end) {
         Set<String> names = new LinkedHashSet<>();
+        scanCall(text, end, names);
+        names.remove("where");
+        return names;
+    }
+
+    /** Where the call around the literal that ends at {@code end} closes, or the end of an unfinished text. */
+    static int callEnd(String text, int end) {
+        return scanCall(text, end, new LinkedHashSet<>());
+    }
+
+    private static int scanCall(String text, int end, Set<String> names) {
         int depth = 0;
         int start = end;
         for (int i = end; i < text.length(); i++) {
@@ -60,7 +74,7 @@ public final class QuotedLiteral {
             } else if (c == '(' || c == '[') {
                 depth++;
             } else if (c == ')' || c == ']') {
-                if (depth-- == 0) break;
+                if (depth-- == 0) return i;
             } else if (c == ',' && depth == 0) {
                 start = i + 1;
             } else if (c == '=' && depth == 0) {
@@ -68,7 +82,7 @@ public final class QuotedLiteral {
                 if (ValueTemplate.isName(name)) names.add(name);
             }
         }
-        return names;
+        return text.length();
     }
 
     /** The function whose argument the apostrophe at {@code index} opens, or null when it opens no literal. */

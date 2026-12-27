@@ -47,8 +47,8 @@ public final class GenMazeAndShapeCommandHandler {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         // /bp generate text <pattern> "<text>" [at=] [scale=1..6] [depth=1..8] [dir=] [floor] [font=]
-        var textOpts = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE,
-            "depth", CommandOptions.Kind.VALUE, "dir", CommandOptions.Kind.VALUE, "floor", CommandOptions.Kind.BOOLEAN,
+        var textOpts = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "scale", CommandOptions.Kind.NUMBER,
+            "depth", CommandOptions.Kind.WHOLE, "dir", CommandOptions.Kind.VALUE, "floor", CommandOptions.Kind.BOOLEAN,
             "font", CommandOptions.Kind.VALUE);
         gen.then(CommandManager.literal("text")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "text"))
@@ -86,7 +86,7 @@ public final class GenMazeAndShapeCommandHandler {
                         builder.suggest("bamboo");
                         return builder.buildFuture();
                     }),
-                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE),
+                OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "seed", CommandOptions.Kind.WHOLE),
                 (ctx, o) -> {
                     int[] pos = OptionsArgument.at(ctx, o);
                     if (pos == OptionsArgument.INVALID_POS) return 0;
@@ -154,9 +154,14 @@ public final class GenMazeAndShapeCommandHandler {
     private static final java.util.Map<String, String[]> GEN_MAZE_VALUES = new java.util.HashMap<>();
     static {
         for (String[] o : MAZE_OPTIONS) {
-            MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+            CommandOptions.Kind kind = switch (o[0]) {
+                case "levels", "width", "height", "seed", "at" -> CommandOptions.Kind.WHOLE;
+                case "up", "loops" -> CommandOptions.Kind.NUMBER;
+                default -> CommandOptions.Kind.VALUE;
+            };
+            MAZE_DECLARED.put(o[0], kind);
             if (!o[1].isEmpty()) {
-                GEN_MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+                GEN_MAZE_DECLARED.put(o[0], kind);
             }
             if (!o[2].isEmpty()) {
                 String[] values = o[2].split("[|]");
@@ -166,7 +171,7 @@ public final class GenMazeAndShapeCommandHandler {
                 }
             }
         }
-        GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.VALUE);
+        GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.WHOLE);
         GEN_MAZE_DECLARED.put("dir", CommandOptions.Kind.VALUE);
         GEN_MAZE_DECLARED.put("mask", CommandOptions.Kind.VALUE);
         var dirWords = new java.util.ArrayList<>(dev.buildpali.core.logic.type.Direction.horizontalWords());

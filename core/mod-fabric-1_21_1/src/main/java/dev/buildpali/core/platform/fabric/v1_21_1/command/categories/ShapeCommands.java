@@ -35,7 +35,7 @@ public final class ShapeCommands {
     private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> PYRAMID;
     static {
         PYRAMID = new java.util.LinkedHashMap<>(OptionsArgument.SHAPE);
-        PYRAMID.put("height", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+        PYRAMID.put("height", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE);
     }
 
     private ShapeCommands() {}

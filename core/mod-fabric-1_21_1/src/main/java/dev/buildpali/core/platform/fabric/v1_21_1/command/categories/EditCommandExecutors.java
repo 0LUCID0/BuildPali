@@ -96,7 +96,7 @@ final class EditCommandExecutors {
     }
 
     static int executeSet(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
-        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        BlockPos3i[] box = OptionsArgument.boxOrCell(ctx, options);
         if (box == OptionsArgument.INVALID_BOX) return 0;
         String mask = options.value("mask", null);
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
@@ -394,11 +394,11 @@ final class EditCommandExecutors {
     }
 
     static final java.util.Map<String, CommandOptions.Kind> LIGHT_PLACE = OptionsArgument.declare(
-        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.VALUE, "mount", CommandOptions.Kind.VALUE,
-        "cells", CommandOptions.Kind.VALUE, "preview", CommandOptions.Kind.BOOLEAN, "box", CommandOptions.Kind.VALUE);
+        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.WHOLE, "mount", CommandOptions.Kind.VALUE,
+        "cells", CommandOptions.Kind.VALUE, "preview", CommandOptions.Kind.BOOLEAN, "box", CommandOptions.Kind.WHOLE);
     static final java.util.Map<String, CommandOptions.Kind> LIGHT_DARK = OptionsArgument.declare(
-        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.VALUE, "cells", CommandOptions.Kind.VALUE,
-        "box", CommandOptions.Kind.VALUE);
+        "side", CommandOptions.Kind.VALUE, "target", CommandOptions.Kind.WHOLE, "cells", CommandOptions.Kind.VALUE,
+        "box", CommandOptions.Kind.WHOLE);
     static final java.util.Map<String, String[]> LIGHT_VALUES = java.util.Map.of(
         "side", new String[]{"both", "inside", "outside"}, "mount", new String[]{"on", "flush"},
         "cells", new String[]{"spawn", "air"}, "target", new String[]{"1", "8", "15"});

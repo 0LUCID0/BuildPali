@@ -18,10 +18,13 @@ public final class CommandValidation {
         Result validate(Object dispatcher, Object source, String line);
     }
 
-    /** Puts the caller's variables into a line, as the game does before it reads one. */
-    public interface LineFiller {
-        /** The line to run; throws an {@link dev.buildpali.api.msg.InputException} when a {@code $name} cannot be filled. */
-        String fill(Object source, String line);
+    /** Reads and runs a line as the game does one that is typed: the caller's variables put in, once per {@code for=} turn. */
+    public interface LineRunner {
+        /** The lines that run for {@code line}; throws an {@link dev.buildpali.api.msg.InputException} when one cannot be filled. */
+        List<String> lines(Object source, String line);
+
+        /** Runs {@code line}: the command's result, summed over the lines; a refusal is told to {@code source}. */
+        int run(Object source, String line) throws Exception;
     }
 
     /** Validation result for one command line, carrying exact error offset, expected tokens, and a fix example. */
@@ -101,7 +104,7 @@ public final class CommandValidation {
 
     private static volatile Validator validator;
     private static volatile ValueTemplate.Formula formula;
-    private static volatile LineFiller lineFiller;
+    private static volatile LineRunner lineRunner;
 
     private CommandValidation() {}
 
@@ -115,15 +118,16 @@ public final class CommandValidation {
         formula = f;
     }
 
-    /** Registered once by the platform module: who runs a line past the game's own command entry fills it with this. */
-    public static void setLineFiller(LineFiller f) {
-        lineFiller = f;
+    /** Registered once by the platform module: who runs a line past the game's own command entry runs it with this. */
+    public static void setLineRunner(LineRunner r) {
+        lineRunner = r;
     }
 
-    /** {@code line} as it runs for {@code source}: each {@code $name} filled, once. The result is not filled again. */
-    public static String fillLine(Object source, String line) {
-        LineFiller f = lineFiller;
-        return f == null || line == null ? line : f.fill(source, line);
+    /** Runs {@code line} for {@code source} as if it had been typed (see {@link LineRunner#run}). */
+    public static int run(Object source, String line) throws Exception {
+        LineRunner r = lineRunner;
+        if (r == null) throw new IllegalStateException("No command runner is registered");
+        return r.run(source, line);
     }
 
     public static boolean isAvailable() {
@@ -137,15 +141,20 @@ public final class CommandValidation {
             return Result.fail(line == null ? "" : line.trim(), 0,
                 "Command validator unavailable", Collections.<String>emptyList(), "/bp help");
         }
-        String filled;
+        List<String> lines = Collections.singletonList(line);
         try {
-            filled = fillLine(source, line);
+            LineRunner r = lineRunner;
+            if (r != null && line != null) lines = r.lines(source, line);
         } catch (dev.buildpali.api.msg.InputException e) {
             return Result.fail(line.trim(), -1, e.getMessage(), Collections.<String>emptyList(), "");
         }
-        Result result = v.validate(dispatcher, source, filled);
+        Result result = null;
+        for (String each : lines) {
+            result = v.validate(dispatcher, source, each);
+            if (!result.valid) return result;
+        }
         // the caller goes on with its own line: a filled one would be filled a second time
-        return result.valid && !filled.equals(line) ? Result.ok(line.trim()) : result;
+        return !lines.equals(Collections.singletonList(line)) ? Result.ok(line.trim()) : result;
     }
 
     /** The names of a plan: the origin's, then each variable once its own value is known. */

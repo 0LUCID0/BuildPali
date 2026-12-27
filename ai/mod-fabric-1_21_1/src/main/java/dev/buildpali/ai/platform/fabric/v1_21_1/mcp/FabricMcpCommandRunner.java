@@ -1,10 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.ai.logic.mcp.McpCallerContext;
 import dev.buildpali.ai.logic.mcp.McpCommandLineRunner;
 import dev.buildpali.api.command.syntax.CommandValidation;
-import dev.buildpali.api.msg.InputException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -97,13 +95,8 @@ public final class FabricMcpCommandRunner implements McpCommandLineRunner {
         };
         ServerCommandSource source = player.getCommandSource().withOutput(capture);
         try {
-            // past CommandManager, so the line is filled here
-            String filled = CommandValidation.fillLine(source, line);
-            return new Result(server.getCommandManager().getDispatcher().execute(filled, source), said);
-        } catch (InputException e) {
-            said.add(e.getMessage());
-            return new Result(0, said);
-        } catch (CommandSyntaxException e) {
+            return new Result(CommandValidation.run(source, line), said);
+        } catch (Exception e) {
             said.add(e.getMessage());
             return new Result(0, said);
         }

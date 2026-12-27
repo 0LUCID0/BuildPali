@@ -6,10 +6,13 @@ import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,7 +36,7 @@ public final class ValueTemplate {
     public static final int MAX_LENGTH = 65536;
 
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]*");
-    private static final Pattern RANGE = Pattern.compile("(-?\\d{1,9})\\.\\.(-?\\d{1,9})");
+    private static final Pattern WHOLE = Pattern.compile("[-+]?\\d{1,9}");
     private static final Pattern NUMBER = Pattern.compile("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?");
     /** A power after a place: {@code **}, or {@code ^} unless coordinates as seen ({@code ^ ^ ^5}) follow. */
     private static final Pattern RAISED = Pattern.compile("\\s*(\\*\\*|\\^(?!\\S*\\s+\\^))");
@@ -211,10 +214,12 @@ public final class ValueTemplate {
             char c = text.charAt(i);
             int literalEnd = QuotedLiteral.end(text, i);
             if (literalEnd > i) {
-                boolean own = QuotedLiteral.isTemplate(text, i) && text.indexOf('$', i) < literalEnd;
-                out.append(own ? fill(text.substring(i, literalEnd),
-                    new Outer(scope, QuotedLiteral.declaredAfter(text, literalEnd)), formula) : text.substring(i, literalEnd));
-                i = literalEnd;
+                boolean own = QuotedLiteral.isTemplate(text, i);
+                // the rest of the call too: its other texts, ranges and condition use the names it declares
+                int end = own ? QuotedLiteral.callEnd(text, literalEnd) : literalEnd;
+                String kept = text.substring(i, end);
+                out.append(own ? fill(kept, new Outer(scope, QuotedLiteral.declaredAfter(text, literalEnd)), formula) : kept);
+                i = end;
             } else if (c != '$') {
                 out.append(c);
                 i++;
@@ -377,6 +382,79 @@ public final class ValueTemplate {
         return number(result);
     }
 
+    // ---- number places: only numbers can stand there, so a calculation needs no $calc( ) ----
+
+    /** Whether {@code text}, or a number of it ({@code x,y,z}, {@code 1..3}), is written as a calculation. */
+    public static boolean hasCalculation(String text) {
+        for (String part : numberParts(text)) if (isCalculation(part)) return true;
+        return false;
+    }
+
+    /**
+     * {@code text} of a number place filled: each of its numbers ({@code 100+$r,64,0}, {@code 1..$f+2}) calculated, the
+     * separators and a coordinate's {@code ~} or {@code ^} kept.
+     *
+     * @throws RuntimeException when a calculation in it gives no number
+     */
+    public static String numbers(String text, Scope scope, Formula formula) {
+        StringBuilder out = new StringBuilder();
+        for (String part : numberParts(text)) {
+            if (!isCalculation(part)) {
+                out.append(fill(part, scope, formula));
+                continue;
+            }
+            int from = isRelative(part) ? 1 : 0;
+            out.append(part, 0, from).append(calculate(part.substring(from).replace("$calc(", "("), scope, formula));
+        }
+        return out.toString();
+    }
+
+    /** {@code text} with every calculation in it written as {@code number}. */
+    public static String withoutCalculations(String text, String number) {
+        StringBuilder out = new StringBuilder();
+        for (String part : numberParts(text)) {
+            out.append(isCalculation(part) ? (isRelative(part) ? part.substring(0, 1) : "") + number : part.indexOf('$') >= 0 ? number : part);
+        }
+        return out.toString();
+    }
+
+    private static boolean isRelative(String part) {
+        return part.startsWith("~") || part.startsWith("^");
+    }
+
+    private static boolean isCalculation(String part) {
+        String p = part.trim();
+        if (p.length() < 2 || soleName(p) != null || NUMBER.matcher(p).matches()) return false;
+        for (int i = 0; i < p.length(); i++) {
+            char c = p.charAt(i);
+            if (c == '+' || c == '*' || c == '/' || c == '%' || c == '(' || c == '-') {
+                if (i > (isRelative(p) ? 1 : 0) || c == '(' || c == '-' && p.startsWith("$", i + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** {@code text} cut at each {@code ,} {@code ;} and {@code ..} outside brackets; these are parts of their own. */
+    private static List<String> numberParts(String text) {
+        List<String> parts = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '(' || c == '[') depth++;
+            else if (c == ')' || c == ']') depth--;
+            boolean dots = c == '.' && charAt(text, i + 1) == '.';
+            if (depth > 0 || !dots && c != ',' && c != ';') continue;
+            int end = i + (dots ? 2 : 1);
+            if (i > start) parts.add(text.substring(start, i));
+            parts.add(text.substring(i, end));
+            start = end;
+            i = end - 1;
+        }
+        if (start < text.length()) parts.add(text.substring(start));
+        return parts;
+    }
+
     /**
      * How a calculation written without its notation is written: {@code r*2} is {@code $calc($r*2)}. Null when it is no
      * calculation over the names of {@code scope}, so what this returns can always be filled.
@@ -426,6 +504,7 @@ public final class ValueTemplate {
         int i = 0;
         while (i < text.length()) {
             int end = Math.max(QuotedLiteral.end(text, i), i + 1);
+            if (end > i + 1 && QuotedLiteral.isTemplate(text, i)) end = QuotedLiteral.callEnd(text, end);
             if (text.charAt(i) == '$') out.append('$');
             out.append(text, i, end);
             i = end;
@@ -434,28 +513,116 @@ public final class ValueTemplate {
     }
 
     /**
-     * {@code text} filled once for each whole number of {@code range} ({@code 1..20}, both ends included, in order), in
-     * which {@code name} is that number. {@code name} must be free to declare ({@link #requireFree}).
+     * {@link #combinations(Map, String, Scope, Formula)} of what is written: {@code name=range} texts and at most one
+     * {@code where=formula}, wherever it stands among them.
      */
-    public static List<String> expand(String text, String name, String range, Scope scope, Formula formula) {
-        requireFree(name);
-        Matcher m = RANGE.matcher(range.trim());
-        if (!m.matches()) {
+    public static List<Scope> combinations(List<String> declared, Scope scope, Formula formula) {
+        Map<String, String> ranges = new LinkedHashMap<>();
+        String where = null;
+        for (String each : declared) {
+            int eq = each.indexOf('=');
+            String name = eq < 0 ? "" : each.substring(0, eq).trim();
+            String value = each.substring(eq + 1).trim();
+            if (name.isEmpty() || value.isEmpty()) {
+                throw new InputException("msg.parse.template.bad_declaration",
+                    "Not name=first..last: " + each.trim(), "text", each.trim());
+            }
+            boolean condition = name.equals("where");
+            if (condition ? where != null : ranges.containsKey(name)) {
+                throw new InputException("msg.parse.template.taken_name",
+                    "The name " + name + " already has a meaning", "name", name);
+            }
+            if (condition) where = value;
+            else ranges.put(name, value);
+        }
+        if (ranges.isEmpty()) {
+            throw new InputException("msg.parse.template.bad_declaration",
+                "Not name=first..last: " + String.join(",", declared), "text", String.join(",", declared));
+        }
+        return combinations(ranges, where, scope, formula);
+    }
+
+    /**
+     * One scope for each whole number of each range ({@code 1..20}, both ends included, in order), in which the range's
+     * name is that number. With several ranges every combination is given, the last one changing fastest; a range may
+     * use the names before it ({@code r=1..$f}). The names must be free to declare ({@link #requireFree}).
+     *
+     * @param where a formula over the names that keeps a combination when it is not 0, or null to keep all
+     */
+    public static List<Scope> combinations(Map<String, String> ranges, String where, Scope scope, Formula formula) {
+        List<Scope> scopes = Collections.singletonList(scope);
+        for (Map.Entry<String, String> r : ranges.entrySet()) {
+            requireFree(r.getKey());
+            boolean fixed = r.getValue().indexOf('$') < 0;
+            List<Scope> deeper = new ArrayList<>();
+            for (Scope outer : scopes) {
+                int[] ends = ends(r.getValue(), outer, formula, !fixed);
+                if (deeper.size() + (long) ends[1] - ends[0] + 1 > MAX_EXPANSIONS) {
+                    String shown = ranges.size() == 1 ? r.getValue() : shown(ranges);
+                    throw new InputException("msg.parse.template.range_too_long",
+                        "The range " + shown + " gives more than " + MAX_EXPANSIONS + " texts", "range", shown, "max", MAX_EXPANSIONS);
+                }
+                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), String.valueOf(i)));
+            }
+            scopes = deeper;
+        }
+        List<Scope> kept = new ArrayList<>();
+        for (Scope each : scopes) {
+            if (where == null || holds(where, each, formula)) kept.add(each);
+        }
+        if (kept.isEmpty()) {
+            String shown = shown(ranges) + (where == null ? "" : ",where=" + where);
+            throw new InputException("msg.parse.template.nothing_left", "Nothing is left of " + shown, "ranges", shown);
+        }
+        return kept;
+    }
+
+    private static boolean holds(String where, Scope scope, Formula formula) {
+        try {
+            return !calculate(where, scope, formula).equals("0");
+        } catch (RuntimeException e) {
+            String fixed = asCalculation(where, scope, formula);
+            if (fixed != null) throw writeAs(0, "where=" + fixed.substring("$calc(".length(), fixed.length() - 1));
+            if (e instanceof TemplateException) throw e;
+            TemplateException failure = new TemplateException(0, "msg.parse.template.where",
+                "where=" + where + ": " + e.getMessage(), "condition", where, "error", e);
+            failure.initCause(e);
+            throw failure;
+        }
+    }
+
+    /** The first and the last number of {@code 1..20}; {@code mayBeEmpty} allows a last below the first. */
+    private static int[] ends(String written, Scope scope, Formula formula, boolean mayBeEmpty) {
+        String range;
+        try {
+            range = numbers(written.trim(), scope, formula);
+        } catch (RuntimeException e) {
+            if (written.indexOf('$') >= 0) throw e;
+            range = written;
+        }
+        int dots = range.indexOf("..");
+        String first = dots < 0 ? "" : range.substring(0, dots).trim();
+        String last = dots < 0 ? "" : range.substring(dots + 2).trim();
+        if (!WHOLE.matcher(first).matches() || !WHOLE.matcher(last).matches()) {
             throw new InputException("msg.parse.template.bad_range", "Not a range like 1..20: " + range, "range", range);
         }
-        int from = Integer.parseInt(m.group(1));
-        int to = Integer.parseInt(m.group(2));
+        int from = Integer.parseInt(first);
+        int to = Integer.parseInt(last);
         if (to < from) {
+            if (mayBeEmpty) return new int[]{from, from - 1};
             throw new InputException("msg.parse.template.reversed_range",
                 "A range goes up, lowest first: " + to + ".." + from, "range", to + ".." + from);
         }
-        if ((long) to - from + 1 > MAX_EXPANSIONS) {
-            throw new InputException("msg.parse.template.range_too_long",
-                "The range " + range + " gives more than " + MAX_EXPANSIONS + " texts", "range", range, "max", MAX_EXPANSIONS);
+        return new int[]{from, to};
+    }
+
+    private static String shown(Map<String, String> ranges) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<String, String> r : ranges.entrySet()) {
+            if (out.length() > 0) out.append(',');
+            out.append(r.getKey()).append('=').append(r.getValue());
         }
-        List<String> out = new ArrayList<>(to - from + 1);
-        for (int i = from; i <= to; i++) out.add(fill(text, inside(scope, name, String.valueOf(i)), formula));
-        return out;
+        return out.toString();
     }
 
     /** {@code outer} with one more name, which hides an outer one of the same name. */

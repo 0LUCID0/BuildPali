@@ -19,7 +19,7 @@ import java.util.TreeMap;
 /**
  * Reads the pattern functions that put blocks with data: {@code nbt(block,'SNBT',i=1..20)} and {@code sign(block,'text',...)}.
  *
- * <p>The quoted text is a {@link ValueTemplate}; a range gives one block per number, and the pattern around the function
+ * <p>The quoted text is a {@link ValueTemplate}; ranges give one block per number (per combination, like nested loops), and the pattern around the function
  * decides where each goes. What a player may write is decided later, where the data reaches the world
  * ({@link dev.buildpali.core.logic.blockentity.BlockEntityPolicy}).</p>
  */
@@ -47,35 +47,27 @@ final class NbtFunctions {
         return fn.equals("nbt") || fn.equals("sign");
     }
 
-    /** The blocks a call stands for, in the order of its range; one without a range. */
+    /** The blocks a call stands for, one per combination of its ranges, the last changing fastest; one without a range. */
     static List<Block> blocks(String name, String argsText, String token, PatternParser.BlockResolver r) {
         String fn = name.toLowerCase(Locale.ROOT);
         List<String> args = MaskParser.splitTop(argsText, ',', false);
-        String variable = null;
-        String range = null;
-        String last = args.get(args.size() - 1).trim();
-        int eq = last.indexOf('=');
-        if (args.size() > 2 && !last.startsWith("'") && eq > 0) {
-            variable = last.substring(0, eq).trim();
-            range = last.substring(eq + 1).trim();
-            args = args.subList(0, args.size() - 1);
-        }
+        int texts = args.size();
+        while (texts > 2 && isRange(args.get(texts - 1))) texts--;
+        List<String> declared = args.subList(texts, args.size());
+        if (declared.size() == 1 && declared.get(0).trim().startsWith("where=")) throw PatternFunctions.usage(fn, token);
+        args = args.subList(0, texts);
         boolean sign = fn.equals("sign");
         if (args.size() < 2 || args.size() > (sign ? 1 + SIGN_LINES : 2)) throw PatternFunctions.usage(fn, token);
         String block = args.get(0).trim();
-        List<String> texts = new ArrayList<>();
-        for (String arg : args.subList(1, args.size())) texts.add(unquoted(fn, block, arg.trim(), token));
+        List<String> templates = new ArrayList<>();
+        for (String arg : args.subList(1, args.size())) templates.add(unquoted(fn, block, arg.trim(), token));
 
-        List<List<String>> filled = new ArrayList<>();
-        for (String text : texts) {
-            filled.add(variable == null
-                ? Collections.singletonList(ValueTemplate.fill(text, NO_VALUES, ExpressionParser.VALUES))
-                : ValueTemplate.expand(text, variable, range, NO_VALUES, ExpressionParser.VALUES));
-        }
+        List<ValueTemplate.Scope> scopes = declared.isEmpty() ? Collections.singletonList(NO_VALUES)
+            : ValueTemplate.combinations(declared, NO_VALUES, ExpressionParser.VALUES);
         List<Block> out = new ArrayList<>();
-        for (int i = 0; i < filled.get(0).size(); i++) {
+        for (ValueTemplate.Scope scope : scopes) {
             List<String> values = new ArrayList<>();
-            for (List<String> each : filled) values.add(each.get(i));
+            for (String text : templates) values.add(ValueTemplate.fill(text, scope, ExpressionParser.VALUES));
             String data = sign ? signData(values) : values.get(0).trim();
             if (!data.startsWith("{") || !data.endsWith("}")) throw PatternFunctions.usage(fn, token);
             Block b = r.resolve(block + data);
@@ -84,6 +76,11 @@ final class NbtFunctions {
             out.add(b);
         }
         return out;
+    }
+
+    private static boolean isRange(String arg) {
+        String a = arg.trim();
+        return !a.startsWith("'") && !a.startsWith("{") && a.indexOf('=') > 0;
     }
 
     /** The text in {@code '...'}, a doubled apostrophe single; SNBT without quotes is shown with them. */

@@ -279,10 +279,12 @@ public class WorldEditCommands {
      * Lower-cases the case-insensitive parts of a command (command words, block ids, keywords) and keeps block-entity
      * SNBT ({@code {...}}, nested, with the strings in it), double-quoted text and quoted literals ({@code sign(...,'Text')})
      * exactly as typed: NBT keys such as {@code Command} and the text in them are case-sensitive.
+     * Spaces between brackets ({@code weight(3, stone)}) are dropped: they do not end a word.
      */
     static String lowerOutsideLiterals(String text) {
         StringBuilder out = new StringBuilder(text.length());
         int depth = 0;
+        int round = 0;
         char quote = 0;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
@@ -309,8 +311,12 @@ public class WorldEditCommands {
             } else if (c == '}' && depth > 0) {
                 depth--;
                 out.append(c);
+            } else if (depth > 0) {
+                out.append(c);
             } else {
-                out.append(depth > 0 ? c : Character.toLowerCase(c));
+                if (c == '(' || c == '[') round++;
+                else if ((c == ')' || c == ']') && round > 0) round--;
+                if (round == 0 || !Character.isWhitespace(c)) out.append(Character.toLowerCase(c));
             }
         }
         return out.toString();

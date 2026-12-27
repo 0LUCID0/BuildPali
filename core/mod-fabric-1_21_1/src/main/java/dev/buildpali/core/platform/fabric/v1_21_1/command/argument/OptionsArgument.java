@@ -176,14 +176,19 @@ public final class OptionsArgument {
     public static final Map<String, CommandOptions.Kind> HOLLOW = declare("hollow", CommandOptions.Kind.BOOLEAN);
 
     /** Per-command {@code mask=<expr>} option on edit commands, and {@code seed=} for their random patterns. */
-    public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
+    public static final Map<String, CommandOptions.Kind> MASK = declare("mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.WHOLE);
 
     /** Per-command {@code box=x1,y1,z1..x2,y2,z2} option on edit commands without a mask parameter. */
-    public static final Map<String, CommandOptions.Kind> BOX = declare("box", CommandOptions.Kind.VALUE);
+    public static final Map<String, CommandOptions.Kind> BOX = declare("box", CommandOptions.Kind.WHOLE);
 
     /** Per-command {@code mask=<expr>} and {@code box=x1,y1,z1..x2,y2,z2} options on edit commands, and {@code seed=} for random patterns. */
     public static final Map<String, CommandOptions.Kind> EDIT =
-        declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
+        declare("mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.WHOLE, "seed", CommandOptions.Kind.WHOLE);
+
+    /** {@link #EDIT} and {@code at=x,y,z}, one cell in place of the selection: {@code edit set}. */
+    public static final Map<String, CommandOptions.Kind> SET =
+        declare("at", CommandOptions.Kind.WHOLE, "mask", CommandOptions.Kind.VALUE, "box", CommandOptions.Kind.WHOLE,
+            "seed", CommandOptions.Kind.WHOLE);
 
     /** Sentinel returned by {@link #box} when {@code box=} fails validation and the error has been sent. */
     public static final BlockPos3i[] INVALID_BOX = new BlockPos3i[0];
@@ -203,16 +208,29 @@ public final class OptionsArgument {
         }
     }
 
+    /** {@link #box}, or the one cell {@code at=} names; the two together are refused. */
+    public static BlockPos3i[] boxOrCell(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
+        if (!options.has("at")) return box(ctx, options);
+        if (options.has("box")) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "at=, box="));
+            return INVALID_BOX;
+        }
+        int[] at = at(ctx, options);
+        if (at == INVALID_POS) return INVALID_BOX;
+        BlockPos3i cell = BlockPos3i.of(at[0], at[1], at[2]);
+        return new BlockPos3i[]{cell, cell};
+    }
+
     /** {@code hollow} ({@code -h}) and per-command {@code mask=<expr>} on shape commands, plus {@code seed=}. */
     public static final Map<String, CommandOptions.Kind> HOLLOW_MASK =
-        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE);
+        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.WHOLE);
 
     /** Per-command {@code at=x,y,z} option on position-overridable commands. */
-    public static final Map<String, CommandOptions.Kind> AT = declare("at", CommandOptions.Kind.VALUE);
+    public static final Map<String, CommandOptions.Kind> AT = declare("at", CommandOptions.Kind.WHOLE);
 
     /** Per-command {@code at=x,y,z} and {@code mask=<expr>} options on near commands. */
     public static final Map<String, CommandOptions.Kind> AT_MASK =
-        declare("at", CommandOptions.Kind.VALUE, "mask", CommandOptions.Kind.VALUE);
+        declare("at", CommandOptions.Kind.WHOLE, "mask", CommandOptions.Kind.VALUE);
 
     /**
      * {@code hollow} ({@code -h}), {@code mask=}, {@code at=}, {@code dir=} (where its top points), {@code scale=} and
@@ -220,8 +238,8 @@ public final class OptionsArgument {
      * (keep a round shape as an object).
      */
     public static final Map<String, CommandOptions.Kind> SHAPE =
-        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.VALUE,
-            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE,
+        declare("hollow", CommandOptions.Kind.BOOLEAN, "mask", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.WHOLE,
+            "dir", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.NUMBER, "seed", CommandOptions.Kind.WHOLE,
             "diameter", CommandOptions.Kind.BOOLEAN, "object", CommandOptions.Kind.BOOLEAN);
 
     /** Sentinel returned by {@link #at} when {@code at=} fails validation and the error has been sent. */
@@ -382,6 +400,10 @@ public final class OptionsArgument {
                     return PatternSuggestionProvider.suggestBlocks(next, head, trimmedWord);
                 }
                 return next.buildFuture();
+            }
+            // for=(...) is taken off before any command reads its options, so every command has it
+            if ("for=(".startsWith(partial) && !used.contains("for")) {
+                next.suggest("for=(i=1..5)", Text.literal("repeat, $i each number"));
             }
             for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
                 String name = e.getKey();

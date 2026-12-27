@@ -6,10 +6,13 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.CommandVariables;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
@@ -48,21 +51,37 @@ public final class LineVariables {
         };
     }
 
+    /** Where the command tree reads numbers: number arguments, coordinates, and the options declared as numbers. */
+    public static <S> CommandVariables.NumberPlaces numberPlaces(CommandDispatcher<S> dispatcher, S source) {
+        return (line, from) -> {
+            // coordinates are one argument of three words
+            for (String rest : new String[]{"", " 0", " 0 0"}) {
+                for (var c = dispatcher.parse(line + rest, source).getContext(); c != null; c = c.getChild()) {
+                    for (var node : c.getNodes()) {
+                        if (node.getRange().getStart() > from || node.getRange().getEnd() <= from) continue;
+                        CommandOptions.Kind kind = FormReader.numberKind(node.getNode(), line.substring(from));
+                        if (kind != CommandOptions.Kind.VALUE) return kind;
+                    }
+                }
+            }
+            return CommandOptions.Kind.VALUE;
+        };
+    }
+
     /**
-     * {@code line} with its places filled from the variables {@code source} sees (without a player, the server's).
+     * The lines {@code line} stands for (several with {@code for=(...)}), their places filled from the variables
+     * {@code source} sees (without a player, the server's).
      *
      * @throws dev.buildpali.api.msg.InputException when a place cannot be filled
      */
-    public static String fill(ServerCommandSource source, String line) {
-        if (line.indexOf('$') < 0) {
-            WRITTEN.remove(line);
-            return line;
-        }
+    public static List<String> lines(ServerCommandSource source, String line) {
         ServerPlayerEntity player = source.getPlayer();
-        String filled = ArgsService.getInstance().resolveLine(player == null ? "" : player.getUuidAsString(), line,
-            categories(source.getServer().getCommandManager().getDispatcher()));
-        WRITTEN.put(filled, line);
-        return filled;
+        List<String> lines = ArgsService.getInstance().resolveLine(player == null ? "" : player.getUuidAsString(), line,
+            categories(source.getServer().getCommandManager().getDispatcher()),
+            numberPlaces(source.getServer().getCommandManager().getDispatcher(), source));
+        if (lines.equals(List.of(line))) WRITTEN.remove(line);
+        else for (String each : lines) WRITTEN.put(each, line);
+        return lines;
     }
 
     /** Marks {@code line} as filled for the {@code CommandManager} call that follows. */
@@ -82,11 +101,23 @@ public final class LineVariables {
         return CommandVariables.command(WRITTEN.getOrDefault(run, run));
     }
 
-    /** Reads the unfinished line in {@code reader} so that places do not stop it. */
+    /** Reads the unfinished line in {@code reader} so that places, and a {@code for=(...)} at its end, do not stop it. */
     public static <S> ParseResults<S> read(CommandDispatcher<S> dispatcher, StringReader reader, S source) {
-        return CommandVariables.read(reader.getString(), categories(dispatcher), line -> {
-            StringReader at = new StringReader(line);
-            at.setCursor(reader.getCursor());
+        String line = reader.getString();
+        ParseResults<S> whole = read(dispatcher, line, reader.getCursor(), source);
+        int repeat = whole.getReader().canRead() ? CommandVariables.repeatStart(line, categories(dispatcher)) : -1;
+        if (repeat < reader.getCursor()) return whole;
+        ParseResults<S> before = read(dispatcher, line.substring(0, repeat), reader.getCursor(), source);
+        if (before.getReader().canRead()) return whole;
+        StringReader end = new StringReader(line);
+        end.setCursor(line.length());
+        return new ParseResults<>(before.getContext(), end, before.getExceptions());
+    }
+
+    private static <S> ParseResults<S> read(CommandDispatcher<S> dispatcher, String line, int from, S source) {
+        return CommandVariables.read(line, categories(dispatcher), shown -> {
+            StringReader at = new StringReader(shown);
+            at.setCursor(from);
             return dispatcher.parse(at, source);
         }, parse -> parse.getReader().getCursor());
     }

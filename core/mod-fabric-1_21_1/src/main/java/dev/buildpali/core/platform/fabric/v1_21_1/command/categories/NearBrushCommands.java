@@ -44,7 +44,7 @@ public final class NearBrushCommands {
 
     private static final Map<String, CommandOptions.Kind> DECLARED = OptionsArgument.AT_MASK;
     private static final Map<String, CommandOptions.Kind> LAYER_OPTS = OptionsArgument.declare(
-        "at", CommandOptions.Kind.VALUE,
+        "at", CommandOptions.Kind.WHOLE,
         "mask", CommandOptions.Kind.VALUE,
         "mid", CommandOptions.Kind.VALUE,
         "base", CommandOptions.Kind.VALUE);

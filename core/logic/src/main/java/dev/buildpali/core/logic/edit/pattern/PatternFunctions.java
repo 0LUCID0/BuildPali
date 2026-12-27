@@ -49,7 +49,6 @@ public final class PatternFunctions {
     }
 
     /** A height() band's inclusive Y range, min..max. */
-    private static final java.util.regex.Pattern HEIGHT_RANGE = java.util.regex.Pattern.compile("(-?\\d+)\\.\\.(-?\\d+)");
 
     /** Planned pattern functions rejected explicitly as not supported yet. */
     private static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -298,10 +297,16 @@ public final class PatternFunctions {
                 if (a.isEmpty() || a.size() % 2 != 0) throw usage(fn, token);
                 List<HeightPattern.Band> bands = new ArrayList<>();
                 for (int i = 0; i < a.size(); i += 2) {
-                    java.util.regex.Matcher m = HEIGHT_RANGE.matcher(a.get(i));
-                    if (!m.matches()) throw usage(fn, token);
-                    int low = Integer.parseInt(m.group(1));
-                    int high = Integer.parseInt(m.group(2));
+                    int dots = a.get(i).indexOf("..");
+                    if (dots <= 0 || dots + 2 == a.get(i).length()) throw usage(fn, token);
+                    int low;
+                    int high;
+                    try {
+                        low = MaskFunctions.intArg(a.get(i).substring(0, dots), token);
+                        high = MaskFunctions.intArg(a.get(i).substring(dots + 2), token);
+                    } catch (RuntimeException notNumbers) {
+                        throw usage(fn, token);
+                    }
                     if (high < low) throw usage(fn, token);
                     bands.add(new HeightPattern.Band(low, high, PatternParser.parse(a.get(i + 1), r)));
                 }
