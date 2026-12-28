@@ -56,6 +56,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
@@ -387,21 +388,6 @@ public final class ImGuiRightPanels {
         };
     }
 
-    public static String panelIcon(EditorScreenId panel) {
-        return switch (panel) {
-            case TARGET -> "target_ray";
-            case REGION_INFO -> "region";
-            case ENTITY_MANAGER -> "person";
-            case IO -> "package";
-            case CLIPBOARD -> "copy";
-            case HISTORY -> "history";
-            case WORLD -> "biome";
-            case MONITORING -> "monitoring";
-            case AI -> "chat";
-            default -> "tools";
-        };
-    }
-
     public void drawPanelBody(
         EditorScreenId panel,
         EditorState st,
@@ -466,7 +452,7 @@ public final class ImGuiRightPanels {
             ImGui.textDisabled(tr("gui.panel.target.be_present"));
         }
         ImGui.spacing();
-        if (iconTile("##tgt_nbt", GuiIconResources.icon16("code"), 22f,
+        if (actionTile("##tgt_nbt", GuiIconResources.icon16("code"),
             tr("gui.panel.properties.edit_be"), null, false)) {
             openScreen.accept(EditorScreenId.BLOCK_ENTITY_EDITOR.id);
         }
@@ -503,19 +489,19 @@ public final class ImGuiRightPanels {
         ImGui.text(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
         ImGui.text(tr("gui.panel.region_info.dims", w, h, d, vol));
         ImGui.spacing();
-        if (iconTile("##reg_size", GuiIconResources.icon16("info"), 22f, tr("gui.panel.region.size"), "/bp selection info", false)) {
+        if (actionTile("##reg_size", GuiIconResources.icon16("info"), tr("gui.panel.region.size"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionSizeCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp selection info", false)) {
+        if (actionTile("##reg_center", GuiIconResources.icon16("center"), tr("gui.panel.region.center"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionCenterCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_distr", GuiIconResources.icon16("filter_color"), 22f, tr("gui.panel.region.distr"), "/bp selection distribution", false)) {
+        if (actionTile("##reg_distr", GuiIconResources.icon16("filter_color"), tr("gui.panel.region.distr"), "/bp selection distribution", false)) {
             EditCommandHelper.sendRegionDistrCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_ent_cnt", GuiIconResources.icon16("armor_stand"), 22f, tr("gui.sel.entities_count"), null, false)) {
+        if (actionTile("##reg_ent_cnt", GuiIconResources.icon16("armor_stand"), tr("gui.sel.entities_count"), null, false)) {
             GuiEditorPackets.entityCount("all", 0, BlockPos.ORIGIN, true);
         }
     }
@@ -528,12 +514,12 @@ public final class ImGuiRightPanels {
             for (var ignored : mc.world.getEntities()) count++;
         }
         ImGui.text(tr("gui.panel.entity.nearby_count", count));
-        if (iconTile("##ent_edit", GuiIconResources.icon16("armor_stand"), 22f,
+        if (actionTile("##ent_edit", GuiIconResources.icon16("armor_stand"),
             tr("gui.panel.entity.open_editor"), null, false)) {
             openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##ent_butcher", GuiIconResources.icon16("butcher"), 22f,
+        if (actionTile("##ent_butcher", GuiIconResources.icon16("butcher"),
             tr("gui.entity.butcher_items"), "/bp near remove entity items", false)) {
             GuiEditorPackets.bpCommand("/bp near remove entity items");
         }
@@ -559,19 +545,19 @@ public final class ImGuiRightPanels {
 
     private void drawIoPanel(Consumer<String> openScreen) {
         sectionAccentHeader(tr("gui.panel.io.header"));
-        if (iconTile("##io_save", GuiIconResources.icon16("save"), 22f, tr("gui.panel.io.save"), "/bp schematic save", false)) {
+        if (actionTile("##io_save", GuiIconResources.icon16("save"), tr("gui.panel.io.save"), "/bp schematic save", false)) {
             GuiEditorPackets.schemSaveSelection("quick_save");
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##io_browser", GuiIconResources.icon16("folder"), 22f, tr(EditorScreenId.SCHEMATIC_BROWSER.langKey), null, false)) {
+        if (actionTile("##io_browser", GuiIconResources.icon16("folder"), tr(EditorScreenId.SCHEMATIC_BROWSER.langKey), null, false)) {
             openScreen.accept(EditorScreenId.SCHEMATIC_BROWSER.id);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##io_export", GuiIconResources.icon16("export"), 22f, tr("gui.export_modal.title"), null, false)) {
+        if (actionTile("##io_export", GuiIconResources.icon16("export"), tr("gui.export_modal.title"), null, false)) {
             openScreen.accept(EditorScreenId.EXPORT.id);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##io_refresh", GuiIconResources.icon16("refresh"), 22f, tr("gui.common.refresh"), "/bp schematic list", false)) {
+        if (actionTile("##io_refresh", GuiIconResources.icon16("refresh"), tr("gui.common.refresh"), "/bp schematic list", false)) {
             GuiEditorPackets.schemList();
         }
 
@@ -589,12 +575,12 @@ public final class ImGuiRightPanels {
 
     private void drawClipboardPanel(EditorState st, Consumer<String> openScreen) {
         sectionAccentHeader(tr("gui.panel.clip.header"));
-        if (iconTile("##cp_copy", GuiIconResources.icon16("copy"), 22f, tr("gui.panel.actions.copy"),
+        if (actionTile("##cp_copy", GuiIconResources.icon16("copy"), tr("gui.panel.actions.copy"),
             clipboardIncludeEntities ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
             performClipboardCopy(st);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_paste", GuiIconResources.icon16("paste"), 22f, tr("gui.panel.actions.paste"),
+        if (actionTile("##cp_paste", GuiIconResources.icon16("paste"), tr("gui.panel.actions.paste"),
             clipboardIncludeEntities ? "/bp clipboard paste" : "/bp clipboard paste", false)) {
             if (clipboardIncludeEntities) {
                 GuiEditorPackets.bpCommand("/bp clipboard paste");
@@ -603,15 +589,15 @@ public final class ImGuiRightPanels {
             }
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_rot", GuiIconResources.icon16("rotate"), 22f, tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
+        if (actionTile("##cp_rot", GuiIconResources.icon16("rotate"), tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
             ClipboardCommandHelper.sendRotateCommand(90);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_flip", GuiIconResources.icon16("flip"), 22f, tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
+        if (actionTile("##cp_flip", GuiIconResources.icon16("flip"), tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##cp_hist", GuiIconResources.icon16("history"), 22f, tr("gui.clipboard_history.title"), "/bp history clipboard", false)) {
+        if (actionTile("##cp_hist", GuiIconResources.icon16("history"), tr("gui.clipboard_history.title"), "/bp history clipboard", false)) {
             ClipboardHistoryStore.request();
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
@@ -666,15 +652,15 @@ public final class ImGuiRightPanels {
         Consumer<String> openPaletteWithCommand
     ) {
         sectionAccentHeader(tr("gui.panel.history.title"));
-        if (iconTile("##h_undo", GuiIconResources.icon16("undo"), 22f, tr("gui.panel.actions.undo"), "/bp history undo", false)) {
+        if (actionTile("##h_undo", GuiIconResources.icon16("undo"), tr("gui.panel.actions.undo"), "/bp history undo", false)) {
             ClipboardCommandHelper.sendUndoCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##h_redo", GuiIconResources.icon16("redo"), 22f, tr("gui.panel.actions.redo"), "/bp history redo", false)) {
+        if (actionTile("##h_redo", GuiIconResources.icon16("redo"), tr("gui.panel.actions.redo"), "/bp history redo", false)) {
             ClipboardCommandHelper.sendRedoCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##h_snap", GuiIconResources.icon16("save"), 22f, tr("gui.panel.history.snapshot"), "/bp history snapshot save", false)) {
+        if (actionTile("##h_snap", GuiIconResources.icon16("save"), tr("gui.panel.history.snapshot"), "/bp history snapshot save", false)) {
             ClipboardCommandHelper.sendSnapshotCommand("");
         }
 
@@ -1013,7 +999,7 @@ public final class ImGuiRightPanels {
             boolean on = Boolean.TRUE.equals(WorldRuleStore.on(s.what()));
             String title = Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
             String state = tr(on ? "gui.common.on" : "gui.common.off");
-            if (iconTile("##wir_" + s.id() + "_" + idx, GuiIconResources.icon16(spotIcon(s.id())), 22f,
+            if (actionTile("##wir_" + s.id() + "_" + idx, GuiIconResources.icon16(spotIcon(s.id())),
                 title, state, on)) {
                 setBooleanRule(s.what(), !on);
             }

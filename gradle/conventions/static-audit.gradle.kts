@@ -946,6 +946,27 @@ tasks.register("staticAudit") {
                 }
         }
 
+        // 21. every icon the GUI names in icon16("...") has its picture (a missing one draws the magenta square). Names that come
+        //     from ToolIcons and PanelIcons are checked by ToolIconsTest.
+        run {
+            val asks = Regex("""icon16\(([^;{]*)""")
+            val quoted = Regex(""""([a-z0-9_]+)"""")
+            val icons = File(root, "gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons16")
+            fileTree(File(root, "gui/mod-fabric-1_21_1/src/client/java")) { include("**/*.java"); exclude("**/testing/**") }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    asks.findAll(line).forEach { m ->
+                        // the first argument only: up to the parenthesis that closes icon16(
+                        var depth = 1
+                        val arg = m.groupValues[1].takeWhile { c -> if (c == '(') depth++ else if (c == ')') depth--; depth > 0 }
+                        if ("(" !in arg && "+" !in arg) quoted.findAll(arg.substringAfter("?")).forEach { q ->
+                            if (!File(icons, q.groupValues[1] + ".png").isFile)
+                                problems += "${rel(f)}:${i + 1}: icon16(\"${q.groupValues[1]}\") has no picture in icons16"
+                        }
+                    }
+                }
+            }
+        }
+
         if (problems.isNotEmpty()) {
             problems.sorted().forEach { logger.error(it) }
             run {

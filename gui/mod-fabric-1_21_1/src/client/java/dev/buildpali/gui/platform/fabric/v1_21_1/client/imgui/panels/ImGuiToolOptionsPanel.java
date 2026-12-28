@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazeSettings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
@@ -15,6 +16,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
@@ -37,6 +39,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButtonSized;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconDragInt;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
@@ -104,7 +107,7 @@ public final class ImGuiToolOptionsPanel {
         String toolKey = canonicalToolKey(active, st);
         boolean advOpen = isAdvancedOpen(st, toolKey);
         if (!horizontal) {
-            activeToolBanner(GuiIconResources.icon16(activeIcon(active, st)), activeDisplayName(active, st));
+            activeToolBanner(GuiIconResources.icon16(ToolIcons.active(active, st.brushType, st.shapePreviewType, st.selectionMode)), activeDisplayName(active, st));
             float optAvail = Math.max(80f, ImGui.getContentRegionAvail().x);
             ImVec2 secPos = ImGui.getCursorScreenPos();
             sectionAccentHeader(tr("gui.panel.tool_options_header"));
@@ -163,6 +166,10 @@ public final class ImGuiToolOptionsPanel {
                 drawCombineButtons(st, true);
                 ImGui.sameLine(0, 4f);
             }
+            if ("region_select".equals(active)) {
+                drawSelectionShapes(st, true);
+                ImGui.sameLine(0, 4f);
+            }
             if (isRuler) {
                 if (smallButton(tr("gui.panel.ruler.reset") + "##rul_clr_h")) {
                     st.rulerA = null;
@@ -180,6 +187,7 @@ public final class ImGuiToolOptionsPanel {
         if (!isRuler) {
             drawCombineButtons(st, false);
         }
+        if ("region_select".equals(active)) drawSelectionShapes(st, false);
 
         if ("magic_select".equals(active)) {
             ImInt range = new ImInt(Math.max(1, st.magicRange));
@@ -212,7 +220,7 @@ public final class ImGuiToolOptionsPanel {
             }
         }
 
-        if (iconButtonSized("##sel_clr_v", GuiIconResources.icon16("deselect"), 14f,
+        if (actionTile("##sel_clr_v", GuiIconResources.icon16("deselect"),
             tr("gui.panel.actions.clear"), "/bp selection clear", false)) {
             SelectionCommandHelper.sendClearSelectionCommand();
         }
@@ -221,39 +229,50 @@ public final class ImGuiToolOptionsPanel {
 
         ImGui.separator();
         ImGui.textDisabled(tr("gui.sel.bool_ops"));
-        if (iconTile("##sel_u", GuiIconResources.icon16("union"), 22f, tr("gui.sel.combine.union"), "/bp selection union", false)) {
+        if (actionTile("##sel_u", GuiIconResources.icon16("union"), tr("gui.sel.combine.union"), "/bp selection union", false)) {
             SelectionCommandHelper.sendSelUnionCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##sel_i", GuiIconResources.icon16("intersect"), 22f, tr("gui.sel.combine.intersect"), "/bp selection intersect", false)) {
+        if (actionTile("##sel_i", GuiIconResources.icon16("intersect"), tr("gui.sel.combine.intersect"), "/bp selection intersect", false)) {
             SelectionCommandHelper.sendSelIntersectCommand();
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##sel_s", GuiIconResources.icon16("subtract"), 22f, tr("gui.sel.combine.subtract"), "/bp selection subtract", false)) {
+        if (actionTile("##sel_s", GuiIconResources.icon16("subtract"), tr("gui.sel.combine.subtract"), "/bp selection subtract", false)) {
             SelectionCommandHelper.sendSelSubtractCommand();
+        }
+    }
+
+    /** The shape a drag with the box select makes; the tool's own picture and name follow it. */
+    private static void drawSelectionShapes(EditorState st, boolean compact) {
+        boolean first = true;
+        for (String mode : ShapedBoxSelect.MODES) {
+            if (!first) ImGui.sameLine(0, 2f);
+            first = false;
+            String command = "chunk".equals(mode) ? null : "/bp selection wand mode " + mode;
+            String id = "##sel_shape_" + mode;
+            var icon = GuiIconResources.icon16(ToolIcons.selectionShape(mode));
+            boolean active = mode.equals(st.selectionMode);
+            if (compact ? iconTile(id, icon, 20f, tr("gui.sel.mode." + mode), command, active)
+                : actionTile(id, icon, tr("gui.sel.mode." + mode), command, active)) {
+                SelectionCommandHelper.sendSelModeCommand(mode);
+            }
         }
     }
 
     private static void drawCombineButtons(EditorState st, boolean compact) {
         String[][] ops = {
-            {"new", tr("gui.sel.combine.new"), "marquee"},
-            {"union", tr("gui.sel.combine.union"), "plus"},
-            {"subtract", tr("gui.sel.combine.subtract"), "minus"},
-            {"intersect", tr("gui.sel.combine.intersect"), "intersect"}
+            {"new", tr("gui.sel.combine.new")},
+            {"union", tr("gui.sel.combine.union")},
+            {"subtract", tr("gui.sel.combine.subtract")},
+            {"intersect", tr("gui.sel.combine.intersect")}
         };
         for (int i = 0; i < ops.length; i++) {
             if (i > 0) ImGui.sameLine(0, 2f);
             boolean active = ops[i][0].equals(st.selToolMode);
-            if (compact) {
-                if (iconTile("##cmb_" + ops[i][0], GuiIconResources.icon16(ops[i][2]), 20f, ops[i][1], null, active)) {
-                    st.selToolMode = ops[i][0];
-                }
-            } else {
-                if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(txt(ops[i][1]) + "##cmbv_" + ops[i][0])) {
-                    st.selToolMode = ops[i][0];
-                }
-                if (active) ImGui.popStyleColor();
+            var icon = GuiIconResources.icon16(ToolIcons.combine(ops[i][0]));
+            if (compact ? iconTile("##cmb_" + ops[i][0], icon, 20f, ops[i][1], null, active)
+                : actionTile("##cmbv_" + ops[i][0], icon, ops[i][1], null, active)) {
+                st.selToolMode = ops[i][0];
             }
         }
     }
@@ -265,7 +284,7 @@ public final class ImGuiToolOptionsPanel {
 
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.shapePreviewRadius));
-            if (iconDragInt("shape_rad", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.shapeRadius()), 52f)) {
+            if (iconDragInt("shape_rad", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.shapeRadius()), 52f)) {
                 st.shapePreviewRadius = rad.get();
             }
             ImGui.sameLine(0, 4f);
@@ -292,7 +311,7 @@ public final class ImGuiToolOptionsPanel {
             if (stepperSliderInt("shape_h", tr("gui.panel.gen.maze_height"), h, 1, 128)) {
                 st.shapePreviewHeight = h.get();
             }
-            if (iconButtonSized("##sh_place", GuiIconResources.icon16("place"), 14f, tr("gui.shape.place_crosshair"), "/bp generate " + st.shapePreviewType, false)) {
+            if (actionTile("##sh_place", GuiIconResources.icon16("place"), tr("gui.shape.place_crosshair"), "/bp generate " + st.shapePreviewType, false)) {
                 ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, CurrentMaterial.get(), st.shapePreviewRadius, st.shapePreviewHeight);
             }
             drawSymmetrySection(st);
@@ -312,7 +331,7 @@ public final class ImGuiToolOptionsPanel {
         if (horizontal) {
             if ("gradient".equals(activeMode)) {
                 ImInt steps = new ImInt(Math.max(2, st.gradientSteps));
-                if (iconDragInt("ln_grd_h", GuiIconResources.icon16("ruler"), tr("gui.panel.gradient.steps"), steps, 2, 16, 46f)) {
+                if (iconDragInt("ln_grd_h", GuiIconResources.icon16("gradient"), tr("gui.panel.gradient.steps"), steps, 2, 16, 46f)) {
                     st.gradientSteps = steps.get();
                 }
             } else {
@@ -320,7 +339,7 @@ public final class ImGuiToolOptionsPanel {
                     : ("sweep".equals(activeMode) ? Math.max(1, st.brushRadius) : Math.max(0, st.pathThickness)));
                 int minTh = "sweep".equals(activeMode) ? 1 : 0;
                 int maxTh = "sweep".equals(activeMode) ? 32 : 16;
-                if (iconDragInt("ln_thk_h", GuiIconResources.icon16("ruler"), tr("gui.line.thickness"), th, minTh, maxTh, 46f)) {
+                if (iconDragInt("ln_thk_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.line.thickness"), th, minTh, maxTh, 46f)) {
                     if ("catenary".equals(activeMode)) st.catenaryThickness = th.get();
                     else if ("sweep".equals(activeMode)) {
                         st.brushRadius = Math.max(1, th.get());
@@ -364,7 +383,7 @@ public final class ImGuiToolOptionsPanel {
         }
         if ("path".equals(activeMode)) {
             ImGui.sameLine(0, 4f);
-            if (iconButtonSized("##path_build_v", GuiIconResources.icon16("play"), 14f,
+            if (actionTile("##path_build_v", GuiIconResources.icon16("play"),
                 tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
                 invokeAction.test("panel.path.build");
             }
@@ -421,7 +440,7 @@ public final class ImGuiToolOptionsPanel {
     ) {
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bs_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
+            if (iconDragInt("bs_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -509,7 +528,7 @@ public final class ImGuiToolOptionsPanel {
     ) {
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bt_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
+            if (iconDragInt("bt_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -572,7 +591,7 @@ public final class ImGuiToolOptionsPanel {
     ) {
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bp_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
+            if (iconDragInt("bp_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -616,7 +635,7 @@ public final class ImGuiToolOptionsPanel {
     ) {
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("bsc_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
+            if (iconDragInt("bsc_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -675,7 +694,7 @@ public final class ImGuiToolOptionsPanel {
             }
             ImGui.sameLine(0, 4f);
             ImInt rad = new ImInt(Math.max(1, isClent ? st.clentRadius : st.biomeToolRadius));
-            if (iconDragInt("bio_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.clent.radius"), rad, 1, 32, 46f)) {
+            if (iconDragInt("bio_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.clent.radius"), rad, 1, 32, 46f)) {
                 if (isClent) st.clentRadius = rad.get();
                 else st.biomeToolRadius = rad.get();
             }
@@ -757,7 +776,7 @@ public final class ImGuiToolOptionsPanel {
         if (horizontal) {
             ImGui.sameLine(0, 4f);
             ImInt scl = new ImInt(Math.max(1, st.textToolScale));
-            if (iconDragInt("txt_scl_h", GuiIconResources.icon16("ruler"), tr("gui.panel.text.scale"), scl, 1, 16, 42f)) {
+            if (iconDragInt("txt_scl_h", GuiIconResources.icon16("expand"), tr("gui.panel.text.scale"), scl, 1, 16, 42f)) {
                 st.textToolScale = scl.get();
             }
             return;
@@ -821,7 +840,7 @@ public final class ImGuiToolOptionsPanel {
             ImGui.sameLine(0, 4f);
             ImGui.beginDisabled(!isPaint);
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("ft_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 46f)) {
+            if (iconDragInt("ft_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 46f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -847,11 +866,11 @@ public final class ImGuiToolOptionsPanel {
         }
 
         // Basic 2: Mode (Stamp / Paint)
-        if (iconTile("##ft_stamp", GuiIconResources.icon16("place"), 24f, tr("gui.feature.mode.place"), null, !isPaint)) {
+        if (actionTile("##ft_stamp", GuiIconResources.icon16("place"), tr("gui.feature.mode.place"), null, !isPaint)) {
             if (isPaint) st.activateTreePlantTool(st.treePlantType == null ? "oak" : st.treePlantType);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##ft_paint", GuiIconResources.icon16("brush"), 24f, tr("gui.feature.mode.paint"), null, isPaint)) {
+        if (actionTile("##ft_paint", GuiIconResources.icon16("brush"), tr("gui.feature.mode.paint"), null, isPaint)) {
             st.brushType = "feature";
             BrushToolLogic.armBrushPaint(st);
         }
@@ -934,7 +953,7 @@ public final class ImGuiToolOptionsPanel {
             ImGui.sameLine(0, 4f);
             ImGui.beginDisabled(!isPaint);
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("st_rad_h", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 46f)) {
+            if (iconDragInt("st_rad_h", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 46f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -956,11 +975,11 @@ public final class ImGuiToolOptionsPanel {
         }
 
         // Basic 2: Mode (Stamp / Paint)
-        if (iconTile("##st_stamp", GuiIconResources.icon16("place"), 24f, tr("gui.feature.mode.place"), null, !isPaint)) {
+        if (actionTile("##st_stamp", GuiIconResources.icon16("place"), tr("gui.feature.mode.place"), null, !isPaint)) {
             st.activateStructurePlaceTool(st.structureId);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##st_paint", GuiIconResources.icon16("brush"), 24f, tr("gui.feature.mode.paint"), null, isPaint)) {
+        if (actionTile("##st_paint", GuiIconResources.icon16("brush"), tr("gui.feature.mode.paint"), null, isPaint)) {
             st.brushType = "structure";
             BrushToolLogic.armBrushPaint(st);
         }
@@ -1046,7 +1065,7 @@ public final class ImGuiToolOptionsPanel {
         if (stepperSliderInt("mz_lvl", tr("gui.maze.levels_short"), lv, 1, 8)) ms.levels = lv.get();
 
         ImGui.separator();
-        if (iconButtonSized("##mz_go_v", GuiIconResources.icon16("play"), 14f, tr("gui.maze.generate"), "/bp edit maze", false)) {
+        if (actionTile("##mz_go_v", GuiIconResources.icon16("play"), tr("gui.maze.generate"), "/bp edit maze", false)) {
             GenCommandHelper.sendGenMazeCommand(MazePreview.material(), ms.room, ms.wall, ms.options());
         }
 
@@ -1079,7 +1098,7 @@ public final class ImGuiToolOptionsPanel {
     ) {
         if (horizontal) {
             ImInt rad = new ImInt(Math.max(1, st.brushRadius));
-            if (iconDragInt("brush_rad", GuiIconResources.icon16("ruler"), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
+            if (iconDragInt("brush_rad", GuiIconResources.icon16(ToolIcons.RADIUS), tr("gui.panel.brush.radius"), rad, 1, Math.max(1, ServerLimits.brushRadius()), 48f)) {
                 st.brushRadius = rad.get();
                 BrushToolLogic.reconfigureBrush(st);
             }
@@ -1168,7 +1187,7 @@ public final class ImGuiToolOptionsPanel {
             BrushToolLogic.reconfigureBrush(st);
         }
         ImGui.sameLine(0, 3f);
-        if (iconTile("##bmask_bld", GuiIconResources.icon16("filter"), 22f,
+        if (actionTile("##bmask_bld", GuiIconResources.icon16("filter"),
             tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
             openScreen.accept(EditorScreenId.MASK_BUILDER.id);
         }
@@ -1255,6 +1274,7 @@ public final class ImGuiToolOptionsPanel {
             case "free" -> "gui.sel.mode.free";
             case "lasso" -> "gui.sel.mode.lasso";
             case "ruler" -> "gui.sel.mode.ruler";
+            case "sphere", "cylinder", "ellipsoid", "chunk" -> "gui.sel.mode." + m;
             default -> "gui.sel.mode.box";
         };
     }
@@ -1343,57 +1363,6 @@ public final class ImGuiToolOptionsPanel {
         return active;
     }
 
-    private static String activeIcon(String active, EditorState st) {
-        return switch (canonicalToolKey(active, st)) {
-            case "select" -> switch (active) {
-                case "magic_select" -> "magic";
-                case "freehand_select" -> "freehand";
-                case "lasso_select" -> "lasso";
-                case "ruler" -> "ruler";
-                default -> "marquee";
-            };
-            case "shape" -> {
-                String raw = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
-                String base = (raw.startsWith("h") && raw.length() > 1) ? raw.substring(1) : raw;
-                yield switch (base) {
-                    case "cuboid" -> "cube";
-                    case "sphere", "dome", "cylinder", "torus" -> base;
-                    default -> "shapes";
-                };
-            }
-            case "line" -> {
-                String m = ("left_brush".equals(active) && "sweep".equals(st.brushType)) ? "sweep" : active;
-                yield switch (m) {
-                    case "catenary", "gradient", "sweep", "path" -> m;
-                    default -> "line";
-                };
-            }
-            case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" ->
-                switch (st.brushType == null ? "" : st.brushType) {
-                    case "smooth" -> "wave_smooth";
-                    case "erode" -> "erosion";
-                    case "raise", "lower", "flatten", "heightmap", "surface", "image", "scatter", "splatter" -> st.brushType;
-                    case "noise" -> "terrain_noise";
-                    case "snow" -> "snowflake";
-                    case "paint" -> "roller";
-                    case "replace" -> "roller_swap";
-                    case "draw" -> "pencil";
-                    default -> switch (canonicalToolKey(active, st)) {
-                        case "brush.terrain" -> "mountain";
-                        case "brush.paint" -> "strokes";
-                        case "brush.scatter" -> "particle_spray";
-                        default -> "sculpt";
-                    };
-                };
-            case "biome" -> "clentaminator".equals(active) ? "flower" : "biome";
-            case "text" -> "text";
-            case "feature" -> "tree";
-            case "structure" -> "house";
-            case "maze" -> "maze";
-            default -> "tools";
-        };
-    }
-
     private static String activeDisplayName(String active, EditorState st) {
         return switch (canonicalToolKey(active, st)) {
             case "select" -> tr(selModeKey(switch (active) {
@@ -1401,7 +1370,7 @@ public final class ImGuiToolOptionsPanel {
                 case "freehand_select" -> "free";
                 case "lasso_select" -> "lasso";
                 case "ruler" -> "ruler";
-                default -> "box";
+                default -> st.selectionMode;
             }));
             case "shape" -> {
                 String raw = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;

@@ -58,7 +58,7 @@ public final class EditorWorkspaceLayout {
         PASTE("gui.panel.actions.paste", "paste", GLOBAL_ACTIONS),
         ROTATE("gui.panel.clip.rotate", "rotate", GLOBAL_ACTIONS),
         FLIP("gui.panel.clip.flip", "flip", GLOBAL_ACTIONS),
-        GLOBAL_MASK("gui.panel.mask.btn_set", "filter", GLOBAL_ACTIONS),
+        GLOBAL_MASK("gui.panel.mask.btn_set", "mask", GLOBAL_ACTIONS),
         PANEL_TARGET(EditorScreenId.TARGET, ACTIVITY_PANEL),
         PANEL_REGION_INFO(EditorScreenId.REGION_INFO, ACTIVITY_PANEL),
         PANEL_ENTITY_MANAGER(EditorScreenId.ENTITY_MANAGER, ACTIVITY_PANEL),

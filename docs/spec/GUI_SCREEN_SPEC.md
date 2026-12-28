@@ -73,7 +73,7 @@
 
 | 도구 | 기본 1 | 기본 2 | 기본 3 | 고급으로 가는 것 (지금 있는 옵션) |
 |---|---|---|---|---|
-| 선택 | 모드(상자·마술봉·자유·올가미·자) | 합치기(새로·합집합·교집합·차집합) | 해제 | 모양 다듬기·정도, 마술봉의 범위(면만·면과 모서리)·최대 블록 수·닿는 거리·표면만, 자 초기화 |
+| 선택 | 모드(상자·마술봉·자유·올가미·자), 상자의 모양(직육면체·구·원기둥·타원체·청크) | 합치기(새로·합집합·교집합·차집합) | 해제 | 모양 다듬기·정도, 마술봉의 범위(면만·면과 모서리)·최대 블록 수·닿는 거리·표면만, 자 초기화 |
 | 도형 | 모양 | 반경 | 속 비우기 | 벽 두께, 높이, 조준 위치 |
 | 선 | 모드(직선·현수선·그라데이션·스윕·경로) | 두께 | 시작점 초기화(경로는 점 지우기) | 현수선 처짐, 경로의 장력·길/곡면 만들기 |
 | 조각 | 프리셋(부드럽게·올리기·내리기·평평하게·침식) | 반경 | 반복 횟수 | 프리셋별 세부 값 |
@@ -148,6 +148,13 @@
 | GS-STAGE-04 | '항상 전부 보기'가 꺼져 있어도 고급 창과 패널은 명령 팔레트로 열린다 | 수동 | `PaletteCatalog`, `EditorScreenId` |
 | GS-TOOL-01 | 도구 옵션의 기본은 도구당 3개 이하(위 표의 기본 1-3)이고, 나머지는 '고급' 펼치기 안에 있다. 재료는 세지 않는다 | 수동 | `ImGuiToolOptionsPanel`, `LeftToolCatalog` |
 | GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
+| GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
+| GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
+| GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
+| GS-DENSITY-01 | 도구 목록과 패널의 동작 타일은 '아이콘만'(기본), '아이콘과 이름', '이름과 명령' 셋 중 하나로 보이고, 설정의 만들기나 도구 목록의 보기 버튼에서 바꾸면 함께 바뀐다 | `ControlDensityTest`, `ui.toolset_launcher` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-DENSITY-02 | 이름이 붙은 동작 타일이 줄에 들어가지 않으면 다음 줄로 내려간다. 명령이 자리보다 길면 앞 단어부터 빼고 끝 단어를 남긴다 | `ControlDensityTest` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-DENSITY-03 | 표시 방식과 상관없이 툴팁의 첫 줄은 이름과 지금 배정된 단축키, 다음 줄은 `/bp` 명령이다. 단축키나 명령이 없으면 그 부분을 뺀다 | `ControlDensityTest` | `BuildPaliKeybindingManager`, `ImGuiWidgets`, `LeftToolCatalog` |
 | GS-MASK-01 | 기본 화면의 마스크는 '적용할 블록' 칸이고, 블록을 칩으로 고른 뒤 "고른 것만"과 "고른 것 빼고" 중 하나를 정한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-MASK-02 | 마스크 문법 입력(`!air`, `#leaves` 등)과 조건 조립 창은 고급이다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
 | GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | `ImGuiToolOptionsPanel` |

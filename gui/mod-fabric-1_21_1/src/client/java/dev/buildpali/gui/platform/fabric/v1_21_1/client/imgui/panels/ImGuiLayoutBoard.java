@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiWindowManager.WindowRect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.Rect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.LayoutFrame;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
@@ -533,10 +534,10 @@ public final class ImGuiLayoutBoard {
             case CATEGORIES -> "tools";
             case SHORTCUTS -> "sparkles";
             case TOOL_OPTIONS -> "settings";
-            case SELECTION_ACTIONS -> "marquee";
+            case SELECTION_ACTIONS -> "selection";
             case GLOBAL_ACTIONS -> "command";
             case ACTIVITY_PANEL -> "settings";
-            default -> id.panel == null ? id.icon : ImGuiRightPanels.panelIcon(id.panel);
+            default -> id.panel == null ? id.icon : PanelIcons.forScreen(id.panel);
         };
     }
 }

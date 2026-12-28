@@ -20,6 +20,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternMode
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
@@ -1514,7 +1516,7 @@ public final class ImGuiOverlayPanels {
                     if (!q.isEmpty() && !b.contains(q)) continue;
                     if (idx % cols != 0) ImGui.sameLine(0, 4f);
                     boolean active = st != null && b.equals(st.brushType);
-                    String icName = resolveBrushIconName(b);
+                    String icName = ToolIcons.brush(b);
                     if (iconCardButton("##pc_" + b, GuiIconResources.icon16(icName), b, cardW, cardH, active)) {
                         QuickToolRegistry.armBrush(st, b);
                         closePopup.run();
@@ -1580,21 +1582,6 @@ public final class ImGuiOverlayPanels {
             case "scatter" -> "gui.picker.group.scatter";
             case "line" -> "gui.picker.group.line";
             default -> "gui.picker.group.all";
-        };
-    }
-
-    private static String resolveBrushIconName(String b) {
-        return switch (b) {
-            case "cyl" -> "cylinder";
-            case "snowsmooth" -> "snow_drift";
-            case "snow" -> "snowflake";
-            case "layer" -> "layers";
-            case "recursive" -> "path";
-            case "surfacespline" -> "spline";
-            case "fluid" -> "droplet";
-            case "draw" -> "pencil";
-            case "erode" -> "erosion";
-            default -> b;
         };
     }
 
@@ -2243,6 +2230,14 @@ public final class ImGuiOverlayPanels {
                 setSectionOpenAsPopup.accept(asPopup.get());
                 st.sectionOpenAsPopup = asPopup.get();
                 EditorConfigPersistenceManager.autoSaveSettings();
+            }
+            ImGui.textUnformatted(tr("gui.density.title"));
+            for (ControlDensity density : ControlDensity.values()) {
+                ImGui.sameLine(0, 6f);
+                if (ImGui.radioButton(tr(density.langKey) + "##density_" + density.name(), st.controlDensity == density)) {
+                    st.controlDensity = density;
+                    EditorConfigPersistenceManager.autoSaveSettings();
+                }
             }
             ImBoolean cmdBar = new ImBoolean(st.showCommandInStatusBar);
             if (ImGui.checkbox(tr("gui.settings.build.show_cmd"), cmdBar)) {

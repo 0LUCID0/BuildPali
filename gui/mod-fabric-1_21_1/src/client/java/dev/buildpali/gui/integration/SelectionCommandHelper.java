@@ -51,7 +51,7 @@ public final class SelectionCommandHelper {
         // chunk is the editor's box select snapping to chunks: the server's wand mode stays the box for it
         GuiEditorPackets.op("sel_mode", "", 1, "chunk".equals(mode) ? "cuboid" : mode, "");
         EditorState.get().selectionMode = mode;
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.mode", mode).getString(), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.mode", Text.translatable("gui.sel.mode." + mode)).getString(), false);
     }
 
     public static void sendSelUnionCommand() {

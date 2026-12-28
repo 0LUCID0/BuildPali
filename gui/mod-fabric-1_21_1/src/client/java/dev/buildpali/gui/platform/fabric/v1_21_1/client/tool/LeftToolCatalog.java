@@ -51,7 +51,35 @@ public final class LeftToolCatalog {
         Category category,
         String commandHint,
         String iconName
-    ) {}
+    ) {
+        /** The box select shows the shape it makes now; every other item has one picture. */
+        @Override
+        public String iconName() {
+            return "panel.sel.mode.box".equals(id) ? ToolIcons.selectionShape(EditorState.get().selectionMode) : iconName;
+        }
+
+        /** The box select is named after its shape; a plain box keeps the tool's own name. */
+        @Override
+        public String labelKey() {
+            String mode = EditorState.get().selectionMode;
+            boolean shaped = "panel.sel.mode.box".equals(id) && !"marquee".equals(ToolIcons.selectionShape(mode));
+            return shaped ? "gui.sel.mode." + mode : labelKey;
+        }
+
+        /** The key binding that takes this tool, or null. */
+        public String keyAction() {
+            return switch (id) {
+                case "panel.sel.mode.box" -> "tool_select_box";
+                case "panel.sel.mode.magic" -> "tool_select_magic";
+                case "panel.sel.mode.free" -> "tool_select_freehand";
+                case "panel.sel.mode.lasso" -> "tool_select_lasso";
+                case "panel.sel.mode.ruler" -> "tool_select_ruler";
+                case "panel.line.mode.line" -> "tool_line";
+                case "quick.tool.biome" -> "tool_biome";
+                default -> null;
+            };
+        }
+    }
 
     public static final List<ToolItem> ITEMS = List.of(
         // SELECT (/bp selection)
@@ -68,32 +96,32 @@ public final class LeftToolCatalog {
         new ToolItem("panel.line.mode.gradient", ItemKind.TOOL_ACTION, "panel.line.mode.gradient", "gui.line.mode.gradient", "Gradient", Category.EDIT, "/bp edit set", "gradient"),
         new ToolItem("panel.line.mode.sweep", ItemKind.TOOL_ACTION, "panel.line.mode.sweep", "gui.line.mode.sweep", "Sweep", Category.EDIT, "/bp tool brush sweep", "sweep"),
         new ToolItem("section.operations", ItemKind.SECTION, "OPERATIONS", "gui.work.fill", "Fill/Replace", Category.EDIT, "/bp edit replace", "fill"),
-        new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp mask set", "filter"),
+        new ToolItem("section.mask", ItemKind.SECTION, "MASK", "gui.work.mask", "Mask", Category.EDIT, "/bp mask set", ToolIcons.MASK),
 
         // SHAPE (/bp generate)
-        new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp generate sphere", "sphere"),
-        new ToolItem("shape:dome", ItemKind.SHAPE_TYPE, "dome", "gui.shape.dome", "Dome", Category.SHAPE, "/bp generate dome", "dome"),
-        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp generate cylinder", "cylinder"),
-        new ToolItem("shape:cuboid", ItemKind.SHAPE_TYPE, "cuboid", "gui.shape.cuboid", "Cuboid", Category.SHAPE, "/bp generate cuboid", "cube"),
-        new ToolItem("shape:torus", ItemKind.SHAPE_TYPE, "torus", "gui.shape.torus", "Torus", Category.SHAPE, "/bp generate torus", "torus"),
+        new ToolItem("shape:sphere", ItemKind.SHAPE_TYPE, "sphere", "gui.shape.sphere", "Sphere", Category.SHAPE, "/bp generate sphere", ToolIcons.shape("sphere")),
+        new ToolItem("shape:dome", ItemKind.SHAPE_TYPE, "dome", "gui.shape.dome", "Dome", Category.SHAPE, "/bp generate dome", ToolIcons.shape("dome")),
+        new ToolItem("shape:cylinder", ItemKind.SHAPE_TYPE, "cylinder", "gui.shape.cylinder", "Cylinder", Category.SHAPE, "/bp generate cylinder", ToolIcons.shape("cylinder")),
+        new ToolItem("shape:cuboid", ItemKind.SHAPE_TYPE, "cuboid", "gui.shape.cuboid", "Cuboid", Category.SHAPE, "/bp generate cuboid", ToolIcons.shape("cuboid")),
+        new ToolItem("shape:torus", ItemKind.SHAPE_TYPE, "torus", "gui.shape.torus", "Torus", Category.SHAPE, "/bp generate torus", ToolIcons.shape("torus")),
         new ToolItem("picker:shape", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SHAPE, "/bp generate", "search"),
 
         // SCULPT (/bp tool brush sculpt & terrain)
-        new ToolItem("brush:smooth", ItemKind.BRUSH_TYPE, "smooth", "gui.brush.smooth", "Smooth", Category.SCULPT, "/bp tool brush smooth", "smooth"),
-        new ToolItem("brush:raise", ItemKind.BRUSH_TYPE, "raise", "gui.brush.raise", "Raise", Category.SCULPT, "/bp tool brush raise", "raise"),
-        new ToolItem("brush:lower", ItemKind.BRUSH_TYPE, "lower", "gui.brush.lower", "Lower", Category.SCULPT, "/bp tool brush lower", "lower"),
-        new ToolItem("brush:flatten", ItemKind.BRUSH_TYPE, "flatten", "gui.brush.flatten", "Flatten", Category.SCULPT, "/bp tool brush flatten", "flatten"),
-        new ToolItem("brush:erode", ItemKind.BRUSH_TYPE, "erode", "gui.brush.erode", "Erode", Category.SCULPT, "/bp tool brush erode", "erosion"),
-        new ToolItem("brush:noise", ItemKind.BRUSH_TYPE, "noise", "gui.brush.noise", "Noise", Category.SCULPT, "/bp tool brush noise", "noise"),
-        new ToolItem("brush:heightmap", ItemKind.BRUSH_TYPE, "heightmap", "gui.brush.heightmap", "Heightmap", Category.SCULPT, "/bp tool brush heightmap", "heightmap"),
-        new ToolItem("brush:surface", ItemKind.BRUSH_TYPE, "surface", "gui.brush.surface", "Surface", Category.SCULPT, "/bp tool brush surface", "surface"),
+        new ToolItem("brush:smooth", ItemKind.BRUSH_TYPE, "smooth", "gui.brush.smooth", "Smooth", Category.SCULPT, "/bp tool brush smooth", ToolIcons.brush("smooth")),
+        new ToolItem("brush:raise", ItemKind.BRUSH_TYPE, "raise", "gui.brush.raise", "Raise", Category.SCULPT, "/bp tool brush raise", ToolIcons.brush("raise")),
+        new ToolItem("brush:lower", ItemKind.BRUSH_TYPE, "lower", "gui.brush.lower", "Lower", Category.SCULPT, "/bp tool brush lower", ToolIcons.brush("lower")),
+        new ToolItem("brush:flatten", ItemKind.BRUSH_TYPE, "flatten", "gui.brush.flatten", "Flatten", Category.SCULPT, "/bp tool brush flatten", ToolIcons.brush("flatten")),
+        new ToolItem("brush:erode", ItemKind.BRUSH_TYPE, "erode", "gui.brush.erode", "Erode", Category.SCULPT, "/bp tool brush erode", ToolIcons.brush("erode")),
+        new ToolItem("brush:noise", ItemKind.BRUSH_TYPE, "noise", "gui.brush.noise", "Noise", Category.SCULPT, "/bp tool brush noise", ToolIcons.brush("noise")),
+        new ToolItem("brush:heightmap", ItemKind.BRUSH_TYPE, "heightmap", "gui.brush.heightmap", "Heightmap", Category.SCULPT, "/bp tool brush heightmap", ToolIcons.brush("heightmap")),
+        new ToolItem("brush:surface", ItemKind.BRUSH_TYPE, "surface", "gui.brush.surface", "Surface", Category.SCULPT, "/bp tool brush surface", ToolIcons.brush("surface")),
         new ToolItem("picker:brush", ItemKind.PICKER, "picker", "gui.picker.all", "All...", Category.SCULPT, "/bp tool brush", "search"),
 
         // PAINT (/bp tool brush paint & biome)
-        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush paint", "brush"),
-        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool bind replace", "replace"),
-        new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", "scatter"),
-        new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", "splatter"),
+        new ToolItem("brush:paint", ItemKind.BRUSH_TYPE, "paint", "gui.brush.paint", "Paint", Category.PAINT, "/bp tool brush paint", ToolIcons.brush("paint")),
+        new ToolItem("brush:replace", ItemKind.BRUSH_TYPE, "replace", "gui.panel.edit.replace", "Replace", Category.PAINT, "/bp tool bind replace", ToolIcons.brush("replace")),
+        new ToolItem("brush:scatter", ItemKind.BRUSH_TYPE, "scatter", "gui.brush.scatter", "Scatter", Category.PAINT, "/bp tool brush scatter", ToolIcons.brush("scatter")),
+        new ToolItem("brush:splatter", ItemKind.BRUSH_TYPE, "splatter", "gui.brush.splatter", "Splatter", Category.PAINT, "/bp tool brush splatter", ToolIcons.brush("splatter")),
         new ToolItem("quick.tool.biome", ItemKind.QUICK_TOOL, "quick.tool.biome", "gui.tools.biome", "Biome", Category.PAINT, "/bp near biome", "biome"),
         new ToolItem("panel.world.mode.clent", ItemKind.TOOL_ACTION, "panel.world.mode.clent", "gui.tools.clent", "Clent", Category.PAINT, "/bp near dress", "flower"),
 

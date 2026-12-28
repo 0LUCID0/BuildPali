@@ -8,9 +8,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.command.CommandCenterRouter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.command.CommandSource;
 import net.minecraft.text.Text;
@@ -68,11 +70,11 @@ public final class PaletteCatalog {
                 }));
         }
         String[][] selTools = {
-            {"region_select", "gui.sel.mode.box", "marquee"},
-            {"magic_select", "gui.sel.mode.magic", "magic"},
-            {"freehand_select", "gui.sel.mode.free", "freehand"},
-            {"lasso_select", "gui.sel.mode.lasso", "lasso"},
-            {"ruler", "gui.sel.mode.ruler", "ruler"}
+            {"region_select", "gui.sel.mode.box"},
+            {"magic_select", "gui.sel.mode.magic"},
+            {"freehand_select", "gui.sel.mode.free"},
+            {"lasso_select", "gui.sel.mode.lasso"},
+            {"ruler", "gui.sel.mode.ruler"}
         };
         for (String[] tool : selTools) {
             String toolId = tool[0];
@@ -80,7 +82,7 @@ public final class PaletteCatalog {
             out.add(new PaletteEntry(PaletteEntry.Kind.SELECTION, "sel_tool:" + toolId, label,
                 toolId.replace('_', ' ') + localizedKeywords(toolId),
                 Text.translatable("gui.palette.kind.selection").getString(),
-                GuiIconResources.icon16(tool[2]), null, () -> {
+                GuiIconResources.icon16(ToolIcons.active(toolId, null, null, EditorState.get().selectionMode)), null, () -> {
                     EditorState st = EditorState.get();
                     QuickToolRegistry.rememberSelectionTool(toolId);
                     switch (toolId) {
@@ -105,7 +107,7 @@ public final class PaletteCatalog {
             String desc = s.rightGroup != null ? Text.translatable(s.rightGroup.langKey).getString() : s.presentation.name().toLowerCase(Locale.ROOT);
             out.add(new PaletteEntry(kind, "screen:" + s.id, label,
                 s.id.replace('_', ' ') + localizedKeywords(s.id), desc,
-                GuiIconResources.icon16(iconForScreen(s)), null,
+                GuiIconResources.icon16(PanelIcons.forScreen(s)), null,
                 () -> {
                     if (screen != null) screen.openScreen(s.id);
                 }));
@@ -140,23 +142,6 @@ public final class PaletteCatalog {
             () -> {
                 if (screen != null) screen.openScreen("tutorial");
             }));
-    }
-
-    private static String iconForScreen(EditorScreenId s) {
-        return switch (s) {
-            case SETTINGS -> "settings";
-            case PATTERN -> "palette";
-            case IO, SCHEMATIC_BROWSER, EXPORT -> "schematic";
-            case CLIPBOARD, CLIPBOARD_HISTORY -> "clipboard";
-            case HISTORY -> "history";
-            case WORLD -> "world";
-            case MONITORING -> "jobs";
-            case AI -> "ai";
-            case SELECTION -> "marquee";
-            case MASK, MASK_BUILDER -> "mask";
-            case OPERATIONS -> "fill";
-            default -> "command";
-        };
     }
 
     public static Set<String> toolIconNames() {

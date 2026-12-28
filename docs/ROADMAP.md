@@ -78,14 +78,14 @@ WorldEdit + Axiom 수준의 편집기이면서, **AI가 쓰기 좋은 환경**�
   4. 명세 항목(CMD-SYS-ALIAS-02 옆)과 사용 안내.
 
 ### 4. GUI 표준 ID · 아이콘 1:1 매핑 · 아이콘만 보이기
-CLI 표준 이름을 GUI·패킷·아이콘이 따릅니다. 표준 ID와 토큰은 통일했고, 아이콘과 표시 밀도가 남았습니다.
+CLI 표준 이름을 GUI·패킷·아이콘이 따릅니다. 표준 ID와 토큰, 아이콘, 표시 밀도까지 되어 있습니다.
 - **원칙**:
   - **내부 표준명 vs 좁은 UI 잘림 방지 분리**: 내부 ID·토큰·CLI는 풀네임 표준명을 쓰되, 좁은 버튼·칩·세로 도크는 글자 잘림 방지를 위해 아이콘만 보이기 우선 또는 짧은 i18n 라벨(`New`/`Add`/`Sub`/`Int`, `새로`/`합`/`차`/`교`, 필요 시 `*.short`)을 허용하고 풀네임·단축키·표준 `/bp` 명령은 호버 툴팁과 커맨드 팔레트에 표기합니다.
   - **`region_select` 동적 연동**: 내부 ID는 `region_select`로 통일하되, 표시명과 아이콘은 현재 선택 형태(`cuboid`/`sphere`/`cylinder`/`ellipsoid`/`chunk`)에 맞게 동적으로 연동합니다(`selection_box`/`sphere`/`cylinder`/`ellipsoid`/`chunk`).
   - **3단 표시 밀도**: `아이콘만` / `아이콘+라벨` / `키워드·명령 병기` 3단 옵션을 제공하고, 기본값은 아이콘 중심 + 표준 호버 툴팁(`[이름 · 단축키 · /bp 키워드]`)으로 둡니다.
 - **실행 순서**:
-  1. **아이콘 1:1 매핑·중복 해소 및 키워드 staticAudit**: [`GuiIconResources`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/GuiIconResources.java) 기존 전용 아이콘을 활용해 개념당 고유 아이콘 1:1 배정(`marquee` 3중 중복 해소, `plus`/`minus` 대신 `union`/`subtract`, 반경 슬라이더 `ruler` → `action_radius`), `region_select` 형태 연동 동적 아이콘 적용, 키워드 lang 키·아이콘을 읽는 staticAudit 추가.
-  2. **표시 밀도(아이콘만 포함) 넓히기**: [`ImGuiToolsetLauncher`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels/ImGuiToolsetLauncher.java)·[`ImGuiToolOptionsPanel`](../gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels/ImGuiToolOptionsPanel.java)(세로 도크 포함) 및 주요 패널에 3단 표시 밀도 옵션(좁은 영역 짧은 라벨 포함)과 표준 호버 툴팁 규격 적용
+  1. 되어 있습니다([GS-TOOL-03, GS-ICON-01~03](spec/GUI_SCREEN_SPEC.md)): 도구 아이콘은 `ToolIcons`, 화면 아이콘은 `PanelIcons`가 정하고, 상자 선택은 고른 모양의 아이콘을 씁니다. 없는 그림은 staticAudit이 막습니다.
+  2. 되어 있습니다([GS-DENSITY-01~03](spec/GUI_SCREEN_SPEC.md)): 표시 방식 셋은 `ControlDensity` 설정 하나가 정하고, 도구 목록과 패널의 동작 타일(`ImGuiWidgets`의 `actionTile`)이 따릅니다. 한 줄뿐인 상단 바와 빠른 줄은 늘 아이콘만 보입니다.
 
 ### 5. 픽셀 아트 · 이미지
 2번의 디더 타입 위에 섭니다. 지금 이미지 브러시(`ImageBrush`, BR-09)는 그림을 땅에 칠하며 픽셀마다 가장 가까운 콘크리트·양털·테라코타를 고를 뿐 디더가 없어, 색이 부드럽게 변하는 그림은 덩어리와 띠로 뭉개집니다.

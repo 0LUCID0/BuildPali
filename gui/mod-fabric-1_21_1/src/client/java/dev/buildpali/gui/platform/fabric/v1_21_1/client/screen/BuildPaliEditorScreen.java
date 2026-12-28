@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
@@ -352,9 +354,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private static String keyHint(String action) {
-        var binding = BuildPaliKeybindingManager.get().getEntry(action);
-        if (binding.primaryChord() != null) return binding.getPrimaryDisplay();
-        return binding.secondaryChord() != null ? binding.getSecondaryDisplay() : "";
+        return BuildPaliKeybindingManager.get().hint(action);
     }
 
     private void applyAxiomProfile() {
@@ -391,7 +391,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         int column = 0;
         for (String id : order) if (workspaceLayout.toolset().indexOfEntry(id) >= 0)
             workspaceLayout.toolset().reorderTopLevel(id, column++);
-        workspaceLayout.toolset().setViewMode(ToolsetGridModel.ViewMode.GRID);
+        EditorState.get().controlDensity = ControlDensity.ICONS;
         EditorState.get().compactWorkspace = true;
     }
 
@@ -665,13 +665,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImGui.sameLine(0, 3f);
             visibleControlIds.add("header.undo");
             if (iconTile("##tb_undo", GuiIconResources.icon16("undo"), 18f,
-                tr("gui.panel.actions.undo"), keyHint("undo"), false)) {
+                tr("gui.panel.actions.undo"), "/bp history undo", false)) {
                 GuiEditorPackets.op("undo");
             }
             ImGui.sameLine(0, 2f);
             visibleControlIds.add("header.redo");
             if (iconTile("##tb_redo", GuiIconResources.icon16("redo"), 18f,
-                tr("gui.panel.actions.redo"), keyHint("redo"), false)) {
+                tr("gui.panel.actions.redo"), "/bp history redo", false)) {
                 GuiEditorPackets.op("redo");
             }
 
@@ -1060,7 +1060,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             String reqNode = ClientPermissionStore.requiredNodeForScreen(p);
             boolean locked = !ClientPermissionStore.has(reqNode);
             if (ImGuiWidgets.iconTileLocked("##rp_" + p.id,
-                GuiIconResources.icon16(ImGuiRightPanels.panelIcon(p)), 22f,
+                GuiIconResources.icon16(PanelIcons.forScreen(p)), 22f,
                 tr(p.langKey), null, sel, locked, reqNode)) {
                 if (locked) ClientPermissionStore.notifyDenied(reqNode);
                 else { activeRightPanel = p; revealActivityPanel(); }
@@ -1100,11 +1100,17 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             default -> "buildpali.edit";
         };
         String hint = switch (id) {
-            case COPY -> keyHint("copy");
-            case CUT -> keyHint("cut");
-            case PASTE -> keyHint("paste");
-            case CLEAR_SELECTION -> keyHint("deselect");
+            case COPY -> "/bp clipboard copy";
+            case CUT -> "/bp clipboard cut";
+            case PASTE -> "/bp clipboard paste";
+            case CLEAR_SELECTION -> "/bp selection clear";
             case FILL -> "/bp edit set " + CurrentMaterial.get();
+            case REPLACE -> "/bp edit replace";
+            case HOLLOW -> "/bp edit hollow";
+            case WALLS -> "/bp edit walls";
+            case EXPAND -> "/bp selection expand";
+            case ROTATE -> "/bp clipboard rotate 90";
+            case FLIP -> "/bp clipboard flip";
             default -> null;
         };
         boolean needsSelection = id.parent == BlockId.SELECTION_ACTIONS || id == BlockId.COPY || id == BlockId.CUT;
@@ -1286,7 +1292,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ToolItem toolMatch = sc.kind() == ShortcutKind.TOOL ? LeftToolCatalog.find(sc.target()) : null;
             String icName = toolMatch != null ? toolMatch.iconName() : (sc.kind() == ShortcutKind.COMMAND ? "command" : "pin");
             if (iconTile("##sc_" + i, GuiIconResources.icon16(icName), tileSz,
-                sc.label(), sc.target(), toolMatch != null && LeftToolCatalog.isItemActive(toolMatch, st))) {
+                toolMatch != null ? ImGuiToolsetLauncher.toolTitle(toolMatch) : sc.label(),
+                toolMatch != null ? toolMatch.commandHint() : sc.target(), toolMatch != null && LeftToolCatalog.isItemActive(toolMatch, st))) {
                 executeShortcut(sc, st);
             }
             if (ImGui.beginPopupContextItem("ctx_sc_" + i)) {
@@ -2426,14 +2433,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             toolsetLauncher.closeFolder();
             return true;
         }
-        if ("toolset.view.grid".equals(actionId)) {
-            workspaceLayout.toolset().setViewMode(ToolsetGridModel.ViewMode.GRID);
-            saveWorkspaceLayout();
-            return true;
-        }
-        if ("toolset.view.list".equals(actionId)) {
-            workspaceLayout.toolset().setViewMode(ToolsetGridModel.ViewMode.LIST);
-            saveWorkspaceLayout();
+        for (ControlDensity density : ControlDensity.values()) {
+            if (!density.langKey.equals("gui." + actionId)) continue;
+            EditorState.get().controlDensity = density;
             return true;
         }
         if ("toolset.reset".equals(actionId)) {

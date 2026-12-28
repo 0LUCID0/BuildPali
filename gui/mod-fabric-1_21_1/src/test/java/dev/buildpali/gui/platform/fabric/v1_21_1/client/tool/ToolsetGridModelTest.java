@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.tool;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.Entry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.EntryKind;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.ViewMode;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -42,7 +41,6 @@ class ToolsetGridModelTest {
     void defaultsCoverEveryLeftToolCatalogItemWithoutDuplicates() {
         ToolsetGridModel model = ToolsetGridModel.defaults();
         assertEquals(16, model.entries().size());
-        assertEquals(ViewMode.GRID, model.viewMode());
 
         Set<String> seen = new HashSet<>();
         for (Entry entry : model.entries()) {
@@ -106,14 +104,12 @@ class ToolsetGridModelTest {
     @Test
     void roundTripsInsideWorkspaceLayoutJsonAndReconcilesUnknownOrMissingItems() {
         EditorWorkspaceLayout layout = EditorWorkspaceLayout.defaults();
-        layout.toolset().setViewMode(ViewMode.LIST);
         assertTrue(layout.toolset().promoteFromFolder("folder:sculpt", "brush:smooth", 2));
         layout.toolset().rememberLastUsed("folder:sculpt", "brush:raise");
 
         String json = layout.toJson();
         EditorWorkspaceLayout restored = EditorWorkspaceLayout.fromJson(json);
 
-        assertEquals(ViewMode.LIST, restored.toolset().viewMode());
         assertEquals("brush:smooth", restored.toolset().entries().get(2).id());
         assertEquals("brush:raise", restored.toolset().preferredItemForFolder("folder:sculpt"));
 

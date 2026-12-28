@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
@@ -100,6 +101,7 @@ public final class EditorSettingsDtoMapper {
             : 5000;
         dest.alwaysShowAllOptions = src.alwaysShowAllOptions;
         dest.sectionOpenAsPopup = src.sectionOpenAsPopup;
+        dest.controlDensity = src.controlDensity != null ? src.controlDensity : ControlDensity.ICONS;
         dest.showCommandInStatusBar = src.showCommandInStatusBar;
         dest.reopenWindowsOnOpen = src.reopenWindowsOnOpen;
         dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;

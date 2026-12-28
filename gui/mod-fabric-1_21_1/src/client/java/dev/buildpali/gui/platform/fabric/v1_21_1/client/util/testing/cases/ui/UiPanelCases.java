@@ -852,6 +852,9 @@ public final class UiPanelCases {
             },
             () -> {
                 if (MC.currentScreen instanceof EditorUiSurface scr) {
+                    EditorState.get().deactivateActiveTool();
+                    scr.openScreen("WORLD");
+                    scr.invokeAction("density.icons");
                     scr.invokeAction("toolset.reset");
                 }
             },
@@ -883,8 +886,10 @@ public final class UiPanelCases {
                             tsProblems.add("expanded folder child brush:smooth not visible");
                         }
                         screenshot("editor-test-toolset-launcher.png");
-                        if (!scr.invokeAction("toolset.view.list")) {
-                            tsProblems.add("failed to switch to list view");
+                        EditorState.get().activateBoxSelectTool();
+                        scr.openScreen("CLIPBOARD");
+                        if (!scr.invokeAction("density.labels")) {
+                            tsProblems.add("failed to show names");
                         }
                         tsStep = 2;
                         tsTicks = 0;
@@ -895,8 +900,22 @@ public final class UiPanelCases {
                         if (!scr.isControlVisible("brush:smooth")) {
                             tsProblems.add("brush:smooth missing in list mode folder drawer");
                         }
-                        if (!scr.invokeAction("toolset.view.grid")) {
-                            tsProblems.add("failed to restore grid view");
+                        screenshot("editor-test-density-labels.png");
+                        if (!scr.invokeAction("density.commands")) {
+                            tsProblems.add("failed to show names and commands");
+                        }
+                        tsStep = 5;
+                        tsTicks = 0;
+                        return false;
+                    }
+                    case 5 -> {
+                        if (tsTicks < 6) return false;
+                        if (!scr.isControlVisible("brush:smooth")) {
+                            tsProblems.add("brush:smooth missing with commands shown");
+                        }
+                        screenshot("editor-test-density-commands.png");
+                        if (!scr.invokeAction("density.icons")) {
+                            tsProblems.add("failed to return to icons");
                         }
                         if (!scr.invokeAction("toolset.promote.folder:sculpt.brush:smooth")) {
                             tsProblems.add("failed to promote brush:smooth out of folder:sculpt");

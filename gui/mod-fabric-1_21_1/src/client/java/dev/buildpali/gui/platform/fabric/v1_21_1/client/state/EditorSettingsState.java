@@ -96,6 +96,8 @@ public class EditorSettingsState {
     public boolean alwaysShowAllOptions = false;
     /** Opens section items selected from Command Palette as a popup instead of focusing the left dock. */
     public boolean sectionOpenAsPopup = false;
+    /** How much tools and action tiles write beside their icon. */
+    public ControlDensity controlDensity = ControlDensity.ICONS;
     /** Shows the last executed /bp command pill inside the bottom status bar (Principle 3 / spec §9.6). */
     public boolean showCommandInStatusBar = true;
     /** Reopens independent editor windows that were open when the editor was last closed (spec §9.3). */
@@ -191,6 +193,7 @@ public class EditorSettingsState {
         ghostSimplifyThreshold = 5000;
         alwaysShowAllOptions = false;
         sectionOpenAsPopup = false;
+        controlDensity = ControlDensity.ICONS;
         showCommandInStatusBar = true;
         reopenWindowsOnOpen = false;
         onboardingCompleted = Boolean.TRUE;

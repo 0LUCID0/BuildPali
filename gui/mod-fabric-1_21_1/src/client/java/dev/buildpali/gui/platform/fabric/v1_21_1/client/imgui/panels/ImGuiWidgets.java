@@ -6,7 +6,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -602,6 +605,53 @@ public final class ImGuiWidgets {
         }
     }
 
+    /** The side of an {@link #actionTile} that shows only its icon, and the height of one with text. */
+    private static final float ACTION_TILE = 22.0f;
+
+    /**
+     * A panel's action: an icon tile that also writes its name, and its command, when the display density asks for them.
+     * One that no longer fits on the line goes to the next, so the caller only puts {@code sameLine} between tiles.
+     */
+    public static boolean actionTile(String id, Identifier icon, String title, String detail, boolean active) {
+        ControlDensity density = EditorState.get().controlDensity;
+        String label = density.showsLabel() ? txt(title) : "";
+        String command = density.showsCommand() ? txt(ControlDensity.keywords(ControlDensity.commandIn(detail))) : "";
+        float labelW = label.isEmpty() ? 0f : ImGui.calcTextSize(label).x + 5f;
+        float commandW = command.isEmpty() ? 0f : ImGui.calcTextSize(command).x + 6f;
+        float width = ACTION_TILE + labelW + commandW;
+        boolean afterAnother = ImGui.getItemRectMaxY() > ImGui.getCursorScreenPosY() + 1f;
+        if (afterAnother && ImGui.getContentRegionAvailX() < width) ImGui.newLine();
+        if (label.isEmpty()) return iconTile(id, icon, ACTION_TILE, title, detail, active);
+        width = Math.max(ACTION_TILE, Math.min(width, ImGui.getContentRegionAvailX()));
+
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, width, ACTION_TILE);
+        boolean hovered = ImGui.isItemHovered();
+        ImDrawList dl = ImGui.getWindowDrawList();
+        int fill = EditorStyle.get(active
+            ? (hovered ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
+            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
+        int text = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+        dl.addRectFilled(pos.x, pos.y, pos.x + width, pos.y + ACTION_TILE, ImGuiThemeBridge.abgr(fill), 2.0f);
+        dl.addRect(pos.x, pos.y, pos.x + width, pos.y + ACTION_TILE,
+            ImGuiThemeBridge.abgr(EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER)), 2.0f);
+        long glId = iconGlId(icon);
+        if (glId > 0L) {
+            dl.addImage(glId, pos.x + 3f, pos.y + 3f, pos.x + 19f, pos.y + 19f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(text));
+        }
+        float textY = pos.y + (float) Math.floor((ACTION_TILE - ImGui.getTextLineHeight()) * 0.5f);
+        command = ControlDensity.keywordsThatFit(command, width - ACTION_TILE - labelW, s -> ImGui.calcTextSize(s).x);
+        dl.pushClipRect(pos.x + ACTION_TILE, pos.y, pos.x + width - 2f, pos.y + ACTION_TILE, true);
+        dl.addText(pos.x + ACTION_TILE, textY, ImGuiThemeBridge.abgr(text), label);
+        if (!command.isEmpty()) {
+            dl.addText(pos.x + ACTION_TILE + labelW, textY,
+                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), command);
+        }
+        dl.popClipRect();
+        if (hovered) tooltip(title, detail);
+        return clicked;
+    }
+
     /** Bordered vertical icon+label card matching BuildPali's Brush Picker cards. */
     public static boolean iconCardButton(String id, Identifier icon, String label, float w, float h, boolean active) {
         ImVec2 pos = ImGui.getCursorScreenPos();
@@ -653,11 +703,18 @@ public final class ImGuiWidgets {
         return changed;
     }
 
+    /** A name with its key after it, as every tooltip's first line has them. */
+    public static String withKey(String title, String key) {
+        return key == null || key.isEmpty() ? title : title + " · " + key;
+    }
+
+    /** The editor's hover text: the name and its key on the first line, the {@code /bp} command or a note under it. */
     public static void tooltip(String title, String detail) {
         if ((title == null || title.isBlank()) && (detail == null || detail.isBlank())) return;
         ImGui.beginTooltip();
         if (title != null && !title.isBlank()) {
-            ImGui.textUnformatted(txt(title));
+            ImGui.textUnformatted(txt(withKey(title,
+                BuildPaliKeybindingManager.get().hintForCommand(ControlDensity.commandIn(detail)))));
         }
         if (detail != null && !detail.isBlank()) {
             ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled));

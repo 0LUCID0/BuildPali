@@ -605,6 +605,7 @@ Maintains editor selections, tools and synchronized client state.
 - `ClientProtectionStore.java` — Client-side cache for the current selection/preview box's protected-block bitset received from protection_preview S2C packets.
 - `ClipboardGhostStore.java` — Thread-safe store for the ghost-block maps the server sends.
 - `ClipboardHistoryStore.java` — The clipboard history as the server keeps it (core's clipboard-history receiver calls #set by reflection): its last clipboards, which of them is the clipboard now, when each was taken and how big.
+- `ControlDensity.java` — How much the editor's tools and action tiles write beside their icon; the hover tooltip always has everything.
 - `CurrentMaterial.java` — The material: one pattern ("stone", "60%stone,40%andesite") that every tool builds with.
 - `EditorSelectionState.java` — 에디터 선택 영역 및 다중 선택 상태.
 - `EditorSettingsState.java` — 에디터 모달 설정 및 전역 환경설정 상태.
@@ -647,6 +648,7 @@ Pure UI-framework-independent tool logic extracted from editor panels and modals
 - `QuickToolRegistry.java` — Registry of the 12 primary quick tools defined in GUI_SCREEN_SPEC.md §2.
 - `StructureToolLogic.java` — Pure command formatting for the structure placement tool.
 - `TextToolLogic.java` — Pure placement execution for the 3D voxel text tool.
+- `ToolIcons.java` — The one place that decides which icons16 picture a tool, brush, shape or tool value has, so a tool looks the same in every list.
 - `ToolsetGridModel.java` — Pure-logic model of the mobile-app-style customizable left toolset launcher.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tutorial
@@ -907,6 +909,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons16
 
+- `action_radius.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `air.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `alert_block.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `arch.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1014,6 +1017,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `lower.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `magic.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `marquee.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `mask.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `maze.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `melt.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `minus.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1071,6 +1075,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `sculpt.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `search.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `selection.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `selection_new.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `settings.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `shade.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `shape.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1215,6 +1220,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ClientPermissionStoreTest.java` — Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and restore.
 - `ClipboardGhostStoreTest.java` — Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and clearing.
 - `ClipboardHistoryStoreTest.java` — Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
+- `ControlDensityTest.java` — Checks the three display densities, the command a tooltip names, and the key shown after a tool's or action's name.
 - `EditorSettingsTickBudgetTest.java` — Checks that the editor's settings show and restore the same edit tick budget default the server starts from.
 - `MaskRecipeTest.java` — The mask builder's recipe: conditions to mask text and back.
 - `SavedViewStoreTest.java` — Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
@@ -1222,6 +1228,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool
 
 - `LeftToolCatalogCommandHintTest.java` — Verifies the client tool catalog's command hints against docs/spec/command-tree.txt, ensures canonical erode naming, and checks that palette keyword lang keys match lowercased EditorScreenId IDs.
+- `ToolIconsTest.java` — Checks that every tool, brush, shape and screen asks for a picture that exists, and that one list never repeats a picture.
 - `ToolsetGridModelTest.java` — Checks the toolset grid: every tool once by default, folder identity and depth, JSON round trip and recent tools.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tutorial
