@@ -678,7 +678,7 @@ def template_dir(server_dir: str, engine: str, suite: str) -> str:
     mods = glob.glob(os.path.join(server_dir, "mods", "*.jar"))
     light = sorted(os.path.basename(m) for m in mods if os.path.basename(m).startswith(("ScalableLux", "Moonrise")))
     parts = [SEED, engine, suite, repr(light), repr(build_steps(suite)), repr((REAL_FAR, REAL_CONTENTS, REAL_OVERLAY_CLEAR))]
-    parts += [inspect.getsource(fn) for fn in (open_session, prepare_world, freeze_lava, freeze_lava_around_player,
+    parts += [inspect.getsource(fn) for fn in (open_session, prepare_world, settle_water, freeze_lava, freeze_lava_around_player,
                                                real_setup, rcon_fill)]
     key = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:12]
     return os.path.join(TEMPLATE_ROOT, f"{engine}-{light[0].split('-')[0] if light else 'own'}-{suite}-{key}")
@@ -716,6 +716,17 @@ def prepare_world(rc, suite: str):
         wait_world_idle(rc, "setup")
 
 
+def settle_water(rc, bot, suite):
+    """Untimed: stands at each place of the run until the generated water has stopped flowing. Kept half-flowed, it
+    flowed on from every copy of the world: each move waited out its whole 30 s limit, and water moved during the edits."""
+    steps, _ = build_steps(suite)
+    for pos in dict.fromkeys([st["copy_from"][:3] for st in steps if st.get("copy_from")] + [st["pos"] for st in steps]):
+        t0 = time.perf_counter()
+        rc.cmd("tp BenchPlayer %d %d %d" % tuple(pos))
+        wait_bot_quiet(bot, quiet_s=6.0, timeout_s=180.0)
+        print(f"[world] quiet at {tuple(pos)} after {time.perf_counter() - t0:.0f} s", flush=True)
+
+
 def make_template(java_exe: str, server_dir: str, jar_name: str, extra_jvm, is_fabric: bool, suite: str, target: str):
     """Prepares a world on a server of its own and keeps it, without the player's data, as target."""
     print(f"[world] preparing {os.path.basename(target)}", flush=True)
@@ -727,6 +738,7 @@ def make_template(java_exe: str, server_dir: str, jar_name: str, extra_jvm, is_f
     try:
         open_session(rc, bot, is_fabric)
         prepare_world(rc, suite)
+        settle_water(rc, bot, suite)
         wait_world_idle(rc, "template")
         rc.cmd("save-all flush")
         done = True

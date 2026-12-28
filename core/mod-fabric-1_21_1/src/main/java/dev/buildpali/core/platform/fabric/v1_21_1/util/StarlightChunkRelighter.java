@@ -241,13 +241,36 @@ public final class StarlightChunkRelighter {
         return side < 0 ? min + 1 : side > 0 ? 16 - max : 0;
     }
 
+    /**
+     * One side of the relit area cut into parts of up to {@link #TILE_EDGE} chunks. The two end parts share what the full
+     * parts between them leave, and the area held for an end part reaches outwards only: held evenly around its own
+     * chunks, it would take chunks of the next part, and the two tasks would wait for each other.
+     *
+     * @param firstEnd the last chunk of the first part
+     */
+    private record Cut(int firstEnd, int parts) {
+        static Cut of(int min, int max) {
+            int width = max - min + 1;
+            int parts = (width + TILE_EDGE - 1) / TILE_EDGE;
+            int first = parts == 1 ? width : (width - (parts - 2) * TILE_EDGE + 1) / 2;
+            return new Cut(min + first - 1, parts);
+        }
+
+        int part(int chunk) {
+            return chunk <= firstEnd ? 0 : Math.min(parts - 1, 1 + (chunk - firstEnd - 1) / TILE_EDGE);
+        }
+
+        int centre(int part) {
+            return firstEnd - TILE_EDGE / 2 + part * TILE_EDGE;
+        }
+    }
+
     /** Chunks one ScalableLux task relights, and the chunk whose 5x5 surroundings that task holds. */
     record Tile(ChunkPos centre, LongSet chunks) {}
 
     /**
-     * Partitions {@code chunks} into {@link #TILE_EDGE} tiles on a grid from the smallest corner, row by row. A tile's
-     * centre is its grid cell's, also when the cell is only partly used: centred on its chunks instead, a narrow tile at
-     * the far edge would hold chunks of its neighbour too, and the two would wait for each other.
+     * Partitions {@code chunks} into tiles of up to {@link #TILE_EDGE}, row by row, as even in size as the held areas
+     * allow: the relight is over when its largest tile is. Each side is cut by {@link Cut}.
      */
     static List<Tile> planTiles(LongSet chunks) {
         if (chunks == null || chunks.isEmpty()) {
@@ -255,19 +278,25 @@ public final class StarlightChunkRelighter {
         }
         int minCx = Integer.MAX_VALUE;
         int minCz = Integer.MAX_VALUE;
+        int maxCx = Integer.MIN_VALUE;
+        int maxCz = Integer.MIN_VALUE;
         LongIterator bounds = chunks.iterator();
         while (bounds.hasNext()) {
             long key = bounds.nextLong();
             minCx = Math.min(minCx, ChunkPos.getPackedX(key));
             minCz = Math.min(minCz, ChunkPos.getPackedZ(key));
+            maxCx = Math.max(maxCx, ChunkPos.getPackedX(key));
+            maxCz = Math.max(maxCz, ChunkPos.getPackedZ(key));
         }
+        Cut alongX = Cut.of(minCx, maxCx);
+        Cut alongZ = Cut.of(minCz, maxCz);
         TreeMap<Long, Tile> byCell = new TreeMap<>();
         LongIterator it = chunks.iterator();
         while (it.hasNext()) {
             long key = it.nextLong();
-            int tx = (ChunkPos.getPackedX(key) - minCx) / TILE_EDGE;
-            int tz = (ChunkPos.getPackedZ(key) - minCz) / TILE_EDGE;
-            ChunkPos centre = new ChunkPos(minCx + tx * TILE_EDGE + TILE_EDGE / 2, minCz + tz * TILE_EDGE + TILE_EDGE / 2);
+            int tx = alongX.part(ChunkPos.getPackedX(key));
+            int tz = alongZ.part(ChunkPos.getPackedZ(key));
+            ChunkPos centre = new ChunkPos(alongX.centre(tx), alongZ.centre(tz));
             byCell.computeIfAbsent(((long) tz << 32) | tx, ignored -> new Tile(centre, new LongOpenHashSet()))
                 .chunks().add(key);
         }

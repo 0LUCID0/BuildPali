@@ -6,6 +6,8 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.util.math.ChunkPos;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -83,6 +85,18 @@ class StarlightChunkRelighterTest {
             assertEquals(1, StarlightChunkRelighter.planTiles(halo).size());
         }
         assertTrue(StarlightChunkRelighter.planTiles(new LongOpenHashSet()).isEmpty());
+    }
+
+    @Test
+    void theLargestTileIsAsSmallAsTheHeldAreasAllow() {
+        assertEquals(List.of(16, 16, 16, 16), tileSizes(8));    // cut from one corner: 25, 15, 15 and 9
+        assertEquals(List.of(9, 9, 9, 9), tileSizes(6));
+        assertEquals(List.of(9, 9, 9, 9, 15, 15, 15, 15, 25), tileSizes(11));
+    }
+
+    private static List<Integer> tileSizes(int edge) {
+        return StarlightChunkRelighter.planTiles(square(-3, 5, edge)).stream()
+            .map(tile -> tile.chunks().size()).sorted().toList();
     }
 
     @Test
