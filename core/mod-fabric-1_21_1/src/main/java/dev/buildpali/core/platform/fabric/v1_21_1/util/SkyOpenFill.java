@@ -51,9 +51,12 @@ final class SkyOpenFill {
         this.chunks = chunks;
     }
 
-    /** Captures the reopened chunks and their neighbours on the server thread; null when none is loaded. */
-    static SkyOpenFill prepare(ServerWorld world, LongSet openSections) {
-        LongOpenHashSet opened = new LongOpenHashSet();
+    /**
+     * Captures the chunks of the reopened sections, {@code openChunks} and their neighbours on the server thread; null
+     * when none is loaded.
+     */
+    static SkyOpenFill prepare(ServerWorld world, LongSet openSections, LongSet openChunks) {
+        LongOpenHashSet opened = new LongOpenHashSet(openChunks);
         LongIterator it = openSections.iterator();
         while (it.hasNext()) {
             long sec = it.nextLong();
@@ -108,6 +111,15 @@ final class SkyOpenFill {
     /** Whether the fill ran, so boundary checks at or above a surface no longer change anything. */
     boolean applied() {
         return applied;
+    }
+
+    /**
+     * Whether the check of a cell where an opaque block gave way to a clear one can still change light: not at or above
+     * the sky surface of a filled chunk (15, with its spread queued); a cell below it takes light from its neighbours.
+     */
+    boolean needsOpenCheck(int x, int y, int z) {
+        int surface = applied && opened.contains(ChunkPos.toLong(x >> 4, z >> 4)) ? surfaceAt(x, z) : Integer.MIN_VALUE;
+        return surface == Integer.MIN_VALUE || y < surface;
     }
 
     /** The current sky surface of a column, or {@link Integer#MIN_VALUE} when its chunk was not captured. */

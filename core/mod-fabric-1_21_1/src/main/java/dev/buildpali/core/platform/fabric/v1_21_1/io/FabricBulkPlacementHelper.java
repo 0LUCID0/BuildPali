@@ -740,8 +740,17 @@ class FabricBulkPlacementHelper {
             for (int k = 0; k < checks.roofSize; k++) checks.addSkyOnly(checks.roofPositions[k]);
         }
         checks.roofSize = 0;
+        // Many cells reopened: the chunk's columns are lit in one pass, and only cells still under a roof are checked.
+        final long[] openPositions = checks.openSize >= OPEN_CHUNK_CELLS && VanillaBulkRelighter.isEligible(world, SideEffects.State.ON)
+            ? Arrays.copyOf(checks.openPositions, checks.openSize) : LightChecks.EMPTY;
+        if (openPositions.length > 0) {
+            VanillaBulkRelighter.markOpenChunk(world, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey));
+        } else {
+            for (int k = 0; k < checks.openSize; k++) checks.addSkyOnly(checks.openPositions[k]);
+        }
+        checks.openSize = 0;
         if (checks.boxSize == 0 && checks.skySize == 0 && checks.blockSize == 0 && checks.emptiedCount == 0
-                && roofPositions.length == 0) return;
+                && roofPositions.length == 0 && openPositions.length == 0) return;
         final long[] skyBoxes = checks.skyBoxes;
         final int boxSize = checks.boxSize;
         checks.skyBoxes = LightChecks.EMPTY;
@@ -772,7 +781,8 @@ class FabricBulkPlacementHelper {
                 }
             }
         };
-        if (boxSize == 0 && skyPositions.length == 0 && blockPositions.length == 0 && roofPositions.length == 0) {
+        if (boxSize == 0 && skyPositions.length == 0 && blockPositions.length == 0 && roofPositions.length == 0
+                && openPositions.length == 0) {
             sendEmptied.run();
             return;
         }
@@ -793,12 +803,13 @@ class FabricBulkPlacementHelper {
         }
         if (VanillaBulkRelighter.isEligible(world, SideEffects.State.ON)) {
             // Checked in the relighter's pass, after the shadow under a new roof is pre-zeroed.
-            VanillaBulkRelighter.deferChecks(world, chunkKey, roofOnly, (srv, lightThread, skyKeep, roofKeep) -> {
+            VanillaBulkRelighter.deferChecks(world, chunkKey, roofOnly, (srv, lightThread, skyKeep, roofKeep, openKeep) -> {
                 BlockPos.Mutable m = new BlockPos.Mutable();
                 sendEmptied.run();
                 if (!lightThread) {
                     checkCombinedLight(srv, m, skyBoxes, boxSize, skyPositions, blockPositions);
                     for (long p : roofPositions) srv.checkBlock(m.set(p));
+                    for (long p : openPositions) srv.checkBlock(m.set(p));
                     return;
                 }
                 var skyLight = srv.get(LightType.SKY);
@@ -810,6 +821,10 @@ class FabricBulkPlacementHelper {
                 for (long p : roofPositions) {
                     m.set(p);
                     if (roofKeep == null || roofKeep.keep(m.getX(), m.getY(), m.getZ())) skyLight.checkBlock(m);
+                }
+                for (long p : openPositions) {
+                    m.set(p);
+                    if (openKeep == null || openKeep.keep(m.getX(), m.getY(), m.getZ())) skyLight.checkBlock(m);
                 }
                 for (long p : blockPositions) blockLight.checkBlock(m.set(p));
             });
@@ -876,6 +891,9 @@ class FabricBulkPlacementHelper {
 
     /** Covered cells from which a chunk's shadow is zeroed whole: below it, that pass costs more than their checks. */
     private static final int ROOF_CHUNK_CELLS = 1024;
+
+    /** Reopened cells from which a chunk's columns are lit whole, by the same measure. */
+    private static final int OPEN_CHUNK_CELLS = 1024;
 
     private static final class LightChecks {
         static final long[] EMPTY = new long[0];
@@ -999,6 +1017,17 @@ class FabricBulkPlacementHelper {
         void addRoofCell(long pos, boolean skyOnly) {
             if (roofSize == roofPositions.length) roofPositions = Arrays.copyOf(roofPositions, Math.max(256, roofSize * 2));
             roofPositions[roofSize++] = pos;
+            if (!skyOnly) addBlockOnly(pos);
+        }
+
+        /** Cells where an opaque, unlit block gave way to a clear, unlit one: lit from the sky or from beside. */
+        long[] openPositions = EMPTY;
+        int openSize;
+
+        void addOpenCell(long pos, boolean skyOnly) {
+            notRoof = true;
+            if (openSize == openPositions.length) openPositions = Arrays.copyOf(openPositions, Math.max(256, openSize * 2));
+            openPositions[openSize++] = pos;
             if (!skyOnly) addBlockOnly(pos);
         }
 
@@ -1147,7 +1176,10 @@ class FabricBulkPlacementHelper {
             }
             int idx = 0;
             if (poi || lightMode != SectionLightPlan.Mode.NONE) {
-                boolean covers = coversSky(chunk, bp.set(baseX, baseY, baseZ), st);
+                SkyChange[] skyChanges = new SkyChange[palSize];
+                for (int k = 0; k < palSize; k++) {
+                    skyChanges[k] = skyChange(chunk, bp.set(baseX, baseY, baseZ), localPaletteScratch[k], st);
+                }
                 for (int ly = 0; ly < 16; ly++) {
                     int y = baseY + ly;
                     for (int lz = 0; lz < 16; lz++) {
@@ -1159,7 +1191,7 @@ class FabricBulkPlacementHelper {
                             bp.set(baseX + lx, y, z);
                             if (lightMode != SectionLightPlan.Mode.NONE
                                     && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, palLightDirty[pid])) {
-                                queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock, covers);
+                                queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock, skyChanges[pid]);
                             }
                             if (poi) world.onBlockChanged(bp.toImmutable(), was, st);
                         }
@@ -1565,7 +1597,8 @@ class FabricBulkPlacementHelper {
                                     bp.set(bx + lx, y, z);
                                     if (lightMode != SectionLightPlan.Mode.NONE
                                             && SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, fromLightDirty[fid])) {
-                                        queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock);
+                                        queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock,
+                                            skyChange(chunk, bp, was, target));
                                     }
                                     if (poi) world.onBlockChanged(bp.toImmutable(), was, target);
                                 }
@@ -1629,6 +1662,8 @@ class FabricBulkPlacementHelper {
                         if (opaqueBulk) lightMode = SectionLightPlan.Mode.NONE;
                     }
                 }
+                BlockState lastWas = null, lastTarget = null;
+                SkyChange lastSkyChange = SkyChange.OTHER;
                 restored.lock();
                 try {
                     int idx = 0;
@@ -1651,7 +1686,12 @@ class FabricBulkPlacementHelper {
                                         : ChunkLightProvider.needsLightUpdate(chunk, bp.set(bx + lx, y, z), was, target);
                                     if (SectionLightPlan.shouldCheckCell(lightMode, lx, ly, lz, cellDirty)) {
                                         long packed = BlockPos.asLong(bx + lx, y, z);
-                                        queueLightCheck(packed, lightChecks, lighting, skipBlock);
+                                        if (was != lastWas || target != lastTarget) {
+                                            lastWas = was;
+                                            lastTarget = target;
+                                            lastSkyChange = skyChange(chunk, bp.set(bx + lx, y, z), was, target);
+                                        }
+                                        queueLightCheck(packed, lightChecks, lighting, skipBlock, lastSkyChange);
                                     }
                                 }
                             }
@@ -1830,18 +1870,25 @@ class FabricBulkPlacementHelper {
         return true;
     }
 
-    /** {@code covers}: the cell got an opaque, unlit block ({@link #coversSky}). */
+    /** What a cell's change does to the sky light: it got an opaque block, or a clear one in place of an opaque one. */
+    private enum SkyChange { COVERS, OPENS, OTHER }
+
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting,
-                                 boolean skyOnly, boolean covers) {
-        if (covers && lighting == SideEffects.State.ON && !useStarlightRelight(lighting)) {
+                                 boolean skyOnly, SkyChange change) {
+        if (change == SkyChange.OTHER || lighting != SideEffects.State.ON || useStarlightRelight(lighting)) {
+            queueLightCheck(packedBlockPos, lightChecks, lighting, skyOnly);
+        } else if (change == SkyChange.COVERS) {
             lightChecks.addRoofCell(packedBlockPos, skyOnly);
         } else {
-            queueLightCheck(packedBlockPos, lightChecks, lighting, skyOnly);
+            lightChecks.addOpenCell(packedBlockPos, skyOnly);
         }
     }
 
-    private static boolean coversSky(WorldChunk chunk, BlockPos.Mutable bp, BlockState st) {
-        return lightKindOf(chunk, bp, st) == SectionLightPlan.LightKind.OPAQUE_DARK;
+    private static SkyChange skyChange(WorldChunk chunk, BlockPos.Mutable bp, BlockState old, BlockState st) {
+        SectionLightPlan.LightKind kind = lightKindOf(chunk, bp, st);
+        if (kind == SectionLightPlan.LightKind.OPAQUE_DARK) return SkyChange.COVERS;
+        return kind == SectionLightPlan.LightKind.CLEAR_DARK
+            && lightKindOf(chunk, bp, old) == SectionLightPlan.LightKind.OPAQUE_DARK ? SkyChange.OPENS : SkyChange.OTHER;
     }
 
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting,
@@ -2521,7 +2568,8 @@ class FabricBulkPlacementHelper {
 
         ChunkUpdatePacer.SectionDelta sectionUpdates = null;
         BlockState lastLightOld = null, lastLightNew = null, lastOld = null;
-        boolean lastLightDirty = false, lastSkipBlock = false, lastCovers = false;
+        boolean lastLightDirty = false, lastSkipBlock = false;
+        SkyChange lastSkyChange = SkyChange.OTHER;
         boolean sectionNoBlockLight = lighting == SideEffects.State.ON && !useStarlightRelight(lighting)
             && sectionAndNeighborsBlockLightZero(light, bx >> 4, by >> 4, bz >> 4);
         Block lastOldBlock = null;
@@ -2563,11 +2611,11 @@ class FabricBulkPlacementHelper {
                         lastLightNew = st;
                         lastLightDirty = dirty;
                         lastSkipBlock = sectionNoBlockLight && old.getLuminance() == 0 && st.getLuminance() == 0;
-                        lastCovers = dirty && coversSky(chunk, bp, st);
+                        lastSkyChange = dirty ? skyChange(chunk, bp, old, st) : SkyChange.OTHER;
                     }
                     if (dirty) {
                         anyLightDirty = true;
-                        queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock, lastCovers);
+                        queueLightCheck(BlockPos.asLong(x, y, z), lightChecks, lighting, lastSkipBlock, lastSkyChange);
                     }
                 }
                 if (sectionUpdates == null) {
@@ -2768,7 +2816,7 @@ class FabricBulkPlacementHelper {
                     sky.isSkyLightAccessible(chunk, lx, y, lz);
                 }
             }
-            queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock, coversSky(chunk, bp, st));
+            queueLightCheck(bp.asLong(), lightChecks, lighting, skipBlock, skyChange(chunk, bp, old, st));
         }
     }
 

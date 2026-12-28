@@ -41,6 +41,7 @@ public final class VanillaBulkRelighter {
         final LongOpenHashSet opaqueZero = new LongOpenHashSet();
         final LongOpenHashSet skyFifteen = new LongOpenHashSet();
         final LongOpenHashSet roofChunks = new LongOpenHashSet();
+        final LongOpenHashSet openChunks = new LongOpenHashSet();
         /** Whether some deferred checks come from anything but an opaque roof placed into air. */
         boolean deferredNotRoof;
         long lastWriteTick;
@@ -50,12 +51,13 @@ public final class VanillaBulkRelighter {
 
     /**
      * A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines
-     * directly, {@code skyKeep}, when not null, which sky cells still need a check, and {@code roofKeep} the same for
-     * cells that got an opaque block.
+     * directly, {@code skyKeep}, when not null, which sky cells still need a check, {@code roofKeep} the same for
+     * cells that got an opaque block, and {@code openKeep} for cells where an opaque block gave way to a clear one.
      */
     @FunctionalInterface
     public interface ChunkChecks {
-        void run(ServerLightingProvider server, boolean lightThread, CellFilter skyKeep, CellFilter roofKeep);
+        void run(ServerLightingProvider server, boolean lightThread, CellFilter skyKeep, CellFilter roofKeep,
+                 CellFilter openKeep);
     }
 
     /** Which cells keep their check. */
@@ -143,6 +145,19 @@ public final class VanillaBulkRelighter {
         }
         WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
         state.roofChunks.add(ChunkPos.toLong(cx, cz));
+        state.lastWriteTick = currentTick(world);
+    }
+
+    /**
+     * Marks a chunk where many opaque blocks gave way to clear ones in partial sections, so its reopened columns join the
+     * one-pass fill ({@link SkyOpenFill}) like chunks with a whole reopened section. Its checks must be deferred too.
+     */
+    public static synchronized void markOpenChunk(ServerWorld world, int cx, int cz) {
+        if (world == null) {
+            return;
+        }
+        WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
+        state.openChunks.add(ChunkPos.toLong(cx, cz));
         state.lastWriteTick = currentTick(world);
     }
 
@@ -275,6 +290,7 @@ public final class VanillaBulkRelighter {
             LongOpenHashSet opaqueSnap = null;
             LongOpenHashSet skySnap = null;
             LongOpenHashSet roofSnap = null;
+            LongOpenHashSet openSnap = null;
             boolean deferredNotRoof = false;
             Map<Long, List<ChunkChecks>> deferredSnap = null;
             boolean tickInFlight = false;
@@ -293,11 +309,13 @@ public final class VanillaBulkRelighter {
                         opaqueSnap = new LongOpenHashSet(state.opaqueZero);
                         skySnap = new LongOpenHashSet(state.skyFifteen);
                         roofSnap = new LongOpenHashSet(state.roofChunks);
+                        openSnap = new LongOpenHashSet(state.openChunks);
                         deferredNotRoof = state.deferredNotRoof;
                         deferredSnap = new HashMap<>(state.deferred);
                         state.opaqueZero.clear();
                         state.skyFifteen.clear();
                         state.roofChunks.clear();
+                        state.openChunks.clear();
                         state.deferredNotRoof = false;
                         state.deferred.clear();
                     }
@@ -308,7 +326,8 @@ public final class VanillaBulkRelighter {
                 serverLight.tick();
             }
             if (opaqueSnap != null || skySnap != null) {
-                flush(world, state, serverLight, opaqueSnap, skySnap, roofSnap, deferredNotRoof, deferredSnap);
+                flush(world, state, serverLight, opaqueSnap, skySnap, roofSnap, openSnap, deferredNotRoof,
+                    deferredSnap);
             }
         }
     }
@@ -319,6 +338,7 @@ public final class VanillaBulkRelighter {
                               LongOpenHashSet opaqueSnap,
                               LongOpenHashSet skySnap,
                               LongOpenHashSet roofSnap,
+                              LongOpenHashSet openSnap,
                               boolean deferredNotRoof,
                               Map<Long, List<ChunkChecks>> deferredSnap) {
         var cm = world.getChunkManager();
@@ -396,7 +416,8 @@ public final class VanillaBulkRelighter {
         }
         boolean roofs = !opaqueSnap.isEmpty() || !roofSnap.isEmpty();
         SkyShadowPrezero prezero = roofs ? SkyShadowPrezero.prepare(world, opaqueSnap, roofSnap) : null;
-        SkyOpenFill open = roofs || skySnap.isEmpty() ? null : SkyOpenFill.prepare(world, skySnap);
+        SkyOpenFill open = roofs || skySnap.isEmpty() && openSnap.isEmpty() ? null
+            : SkyOpenFill.prepare(world, skySnap, openSnap);
         long barrierChunk = loaded.keySet().iterator().nextLong();
         state.inFlight.incrementAndGet();
         // All checks go in after every chunk is ready, so one light pass sees the pre-zeroed shadow and every roof
@@ -434,8 +455,11 @@ public final class VanillaBulkRelighter {
                 CellFilter roofKeep = lightThread && prezero != null && skySnap.isEmpty()
                     ? prezero::needsRoofCheck : null;
                 CellFilter deferredKeep = deferredNotRoof ? null : roofKeep;
+                CellFilter openKeep = lightThread && open != null && open.applied() ? open::needsOpenCheck : null;
                 for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
-                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread, deferredKeep, roofKeep);
+                    for (ChunkChecks checks : chunkChecks) {
+                        checks.run(serverLight, lightThread, deferredKeep, roofKeep, openKeep);
+                    }
                 }
                 CompletableFuture<?> drainBarrier = serverLight.enqueue(
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));

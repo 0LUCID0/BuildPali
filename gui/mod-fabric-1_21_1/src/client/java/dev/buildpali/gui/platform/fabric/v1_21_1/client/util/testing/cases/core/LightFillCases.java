@@ -38,7 +38,7 @@ import net.minecraft.world.chunk.light.ChunkSkyLight;
  *   <li>readings: sky and block light of a region or a fill box, where two readings differ, heightmap checks</li>
  *   <li>{@code light.fast_matches_vanilla}: small shapes, fast against the game's own placement</li>
  *   <li>{@code edit.section_fill}, {@code edit.section_fill_undo}: whole sections replaced and put back</li>
- *   <li>{@code light.sphere_matches_vanilla}: a sphere large enough for the one-pass shadow</li>
+ *   <li>{@code light.sphere_matches_vanilla}: a sphere large enough for the one-pass shadow and the one-pass refill</li>
  * </ul>
  */
 public final class LightFillCases {
@@ -198,6 +198,13 @@ public final class LightFillCases {
     /** light.sphere_matches_vanilla: its step, its wait, and the cells whose light differed. */
     public static int ballStep = 0, ballWait = 0, ballDiff = -1, ballChanged = -1, ballUndoDiffA = -1, ballUndoDiffB = -1;
     public static String ballWhere = "";
+    /** Fills the top layer of the east half of fill box {@code lo}: a roof over half of the sphere below it. */
+    private static void ballRoof(BlockPos lo, String block) {
+        BlockPos from = lo.add(FILL / 2, FILL - 1, 0), to = lo.add(FILL - 1, FILL - 1, FILL - 1);
+        runRaw("fill " + from.getX() + " " + from.getY() + " " + from.getZ() + " "
+            + to.getX() + " " + to.getY() + " " + to.getZ() + " " + block);
+    }
+
     /** A side of the section-aligned fill box: 2 sections. */
     public static final int FILL = 32;
 
@@ -558,7 +565,8 @@ public final class LightFillCases {
 
         // 큰 구의 조명 = 바닐라 조명: 청크마다 1024칸 넘게 불투명 블록이 놓이면 그늘을 한 번에 지우고 칸별 검사를 생략한다
         //     (바닐라 조명 엔진에서만: -PnoScalableLux). 햇빛 아래 발광석 옆에 반지름 13 구를 A는 빠른 편집, B는 바닐라
-        //     배치로 짓고 모든 칸의 하늘빛·블록빛을 비교한다. 되돌린 뒤에는 짓기 전 조명으로 돌아와야 한다.
+        //     배치로 짓고 모든 칸의 하늘빛·블록빛을 비교한다. 되돌린 뒤에는 짓기 전 조명으로 돌아와야 한다: 다시 열린
+        //     기둥은 한 번에 채우고, 절반을 덮은 돌 지붕 아래의 칸은 하나씩 검사한다.
         CASES.add(new Case("light.sphere_matches_vanilla", 191,
             () -> { },
             () -> {
@@ -571,6 +579,7 @@ public final class LightFillCases {
                     runRaw("fill " + lo.getX() + " " + lo.getY() + " " + lo.getZ() + " "
                         + hi.getX() + " " + hi.getY() + " " + hi.getZ() + " minecraft:air");
                     runRaw("setblock " + lamp.getX() + " " + lamp.getY() + " " + lamp.getZ() + " minecraft:glowstone");
+                    ballRoof(lo, "minecraft:stone");
                 }
             },
             () -> { },
@@ -624,6 +633,7 @@ public final class LightFillCases {
                 for (int k = 0; k < 2; k++) {
                     BlockPos lamp = fillBox(k).add(8, 8, 8);
                     runRaw("setblock " + lamp.getX() + " " + lamp.getY() + " " + lamp.getZ() + " minecraft:air");
+                    ballRoof(fillBox(k), "minecraft:air");
                 }
                 boolean ok = ballChanged > 5000 && ballDiff == 0 && ballUndoDiffA == 0 && ballUndoDiffB == 0;
                 return (ok ? "PASS " : "FAIL ") + "stone sphere r13 beside a lamp: cells whose light differs from the vanilla build "

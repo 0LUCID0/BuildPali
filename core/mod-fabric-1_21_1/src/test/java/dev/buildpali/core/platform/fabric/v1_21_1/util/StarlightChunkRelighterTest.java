@@ -79,11 +79,10 @@ class StarlightChunkRelighterTest {
     }
 
     @Test
-    void anEditUpToThreeChunksWideIsOneTile() {
-        for (int dirty = 1; dirty <= 3; dirty++) {
-            LongSet halo = StarlightChunkRelighter.affectedChunks(whole(square(-1, -1, dirty)));
-            assertEquals(1, StarlightChunkRelighter.planTiles(halo).size());
-        }
+    void aNarrowAreaIsSharedByTwoTilesEachWay() {
+        assertEquals(List.of(1, 2, 2, 4), tileSizes(3));
+        assertEquals(List.of(4, 6, 6, 9), tileSizes(5));
+        assertEquals(List.of(1), tileSizes(1));
         assertTrue(StarlightChunkRelighter.planTiles(new LongOpenHashSet()).isEmpty());
     }
 

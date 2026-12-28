@@ -242,8 +242,8 @@ public final class StarlightChunkRelighter {
     }
 
     /**
-     * One side of the relit area cut into parts of up to {@link #TILE_EDGE} chunks. The two end parts share what the full
-     * parts between them leave, and the area held for an end part reaches outwards only: held evenly around its own
+     * One side of the relit area cut into parts of up to {@link #TILE_EDGE} chunks, at least two when it is wider than one
+     * chunk. The two end parts share what the full parts between them leave, and the area held for an end part reaches outwards only: held evenly around its own
      * chunks, it would take chunks of the next part, and the two tasks would wait for each other.
      *
      * @param firstEnd the last chunk of the first part
@@ -251,7 +251,7 @@ public final class StarlightChunkRelighter {
     private record Cut(int firstEnd, int parts) {
         static Cut of(int min, int max) {
             int width = max - min + 1;
-            int parts = (width + TILE_EDGE - 1) / TILE_EDGE;
+            int parts = Math.max(Math.min(width, 2), (width + TILE_EDGE - 1) / TILE_EDGE);
             int first = parts == 1 ? width : (width - (parts - 2) * TILE_EDGE + 1) / 2;
             return new Cut(min + first - 1, parts);
         }
