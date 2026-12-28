@@ -493,7 +493,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp custom preset list`에서 확인할 수 있습니다.
+WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_compat` 묶음이 받습니다. WorldEdit가 깔려 있으면 꺼져 있고, `/bp custom preset on we_compat`와 `off`로 바꿉니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md)). 예제 돌 패턴은 [선택 설치용 팩](../../../examples/presets)의 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하면 됩니다. 묶음은 `/bp custom preset list`에서 확인합니다.
 
 ### 별칭 (Alias)
 

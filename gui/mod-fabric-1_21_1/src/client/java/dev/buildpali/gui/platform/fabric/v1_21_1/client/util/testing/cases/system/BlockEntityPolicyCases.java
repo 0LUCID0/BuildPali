@@ -354,6 +354,8 @@ public final class BlockEntityPolicyCases {
                     before[0] = countOf(MC, 385, "minecraft:clay");
                     runCommand("system job cancel");
                 });
+                // the server has dealt with it: a slow client runs thirty ticks at once, before the last cells reach it
+                stepUntil(2, 400, () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.bpJobs() == 0);
                 step(30, () -> {
                     placed[0] = countOf(MC, 385, "minecraft:clay");
                     problemUnless(placed[0] >= before[0] - 1 && placed[0] < 200,

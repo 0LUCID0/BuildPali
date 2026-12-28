@@ -723,6 +723,7 @@ Provides supporting operations shared across this module.
 ## core/logic/src/main/resources/presets
 
 - `short_names.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
+- `we_compat.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
 
 ## core/logic/src/packedTest/java/dev/buildpali/core/logic/clipboard/schematic
 

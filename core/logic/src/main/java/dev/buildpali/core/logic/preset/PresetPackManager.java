@@ -2,12 +2,10 @@ package dev.buildpali.core.logic.preset;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -22,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
  * Disk-backed unified preset pack repository reading/writing {@code config/buildpali/presets/*.json}
@@ -32,11 +31,19 @@ public final class PresetPackManager {
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-presets");
     private static final String STATE_FILE = "preset_state.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Type SET_TYPE = new TypeToken<List<String>>() {}.getType();
+
+    /** {@code preset_state.json}: the packs someone switched off, and those switched on though they start off. */
+    private static final class State {
+        List<String> on = new ArrayList<>();
+        List<String> off = new ArrayList<>();
+    }
 
     private Path presetsDir;
     private final Map<String, PresetPack> packs = new LinkedHashMap<>();
     private final Set<String> disabledPacks = new LinkedHashSet<>();
+    /** Packs switched on by hand: they stay on beside the mod they would start off with. */
+    private final Set<String> chosenPacks = new LinkedHashSet<>();
+    private Predicate<String> modLoaded = id -> false;
     /** Packs that come inside the mod; a file of the same name in the folder replaces one. */
     private final Map<String, PresetPack> builtIns = new LinkedHashMap<>();
 
@@ -60,6 +67,7 @@ public final class PresetPackManager {
         this.presetsDir = dir;
         this.packs.clear();
         this.disabledPacks.clear();
+        this.chosenPacks.clear();
         this.packs.putAll(builtIns);
         if (dir == null) return;
         try {
@@ -95,6 +103,19 @@ public final class PresetPackManager {
         } catch (IOException e) {
             LOG.warn("Failed to scan preset packs directory {}", dir, e);
         }
+    }
+
+    /** How to tell which mods are installed: a pack may start off beside one ({@link PresetPack#getOffWithMod}). */
+    public synchronized void setModLoaded(Predicate<String> modLoaded) {
+        this.modLoaded = modLoaded;
+    }
+
+    /** The installed mod that keeps this pack off because nobody has switched it on by hand; empty when none does. */
+    public synchronized String offBecauseOf(String name) {
+        PresetPack pack = getPack(name);
+        if (pack == null || pack.getOffWithMod().isEmpty() || chosenPacks.contains(pack.getName())
+                || disabledPacks.contains(pack.getName())) return "";
+        return modLoaded.test(pack.getOffWithMod()) ? pack.getOffWithMod() : "";
     }
 
     /** Adds a pack that comes inside the mod, read from {@code resource} on the class path; false when it is missing. */
@@ -142,7 +163,7 @@ public final class PresetPackManager {
     public synchronized boolean isEnabled(String name) {
         if (name == null) return false;
         String id = sanitizePackId(name);
-        return packs.containsKey(id) && !disabledPacks.contains(id);
+        return packs.containsKey(id) && !disabledPacks.contains(id) && offBecauseOf(id).isEmpty();
     }
 
     public synchronized boolean setEnabled(String name, boolean enabled) {
@@ -150,8 +171,10 @@ public final class PresetPackManager {
         if (!packs.containsKey(id)) return false;
         if (enabled) {
             disabledPacks.remove(id);
+            if (!packs.get(id).getOffWithMod().isEmpty()) chosenPacks.add(id);
         } else {
             disabledPacks.add(id);
+            chosenPacks.remove(id);
         }
         saveDisabledState();
         return true;
@@ -314,14 +337,20 @@ public final class PresetPackManager {
         if (!Files.isRegularFile(state)) return;
         try {
             String raw = new String(Files.readAllBytes(state), StandardCharsets.UTF_8);
-            List<String> list = GSON.fromJson(raw, SET_TYPE);
-            if (list != null) {
-                for (String s : list) {
-                    if (s != null && !s.trim().isEmpty()) disabledPacks.add(sanitizePackId(s));
-                }
+            State read = GSON.fromJson(raw, State.class);
+            if (read != null) {
+                addIds(disabledPacks, read.off);
+                addIds(chosenPacks, read.on);
             }
         } catch (Exception e) {
             LOG.warn("Could not read preset_state.json", e);
+        }
+    }
+
+    private static void addIds(Set<String> to, List<String> names) {
+        if (names == null) return;
+        for (String s : names) {
+            if (s != null && !s.trim().isEmpty()) to.add(sanitizePackId(s));
         }
     }
 
@@ -329,9 +358,12 @@ public final class PresetPackManager {
         if (presetsDir == null) return;
         try {
             if (!Files.exists(presetsDir)) Files.createDirectories(presetsDir);
-            List<String> sorted = new ArrayList<>(disabledPacks);
-            Collections.sort(sorted);
-            writeAtomic(presetsDir.resolve(STATE_FILE), GSON.toJson(sorted));
+            State state = new State();
+            state.off.addAll(disabledPacks);
+            state.on.addAll(chosenPacks);
+            Collections.sort(state.off);
+            Collections.sort(state.on);
+            writeAtomic(presetsDir.resolve(STATE_FILE), GSON.toJson(state));
         } catch (IOException e) {
             LOG.warn("Could not save preset_state.json", e);
         }

@@ -826,8 +826,8 @@ tasks.register("staticAudit") {
             // the harness client loads core, gui and 3dio only: commands of the other modules are not in the dump
             // (ai has its own root; terrain adds generate terrain to the core category)
             val unloadedPaths = listOf(listOf("ai"), listOf("generate", "terrain"))
-            // a first word an example preset defines as an alias ("/bp set stone" with we_compat) is a command too
-            val presetAliases = fileTree(File(root, "examples/presets")) { include("*.json") }.flatMap { f ->
+            // a first word a preset defines as an alias ("/bp set stone" with we_compat) is a command too
+            val presetAliases = (fileTree(File(root, "examples/presets")) { include("*.json") } + fileTree(File(root, "core/logic/src/main/resources/presets")) { include("*.json") }).flatMap { f ->
                 Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"'?bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
             }.toSet()
             tracked.filter { it.endsWith(".md") && it.startsWith("docs/") && it !in skip && !it.startsWith("docs/files/") && !design.containsMatchIn(it) }

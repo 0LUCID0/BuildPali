@@ -29,6 +29,8 @@ public final class PresetPack {
     private Map<String, List<String>> macros = new LinkedHashMap<>();
     /** False when the pack's aliases work only under /bp, not as top-level commands of their own. */
     private boolean rootCommands = true;
+    /** The mod that makes this pack start switched off (its commands would stand in for that mod's own); empty for none. */
+    private String offWithMod = "";
 
     public PresetPack() {}
 
@@ -140,6 +142,14 @@ public final class PresetPack {
 
     public void setRootCommands(boolean rootCommands) {
         this.rootCommands = rootCommands;
+    }
+
+    public String getOffWithMod() {
+        return offWithMod;
+    }
+
+    public void setOffWithMod(String modId) {
+        this.offWithMod = modId != null ? modId : "";
     }
 
     public int totalEntries() {

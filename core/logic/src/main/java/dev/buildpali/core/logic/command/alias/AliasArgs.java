@@ -45,6 +45,9 @@ public final class AliasArgs {
 
     private static final Pattern BY_NAME = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", Pattern.DOTALL);
 
+    /** One coordinate: {@code 12}, {@code -3.5}, {@code ~}, {@code ~-1}, or a variable. */
+    private static final Pattern COORDINATE = Pattern.compile("[~^]?-?\\d*(?:\\.\\d+)?|\\$.+");
+
     /** What the alias cannot supply itself: the player's situation, and the checks only the game can make. */
     public interface Context {
         /** The value of one of {@link AliasTemplate#SITUATION}, or null when there is none here (no selection, an empty hand). */
@@ -396,6 +399,10 @@ public final class AliasArgs {
                 case WE_MASK:   // the words up to the ones the later places need
                     end = Math.max(end, loose.size() - later);
                     break;
+                case WE_POINT:   // "1,2,3" is one word, "1 2 3" three
+                    while (end < loose.size() && end < next + 3 && COORDINATE.matcher(loose.get(next)).matches()
+                        && COORDINATE.matcher(loose.get(end)).matches()) end++;
+                    break;
                 case WE_EXPRESSION:
                     if (restLater) while (end < loose.size() && !startsExpressionOption(loose.get(end))) end++;
                     else if (later == 0) end = loose.size();
@@ -419,6 +426,7 @@ public final class AliasArgs {
         switch (p.kind) {
             case WE_MASK: return WorldEditMasks.convert(value);
             case WE_PATTERN: return WorldEditPatterns.convert(value);
+            case WE_POINT: return value.replace(',', ' ');
             case WE_EXPRESSION: {
                 String ours = WorldEditExpressions.convert(value);
                 return last ? ours : requote(ours);

@@ -32,8 +32,7 @@
   - **파일 형식 [정함]**: JSON 하나에 종류별 칸을 따로 둡니다. `{"buildpali_presets": 1, "name", "description", "patterns": {}, "masks": {}, "deform": {}, "poses": {}, "tools": {}, "aliases": {}, "macros": {}}`. 칸은 비워도 되고, 지금의 별칭 내보내기 파일(`{"buildpali_aliases": 1, "aliases": {...}}`)도 그대로 가져옵니다.
   - **폴더 [정함]**: `config/buildpali/presets/`. 지금 따로 있는 `alias_exports/`, 클라이언트의 `palette_presets/*.txt`는 이 형식으로 옮깁니다.
   - **명령 [정함]**: `/bp custom preset list | info <묶음> | import <파일|json> | export <이름> [종류...|all] | on <묶음> | off <묶음> | delete <묶음>`. 기존 `/bp custom alias export·import`는 같은 형식의 별칭 칸만 다루는 지름길로 남깁니다.
-  - **WorldEdit 호환 별칭(`we_compat.json`)도 별도 파일로 뺍니다 [정함]**: 모드에 기본으로 싣지 않고, 다른 프리셋 묶음처럼 받아서 넣을 때만 씁니다.
-  - **기본 묶음 [정함]** (2026-12-13): 범주 줄임 별칭 묶음 `short_names`만 모드에 들어 있고 켜진 채 시작합니다. 목록에 보이고 끌 수 있지만 지울 수는 없으며, 설정 폴더에 같은 이름의 파일을 두면 그 파일이 대신합니다. 규칙은 [CMD-TREE-03](USER_OPERATIONS.md).
+  - **기본 묶음 [정함]** (2026-12-13): 범주 줄임 별칭 묶음 `short_names`와 WorldEdit 이름 묶음 `we_compat`(2026-12-28)만 모드에 들어 있고 켜진 채 시작합니다. 목록에 보이고 끌 수 있지만 지울 수는 없으며, 설정 폴더에 같은 이름의 파일을 두면 그 파일이 대신합니다. 규칙은 [CMD-TREE-03](USER_OPERATIONS.md).
   - **프리셋을 명령에서 부르는 문법**: 아직 정하지 않음. `$이름`으로 부릅니다 [정함]. 프리셋의 패턴·마스크와 `/bp custom arguments` 변수는 한 이름 공간입니다. 문법 전체는 [패턴·마스크 문법 설계](../guides/PATTERN_GRAMMAR_DESIGN.md).
 
 | ID | 서술 | 증거 | 관련 코드 |
@@ -56,7 +55,7 @@
 | GS-PRESET-10 | 가져온 프리셋에는 출처(파일 이름)를 표시한다 | 수동 | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-11 | 묶음 단위로 끄거나 지울 수 있고, 끈 묶음의 패턴은 찾아지지 않으며 다시 읽어도 꺼진 채로 남는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
 | GS-PRESET-12 | 가져올 때 같은 이름이 있으면 덮어쓰지 않고 충돌로 알려 묻는다 | `PresetPackManagerTest` | `PresetPackManager`, `PresetCommands` |
-| GS-PRESET-13 | WorldEdit 호환 별칭(`we_compat.json`)은 모드에 싣지 않고, 받아서 넣을 때만 쓴다 | 수동 | `examples/presets/we_compat.json`, `PresetAliasLoader` |
+| GS-PRESET-13 | WorldEdit 이름 묶음 `we_compat`은 모드에 들어 있고 켜진 채 시작한다. WorldEdit가 깔려 있으면 꺼진 채 시작하며 `custom preset list`가 이유와 켜는 법을 보여 준다. 손으로 켜거나 끈 선택은 다시 시작해도 남는다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `PresetPackManager`, `core/logic/src/main/resources/presets/we_compat.json`, `PresetPackService`, `PresetCommands` |
 | GS-PRESET-14 | 프리셋은 명령에서 `$이름`으로 부르고, 프리셋의 패턴·마스크와 `/bp custom arguments` 변수는 한 이름 공간이다 | 수동 | `ArgsService`, `PresetPackService`, `PresetPackManager` |
 
 ## 0. 사용자 모델 [정함]

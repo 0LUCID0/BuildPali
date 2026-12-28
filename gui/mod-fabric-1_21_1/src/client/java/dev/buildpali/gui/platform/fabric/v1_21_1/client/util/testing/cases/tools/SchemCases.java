@@ -186,6 +186,11 @@ public final class SchemCases {
         return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
     }
 
+    /** Types a WorldEdit command; nothing without WorldEdit, where the we_compat pack would answer it with BuildPali's own. */
+    static void worldEdit(String command) {
+        if (worldEditInstalled()) runRaw(command);
+    }
+
     public static Path worldEditSchematic(String name) {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                 .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
@@ -210,22 +215,22 @@ public final class SchemCases {
             },
             () -> {
                 BlockPos a = regionMin(36).add(1, 1, 1), b = regionMin(36).add(3, 3, 3);
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(b));
-                runRaw("//set gold_block");
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(a));
-                runRaw("//set oak_stairs[facing=east,half=bottom]");
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(b));
-                runRaw("//copy");
-                runRaw("//schem save bp_we_probe -f");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(b));
+                worldEdit("//set gold_block");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(a));
+                worldEdit("//set oak_stairs[facing=east,half=bottom]");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(b));
+                worldEdit("//copy");
+                worldEdit("//schem save bp_we_probe -f");
             },
             () -> {
                 GuiEditorPackets.schemList();
                 GuiEditorPackets.schemLoad("bp_we_probe");
                 GuiEditorPackets.pasteAt(regionMin(36).add(6, 1, 6));
-                runRaw("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
+                worldEdit("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
             },
             () -> !worldEditInstalled() || nbtFileComplete(worldEditSchematic("bp_we_probe")),
             () -> {
@@ -262,15 +267,15 @@ public final class SchemCases {
             () -> {
                 runCommand("clipboard copy");
                 runCommand("schematic export bp_export_probe overwrite=true");
-                runRaw("//schem load bp_export_probe");
+                worldEdit("//schem load bp_export_probe");
                 teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
             },
-            () -> runRaw("//paste"),
+            () -> worldEdit("//paste"),
             () -> {
                 if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String a = stairState(regionMin(47).add(6, 1, 6));
                 String b = stairState(regionMin(47).add(7, 1, 6));
-                runRaw("//undo");                    // WorldEdit's paste is not in BuildPali history
+                worldEdit("//undo");                    // WorldEdit's paste is not in BuildPali history
                 return ("east/top".equals(a) && "east/top".equals(b))
                     ? "PASS WorldEdit loaded BuildPali's export and pasted both stairs east/top"
                     : "FAIL after //paste: " + a + ", " + b + " (expected east/top twice)";
@@ -404,14 +409,14 @@ public final class SchemCases {
                 fillChest(regionMin(53).add(1, 1, 1));
                 runCommand("clipboard copy");
                 runCommand("schematic export bp_chest_we overwrite=true");
-                runRaw("//schem load bp_chest_we");
+                worldEdit("//schem load bp_chest_we");
                 teleportLooking(regionMin(53).add(4, 1, 1), 0f, 0f);
             },
-            () -> runRaw("//paste"),
+            () -> worldEdit("//paste"),
             () -> {
                 if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String pasted = serverSlot0(regionMin(53).add(4, 1, 1));
-                runRaw("//undo");                     // WorldEdit's paste is not in BuildPali history
+                worldEdit("//undo");                     // WorldEdit's paste is not in BuildPali history
                 return "minecraft:diamond x5".equals(pasted)
                     ? "PASS WorldEdit pasted BuildPali's exported chest with its 5 diamonds"
                     : "FAIL WorldEdit-pasted chest: " + pasted + " (expected diamond x5)";

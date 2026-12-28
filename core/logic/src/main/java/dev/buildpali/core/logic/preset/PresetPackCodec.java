@@ -17,7 +17,7 @@ import java.util.Map;
  * <ul>
  *   <li>Unified v1 format: {@code {"buildpali_presets": 1, "name": "...", ...}}</li>
  *   <li>Alias export format ({@code /bp system alias export}): {@code {"buildpali_aliases": 1, "aliases": {...}}}</li>
- *   <li>Flat string-map alias file (e.g., {@code we_compat.json})</li>
+ *   <li>Flat string-map alias file ({@code {"name": "command"}})</li>
  * </ul>
  */
 public final class PresetPackCodec {
@@ -50,6 +50,7 @@ public final class PresetPackCodec {
         root.add("aliases", PRETTY.toJsonTree(pack.getAliases()));
         if (!pack.getWords().isEmpty()) root.add("words", PRETTY.toJsonTree(pack.getWords()));
         if (!pack.isRootCommands()) root.addProperty("root_commands", false);
+        if (!pack.getOffWithMod().isEmpty()) root.addProperty("off_with_mod", pack.getOffWithMod());
         root.add("macros", PRETTY.toJsonTree(pack.getMacros()));
         return root;
     }
@@ -80,6 +81,7 @@ public final class PresetPackCodec {
                 if (root.has("root_commands") && root.get("root_commands").isJsonPrimitive()) {
                     pack.setRootCommands(root.get("root_commands").getAsBoolean());
                 }
+                pack.setOffWithMod(stringOr(root, "off_with_mod", ""));
                 return pack;
             }
 
@@ -89,7 +91,7 @@ public final class PresetPackCodec {
                 return pack;
             }
 
-            // Flat legacy alias map (all primitive string values, e.g. we_compat.json)
+            // Flat legacy alias map (all primitive string values)
             Map<String, String> flat = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> e : root.entrySet()) {
                 if (e.getValue() == null || !e.getValue().isJsonPrimitive() || !e.getValue().getAsJsonPrimitive().isString()) {

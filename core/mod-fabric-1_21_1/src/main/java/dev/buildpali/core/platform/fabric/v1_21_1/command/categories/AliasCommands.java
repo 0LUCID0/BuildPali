@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.PresetPackService;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -35,7 +36,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import net.minecraft.command.CommandSource;
 
 /**
@@ -205,14 +205,25 @@ public final class AliasCommands {
     }
 
     private static SuggestionProvider<ServerCommandSource> suggestOwnedAndGlobal(CommandAliasRegistry registry) {
+        return suggestAliases(registry, false);
+    }
+
+    /**
+     * Alias names; {@code underBp}: for the word after /bp, without a pack's names that are root commands too - the
+     * built-in WorldEdit names (//set) would bury the fifteen categories. They still run there.
+     */
+    private static SuggestionProvider<ServerCommandSource> suggestAliases(CommandAliasRegistry registry, boolean underBp) {
         return (ctx, builder) -> {
             try {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
                 if (registry != null) {
                     // only the names that start with what is typed: "/bp ed" listed every alias ahead of "edit"
-                    CommandSource.suggestMatching(Stream.concat(
-                        registry.getAliasesForOwner(playerId).keySet().stream(), registry.getGlobalAliases().keySet().stream())
-                        .filter(name -> !CommandUtils.isReservedCommandName(name)), builder);
+                    var global = registry.getGlobalAliases();
+                    CommandSource.suggestMatching(registry.getAliasesForOwner(playerId).entrySet().stream()   // the global ones too
+                        .filter(e -> !(underBp && e.getValue().equals(global.get(e.getKey()))
+                            && DynamicRootCommandManager.isRootRegistered(e.getKey())
+                            && PresetPackService.PACK_ALIAS_OWNER.equals(registry.publishedOwner(e.getKey()))))
+                        .map(java.util.Map.Entry::getKey), builder);
                 }
             } catch (Exception ignored) {}
             return builder.buildFuture();
@@ -275,7 +286,7 @@ public final class AliasCommands {
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
 
         bp.then(CommandManager.argument("alias_name", StringArgumentType.word())
-            .suggests(suggestOwnedAndGlobal(registry))
+            .suggests(suggestAliases(registry, true))
             .executes(ctx -> executeStoredAlias(ctx, StringArgumentType.getString(ctx, "alias_name"), ""))
             .then(CommandManager.argument("alias_args", StringArgumentType.greedyString())
                 .suggests(suggestDynamicAliasArgs(registry, "alias_name"))

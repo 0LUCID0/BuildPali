@@ -20,7 +20,6 @@ import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
@@ -153,7 +152,9 @@ public final class AliasQueryCommandHandler {
             String[] next = CommandAliasRegistry.call(result.command);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.explain.command",
                 "command", ("/bp " + next[0] + " " + next[1]).trim()), false);
-            if (CommandUtils.isReservedCommandName(next[0])) return Command.SINGLE_SUCCESS;
+            // /bp's own command wins over an alias of its name
+            var bp = source.getServer().getCommandManager().getDispatcher().getRoot().getChild("bp");
+            if (bp != null && bp.getChild(next[0]) != null) return Command.SINGLE_SUCCESS;
             name = next[0];
             words = next[1];
         }

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -128,6 +129,8 @@ public final class AliasSuggestions {
                 String s = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
                 if (s.startsWith(part) && shown++ < 200) b.suggest(head + s);
             }
+        } else if (p.kind == AliasTemplate.Kind.WE_POINT) {
+            for (String v : PointArgumentType.WORDS) if (v.startsWith(lower) && !v.equals(p.defaultValue)) b.suggest(v);
         } else {
             for (String v : p.type.suggestions(partial)) b.suggest(v);
         }

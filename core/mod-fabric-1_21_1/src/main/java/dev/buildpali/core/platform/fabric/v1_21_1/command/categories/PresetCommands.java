@@ -104,6 +104,7 @@ public final class PresetCommands {
                 "name", pack.getName(),
                 "file", packSource(pack),
                 "summary", pack.sectionSummary()), false);
+            tellWhyOff(src, pack.getName());
         }
         return 1;
     }
@@ -123,7 +124,14 @@ public final class PresetCommands {
             "state", enabled ? "ON" : "OFF",
             "file", packSource(pack),
             "summary", pack.sectionSummary()), false);
+        tellWhyOff(src, pack.getName());
         return 1;
+    }
+
+    /** A pack that starts off beside an installed mod says so, and how to switch it on. */
+    private static void tellWhyOff(ServerCommandSource src, String name) {
+        String mod = PresetPackService.getInstance().offBecauseOf(name);
+        if (!mod.isEmpty()) src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.preset.off_with_mod", "mod", mod, "name", name), false);
     }
 
     private static int executeImport(CommandContext<ServerCommandSource> ctx, boolean overwrite) {
@@ -167,6 +175,7 @@ public final class PresetCommands {
             src.sendError(BuildPaliCoreFabricMod.msg("msg.preset.import_bad"));
             return 0;
         }
+        RootAliasCommands.refreshPacks(src.getServer());
         src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.preset.import_done",
             "file", res.fileName,
             "count", String.valueOf(res.entries)), false);
@@ -212,6 +221,7 @@ public final class PresetCommands {
             src.sendError(BuildPaliCoreFabricMod.msg("msg.preset.not_found", "name", name));
             return 0;
         }
+        RootAliasCommands.refreshPacks(src.getServer());
         src.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
             enable ? "msg.preset.enabled" : "msg.preset.disabled", "name", name), false);
         return Command.SINGLE_SUCCESS;
@@ -228,6 +238,7 @@ public final class PresetCommands {
             src.sendError(BuildPaliCoreFabricMod.msg("msg.preset.not_found", "name", name));
             return 0;
         }
+        RootAliasCommands.refreshPacks(src.getServer());
         src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.preset.removed", "name", name), false);
         return Command.SINGLE_SUCCESS;
     }

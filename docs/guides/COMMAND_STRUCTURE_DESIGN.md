@@ -88,7 +88,7 @@
 
 ### 1.6 `we_compat` 프리셋의 죽은 대상 (확인 필요)
 
-`examples/presets/we_compat.json`의 대상 71개 중 6개가 트리에 없는 경로를 가리킵니다.
+`we_compat`의 대상 71개 중 6개가 트리에 없는 경로를 가리킵니다.
 
 - `//count` → `bp selection count`, `//distr` → `bp selection distr` (실제로는 `util count`, `util distr`)
 - `//hsphere`, `//hcyl`, `//hcylinder`, `//hpyramid` → `bp generate h…` (트리에는 `shape sphere … h`만 있음)
@@ -106,7 +106,7 @@
 | 확인한 것 | 결과 | 방법 |
 |---|---|---|
 | `we_compat`의 죽은 대상(1.6) | **실패 확인.** `/bp hsphere stone 3`, `/bp hcyl stone 3 2`는 "잘못된 인수, `bp generate`", `/bp count stone`, `/bp distr`는 "잘못된 인수, `bp selection`"로 끝납니다. `/bp generate sphere stone 3 h`는 됩니다 | 게임 |
-| 기본 프리셋을 어디서 읽나 | `we_compat`은 모드에 싣지 않고 사용자가 서버의 `config/buildpali/presets/`에 넣을 때만 씁니다(`GS-PRESET-13`, 일부러 정한 것). 이 실행 폴더에 있는 것은 그렇게 넣어 둔 복사본이고 `examples/presets/we_compat.json`과 한 줄(`searchitem`)만 다릅니다. 남은 것: `CommandAliasRegistry.loadDefaultPresets`가 아직 클래스패스의 `presets/we_compat.json`을 읽으려 합니다. 싣지 않기로 한 파일이라 늘 비어 있는 코드입니다. 그리고 D4의 짧은 이름은 `we_compat`을 넣은 서버에서만 쓸 수 있습니다 | 코드, 파일 비교 |
+| 기본 프리셋을 어디서 읽나 | `we_compat`은 모드에 들어 있습니다(`GS-PRESET-13`) | 코드 |
 | 두 묶기 저장소(1.7) | **확인.** 같은 막대기에 `tool superpickaxe single`과 `brush sphere`를 묶으면, `tool list`에는 도구만, `brush list`에는 브러시만 나옵니다. `tool none`은 "both 해제"라고 말하지만 브러시는 남고, `brush none`을 따로 해야 풀립니다 | 게임 |
 | 한 아이템에 둘 다 묶였을 때 | 브러시가 이깁니다. `BrushEventHandler`가 `ToolEventHandler`보다 먼저 등록되고, 브러시가 있으면 클릭을 끝냅니다(`SUCCESS`). 그래서 도구는 조용히 가려집니다 | 코드(클릭은 게임에서 하지 않음) |
 | 슈퍼 곡괭이 둘(D2) | **`util sp`는 가짜입니다.** `UtilPlayerConfigHandler.executeSuperPickaxe`는 "슈퍼 곡괭이를 켰습니다"만 말하고 아무것도 저장하지 않습니다. 게임에서도 `util sp area 3` 뒤 `tool list`는 비어 있었습니다. 실제로 동작하는 것은 `tool sp`(`ToolEventHandler` → `ToolActionExecutors`)뿐입니다 | 코드, 게임 |

@@ -1338,6 +1338,7 @@
   "msg.preset.list_entry_on": "  §a[켜짐] §f{name} §7({file}) §8— {summary}",
   "msg.preset.list_header": "{prefix} §6프리셋 팩 ({count}개):",
   "msg.preset.not_found": "{prefix} §c프리셋 팩을 찾을 수 없습니다: {name}",
+  "msg.preset.off_with_mod": "  §7{mod}이(가) 깔려 있어 꺼 두었습니다. 그 모드의 명령이 그대로 실행됩니다. 그래도 켜려면 §f/bp custom preset on {name}",
   "msg.preset.removed": "{prefix} §a프리셋 팩 삭제됨: §f{name}",
   "msg.preset.source_built_in": "모드에 들어 있음",
   "msg.protection.skipped_blocks": "{prefix} §e남의 땅이라 {count}개 블록을 건너뜀",

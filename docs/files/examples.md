@@ -4,5 +4,4 @@
 
 ## examples/presets
 
-- `stone_patterns.json` — Example preset packs a user can import with `/bp system preset import`.
-- `we_compat.json` — Example preset packs a user can import with `/bp system preset import`.
+- `stone_patterns.json` — Example preset packs a user can import with `/bp custom preset import`.

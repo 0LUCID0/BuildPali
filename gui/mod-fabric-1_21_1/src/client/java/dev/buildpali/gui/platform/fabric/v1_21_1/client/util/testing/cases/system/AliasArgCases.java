@@ -308,7 +308,71 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
 
-        // End-to-end verification of examples/presets/we_compat.json alias templates (wepattern, wemask, rest).
+        // the built-in we_compat pack: //set in WorldEdit's spelling runs the /bp command and shows it, the pack's root
+        // commands go when it is switched off and come back; beside WorldEdit the pack starts off and says why
+        CASES.add(new Case("commands.we_compat_built_in", 389,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos a1 = regionMin(389).add(1, 1, 1), a2 = regionMin(389).add(4, 4, 4);
+                BlockPos[] box = {a1, a2};
+                boolean beside = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
+                Path state = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali/presets/preset_state.json");
+                boolean chosenBefore = Files.exists(state);
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    String list = String.join("|", run("/bp custom preset list"));
+                    seen.append(" list=").append(list);
+                    if (!list.contains("we_compat")) problems.add("the pack is not in the list");
+                    if (beside != list.contains("worldedit")) problems.add("the list " + (beside ? "does not say why it is off" : "names WorldEdit, not installed"));
+                });
+                if (beside) return;
+                step(2, () -> {
+                    for (String n : List.of("set", "replace", "undo", "redo", "copy", "paste", "brush", "stack")) {
+                        if (!rootCommand("/" + n)) problems.add("no //" + n);
+                    }
+                    // the names are for //name: after /bp they would bury the categories
+                    expectSuggest("bp", "bp s", List.of("selection", "schematic", "system"), List.of("set", "stack", "sphere", "smooth"));
+                    expectSuggest("bp_all", "bp ", List.of("edit", "selection"), List.of("walls", "hsphere"));
+                    run("/bp system configuration output.alias_expand always");
+                    run("//pos1 " + a1.getX() + "," + a1.getY() + "," + a1.getZ());
+                    run("//pos2 " + a2.getX() + "," + a2.getY() + "," + a2.getZ());
+                    String set = String.join("|", run("//set 50%stone,50%dirt"));
+                    seen.append(" set=").append(set);
+                    if (!set.contains("/bp edit set weight(50,stone),weight(50,dirt)")) problems.add("//set did not show the command it ran: " + set);
+                });
+                stepUntil(2, 100, () -> HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt") == 64);
+                step(2, () -> {
+                    int n = HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt");
+                    if (n != 64) problems.add("//set filled " + n + " of 64");
+                    run("//undo");
+                });
+                stepUntil(2, 100, () -> HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt") == 0);
+                step(2, () -> {
+                    int n = HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt");
+                    if (n != 0) problems.add("//undo left " + n);
+                    run("/bp system configuration output.alias_expand first");
+                    run("/bp custom preset off we_compat");
+                });
+                step(10, () -> {
+                    if (rootCommand("set") || rootCommand("/set")) problems.add("/set stayed after the pack was switched off");
+                    run("/bp custom preset on we_compat");
+                });
+                step(10, () -> {
+                    if (!rootCommand("set") || !rootCommand("/set")) problems.add("/set did not come back");
+                    try {
+                        if (!chosenBefore) Files.deleteIfExists(state);   // the choice made here is not the run folder's
+                    } catch (java.io.IOException e) {
+                        problems.add("preset_state.json: " + e);
+                    }
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 2));
+
+        // End-to-end verification of the we_compat pack's alias templates (wepattern, wemask, rest).
         CASES.add(new Case("commands.we_compat_aliases", 247,
             () -> { },
             () -> {
@@ -391,5 +455,9 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 7));
     }
-}
 
+    /** Whether the client has this top-level command ("/set" is what {@code //set} types). */
+    private static boolean rootCommand(String name) {
+        return MC.getNetworkHandler() != null && MC.getNetworkHandler().getCommandDispatcher().getRoot().getChild(name) != null;
+    }
+}

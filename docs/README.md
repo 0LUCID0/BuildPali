@@ -65,7 +65,7 @@
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
 | [`docs/guides/user-guides/COMMAND_GUIDE.md`](guides/user-guides/COMMAND_GUIDE.md) | `/bp` 명령어 전체 레퍼런스 |
-| [`docs/guides/user-guides/FROM_WORLDEDIT.md`](guides/user-guides/FROM_WORLDEDIT.md) | WorldEdit·FAWE 사용자를 위한 안내: 명령 대응, 명령 트리·`이름=값` 옵션·`/bp tool brush`·작업 대기열의 차이, 없는 것, `we_compat` 팩으로 옮기기 |
+| [`docs/guides/user-guides/FROM_WORLDEDIT.md`](guides/user-guides/FROM_WORLDEDIT.md) | WorldEdit·FAWE 사용자를 위한 안내: 아는 명령 그대로 시작하기(`we_compat`), 정식 문법이 쉬운 이유, WorldEdit에 없는 것, 없거나 다른 것 |
 | [`docs/guides/user-guides/FROM_AXIOM.md`](guides/user-guides/FROM_AXIOM.md) | Axiom 사용자를 위한 안내: GUI 기능 대응, GUI와 명령이 하나인 구조·서버 작업·권한의 차이, 없는 것, 옮기기 |
 | [`docs/guides/user-guides/SELECTION_GUIDE.md`](guides/user-guides/SELECTION_GUIDE.md) | 선택 영역(Cuboid, Poly, Sphere, Cylinder, 다중 선택) 사용 가이드 |
 | [`docs/guides/user-guides/BRUSH_GUIDE.md`](guides/user-guides/BRUSH_GUIDE.md) | 지형 브러시, 스무딩, 침식, 식생 브러시 사용 가이드 |

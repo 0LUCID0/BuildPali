@@ -1338,6 +1338,7 @@
   "msg.preset.list_entry_on": "  §a[ON] §f{name} §7({file}) §8— {summary}",
   "msg.preset.list_header": "{prefix} §6Preset Packs ({count}):",
   "msg.preset.not_found": "{prefix} §cPreset pack not found: {name}",
+  "msg.preset.off_with_mod": "  §7Off because {mod} is installed; its own commands run. §f/bp custom preset on {name}§7 switches the pack on anyway",
   "msg.preset.removed": "{prefix} §aRemoved preset pack: §f{name}",
   "msg.preset.source_built_in": "built-in",
   "msg.protection.skipped_blocks": "{prefix} §eSkipped {count} block(s) in protected land.",
