@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Pictures made of blocks: each pixel's nearest concrete, wool or terracotta. */
+/** Pictures made of blocks: a colour's nearest concrete, wool or terracotta. */
 class ImagePaletteTest {
 
     @Test
@@ -20,12 +20,5 @@ class ImagePaletteTest {
         assertTrue(ImagePalette.nearest(255, 255, 255).contains("white"), ImagePalette.nearest(255, 255, 255));
         assertTrue(ImagePalette.nearest(0, 0, 0).contains("black"), ImagePalette.nearest(0, 0, 0));
         assertTrue(ImagePalette.nearest(255, 220, 0).contains("yellow"), ImagePalette.nearest(255, 220, 0));
-    }
-
-    @Test
-    void seeThroughPixelsStayEmpty() {
-        assertNull(ImagePalette.forPixel(0x00FF0000));
-        assertNull(ImagePalette.forPixel(0x7FFFFFFF));
-        assertNotNull(ImagePalette.forPixel(0xFFFF0000));
     }
 }

@@ -1,9 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazeSettings;
@@ -64,6 +66,7 @@ public final class ImGuiToolOptionsPanel {
     private final ImString scriptExprInput = new ImString("", 128);
     private final ImString biomeIdInput = new ImString("", 96);
     private final ImString heightmapImgInput = new ImString("", 96);
+    private final ImString imagePaletteInput = new ImString("", 96);
     private final ImString textFontInput = new ImString("", 64);
     private final ImString featureFilterInput = new ImString("", 64);
     private final ImString structureFilterInput = new ImString("", 64);
@@ -275,6 +278,72 @@ public final class ImGuiToolOptionsPanel {
                 st.selToolMode = ops[i][0];
             }
         }
+    }
+
+    /** The picture file the image and heightmap brushes read. */
+    private void drawPictureFile(EditorState st) {
+        String curImg = st.heightmapImage == null ? "" : st.heightmapImage;
+        if (!heightmapImgInput.get().equals(curImg)) heightmapImgInput.set(curImg);
+        ImGui.textDisabled(tr("gui.brush.heightmap.img"));
+        ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
+        if (ImGui.inputTextWithHint("##hm_img", txt("height.png"), heightmapImgInput)) {
+            st.heightmapImage = heightmapImgInput.get();
+            BrushToolLogic.reconfigureBrush(st);
+        }
+    }
+
+    private void drawImageOptions(EditorState st) {
+        drawPictureFile(st);
+        ImGui.textDisabled(tr("gui.brush.image.dither"));
+        for (BlockPicture.Mixing mixing : BlockPicture.Mixing.values()) {
+            String word = mixing.word(), label = tr("gui.brush.image.dither." + word);
+            if (mixing.ordinal() > 0) {
+                ImGui.sameLine(0, 3f);
+                float wide = ImGui.calcTextSize(label).x + 2 * ImGui.getStyle().getFramePaddingX();
+                if (ImGui.getContentRegionAvail().x < wide) ImGui.newLine();
+            }
+            boolean act = word.equals(st.imageDither);
+            if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+            if (smallButton(label + "##img_d_" + word)) {
+                st.imageDither = word;
+                BrushToolLogic.reconfigureBrush(st);
+            }
+            if (act) ImGui.popStyleColor();
+        }
+        ImGui.textDisabled(tr("gui.brush.image.palette"));
+        if (!imagePaletteInput.get().equals(st.imagePalette)) imagePaletteInput.set(st.imagePalette);
+        ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
+        if (ImGui.inputTextWithHint("##img_pal", tr("gui.brush.image.palette_hint"), imagePaletteInput)) {
+            st.imagePalette = imagePaletteInput.get();
+            BrushToolLogic.reconfigureBrush(st);
+        }
+        drawImagePreview();
+    }
+
+    /** The block colours a dab of the image brush leaves, as the server worked them out; north is up. */
+    private static void drawImagePreview() {
+        if (!RegistryIdStore.has("image_brush")) return;
+        List<String> rows = RegistryIdStore.get("image_brush");
+        if (rows.isEmpty()) {
+            ImGui.textDisabled(tr("gui.brush.image.nothing"));
+            return;
+        }
+        ImGui.textDisabled(tr("gui.brush.image.result"));
+        int n = rows.size();
+        float cell = Math.max(1f, (float) Math.floor(Math.min(160f, ImGui.getContentRegionAvail().x) / n));
+        ImVec2 at = ImGui.getCursorScreenPos();
+        for (int z = 0; z < n; z++) {
+            String row = rows.get(z);
+            for (int x = 0, end; x < n; x = end) {   // one rectangle for a run of equal cells
+                String colour = row.substring(6 * x, 6 * x + 6);
+                end = x + 1;
+                while (end < n && row.startsWith(colour, 6 * end)) end++;
+                if (colour.charAt(0) == '-') continue;
+                ImGui.getWindowDrawList().addRectFilled(at.x + x * cell, at.y + z * cell, at.x + end * cell, at.y + (z + 1) * cell,
+                    ImGuiThemeBridge.abgr(0xFF000000 | Integer.parseInt(colour, 16)));
+            }
+        }
+        ImGui.dummy(n * cell, n * cell);
     }
 
     private void drawShapeOptions(EditorState st, boolean horizontal, boolean showAdv) {
@@ -552,17 +621,11 @@ public final class ImGuiToolOptionsPanel {
             BrushToolLogic.reconfigureBrush(st);
         }
 
+        if ("image".equals(st.brushType)) drawImageOptions(st);   // always open: without a picture the brush paints nothing
         if (!showAdv) return;
         ImGui.separator();
-        if ("heightmap".equals(st.brushType) || "image".equals(st.brushType)) {
-            String curImg = st.heightmapImage == null ? "" : st.heightmapImage;
-            if (!heightmapImgInput.get().equals(curImg)) heightmapImgInput.set(curImg);
-            ImGui.textDisabled(tr("gui.brush.heightmap.img"));
-            ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
-            if (ImGui.inputTextWithHint("##hm_img", txt("height.png"), heightmapImgInput)) {
-                st.heightmapImage = heightmapImgInput.get();
-                BrushToolLogic.reconfigureBrush(st);
-            }
+        if ("heightmap".equals(st.brushType)) drawPictureFile(st);
+        if ("heightmap".equals(st.brushType)) {
             String[] hmModes = {"raise", "erase", "flatten"};
             for (int i = 0; i < hmModes.length; i++) {
                 if (i > 0) ImGui.sameLine(0, 3f);

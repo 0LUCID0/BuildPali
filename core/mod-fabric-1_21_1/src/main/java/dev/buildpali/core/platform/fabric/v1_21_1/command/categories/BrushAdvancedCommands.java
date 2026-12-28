@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
@@ -98,16 +99,19 @@ final class BrushAdvancedCommands {
                         .executes(ctx -> BrushBindingHelpers.bindShatter(ctx, PatternArgumentType.getPattern(ctx, "pattern"),
                             NumberArguments.brushRadius(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "pieces")))))));
 
-        // /bp tool brush image <file> [radius]
+        // /bp tool brush image <file> [radius] [dither=none|blue|bayer|diffuse] [palette=<mask>]
+        var imageOptions = OptionsArgument.declare("dither", CommandOptions.Kind.VALUE, "palette", CommandOptions.Kind.VALUE);
+        var imageValues = java.util.Map.of("dither", BlockPicture.Mixing.words());
         brush.then(CommandManager.literal("image")
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, b) -> {
                     Heightmaps.list().forEach(b::suggest);
                     return b.buildFuture();
                 })
-                .executes(ctx -> BrushBindingHelpers.bindImage(ctx, 5))
-                .then(CommandManager.argument("radius", NumberArguments.brushRadius())
-                    .executes(ctx -> BrushBindingHelpers.bindImage(ctx, NumberArguments.brushRadius(ctx, "radius"))))));
+                .executes(ctx -> BrushBindingHelpers.bindImage(ctx, 5, CommandOptions.none()))
+                .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.brushRadius()), imageOptions, imageValues,
+                    (ctx, o) -> BrushBindingHelpers.bindImage(ctx, NumberArguments.brushRadius(ctx, "radius"), o)))
+                .then(OptionsArgument.slot(imageOptions, imageValues, (ctx, o) -> BrushBindingHelpers.bindImage(ctx, 5, o)))));
 
         // /bp tool brush sweep [count]
         brush.then(CommandManager.literal("sweep")

@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.logic.edit.ImagePalette;
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -19,6 +21,10 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+
 /**
  * Command registrations and handlers for vanilla structure/feature generation and image placement.
  */
@@ -26,7 +32,10 @@ public final class GenVanillaStructureCommandHandler {
     private GenVanillaStructureCommandHandler() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
-        // /bp generate image <file> [width] [flat|wall]
+        // /bp generate image <file> [width] [wall=true] [dither=] [palette=<mask>] [map=flat|steps] [at=x,y,z]; it lies flat without wall=true
+        var imageOptions = OptionsArgument.declare("wall", CommandOptions.Kind.BOOLEAN, "dither", CommandOptions.Kind.VALUE,
+            "palette", CommandOptions.Kind.VALUE, "map", CommandOptions.Kind.VALUE, "at", CommandOptions.Kind.WHOLE);
+        var imageValues = Map.of("dither", BlockPicture.Mixing.words(), "map", new String[]{"flat", "steps"});
         gen.then(CommandManager.literal("image")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "image"))
             .then(CommandManager.argument("file", StringArgumentType.word())
@@ -34,12 +43,10 @@ public final class GenVanillaStructureCommandHandler {
                     Heightmaps.list().forEach(builder::suggest);
                     return builder.buildFuture();
                 })
-                .executes(ctx -> placeImage(ctx, 0, false))
-                .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
-                    .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), false))
-                    // wall=true stands the image up; it lies flat otherwise
-                    .then(OptionsArgument.slot(OptionsArgument.declare("wall", CommandOptions.Kind.BOOLEAN),
-                        (ctx, o) -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), o.flag("wall")))))));
+                .executes(ctx -> placeImage(ctx, 0, CommandOptions.none()))
+                .then(OptionsArgument.attach(CommandManager.argument("width", IntegerArgumentType.integer(1, 256)), imageOptions, imageValues,
+                    (ctx, o) -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), o)))
+                .then(OptionsArgument.slot(imageOptions, imageValues, (ctx, o) -> placeImage(ctx, 0, o)))));
 
         // /bp generate feature <id> [at=x,y,z], /bp generate structure <id> [at=x,y,z]
         for (String kind : new String[]{"feature", "structure"}) {
@@ -62,14 +69,30 @@ public final class GenVanillaStructureCommandHandler {
         }
     }
 
-    public static int placeImage(CommandContext<ServerCommandSource> ctx, int width, boolean wall) {
+    public static int placeImage(CommandContext<ServerCommandSource> ctx, int width, CommandOptions options) {
         var player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        return ImageBlocks.place(player,
-            StringArgumentType.getString(ctx, "file"), width, wall) > 0 ? 1 : 0;
+        String dither = OptionsArgument.choice(ctx, options, "dither", "none", BlockPicture.Mixing.words());
+        if (dither == null) return 0;
+        String map = options.has("map") ? OptionsArgument.choice(ctx, options, "map", "flat", "flat", "steps") : "no";
+        int[] at = OptionsArgument.at(ctx, options);
+        if (map == null || at == OptionsArgument.INVALID_POS) return 0;
+        if (options.has("map") && options.flag("wall")) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.not_together", "word", "map, wall"));
+            return 0;
+        }
+        Predicate<String> named;
+        try {
+            named = ImagePalette.named(options.value("palette", null));
+        } catch (RuntimeException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
+            return 0;
+        }
+        return ImageBlocks.place(player, new ImageBlocks.Picture(StringArgumentType.getString(ctx, "file"), width, options.flag("wall"),
+            BlockPicture.Mixing.of(dither), named, ImageBlocks.ForMap.valueOf(map.toUpperCase(Locale.ROOT)), at)) > 0 ? 1 : 0;
     }
 
     public static int placeVanilla(CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {

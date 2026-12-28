@@ -972,6 +972,8 @@
   "msg.gen.forest.too_large": "{prefix} §c기둥이 {max}개를 넘습니다: 범위를 줄이세요",
   "msg.gen.forest.unknown": "{prefix} §c{type}(이)라는 나무 종류나 지형지물이 없습니다 (oak, birch, redwood, jungle, random ...)",
   "msg.gen.image.done": "{prefix} §a그림을 놓았습니다: {width}×{height}, {count}블록",
+  "msg.gen.image.no_blocks": "{prefix} §cpalette=에 맞는 꽉 찬 건축 블록이 없습니다",
+  "msg.gen.image.too_high": "{prefix} §c그림이 월드 높이를 넘습니다(y {y}). 더 낮은 곳에 놓으세요",
   "msg.gen.image.too_large": "{prefix} §c크기 초과: {width}×{height} (한 변 최대 {max}블록)",
   "msg.gen.pumpkins.done": "{prefix} §a호박 밭 {trees}곳을 만들었습니다: {count}블록",
   "msg.gen.structure.done": "{prefix} §a배치 완료: {id} ({count}블록, {min} ~ {max})",

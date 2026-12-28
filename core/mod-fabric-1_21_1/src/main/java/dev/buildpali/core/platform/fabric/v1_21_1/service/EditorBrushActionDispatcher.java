@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.edit.ImagePalette;
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.EditorStrokeSession;
 
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -52,6 +55,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrus
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -68,6 +72,8 @@ import java.util.Locale;
 final class EditorBrushActionDispatcher {
 
     private static final long MIN_INTERVAL_MS = 40L;
+    /** Cells a side of the image brush's preview at most (six letters each). */
+    private static final int IMAGE_PREVIEW_SIDE = 64;
     private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
 
     private EditorBrushActionDispatcher() {}
@@ -108,6 +114,10 @@ final class EditorBrushActionDispatcher {
         }
         if (brush == null && "heightmap".equals(p.brushType())) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.heightmap.no_image", "name", p.block().split("\\|")[0]), true);
+        }
+        if ("image".equals(p.brushType())) {   // what it will paint, for the editor's options; no lines when it can't
+            List<String> rows = brush instanceof ImageBrush image ? image.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE) : List.of();
+            ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
         }
         if (brush == null && "deform".equals(p.brushType())) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.deform.bad", "expr", p.block()), true);
@@ -194,8 +204,10 @@ final class EditorBrushActionDispatcher {
             }
             case "image" -> {
                 try {
-                    yield new ImageBrush(r, p.block(),
-                        Heightmaps.loadArgb(p.block()));
+                    // "file|dither|palette mask"
+                    String[] picture = p.block().split("\\|", 3);
+                    yield new ImageBrush(r, picture[0], Heightmaps.loadArgb(picture[0]),
+                        BlockPicture.Mixing.of(picture[1]), ImagePalette.named(picture[2]));
                 } catch (Exception e) {
                     yield null;
                 }

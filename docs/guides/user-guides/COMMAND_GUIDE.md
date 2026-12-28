@@ -462,6 +462,23 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp generate heightmap terrain.jpg dirt,grass 200
 ```
 
+#### 그림 놓기 (Image)
+```bash
+/bp generate image <파일> [폭] [wall=true] [dither=none|blue|bayer|diffuse] [palette=<마스크>] [map=flat|steps] [at=x,y,z]
+
+# 파일: 게임 폴더 buildpali/heightmaps/ 의 이미지
+# 폭: 1~256칸 (생략하면 픽셀마다 한 칸), wall=true면 세우고 아니면 발밑에 눕힘
+# dither: 블록에 없는 색을 여러 블록으로 섞는 방식. 사진과 하늘처럼 색이 천천히 변하는 그림은 diffuse, 픽셀 아트는 none이나 bayer
+# palette: 쓸 블록. 생략하면 콘크리트·양털·테라코타
+# map: 지도로 볼 그림. 지도의 색으로 고르고 위쪽이 북쪽이 됩니다. flat은 평평하게, steps는 높낮이로 명암까지 만듭니다
+#      지도 한 장에 꼭 맞추려면 폭 128로, 지도의 북서쪽 끝 칸을 at=으로 줍니다
+# 예시
+/bp generate image sunset 128 wall=true dither=diffuse
+/bp generate image portrait 64 palette=#wool,#planks dither=diffuse
+/bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
+/bp tool brush image logo 10 dither=blue
+```
+
 #### 나무 생성 (Tree)
 ```bash
 /bp generate tree <타입> [at=x,y,z] [seed=<시드>]

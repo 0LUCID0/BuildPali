@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
@@ -33,6 +34,7 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ScreenLasso;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GradientGhost;
+import java.util.HashSet;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Collections;
@@ -73,6 +75,8 @@ public final class ToolSweepCases {
 
     public static Map<String, String> gradientGhost = new TreeMap<>();
     public static int gradientSphereCells = -1;
+    private static List<String> imagePreview = List.of();
+    private static int imagePreviewLeft;
     public static int gradientGhostDrawn = -1;
     public static int gradientRings = -1;
     public static double gradientRingRadius = -1;
@@ -945,6 +949,46 @@ public final class ToolSweepCases {
                 for (int x = 2; x <= 9; x++) exact &= "stone>gold_block".equals(d.get(x + ",1,9"));
                 return (exact ? "PASS the line turned exactly the 8 floor cells from (2,9) to (9,9) gold" : "FAIL " + d.size() + " changed: " + sample(d) + seen + lineChat);
             }, 3));
+
+        // 이미지 브러시의 결과 미리보기 — 옵션에 파일·디더·칠할 블록을 넣으면 서버가 계산한 색이 오고(반경 8이면 17줄),
+        //     없는 블록 이름을 넣으면 빈 답이 온다. 도구 옵션 화면을 사진으로 남긴다.
+        CASES.add(new Case("row.image_preview", 392,
+            () -> {
+                HarnessFiles.writeBetweenPng();
+                EditorState st = EditorState.get();
+                st.heightmapImage = "bp_test_between";
+                st.imageDither = "diffuse";
+                st.imagePalette = "#minecraft:wool";
+                st.brushRadius = 8;
+                st.brushMask = "";
+            },
+            () -> {
+                begin();
+                step(25, ToolSweepCases::openToolDock);
+                step(10, () -> aimAtViewport());
+                pickTool("quick.brush.image");
+                step(20, () -> BrushToolLogic.reconfigureBrush(EditorState.get()));
+                step(10, () -> {
+                    imagePreview = RegistryIdStore.get("image_brush");
+                    HarnessUi.screenshot("editor-test-image-preview.png");
+                });
+                step(20, () -> {
+                    EditorState.get().imagePalette = "torch";
+                    BrushToolLogic.reconfigureBrush(EditorState.get());
+                });
+                step(1, () -> imagePreviewLeft = RegistryIdStore.get("image_brush").size());
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                EditorState.get().imagePalette = "";
+                EditorState.get().imageDither = "none";
+                EditorState.get().deactivateActiveTool();
+                Set<String> colours = new HashSet<>();
+                for (String row : imagePreview) for (int x = 0; x + 6 <= row.length(); x += 6) colours.add(row.substring(x, x + 6));
+                return imagePreview.size() == 17 && colours.size() > 2 && imagePreviewLeft == 0
+                    ? "PASS 17 rows in " + colours.size() + " kinds of cell; no block to paint with gives none"
+                    : "FAIL rows " + imagePreview.size() + ", kinds " + colours + ", rows without a block " + imagePreviewLeft;
+            }, 0));
 
         // (the gradient ghost's cells, as the diff writes them, and the sphere-cut ghost's size)
         // the gradient tool: a row of the floor selected, two clicks at its ends, and the row painted in three bands

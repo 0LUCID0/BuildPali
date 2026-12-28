@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -35,11 +36,27 @@ class ImageBrushTest {
             argb[1][y] = 0xFF0000FF;
             argb[2][y] = 0x00000000;
         }
-        new ImageBrush(1, "test", argb).apply(ctx);
+        new ImageBrush(1, "test", argb, BlockPicture.Mixing.NONE, null).apply(ctx);
         assertTrue(world.get(BlockPos3i.of(-1, 0, 0)).getId().contains("red"), world.get(BlockPos3i.of(-1, 0, 0)).getId());
         assertTrue(world.get(BlockPos3i.of(0, 0, 0)).getId().contains("blue"), world.get(BlockPos3i.of(0, 0, 0)).getId());
         assertEquals("minecraft:grass_block", world.get(BlockPos3i.of(1, 0, 0)).getId());   // see-through
         assertEquals("minecraft:grass_block", world.get(BlockPos3i.of(2, 0, 0)).getId());   // outside the brush
         assertNull(world.get(BlockPos3i.of(-1, 1, 0)));   // on the ground, not above it
+    }
+
+    @Test
+    void thePreviewShowsTheBlocksItPaintsNorthUpAndCutToTheRing() {
+        int[][] redThenBlue = {{0xFFFF0000, 0xFF0000FF}};   // red in the north, blue in the south
+        ImageBrush brush = new ImageBrush(2, "p", redThenBlue, BlockPicture.Mixing.NONE, null);
+        java.util.List<String> rows = brush.preview(null, 64);
+        assertEquals(5, rows.size());
+        assertEquals("------", rows.get(0).substring(0, 6), "outside the ring");
+        java.util.Map<String, Integer> colours = dev.buildpali.core.logic.edit.ImagePalette.colors();
+        String red = String.format("%06x", colours.get(dev.buildpali.core.logic.edit.ImagePalette.nearest(255, 0, 0)));
+        String blue = String.format("%06x", colours.get(dev.buildpali.core.logic.edit.ImagePalette.nearest(0, 0, 255)));
+        assertEquals(red, rows.get(0).substring(12, 18));
+        assertEquals(blue, rows.get(4).substring(12, 18));
+        assertEquals(3, brush.preview(null, 3).size());
+        assertEquals(0, new ImageBrush(2, "p", redThenBlue, BlockPicture.Mixing.NONE, id -> false).preview(null, 64).size());
     }
 }

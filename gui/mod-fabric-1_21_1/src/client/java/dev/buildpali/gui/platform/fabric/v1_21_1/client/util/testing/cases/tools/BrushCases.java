@@ -757,7 +757,7 @@ public final class BrushCases {
                 GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
                 GuiEditorPackets.op("set", "grass_block");
             },
-            () -> GuiEditorPackets.configureBrush("image", "bp_test_colour", 2, 1, ""),
+            () -> GuiEditorPackets.configureBrush("image", "bp_test_colour|none|", 2, 1, ""),
             () -> GuiEditorPackets.applyBrush(regionMin(161).add(5, 1, 5), ""),
             () -> serverHas(regionMin(161).add(9, 1, 9), "minecraft:grass_block"),
             () -> {

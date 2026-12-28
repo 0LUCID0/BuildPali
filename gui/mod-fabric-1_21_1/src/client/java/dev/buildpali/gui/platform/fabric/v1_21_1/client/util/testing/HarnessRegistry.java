@@ -252,6 +252,8 @@ final class HarnessRegistry {
         "gen.pumpkins",
         "brush.catenary_hangs",
         "brush.surfacespline_on_ground",
+        "gen.image_dithered",
+        "gen.image_for_a_map",
         "gen.image_in_blocks",
         "brush.sweep_clipboard",
         "brush.image_paints_ground",

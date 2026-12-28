@@ -972,6 +972,8 @@
   "msg.gen.forest.too_large": "{prefix} §cThat's more than {max} columns: make it smaller",
   "msg.gen.forest.unknown": "{prefix} §cNo tree type or feature called {type} (oak, birch, redwood, jungle, random ...)",
   "msg.gen.image.done": "{prefix} §aPicture laid: {width}×{height}, {count} blocks",
+  "msg.gen.image.no_blocks": "{prefix} §cNo full building block matches palette=",
+  "msg.gen.image.too_high": "{prefix} §cThe picture would reach y {y}, above the world: place it lower",
   "msg.gen.image.too_large": "{prefix} §c{width}×{height} is larger than {max} blocks a side: give a smaller width",
   "msg.gen.pumpkins.done": "{prefix} §aGrew {trees} pumpkin patches: {count} blocks",
   "msg.gen.structure.done": "{prefix} §aPlaced {id}: {count} blocks, {min} to {max}",

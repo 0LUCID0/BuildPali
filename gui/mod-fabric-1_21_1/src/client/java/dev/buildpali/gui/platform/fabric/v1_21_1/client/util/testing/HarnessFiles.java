@@ -30,15 +30,21 @@ public final class HarnessFiles {
 
     /** gen.image_in_blocks: a 2×2 picture — red, blue / white, see-through. */
     public static void writeColourPng() {
+        writePng("bp_test_colour", 2, (x, y) -> new int[][]{{0xFFFF0000, 0xFFFFFFFF}, {0xFF0000FF, 0x00000000}}[x][y]);
+    }
+
+    /** bp_test_between.png: 8x8 of one colour that lies between the picture blocks' colours. */
+    public static void writeBetweenPng() {
+        writePng("bp_test_between", 8, (x, y) -> 0xFFC8A078);
+    }
+
+    private static void writePng(String name, int side, java.util.function.IntBinaryOperator argb) {
         try {
-            var img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-            img.setRGB(0, 0, 0xFFFF0000);
-            img.setRGB(1, 0, 0xFF0000FF);
-            img.setRGB(0, 1, 0xFFFFFFFF);
-            img.setRGB(1, 1, 0x00000000);
+            var img = new java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for (int x = 0; x < side; x++) for (int y = 0; y < side; y++) img.setRGB(x, y, argb.applyAsInt(x, y));
             var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("heightmaps");
             Files.createDirectories(dir);
-            ImageIO.write(img, "png", dir.resolve("bp_test_colour.png").toFile());
+            ImageIO.write(img, "png", dir.resolve(name + ".png").toFile());
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] couldn't write the test picture: {}", e.toString());
         }

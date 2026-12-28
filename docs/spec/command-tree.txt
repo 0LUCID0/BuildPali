@@ -338,6 +338,7 @@ bp generate heightmap <file> <pattern> <height> <opts>
 bp generate heightmap <file> <pattern> <opts>
 bp generate image
 bp generate image <file>
+bp generate image <file> <opts>
 bp generate image <file> <width>
 bp generate image <file> <width> <opts>
 bp generate maze
@@ -1003,7 +1004,9 @@ bp tool brush heightmap <image> <radius>
 bp tool brush heightmap <image> <radius> <strength>
 bp tool brush heightmap <image> <radius> <strength> <opts>
 bp tool brush image <file>
+bp tool brush image <file> <opts>
 bp tool brush image <file> <radius>
+bp tool brush image <file> <radius> <opts>
 bp tool brush item <item>
 bp tool brush item <item> <radius>
 bp tool brush item <item> <radius> <density>

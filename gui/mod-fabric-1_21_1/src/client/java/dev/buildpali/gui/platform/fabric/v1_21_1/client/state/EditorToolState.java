@@ -173,6 +173,10 @@ public class EditorToolState extends EditorToolInteractionState {
     public String  deformExpression = "y-=0.2";
     /** Heightmap brush: the image in buildpali/heightmaps, raise / erase / flatten, a random turn per dab. */
     public String  heightmapImage  = "";
+    /** Image brush: how colours no block has are mixed (the word of a BlockPicture mixing). */
+    public String  imageDither     = "none";
+    /** Image brush: a mask naming the building blocks to paint with; blank for concrete, wool and terracotta. */
+    public String  imagePalette    = "";
     /** Structure brush: the vanilla structure each dab places. */
     public String  structureId     = "minecraft:igloo";
     /** Modelling (Axiom's): the surface the path points make — smart, flat, bezier, catmull. */

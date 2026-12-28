@@ -385,8 +385,10 @@ Batches block changes and coordinates edit execution.
 
 Surface painting: recolours a surface's ground by its shape through opt-in presets, deterministic and physical (SURFACE_PAINT_DESIGN).
 
+- `BlockPicture.java` — Turns a picture into blocks: scales it to the size asked for and gives each cell a block of the palette, mixing blocks where no single one has the colour.
 - `BlueNoise.java` — The dither thresholds surface painting picks blocks with: one tiling 64x64 blue-noise table, made once from a fixed seed by void-and-cluster, so thresholds scatter evenly with no axis pattern and never depend on the o...
 - `Dither.java` — The ways to mix two blocks where one gives way to the other: a threshold for each cell, from its position alone, so chunks, threads and a repeated edit agree and changing one cell never moves its neighbours.
+- `MapArt.java` — Pictures seen on an in-game map: the colours a map draws blocks in, and the heights that shade them.
 - `PaintPhysics.java` — Whether a painted block survives where it is put, and what replaces it when it would not (sand falling off an overhang, grass going to dirt under cover, powder setting in water): the correctness step every preset passes.
 - `PaintPreset.java` — The style half of surface painting as data: which surface measures move the score, by how much, and which blocks the score maps to, layer by layer, so no look is baked into the rule and each preset is opt-in by name.
 - `SurfacePaint.java` — Recolours a surface's ground by its shape (SURFACE_PAINT_DESIGN): one score per cell from the normal, hollowness, depth, noise and a painted light, mapped through a preset's block ramp with blue-noise dither, then kep...
@@ -829,7 +831,7 @@ Regression tests for core logic clipboard transform behavior.
 
 - `BlockColorTableTest.java` — Pins the block colour table's text form and that a resource-pack table sent by one player recolours only their picks.
 - `ConnectedSelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
-- `ImagePaletteTest.java` — Pictures made of blocks: each pixel's nearest concrete, wool or terracotta.
+- `ImagePaletteTest.java` — Pictures made of blocks: a colour's nearest concrete, wool or terracotta.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
 - `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
 - `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
@@ -873,7 +875,9 @@ Regression tests for core logic edit operation behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
 
+- `BlockPictureTest.java` — Checks that a picture in blocks keeps its colours on average, comes out the same each time, and scales cleanly.
 - `DitherTest.java` — Dither thresholds are even on a floor and on both walls, and the chosen cells touch less than random ones do.
+- `MapArtTest.java` — Checks the map colours a picture may use and that the heights chosen give every cell the shade it asked for.
 - `SurfacePaintTest.java` — Surface painting is deterministic, seamless across strokes and physical, and its blue-noise dither beats plain rounding on banding, terrace-edge alignment and colour error (SURFACE_PAINT_DESIGN, 검증).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
@@ -1437,7 +1441,7 @@ Applies editing services to the live game world.
 - `FabricWorldService.java` — Fabric 월드 접근 서비스
 - `FeatureScatter.java` — WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla configured feature — a tree, or the pumpkin patch — tried on the ground of density of the columns of a region.
 - `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp generate heightmap.
-- `ImageBlocks.java` — /bp generate image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels sta...
+- `ImageBlocks.java` — /bp generate image: a picture from buildpali/heightmaps in blocks (BlockPicture), see-through pixels left empty.
 - `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
 - `LightPlacement.java` — /bp edit light place|dark: fills a LightGrid from the world with the game's own light and spawn rules, places what LightCover picks through an undoable session, and counts dark cells by the game's light.
 - `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...

@@ -147,7 +147,7 @@
 | `/bp generate ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp generate heightmap` | `<file> <pattern> <height> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
-| `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate image` | `<file> <opts>`<br>`<file> <width> <opts>` | 블록으로 그린 그림 |
 | `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <room> <opts>`<br>`<pattern> <width> <depth> <room> <thickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | 점 지우기 |
 | `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
@@ -453,7 +453,7 @@
 | `/bp tool brush gradient` | `<inner> <outer> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
 | `/bp tool brush gravity` | `<radius>` | 중력 브러시 |
 | `/bp tool brush heightmap` | `<image> <radius> <strength> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
-| `/bp tool brush image` | `<file> <radius>` | 땅에 그림 그리기 |
+| `/bp tool brush image` | `<file> <opts>`<br>`<file> <radius> <opts>` | 땅에 그림 그리기 |
 | `/bp tool brush item` | `<item> <radius> <density> <opts>` | 브러시 아래 블록에 아이템 사용 (뼛가루, 괭이 등) |
 | `/bp tool brush layer` | `<pattern> <opts>`<br>`<pattern> <radius> <opts>` | 위·가운데(mid=)·아래(base=) 층을 까는 브러시 |
 | `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |
