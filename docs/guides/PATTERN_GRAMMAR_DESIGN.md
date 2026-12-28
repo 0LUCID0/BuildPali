@@ -120,6 +120,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 | 이름 | `existing()`, `solid()`, `air()`, `surface()`, `wall()`, `underground()`, `region()`, `natural()`, `ores()`, `logs()`, `leaves()`, `liquid()`, `hotbar()` | 이름 붙은 마스크. 인자가 없어도 `()` 필수 | `#existing`, `#solid`, `#surface`·`exposed`, `#region`·`#sel` 등 |
 | 위치 | `above(m)`, `below(m)`, `offset(이동량,m)`, `offset(x,y,z,m)`, `within(중심,반경)`, `axis(x|y|z)` | 아래·위·떨어진 곳이 m, 축 | `>m`, `<m`, `#offset[..]`, `#xaxis` |
 | 이웃 | `touching(m)`, `touching(m,1..3)`, `beside(m,1..4)` | 이웃 수가 범위 안(위아래 포함 / 옆만). 기본 `1..6`, `1..4` | `~m`, `~[m][1][3]`, `#adjacent[..]`, `#beside` |
+| 이웃 | `around(m,14..26)`, `near(m,거리)` | 모서리까지 26칸 중 개수 / 거리(블록) 안에 m이 있음 | 없음 (BP 추가) |
 | 무작위 | `chance(0.5)`, `noise(simplex|perlin|ridged|voronoi, 0.3..0.7, size=16)` | 확률 / 노이즈 값의 구간(0..1), 무늬 크기(블록) | `%50` → `chance(percent(50))`, `#simplex[s][a][b]` → `noise(simplex,percent(a..b),size=s)` |
 | 지형 | `angle(40..50)`, `roc(..)`, `extrema(..)`, `surfaceangle(..)`, `radius(2..3)`, `brightness(0..7[,sky])` | 경사·곡률·거리·밝기 | `/[0.5][1]` → `angle(slope(0.5..1))`, `/[30d][45d]` → `angle(30..45)`, `#roc`, `#extrema`, `{[..]`, `#brightness` |
 | 바이옴 | `biome(desert)` | 바이옴 | `$desert` |

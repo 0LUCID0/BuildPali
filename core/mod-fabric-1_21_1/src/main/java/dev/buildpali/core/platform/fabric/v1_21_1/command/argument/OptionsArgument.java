@@ -405,6 +405,12 @@ public final class OptionsArgument {
             if ("for=(".startsWith(partial) && !used.contains("for")) {
                 next.suggest("for=(i=1..5)", Text.literal("repeat, $i each number"));
             }
+            if (partial.startsWith("for=(") && !used.contains("for")) {
+                for (String list : BuildPaliCoreFabricMod.valueLists().names()) {
+                    String repeat = "for=(n=list(" + list + "))";
+                    if (repeat.startsWith(partial)) next.suggest(repeat, Text.literal("repeat, $n each line of the list"));
+                }
+            }
             for (Map.Entry<String, CommandOptions.Kind> e : declared.entrySet()) {
                 String name = e.getKey();
                 if (used.contains(name)) continue;

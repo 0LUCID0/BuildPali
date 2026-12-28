@@ -98,6 +98,17 @@
 - 숫자 자리에서는 `100+$r`, `$i*10`처럼 바로 계산합니다. 좌표는 정수가 되어야 합니다. 값이 하나라도 틀리면 아무것도 놓지 않고 어느 줄인지 알려 줍니다.
 - 모두 합쳐 4096번까지입니다.
 
+**파일에서 값 읽기.** 서버의 `config/buildpali/lists` 폴더에 글 파일을 두면 범위 자리에 `list(이름)`으로 씁니다. 한 줄이 값 하나입니다.
+
+```
+# config/buildpali/lists/names.txt        Kim,101
+#                                         Lee,102
+/bp edit set linear(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
+/bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # i번째 줄은 i번째 자리에. 줄이 끝나면 멈춤
+```
+
+- 파일은 UTF-8로 저장하고, 이름에는 글자·숫자·`_`·`-`만 씁니다. 고친 파일은 다음 명령부터 바로 쓰입니다.
+
 #### 2. 구조 윤곽 및 중공
 ```bash
 /bp edit walls <패턴> [mask=...] [box=...]  # 4면 수직 벽면만 채우기
@@ -269,6 +280,7 @@
 #   ores() logs() leaves() liquid() hotbar()
 #   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
 #   touching(stone) touching(stone,1..3) beside(stone,1..4)
+#   around(stone,14..26)는 모서리까지 26칸을 셈, near(water,3)은 3블록 안에 물이 있는 칸
 #   chance(0.5) biome(desert) angle(40..50) roc(..) extrema(..) surfaceangle(..)
 #   noise(simplex,0.3..0.7,size=16) noise(perlin,0.5..) brightness(0..7) brightness(15..15,sky) radius(2..3)
 # 단위: 비율은 0..1, 각도는 도. 다른 단위는 percent(50) deg(30) rad(0.5) slope(1)

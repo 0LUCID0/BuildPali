@@ -55,6 +55,8 @@ public final class MaskFunctions {
         u.put("offset", "offset(displacement,mask) / offset(x,y,z,mask)");
         u.put("touching", "touching(mask[,min..max])");
         u.put("beside", "beside(mask[,min..max])");
+        u.put("around", "around(mask[,min..max])");
+        u.put("near", "near(mask,distance)");
         u.put("chance", "chance(0..1)");
         u.put("biome", "biome(name)");
         u.put("angle", "angle(min..max[,exposed])");
@@ -145,12 +147,18 @@ public final class MaskFunctions {
                 return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token),
                     MaskParser.parse(a.get(3)));
             case "touching":
-            case "beside": {
+            case "beside":
+            case "around": {
                 requireCount(fn, a, 1, 2, token);
-                boolean sideways = fn.equals("beside");
-                int faces = sideways ? 4 : 6;
-                int[] r = a.size() > 1 ? intRange(a.get(1), 0, faces, token) : new int[]{1, faces};
-                return new AdjacentMask(MaskParser.parse(a.get(0)), r[0], r[1], sideways);
+                AdjacentMask.Reach reach = AdjacentMask.Reach.of(fn);
+                int[] r = a.size() > 1 ? intRange(a.get(1), 0, reach.cells, token) : new int[]{1, reach.cells};
+                return new AdjacentMask(MaskParser.parse(a.get(0)), r[0], r[1], reach);
+            }
+            case "near": {
+                requireCount(fn, a, 2, 2, token);
+                double distance = doubleArg(a.get(1), token);
+                if (!(distance >= 1 && distance <= NearMask.MAX_DISTANCE)) throw usage(fn, token);
+                return new NearMask(MaskParser.parse(a.get(0)), distance);
             }
             case "chance":
             {

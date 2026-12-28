@@ -158,6 +158,7 @@ Defines typed arguments and options for editor commands.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
 - `PosOption.java` — Parses a single coordinate option at=x,y,z so inline position overrides share one format across shape, near, and gen.
+- `ValueListFiles.java` — The list files behind n=list(names): names.txt in one folder of the server, a value on each line.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
 
@@ -314,6 +315,7 @@ Decides which positions an edit may affect.
 - `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
+- `NearMask.java` — near(mask,distance): cells with a match no farther than distance blocks away (straight, centre to centre); a matching cell is at distance 0 and passes too.
 - `NoiseMask.java` — noise(kind,min..max): the cells whose noise lies in a band of 0..1, so the same place always answers the same.
 - `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
 - `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
@@ -805,6 +807,7 @@ Regression tests for core logic clipboard transform behavior.
 - `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
 - `CommandVariablesTest.java` — Variables in a whole /bp line: filled in every word once, one word each, stored texts kept, names completed.
 - `PosOptionTest.java` — Unit tests for PosOption coordinate parsing and syntax rejection.
+- `ValueListFilesTest.java` — list(name): a file's lines in order where a range goes, its columns, and nothing outside the one folder.
 - `ValueTemplateTest.java` — Proves the template layer fills names, parts, ranges and $calc as the symbol table says, refuses the rest at its place, and never calculates outside $calc, reads a value again, loops, or runs anything.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit

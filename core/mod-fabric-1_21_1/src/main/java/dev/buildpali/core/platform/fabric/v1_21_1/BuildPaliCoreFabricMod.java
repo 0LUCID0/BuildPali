@@ -302,6 +302,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Mod Initializer Lifecycle ==========
 
+    /** The list files ({@code config/buildpali/lists}) that {@code n=list(names)} reads. */
+    public static dev.buildpali.core.logic.command.syntax.ValueListFiles valueLists() {
+        return new dev.buildpali.core.logic.command.syntax.ValueListFiles(
+            FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("lists"));
+    }
+
     private static void loadUserFunctions() {
         Path file = FabricLoader.getInstance().getConfigDir().resolve("buildpali/functions.json");
         try (java.io.Reader reader = java.nio.file.Files.exists(file)
@@ -431,6 +437,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         } catch (RuntimeException ex) {
             LOGGER.error("Could not load buildpali/functions.json", ex);
         }
+        dev.buildpali.api.command.syntax.ValueTemplate.setLists(valueLists());
         Capabilities.register();
 
         try {

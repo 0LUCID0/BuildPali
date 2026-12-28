@@ -586,6 +586,29 @@ class MaskTest {
     }
 
     @Test
+    @DisplayName("around() counts corners, near() measures straight, both read as far as they say")
+    void neighboursAroundAndNear() {
+        // one stone at the origin and one at 1,1,1
+        WorldAwareMask.WorldAccessor world = p -> p.getX() == p.getY() && p.getY() == p.getZ() && (p.getX() == 0 || p.getX() == 1)
+            ? "minecraft:stone" : "minecraft:air";
+        Object[][] cases = {{"around(stone)", -1, -1, -1, true}, {"around(stone,2..26)", 1, 1, 0, true}, {"around(stone,2..26)", 0, 0, 0, false},
+            {"around(stone,0..0)", 3, 3, 3, true}, {"around(stone,1..1)", 1, 0, 0, false}, {"touching(stone)", -1, -1, -1, false},
+            {"near(stone,1)", 0, 0, 0, true}, {"near(stone,1)", -1, 0, 0, true}, {"near(stone,1)", -1, -1, 0, false},
+            {"near(stone,1.5)", -1, -1, 0, true}, {"near(stone,3)", 4, 1, 1, true}, {"near(stone,3)", 4, 2, 1, false}, {"near(stone,2+1)", -2, -2, 1, true}};
+        for (Object[] c : cases) {
+            Mask m = MaskParser.parse((String) c[0]);
+            WorldAwareMask.bindIfAware(m, world);
+            BlockPos3i pos = BlockPos3i.of((int) c[1], (int) c[2], (int) c[3]);
+            assertEquals(c[4], m.test(pos, world.getBlockAt(pos)), c[0] + " at " + pos);
+        }
+        assertEquals(1, MaskParser.parse("around(stone)").readDistance());
+        assertEquals(4, MaskParser.parse("near(above(stone),3.5)").readDistance());
+        for (String text : new String[]{"around(noise(simplex,0..0.5,size=8),14..26)", "near(noise(simplex,0..0.5,size=8),2.5)"}) assertEquals(text, MaskParser.parse(text).toString());
+        assertRefused("near(stone)", "near(mask,distance)");
+        assertRefused("near(stone,11)", "near(mask,distance)");
+    }
+
+    @Test
     @DisplayName("toString of chance and noise masks uses native syntax and round-trips through MaskParser")
     void testNativeToStringAndNoiseKinds() {
         Mask chance = MaskParser.parse("chance(0.5)");
