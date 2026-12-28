@@ -823,6 +823,9 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 if SETTLE_WORLD:
                     wait_world_idle(rc, "teleport")
 
+            if step["kind"].startswith("sphere"):
+                here = None  # FAWE lifts the player out of the stone, and the next sphere is centred on the player
+
             if step["select"]:
                 if step.get("unloaded"):
                     hold_loaded(rc, step["box"])
