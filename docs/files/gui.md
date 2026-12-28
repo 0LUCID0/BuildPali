@@ -244,6 +244,7 @@ Displays and manipulates selection and entity handles.
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
 - `EntityGizmoRenderer.java` — 3D viewport renderer for entity center markers and the selected entity's transform gizmo (§9.12).
+- `EntityValues.java` — The selected entity's values as the entity window shows them, read from the entity itself: the gizmo, the window and an undo all change that one, so none of them can show an older value.
 - `GizmoLayout.java` — Where the selection gizmo's handles are, one place for drawing them and for the mouse finding them (so what's hovered is what's drawn there): a face plate on each face (resize, or extrude): a square on the face's midd...
 - `SelectionGizmoRenderer.java` — 3D Selection Gizmo Renderer.
 - `SelectionGizmoStyleManager.java` — Chooses how the selection gizmo is drawn (arrows or voxels): parses, labels and cycles the style and saves it.
@@ -778,6 +779,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 
 - `BrushCases.java` — Editor harness cases: Brushes: shapes, masks, smoothing, blend, script and procedural brushes.
 - `ClipboardCases.java` — Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
+- `EntityCases.java` — Editor harness cases: entities copied, turned, pasted, removed and undone along with the blocks.
 - `FormatCases.java` — Blueprint formats (regions 249-252): core's vanilla structure .nbt keeps a copy's shape and is the game's own format both ways, and the 3D I/O module reads Litematica's bit array, a value split over two longs included.
 - `GenCases.java` — Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
@@ -796,6 +798,7 @@ ImGui UI panel, modal, style editor, mouse, keyboard, and client-state regressio
 - `UiPanelCases.java` — Editor harness cases: every panel and modal opens, window stacking and Escape, permission locks, docks and bars on small screens.
 - `UiSettingsStyleCases.java` — Mask, saved view, annotation, palette, rebuild, theme style, hotkeys, and settings cases.
 - `UiToolsPaletteCases.java` — Tool row, feature/structure/text tools, command palette, pattern bar, splitter, and responsive layout cases.
+- `WindowValueCases.java` — Editor harness case: each window opens on the value its dock, brush or block has now, and writes it back to the same place.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/vlm
 

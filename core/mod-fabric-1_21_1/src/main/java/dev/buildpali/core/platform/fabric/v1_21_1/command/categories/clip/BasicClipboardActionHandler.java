@@ -34,21 +34,25 @@ import java.util.function.ToIntFunction;
 public final class BasicClipboardActionHandler {
     private BasicClipboardActionHandler() {}
 
-    public static int executeCopy(CommandContext<ServerCommandSource> ctx) {
-        return runCopy(ctx, false);
+    public static int executeCopy(CommandContext<ServerCommandSource> ctx, boolean entities) {
+        return runCopy(ctx, false, entities);
     }
 
     /** Shared copy/cut entry point; reports the outcome to the player. */
-    private static int runCopy(CommandContext<ServerCommandSource> ctx, boolean cut) {
+    private static int runCopy(CommandContext<ServerCommandSource> ctx, boolean cut, boolean entities) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             java.util.function.IntConsumer report = count -> {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                     cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
+                if (entities) {
+                    int found = ClipboardEngine.entitiesOf(BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString())).size();
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.copy.entities", "count", String.valueOf(found)), false);
+                }
                 syncGhost(player);
             };
-            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut));
+            int n = SessionEditRunner.reporting(report, () -> ClipboardEngine.copy(player, cut, entities));
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -87,14 +91,8 @@ public final class BasicClipboardActionHandler {
         } catch (Exception ignored) { }
     }
 
-    public static int executeCopyWithOptions(CommandContext<ServerCommandSource> ctx, boolean entities, boolean biomes) {
-        int result = runCopy(ctx, false);
-        if (entities) EntityClipboardHandler.captureEntities(ctx);
-        return result;
-    }
-
     public static int executeCut(CommandContext<ServerCommandSource> ctx) {
-        return runCopy(ctx, true);
+        return runCopy(ctx, true, false);
     }
 
     public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
@@ -121,7 +119,7 @@ public final class BasicClipboardActionHandler {
                     (int) Math.floor(player.getX()),
                     (int) Math.floor(player.getY()),
                     (int) Math.floor(player.getZ()));
-            int n = ClipboardEngine.paste(player, cb, target, ignoreAir);
+            int n = ClipboardEngine.pasteWithEntities(player, cb, target, ignoreAir);
             if (n == ClipboardEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
@@ -152,7 +150,6 @@ public final class BasicClipboardActionHandler {
             final int count = n;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.paste.success", "count", String.valueOf(count)), false);
-            EntityClipboardHandler.pasteEntities(ctx);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));

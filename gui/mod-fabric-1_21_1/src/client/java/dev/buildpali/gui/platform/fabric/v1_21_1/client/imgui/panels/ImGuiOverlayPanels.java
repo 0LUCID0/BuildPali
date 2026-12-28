@@ -1,5 +1,15 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.block.entity.SignBlockEntity;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityValues;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
@@ -96,7 +106,11 @@ public final class ImGuiOverlayPanels {
     }
 
     private final BlockPatternModel patternModel = new BlockPatternModel();
-    private final MaskRecipe maskRecipe = new MaskRecipe();
+    private MaskRecipe maskRecipe = new MaskRecipe();
+    /** The builder edits the brush's mask, not the one every edit goes through. */
+    private boolean maskForBrush;
+    /** The mask in force as last heard from the server. */
+    private List<String> maskHeard = List.of();
     private final ImString catalogSearch = new ImString("", 128);
     private final ImString pickerSearch = new ImString("", 128);
     private final ImString schemSearch = new ImString("", 128);
@@ -104,13 +118,11 @@ public final class ImGuiOverlayPanels {
     private final ImString exportFileName = new ImString("build_export", 64);
     private final ImString keybindSearch = new ImString("", 64);
     private final ImString patternPresetName = new ImString("", 48);
-    private final ImString nbtEditInput = new ImString("", 1024);
+    private ImString nbtEditInput = new ImString("", 1024);
 
     private int exportFormatIdx = 0;
-    private int replaceFromIdx = 0;
-    private final ImString replaceFromInput = new ImString("stone", 64);
-    private final ImString replaceToInput = new ImString("oak_planks", 64);
-    private boolean maskInitialized = false;
+    private final ImString replaceFromInput = new ImString("", 128);
+    private final ImString replaceToInput = new ImString("", 256);
 
     // ── Multi-pattern composer & divided block catalog state (lazy null-guarded for SF hotswap) ──
     private String lastSyncedMaterial;
@@ -133,8 +145,6 @@ public final class ImGuiOverlayPanels {
         Consumer<Boolean> onResolve
     ) {}
 
-    private record DeformSlot(String id, String name, String expr) {}
-    private record PoseSlot(String id, String name, float[] joints) {}
 
     private static volatile DecisionRequest pendingDecision;
     private boolean decisionRemember = false;
@@ -146,10 +156,15 @@ public final class ImGuiOverlayPanels {
     private ImString deformYInput = new ImString("y", 96);
     private ImString deformZInput = new ImString("z", 96);
     private ImString deformSaveName = new ImString("", 48);
-    private List<DeformSlot> userDeformSlots = new ArrayList<>();
+    /** The formula the boxes show; the brush's options change the same one. */
+    private String deformShown;
+    /** The formula has a part the x, y and z boxes cannot show: one box with its text. */
+    private boolean deformRaw;
 
     private List<String> scatterBlocks = new ArrayList<>();
     private List<Integer> scatterWeights = new ArrayList<>();
+    /** The material the scatter rows show. */
+    private String scatterShown;
     private ImString scatterSurfaceInput = new ImString("", 64);
 
     private ImString actionSeqNameInput = new ImString("", 48);
@@ -158,6 +173,10 @@ public final class ImGuiOverlayPanels {
     private int entityTabIdx = 0; // 0: Display, 1: Armor Stand, 2: SNBT
     private UUID syncedEntityUuid = null;
     private float[] selectedEntityPos = new float[3];
+    private float[] selectedEntityTurn = new float[3];
+    private float[] selectedEntitySize = {1f, 1f, 1f};
+    /** What the entity window last read from the selected entity. */
+    private EntityValues shownEntity;
     private int displayBillboardIdx = 3; // fixed, vertical, horizontal, center
     private float displayViewRange = 1.0f;
     private int displayInterp = 0;
@@ -175,7 +194,12 @@ public final class ImGuiOverlayPanels {
     // 6 joints * 3 Euler axes (Head, Body, LeftArm, RightArm, LeftLeg, RightLeg)
     private float[] standPose = new float[18];
     private ImString standSaveName = new ImString("", 48);
-    private List<PoseSlot> userPoseSlots = new ArrayList<>();
+    /** The block the block entity window was opened on, and the sign text it last read there. */
+    private BlockPos blockEntityPos;
+    private String signShown;
+    private NbtViewStore.View nbtShown;
+    /** The target whose NBT was asked for and has not come yet. */
+    private String nbtAsked;
 
     private ImString signLine1 = new ImString("", 60);
     private ImString signLine2 = new ImString("", 60);
@@ -192,15 +216,13 @@ public final class ImGuiOverlayPanels {
         if (entity == null) return;
         ensureStudioFields();
         syncedEntityUuid = entity.getUuid();
-        selectedEntityPos[0] = (float) entity.getX();
-        selectedEntityPos[1] = (float) entity.getY();
-        selectedEntityPos[2] = (float) entity.getZ();
+        shownEntity = null;
+        showEntityValues(entity);
 
         EditorState st = EditorState.get();
         if (entity instanceof net.minecraft.entity.decoration.DisplayEntity d) {
             entityTabIdx = 0;
             st.displaySelected = d.getUuid();
-            st.displayYaw = Math.round(((d.getYaw() % 360f) + 360f) % 360f);
             if (d instanceof net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity) {
                 st.displayKind = "block";
             } else if (d instanceof net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) {
@@ -215,9 +237,34 @@ public final class ImGuiOverlayPanels {
                 case HORIZONTAL -> 2;
                 case CENTER -> 3;
             };
-        } else if (entity instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
+        } else if (entity instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
             entityTabIdx = 1;
             st.displaySelected = null;
+        } else {
+            entityTabIdx = 2;
+            st.displaySelected = null;
+            GuiEditorPackets.nbtEdit("entity:" + entity.getUuid(), "");
+        }
+    }
+
+    /** Reads the entity's values again when they changed in the world (the gizmo, an undo, another player). */
+    private void showEntityValues(net.minecraft.entity.Entity entity) {
+        EntityValues now = EntityValues.of(entity);
+        if (now.equals(shownEntity)) return;
+        EntityValues was = shownEntity;
+        shownEntity = now;
+        selectedEntityPos = new float[]{(float) now.pos().x, (float) now.pos().y, (float) now.pos().z};
+        selectedEntityTurn = new float[]{now.turn().x, now.turn().y, now.turn().z};
+        if (now.size() != null) {
+            selectedEntitySize = new float[]{now.size().x, now.size().y, now.size().z};
+            EditorState st = EditorState.get();
+            st.displayYaw = Math.floorMod(Math.round(entity.getYaw()), 360);
+            // content typed but not applied yet stays while only the place changes
+            if (was == null || !was.content().equals(now.content())) st.displayContent = now.content();
+        }
+        // so does a pose not applied yet
+        if (entity instanceof net.minecraft.entity.decoration.ArmorStandEntity stand
+                && (was == null || !was.stand().equals(now.stand()))) {
             standShowArms = stand.shouldShowArms();
             standNoBasePlate = stand.shouldHideBasePlate();
             standSmall = stand.isSmall();
@@ -229,10 +276,6 @@ public final class ImGuiOverlayPanels {
             copyEuler(stand.getRightArmRotation(), 9);
             copyEuler(stand.getLeftLegRotation(), 12);
             copyEuler(stand.getRightLegRotation(), 15);
-        } else {
-            entityTabIdx = 2;
-            st.displaySelected = null;
-            GuiEditorPackets.nbtEdit("entity:" + entity.getUuid(), "");
         }
     }
 
@@ -249,7 +292,6 @@ public final class ImGuiOverlayPanels {
         if (deformYInput == null) deformYInput = new ImString("y", 96);
         if (deformZInput == null) deformZInput = new ImString("z", 96);
         if (deformSaveName == null) deformSaveName = new ImString("", 48);
-        if (userDeformSlots == null) userDeformSlots = new ArrayList<>();
         if (scatterBlocks == null) scatterBlocks = new ArrayList<>();
         if (scatterWeights == null) scatterWeights = new ArrayList<>();
         if (scatterSurfaceInput == null) scatterSurfaceInput = new ImString("", 64);
@@ -258,7 +300,6 @@ public final class ImGuiOverlayPanels {
         if (displayContentInput == null) displayContentInput = new ImString("stone", 128);
         if (standPose == null || standPose.length != 18) standPose = new float[18];
         if (standSaveName == null) standSaveName = new ImString("", 48);
-        if (userPoseSlots == null) userPoseSlots = new ArrayList<>();
         if (signLine1 == null) signLine1 = new ImString("", 60);
         if (signLine2 == null) signLine2 = new ImString("", 60);
         if (signLine3 == null) signLine3 = new ImString("", 60);
@@ -285,7 +326,7 @@ public final class ImGuiOverlayPanels {
             case SCHEMATIC_BROWSER -> drawSchematicBrowserModal(closeModal);
             case CLIPBOARD_HISTORY -> drawClipboardHistoryPopup(closePopup);
             case EXPORT -> drawExportModal(closeModal);
-            case SECTION_POPUP -> drawSectionPopup(activeSectionPopupTarget, closePopup);
+            case SECTION_POPUP -> drawSectionPopup(st, activeSectionPopupTarget, closePopup);
             case PICKER -> drawPickerPopup(st, closePopup);
             case BLOCK_ENTITY_EDITOR -> drawBlockEntityEditorWindow(st);
             case ENTITY_EDITOR -> drawEntityEditorWindow(st);
@@ -1311,53 +1352,108 @@ public final class ImGuiOverlayPanels {
         });
     }
 
-    private void drawMaskBuilderModal(Runnable closeModal) {
-        if (!maskInitialized) {
-            maskInitialized = true;
-            if (maskRecipe.groups.isEmpty()) {
-                List<MaskRecipe.Cond> g = new ArrayList<>();
-                g.add(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK));
-                maskRecipe.groups.add(g);
-            }
+    /** Opens the builder on the mask it will write: the brush's, or the one in force (asked from the server). */
+    public void openMaskBuilder(boolean forBrush) {
+        maskForBrush = forBrush;
+        if (forBrush) {
+            maskRecipe = MaskRecipe.parse(EditorState.get().brushMask);
+        } else {
+            maskHeard = RegistryIdStore.get("global_mask");
+            maskRecipe = MaskRecipe.parse(maskHeard.isEmpty() ? "" : maskHeard.get(0));
+            RegistryIdStore.request("global_mask");
         }
-        if (smallButton("+ " + tr("gui.mask_builder.add_condition") + "##mb_add") && !maskRecipe.groups.isEmpty()) {
-            maskRecipe.groups.get(0).add(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK));
+    }
+
+    private void drawMaskBuilderModal(Runnable closeModal) {
+        List<String> now = RegistryIdStore.get("global_mask");
+        if (!maskForBrush && !now.equals(maskHeard)) {
+            maskHeard = now;
+            maskRecipe = MaskRecipe.parse(now.isEmpty() ? "" : now.get(0));
+        }
+        List<List<MaskRecipe.Cond>> groups = maskRecipe.groups;
+        if (groups.isEmpty()) ImGuiWidgets.note(tr("gui.mask_builder.empty_group"));
+        for (int gi = 0; gi < groups.size(); gi++) {
+            List<MaskRecipe.Cond> g = groups.get(gi);
+            if (gi > 0) ImGui.separator();
+            if (groups.size() > 1) ImGuiWidgets.note(tr("gui.mask_builder.group", gi + 1));
+            for (int i = 0; i < g.size(); i++) {
+                if (!drawMaskCondition(g, i, gi + "_" + i)) {
+                    g.remove(i);
+                    if (g.isEmpty()) groups.remove(gi);
+                    break;
+                }
+            }
+            if (gi < groups.size() && groups.get(gi) == g
+                    && smallButton("+ " + tr("gui.mask_builder.add_condition") + "##mb_add_" + gi)) {
+                g.add(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK));
+            }
         }
         ImGui.separator();
-        if (!maskRecipe.groups.isEmpty()) {
-            List<MaskRecipe.Cond> g = maskRecipe.groups.get(0);
-            for (int i = 0; i < g.size(); i++) {
-                MaskRecipe.Cond c = g.get(i);
-                ImBoolean not = new ImBoolean(c.not);
-                if (ImGuiWidgets.checkbox(tr("gui.mask_builder.not_short") + "##not_" + i, not)) c.not = not.get();
-                ImGui.sameLine(0, 4f);
-                MaskRecipe.Kind[] kinds = MaskRecipe.Kind.values();
-                if (smallButton(tr("gui.mask_builder.kind." + c.kind.name().toLowerCase(Locale.ROOT)) + "##mk_" + i)) {
-                    c.kind = kinds[(c.kind.ordinal() + 1) % kinds.length];
-                }
-                if (c.hasWhat()) {
-                    ImGui.sameLine(0, 4f);
-                    ImString w = new ImString(c.what == null ? "" : c.what, 64);
-                    ImGui.setNextItemWidth(140f);
-                    if (ImGui.inputText("##mw_" + i, w)) c.what = w.get();
-                }
-                if (g.size() > 1) {
-                    ImGui.sameLine(0, 4f);
-                    if (smallButton("x##md_" + i)) {
-                        g.remove(i);
-                        break;
-                    }
-                }
-            }
+        if (smallButton("+ " + tr(groups.isEmpty() ? "gui.mask_builder.add_condition" : "gui.mask_builder.add_group") + "##mb_add_group")) {
+            groups.add(new ArrayList<>(List.of(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK))));
         }
         String preview = maskRecipe.text();
-        ImGui.separator();
         ImGuiWidgets.paragraph(txt((preview.isEmpty() ? tr("gui.mask_builder.everything") : preview)));
-        ImGuiWidgets.endButtons(tr("gui.mask_builder.apply_global"));
-        if (ImGuiWidgets.primaryButton(tr("gui.mask_builder.apply_global") + "##mb_apply")) {
-            EditCommandHelper.sendGlobalMaskCommand(preview);
+        String apply = tr(maskForBrush ? "gui.mask_builder.apply_brush" : "gui.mask_builder.apply_global");
+        ImGuiWidgets.endButtons(apply);
+        if (ImGuiWidgets.primaryButton(apply + "##mb_apply")) {
+            runAction("mask_builder.apply");
             closeModal.run();
         }
+    }
+
+    private void applyMaskBuilder() {
+        if (maskForBrush) {
+            EditorState st = EditorState.get();
+            st.brushMask = maskRecipe.text();
+            BrushToolLogic.reconfigureBrush(st);
+        } else {
+            EditCommandHelper.sendGlobalMaskCommand(maskRecipe.text());
+        }
+    }
+
+    /** One condition's row; false when its x was pressed. */
+    private static boolean drawMaskCondition(List<MaskRecipe.Cond> g, int i, String id) {
+        MaskRecipe.Cond c = g.get(i);
+        ImBoolean not = new ImBoolean(c.not);
+        if (ImGuiWidgets.checkbox(tr("gui.mask_builder.not_short") + "##not_" + id, not)) c.not = not.get();
+        ImGui.sameLine(0, 4f);
+        String kindKey = "gui.mask_builder.kind." + c.kind.name().toLowerCase(Locale.ROOT);
+        boolean next = smallButton(tr(kindKey) + "##mk_" + id);
+        if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tr(kindKey), tr(kindKey + ".tip"));
+        if (next) {
+            MaskRecipe.Kind[] kinds = MaskRecipe.Kind.values();
+            MaskRecipe.Cond to = new MaskRecipe.Cond(kinds[(c.kind.ordinal() + 1) % kinds.length]);
+            to.not = c.not;
+            g.set(i, to);
+            return true;
+        }
+        if (c.hasWhat()) {
+            ImGui.sameLine(0, 4f);
+            ImString w = new ImString(c.what == null ? "" : c.what, 256);
+            ImGui.setNextItemWidth(140f);
+            if (ImGui.inputText("##mw_" + id, w)) c.what = w.get();
+        }
+        int min = c.kind == MaskRecipe.Kind.HEIGHT ? -2048 : 0;
+        int max = switch (c.kind) {
+            case HEIGHT -> 2048;
+            case ANGLE -> 90;
+            case RANDOM -> 100;
+            case BESIDE -> 4;
+            default -> 6;
+        };
+        if (c.numbers() > 0) {
+            ImGui.sameLine(0, 4f);
+            ImInt a = new ImInt(c.a);
+            if (editableIntBox("mb_a_" + id, a, min, max, 48f)) c.a = a.get();
+        }
+        if (c.numbers() > 1) {
+            ImGui.sameLine(0, 4f);
+            ImInt b = new ImInt(c.b);
+            if (editableIntBox("mb_b_" + id, b, min, max, 48f)) c.b = b.get();
+        }
+        ImGui.sameLine(0, 4f);
+        return !smallButton("x##md_" + id);
     }
 
     private void drawSchematicBrowserModal(Runnable closeModal) {
@@ -1431,7 +1527,7 @@ public final class ImGuiOverlayPanels {
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
                 + LargeNumberFormatter.format(ce.blockCount()) + ")";
             if (ImGui.selectable(txt(label), ce.current())) {
-                GuiEditorPackets.bpCommand("/bp history clipboard use " + ce.slot());
+                GuiEditorPackets.bpCommand("history clipboard use " + ce.slot());
                 closePopup.run();
                 break;
             }
@@ -1454,28 +1550,72 @@ public final class ImGuiOverlayPanels {
         if (ImGuiWidgets.primaryButton(tr("gui.export_modal.export_button") + "##exp_go")) {
             String fn = exportFileName.get().trim();
             if (!fn.isEmpty()) {
-                GuiEditorPackets.bpCommand("/bp schematic export " + fn + " " + formats[exportFormatIdx]);
+                GuiEditorPackets.bpCommand("schematic export " + fn + " " + formats[exportFormatIdx]);
                 closeModal.run();
             }
         }
     }
 
-    private void drawSectionPopup(EditorScreenId target, Runnable closePopup) {
-        EditorScreenId eff = target != null ? target : EditorScreenId.OPERATIONS;
-        ImGui.textUnformatted(tr(eff.langKey));
+    private void drawSectionPopup(EditorState st, EditorScreenId target, Runnable closePopup) {
+        ImGui.textUnformatted(tr((target != null ? target : EditorScreenId.OPERATIONS).langKey));
+        drawReplaceSection(st, closePopup);
+    }
+
+    /** Fill and replace over the selection: which blocks (a mask), and what they become (blank: the current material). */
+    public void drawReplaceSection(EditorState st, Runnable done) {
+        ImGui.setNextItemWidth(-1f);
         ImGui.inputTextWithHint("##sec_from", tr("gui.panel.edit.replace_from"), replaceFromInput);
-        ImGui.inputTextWithHint("##sec_to", tr("gui.panel.edit.replace_to"), replaceToInput);
-        if (ImGuiWidgets.primaryButton(tr("gui.panel.actions.fill") + "##sp_fill", "/bp edit set")) {
-            GuiEditorPackets.op("set", CurrentMaterial.get());
-            closePopup.run();
+        ImGui.setNextItemWidth(-1f);
+        ImGui.inputTextWithHint("##sec_to", CurrentMaterial.get(), replaceToInput);
+        boolean selected = st != null && st.selectionPos1 != null && st.selectionPos2 != null;
+        String from = replaceFromInput.get().replace(" ", "");
+        if (!selected || from.isEmpty()) ImGui.beginDisabled();
+        if (ImGuiWidgets.primaryButton(tr("gui.panel.edit.btn_replace") + "##sp_rep", "/bp edit replace")) {
+            runAction("section.replace");
+            done.run();
         }
+        if (!selected || from.isEmpty()) ImGui.endDisabled();
         ImGui.sameLine(0, 4f);
-        if (ImGuiWidgets.secondaryButton(tr("gui.panel.edit.btn_replace") + "##sp_rep")) {
-            String from = replaceFromInput.get().isBlank() ? "stone" : replaceFromInput.get().trim();
-            String to = replaceToInput.get().isBlank() ? CurrentMaterial.get() : replaceToInput.get().trim();
-            GuiEditorPackets.op("replace", from + "," + to);
-            closePopup.run();
+        if (!selected) ImGui.beginDisabled();
+        if (ImGuiWidgets.secondaryButton(tr("gui.panel.actions.fill") + "##sp_fill")) {
+            GuiEditorPackets.op("set", replaceTo());
+            done.run();
         }
+        if (!selected) ImGui.endDisabled();
+    }
+
+    /** Does what a window's main button does, by its action id; false for an id that is not here. */
+    public boolean runAction(String id) {
+        if ("section.replace".equals(id)) {
+            GuiEditorPackets.op("replace", replaceTo(), 1, "", replaceFromInput.get().replace(" ", ""));
+        } else if ("mask_builder.apply".equals(id)) {
+            applyMaskBuilder();
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    public boolean setReplaceText(String id, String text) {
+        ImString box = "section.replace_from".equals(id) ? replaceFromInput : "section.replace_to".equals(id) ? replaceToInput : null;
+        if (box != null) box.set(text == null ? "" : text);
+        return box != null;
+    }
+
+    private String replaceTo() {
+        return replaceToInput.get().isBlank() ? CurrentMaterial.get() : replaceToInput.get().trim();
+    }
+
+    /** What an editing window shows now, for the interaction tests; null for a control that is not here. */
+    public String valueShown(String id) {
+        return switch (id == null ? "" : id) {
+            case "mask_builder.text" -> maskRecipe.text();
+            case "deform.y" -> deformYInput.get();
+            case "scatter.rows" -> scatterBlocks + " " + scatterWeights;
+            case "sign.line1" -> signLine1.get();
+            case "nbt.text" -> nbtEditInput.get();
+            default -> null;
+        };
     }
 
     private String pickerGroupFilter = "all";
@@ -1589,15 +1729,25 @@ public final class ImGuiOverlayPanels {
         };
     }
 
-    private void drawNbtEditorWindow(EditorScreenId id) {
+    /** The target's NBT as text. The box shows only what the server sent for this target, so it cannot write another's. */
+    private void drawNbtEditor(String target) {
         NbtViewStore.View v = NbtViewStore.last();
-        if (v != null && v.snbt() != null && nbtEditInput.get().isEmpty()) {
-            nbtEditInput.set(v.snbt());
+        if (target == null || !target.equals(v.target())) {
+            ImGuiWidgets.note(tr("gui.nbt.target_default"));
+            if (target != null && !target.equals(nbtAsked)) {
+                nbtAsked = target;
+                GuiEditorPackets.nbtEdit(target, "");
+            }
+            return;
         }
-        ImGuiWidgets.note(v != null ? tr("gui.nbt.target_fmt", v.target()) : tr("gui.nbt.target_default"));
+        if (v != nbtShown) {
+            nbtShown = v;
+            nbtAsked = null;
+            nbtEditInput = new ImString(v.snbt(), Math.max(1024, v.snbt().length() * 4 + 1024));
+        }
+        ImGuiWidgets.note(tr("gui.nbt.target_fmt", v.target()));
         ImGui.inputTextMultiline("##nbt_snbt", nbtEditInput, Math.max(180f, ImGui.getContentRegionAvail().x), 120f);
         if (ImGuiWidgets.secondaryButton(tr("gui.nbt.apply") + "##nbt_apply")) {
-            String target = v != null && v.target() != null ? v.target() : "~ ~ ~";
             GuiEditorPackets.nbtEdit(target, nbtEditInput.get());
         }
     }
@@ -1605,23 +1755,18 @@ public final class ImGuiOverlayPanels {
     private void drawDeformStudioWindow(EditorState st) {
         ensureStudioFields();
         ImGuiWidgets.note(tr("gui.deform.vars_hint"));
-        ImGui.alignTextToFramePadding();
-        ImGui.textUnformatted("x =");
-        ImGui.sameLine(0, 4f);
-        ImGui.setNextItemWidth(-1f);
-        ImGui.inputText("##df_x", deformXInput);
-        ImGui.alignTextToFramePadding();
-        ImGui.textUnformatted("y =");
-        ImGui.sameLine(0, 4f);
-        ImGui.setNextItemWidth(-1f);
-        ImGui.inputText("##df_y", deformYInput);
-        ImGui.alignTextToFramePadding();
-        ImGui.textUnformatted("z =");
-        ImGui.sameLine(0, 4f);
-        ImGui.setNextItemWidth(-1f);
-        ImGui.inputText("##df_z", deformZInput);
+        EditorState shared = EditorState.get();
+        showDeform(shared.deformExpression);
+        boolean typed;
+        if (deformRaw) {
+            ImGui.setNextItemWidth(-1f);
+            typed = ImGui.inputText("##df_raw", deformYInput);
+        } else {
+            typed = deformField("x", deformXInput) | deformField("y", deformYInput) | deformField("z", deformZInput);
+        }
+        if (typed) setDeform(shared, deformRaw ? deformYInput.get() : buildDeformExpr());
 
-        String combined = buildDeformExpr();
+        String combined = shared.deformExpression;
         if (ImGuiWidgets.primaryButton(tr("gui.deform.apply") + "##df_apply_sel", "/bp edit deform")) {
             if (!combined.isBlank()) {
                 EditCommandHelper.sendDeformCommand(combined);
@@ -1630,7 +1775,6 @@ public final class ImGuiOverlayPanels {
         if (st != null) {
             ImGui.sameLine(0, 8f);
             if (ImGuiWidgets.secondaryButton(tr("gui.deform.arm_brush") + "##df_arm_brush")) {
-                st.deformExpression = combined.isBlank() ? "y-=0.2" : combined;
                 QuickToolRegistry.armBrush(st, "deform");
             }
         }
@@ -1642,25 +1786,56 @@ public final class ImGuiOverlayPanels {
         ImGui.sameLine(0, 4f);
         if (iconButtonSized("##df_save", GuiIconResources.icon16("plus"), 14f, tr("gui.deform.presets.save.tooltip"), null, false)) {
             String n = deformSaveName.get().trim();
-            String label = n.isEmpty() ? tr("gui.deform.default_slot_name", userDeformSlots.size() + 1) : n;
-            userDeformSlots.add(new DeformSlot(UUID.randomUUID().toString(), label, combined));
+            shared.deformSlots.put(slotName(n, "gui.deform.default_slot_name", shared.deformSlots.keySet()), combined);
+            EditorConfigPersistenceManager.saveSettings();
             deformSaveName.set("");
         }
-        if (userDeformSlots.isEmpty()) {
-            ImGuiWidgets.note(tr("gui.deform.empty_slots"));
-        } else {
-            for (int i = 0; i < userDeformSlots.size(); i++) {
-                DeformSlot slot = userDeformSlots.get(i);
-                if (smallButton(txt(slot.name()) + "##dfs_" + i)) {
-                    applyDeformStringToInputs(slot.expr());
-                }
-                ImGui.sameLine(0, 4f);
-                if (smallButton("x##dfd_" + i)) {
-                    userDeformSlots.remove(i);
-                    break;
-                }
+        if (shared.deformSlots.isEmpty()) ImGuiWidgets.note(tr("gui.deform.empty_slots"));
+        String picked = drawSlots("dfs", shared.deformSlots);
+        if (picked != null) setDeform(shared, shared.deformSlots.get(picked));
+    }
+
+    /** {@code typed}, or the first free numbered name. */
+    private static String slotName(String typed, String numberedKey, Set<String> taken) {
+        if (!typed.isEmpty()) return typed;
+        int n = 1;
+        while (taken.contains(tr(numberedKey, n))) n++;
+        return tr(numberedKey, n);
+    }
+
+    /** The saved slots, each with its x; the name of the one pressed, or null. */
+    private static String drawSlots(String id, Map<String, ?> slots) {
+        String picked = null;
+        int i = 0;
+        for (String name : new ArrayList<>(slots.keySet())) {
+            if (smallButton(txt(name) + "##" + id + "_" + i)) picked = name;
+            ImGui.sameLine(0, 4f);
+            if (smallButton("x##" + id + "x_" + i)) {
+                slots.remove(name);
+                EditorConfigPersistenceManager.saveSettings();
+                if (name.equals(picked)) picked = null;
             }
+            i++;
         }
+        return picked;
+    }
+
+    private void setDeform(EditorState st, String expr) {
+        st.deformExpression = expr;
+        if (deformRaw || !expr.equals(buildDeformExpr())) showDeform(expr);
+        deformShown = expr;
+        if ("left_brush".equals(st.activeTool) && "deform".equals(st.brushType)) BrushToolLogic.reconfigureBrush(st);
+    }
+
+    /** One axis: its name, and a box that starts where the boxes of the other axes do. */
+    private static boolean deformField(String axis, ImString value) {
+        float boxX = ImGui.getCursorPosX() + ImGui.calcTextSize("x =").x + 8f;
+        ImGui.alignTextToFramePadding();
+        ImGui.textUnformatted(axis + " =");
+        ImGui.sameLine();
+        ImGui.setCursorPosX(boxX);
+        ImGui.setNextItemWidth(-1f);
+        return ImGui.inputText("##df_" + axis, value);
     }
 
     private String buildDeformExpr() {
@@ -1675,27 +1850,51 @@ public final class ImGuiOverlayPanels {
         return String.join(";", parts);
     }
 
-    private void applyDeformStringToInputs(String expr) {
-        deformXInput.set("x");
-        deformYInput.set("y");
-        deformZInput.set("z");
-        if (expr == null) return;
-        for (String seg : expr.split(";")) {
-            String t = seg.trim();
-            if (t.startsWith("x=")) deformXInput.set(t.substring(2).trim());
-            else if (t.startsWith("y=")) deformYInput.set(t.substring(2).trim());
-            else if (t.startsWith("z=")) deformZInput.set(t.substring(2).trim());
+    private static final Pattern DEFORM_PART = Pattern.compile("([xyz])\\s*([-+*/]?)=\\s*(.+)");
+
+    /** Puts the formula in the boxes when it is not the one they show: {@code y-=0.2} is y's box with {@code y-0.2}. */
+    private void showDeform(String expr) {
+        if (expr == null || expr.equals(deformShown)) return;
+        deformShown = expr;
+        Map<String, String> axes = new HashMap<>();
+        deformRaw = false;
+        for (String part : expr.split(";")) {
+            Matcher m = DEFORM_PART.matcher(part.trim());
+            if (!m.matches() || axes.containsKey(m.group(1)) || m.group(3).startsWith("=")) {
+                deformRaw = true;
+                break;
+            }
+            String value = m.group(3).trim();
+            if (!m.group(2).isEmpty()) value = m.group(1) + m.group(2) + (value.matches("[\\w.]+") ? value : "(" + value + ")");
+            axes.put(m.group(1), value);
         }
+        deformXInput.set(axes.getOrDefault("x", "x"));
+        deformYInput.set(deformRaw ? expr : axes.getOrDefault("y", "y"));
+        deformZInput.set(axes.getOrDefault("z", "z"));
     }
 
     private void drawScatterStudioWindow(EditorState st) {
         ensureStudioFields();
-        if (scatterBlocks.isEmpty()) {
-            ImGuiWidgets.note(tr("gui.scatter.empty_hint"));
+        // the rows are the current material's blocks: the palette, the brush and this window change the same one
+        String material = CurrentMaterial.get();
+        if (!material.equals(scatterShown)) {
+            scatterShown = material;
+            BlockPatternModel m = new BlockPatternModel();
+            m.loadFromPatternString(material);
+            if (m.isWeightedType() && m.getRawSpecialPattern() == null) {
+                scatterBlocks = new ArrayList<>();
+                scatterWeights = new ArrayList<>();
+                for (BlockPatternModel.PatternEntry e : m.getEntries()) {
+                    scatterBlocks.add(e.getBlockId());
+                    scatterWeights.add((int) Math.max(1, Math.min(100, Math.round(e.getWeight()))));
+                }
+            }
         }
+        boolean changed = false;
         if (iconButtonSized("##sc_add_mat", GuiIconResources.icon16("plus"), 14f, tr("gui.scatter.add_material"), null, false)) {
-            scatterBlocks.add(CurrentMaterial.get());
-            scatterWeights.add(100);
+            scatterBlocks.add("stone");
+            scatterWeights.add(1);
+            changed = true;
         }
         ImGui.sameLine(0, 8f);
         ImGui.setNextItemWidth(130f);
@@ -1712,16 +1911,28 @@ public final class ImGuiOverlayPanels {
             if (ImGui.inputText("##scb_" + i, bIn)) {
                 scatterBlocks.set(i, bIn.get().trim());
             }
+            changed |= ImGui.isItemDeactivatedAfterEdit();
             ImGui.sameLine(0, 4f);
             ImInt w = new ImInt(scatterWeights.get(i));
             if (editableIntBox("scw_" + i, w, 1, 100, 56f)) {
                 scatterWeights.set(i, w.get());
+                changed = true;
             }
+            if (scatterBlocks.size() < 2) continue;
             ImGui.sameLine(0, 4f);
             if (smallButton("x##scd_" + i)) {
                 scatterBlocks.remove(i);
                 scatterWeights.remove(i);
+                changed = true;
                 break;
+            }
+        }
+        if (changed) {
+            List<Integer> shares = Set.copyOf(scatterWeights).size() == 1 ? null : scatterWeights;
+            String pattern = EditCommandHelper.weightedPattern(scatterBlocks, shares);
+            if (!pattern.isEmpty()) {
+                CurrentMaterial.set(pattern);
+                scatterShown = CurrentMaterial.get();
             }
         }
 
@@ -1733,7 +1944,6 @@ public final class ImGuiOverlayPanels {
             if (st != null) {
                 ImGui.sameLine(0, 8f);
                 if (ImGuiWidgets.secondaryButton(tr("gui.scatter.arm_brush") + "##sc_brush")) {
-                    st.brushBlock = EditCommandHelper.weightedPattern(scatterBlocks, scatterWeights);
                     QuickToolRegistry.armBrush(st, "scatter");
                 }
             }
@@ -1895,6 +2105,8 @@ public final class ImGuiOverlayPanels {
         if (selected != null) {
             if (!selected.getUuid().equals(syncedEntityUuid)) {
                 syncEntityForEditor(selected);
+            } else {
+                showEntityValues(selected);
             }
             ImGui.textUnformatted(txt(selected.getName().getString()));
             if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
@@ -1921,6 +2133,16 @@ public final class ImGuiOverlayPanels {
                 GuiEditorPackets.entityTransform(selected.getUuid(),
                     String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f",
                         selectedEntityPos[0], selectedEntityPos[1], selectedEntityPos[2]));
+            }
+            if (shownEntity.size() != null) {
+                ImGuiWidgets.note(tr("gui.entity.gizmo.rotation"));
+                if (editableFloat3("ent_rot", selectedEntityTurn, -360f, 360f, "%.1f")) {
+                    GuiEditorPackets.entityTransform(selected.getUuid(), EntityGizmoMath.formatTurnSpec(selectedEntityTurn));
+                }
+                ImGuiWidgets.note(tr("gui.entity.gizmo.size"));
+                if (editableFloat3("ent_size", selectedEntitySize, 0.05f, 16f, "%.2f")) {
+                    GuiEditorPackets.entityTransform(selected.getUuid(), EntityGizmoMath.formatSizeSpec(selectedEntitySize));
+                }
             }
             ImGui.separator();
         }
@@ -1951,7 +2173,8 @@ public final class ImGuiOverlayPanels {
             if (!displayContentInput.get().equals(st.displayContent)) {
                 displayContentInput.set(st.displayContent == null ? "" : st.displayContent);
             }
-            ImGui.setNextItemWidth(Math.max(140f, ImGui.getContentRegionAvail().x - 68f));
+            float materialW = ImGui.calcTextSize(tr("gui.entity.display.material_btn")).x + 2f * ImGui.getStyle().getFramePaddingX();
+            ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - materialW - 4f));
             String hintKey = "item".equals(st.displayKind) ? "gui.panel.display.content.item"
                 : ("text".equals(st.displayKind) ? "gui.panel.display.content.text" : "gui.panel.display.content.block");
             if (ImGui.inputTextWithHint("##dc_in", tr(hintKey), displayContentInput)) {
@@ -1962,13 +2185,16 @@ public final class ImGuiOverlayPanels {
                 st.displayContent = CurrentMaterial.get();
                 displayContentInput.set(st.displayContent);
             }
-            ImInt scaleT = new ImInt(Math.max(1, Math.min(50, st.displayScaleTenths)));
-            if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scaleT, 1, 50)) {
-                st.displayScaleTenths = scaleT.get();
-            }
-            ImInt yaw = new ImInt(st.displayYaw);
-            if (stepperSliderInt("disp_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360)) {
-                st.displayYaw = yaw.get();
+            // for the next one placed; a selected display has its own turn and size above
+            if (st.displaySelected == null) {
+                ImInt scaleT = new ImInt(Math.max(1, Math.min(50, st.displayScaleTenths)));
+                if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scaleT, 1, 50)) {
+                    st.displayScaleTenths = scaleT.get();
+                }
+                ImInt yaw = new ImInt(st.displayYaw);
+                if (stepperSliderInt("disp_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360)) {
+                    st.displayYaw = yaw.get();
+                }
             }
             if ("text".equals(st.displayKind)) {
                 ImInt lw = new ImInt(displayTextWidth);
@@ -1982,7 +2208,8 @@ public final class ImGuiOverlayPanels {
             if (st.displaySelected != null) {
                 ImGui.sameLine(0, 4f);
                 if (ImGuiWidgets.actionTile("##disp_ed", GuiIconResources.icon16("check"), tr("gui.panel.display.apply"), null, false)) {
-                    GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent, st.displayScaleTenths / 10.0f, st.displayYaw);
+                    GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent,
+                        Math.max(selectedEntitySize[0], Math.max(selectedEntitySize[1], selectedEntitySize[2])), st.displayYaw);
                 }
                 ImGui.sameLine(0, 4f);
                 if (smallButton(tr("gui.entity.gizmo.reset_transform") + "##disp_rst")) {
@@ -2074,27 +2301,17 @@ public final class ImGuiOverlayPanels {
             ImGui.sameLine(0, 4f);
             if (iconButtonSized("##ps_save", GuiIconResources.icon16("plus"), 14f, tr("gui.common.save"), null, false)) {
                 String n = standSaveName.get().trim();
-                String label = n.isEmpty() ? tr("gui.entity.pose.default_slot_name", userPoseSlots.size() + 1) : n;
-                userPoseSlots.add(new PoseSlot(UUID.randomUUID().toString(), label, standPose.clone()));
+                EditorState shared = EditorState.get();
+                shared.poseSlots.put(slotName(n, "gui.entity.pose.default_slot_name", shared.poseSlots.keySet()), standPose.clone());
+                EditorConfigPersistenceManager.saveSettings();
                 standSaveName.set("");
             }
-            if (userPoseSlots.isEmpty()) {
-                ImGuiWidgets.note(tr("gui.entity.pose.empty_slots"));
-            } else {
-                for (int i = 0; i < userPoseSlots.size(); i++) {
-                    PoseSlot slot = userPoseSlots.get(i);
-                    if (smallButton(txt(slot.name()) + "##psl_" + i)) {
-                        standPose = slot.joints().clone();
-                    }
-                    ImGui.sameLine(0, 4f);
-                    if (smallButton("x##psd_" + i)) {
-                        userPoseSlots.remove(i);
-                        break;
-                    }
-                }
-            }
+            Map<String, float[]> poses = EditorState.get().poseSlots;
+            if (poses.isEmpty()) ImGuiWidgets.note(tr("gui.entity.pose.empty_slots"));
+            String picked = drawSlots("psl", poses);
+            if (picked != null && poses.get(picked).length == 18) standPose = poses.get(picked).clone();
         } else {
-            drawNbtEditorWindow(EditorScreenId.ENTITY_EDITOR);
+            drawNbtEditor(selected == null ? null : "entity:" + selected.getUuid());
         }
     }
 
@@ -2115,8 +2332,34 @@ public final class ImGuiOverlayPanels {
         );
     }
 
+    /** The window edits the block it was opened on, wherever the pointer goes after that. */
+    public void openBlockEntity(BlockHitResult hit) {
+        blockEntityPos = hit != null && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().toImmutable() : null;
+        signShown = null;
+        nbtAsked = null;
+    }
+
     private void drawBlockEntityEditorWindow(EditorState st) {
         ensureStudioFields();
+        var world = MinecraftClient.getInstance().world;
+        var be = world == null || blockEntityPos == null ? null : world.getBlockEntity(blockEntityPos);
+        if (be == null) {
+            ImGuiWidgets.note(tr("gui.block_entity.none"));
+            return;
+        }
+        String target = "block:" + blockEntityPos.getX() + "," + blockEntityPos.getY() + "," + blockEntityPos.getZ();
+        if (!(be instanceof SignBlockEntity sign)) {
+            drawNbtEditor(target);
+            return;
+        }
+        ImString[] boxes = {signLine1, signLine2, signLine3, signLine4};
+        StringBuilder now = new StringBuilder();
+        for (int i = 0; i < 4; i++) now.append(sign.getFrontText().getMessage(i, false).getString()).append('\n');
+        if (!now.toString().equals(signShown)) {
+            signShown = now.toString();
+            String[] lines = signShown.split("\n", -1);
+            for (int i = 0; i < 4; i++) boxes[i].set(lines[i]);
+        }
         sectionAccentHeader(tr("gui.block_entity.sign_title"));
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##sg1", tr("gui.block_entity.sign_line", 1), signLine1);
@@ -2127,7 +2370,7 @@ public final class ImGuiOverlayPanels {
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##sg4", tr("gui.block_entity.sign_line", 4), signLine4);
         if (ImGuiWidgets.primaryButton(tr("gui.block_entity.sign_apply") + "##sg_apply")) {
-            EditCommandHelper.sendSignTextUpdateCommand(signLine1.get(), signLine2.get(), signLine3.get(), signLine4.get());
+            EditCommandHelper.sendSignTextUpdateCommand(blockEntityPos, signLine1.get(), signLine2.get(), signLine3.get(), signLine4.get());
         }
 
         ImGui.separator();
@@ -2139,7 +2382,7 @@ public final class ImGuiOverlayPanels {
             }
         }
         if (showAdv) {
-            drawNbtEditorWindow(EditorScreenId.BLOCK_ENTITY_EDITOR);
+            drawNbtEditor(target);
         }
     }
 

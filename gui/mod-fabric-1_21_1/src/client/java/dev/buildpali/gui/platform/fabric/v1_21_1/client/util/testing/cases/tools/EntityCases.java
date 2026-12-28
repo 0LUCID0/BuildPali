@@ -1,0 +1,404 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.decoration.BlockAttachedEntity;
+import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtDouble;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Difficulty;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
+
+/**
+ * Editor harness cases: entities copied, turned, pasted, removed and undone along with the blocks.
+ */
+public final class EntityCases {
+
+    private EntityCases() {}
+
+    private static final List<String> problems = new ArrayList<>();
+    private static final List<UUID> ids = new ArrayList<>();
+    private static UUID display;
+    private static Set<BlockPos> clicked = Set.of();
+    private static Difficulty difficultyWas;
+
+    public static void add(List<Case> cases) {
+        // An armor stand, a block display, an item frame and a two-wide painting copied with the wall behind them.
+        // Expected places are worked out by hand from the box (4 wide, 3 long): a quarter turn takes (x, z) to
+        // (3 - z, x), a flip across x takes x to 4 - x.
+        cases.add(new Case("entities.clipboard_follows_blocks", 393,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(393);
+                clearEntities(393);
+                MouseCases.step(2, () -> {
+                    block(r.add(1, 1, 1), "gold_block");
+                    block(r.add(3, 1, 1), "stone");
+                    block(r.add(3, 2, 1), "stone");
+                    block(r.add(4, 2, 1), "stone");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    spawn("armor_stand", r, 2.5, 1, 3.5, "{NoGravity:1b,ShowArms:1b,Rotation:[30f,0f],Pose:{Head:[-30f,0f,0f]},CustomName:'\"copied\"'}");
+                    spawn("block_display", r, 1.5, 2, 2.5, "{block_state:{Name:\"minecraft:diamond_block\"}}");
+                    spawn("item_frame", r, 3.5, 1.5, 2.03125, "{Facing:3b,Item:{id:\"minecraft:apple\",count:1}," + tile(r.add(3, 1, 2)) + "}");
+                    spawn("painting", r, 4, 2.5, 2.03125, "{facing:0b,variant:\"minecraft:pool\"," + tile(r.add(3, 2, 2)) + "}");
+                    select(r.add(1, 1, 1), r.add(4, 3, 3));
+                    if (near(r, 0, 5).size() != 4) problems.add("setup: " + near(r, 0, 5));
+                    AliasArgCases.run("/bp clipboard copy entities=true");
+                });
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    AliasArgCases.run("/bp clipboard rotate 90");
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(6, 1, 1)));
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    expect("turned", r, "armor_stand", 6.5, 1, 2.5, "Rotation", "[120.0f,0.0f]");
+                    expect("turned", r, "armor_stand", 6.5, 1, 2.5, "Pose", "{Head:[-30.0f,0.0f,0.0f]}");
+                    expect("turned", r, "block_display", 7.5, 2, 1.5, "block_state", "{Name:\"minecraft:diamond_block\"}");
+                    expect("turned", r, "block_display", 7.5, 2, 1.5, "Rotation", "[90.0f,0.0f]");
+                    expect("turned", r, "item_frame", 7.96875, 1.5, 3.5, "Facing", "4b");
+                    expect("turned", r, "painting", 7.96875, 2.5, 4, "facing", "1b");
+                    if (!serverHas(r.add(8, 1, 1), "minecraft:gold_block")) problems.add("turned: no gold");
+                    AliasArgCases.run("/bp history undo");
+                });
+                // the first undo loads its code: not a job yet when the job count is read
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).isEmpty());
+                MouseCases.step(2, () -> {
+                    if (!near(r, 6, 12).isEmpty()) problems.add("one undo left " + near(r, 6, 12));
+                    if (serverHas(r.add(8, 1, 1), "minecraft:gold_block")) problems.add("one undo left the gold");
+                    AliasArgCases.run("/bp history redo");
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).size() == 4);
+                MouseCases.step(2, () -> {
+                    if (near(r, 6, 12).size() != 4) problems.add("redo gave " + near(r, 6, 12));
+                    AliasArgCases.run("/bp history undo");
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).isEmpty());
+                MouseCases.step(2, () -> {
+                    // the copy key follows the clipboard panel's check
+                    EditorState.get().copyEntities = true;
+                    EditorKeyActions.run("copy");
+                    EditorState.get().copyEntities = false;
+                    if (!"/bp clipboard copy -e".equals(GuiEditorPackets.lastExecutedCommand())) {
+                        problems.add("the copy key shows " + GuiEditorPackets.lastExecutedCommand());
+                    }
+                });
+                MouseCases.stepUntil(6, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    AliasArgCases.run("/bp clipboard flip x");
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(6, 1, 1)));
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    expect("flipped", r, "armor_stand", 8.5, 1, 3.5, "Rotation", "[-30.0f,0.0f]");
+                    expect("flipped", r, "block_display", 9.5, 2, 2.5, "Rotation", "[0.0f,0.0f]");
+                    expect("flipped", r, "item_frame", 7.5, 1.5, 2.03125, "Facing", "3b");
+                    expect("flipped", r, "painting", 7, 2.5, 2.03125, "facing", "0b");
+                    AliasArgCases.run("/bp history undo");
+                });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0 && near(r, 6, 12).isEmpty());
+                // a copy without entities must not bring back the ones an earlier copy took
+                MouseCases.step(2, () -> AliasArgCases.run("/bp clipboard copy"));
+                MouseCases.stepUntil(2, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> AliasArgCases.run("/bp clipboard paste at=" + at(r.add(6, 1, 1))));
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(2, () -> {
+                    List<String> left = regionList(393);
+                    if (left.size() != 4) problems.add("a plain copy pasted entities: " + left);
+                    clearEntities(393);
+                    AliasArgCases.run("/fill " + at(r.add(1, 1, 1)).replace(',', ' ') + " " + at(r.add(11, 4, 4)).replace(',', ' ') + " air");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("a copy with entities keeps their data, turns and flips with the blocks, lands at at=, and one undo"
+                + " takes it all back; a plain copy brings no old entities"), 0));
+
+        // The gizmo's ring and face plates on a block display: the turn and size are kept, and the model stays centred.
+        cases.add(new Case("entities.display_gizmo_transform", 394,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(394);
+                clearEntities(394);
+                GuiEditorPackets.displaySpawn(r.add(5, 2, 5), "block", "gold_block", 1.0f, 0);
+                MouseCases.stepUntil(2, 60, () -> !regionList(394).isEmpty());
+                MouseCases.step(4, () -> {
+                    display = onServer(sv -> entities(sv, 394).get(0).getUuid(), null);
+                    GuiEditorPackets.entityTransform(display, EntityGizmoMath.formatRotateDeltaSpec(1, 45));
+                });
+                MouseCases.step(4, () -> GuiEditorPackets.entityTransform(display, EntityGizmoMath.formatUniformScaleSpec(2)));
+                MouseCases.step(4, () -> {
+                    expectModel("turned 45 and doubled", 45, 2);
+                    GuiEditorPackets.displayEdit(display, "diamond_block", 2.0f, 0);
+                });
+                MouseCases.step(4, () -> {
+                    expectModel("after new content at the same size", 45, 2);
+                    // the window's boxes: whole values, the same as the gizmo left
+                    GuiEditorPackets.entityTransform(display, EntityGizmoMath.formatTurnSpec(new float[]{0, 45, 0})
+                        + ";" + EntityGizmoMath.formatSizeSpec(new float[]{2, 2, 2}));
+                });
+                MouseCases.step(4, () -> {
+                    expectModel("the same turn and size typed", 45, 2);
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(4, () -> GuiEditorPackets.op("undo"));
+                MouseCases.step(4, () -> GuiEditorPackets.op("undo"));
+                MouseCases.step(4, () -> {
+                    expectModel("one undo of the size", 45, 1);
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(4, () -> {
+                    expectModel("one undo of the turn", 0, 1);
+                    clearEntities(394);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("a display keeps the gizmo's turn and size about its centre, a content change keeps them, and each"
+                + " step undoes"), 0));
+
+        // The line the status bar shows, typed in chat, builds the same blocks as the click it is shown for.
+        cases.add(new Case("tool.shape_shows_the_command_it_is", 397,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(397);
+                for (String type : List.of("sphere", "hsphere", "cylinder", "hcylinder", "cone", "pyramid", "dome", "torus",
+                    "hcuboid", "ellipsoid", "circle")) {
+                    MouseCases.step(6, () -> GuiEditorPackets.applyShape(type, "stone", 3, 4, r.add(6, 5, 6)));
+                    MouseCases.stepUntil(6, 60, () -> bpJobs() == 0);
+                    MouseCases.step(2, () -> {
+                        clicked = stones(r);
+                        fillAir(r);
+                    });
+                    MouseCases.step(2, () -> AliasArgCases.run(GuiEditorPackets.lastExecutedCommand()));
+                    MouseCases.stepUntil(6, 60, () -> bpJobs() == 0);
+                    MouseCases.step(2, () -> {
+                        Set<BlockPos> typed = stones(r);
+                        if (clicked.isEmpty() || !typed.equals(clicked)) {
+                            problems.add(GuiEditorPackets.lastExecutedCommand() + ": " + typed.size() + " blocks, clicked " + clicked.size());
+                        }
+                        fillAir(r);
+                    });
+                }
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("eleven shapes: the command shown after a click builds the same blocks when typed"), 0));
+
+        // Every way of clearing entities comes back with one undo, riders on their mounts.
+        cases.add(new Case("entities.remove_undo", 395,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(395);
+                clearEntities(395);
+                String here = " 5 at=" + at(r.add(5, 1, 5));
+                difficultyWas = onServer(sv -> sv.getSaveProperties().getDifficulty(), Difficulty.PEACEFUL);
+                onServer(sv -> { sv.setDifficulty(Difficulty.EASY, true); return true; }, false);
+                MouseCases.step(4, () -> {
+                    spawn("minecart", r, 5.5, 1, 5.5, "{NoGravity:1b,Passengers:[{id:\"minecraft:pig\",NoAI:1b}]}");
+                    spawn("armor_stand", r, 7.5, 1, 5.5, "{NoGravity:1b,CustomName:'\"kept\"'}");
+                    remember(395, 3);
+                    AliasArgCases.run("/bp near remove entity all" + here);
+                });
+                undoBrings("near remove entity all", 395, true);
+                MouseCases.step(4, () -> {
+                    remember(395, 3);
+                    GuiEditorPackets.entityRemove("all", 5, r.add(5, 1, 5), false);
+                });
+                undoBrings("the panel's remove", 395, true);
+                MouseCases.step(4, () -> {
+                    clearEntities(395);
+                    spawn("husk", r, 5.5, 1, 5.5, "{NoAI:1b,NoGravity:1b,PersistenceRequired:1b}");
+                    remember(395, 1);
+                    AliasArgCases.run("/bp near remove mobs" + here);
+                });
+                undoBrings("near remove mobs", 395, false);
+                MouseCases.step(2, () -> {
+                    clearEntities(395);
+                    onServer(sv -> { sv.setDifficulty(difficultyWas, true); return true; }, false);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("entities cleared by either command or the panel come back with one undo, the pig in its cart"), 0));
+    }
+
+    private static void begin() {
+        MouseCases.begin();
+        problems.clear();
+        ids.clear();
+    }
+
+    private static String result(String passed) {
+        return problems.isEmpty() ? "PASS " + passed : "FAIL " + problems;
+    }
+
+    private static String at(BlockPos p) {
+        return p.getX() + "," + p.getY() + "," + p.getZ();
+    }
+
+    private static String tile(BlockPos p) {
+        return "TileX:" + p.getX() + ",TileY:" + p.getY() + ",TileZ:" + p.getZ();
+    }
+
+    private static void select(BlockPos a, BlockPos b) {
+        AliasArgCases.run("/bp selection pos1 " + a.getX() + " " + a.getY() + " " + a.getZ());
+        AliasArgCases.run("/bp selection pos2 " + b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+
+    private static Set<BlockPos> stones(BlockPos r) {
+        return onServer(sv -> {
+            Set<BlockPos> out = new HashSet<>();
+            for (BlockPos p : BlockPos.iterate(r.add(-3, 0, -3), r.add(15, 14, 15))) {
+                if (!sv.getOverworld().getBlockState(p).isAir()) out.add(p.toImmutable());
+            }
+            return out;
+        }, Set.<BlockPos>of());
+    }
+
+    private static void fillAir(BlockPos r) {
+        AliasArgCases.run(("/fill " + at(r.add(-3, 0, -3)) + " " + at(r.add(15, 14, 15)) + " air").replace(',', ' '));
+    }
+
+    private static void block(BlockPos p, String id) {
+        AliasArgCases.run("/setblock " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + id);
+    }
+
+    private static List<Entity> entities(MinecraftServer sv, int region) {
+        return sv.getOverworld().getOtherEntities(null, new Box(regionMin(region)).expand(14), e -> !e.isPlayer());
+    }
+
+    private static void clearEntities(int region) {
+        onServer(sv -> { entities(sv, region).forEach(Entity::discard); return true; }, false);
+    }
+
+    private static List<String> regionList(int region) {
+        return onServer(sv -> entities(sv, region).stream().map(EntityCases::name).toList(), List.<String>of());
+    }
+
+    /** The entities of a region whose x lies from {@code from} to {@code to} blocks into it. */
+    private static List<String> near(BlockPos r, double from, double to) {
+        return onServer(sv -> sv.getOverworld().getOtherEntities(null, new Box(r).expand(14), e -> !e.isPlayer()
+            && e.getX() >= r.getX() + from && e.getX() <= r.getX() + to).stream().map(EntityCases::name).toList(), List.<String>of());
+    }
+
+    private static String name(Entity e) {
+        return Registries.ENTITY_TYPE.getId(e.getType()).getPath();
+    }
+
+    private static void spawn(String type, BlockPos r, double x, double y, double z, String snbt) {
+        String error = onServer(sv -> {
+            try {
+                NbtCompound nbt = StringNbtReader.parse(snbt);
+                nbt.putString("id", "minecraft:" + type);
+                // in the data, not moved there after: moving a painting picks another block to hang on
+                NbtList pos = new NbtList();
+                for (double v : new double[]{r.getX() + x, r.getY() + y, r.getZ() + z}) pos.add(NbtDouble.of(v));
+                nbt.put("Pos", pos);
+                Entity e = EntityType.loadEntityWithPassengers(nbt, sv.getOverworld(), ent -> {
+                    if (!(ent instanceof BlockAttachedEntity)) {   // riders have no place of their own in the data
+                        ent.refreshPositionAndAngles(r.getX() + x, r.getY() + y, r.getZ() + z, ent.getYaw(), ent.getPitch());
+                    }
+                    return ent;
+                });
+                return e != null && sv.getOverworld().spawnNewEntityAndPassengers(e) ? "" : "not spawned";
+            } catch (Exception e) {
+                return e.toString();
+            }
+        }, "no answer");
+        if (!error.isEmpty()) problems.add("setup " + type + ": " + error);
+    }
+
+    /** One entity of {@code type} stands at that place of the region, and its data has {@code key} as {@code want}. */
+    private static void expect(String when, BlockPos r, String type, double x, double y, double z, String key, String want) {
+        Vec3d at = new Vec3d(r.getX() + x, r.getY() + y, r.getZ() + z);
+        String got = onServer(sv -> {
+            StringBuilder others = new StringBuilder();
+            for (Entity e : sv.getOverworld().getOtherEntities(null, new Box(r).expand(14), e -> name(e).equals(type)
+                    && e.getX() >= r.getX() + 6)) {
+                if (e.getPos().distanceTo(at) < 0.02) return String.valueOf(e.writeNbt(new NbtCompound()).get(key));
+                others.append(String.format(Locale.ROOT, " (%.2f %.2f %.2f)", e.getX() - r.getX(), e.getY() - r.getY(), e.getZ() - r.getZ()));
+            }
+            return "not there, found" + others;
+        }, "?");
+        if (!want.equals(got)) problems.add(when + " " + type + " " + key + ": " + got + ", want " + want);
+    }
+
+    /** The display's model turned {@code degrees} (east to south) at {@code scale}, its middle still over the entity. */
+    private static void expectModel(String when, double degrees, double scale) {
+        String wrong = onServer(sv -> {
+            if (!(sv.getOverworld().getEntity(display) instanceof DisplayEntity d)) return "gone";
+            NbtCompound t = d.writeNbt(new NbtCompound()).getCompound("transformation");
+            NbtList l = t.getList("left_rotation", NbtElement.FLOAT_TYPE), s = t.getList("scale", NbtElement.FLOAT_TYPE),
+                o = t.getList("translation", NbtElement.FLOAT_TYPE);
+            Quaternionf q = new Quaternionf(l.getFloat(0), l.getFloat(1), l.getFloat(2), l.getFloat(3));
+            Vector3f east = q.transform(new Vector3f(1, 0, 0));
+            Vector3f middle = q.transform(new Vector3f(s.getFloat(0) / 2, 0, s.getFloat(2) / 2))
+                .add(o.getFloat(0), o.getFloat(1), o.getFloat(2));
+            double a = Math.toRadians(degrees);
+            boolean ok = Math.abs(east.x - Math.cos(a)) < 0.01 && Math.abs(east.z - Math.sin(a)) < 0.01
+                && Math.abs(s.getFloat(0) - scale) < 0.01 && middle.length() < 0.01;
+            return ok ? "" : "east " + east + " scale " + s + " middle " + middle;
+        }, "?");
+        if (!wrong.isEmpty()) problems.add(when + ": " + wrong);
+    }
+
+    private static void remember(int region, int count) {
+        ids.clear();
+        ids.addAll(onServer(sv -> entities(sv, region).stream().map(Entity::getUuid).toList(), List.<UUID>of()));
+        if (ids.size() != count) problems.add("setup: " + ids.size() + " entities, want " + count);
+    }
+
+    /** Steps: nothing is left, one undo, and the same entities are back. */
+    private static void undoBrings(String what, int region, boolean riding) {
+        MouseCases.step(4, () -> {
+            int left = regionList(region).size();
+            if (left != 0) problems.add(what + " left " + left);
+            AliasArgCases.run("/bp history undo");
+        });
+        MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+        MouseCases.step(1, () -> checkBack(what, region, riding));
+    }
+
+    private static void checkBack(String what, int region, boolean riding) {
+        String wrong = onServer(sv -> {
+            List<Entity> back = entities(sv, region);
+            long same = back.stream().filter(e -> ids.contains(e.getUuid())).count();
+            boolean rides = back.stream().anyMatch(Entity::hasVehicle);
+            return same == ids.size() && back.size() == ids.size() && rides == riding ? ""
+                : back.size() + " back, " + same + " the same, riding " + rides;
+        }, "?");
+        if (!wrong.isEmpty()) problems.add(what + ", undone: " + wrong);
+    }
+}

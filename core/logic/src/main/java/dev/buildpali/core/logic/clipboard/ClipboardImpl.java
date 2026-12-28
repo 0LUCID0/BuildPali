@@ -15,6 +15,7 @@ import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -55,6 +56,8 @@ public class ClipboardImpl implements Clipboard {
     private int denseCount;
     private Block lastBlock;
     private int lastId = -1;
+
+    private List<ClipboardEntity> entities = Collections.emptyList();
 
     // bounds of every cell set
     private int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
@@ -102,8 +105,18 @@ public class ClipboardImpl implements Clipboard {
         this.paletteIndex = from.paletteIndex == null ? null : new IdentityHashMap<>(from.paletteIndex);
         this.cellData = from.cellData == null ? null : new HashMap<>(from.cellData);
         this.denseCount = from.denseCount;
+        this.entities = from.entities;
         this.minX = from.minX; this.minY = from.minY; this.minZ = from.minZ;
         this.maxX = from.maxX; this.maxY = from.maxY; this.maxZ = from.maxZ;
+    }
+
+    /** The entities copied with the blocks; empty unless the copy was asked for them. */
+    public List<ClipboardEntity> entities() {
+        return entities;
+    }
+
+    public void setEntities(List<ClipboardEntity> entities) {
+        this.entities = Collections.unmodifiableList(new ArrayList<>(entities));
     }
 
     @Override

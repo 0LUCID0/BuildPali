@@ -37,4 +37,13 @@ class EntityGizmoMathTest {
         assertEquals("rot=0.00,90.00,0.00", EntityGizmoMath.formatRotateDeltaSpec(1, 90.0));
         assertEquals("scale=1.5000,1.5000,1.5000", EntityGizmoMath.formatUniformScaleSpec(1.5));
     }
+
+    @Test
+    void aDisplaysTurnReadsBackAsTyped() {
+        org.joml.Quaternionf typed = new org.joml.Quaternionf()
+            .rotateY((float) Math.toRadians(-40)).rotateX((float) Math.toRadians(25)).rotateZ((float) Math.toRadians(-10));
+        assertTrue(new org.joml.Vector3f(25, 40, -10).distance(EntityGizmoMath.turnDegrees(0f, 0f, typed)) < 0.01f);
+        // the entity's own yaw is part of the turn
+        assertTrue(new org.joml.Vector3f(0, 90, 0).distance(EntityGizmoMath.turnDegrees(90f, 0f, new org.joml.Quaternionf())) < 0.01f);
+    }
 }

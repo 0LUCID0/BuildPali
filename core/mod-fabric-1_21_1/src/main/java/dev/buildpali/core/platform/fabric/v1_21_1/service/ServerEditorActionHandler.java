@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -115,6 +117,14 @@ public final class ServerEditorActionHandler {
                         new SelectionCustomPayloads.RegistryIdsPayload(kind, EditLimits.lines()));
                     return;
                 }
+                if ("global_mask".equals(kind)) {
+                    // the mask builder opens on the mask in force, whoever set it: the builder, a command or a macro
+                    var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+                    String mask = sel == null ? null : sel.getGlobalMaskExpression();
+                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                        new SelectionCustomPayloads.RegistryIdsPayload(kind, mask == null || mask.isBlank() ? List.of() : List.of(mask)));
+                    return;
+                }
                 if (kind.startsWith("structure_size:")) {
                     // the structure tool's preview box: the size its pieces take, laid out (not placed) at the player
                     String size = VanillaGeneration.structureSize(player.getServerWorld(),
@@ -145,14 +155,9 @@ public final class ServerEditorActionHandler {
                 String blk = p.block() == null ? "" : p.block().trim();
                 if (blk.isEmpty()) return;
                 BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-                String cmd;
-                if ("tree".equals(p.tool())) {
-                    cmd = "generate tree " + blk + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
-                } else {
-                    String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
-                    int rad = Math.clamp(p.radius(), 0, EditLimits.biomeRadius());   // the server's biome limit (config)
-                    cmd = "near biome " + biome + " " + rad + " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
-                }
+                BlockPos3i at = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
+                String cmd = "tree".equals(p.tool()) ? EditorOpLine.tree(blk, at)
+                    : EditorOpLine.biome(blk, Math.min(p.radius(), EditLimits.biomeRadius()), at);   // the server's biome limit (config)
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
                 return;
@@ -167,7 +172,4 @@ public final class ServerEditorActionHandler {
         }
     }
 
-    public static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {
-        return EditorOpActionDispatcher.opCommand(op, blockArg, dirArg, maskArg, amount);
-    }
 }

@@ -132,6 +132,8 @@ public final class EditorSettingsDtoMapper {
         dest.styleName = src.styleName != null ? src.styleName : "";
         dest.settingsSectionsOpen = src.settingsSectionsOpen != null
             ? new java.util.HashMap<>(src.settingsSectionsOpen) : new java.util.HashMap<>();
+        dest.deformSlots = src.deformSlots != null ? new LinkedHashMap<>(src.deformSlots) : new LinkedHashMap<>();
+        dest.poseSlots = src.poseSlots != null ? new LinkedHashMap<>(src.poseSlots) : new LinkedHashMap<>();
         dest.selectionBoxColor = src.selectionBoxColor;
         dest.hologramColor = src.hologramColor;
     }

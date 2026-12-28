@@ -645,7 +645,7 @@ public final class ImGuiToolOptionsPanel {
             ImGui.sameLine(0, 2f);
             if (iconTile("##bmask_bld_h", GuiIconResources.icon16("filter"), 20f,
                 tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
-                openScreen.accept(EditorScreenId.MASK_BUILDER.id);
+                openScreen.accept("mask_builder.brush");
             }
             return;
         }
@@ -1205,7 +1205,7 @@ public final class ImGuiToolOptionsPanel {
             } else {
                 ImGuiWidgets.note(txt(curMask));
                 if (smallButton(tr("gui.mask.chip.edit_in_advanced") + "##bm_adv")) {
-                    openScreen.accept(EditorScreenId.MASK_BUILDER.id);
+                    openScreen.accept("mask_builder.brush");
                 }
             }
             return;
@@ -1220,7 +1220,7 @@ public final class ImGuiToolOptionsPanel {
         ImGui.sameLine(0, 4f);
         if (actionTile("##bmask_bld", GuiIconResources.icon16("filter"),
             tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
-            openScreen.accept(EditorScreenId.MASK_BUILDER.id);
+            openScreen.accept("mask_builder.brush");
         }
     }
 

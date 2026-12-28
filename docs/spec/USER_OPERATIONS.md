@@ -180,7 +180,7 @@
 | CMD-NEAR-02 | `near fill <패턴> <반경> [깊이] [recursive=true] [at=x,y,z] [mask=]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
 | CMD-NEAR-03 | `near remove above`/`below <크기> [높이] [at=x,y,z] [mask=]`는 위·아래 블록을 없애고, `near remove block <마스크> <반경> [at=] [mask=]`는 마스크에 맞는 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-NEAR-04 | `near extinguish` `[반경, 기본 40] [at=x,y,z] [mask=]`는 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
-| CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
+| CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다. 전리품은 나오지 않고 `/bp history undo` 한 번으로 돌아온다 | `entities.remove_undo` | `UtilEntityCleanupHandler`, `UtilCommandExecutor`, `EntityHistory` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 | CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
@@ -363,9 +363,9 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
+| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 가장 작은 모서리 기준으로 복사한다(`-e`면 엔티티도) | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
 | CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
-| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
+| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(엔티티는 그대로 남는다) | 수동 | `BasicClipboardActionHandler` |
 
 #### 2. 붙여넣기 (Paste) 및 고급 플래그
 
@@ -666,11 +666,12 @@
 | CLG-COPY-01 | `/bp clipboard copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipCommands` |
 | CLG-COPY-02 | 구·원통·다각형 선택을 복사하면 모양 밖의 칸은 클립보드에 들어가지 않는다 | 수동 | `ClipboardEngine`, `SelectionService` |
 | CLG-COPY-03 | 선택이 없으면 복사를 거절하고, 선택 부피가 `maxSelectionVolume`을 넘으면 클립보드 한도를 넘는다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler`, `BuildPaliConfig` |
-| CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안의 엔티티도 담아 붙여넣을 때 같은 상대 위치에 함께 놓는다 | 수동 | `EntityClipboardHandler`, `BasicClipboardActionHandler` |
+| CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안에 선 엔티티(플레이어 제외)를 데이터와 탄 것까지 클립보드에 담고, 붙여넣으면(`at=`, `-o` 포함) 블록과 같은 상대 위치에 새 엔티티로 놓는다. `-e` 없이 새로 복사하면 엔티티는 없다 | `entities.clipboard_follows_blocks`, `ClipboardImplTest` | `EntityCopies`, `ClipboardEngine`, `ClipboardImpl` |
+| CLG-COPY-05 | 클립보드를 돌리고 뒤집고 크기를 바꾸면 엔티티 위치도 블록을 따라간다. 디스플레이는 모양까지 모든 축으로 돌고, 그 밖의 엔티티는 세로축 회전과 좌우 뒤집기만 방향이 바뀐다 | `entities.clipboard_follows_blocks`, `DisplayPoseTest`, `ClipboardAxisRotationTest` | `EntityCopies`, `DisplayPose`, `ClipboardTransform` |
 | CLG-CUT-01 | `/bp clipboard cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
 | CLG-PASTE-01 | `/bp clipboard paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
+| CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ### 크기 바꾸기 (Scale)

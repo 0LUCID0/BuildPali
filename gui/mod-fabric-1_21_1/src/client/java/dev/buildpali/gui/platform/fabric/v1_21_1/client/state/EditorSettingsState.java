@@ -146,6 +146,9 @@ public class EditorSettingsState {
     public String styleName = "";
     /** Settings sections the user opened or closed, by their title (a section not named here opens as it defaults). */
     public java.util.Map<String, Boolean> settingsSectionsOpen = new java.util.HashMap<>();
+    /** The player's saved deform formulas and armor stand poses, by name (a settings reset keeps them). */
+    public java.util.Map<String, String> deformSlots = new java.util.LinkedHashMap<>();
+    public java.util.Map<String, float[]> poseSlots = new java.util.LinkedHashMap<>();
     /** The selection box in the world. */
     public int selectionBoxColor = 0xFF4A9EFF;
     /** Shape, brush and paste previews (ghosts) in the world. */

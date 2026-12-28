@@ -117,6 +117,9 @@ final class LayoutStates {
             int theme = preset;
             both(out, "theme-" + EditorStyle.PRESET_KEYS[preset], scr -> theme(theme));
         }
+        for (String window : new String[]{"mask_builder.brush", "OPERATIONS", "deform", "scatter_studio", "entity_pose", "block_entity_editor"}) {
+            both(out, "window-" + window, scr -> scr.openScreen(window));
+        }
         both(out, "docks-narrow", scr -> { scr.setLeftDockWidth(130); scr.setRightDockWidth(130); });
         both(out, "docks-wide", scr -> { scr.setLeftDockWidth(300); scr.setRightDockWidth(300); });
         both(out, "left-closed", scr -> scr.setLeftCollapsed(true));
@@ -228,6 +231,8 @@ final class LayoutStates {
     private static void reset(EditorUiSurface scr) {
         ClientPermissionStore.restore(PERMISSIONS_WERE);
         scr.invokeAction("toolset.close_folder");
+        scr.invokeAction("section.close");
+        scr.closeOverlay(null);
         SelectionCases.moveCursor(2, 2);
         EditorState st = EditorState.get();
         st.alwaysShowAllOptions = false;
@@ -279,9 +284,9 @@ final class LayoutStates {
     }
 
     private static void commands() {
-        GuiEditorPackets.bpCommand("/bp selection info");
-        GuiEditorPackets.bpCommand("/bp selection count minecraft:stone,minecraft:andesite,minecraft:diorite,minecraft:granite");
-        GuiEditorPackets.bpCommand("/bp history list");
+        GuiEditorPackets.bpCommand("selection info");
+        GuiEditorPackets.bpCommand("selection count minecraft:stone,minecraft:andesite,minecraft:diorite,minecraft:granite");
+        GuiEditorPackets.bpCommand("history list");
     }
 
     private static List<String> blueprints() {

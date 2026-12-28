@@ -1,6 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -8,6 +7,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionServi
 
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.core.logic.history.HistorySummary;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
@@ -43,7 +43,7 @@ import net.minecraft.world.GameRules;
  *
  * Parts:
  * - Game-rule registry and validation (ruleKeys, ruleValueOk)
- * - Operation action routing and /bp command builders (handleOp, runOp, opCommand, quoteIfSpaced)
+ * - Operation action routing (handleOp, runOp); the /bp lines are EditorOpLine's
  * - World rule, schematic, and selection handlers (handleWorld, handleSchem, setSel)
  * - Editor sync payload senders (sendClipHistory, sendJobs, sendWorldRules, sendHistoryList)
  */
@@ -118,7 +118,8 @@ final class EditorOpActionDispatcher {
             } catch (NumberFormatException ignored) { }
             return;
         }
-        if (action.startsWith("entity_")) {
+        // only these three: the others (entity_xform, entity_dup, ...) name one entity and are handled further down
+        if ("entity_count".equals(action) || "entity_remove".equals(action) || "entity_summon".equals(action)) {
             EditorEntityActionHandler.handleEntity(player, action, p);
             return;
         }
@@ -421,7 +422,10 @@ final class EditorOpActionDispatcher {
     }
 
     private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
-        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount(), p.radius(), p.center());
+        BlockPos c = p.center();
+        String cmd = EditorOpLine.of(op, p.block(), p.brushType(), p.mask(), p.amount(),
+            "clentaminate".equals(op) ? Math.min(p.radius(), EditLimits.brushRadius()) : p.radius(),
+            c == null ? null : BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
         if (cmd == null) return;
         var server = player.getServer();
         if (server == null) return;
@@ -432,168 +436,5 @@ final class EditorOpActionDispatcher {
         } else {
             run.run();
         }
-    }
-
-    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {
-        return opCommand(op, blockArg, dirArg, maskArg, amount, 0);
-    }
-
-    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount, int radius) {
-        return opCommand(op, blockArg, dirArg, maskArg, amount, radius, null);
-    }
-
-    /** As above, with the block the editor's point tools clicked ({@code at=}); null for the ops that have none. */
-    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount, int radius,
-                            BlockPos center) {
-        String block = blockArg == null ? "" : blockArg.trim();
-        String dir   = dirArg == null ? "" : dirArg.trim();
-        String mask  = maskArg == null ? "" : maskArg.trim();
-        int amt      = Math.max(1, amount);
-
-        return switch (op) {
-            case "set", "fill"    -> block.isEmpty() ? null : "edit set " + block;
-            case "replace"        -> (block.isEmpty() || mask.isEmpty()) ? null : "edit replace " + mask + " " + block;
-            case "walls"          -> block.isEmpty() ? null : "edit walls " + block;
-            case "faces"          -> block.isEmpty() ? null : "edit faces " + block;
-            case "overlay"        -> block.isEmpty() ? null : "edit overlay " + block;
-            case "naturalize"     -> "edit naturalize";
-            case "hollow"         -> "edit hollow " + amt;
-            case "smooth"         -> "edit smooth " + amt;
-            case "deform"         -> block.isEmpty() ? null : "edit deform " + quoteIfSpaced(block);
-            case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
-            // the selection goes with the blocks (it stayed behind on the emptied cells, as if they had been deleted);
-            // its air stays behind (moved, it cleared what stood where the blocks went)
-            case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir) + " -s -a";
-            case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
-            case "count"          -> block.isEmpty() ? null : "selection count " + block;
-            case "distr"          -> "selection distribution";
-            case "expand"         -> "selection expand " + amt + (dir.isEmpty() ? "" : " " + dir);
-            case "contract"       -> "selection contract " + amt + (dir.isEmpty() ? "" : " " + dir);
-            case "sel_shift"      -> "selection shift " + amt + (dir.isEmpty() ? "" : " " + dir);
-            case "sel_clear"      -> "selection clear";
-            case "sel_union"      -> "selection union";
-            case "sel_intersect"  -> "selection intersect";
-            case "sel_subtract"   -> "selection subtract";
-            case "sel_mode"       -> dir.isEmpty() ? null : "selection wand mode " + dir;
-            case "hpos1"          -> "selection pos1 aim";
-            case "hpos2"          -> "selection pos2 aim";
-            case "copy"           -> "clipboard copy";
-            case "cut"            -> "clipboard cut";
-            case "paste"          -> "clipboard paste";
-            case "rotate"         -> "clipboard rotate " + amount;
-            case "clip_scale"     -> "clipboard scale " + String.format(Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
-            case "flip"           -> "clipboard flip " + (dir.isEmpty() ? "x" : dir);
-            case "undo"           -> "history undo";
-            case "redo"           -> "history redo";
-            case "undo_to"        -> "history undo block " + amt;
-            case "redo_to"        -> "history redo block " + amt;
-            // the selection turned, mirrored or pushed out in place (the builder handles): the same edit commands
-            case "rotate_sel"     -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir);
-            case "flip_sel"       -> "edit flip " + (dir.isEmpty() ? "x" : dir);
-            case "extrude_sel"    -> amount == 0 ? null : "edit extrude " + amount + " " + (dir.isEmpty() ? "up" : dir);
-            // the GUI path tools: their own points (x,y,z;...) in the block slot, the pattern in the mask slot
-            case "path"           -> block.isEmpty() ? null : "generate path line " + (mask.isEmpty() ? "stone" : mask) + " "
-                + java.math.BigDecimal.valueOf(Math.clamp(amount, 0, 100) / 100.0).stripTrailingZeros().toPlainString()
-                + " " + Math.clamp(radius, 0, 8) + " points=" + block.replace(" ", "");
-            case "surface"        -> block.isEmpty() ? null : "generate path surface " + (dir.isEmpty() ? "smart" : dir) + " "
-                + (mask.isEmpty() ? "stone" : mask) + " " + Math.clamp(radius, 1, 8) + " points=" + block.replace(" ", "");
-            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "system configuration physics " + dir : null;
-            // the selection as displays turned by any angle, and the selection edits of the edit panel
-            case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays=true";
-            case "palette_replace" -> replacePairs(block + mask);
-            case "distort"        -> "edit distort " + Math.clamp(radius, 2, 64) + " " + Math.clamp(amount, 1, 8);
-            case "shatter"        -> "edit shatter " + Math.clamp(amount, 2, 64) + " " + Math.clamp(radius, 1, 4);
-            case "autoshade"      -> block.isEmpty() ? null
-                : "edit autoshade " + noSpaces(block) + " " + (dir.isEmpty() ? "up" : dir);
-            // the point tools: the clicked block as at=
-            case "paste_at"       -> center == null ? null : "clipboard paste" + at(center);
-            case "clentaminate"   -> center == null ? null : dressCommand(dir, block, radius, amount) + at(center);
-            case "text"           -> center == null || block.isBlank() ? null : textCommand(blockArg, mask, amount, radius, dir) + at(center);
-            case "state_flip"     -> center == null || !dir.matches("[a-z_]+") ? null : "near state " + dir + at(center);
-            case "sign_text"      -> center == null ? null : signCommand(blockArg) + at(center);
-            case "symmetry"       -> center == null || !dir.matches("x?y?z?(r2|r4)?") ? null
-                : "tool symmetry " + (dir.isEmpty() ? "off" : dir) + at(center);
-            default               -> null;
-        };
-    }
-
-    private static String at(BlockPos c) {
-        return " at=" + c.getX() + "," + c.getY() + "," + c.getZ();
-    }
-
-    private static String noSpaces(String s) {
-        return s.replaceAll("\\s+", "");
-    }
-
-    /** A brigadier quoted string: the text as typed, with quote and backslash escaped. */
-    private static String quoted(String s) {
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-    }
-
-    /** The palette panel's "from>to; from>to" as {@code edit replace pairs from to from to}. */
-    private static String replacePairs(String mapping) {
-        StringBuilder out = new StringBuilder();
-        for (String pair : mapping.split("[;\\n]")) {
-            int gt = pair.indexOf('>');
-            if (gt <= 0 || gt == pair.length() - 1) continue;
-            String from = noSpaces(pair.substring(0, gt)), to = noSpaces(pair.substring(gt + 1));
-            if (from.isEmpty() || to.isEmpty()) continue;
-            out.append(' ').append(from).append(' ').append(to);
-        }
-        return out.isEmpty() ? null : "edit replace pairs" + out;
-    }
-
-    /** The Clentaminator's mode and option (ground, "tall", crop[:grown]) as {@code near dress}. */
-    private static String dressCommand(String mode, String option, int radius, int density) {
-        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + RatioArgumentType.ofPercent(Math.clamp(density, 1, 100));
-        String opt = noSpaces(option).toLowerCase(Locale.ROOT);
-        return switch (mode) {
-            case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);
-            case "crops" -> "near dress crops " + (opt.isEmpty() ? "wheat" : opt.replace(":grown", "")) + r
-                + (opt.endsWith(":grown") ? " grown=true" : "");
-            case "clear" -> "near dress clear" + r;
-            default -> "near dress decorations" + r + (opt.contains("tall") ? " tall=true" : "");
-        };
-    }
-
-    /** The text tool's "floor|wall:facing:font" with its text, pattern, scale and depth as {@code generate text}. */
-    private static String textCommand(String text, String pattern, int scale, int depth, String how) {
-        String[] h = how.split(":", 3);
-        String facing = h.length > 1 && h[1].matches("north|south|east|west") ? h[1] : "me";
-        String font = h.length > 2 ? h[2] : "pixel";
-        return "generate text " + (pattern.isEmpty() ? "stone" : noSpaces(pattern)) + " " + quoted(text)
-            + " scale=" + Math.clamp(scale, 1, 6) + " depth=" + Math.clamp(depth, 1, 8) + " dir=" + facing
-            + ("floor".equals(h[0]) ? " floor=true" : "")
-            + (font.isEmpty() || "pixel".equals(font) || font.matches(".*\\s.*") ? "" : " font=" + font);
-    }
-
-    /** The sign editor's newline-separated lines (four at most) as {@code near sign "line" ...}. */
-    private static String signCommand(String lines) {
-        String[] l = (lines == null ? "" : lines).split("\n", -1);
-        StringBuilder out = new StringBuilder("near sign");
-        for (int i = 0; i < Math.min(4, l.length); i++) out.append(' ').append(quoted(l[i]));
-        return out.toString();
-    }
-
-    /** The angle the builder sent: the block slot's number when it has one (any angle, "22.5"), else whole degrees. */
-    private static String angleText(String block, int amount) {
-        if (!block.isEmpty()) {
-            try {
-                double d = Double.parseDouble(block);
-                if (Double.isFinite(d)) return java.math.BigDecimal.valueOf(d).stripTrailingZeros().toPlainString();
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return String.valueOf(amount);
-    }
-
-    private static String quoteIfSpaced(String raw) {
-        if (raw.length() >= 2 && raw.startsWith("\"") && raw.endsWith("\"")) return raw;
-        for (int i = 0; i < raw.length(); i++) {
-            if (Character.isWhitespace(raw.charAt(i))) {
-                return "\"" + raw.replace("\"", "\\\"") + "\"";
-            }
-        }
-        return raw;
     }
 }

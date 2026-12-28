@@ -9,6 +9,7 @@ import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
@@ -83,6 +84,7 @@ public final class ClipboardTransformService {
                 }
             }
         }
+        out.setEntities(EntityCopies.scaled(EntityCopies.from(min, ClipboardEngine.entitiesOf(current)), f));
         Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
         return recorded(player, n);
@@ -175,6 +177,12 @@ public final class ClipboardTransformService {
                     }
                 }
             }
+            List<ClipboardEntity> entities = EntityCopies.from(min, ClipboardEngine.entitiesOf(current));
+            ServerWorld world = player.getServerWorld();
+            out.setEntities(axis != null
+                ? EntityCopies.flipped(world, entities, new int[]{w, h, l}, axis)
+                : EntityCopies.turned(world, entities, new int[]{w, h, l},
+                    new int[]{result.getWidth(), result.getHeight(), result.getLength()}, rotAxis, degrees));
             Clipboard updated = current.getOrigin() != null ? out.withOrigin(current.getOrigin()) : out;
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), updated);
             return n;

@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
@@ -157,6 +158,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private EditorScreenId.RightGroup activeRightGroup = EditorScreenId.RightGroup.WORLD_JOBS;
     private EditorScreenId activeRightPanel = EditorScreenId.WORLD;
     private EditorScreenId activeSectionPopupTarget = EditorScreenId.OPERATIONS;
+    /** The section shown at the top of the left dock; null when none is. */
+    private EditorScreenId dockSection;
     private boolean sectionOpenAsPopup = false;
 
     private String settingsCategory = "build";
@@ -1031,6 +1034,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             panelHeaderBar(tr("gui.activity.tools"),
                 null,
                 () -> setLeftCollapsed(true));
+            if (dockSection != null) {
+                visibleControlIds.add("section." + dockSection.id);
+                panelHeaderBar(tr(dockSection.langKey), null, () -> dockSection = null);
+                overlayPanels.drawReplaceSection(st, () -> { });
+                ImGui.separator();
+            }
             List<BlockPlacement> leftBlocks = workspaceLayout.blocksIn(Slot.LEFT_DOCK);
             if (leftBlocks.isEmpty()) {
                 ImGuiWidgets.paragraph(tr("gui.layout.empty_left"));
@@ -1228,7 +1237,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             case WALLS -> EditCommandHelper.sendWallsCommand(CurrentMaterial.get());
             case EXPAND -> SelectionCommandHelper.sendExpandCommand(1);
             case CLEAR_SELECTION -> SelectionCommandHelper.sendClearSelectionCommand();
-            case COPY -> GuiEditorPackets.op("copy");
+            case COPY -> ClipboardCommandHelper.sendCopyCommandWithTracking();
             case CUT -> GuiEditorPackets.op("cut");
             case PASTE -> st.armPastePlacement();
             case ROTATE -> GuiEditorPackets.op("rotate", 90);
@@ -1848,10 +1857,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     }
 
     private void openSection(EditorScreenId sectionId) {
+        if (sectionId == EditorScreenId.MASK) {
+            openScreen(EditorScreenId.MASK_BUILDER.id);
+            return;
+        }
         if (sectionOpenAsPopup) {
             activeSectionPopupTarget = sectionId;
             windowManager.openPopup(EditorScreenId.SECTION_POPUP);
         } else {
+            if (sectionId == EditorScreenId.OPERATIONS) dockSection = sectionId;
             layoutState.setLeftCollapsed(false, this.width);
         }
     }
@@ -2240,10 +2254,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 return true;
             }
             case MODAL -> {
+                if (id == EditorScreenId.MASK_BUILDER) overlayPanels.openMaskBuilder("mask_builder.brush".equalsIgnoreCase(screenId));
                 windowManager.openModal(id);
                 return true;
             }
             case WINDOW -> {
+                if (id == EditorScreenId.BLOCK_ENTITY_EDITOR) overlayPanels.openBlockEntity(ViewportRaycastManager.getCurrentHit());
                 ImGuiLayoutState.Rect vp = this.lastLayout != null
                     ? this.lastLayout.viewport()
                     : new ImGuiLayoutState.Rect(0, 32, Math.max(160, this.width), Math.max(120, this.height - 56));
@@ -2366,6 +2382,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             applyAxiomProfile();
             return true;
         }
+        if ("section.close".equals(actionId)) {
+            dockSection = null;
+            return true;
+        }
+        if (overlayPanels.runAction(actionId)) return true;
         if (QuickToolRegistry.find(actionId) != null) {
             QuickToolRegistry.toggle(actionId, st);
             return true;
@@ -2570,6 +2591,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             refreshCommandAssistState();
             return true;
         }
+        if (overlayPanels.setReplaceText(controlId, text)) return true;
         if ("catalog.search".equals(controlId)) {
             overlayPanels.catalogSearchInput().set(text == null ? "" : text);
             return true;
@@ -2610,6 +2632,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if ("palette.error".equals(controlId)) return lastCommandError;
         if ("palette.hint".equals(controlId)) return lastCommandHint;
         if ("settings.active_category".equals(controlId)) return settingsCategory;
+        String window = overlayPanels.valueShown(controlId);
+        if (window != null) return window;
         return controlTexts.getOrDefault(controlId, "");
     }
 

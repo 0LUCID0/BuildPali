@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.clipboard;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 
@@ -101,5 +102,14 @@ class ClipboardImplTest {
 
         long count = clipboard.streamBlocks().count();
         assertEquals(2, count, "Should have 2 blocks");
+    }
+
+    @Test
+    void aNewOriginKeepsTheEntities() {
+        clipboard.setEntities(Collections.singletonList(new ClipboardEntity(1.5, 0, 2.5, "stand")));
+        ClipboardImpl moved = (ClipboardImpl) clipboard.withOrigin(new BlockPos3i(5, 5, 5));
+
+        assertEquals(1, moved.entities().size());
+        assertEquals("stand", moved.entities().get(0).data);
     }
 }

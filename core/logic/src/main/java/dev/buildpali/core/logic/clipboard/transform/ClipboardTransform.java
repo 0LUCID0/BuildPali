@@ -391,6 +391,24 @@ public final class ClipboardTransform {
         return src;
     }
 
+    /**
+     * Where a point of the clipboard goes (an entity's place; a cell goes by {@link #rotatedPosition} or
+     * {@link #freeSource}): turned about the middle of the old box, which becomes the middle of the new one.
+     */
+    public static double[] turnedPoint(double[] point, int[] size, int[] turnedSize, RotationAxis axis, double degrees) {
+        int a = planeA(axis), b = planeB(axis);
+        double r = Math.toRadians(degrees), cos = Math.cos(r), sin = Math.sin(r);
+        if (isQuarterTurn(degrees)) {
+            cos = Math.rint(cos);
+            sin = Math.rint(sin);
+        }
+        double u = point[a] - size[a] / 2.0, v = point[b] - size[b] / 2.0;
+        double[] out = point.clone();
+        out[a] = turnedSize[a] / 2.0 + u * cos - v * sin;
+        out[b] = turnedSize[b] / 2.0 + u * sin + v * cos;
+        return out;
+    }
+
     /** The plane a turn about {@code axis} happens in: its first coordinate (x for Y and Z, y for X)... */
     private static int planeA(RotationAxis axis) {
         return axis == RotationAxis.X ? 1 : 0;

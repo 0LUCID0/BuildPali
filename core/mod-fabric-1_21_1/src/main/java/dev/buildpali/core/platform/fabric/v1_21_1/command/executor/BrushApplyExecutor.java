@@ -25,7 +25,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardPool;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
-import net.minecraft.entity.Entity;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.math.Box;
@@ -50,7 +50,7 @@ public final class BrushApplyExecutor {
         double r = Math.max(1, radius);
         var mobs = world.getEntitiesByClass(MobEntity.class, new Box(c, c).expand(r),
             e -> e instanceof HostileEntity && e.getPos().squaredDistanceTo(c) <= r * r);
-        mobs.forEach(Entity::kill);
+        EntityHistory.remove(player, mobs, "Butcher brush");
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.butcher.complete",
             "count", String.valueOf(mobs.size())), true);
         return mobs.size();

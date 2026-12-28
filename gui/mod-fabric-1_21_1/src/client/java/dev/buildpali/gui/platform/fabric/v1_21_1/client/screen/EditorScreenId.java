@@ -66,7 +66,7 @@ public enum EditorScreenId {
 
     // ── Modals (dims viewport; blocks editor hotkeys) ──
     SETTINGS("settings", "gui.settings.title", Presentation.MODAL, Stage.BASIC, null, "set", "settings_modal", "preset"),
-    MASK_BUILDER("mask_builder", "gui.mask_builder.title", Presentation.MODAL, Stage.ADVANCED, null, "mask_builder"),
+    MASK_BUILDER("mask_builder", "gui.mask_builder.title", Presentation.MODAL, Stage.ADVANCED, null, "mask_builder", "mask_builder.brush"),
     SCHEMATIC_BROWSER("schematic_browser", "gui.schematic_browser.title", Presentation.MODAL, Stage.BASIC, null, "schematic_browser", "schem_browser"),
     EXPORT("export", "gui.export.title", Presentation.MODAL, Stage.ADVANCED, null, "export"),
     DECISION("decision", "gui.decision.title", Presentation.MODAL, Stage.BASIC, null, "decision", "confirm"),

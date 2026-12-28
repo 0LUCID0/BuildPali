@@ -168,8 +168,8 @@ public final class EditCommandHelper {
         }
     }
 
-    public static void sendSignTextUpdateCommand(String l1, String l2, String l3, String l4) {
-        BlockPos target = CommandContextHelper.getCrosshairTarget();
+    /** Writes the front of the sign at {@code target} (null: refused with a message). */
+    public static void sendSignTextUpdateCommand(BlockPos target, String l1, String l2, String l3, String l4) {
         if (target != null) {
             StringBuilder lines = new StringBuilder();
             for (String l : new String[]{l1, l2, l3, l4}) {

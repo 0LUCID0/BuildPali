@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.entity.ItemEntity;
@@ -20,6 +21,8 @@ import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -49,23 +52,10 @@ public final class UtilEntityCleanupHandler {
                 c.x + searchRadius, c.y + searchRadius, c.z + searchRadius
             );
 
-            int killed = 0;
-            var entities = world.getEntitiesByClass(MobEntity.class, box, e -> e instanceof HostileEntity);
+            List<Entity> found = new ArrayList<>(world.getEntitiesByClass(MobEntity.class, box, e -> e instanceof HostileEntity));
+            if (flags.contains("-r")) found.addAll(world.getEntitiesByClass(ArmorStandEntity.class, box, e -> true));
 
-            for (var entity : entities) {
-                entity.kill();
-                killed++;
-            }
-
-            if (flags.contains("-r")) {
-                var armorStands = world.getEntitiesByClass(ArmorStandEntity.class, box, e -> true);
-                for (var e : armorStands) {
-                    e.kill();
-                    killed++;
-                }
-            }
-
-            final int finalKilled = killed;
+            final int finalKilled = EntityHistory.remove(player, found, "Remove mobs");
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.butcher.complete",
                 "count", String.valueOf(finalKilled)), false);
             return 1;
@@ -100,52 +90,25 @@ public final class UtilEntityCleanupHandler {
                 c.x + searchRadius, c.y + searchRadius, c.z + searchRadius
             );
 
-            int removed = 0;
-
-            switch (type) {
-                case "items" -> {
-                    var items = world.getEntitiesByClass(ItemEntity.class, box, e -> true);
-                    for (var e : items) { e.discard(); removed++; }
-                }
-                case "arrows" -> {
-                    var arrows = world.getEntitiesByClass(ArrowEntity.class, box, e -> true);
-                    for (var e : arrows) { e.discard(); removed++; }
-                }
-                case "xp" -> {
-                    var xp = world.getEntitiesByClass(ExperienceOrbEntity.class, box, e -> true);
-                    for (var e : xp) { e.discard(); removed++; }
-                }
-                case "boats" -> {
-                    var boats = world.getEntitiesByClass(BoatEntity.class, box, e -> true);
-                    for (var e : boats) { e.discard(); removed++; }
-                }
-                case "minecarts" -> {
-                    var minecarts = world.getEntitiesByClass(AbstractMinecartEntity.class, box, e -> true);
-                    for (var e : minecarts) { e.discard(); removed++; }
-                }
-                case "paintings" -> {
-                    var paintings = world.getEntitiesByClass(PaintingEntity.class, box, e -> true);
-                    for (var e : paintings) { e.discard(); removed++; }
-                }
-                case "itemframes" -> {
-                    var itemFrames = world.getEntitiesByClass(ItemFrameEntity.class, box, e -> true);
-                    for (var e : itemFrames) { e.discard(); removed++; }
-                }
-                case "projectiles" -> {
-                    var projectiles = world.getEntitiesByClass(ProjectileEntity.class, box, e -> true);
-                    for (var e : projectiles) { e.discard(); removed++; }
-                }
-                case "all" -> {
-                    var all = world.getEntitiesByClass(Entity.class, box, e -> !(e instanceof PlayerEntity));
-                    for (var e : all) { e.discard(); removed++; }
-                }
-                default -> {
-                    source.sendError(BuildPaliCoreFabricMod.msg("msg.remove.invalid_type", "type", type));
-                    return 0;
-                }
+            Class<? extends Entity> kind = switch (type) {
+                case "items" -> ItemEntity.class;
+                case "arrows" -> ArrowEntity.class;
+                case "xp" -> ExperienceOrbEntity.class;
+                case "boats" -> BoatEntity.class;
+                case "minecarts" -> AbstractMinecartEntity.class;
+                case "paintings" -> PaintingEntity.class;
+                case "itemframes" -> ItemFrameEntity.class;
+                case "projectiles" -> ProjectileEntity.class;
+                case "all" -> Entity.class;
+                default -> null;
+            };
+            if (kind == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.remove.invalid_type", "type", type));
+                return 0;
             }
 
-            final int finalRemoved = removed;
+            final int finalRemoved = EntityHistory.remove(player,
+                world.getEntitiesByClass(kind, box, e -> !(e instanceof PlayerEntity)), "Remove " + type);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.remove.complete",
                 "type", type, "count", String.valueOf(finalRemoved)), false);
             return 1;

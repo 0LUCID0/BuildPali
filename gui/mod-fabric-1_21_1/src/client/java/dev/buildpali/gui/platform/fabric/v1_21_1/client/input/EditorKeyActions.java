@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
@@ -116,7 +117,7 @@ public final class EditorKeyActions {
                 SelectionCommandHelper.sendClearSelectionCommand();
                 return true;
             case "copy":
-                GuiEditorPackets.op("copy");
+                ClipboardCommandHelper.sendCopyCommandWithTracking();
                 return true;
             case "cut":
                 GuiEditorPackets.op("cut");

@@ -68,7 +68,7 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
     }
 
     /** Clockwise as seen from above, matching ClipboardTransform's position rotation (east -> south). */
-    private static BlockRotation toMinecraft(ClipboardTransform.Rotation rotation) {
+    public static BlockRotation toMinecraft(ClipboardTransform.Rotation rotation) {
         switch (rotation) {
             case CW_90:  return BlockRotation.CLOCKWISE_90;
             case CW_180: return BlockRotation.CLOCKWISE_180;
@@ -78,7 +78,7 @@ public final class MinecraftStateTransformer implements ClipboardTransform.State
     }
 
     /** "id[k=v,...]" -> state, or null when the id isn't a registered block. */
-    private static BlockState parse(String blockState) {
+    public static BlockState parse(String blockState) {
         int open = blockState.indexOf('[');
         String id = open < 0 ? blockState : blockState.substring(0, open);
         Identifier ident = Identifier.tryParse(id);

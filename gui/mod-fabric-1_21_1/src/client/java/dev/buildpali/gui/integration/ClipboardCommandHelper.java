@@ -14,9 +14,11 @@ public final class ClipboardCommandHelper {
 
     private ClipboardCommandHelper() {}
 
+    /** The copy every button and key sends. */
     public static void sendCopyCommandWithTracking() {
-        GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();
+        if (f.copyEntities) GuiEditorPackets.bpCommand("clipboard copy -e");
+        else GuiEditorPackets.op("copy");
         if (f.selectionPos1 != null && f.selectionPos2 != null) {
             int w = Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
             int h = Math.abs(f.selectionPos2.getY() - f.selectionPos1.getY()) + 1;

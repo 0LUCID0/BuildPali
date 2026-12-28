@@ -84,11 +84,11 @@ Stores copied blocks and their placement bounds.
 - `BlockStateGroupingStrategy.java` — Groups block states by block type to ensure sequential ID assignment for optimal palette compression.
 - `BlockStateRegistry.java` — High-performance runtime registry for BlockState to int ID mapping.
 - `BlockStateRegistryMetrics.java` — Calculates estimated memory usage and diagnostics for BlockStateRegistry collections.
+- `ClipboardEntity.java` — An entity held in a clipboard beside its blocks: where it stands, and its data as the platform keeps it.
 - `ClipboardImpl.java` — In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `ClipboardStoreImpl.java` — SPI implementation of ClipboardStore.
 - `CoreClipboardModule.java` — Main facade for the clipboard system in core:logic.
-- `EntityClipboard.java` — Per-player entity clipboard — stores entity NBT snapshots captured during /bp clipboard copy -e and replays them on /bp clipboard paste.
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
 - `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
@@ -123,6 +123,7 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
+- `EditorOpLine.java` — The /bp line of an editor button: the server runs it and the editor shows it, so what is shown is what ran.
 - `OutputPolicy.java` — Per-player chat and action-bar output preferences for alias expansion, result detail, repeating-line coalescing, job progress, and error hints.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
@@ -1182,7 +1183,6 @@ Registers editor command families with the game dispatcher.
 Copies and pastes blocks and manages clipboard slots.
 
 - `BasicClipboardActionHandler.java` — Handles basic clipboard manipulation and delegations to ShapeCommands.
-- `EntityClipboardHandler.java` — Handles capturing and pasting entities associated with clipboard operations.
 - `ShareClipboardHandler.java` — Handles sharing the active clipboard between players.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
@@ -1431,6 +1431,7 @@ Applies editing services to the live game world.
 - `Clentaminator.java` — The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.
 - `CompassService.java` — Sends wand, compass and hpos feedback per player: a run's first line to chat, the rest to the action bar, then the last.
 - `DisplayEdits.java` — Display entities (Axiom's display editing): place a block, item or text display at a block, change its content, size and turn, or remove it.
+- `DisplayPose.java` — A display entity's transformation: turns, sizes and mirrors its model about the entity's own point.
 - `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
 - `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).
 - `EditorBrushActionDispatcher.java` — Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
@@ -1438,6 +1439,7 @@ Applies editing services to the live game world.
 - `EditorEntityActionHandler.java` — Handles editor entity operations (summon, count, remove).
 - `EditorOpActionDispatcher.java` — Carries out the GUI editor's operation actions (edits, rotations, world rules, schematics, selection points) as /bp work.
 - `EditorSchemActionHandler.java` — Handles schematic actions from the editor GUI (list, load, save, delete).
+- `EntityHistory.java` — Entity edits in the player's history: what each entity was before and after, so undo and redo put it back.
 - `FabricWorldService.java` — Fabric 월드 접근 서비스
 - `FeatureScatter.java` — WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla configured feature — a tree, or the pumpkin patch — tried on the ground of density of the columns of a region.
 - `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp generate heightmap.
@@ -1478,6 +1480,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
+- `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
@@ -1662,6 +1665,7 @@ Checks the availability of localized core messages.
 
 Checks live-world edit services and wand settings.
 
+- `DisplayPoseTest.java` — DisplayPose, checked by where the game would draw points of the model.
 - `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat.
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.

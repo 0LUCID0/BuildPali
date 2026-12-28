@@ -462,7 +462,7 @@
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
     | GS-WIN-01 | 위에 뜨는 화면의 종류는 위 표대로다: 명령 팔레트·선택기·클립보드 기록·섹션 팝업은 팝업, 설정·마스크 조립·스키매틱 목록·내보내기·확인은 모달, 패턴·단축키 표·변형·흩뿌리기·다중 그라데이션·매크로·엔티티 편집·블록 엔티티 편집은 창 | `EditorScreenIdTest` | `EditorScreenId`, `ImGuiWindowManager` |
-    | GS-WIN-02 | 블록 치환은 따로 뜨지 않고 채우기 섹션의 '바꾸기' 고급에 있다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
+    | GS-WIN-02 | '바꾸기'는 좌측 도크 맨 위에 채우기/바꾸기 칸을 연다: 무엇을(마스크), 무엇으로(빈칸이면 지금 재료). 설정이 켜져 있으면 같은 칸이 팝업으로 열린다 | `ui.windows_show_current_values` | `ImGuiOverlayPanels`, `BuildPaliEditorScreen` |
     | GS-WIN-03 | 창은 뷰포트 오른쪽 위에 열리고 끌어서 옮길 수 있으며 도크에 붙지 않는다 | 수동 | `ImGuiWindowManager` |
     | GS-WIN-04 | 창은 여러 개를 함께 열 수 있고, 모달이 열려도 밑의 창은 닫히지 않는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | `ImGuiWindowManager` |
     | GS-WIN-05 | 같은 창은 하나만 열리고, 이미 열린 창을 다시 열면 맨 앞으로 온다 | 수동 | `ImGuiWindowManager` |
@@ -473,6 +473,10 @@
     | GS-WIN-10 | 설정 "닫을 때 열려 있던 창 다시 열기"(레이아웃 페이지)를 켜면 에디터를 다시 열 때 그 창들이 다시 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager`, `EditorSettingsState`, `BuildPaliEditorScreen` |
     | GS-WIN-11 | 다시 연 창은 설정과 상관없이 마지막 위치에 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
     | GS-WIN-12 | 다시 연 창은 설정과 상관없이 입력하던 값을 유지한다 | 수동 | `ImGuiWindowManager`, `ImGuiOverlayPanels` |
+    | GS-WIN-13 | 마스크 만들기 창은 연 곳의 마스크를 보여 주고 거기에 적용한다: 브러시 옵션에서 열면 브러시 마스크, 그 밖에는 모든 편집에 걸린 마스크(명령으로 정한 것도) | `ui.windows_show_current_values` | `ImGuiOverlayPanels`, `MaskRecipe`, `ServerEditorActionHandler` |
+    | GS-WIN-14 | 변형 창은 변형 브러시와 같은 수식을, 흩뿌리기 창은 지금 재료의 블록과 비율을 보여 주고 고친다 | `ui.windows_show_current_values` | `ImGuiOverlayPanels`, `CurrentMaterial`, `EditorState` |
+    | GS-WIN-15 | 저장한 변형 수식과 거치대 자세는 게임을 다시 켜도 남는다 | 수동 | `EditorSettingsState`, `EditorSettingsDtoMapper`, `ImGuiOverlayPanels` |
+    | GS-WIN-16 | 블록 엔티티 편집 창은 열 때 가리킨 블록만 고치고, 표지판이면 적힌 글이 채워져 있다. NBT 칸에는 그 대상의 데이터만 보인다 | `ui.windows_show_current_values` | `ImGuiOverlayPanels`, `NbtViewStore`, `EditCommandHelper` |
 
 4. **글자 키의 주인** **[정함]** (2026-12-01):
     - **포커스 하나가 받음**: 키는 키보드 포커스를 가진 곳 하나가 받습니다. 순서는 텍스트 칸 → 팝업 → 모달 → 창 → 도크 → 뷰포트입니다.
@@ -585,7 +589,7 @@
     | GS-FIRST-20 | 설정, F1 단축키 표, 명령 팔레트, 명령어 모두에서 같은 튜토리얼 파트 목록을 연다 | 수동 | `EditorTutorialManager`, `PaletteCatalog`, `SysCommands` |
     | GS-FIRST-21 | 빈 상태 문구는 사과 대신 무엇을 하면 되는지와 그 행동 버튼을 보여 준다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels` |
     | GS-FIRST-22 | 기록 패널의 작업 줄마다 그 명령이 보이고, 누르면 복사하거나 명령 팔레트에 넣는다 | 수동 | `ImGuiRightPanels`, `MainScreenCommandRouter` |
-    | GS-FIRST-23 | GUI에서 실행한 직후 상태바에 그 명령을 잠깐 보여 주고, 설정에서 끌 수 있다 | 수동 | `MainScreenCommandRouter`, `EditorSettingsState`, `EditorHudRenderer` |
+    | GS-FIRST-23 | GUI에서 실행한 직후 상태바에 그 명령을 보여 주고, 설정에서 끌 수 있다. 보이는 줄은 서버가 실행한 줄 그대로이거나 채팅에 치면 똑같이 되는 줄이다(클릭한 자리는 `at=`으로). 그런 명령이 없는 동작(브러시 칠하기, 올가미)은 보여 주지 않는다 | `tool.shape_shows_the_command_it_is`, `EditorOpCommandTest` | `EditorOpLine`, `GuiEditorPackets`, `EditorOpActionDispatcher` |
     | GS-FIRST-24 | 튜토리얼이 월드에 실제로 쓰는 단계는 평소 명령과 같은 길로 가므로 그 기능의 권한(`buildpali.edit` 등)이 없으면 쓰지 않는다 | 수동 | `EditorTutorialManager`, `MainScreenCommandRouter` |
 
 7. **좁은 화면과 배율** **[정함]** (2026-12-01):
@@ -666,7 +670,7 @@
     | 기능 | Axiom | BP 지금 |
     |---|---|---|
     | 디스플레이 엔티티 만들기 | 아이템·블록·글자 3종. 유형별 속성(글자: 배경색·줄 너비·정렬·그림자)과 공통 고급 속성(밝기, 보는 거리, 빌보드, 보간 등) | 속성 패널 안 '디스플레이 엔티티' 칸: 바라보는 블록에 놓기, 크기(0.1 단위), 회전(15도 단위), 적용·제거. 글자 디스플레이와 고급 속성 없음 |
-    | 디스플레이 엔티티 조작 | 가운데 점 클릭 → 기즈모(이동·회전·크기). 휠로 1/16칸, Ctrl·Shift로 간격. 복사·붙여넣기·지우기·실행 취소 | 기즈모 없음. 선택 영역 회전에 따라 함께 돎(`display.rotate_selection`) |
+    | 디스플레이 엔티티 조작 | 가운데 점 클릭 → 기즈모(이동·회전·크기). 휠로 1/16칸, Ctrl·Shift로 간격. 복사·붙여넣기·지우기·실행 취소 | 클릭해 기즈모로 이동·회전·크기, 휠로 1/16칸, 지우기·복제·실행 취소(`EntityGizmoController`) |
     | 디스플레이 편집 메뉴 | 기즈모에서 우클릭: 속성 다시 편집, 변형 값 직접 입력, 초기화, 로컬/전역 기즈모, 복제, 묶기·풀기, 소환 명령 복사 | 없음 |
     | 마커 엔티티 | 기즈모로 옮기기, 우클릭으로 NBT 입력. 만들기는 안 됨 | 없음 |
     | 블록 상태 바꾸기 | 빈손 우클릭으로 속성 순환(Tinker) | 있음(능력의 tinker, `capabilities.reach_replace_angel_tinker`) |
@@ -674,7 +678,7 @@
     | 엔티티 일반 NBT 편집 | 없음(마커만) | NBT 편집기 모달(이름, 발광, 무적, NoAI 템플릿) |
     | 갑옷 거치대 자세 | 없음 | 자세 모달: 프리셋 5개, 관절 6곳 3축 회전, 팔·받침대·작은 크기·투명·중력. 조준점에 새로 소환만 함(있는 거치대 편집 아님) |
     | 엔티티 세기·지우기 | 없음 | 엔티티 패널: 반경 내 세기, 반경·선택 영역 내 지우기, 떨어진 아이템 지우기 |
-    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 서버는 있음(`clipboard` 명령의 `-e`, `EntityClipboardHandler`). GUI에는 켜는 곳이 없음 |
+    | 복사에 엔티티 포함 | '함께 복사'로 엔티티 포함, 붙여넣기 옵션 '엔티티 붙여넣기' | 클립보드 패널의 '엔티티 함께' 체크, 명령은 `clipboard copy -e`(`EntityCopies`) |
     | 블록 보기 보조 | 충돌 모양·빛 블록·구조 공허 보이기, 히트박스 넓히기, 상호작용 막기 | 없음 |
 
     정한 내용:
@@ -683,7 +687,7 @@
     - **블록 엔티티 편집 창**: 바라보는 블록이 블록 엔티티(표지판, 상자, 명령 블록 등)면 살펴보기 속성 패널에 요약과 '편집'이 나오고, 누르면 같은 방식의 창이 열립니다. 표지판 글처럼 유형별 칸이 기본, SNBT 직접 입력이 고급입니다.
     - **디스플레이 만들기**: 글자 디스플레이와 유형별 속성을 더하고, 공통 고급 속성은 고급 펼치기에 둡니다. 만드는 곳은 엔티티 패널(살펴보기)입니다.
     - **엔티티 세기·지우기**: 세기는 살펴보는 일이라 우측 영역 정보 패널에, 지우기는 선택 영역에 하는 일이라 뷰포트 선택 바의 더 보기에 둡니다(0절 영역별 책임).
-    - 복사에 엔티티를 포함할지는 클립보드 쪽 결정으로 남깁니다(서버는 이미 됨, GUI에 켜는 곳만 없음). 블록 보기 보조는 이번 범위에 넣지 않습니다.
+    - 복사에 엔티티를 포함할지는 클립보드 패널에서 고릅니다. 블록 보기 보조는 이번 범위에 넣지 않습니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
@@ -696,6 +700,7 @@
     | GS-ENT-07 | 바라보는 블록이 블록 엔티티면 속성 패널에 요약과 '편집'이 나오고, 누르면 '블록 엔티티 편집' 창이 열린다 | 수동 | `ImGuiRightPanels`, `ImGuiOverlayPanels`, `EditorScreenId` |
     | GS-ENT-08 | '블록 엔티티 편집' 창은 표지판 글처럼 유형별 칸이 기본이고, SNBT 직접 입력이 고급이다 | 수동 | `ImGuiOverlayPanels` |
     | GS-ENT-09 | 디스플레이 만들기는 살펴보기의 엔티티 패널에서 하고, 글자 디스플레이와 유형별 속성이 있으며 공통 고급 속성은 고급 펼치기에 있다 | 수동 | `ImGuiRightPanels` |
+    | GS-ENT-11 | 디스플레이를 기즈모로 돌리거나 키우면 모양이 그 엔티티 자리를 중심으로 바뀌어 저장되고, 단계마다 되돌릴 수 있으며, 내용만 바꾸면 회전과 크기는 그대로다 | `entities.display_gizmo_transform`, `DisplayPoseTest` | `DisplayPose`, `DisplayEdits`, `EntityGizmoController` |
     | GS-ENT-10 | 선택 영역 엔티티 세기는 우측 영역 정보 패널에, 지우기(모두·아이템)는 뷰포트 선택 바의 더 보기에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel`, `BuildPaliEditorScreen` |
 
 13. **저장한 시점은 뷰포트 위 탭 줄** **[정함]** (2026-12-01):

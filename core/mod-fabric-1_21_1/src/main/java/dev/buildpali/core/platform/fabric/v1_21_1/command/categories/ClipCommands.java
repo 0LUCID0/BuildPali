@@ -58,9 +58,7 @@ public final class ClipCommands {
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.lazycopied", "count", String.valueOf(n)), false);
                     return 1;
                 }
-                return o.flag("entities")
-                    ? BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, false)
-                    : BasicClipboardActionHandler.executeCopy(ctx);
+                return BasicClipboardActionHandler.executeCopy(ctx, o.flag("entities"));
             }));
 
         clip.then(CommandManager.literal("cut")

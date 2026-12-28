@@ -99,7 +99,6 @@ public final class ImGuiRightPanels {
     private int historyFindRadius = 8;
     private int historyFindMinutes = 30;
     private int historyScope = 0;
-    private boolean clipboardIncludeEntities = false;
 
     private int quickTimeIdx = 0;
     private int quickWeatherIdx = 0;
@@ -475,7 +474,7 @@ public final class ImGuiRightPanels {
             ImGuiWidgets.note(tr("gui.panel.target.physical", hardness, blast, light));
             ImGuiWidgets.note(tr(bs.isOpaque() ? "gui.panel.target.opaque_yes" : "gui.panel.target.opaque_no"));
             if (smallButton(tr("gui.panel.target.count_in_sel") + "##tgt_cnt")) {
-                GuiEditorPackets.bpCommand("/bp selection count " + blockId);
+                GuiEditorPackets.bpCommand("selection count " + blockId);
             }
             NbtViewStore.View nbt = NbtViewStore.last();
             if (nbt != null && nbt.snbt() != null && !nbt.snbt().isBlank()) {
@@ -531,7 +530,7 @@ public final class ImGuiRightPanels {
         ImGui.sameLine(0, 4f);
         if (actionTile("##ent_butcher", GuiIconResources.icon16("butcher"),
             tr("gui.entity.butcher_items"), "/bp near remove entity items", false)) {
-            GuiEditorPackets.bpCommand("/bp near remove entity items");
+            GuiEditorPackets.bpCommand("near remove entity items");
         }
 
         ImGui.spacing();
@@ -587,17 +586,13 @@ public final class ImGuiRightPanels {
 
     private void drawClipboardPanel(EditorState st, Consumer<String> openScreen) {
         if (actionTile("##cp_copy", GuiIconResources.icon16("copy"), tr("gui.panel.actions.copy"),
-            clipboardIncludeEntities ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
-            performClipboardCopy(st);
+            EditorState.get().copyEntities ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
+            ClipboardCommandHelper.sendCopyCommandWithTracking();
         }
         ImGui.sameLine(0, 4f);
         if (actionTile("##cp_paste", GuiIconResources.icon16("paste"), tr("gui.panel.actions.paste"),
-            clipboardIncludeEntities ? "/bp clipboard paste" : "/bp clipboard paste", false)) {
-            if (clipboardIncludeEntities) {
-                GuiEditorPackets.bpCommand("/bp clipboard paste");
-            } else {
-                EditorState.get().armPastePlacement();
-            }
+            "/bp clipboard paste", false)) {
+            EditorState.get().armPastePlacement();
         }
         ImGui.sameLine(0, 4f);
         if (actionTile("##cp_rot", GuiIconResources.icon16("rotate"), tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
@@ -613,9 +608,9 @@ public final class ImGuiRightPanels {
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
 
-        ImBoolean incEnt = new ImBoolean(clipboardIncludeEntities);
+        ImBoolean incEnt = new ImBoolean(EditorState.get().copyEntities);
         if (ImGuiWidgets.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
-            clipboardIncludeEntities = incEnt.get();
+            EditorState.get().copyEntities = incEnt.get();
         }
 
         ImGui.spacing();
@@ -624,7 +619,7 @@ public final class ImGuiRightPanels {
             ImGuiWidgets.paragraph(tr("gui.panel.clipboard.empty_hint"));
             if (st != null && st.hasSelection) {
                 if (smallButton(tr("gui.panel.actions.copy") + "##cp_empty_act")) {
-                    performClipboardCopy(st);
+                    ClipboardCommandHelper.sendCopyCommandWithTracking();
                 }
             } else if (smallButton(tr("gui.panel.history.start_select") + "##cp_empty_sel")) {
                 openScreen.accept("quick.tool.select");
@@ -634,26 +629,9 @@ public final class ImGuiRightPanels {
                 String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
                     + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
                 if (ImGuiWidgets.listRow(lbl, "##ce_" + ce.slot(), ce.current())) {
-                    GuiEditorPackets.bpCommand("/bp history clipboard use " + ce.slot());
+                    GuiEditorPackets.bpCommand("history clipboard use " + ce.slot());
                 }
             }
-        }
-    }
-
-    private void performClipboardCopy(EditorState st) {
-        if (!clipboardIncludeEntities) {
-            ClipboardCommandHelper.sendCopyCommandWithTracking();
-            return;
-        }
-        GuiEditorPackets.bpCommand("/bp clipboard copy -e");
-        if (st != null && st.selectionPos1 != null && st.selectionPos2 != null) {
-            int cw = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
-            int ch = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
-            int cd = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
-            st.setClipboard(cw, ch, cd);
-            st.showToast(tr("gui.toast.clip_copy_dim", cw, ch, cd), false);
-        } else if (st != null) {
-            st.showToast(tr("gui.toast.clip_copy"), false);
         }
     }
 
@@ -972,8 +950,10 @@ public final class ImGuiRightPanels {
 
         ImGui.spacing();
         int idx = 0;
+        Set<String> shown = new java.util.HashSet<>();
         for (SliceLayout.Spot s : SliceLayout.SPOTS) {
-            if (s.drawer()) continue;
+            // the scene shows some rules in two places; here one tile is enough
+            if (s.drawer() || !shown.add(s.what())) continue;
             if (idx > 0) ImGui.sameLine(0, 4f);
             boolean on = Boolean.TRUE.equals(WorldRuleStore.on(s.what()));
             String title = Text.translatable(WorldSliceCanvas.labelKey(s)).getString();

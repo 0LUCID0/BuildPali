@@ -97,7 +97,7 @@ final class EditorEntityActionHandler {
         String where = inSelection ? BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.sel")
             : BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.radius", "radius", String.valueOf(radius));
         if ("entity_remove".equals(action)) {
-            for (var e : found) e.discard();
+            EntityHistory.remove(player, found, "Remove entities");
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.removed", "count", String.valueOf(found.size()),
                 "filter", filterName, "where", where), false);
             return;
