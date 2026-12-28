@@ -728,7 +728,7 @@ public final class MouseCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 int gold = countOf(MC, 230, "minecraft:gold_block");
-                return (gold > 10 && gold < 60 ? "PASS one click with the shape tool placed one sphere (" + gold + " gold) "
+                return (gold == 81 /* centres within 2.5 of the middle, CMD-SHAPE-08 */ ? "PASS one click with the shape tool placed one sphere (" + gold + " gold) "
                     : "FAIL gold " + gold + " ") + seen;
             }, 2));
     }

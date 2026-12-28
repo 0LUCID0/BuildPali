@@ -346,12 +346,18 @@ public final class BlockEntityPolicyCases {
                     + " seed=7 for=(f=1..2,r=1..$f+2,where=($f+$r)%2==0)"));
                 stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks") >= 8);
                 // cancelled while it runs: the lines still waiting do not run, and what was placed is one undo step
-                int[] placed = new int[1];
+                int[] placed = new int[1], before = new int[1];
                 step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10,d=1..5)"));   // 1000 lines: the cancel comes in time
-                step(3, () -> runCommand("system job cancel"));
+                // once two cells are there: a cancel in the tick of the first line takes that line back, and nothing is left
+                stepUntil(1, 400, () -> countOf(MC, 385, "minecraft:clay") >= 2);
+                step(0, () -> {
+                    before[0] = countOf(MC, 385, "minecraft:clay");
+                    runCommand("system job cancel");
+                });
                 step(30, () -> {
                     placed[0] = countOf(MC, 385, "minecraft:clay");
-                    problemUnless(placed[0] > 0 && placed[0] < 200, "cancelled after " + placed[0] + " of 200");
+                    problemUnless(placed[0] >= before[0] - 1 && placed[0] < 200,
+                        "cancelled at " + before[0] + " cells of 200, left with " + placed[0]);   // the running line goes back, the ones before it stay
                 });
                 step(20, () -> {
                     problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the cancelled line went on");

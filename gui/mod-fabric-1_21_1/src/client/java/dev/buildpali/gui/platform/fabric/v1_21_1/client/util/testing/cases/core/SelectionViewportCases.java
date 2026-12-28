@@ -741,15 +741,14 @@ public final class SelectionViewportCases {
         //     상자도 미리 본 상자와 같아야 한다. -PeditorTestFlag=builderControl: X 회전을 Y 로 예측(예전) — 실패해야 한다.
         CASES.add(new Case("builder.ghosts_match", 212,
             () -> {
-                for (Object[] g : BUILDER_GHOSTS) {   // the structures, through history (undone with the case)
-                    int[] c = (int[]) g[0];
-                    for (String[] b : BUILDER_BLOCKS) {
-                        String[] xyz = b[0].split(",");
-                        BlockPos at = regionMin(212).add(c[0] + Integer.parseInt(xyz[0]), c[1] + Integer.parseInt(xyz[1]), c[2] + Integer.parseInt(xyz[2]));
-                        GuiEditorPackets.selectPos(1, at);
-                        GuiEditorPackets.selectPos(2, at);
-                        GuiEditorPackets.op("set", b[1]);
-                    }
+                // the seven structures (every corner of BUILDER_GHOSTS but 1,7,6), one edit per block: an edit each came to
+                // 35 with the operations, past the 20 a player can undo
+                BlockPos r = regionMin(212);
+                for (String[] b : BUILDER_BLOCKS) {
+                    String[] xyz = b[0].split(",");
+                    runCommand("edit set " + b[1] + " at=" + (r.getX() + 1 + Integer.parseInt(xyz[0])) + "+$x*5,"
+                        + (r.getY() + 1 + Integer.parseInt(xyz[1])) + "+$y*6," + (r.getZ() + 1 + Integer.parseInt(xyz[2]))
+                        + "+$z*5 for=(x=0..1,y=0..1,z=0..1,where=$x*4+$y*2+$z!=3)");
                 }
             },
             () -> {
@@ -924,6 +923,6 @@ public final class SelectionViewportCases {
                 return (wrong.isEmpty() && matched == BUILDER_GHOSTS.length)
                     ? "PASS each builder ghost was what the op made, cell and state: rotate about X, Z and Y, flip Y, extrude east 2, 30 degrees about Y, 22.5 about X; the new boxes as previewed"
                     : "FAIL " + matched + "/" + BUILDER_GHOSTS.length + " matched;" + wrong;
-            }, BUILDER_GHOSTS.length * BUILDER_BLOCKS.length + BUILDER_GHOSTS.length));
+            }, BUILDER_BLOCKS.length + BUILDER_GHOSTS.length));
     }
 }

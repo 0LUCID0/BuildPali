@@ -285,7 +285,9 @@ fun commandReference(root: File): String? {
 fun syncCommandTree(root: File, runDir: File) {
     val src = runDir.resolve("command-tree.txt")
     val dst = File(root, "docs/spec/command-tree.txt")
-    if (src.isFile && (!dst.isFile || src.lastModified() > dst.lastModified())) writeGenerated(dst, src.readText())
+    // a client with every module on (the sharded full run) also lists /bp ai, which the reference leaves out
+    val full = src.isFile && src.useLines { lines -> lines.any { it.startsWith("bp ai ") } }
+    if (src.isFile && !full && (!dst.isFile || src.lastModified() > dst.lastModified())) writeGenerated(dst, src.readText())
     commandReference(root)?.let { writeGenerated(File(root, "docs/spec/COMMANDS.md"), it) }
 }
 

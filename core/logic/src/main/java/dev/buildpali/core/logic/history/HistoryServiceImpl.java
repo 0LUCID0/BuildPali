@@ -50,7 +50,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
     // ── Tree node ──────────────────────────────────────────────────────────
     private static final class Node {
         ChangeSet changeSet;  // null only for the virtual root; swapped to DiskBackedChangeSet on spill under lock
-        final Node parent;
+        /** The edit before this one; the virtual root once that one is forgotten. */
+        Node parent;
         final List<Node> children = new ArrayList<>(2);
         final long timestamp = System.currentTimeMillis();
         /** Where this edit stands among every source's edits; a redo makes it the newest. */
@@ -101,7 +102,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private static final AtomicLong ORDER = new AtomicLong();
     /** One undo or redo at a time looks across sources (each source's own lock is taken inside it). */
     private final Object crossLock = new Object();
-    private final int maxDepth;
+    private volatile int maxDepth;
     private final AtomicLong fileSequence = new AtomicLong(0L);
     private volatile HistoryStorageMode storageMode;
     private volatile Path diskDir;
@@ -125,6 +126,17 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (maxHistorySize < 1) throw new IllegalArgumentException("maxHistorySize must be >= 1");
         this.maxDepth = maxHistorySize;
         configureStorage(mode, diskDir, maxInMemoryEntries, maxInMemoryBytes);
+    }
+
+    /** How many edits each source can undo; the ones past it are forgotten now, oldest first. */
+    public void setMaxDepth(int maxHistorySize) {
+        if (maxHistorySize < 1) throw new IllegalArgumentException("maxHistorySize must be >= 1");
+        this.maxDepth = maxHistorySize;
+        for (SourceHistory h : histories.values()) {
+            synchronized (h.lock) {
+                pruneOldBranches(h);
+            }
+        }
     }
 
     /** Updates persistence mode, directory, and in-memory caps, enforcing limits on existing entries. */
@@ -734,17 +746,21 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     /**
-     * Remove old branches to stay within maxDepth.
-     * Strategy: trim the oldest (first-added) child of root when depth exceeds limit.
+     * Forgets the oldest edits past {@code maxDepth}, one at a time: the edits made after the forgotten one now start
+     * at the root. Other branches from before it go with it, since the state they start from can't be reached again.
      */
     private void pruneOldBranches(SourceHistory h) {
-        while (currentDepth(h) > maxDepth) {
-            // Remove oldest child of root
-            if (!h.root.children.isEmpty()) {
-                Node removed = h.root.children.remove(0);
-                deleteSubtreeFiles(removed);
-            } else {
-                break;
+        for (int over = currentDepth(h) - maxDepth; over > 0; over--) {
+            Node oldest = h.cursor;
+            while (oldest.parent != h.root) oldest = oldest.parent;
+            for (Node branch : h.root.children) {
+                if (branch != oldest) deleteSubtreeFiles(branch);
+            }
+            h.root.children.clear();
+            deleteFile(oldest);
+            for (Node next : oldest.children) {
+                next.parent = h.root;
+                h.root.children.add(next);
             }
         }
     }
@@ -901,11 +917,15 @@ public class HistoryServiceImpl implements BranchHistoryService {
 
     private static void deleteSubtreeFiles(Node node) {
         if (node == null) return;
-        if (node.changeSet instanceof DiskBackedChangeSet) {
-            ((DiskBackedChangeSet) node.changeSet).deleteFileQuietly();
-        }
+        deleteFile(node);
         for (Node child : node.children) {
             deleteSubtreeFiles(child);
+        }
+    }
+
+    private static void deleteFile(Node node) {
+        if (node.changeSet instanceof DiskBackedChangeSet) {
+            ((DiskBackedChangeSet) node.changeSet).deleteFileQuietly();
         }
     }
 

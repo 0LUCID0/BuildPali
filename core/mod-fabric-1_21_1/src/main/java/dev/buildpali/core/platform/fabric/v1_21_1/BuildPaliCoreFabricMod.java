@@ -348,6 +348,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         staticConfig = fresh;
         HistoryServiceImpl hist = staticHistoryService;
         if (hist != null) {
+            hist.setMaxDepth(fresh.getHistoryMaxUndoCount());
             hist.configureStorage(
                     resolveHistoryStorageMode(fresh),
                     resolveHistoryDiskDir(fresh),
