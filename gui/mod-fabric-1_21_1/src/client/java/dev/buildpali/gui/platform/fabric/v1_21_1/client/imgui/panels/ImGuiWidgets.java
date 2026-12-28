@@ -280,10 +280,10 @@ public final class ImGuiWidgets {
 
     /** A row to switch on or off: its name, over several lines when it is long, and a pill switch at the right. */
     public static boolean toggleSwitchRow(String id, String label, boolean value) {
-        float edge = 5f;
-        wrapFor(Math.max(90f, ImGui.calcTextSize(txt(label)).x + SWITCH_W + 3f * edge));
+        float gap = 8f;
+        wrapFor(Math.max(90f, ImGui.calcTextSize(txt(label)).x + SWITCH_W + gap));
         float w = Math.max(90f, ImGui.getContentRegionAvail().x);
-        String shown = wrapped(txt(label), w - SWITCH_W - 3f * edge);
+        String shown = wrapped(txt(label), w - SWITCH_W - gap);
         float textH = ImGui.calcTextSize(shown).y;
         float h = Math.max(16f, textH + 4f);
         ImVec2 pos = ImGui.getCursorScreenPos();
@@ -291,19 +291,21 @@ public final class ImGuiWidgets {
         boolean hovered = ImGui.isItemHovered();
 
         ImDrawList dl = ImGui.getWindowDrawList();
-        int rowBg = hovered ? EditorStyle.get(EditorStyle.Token.SECTION_BG) : EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
-        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(rowBg), 2.0f);
-        dl.addText(pos.x + edge, pos.y + (float) Math.floor((h - textH) * 0.5f),
+        if (hovered) {
+            dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED)), ROUND);
+        }
+        // the name starts and the switch ends where the names and the boxes of the other rows do
+        dl.addText(pos.x, pos.y + (float) Math.floor((h - textH) * 0.5f),
             ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), shown);
 
-        drawSwitch(dl, pos.x + w - SWITCH_W - edge, pos.y + (float) Math.floor((h - SWITCH_H) * 0.5f), value);
+        drawSwitch(dl, pos.x + w - SWITCH_W, pos.y + (float) Math.floor((h - SWITCH_H) * 0.5f), value);
         return clicked;
     }
 
     /** What shows or hides more of a panel: a small button with a triangle, pointing down while the rest is shown. */
     public static boolean disclosure(String id, String label, boolean open) {
-        float arrow = 9f, pad = 4f;
-        float w = arrow + 2f * pad + ImGui.calcTextSize(label).x;
+        float arrow = 9f;
+        float w = arrow + ImGui.calcTextSize(label).x;
         float h = Math.max(15f, ImGui.getTextLineHeight() + 3f);
         wrapFor(w);
         ImVec2 pos = ImGui.getCursorScreenPos();
@@ -312,11 +314,11 @@ public final class ImGuiWidgets {
         if (ImGui.isItemHovered()) {
             dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGui.getColorU32(ImGuiCol.ButtonHovered), 2f);
         }
-        float cx = pos.x + pad + 2.5f, cy = pos.y + h * 0.5f;
+        float cx = pos.x + 3f, cy = pos.y + h * 0.5f;
         int quiet = ImGui.getColorU32(ImGuiCol.TextDisabled);
         if (open) dl.addTriangleFilled(cx - 3f, cy - 1.5f, cx + 3f, cy - 1.5f, cx, cy + 2.5f, quiet);
         else dl.addTriangleFilled(cx - 1.5f, cy - 3f, cx + 2.5f, cy, cx - 1.5f, cy + 3f, quiet);
-        dl.addText(pos.x + pad + arrow, pos.y + (float) Math.floor((h - ImGui.getTextLineHeight()) * 0.5f),
+        dl.addText(pos.x + arrow, pos.y + (float) Math.floor((h - ImGui.getTextLineHeight()) * 0.5f),
             ImGui.getColorU32(ImGuiCol.Text), label);
         return clicked;
     }
@@ -485,7 +487,8 @@ public final class ImGuiWidgets {
             }
         }
         ImGui.sameLine(0, 4f);
-        ImGui.setNextItemWidth(Math.max(50f, availW - 44f));
+        float steppers = textWidthOf("-") + textWidthOf("+") + 4f * ImGui.getStyle().getFramePaddingX() + 2f * 4f;
+        ImGui.setNextItemWidth(Math.max(50f, availW - steppers));
         if (ImGui.sliderInt("##sl_" + id, value.getData(), min, max, "")) {
             changed = true;
         }
@@ -631,23 +634,23 @@ public final class ImGuiWidgets {
         }
     }
 
-    /** The side of an {@link #actionTile} that shows only its icon, and the height of one with text. */
+    /** The height of an {@link #actionTile} and the side of its icon. */
     private static final float ACTION_TILE = 22.0f;
 
     /**
-     * A panel's action: an icon tile that also writes its name, and its command, when the display density asks for them.
+     * A panel's action: its icon and its name, and its command when the display density asks for it. A panel's actions are
+     * used too seldom to be known by picture; icons alone are for the tool list and for bars one line high.
      * One that no longer fits on the line goes to the next, so the caller only puts {@code sameLine} between tiles.
      */
     public static boolean actionTile(String id, Identifier icon, String title, String detail, boolean active) {
         ControlDensity density = EditorState.get().controlDensity;
-        String label = density.showsLabel() ? txt(title) : "";
+        String label = txt(title);
         String command = density.showsCommand() ? txt(ControlDensity.keywords(ControlDensity.commandIn(detail))) : "";
-        float labelW = label.isEmpty() ? 0f : ImGui.calcTextSize(label).x + 5f;
+        float labelW = ImGui.calcTextSize(label).x + 5f;
         float commandW = command.isEmpty() ? 0f : ImGui.calcTextSize(command).x + 6f;
         float width = ACTION_TILE + labelW + commandW;
         wrapFor(width);
-        if (label.isEmpty()) return iconTile(id, icon, ACTION_TILE, title, detail, active);
-        width = Math.max(ACTION_TILE, Math.min(width, ImGui.getContentRegionAvailX()));
+        if (!ImGuiFit.growsWithContent()) width = Math.max(ACTION_TILE, Math.min(width, ImGui.getContentRegionAvailX()));
 
         ImVec2 pos = ImGui.getCursorScreenPos();
         boolean clicked = ImGui.invisibleButton(id, width, ACTION_TILE);
@@ -730,14 +733,19 @@ public final class ImGuiWidgets {
         ImGui.endTooltip();
     }
 
+    /** The editor's font has no long dashes and would draw a question mark; a hyphen says the same. */
+    public static String drawable(String s) {
+        return s.replace('\u2014', '-').replace('\u2013', '-');
+    }
+
     public static String txt(String s) {
-        String r = s == null ? "" : s;
+        String r = s == null ? "" : drawable(s);
         ImGuiContextManager.ensureText(r);
         return r;
     }
 
     public static String tr(String key) {
-        String s = Text.translatable(key).getString();
+        String s = drawable(Text.translatable(key).getString());
         ImGuiContextManager.ensureText(s);
         return s;
     }
@@ -746,7 +754,7 @@ public final class ImGuiWidgets {
         if (args != null && args.length == 0) {
             return tr(key);
         }
-        String s = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(key, args).getString();
+        String s = drawable(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(key, args).getString());
         ImGuiContextManager.ensureText(s);
         return s;
     }
@@ -783,6 +791,7 @@ public final class ImGuiWidgets {
     /** The one button a window is there for, filled with the accent; its other buttons are plain. */
     public static boolean primaryButton(String label) {
         ImGuiContextManager.ensureText(label);
+        wrapFor(Math.max(BUTTON_W, textWidthOf(label) + 16f));
         ImGui.pushStyleColor(ImGuiCol.Button, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED)));
         ImGui.pushStyleColor(ImGuiCol.ButtonHovered, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED)));
         ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(armedText()));
@@ -791,9 +800,25 @@ public final class ImGuiWidgets {
         return clicked;
     }
 
+    /** Moves to where these buttons, side by side, end at the right edge: the last row of a dialog. */
+    public static void endButtons(String... labels) {
+        float width = 8f * (labels.length - 1);
+        for (String label : labels) width += Math.max(BUTTON_W, textWidthOf(label) + 16f);
+        float spare = ImGui.getContentRegionAvailX() - width;
+        if (spare > 0f && !ImGuiFit.growsWithContent()) ImGui.setCursorPosX(ImGui.getCursorPosX() + spare);
+    }
+
+    /** As {@link #primaryButton(String)}, with the command it runs in its tooltip. */
+    public static boolean primaryButton(String label, String command) {
+        boolean clicked = primaryButton(label);
+        if (ImGui.isItemHovered()) tooltip(null, command);
+        return clicked;
+    }
+
     /** A plain button as big as {@link #primaryButton}, for the other choices of a window. */
     public static boolean secondaryButton(String label) {
         ImGuiContextManager.ensureText(label);
+        wrapFor(Math.max(BUTTON_W, textWidthOf(label) + 16f));
         return ImGui.button(label, Math.max(BUTTON_W, textWidthOf(label) + 16f), BUTTON_H);
     }
 

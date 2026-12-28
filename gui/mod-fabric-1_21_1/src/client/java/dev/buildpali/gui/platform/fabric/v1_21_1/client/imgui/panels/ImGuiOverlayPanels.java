@@ -1353,6 +1353,7 @@ public final class ImGuiOverlayPanels {
         String preview = maskRecipe.text();
         ImGui.separator();
         ImGuiWidgets.paragraph(txt((preview.isEmpty() ? tr("gui.mask_builder.everything") : preview)));
+        ImGuiWidgets.endButtons(tr("gui.mask_builder.apply_global"));
         if (ImGuiWidgets.primaryButton(tr("gui.mask_builder.apply_global") + "##mb_apply")) {
             EditCommandHelper.sendGlobalMaskCommand(preview);
             closeModal.run();
@@ -1377,7 +1378,7 @@ public final class ImGuiOverlayPanels {
         ImGui.setNextItemWidth(160f);
         ImGui.inputTextWithHint("##sb_save_n", tr("gui.schem_browser.save_hint"), schemSaveName);
         ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##sb_save", GuiIconResources.icon16("save"), 14f, tr("gui.schem_browser.save_btn"), null, false)) {
+        if (ImGuiWidgets.actionTile("##sb_save", GuiIconResources.icon16("save"), tr("gui.schem_browser.save_btn"), null, false)) {
             String n = schemSaveName.get().trim();
             if (!n.isEmpty()) GuiEditorPackets.schemSaveSelection(n);
         }
@@ -1388,6 +1389,9 @@ public final class ImGuiOverlayPanels {
         );
         float availH = Math.max(80f, ImGui.getContentRegionAvail().y - 28f);
         if (ImGui.beginChild("##sb_rows", 0f, availH, false)) {
+            if (rows.isEmpty()) {
+                ImGuiWidgets.note(tr(SchematicListStore.getQuery().isBlank() ? "gui.panel.io.empty" : "gui.palette.no_match"));
+            }
             for (var r : rows) {
                 if (r.folder()) {
                     if (ImGui.selectable(txt("[Dir] " + r.label()))) {
@@ -1405,12 +1409,12 @@ public final class ImGuiOverlayPanels {
 
         String sel = SchematicListStore.getSelected();
         if (sel != null && !sel.isBlank()) {
-            if (iconButtonSized("##sb_load", GuiIconResources.icon16("play"), 14f, tr("gui.schem_browser.load_btn"), "/bp schematic load " + sel, false)) {
+            if (ImGuiWidgets.primaryButton(tr("gui.schem_browser.load_btn") + "##sb_load", "/bp schematic load " + sel)) {
                 GuiEditorPackets.schemLoad(sel);
                 closeModal.run();
             }
             ImGui.sameLine(0, 8f);
-            if (iconButtonSized("##sb_del", GuiIconResources.icon16("trash"), 14f, tr("gui.schem_browser.delete_btn"), null, false)) {
+            if (ImGuiWidgets.actionTile("##sb_del", GuiIconResources.icon16("trash"), tr("gui.schem_browser.delete_btn"), null, false)) {
                 GuiEditorPackets.schemDelete(sel);
             }
         }
@@ -1421,6 +1425,7 @@ public final class ImGuiOverlayPanels {
             ClipboardHistoryStore.request();
         }
         ImGui.separator();
+        if (ClipboardHistoryStore.getEntries().isEmpty()) ImGuiWidgets.note(tr("gui.panel.clipboard.empty_hint"));
         for (var ce : ClipboardHistoryStore.getEntries()) {
             String label = "#" + ce.slot() + " " + ce.formattedTime()
                 + " (" + ce.width() + "x" + ce.height() + "x" + ce.depth() + ", "
@@ -1445,6 +1450,7 @@ public final class ImGuiOverlayPanels {
         ImGui.setNextItemWidth(-1f);
         ImGui.inputTextWithHint("##exp_name", tr("gui.export.file_hint"), exportFileName);
         ImGui.separator();
+        ImGuiWidgets.endButtons(tr("gui.export_modal.export_button"));
         if (ImGuiWidgets.primaryButton(tr("gui.export_modal.export_button") + "##exp_go")) {
             String fn = exportFileName.get().trim();
             if (!fn.isEmpty()) {
@@ -1459,14 +1465,12 @@ public final class ImGuiOverlayPanels {
         ImGui.textUnformatted(tr(eff.langKey));
         ImGui.inputTextWithHint("##sec_from", tr("gui.panel.edit.replace_from"), replaceFromInput);
         ImGui.inputTextWithHint("##sec_to", tr("gui.panel.edit.replace_to"), replaceToInput);
-        if (iconButtonSized("##sp_fill", GuiIconResources.icon16("fill"), 16f,
-            tr("gui.panel.actions.fill"), "/bp edit set", false)) {
+        if (ImGuiWidgets.primaryButton(tr("gui.panel.actions.fill") + "##sp_fill", "/bp edit set")) {
             GuiEditorPackets.op("set", CurrentMaterial.get());
             closePopup.run();
         }
         ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##sp_rep", GuiIconResources.icon16("replace"), 16f,
-            tr("gui.panel.edit.btn_replace"), "/bp edit replace", false)) {
+        if (ImGuiWidgets.secondaryButton(tr("gui.panel.edit.btn_replace") + "##sp_rep")) {
             String from = replaceFromInput.get().isBlank() ? "stone" : replaceFromInput.get().trim();
             String to = replaceToInput.get().isBlank() ? CurrentMaterial.get() : replaceToInput.get().trim();
             GuiEditorPackets.op("replace", from + "," + to);
@@ -1512,11 +1516,12 @@ public final class ImGuiOverlayPanels {
                 if (!"all".equals(pickerGroupFilter) && !fam.equals(pickerGroupFilter)) continue;
                 for (int j = 1; j < grp.length; j++) {
                     String b = grp[j][0];
-                    if (!q.isEmpty() && !b.contains(q)) continue;
+                    String name = tr(ImGuiToolOptionsPanel.brushModeKey(b));
+                    if (!q.isEmpty() && !b.contains(q) && !name.toLowerCase(Locale.ROOT).contains(q)) continue;
                     if (idx % cols != 0) ImGui.sameLine(0, 4f);
                     boolean active = st != null && b.equals(st.brushType);
                     String icName = ToolIcons.brush(b);
-                    if (iconCardButton("##pc_" + b, GuiIconResources.icon16(icName), b, cardW, cardH, active)) {
+                    if (iconCardButton("##pc_" + b, GuiIconResources.icon16(icName), name, cardW, cardH, active)) {
                         QuickToolRegistry.armBrush(st, b);
                         closePopup.run();
                         ImGuiFit.endChild();
@@ -1591,7 +1596,7 @@ public final class ImGuiOverlayPanels {
         }
         ImGuiWidgets.note(v != null ? tr("gui.nbt.target_fmt", v.target()) : tr("gui.nbt.target_default"));
         ImGui.inputTextMultiline("##nbt_snbt", nbtEditInput, Math.max(180f, ImGui.getContentRegionAvail().x), 120f);
-        if (iconButtonSized("##nbt_apply", GuiIconResources.icon16("check"), 16f, tr("gui.nbt.apply"), null, false)) {
+        if (ImGuiWidgets.secondaryButton(tr("gui.nbt.apply") + "##nbt_apply")) {
             String target = v != null && v.target() != null ? v.target() : "~ ~ ~";
             GuiEditorPackets.nbtEdit(target, nbtEditInput.get());
         }
@@ -1600,22 +1605,31 @@ public final class ImGuiOverlayPanels {
     private void drawDeformStudioWindow(EditorState st) {
         ensureStudioFields();
         ImGuiWidgets.note(tr("gui.deform.vars_hint"));
-        ImGui.setNextItemWidth(Math.max(160f, ImGui.getContentRegionAvail().x - 42f));
-        ImGui.inputText("x = ##df_x", deformXInput);
-        ImGui.setNextItemWidth(Math.max(160f, ImGui.getContentRegionAvail().x - 42f));
-        ImGui.inputText("y = ##df_y", deformYInput);
-        ImGui.setNextItemWidth(Math.max(160f, ImGui.getContentRegionAvail().x - 42f));
-        ImGui.inputText("z = ##df_z", deformZInput);
+        ImGui.alignTextToFramePadding();
+        ImGui.textUnformatted("x =");
+        ImGui.sameLine(0, 4f);
+        ImGui.setNextItemWidth(-1f);
+        ImGui.inputText("##df_x", deformXInput);
+        ImGui.alignTextToFramePadding();
+        ImGui.textUnformatted("y =");
+        ImGui.sameLine(0, 4f);
+        ImGui.setNextItemWidth(-1f);
+        ImGui.inputText("##df_y", deformYInput);
+        ImGui.alignTextToFramePadding();
+        ImGui.textUnformatted("z =");
+        ImGui.sameLine(0, 4f);
+        ImGui.setNextItemWidth(-1f);
+        ImGui.inputText("##df_z", deformZInput);
 
         String combined = buildDeformExpr();
-        if (iconButtonSized("##df_apply_sel", GuiIconResources.icon16("deform"), 15f, tr("gui.deform.apply"), "/bp edit deform", false)) {
+        if (ImGuiWidgets.primaryButton(tr("gui.deform.apply") + "##df_apply_sel", "/bp edit deform")) {
             if (!combined.isBlank()) {
                 EditCommandHelper.sendDeformCommand(combined);
             }
         }
         if (st != null) {
             ImGui.sameLine(0, 8f);
-            if (iconButtonSized("##df_arm_brush", GuiIconResources.icon16("brush"), 15f, tr("gui.deform.arm_brush"), null, false)) {
+            if (ImGuiWidgets.secondaryButton(tr("gui.deform.arm_brush") + "##df_arm_brush")) {
                 st.deformExpression = combined.isBlank() ? "y-=0.2" : combined;
                 QuickToolRegistry.armBrush(st, "deform");
             }
@@ -1713,12 +1727,12 @@ public final class ImGuiOverlayPanels {
 
         ImGui.separator();
         if (!scatterBlocks.isEmpty()) {
-            if (iconButtonSized("##sc_apply", GuiIconResources.icon16("scatter"), 15f, tr("gui.scatter_modal.btn_scatter"), "/bp edit overlay", false)) {
+            if (ImGuiWidgets.primaryButton(tr("gui.scatter_modal.btn_scatter") + "##sc_apply", "/bp edit overlay")) {
                 EditCommandHelper.sendScatterCommand(scatterBlocks, scatterWeights, scatterSurfaceInput.get());
             }
             if (st != null) {
                 ImGui.sameLine(0, 8f);
-                if (iconButtonSized("##sc_brush", GuiIconResources.icon16("brush"), 15f, tr("gui.scatter.arm_brush"), null, false)) {
+                if (ImGuiWidgets.secondaryButton(tr("gui.scatter.arm_brush") + "##sc_brush")) {
                     st.brushBlock = EditCommandHelper.weightedPattern(scatterBlocks, scatterWeights);
                     QuickToolRegistry.armBrush(st, "scatter");
                 }
@@ -1768,11 +1782,11 @@ public final class ImGuiOverlayPanels {
         }
 
         ImGui.separator();
-        if (iconButtonSized("##mg_apply", GuiIconResources.icon16("gradient"), 15f, tr("gui.panel.gradient.apply_btn"), "/bp edit replace", false)) {
+        if (ImGuiWidgets.primaryButton(tr("gui.panel.gradient.apply_btn") + "##mg_apply", "/bp edit replace")) {
             EditCommandHelper.sendGradientCommand(st.gradientAxis, stops, st.gradientMultiDither, st.gradientFill);
         }
         ImGui.sameLine(0, 8f);
-        if (iconButtonSized("##mg_pat", GuiIconResources.icon16("palette"), 15f, tr("gui.gradient.set_as_material"), null, false)) {
+        if (ImGuiWidgets.secondaryButton(tr("gui.gradient.set_as_material") + "##mg_pat")) {
             String pat = EditCommandHelper.gradientPattern(st.gradientAxis, stops, st.gradientMultiDither);
             CurrentMaterial.set(pat);
             st.showToast(tr("gui.gradient.pattern_toast", pat), false);
@@ -1807,14 +1821,14 @@ public final class ImGuiOverlayPanels {
         }
         ImGui.sameLine(0, 8f);
         boolean rec = ActionSequenceStore.isRecording();
-        if (iconButtonSized("##as_rec", GuiIconResources.icon16("record"), 14f,
+        if (ImGuiWidgets.actionTile("##as_rec", GuiIconResources.icon16("record"),
             tr(rec ? "gui.action_studio.rec_stop" : "gui.action_studio.rec_start"), null, rec)) {
             ActionSequenceStore.setRecording(!rec);
         }
         if (active != null && !active.getActions().isEmpty()) {
             final ActionSequenceStore.ActionSequence seqToRun = active;
             ImGui.sameLine(0, 4f);
-            if (iconButtonSized("##as_play", GuiIconResources.icon16("play"), 14f, tr("gui.action_studio.btn_run_all"), null, false)) {
+            if (ImGuiWidgets.actionTile("##as_play", GuiIconResources.icon16("play"), tr("gui.action_studio.btn_run_all"), null, false)) {
                 for (ActionSequenceStore.ActionCard card : seqToRun.getActions()) {
                     if (card.isEnabled() && card.getCommand() != null && !card.getCommand().isBlank()) {
                         GuiEditorPackets.bpCommand(card.getCommand());
@@ -1822,7 +1836,7 @@ public final class ImGuiOverlayPanels {
                 }
             }
             ImGui.sameLine(0, 4f);
-            if (iconButtonSized("##as_step", GuiIconResources.icon16("step_forward"), 14f, tr("gui.action_studio.btn_step"), null, false)) {
+            if (ImGuiWidgets.actionTile("##as_step", GuiIconResources.icon16("step_forward"), tr("gui.action_studio.btn_step"), null, false)) {
                 int idx = seqToRun.advanceStepCursor();
                 if (idx >= 0 && idx < seqToRun.getActions().size()) {
                     ActionSequenceStore.ActionCard card = seqToRun.getActions().get(idx);
@@ -1962,12 +1976,12 @@ public final class ImGuiOverlayPanels {
                 if (toggleSwitchRow("##dt_shd", tr("gui.entity.display.shadow"), displayTextShadow)) displayTextShadow = !displayTextShadow;
                 if (toggleSwitchRow("##dt_see", tr("gui.entity.display.see_through"), displayTextSeeThrough)) displayTextSeeThrough = !displayTextSeeThrough;
             }
-            if (iconButtonSized("##disp_sp", GuiIconResources.icon16("display"), 15f, tr("gui.panel.display.place"), null, false)) {
+            if (ImGuiWidgets.primaryButton(tr("gui.panel.display.place") + "##disp_sp")) {
                 GuiEditorPackets.displaySpawn(spawnAt, st.displayKind, st.displayContent, st.displayScaleTenths / 10.0f, st.displayYaw);
             }
             if (st.displaySelected != null) {
                 ImGui.sameLine(0, 4f);
-                if (iconButtonSized("##disp_ed", GuiIconResources.icon16("check"), 15f, tr("gui.panel.display.apply"), null, false)) {
+                if (ImGuiWidgets.actionTile("##disp_ed", GuiIconResources.icon16("check"), tr("gui.panel.display.apply"), null, false)) {
                     GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent, st.displayScaleTenths / 10.0f, st.displayYaw);
                 }
                 ImGui.sameLine(0, 4f);
@@ -1975,7 +1989,7 @@ public final class ImGuiOverlayPanels {
                     GuiEditorPackets.entityTransform(st.displaySelected, "reset=1");
                 }
                 ImGui.sameLine(0, 4f);
-                if (iconButtonSized("##disp_rm", GuiIconResources.icon16("trash"), 15f, tr("gui.panel.display.delete"), null, false)) {
+                if (ImGuiWidgets.actionTile("##disp_rm", GuiIconResources.icon16("trash"), tr("gui.panel.display.delete"), null, false)) {
                     GuiEditorPackets.displayDelete(st.displaySelected);
                 }
 
@@ -2039,7 +2053,7 @@ public final class ImGuiOverlayPanels {
                     standPose[j * 3 + 2] = triplet[2];
                 }
             }
-            if (iconButtonSized("##as_summon", GuiIconResources.icon16("armor_stand"), 15f, tr("gui.panel.entity.summon_pose"), null, false)) {
+            if (ImGuiWidgets.primaryButton(tr("gui.panel.entity.summon_pose") + "##as_summon")) {
                 GuiEditorPackets.entitySummon("minecraft:armor_stand", spawnAt, buildArmorStandSnbt());
             }
             if (selected instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
@@ -2112,7 +2126,7 @@ public final class ImGuiOverlayPanels {
         ImGui.inputTextWithHint("##sg3", tr("gui.block_entity.sign_line", 3), signLine3);
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##sg4", tr("gui.block_entity.sign_line", 4), signLine4);
-        if (iconButtonSized("##sg_apply", GuiIconResources.icon16("sign"), 15f, tr("gui.block_entity.sign_apply"), null, false)) {
+        if (ImGuiWidgets.primaryButton(tr("gui.block_entity.sign_apply") + "##sg_apply")) {
             EditCommandHelper.sendSignTextUpdateCommand(signLine1.get(), signLine2.get(), signLine3.get(), signLine4.get());
         }
 
@@ -2133,6 +2147,7 @@ public final class ImGuiOverlayPanels {
         DecisionRequest req = pendingDecision;
         if (req == null) {
             ImGuiWidgets.paragraph(tr("gui.decision.empty"));
+            ImGuiWidgets.endButtons(tr("gui.common.close"));
             if (ImGuiWidgets.secondaryButton(tr("gui.common.close") + "##dec_close")) {
                 closeModal.run();
             }
@@ -2150,6 +2165,7 @@ public final class ImGuiOverlayPanels {
         ImGui.separator();
         String ok = (req.confirmLabel() == null || req.confirmLabel().isBlank()) ? tr("gui.decision.confirm") : req.confirmLabel();
         String cancel = (req.cancelLabel() == null || req.cancelLabel().isBlank()) ? tr("gui.decision.cancel") : req.cancelLabel();
+        ImGuiWidgets.endButtons(txt(ok), txt(cancel));
         if (ImGuiWidgets.primaryButton(txt(ok) + "##dec_ok")) {
             pendingDecision = null;
             if (req.onResolve() != null) req.onResolve().accept(true);
@@ -2203,8 +2219,11 @@ public final class ImGuiOverlayPanels {
                     boolean done = EditorTutorialManager.isPartCompleted(st, part.id());
                     String mark = done ? "[v] " : "[ ] ";
                     ImGui.textUnformatted(txt(mark) + tr(part.titleKey()));
-                    ImGui.sameLine(Math.max(180f, pw - 96f));
-                    if (smallButton(tr(done ? "gui.tutorial.restart" : "gui.tutorial.start") + "##tut_p_" + part.id())) {
+                    String go = tr(done ? "gui.tutorial.restart" : "gui.tutorial.start");
+                    ImGui.sameLine();
+                    float goW = ImGui.calcTextSize(go).x + 2f * ImGui.getStyle().getFramePaddingX();
+                    ImGui.setCursorPosX(ImGui.getCursorPosX() + Math.max(0f, ImGui.getContentRegionAvailX() - goW));
+                    if (smallButton(go + "##tut_p_" + part.id())) {
                         EditorTutorialManager.startPart(part.id());
                     }
                     ImGuiWidgets.note(tr(part.descKey()));

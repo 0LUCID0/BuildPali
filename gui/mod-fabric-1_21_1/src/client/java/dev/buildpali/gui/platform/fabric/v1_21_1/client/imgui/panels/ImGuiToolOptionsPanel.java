@@ -118,7 +118,7 @@ public final class ImGuiToolOptionsPanel {
             if (!st.alwaysShowAllOptions) {
                 float secH = Math.max(15f, ImGui.getTextLineHeight() + 3f);
                 String more = tr("gui.tools.advanced_short");
-                ImGui.setCursorScreenPos(secPos.x + optAvail - ImGui.calcTextSize(more).x - 17f, secPos.y);
+                ImGui.setCursorScreenPos(secPos.x + optAvail - ImGui.calcTextSize(more).x - 9f, secPos.y);
                 if (ImGuiWidgets.disclosure("##adv_" + toolKey, more, advOpen)) {
                     toggleAdvanced(toolKey);
                     advOpen = isAdvancedOpen(st, toolKey);
@@ -1275,7 +1275,7 @@ public final class ImGuiToolOptionsPanel {
         for (int i = 0; i < orderKeys.length; i++) {
             if (i > 0) ImGui.sameLine(0, 4f);
             int idx = i;
-            if (iconTile("##reb_" + i, GuiIconResources.icon16(orderIcons[i]), 20f,
+            if (actionTile("##reb_" + i, GuiIconResources.icon16(orderIcons[i]),
                 tr(orderKeys[i]), null, false)) {
                 var order = AnimatedRebuild.Order.values()[Math.min(idx, AnimatedRebuild.Order.values().length - 1)];
                 int n = AnimatedRebuild.start(st.selectionPos1, st.selectionPos2, order, AnimatedRebuild.speed);
@@ -1283,7 +1283,7 @@ public final class ImGuiToolOptionsPanel {
             }
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reb_stop", GuiIconResources.icon16("stop"), 20f,
+        if (actionTile("##reb_stop", GuiIconResources.icon16("stop"),
             tr("gui.panel.rebuild.stop"), null, false)) {
             AnimatedRebuild.stop();
         }
@@ -1319,7 +1319,7 @@ public final class ImGuiToolOptionsPanel {
         };
     }
 
-    private static String brushModeKey(String b) {
+    static String brushModeKey(String b) {
         return b == null || b.isBlank() ? "gui.tools.brush.sculpt" : "gui.panel.brush.mode." + b;
     }
 

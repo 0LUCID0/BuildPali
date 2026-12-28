@@ -75,6 +75,17 @@ public final class ImGuiWindowManager {
         activeModal = id;
     }
 
+    /**
+     * Whether a window is as high as what it holds. Lists that grow and scroll (settings, files, blocks, brushes, keys)
+     * have a size of their own instead.
+     */
+    public static boolean fitsContent(EditorScreenId id) {
+        return switch (id) {
+            case SETTINGS, SCHEMATIC_BROWSER, PATTERN, PICKER, KEYBIND_SHEET, COMMAND_PALETTE -> false;
+            default -> true;
+        };
+    }
+
     public void openWindow(EditorScreenId id, int screenW, int screenH) {
         openWindowInViewport(id, 0f, 32f, screenW, Math.max(120f, screenH - 56f));
     }

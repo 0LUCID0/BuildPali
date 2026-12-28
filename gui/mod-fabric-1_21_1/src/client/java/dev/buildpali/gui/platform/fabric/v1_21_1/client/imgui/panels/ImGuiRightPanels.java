@@ -777,6 +777,7 @@ public final class ImGuiRightPanels {
                 historyFindRadius = rad.get();
             }
             ImGui.sameLine(0, 8f);
+            ImGuiWidgets.wrapFor(ImGui.calcTextSize(tr("gui.panel.history.minutes")).x + 4f + 46f);
             ImGui.alignTextToFramePadding();
             ImGuiWidgets.note(tr("gui.panel.history.minutes"));
             ImGui.sameLine(0, 4f);
@@ -820,30 +821,10 @@ public final class ImGuiRightPanels {
             GuiEditorPackets.world("rules", "");
         }
 
-        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
-        ImVec2 hdrPos = ImGui.getCursorScreenPos();
-        sectionAccentHeader(tr("gui.panel.world.header"));
-        float hdrH = Math.max(15f, ImGui.getTextLineHeight() + 3f);
-        float btnSz = 13f;
-        float btnY = hdrPos.y + (float) Math.floor((hdrH - btnSz) * 0.5f);
-        float btnX = hdrPos.x + availW - (btnSz * 3f + 4f + 2f);
-        ImGui.setCursorScreenPos(btnX, btnY);
-        if (iconTile("##wm_interactive", GuiIconResources.icon16("display"), btnSz,
-            tr("gui.panel.world.mode.interactive"), null, worldViewMode == WorldViewMode.INTERACTIVE)) {
-            worldViewMode = WorldViewMode.INTERACTIVE;
-        }
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wm_icon", GuiIconResources.icon16("grid"), btnSz,
-            tr("gui.panel.world.mode.icon"), null, worldViewMode == WorldViewMode.ICON)) {
-            worldViewMode = WorldViewMode.ICON;
-        }
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wm_list", GuiIconResources.icon16("list_view"), btnSz,
-            tr("gui.panel.world.mode.list"), null, worldViewMode == WorldViewMode.LIST)) {
-            worldViewMode = WorldViewMode.LIST;
-        }
-        ImGui.setCursorScreenPos(hdrPos.x, hdrPos.y + hdrH + 2f);
-        ImGui.dummy(availW, 0f);
+        String[] modes = {WorldViewMode.INTERACTIVE.name(), WorldViewMode.ICON.name(), WorldViewMode.LIST.name()};
+        String picked = ImGuiWidgets.choice("world_mode", modes, worldViewMode.name(),
+            m -> tr("gui.panel.world.mode." + m.toLowerCase(Locale.ROOT)));
+        if (picked != null) worldViewMode = WorldViewMode.valueOf(picked);
 
         switch (worldViewMode) {
             case INTERACTIVE -> drawWorldInteractiveMode(st, visibleControlIds);
@@ -987,26 +968,13 @@ public final class ImGuiRightPanels {
         MinecraftClient mc = MinecraftClient.getInstance();
         String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
         ImGui.textUnformatted(txt(clk));
-        ImGui.sameLine(0, 8f);
-        if (iconTile("##wi_dawn", GuiIconResources.icon16("sun"), 20f, tr("gui.panel.world.sunrise"), "/time set 1000", false)) GuiEditorPackets.world("time", "1000");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_noon", GuiIconResources.icon16("light_bulb"), 20f, tr("gui.panel.world.noon"), "/time set 6000", false)) GuiEditorPackets.world("time", "6000");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_night", GuiIconResources.icon16("star"), 20f, tr("gui.panel.world.midnight"), "/time set 13000", false)) GuiEditorPackets.world("time", "13000");
-        ImGui.sameLine(0, 4f);
-        if (iconTile("##wi_clear", GuiIconResources.icon16("globe"), 20f, tr("gui.panel.world.clear"), "/weather clear", false)) GuiEditorPackets.world("weather", "clear");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_rain", GuiIconResources.icon16("droplet"), 20f, tr("gui.panel.world.rain"), "/weather rain", false)) GuiEditorPackets.world("weather", "rain");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_thun", GuiIconResources.icon16("snowflake"), 20f, tr("gui.panel.world.thunder"), "/weather thunder", false)) GuiEditorPackets.world("weather", "thunder");
+        drawTimeAndWeather();
 
         ImGui.spacing();
-        float availW = Math.max(80f, ImGui.getContentRegionAvail().x);
-        int cols = Math.max(4, (int) Math.floor((availW + 3f) / 25f));
         int idx = 0;
         for (SliceLayout.Spot s : SliceLayout.SPOTS) {
             if (s.drawer()) continue;
-            if (idx % cols != 0) ImGui.sameLine(0, 4f);
+            if (idx > 0) ImGui.sameLine(0, 4f);
             boolean on = Boolean.TRUE.equals(WorldRuleStore.on(s.what()));
             String title = Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
             String state = tr(on ? "gui.common.on" : "gui.common.off");
@@ -1019,20 +987,27 @@ public final class ImGuiRightPanels {
         }
     }
 
+    private static void drawTimeAndWeather() {
+        String[][] acts = {
+            {"sun", "gui.panel.world.sunrise", "time", "1000"}, {"light_bulb", "gui.panel.world.noon", "time", "6000"},
+            {"star", "gui.panel.world.midnight", "time", "13000"}, {"globe", "gui.panel.world.clear", "weather", "clear"},
+            {"droplet", "gui.panel.world.rain", "weather", "rain"}, {"snowflake", "gui.panel.world.thunder", "weather", "thunder"}
+        };
+        for (int i = 0; i < acts.length; i++) {
+            if (i % 3 != 0) ImGui.sameLine(0, 2f);
+            String[] a = acts[i];
+            if (actionTile("##wt_" + a[3], GuiIconResources.icon16(a[0]), tr(a[1]),
+                ("time".equals(a[2]) ? "/time set " : "/weather ") + a[3], false)) {
+                GuiEditorPackets.world(a[2], a[3]);
+            }
+        }
+    }
+
     private void drawWorldListMode(EditorState st) {
         MinecraftClient mc = MinecraftClient.getInstance();
         String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
         ImGui.textUnformatted(tr("gui.panel.world.time_fmt", clk));
-        ImGui.sameLine(0, 8f);
-        if (iconTile("##wl_day", GuiIconResources.icon16("sun"), 18f, tr("gui.panel.world.sunrise"), null, false)) GuiEditorPackets.world("time", "1000");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wl_noon", GuiIconResources.icon16("light_bulb"), 18f, tr("gui.panel.world.noon"), null, false)) GuiEditorPackets.world("time", "6000");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wl_night", GuiIconResources.icon16("star"), 18f, tr("gui.panel.world.midnight"), null, false)) GuiEditorPackets.world("time", "13000");
-        ImGui.sameLine(0, 4f);
-        if (iconTile("##wl_clear", GuiIconResources.icon16("globe"), 18f, tr("gui.panel.world.clear"), null, false)) GuiEditorPackets.world("weather", "clear");
-        ImGui.sameLine(0, 2f);
-        if (iconTile("##wl_rain", GuiIconResources.icon16("droplet"), 18f, tr("gui.panel.world.rain"), null, false)) GuiEditorPackets.world("weather", "rain");
+        drawTimeAndWeather();
 
         ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##wr_filter", tr("gui.panel.world.rule_search"), worldRuleFilter);
@@ -1132,9 +1107,12 @@ public final class ImGuiRightPanels {
             float rowW = Math.max(110f, ImGui.getContentRegionAvailX());
             ImGui.setCursorPosY(rowY + 6f);
             ImGui.progressBar(frac, rowW - 60f, 8f, "");
-            ImGui.sameLine(0, 4f);
+            ImGui.sameLine(0, 0f);
+            // the numbers of all jobs end at one line, before the button
+            String percent = job.percent() + "%";
+            ImGui.setCursorPosX(rowX + rowW - 24f - ImGui.calcTextSize(percent).x);
             ImGui.setCursorPosY(rowY + 3f);
-            ImGui.textUnformatted(txt(job.percent() + "%"));
+            ImGui.textUnformatted(txt(percent));
             ImGui.sameLine(0, 0f);
             ImGui.setCursorPosX(rowX + rowW - 20f);
             ImGui.setCursorPosY(rowY);

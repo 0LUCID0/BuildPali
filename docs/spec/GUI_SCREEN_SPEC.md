@@ -155,7 +155,8 @@
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
-| GS-DENSITY-01 | 도구 목록과 패널의 동작 타일은 '아이콘만'(기본), '아이콘과 이름', '이름과 명령' 셋 중 하나로 보이고, 설정의 레이아웃이나 도구 목록의 보기 버튼에서 바꾸면 함께 바뀐다 | `ControlDensityTest`, `ui.toolset_launcher` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-DENSITY-01 | 도구 목록은 '아이콘만'(기본), '아이콘과 이름', '이름과 명령' 셋 중 하나로 보이고, 설정의 레이아웃이나 도구 목록의 보기 버튼에서 바꾼다. 패널의 동작은 늘 이름을 보이고, '이름과 명령'일 때 명령도 보인다 | `ControlDensityTest`, `ui.toolset_launcher` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-ICON-04 | 아이콘만 보이는 곳은 도구 목록과 한 줄짜리 막대(상단바, 활동 막대, 빠른 줄, 가로 도구 옵션), 그리고 닫기·새로고침·더하기처럼 뜻이 하나인 작은 단추뿐이다. 그 밖의 패널 동작과 고르기는 아이콘 옆에 이름이 있다 | 수동 | `ImGuiWidgets`, `ImGuiRightPanels`, `ImGuiToolOptionsPanel` |
 | GS-DENSITY-02 | 이름이 붙은 동작 타일이 줄에 들어가지 않으면 다음 줄로 내려간다. 명령이 자리보다 길면 앞 단어부터 빼고 끝 단어를 남긴다 | `ControlDensityTest` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
 | GS-DENSITY-03 | 표시 방식과 상관없이 툴팁의 첫 줄은 이름과 지금 배정된 단축키, 다음 줄은 `/bp` 명령이다. 단축키나 명령이 없으면 그 부분을 뺀다 | `ControlDensityTest` | `BuildPaliKeybindingManager`, `ImGuiWidgets`, `LeftToolCatalog` |
 | GS-LOOK-01 | 강조색으로 채우는 것은 손에 쥔 도구와 창의 주 버튼, 켜진 스위치뿐이다. 고른 탭과 켜진 아이콘 버튼은 중립 바탕에 강조색 아이콘으로 보인다 | `EditorStyleTest` | `EditorStyle`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
@@ -182,6 +183,9 @@
 | GS-LAYOUT-14 | 오른쪽 도크의 제목은 활동과 패널 이름을 함께 보이고, 둘이 안 들어가면 패널 이름만 보인다 | 수동 | `BuildPaliEditorScreen` |
 | GS-LAYOUT-15 | 활동 안의 패널은 이름으로 된 탭 한 줄에서 고르고, 열린 탭은 강조색 밑줄로 보인다. 패널이 하나뿐인 활동에는 탭이 없다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWidgets` |
 | GS-LAYOUT-16 | 도구 옵션에서 바로 실행하는 단추(미로 만들기, 경로 짓기)는 이름이 적힌 주 단추다 | 수동 | `ImGuiToolOptionsPanel` |
+| GS-LAYOUT-17 | 권한이 없어 쓸 수 없는 패널은 필요한 권한 이름과 요청할 곳을 알려 준다 | 수동 | `BuildPaliEditorScreen`, `ClientPermissionStore` |
+| GS-LAYOUT-18 | 입력을 받는 창(변형, 흩뿌리기, 그라데이션, 동작 순서, 엔티티, 표지판, 확인)은 내용만큼만 높고, 주로 하는 일은 이름이 적힌 주 단추다. 목록을 보는 창(설정, 파일, 패턴, 브러시, 단축키)은 자기 크기가 있다 | 수동 | `ImGuiWindowManager`, `ImGuiOverlayPanels` |
+| GS-LAYOUT-19 | 패널의 이름과 글은 한 왼쪽 선에서 시작하고, 숫자 칸·스위치·`+` 단추·진행률은 한 오른쪽 선에서 끝난다. 가운데 맞춤은 단추 안의 글자와 창 자체(대화상자, 검색 칸, 마우스 안내, 선택 바)에만 쓴다. 대화상자를 끝내는 단추는 오른쪽 아래, 패널과 도구 창의 단추는 왼쪽에 있다 | 수동 | `ImGuiWidgets`, `ImGuiOverlayPanels`, `ImGuiRightPanels` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
@@ -608,6 +612,7 @@
     | GS-NARROW-13 | 도구 폴더의 타일은 그 폴더에서 쓰는 도구(없으면 첫 도구)의 아이콘 하나를 다른 타일과 같은 크기로 보이고, 오른쪽 아래 모서리 삼각형으로 더 있음을 알린다 | 수동 | `ImGuiToolsetLauncher` |
     | GS-NARROW-14 | 게임 규칙은 게임 언어의 이름으로 보이고, 명령에 쓰는 이름은 툴팁에 나온다. 규칙 검색은 두 이름 모두로 찾는다 | 수동 | `ImGuiRightPanels`, `WorldSliceCanvas` |
     | GS-NARROW-15 | 비어 있는 패널은 비어 있다는 말과 다음에 할 일을 보인다(선택 없음, 블루프린트 없음, 검색 결과 없음, 작업 없음, AI 대화 없음) | 수동 | `ImGuiRightPanels` |
+    | GS-NARROW-16 | 에디터 문구의 모든 글자는 내장 글꼴로 그려진다(물음표로 바뀌는 글자가 없다) | `EditorFontCoverageTest` | `ImGuiWidgets`, `ImGuiFontManager` |
 
 8. **명령 팔레트에서 화면 찾기** **[정함]** (2026-12-01):
     - **찾는 이름은 넷**: 화면 ID(영어 하나, 이 명세의 화면 ID), 번역된 이름, 한글 초성(예: `ㅅㅌ` → 선택), 언어 파일에 둔 찾기 키워드 몇 개. 모두 퍼지 검색(`gui/common`의 `FuzzyMatcher`)으로 맞춥니다. 키워드는 언어마다 따로 두므로 영어 사용자와 한국어 사용자가 각자 칠 낱말을 찾습니다.

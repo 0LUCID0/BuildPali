@@ -1177,7 +1177,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (ClientPermissionStore.has(permission)) {
             rightPanels.drawPanelBody(panel, st, visibleControlIds, this::openScreen, this::invokeAction, this::openPaletteWithCommand);
         } else {
-            ImGuiWidgets.note(tr(panel.langKey));
+            ImGuiWidgets.note(tr("gui.permission.locked_panel", permission));
         }
     }
 
@@ -1734,7 +1734,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             px = Math.max(8f, Math.min(px, this.width - pw - 8f));
             py = Math.max(8f, Math.min(py, this.height - ph - 8f));
             ImGui.setNextWindowPos(px, py, ImGuiCond.Always);
-            ImGui.setNextWindowSize(pw, ph, ImGuiCond.Always);
+            if (ImGuiWindowManager.fitsContent(id)) {
+                ImGui.setNextWindowSizeConstraints(pw, 0f, pw, ph);
+                ImGui.setNextWindowSize(pw, 0f, ImGuiCond.Always);
+            } else {
+                ImGui.setNextWindowSize(pw, ph, ImGuiCond.Always);
+            }
             String popupTitle = (id == EditorScreenId.PICKER && overlayPanels.isBiomePickerMode())
                 ? tr("gui.biome.select") : tr(id.langKey);
             if (ImGui.begin(popupTitle + "##popup_" + id.id, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse)) {
@@ -1762,8 +1767,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
         float mw = Math.min(640f, Math.max(260f, this.width - 32f));
         float mh = Math.min(440f, Math.max(200f, this.height - 48f));
-        // a question or a short form is as high as what it holds; only the settings and the file browser fill the screen
-        boolean fills = id == EditorScreenId.SETTINGS || id == EditorScreenId.SCHEMATIC_BROWSER;
+        boolean fills = !ImGuiWindowManager.fitsContent(id);
         if (!fills) mw = Math.min(mw, 340f);
         ImGui.setNextWindowPos(this.width * 0.5f, this.height * 0.5f, ImGuiCond.Always, 0.5f, 0.5f);
         ImGui.setNextWindowSizeConstraints(mw, 0f, mw, mh);
@@ -1798,7 +1802,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImGui.setNextWindowSize(w.width, w.height, ImGuiCond.Always);
             w.repositionRequested = false;
         }
-        ImGui.setNextWindowSizeConstraints(Math.min(160, width), Math.min(120, height), width, height);
+        boolean fits = ImGuiWindowManager.fitsContent(w.id);
+        if (fits) ImGui.setNextWindowSize(w.width, 0f, ImGuiCond.Always);   // its width is the user's, its height follows what it holds
+        ImGui.setNextWindowSizeConstraints(Math.min(160, width), fits ? 0f : Math.min(120, height), width, Math.max(1f, height - 48f));
         ImBoolean open = new ImBoolean(true);
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 4.0f);
         boolean expanded = ImGui.begin(tr(w.id.langKey) + "##win_" + w.id.id, open);

@@ -198,7 +198,7 @@ public final class ImGuiToolsetLauncher {
         float safeW = Math.max(1f, ImGui.getContentRegionAvail().x);
         float gap = listMode ? 2.5f : 3.0f;
         int cols = listMode
-            ? (safeW >= 135f && !density.showsCommand() ? 2 : 1)
+            ? (!density.showsCommand() && namesFit(entries, (safeW - gap) / 2f) ? 2 : 1)
             : Math.max(1, (int) ((safeW + gap) / (GRID_TILE_SIZE + gap)));
         float cellW = listMode ? Math.max(56f, (safeW - (cols - 1) * gap) / cols)
             : Math.min(safeW, GRID_TILE_SIZE);
@@ -209,7 +209,8 @@ public final class ImGuiToolsetLauncher {
         float drawerGap = 3.0f;
         float drawerWidth = Math.max(1f, safeW - 10f);
         int drawerCols = listMode
-            ? (safeW - 10f >= 135f && !density.showsCommand() ? 2 : 1)
+            ? (!density.showsCommand() && activeOpenFolder != null
+                && toolNamesFit(activeOpenFolder.itemIds(), (safeW - 10f - drawerGap) / 2f) ? 2 : 1)
             : Math.max(1, (int) ((drawerWidth + drawerGap) / (GRID_TILE_SIZE + drawerGap)));
         float drawerCellW = listMode
             ? Math.max(50f, (safeW - 10f - Math.max(0, drawerCols - 1) * drawerGap) / drawerCols)
@@ -987,7 +988,8 @@ public final class ImGuiToolsetLauncher {
 
         boolean anyActive = isAnyFolderChildActive(folder, st);
         int fill = EditorStyle.get(
-            (anyActive || isOpen) ? EditorStyle.Token.CHIP_ARMED
+            anyActive ? EditorStyle.Token.CHIP_ARMED
+                : isOpen ? EditorStyle.Token.SELECTED
                 : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.SECTION_BG)
         );
         int border = EditorStyle.get(
@@ -1003,7 +1005,7 @@ public final class ImGuiToolsetLauncher {
             drawFolderTool(dl, sx + 3f, sy + 2f, sh - 4f, previewIds, st);
             float textX = sx + sh + 2f;
             float ty = sy + (float) Math.floor((sh - ImGui.getTextLineHeight()) * 0.5f);
-            int txtCol = (anyActive || isOpen) ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+            int txtCol = anyActive ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT);
             dl.pushClipRect(textX, sy + 1f, Math.max(textX + 4f, sx + sw - 10f), sy + sh - 1f, true);
             dl.addText(textX, ty, ImGuiThemeBridge.abgr(txtCol), folderDisplayName(folder));
             dl.popClipRect();
@@ -1013,7 +1015,7 @@ public final class ImGuiToolsetLauncher {
             drawFolderTool(dl, sx, sy, Math.min(sw, sh), previewIds, st);
 
             // A corner says that more tools are behind this one
-            int corner = (anyActive || isOpen) ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            int corner = anyActive ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
             float right = sx + sw - 2f, bottom = sy + sh - 2f;
             dl.addTriangleFilled(right, bottom - 5f, right, bottom, right - 5f, bottom, ImGuiThemeBridge.abgr(corner));
         }
@@ -1047,7 +1049,7 @@ public final class ImGuiToolsetLauncher {
     ) {
         int bg = EditorStyle.get(EditorStyle.Token.POPUP_BG);
         int bdr = EditorStyle.get(dockHover ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        float r = 5.5f;
+        float r = ImGuiWidgets.ROUND;
         dl.addRectFilled(x, y, x + w, y + h, ImGuiThemeBridge.abgr(bg), r);
         dl.addRect(x, y, x + w, y + h, ImGuiThemeBridge.abgr(bdr), r, 0, dockHover ? 1.8f : 1.0f);
 
@@ -1267,6 +1269,26 @@ public final class ImGuiToolsetLauncher {
             if (ti != null && LeftToolCatalog.isItemActive(ti, st)) return true;
         }
         return false;
+    }
+
+    /** Whether every tool and folder name can be read whole in a cell this wide. */
+    private static boolean namesFit(List<Entry> entries, float cellW) {
+        for (Entry e : entries) {
+            // the icon and its gap before the name, the arrow after it
+            boolean fits = e.kind() == EntryKind.FOLDER
+                ? ImGui.calcTextSize(folderDisplayName(e)).x <= cellW - 18f - 2f - 10f
+                : toolNamesFit(List.of(e.id()), cellW);
+            if (!fits) return false;
+        }
+        return true;
+    }
+
+    private static boolean toolNamesFit(List<String> toolIds, float cellW) {
+        for (String id : toolIds) {
+            ToolItem tool = LeftToolCatalog.find(id);
+            if (tool != null && ImGui.calcTextSize(tr(tool.labelKey())).x > cellW - 18f - 4f - 3f) return false;
+        }
+        return true;
     }
 
     private static String folderDisplayName(Entry folder) {

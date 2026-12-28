@@ -1192,6 +1192,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui
 
+- `EditorFontCoverageTest.java` — Pins that the built-in editor font can draw every character of the editor's own text; a missing one shows as a question mark.
 - `EditorWorkspaceLayoutTest.java` — Checks the workspace layout: floating and detached blocks, defaults, moving tool options, JSON round trip, icons.
 - `IconSizeTest.java` — Checks that icons keep whole pixels, and a readable share of their button, at the scale each common screen gets.
 - `ImGuiFontRangesTest.java` — Checks that text seen at runtime adds extended Hangul glyph ranges to the ImGui font and that adjacent ranges merge.
