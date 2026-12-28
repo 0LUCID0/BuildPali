@@ -22,7 +22,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -32,31 +31,25 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Paper counterpart to DedicatedBenchProbe exposing `/bpbench` for identical-clock A/B benchmarks against FAWE.
  *
- * <p>Parts: Paper light and FAWE queue reflection bindings, server tick timing loop, `/bpbench` subcommands, and full-box chunk verification.
+ * <p>Uses only public Bukkit and Paper API: the client says when an edit is finished. Parts: server tick timing loop, window end from the client, `/bpbench` subcommands, and full-box chunk verification.
  */
 public final class BpBenchProbe extends JavaPlugin implements Listener, CommandExecutor {
 
     private static final int REQUIRED_IDLE_TICKS = 10;
+    private static final double IDLE_TICK_MS = 20.0;
 
-    private Object lightEngine;
-    private Method hasLightWorkMethod;
-    private boolean lightHookOk;
+    /** One tick's running totals, so the window can end at a time that is only known later. */
+    private record Tick(long endNs, double mspt, double gap, long allocated, long gcCount, long gcMs) { }
 
-    private Object faweQueueHandler;
-    private Method isUnderutilizedMethod;
-    private Method getPrimaryPoolMethod;
-    private Method getSecondaryPoolMethod;
-    private Method getBlockingExecMethod;
-    private boolean queueHookOk;
+    private final List<Tick> history = new ArrayList<>();
+    /** Set once the client has seen the engine's own finish message: reading an unloaded chunk cannot help it any more. */
+    private boolean released;
 
     private long tickStartNs;
     private long prevTickEndNs;
@@ -66,11 +59,9 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
     private boolean settled;
     private long t0Ns;
     private long sampleDoneNs;
-    private long idleSinceNs;
     private long settledNs;
     private int ticks;
     private int ticksToSample;
-    private int stableIdleTicks;
     private double sampleMaxTickGapMs;
     private double sampleMaxMsptMs;
     private double settleMaxTickGapMs;
@@ -90,8 +81,6 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
     private int fullGaps;
     private long confirmedNs;
     private long liveMbEnd;
-    private double lightIdleMs = -1;
-    private double queueIdleMs = -1;
 
     private int minX, minY, minZ, maxX, maxY, maxZ;
     private List<int[]> samplePositions = Collections.emptyList();
@@ -108,55 +97,6 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         Bukkit.getPluginManager().registerEvents(this, this);
         if (getCommand("bpbench") != null) {
             getCommand("bpbench").setExecutor(this);
-        }
-        bindHooks();
-    }
-
-    private void bindHooks() {
-        try {
-            World world = primaryWorld();
-            if (world != null) {
-                Object level = world.getClass().getMethod("getHandle").invoke(world);
-                Object chunkSource = level.getClass().getMethod("getChunkSource").invoke(level);
-                lightEngine = chunkSource.getClass().getMethod("getLightEngine").invoke(chunkSource);
-                try {
-                    hasLightWorkMethod = lightEngine.getClass().getMethod("hasLightWork");
-                } catch (NoSuchMethodException e) {
-                    hasLightWorkMethod = lightEngine.getClass().getMethod("hasUpdates");
-                }
-                lightHookOk = hasLightWorkMethod != null;
-            }
-        } catch (Throwable t) {
-            lightHookOk = false;
-            getLogger().warning("Light probe hook unavailable: " + t);
-        }
-
-        try {
-            Class<?> faweClass = Class.forName("com.fastasyncworldedit.core.Fawe");
-            Object fawe = faweClass.getMethod("instance").invoke(null);
-            if (fawe != null) {
-                faweQueueHandler = faweClass.getMethod("getQueueHandler").invoke(fawe);
-                if (faweQueueHandler != null) {
-                    Class<?> qhClass = faweQueueHandler.getClass();
-                    isUnderutilizedMethod = findMethod(qhClass, "isUnderutilized");
-                    getPrimaryPoolMethod = findMethod(qhClass, "getForkJoinPoolPrimary");
-                    getSecondaryPoolMethod = findMethod(qhClass, "getForkJoinPoolSecondary");
-                    getBlockingExecMethod = findMethod(qhClass, "getBlockingExecutor");
-                    queueHookOk = isUnderutilizedMethod != null || getPrimaryPoolMethod != null;
-                }
-            }
-        } catch (Throwable t) {
-            queueHookOk = false;
-            getLogger().warning("FAWE queue hook unavailable: " + t);
-        }
-        getLogger().info("BpBenchProbe enabled: lightHookOk=" + lightHookOk + " queueHookOk=" + queueHookOk);
-    }
-
-    private static Method findMethod(Class<?> type, String name) {
-        try {
-            return type.getMethod(name);
-        } catch (NoSuchMethodException e) {
-            return null;
         }
     }
 
@@ -202,37 +142,43 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             }
         }
 
-        if (sampleDone) {
-            double elapsedMs = (now - t0Ns) / 1e6;
-            boolean lightIdle = isLightIdle();
-            boolean queueIdle = isFaweQueueIdle();
+        long[] gc = gcTotals();
+        history.add(new Tick(now, mspt, gap, allocatedHeapBytes(), gc[0], gc[1]));
+    }
 
-            if (lightIdle && lightIdleMs < 0) lightIdleMs = elapsedMs;
-            if (!lightIdle) lightIdleMs = -1;
-            if (queueIdle && queueIdleMs < 0) queueIdleMs = elapsedMs;
-            if (!queueIdle) queueIdleMs = -1;
-
-            if (lightIdle && queueIdle) {
-                if (stableIdleTicks == 0) {
-                    idleSinceNs = now;
-                }
-                stableIdleTicks++;
-                if (stableIdleTicks >= REQUIRED_IDLE_TICKS) {
-                    settled = true;
-                    settledNs = idleSinceNs;
-                    long[] gc = gcTotals();
-                    gcCountEnd = gc[0] - gcCount0;
-                    gcMsEnd = gc[1] - gcMs0;
-                    liveMbEnd = usedHeapMb();
-                    confirmedNs = now;
-                    long allocated = allocatedHeapBytes();
-                    if (allocationStart >= 0 && allocated >= allocationStart) allocatedBytes = allocated - allocationStart;
-                    active = false;
-                }
-            } else {
-                stableIdleTicks = 0;
+    /**
+     * Ends the window where the client says the last change reached it, plus the ten ticks the Fabric probe also waits:
+     * nothing is asked of the server or of FAWE, so both are judged by what a player gets.
+     */
+    private String cmdFinish(double agoMs) {
+        long end = System.nanoTime() - (long) (agoMs * 1e6);
+        settledNs = Math.max(end, t0Ns);
+        settleMspts.clear();
+        settleMaxTickGapMs = settleMaxMsptMs = tickSumMs = gapSumMs = 0;
+        wholeTicks = fullGaps = 0;
+        int after = 0;
+        for (Tick tick : history) {
+            settleMspts.add(tick.mspt());
+            settleMaxTickGapMs = Math.max(settleMaxTickGapMs, tick.gap());
+            settleMaxMsptMs = Math.max(settleMaxMsptMs, tick.mspt());
+            // the first tick is the partial one in which the probe was armed
+            if (settleMspts.size() > 1) {
+                tickSumMs += tick.mspt();
+                wholeTicks++;
+                gapSumMs += tick.gap();
+                fullGaps++;
             }
+            confirmedNs = tick.endNs();
+            if (allocationStart >= 0 && tick.allocated() >= allocationStart) allocatedBytes = tick.allocated() - allocationStart;
+            gcCountEnd = tick.gcCount() - gcCount0;
+            gcMsEnd = tick.gcMs() - gcMs0;
+            if (tick.endNs() >= settledNs && ++after >= REQUIRED_IDLE_TICKS) break;
         }
+        ticks = settleMspts.size();
+        liveMbEnd = usedHeapMb();
+        settled = true;
+        active = false;
+        return cmdStatus();
     }
 
     @Override
@@ -249,8 +195,15 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
                 sender.sendMessage(cmdStatus());
                 return true;
             case "idle":
-                // Pre-measure check: lighting and the FAWE queue have nothing left (world preparation finished).
-                sender.sendMessage("{\"idle\":" + (isLightIdle() && isFaweQueueIdle()) + "}");
+                // Pre-measure check: ticks are cheap again (world preparation finished); the client also waits for quiet.
+                sender.sendMessage("{\"idle\":" + (Bukkit.getAverageTickTime() < IDLE_TICK_MS) + "}");
+                return true;
+            case "release":
+                released = true;
+                sender.sendMessage("{\"released\":true}");
+                return true;
+            case "finish":
+                sender.sendMessage(cmdFinish(Double.parseDouble(args[1])));
                 return true;
             case "snapshot":
                 if (args.length < 7) {
@@ -315,10 +268,9 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         return String.format(Locale.ROOT,
             "{\"engine\":\"FAWE\",\"platform\":\"Paper 1.21.1\",\"faweVersion\":\"%s\",\"serverVersion\":\"%s\","
                 + "\"initHeapMb\":%d,\"maxHeapMb\":%d,\"cpus\":%d,"
-                + "\"faweLightingMode\":\"%s\",\"faweHistoryUseDisk\":\"%s\","
-                + "\"lightHookOk\":%s,\"queueHookOk\":%s}",
+                + "\"faweLightingMode\":\"%s\",\"faweHistoryUseDisk\":\"%s\"}",
             esc(faweVersion), esc(Bukkit.getVersion()), initMb, maxMb, cpus,
-            esc(faweLightingMode), esc(faweHistoryDisk), lightHookOk, queueHookOk);
+            esc(faweLightingMode), esc(faweHistoryDisk));
     }
 
     private String cmdSnapshot(int x1, int y1, int z1, int x2, int y2, int z2) {
@@ -568,7 +520,8 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
 
         ticks = 0;
         ticksToSample = 0;
-        stableIdleTicks = 0;
+        history.clear();
+        released = false;
         sampleMaxTickGapMs = 0;
         sampleMaxMsptMs = 0;
         settleMaxTickGapMs = 0;
@@ -577,10 +530,7 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         sampleDone = false;
         settled = false;
         sampleDoneNs = 0;
-        idleSinceNs = 0;
         settledNs = 0;
-        lightIdleMs = -1;
-        queueIdleMs = -1;
         heapStartMb = heapPeakMb = usedHeapMb();
         allocationStart = allocatedHeapBytes();
         allocatedBytes = -1L;
@@ -604,15 +554,14 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
             "{\"done\":%s,\"settled\":%s,\"sampleMs\":%.2f,\"settledMs\":%.2f,\"ticks\":%d,"
                 + "\"sampleMaxTickGapMs\":%.2f,\"settleMaxTickGapMs\":%.2f,"
                 + "\"sampleMaxMsptMs\":%.2f,\"settleMaxMsptMs\":%.2f,\"p99MsptMs\":%.2f,"
-                + "\"lightIdleMs\":%.2f,\"queueIdleMs\":%.2f,\"pacerIdleMs\":-1.0,"
                 + "\"meanMsptMs\":%.3f,\"meanGapMs\":%.3f,\"confirmedMs\":%.2f,\"observedTicks\":%d,"
                 + "\"heapStartMb\":%d,\"heapPeakMb\":%d,\"allocatedBytes\":%d,"
-                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d,\"lightHookOk\":%s,\"queueHookOk\":%s}",
+                + "\"gcCount\":%d,\"gcMs\":%d,\"liveMb\":%d}",
             sampleDone, settled, sampleMs, settledMs, sampleDone ? ticksToSample : ticks,
             sampleMaxTickGapMs, settleMaxTickGapMs, sampleMaxMsptMs, settleMaxMsptMs, p99,
-            lightIdleMs, queueIdleMs, wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
+            wholeTicks == 0 ? -1 : tickSumMs / wholeTicks,
             fullGaps == 0 ? -1 : gapSumMs / fullGaps, settled ? (confirmedNs - t0Ns) / 1e6 : -1,
-            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb, lightHookOk, queueHookOk);
+            ticks, heapStartMb, heapPeakMb, allocatedBytes, gcC, gcM, liveMb);
     }
 
     private String cmdVerify(int x1, int y1, int z1, int x2, int y2, int z2, String expect) {
@@ -799,71 +748,11 @@ public final class BpBenchProbe extends JavaPlugin implements Listener, CommandE
         return true;
     }
 
-    private boolean isLightIdle() {
-        if (!lightHookOk || lightEngine == null || hasLightWorkMethod == null) {
-            return true;
-        }
-        try {
-            Object res = hasLightWorkMethod.invoke(lightEngine);
-            return !(res instanceof Boolean && (Boolean) res);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    private boolean isFaweQueueIdle() {
-        if (!queueHookOk || faweQueueHandler == null) {
-            return true;
-        }
-        try {
-            if (isUnderutilizedMethod != null) {
-                Object under = isUnderutilizedMethod.invoke(faweQueueHandler);
-                if (under instanceof Boolean && !((Boolean) under)) {
-                    return false;
-                }
-            }
-            if (!isPoolIdle(getPrimaryPoolMethod) || !isPoolIdle(getSecondaryPoolMethod) || !isExecIdle(getBlockingExecMethod)) {
-                return false;
-            }
-            return true;
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    private boolean isPoolIdle(Method m) throws Exception {
-        if (m == null) return true;
-        Object obj = m.invoke(faweQueueHandler);
-        if (obj instanceof ForkJoinPool) {
-            ForkJoinPool p = (ForkJoinPool) obj;
-            return p.getActiveThreadCount() == 0 && p.getQueuedSubmissionCount() == 0 && p.getQueuedTaskCount() == 0;
-        }
-        return true;
-    }
-
-    private boolean isExecIdle(Method m) throws Exception {
-        if (m == null) return true;
-        Object obj = m.invoke(faweQueueHandler);
-        if (obj instanceof ThreadPoolExecutor) {
-            ThreadPoolExecutor e = (ThreadPoolExecutor) obj;
-            return e.getActiveCount() == 0 && e.getQueue().isEmpty();
-        }
-        if (obj instanceof ExecutorService) {
-            return isExecIdleFallback((ExecutorService) obj);
-        }
-        return true;
-    }
-
-    private static boolean isExecIdleFallback(ExecutorService exec) {
-        return !exec.isShutdown();
-    }
-
     private boolean allSamplesMatch(World world) {
-        boolean jobsRunning = !isFaweQueueIdle();
         for (int i = 0; i < samplePositions.size(); i++) {
             int[] p = samplePositions.get(i);
             // reading an unloaded chunk would load it for the engine: wait until the engine has finished instead
-            if (jobsRunning && !world.isChunkLoaded(p[0] >> 4, p[2] >> 4)) return false;
+            if (!released && !world.isChunkLoaded(p[0] >> 4, p[2] >> 4)) return false;
             String actual = materialId(world.getBlockAt(p[0], p[1], p[2]).getType());
             String want = sampleExpectIds.get(i);
             if (want.equals("*")) continue;

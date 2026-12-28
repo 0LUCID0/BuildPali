@@ -1,5 +1,6 @@
 """Minimal headless Minecraft 1.21.1 (protocol 767) client bot for dedicated-server edit benchmarks."""
 import hashlib
+import re
 import socket
 import struct
 import sys
@@ -7,6 +8,8 @@ import threading
 import time
 import uuid
 import zlib
+
+from world_view import Area, WorldView, chunk_of
 
 PROTOCOL_1_21_1 = 767
 
@@ -79,7 +82,72 @@ class Mc1211Bot:
         self._metrics_lock = threading.Lock()
         self._rx_thread = None
         self._last_pos = (0.0, 200.0, 0.0)
+        self.view = WorldView()
+        self._log = []
+        self._messages = []
+        self._edit_t0 = None
+        self._area = None
         self.reset_metrics()
+
+    def mark_edit(self, box):
+        """Starts the clock for an edit of the box: called right before the measured command is sent."""
+        self._area = Area(box)
+        with self._metrics_lock:
+            self._edit_t0 = time.perf_counter()
+            self._messages.clear()
+
+    def edit_started(self) -> float:
+        return self._edit_t0
+
+    def quiet_for(self) -> float:
+        """Seconds since the last packet for the edited area, server message or the start of the clock, whichever is latest."""
+        with self._metrics_lock:
+            last = self._messages[-1][0] if self._messages else 0.0
+            for t, pid, payload in reversed(self._log):
+                if t < last or t < (self._edit_t0 or 0.0):
+                    break
+                if self._area is None or self._area.near(*chunk_of(pid, payload)):
+                    last = t
+                    break
+            return time.perf_counter() - max(last, self._edit_t0 or 0.0)
+
+    def messages(self) -> list:
+        """Server messages since the clock started, as (ms, text)."""
+        with self._metrics_lock:
+            return [(round((t - self._edit_t0) * 1000.0, 2), text) for t, text in self._messages]
+
+    def seen_changes(self) -> dict:
+        """
+        When the client last got a packet that changed what it knew, since the clock started. Resends of what it already
+        had do not count. Call it once the server is quiet: replaying the packets takes far longer than receiving them.
+        """
+        with self._metrics_lock:
+            log, self._log, start = self._log, [], self._edit_t0
+        blocks = light = -1.0
+        changing = resent = before = 0
+        for t, pid, payload in log:
+            block_change, light_change = self.view.apply(pid, payload, self._area)
+            if t < start:
+                # after the previous task was called finished: any change here means it was not
+                before += block_change or light_change
+                continue
+            ms = (t - start) * 1000.0
+            if block_change:
+                blocks = ms
+            if light_change:
+                light = ms
+            if block_change or light_change:
+                changing += 1
+            else:
+                resent += 1
+        return {
+            "seenMs": round(max(blocks, light), 2),
+            "seenBlocksMs": round(blocks, 2),
+            "seenLightMs": round(light, 2),
+            "changingPackets": changing,
+            "resentPackets": resent,
+            "changesBeforeStart": before,
+        }
 
     def reset_metrics(self):
         with self._metrics_lock:
@@ -260,6 +328,7 @@ class Mc1211Bot:
             self.total_packets += 1
             kind = self.WORLD_PACKET_IDS.get(pid)
             if kind is not None:
+                self._log.append((time.perf_counter(), pid, payload))
                 self.last_world_packet_ms = (time.perf_counter() - self._t0) * 1000.0
                 if kind == "chunk":
                     self.chunk_packets += 1
@@ -270,6 +339,11 @@ class Mc1211Bot:
                 elif kind == "light":
                     self.light_packets += 1
 
+        if pid in (0x4C, 0x6C):
+            # the texts of a chat component (NBT strings), enough to tell messages apart
+            text = " ".join(m.decode("utf8", "replace") for m in re.findall(rb"[\x20-\x7e]{2,}", payload))
+            with self._metrics_lock:
+                self._messages.append((time.perf_counter(), ("bar: " if pid == 0x4C else "") + text))
         if pid == 0x2B:
             self.joined.set()
         elif pid == 0x26:

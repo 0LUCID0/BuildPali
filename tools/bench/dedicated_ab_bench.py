@@ -329,6 +329,10 @@ def wait_for_forceload(rc: RconClient, x0: int, bz: int, x1: int, z1: int):
     time.sleep(3.0)
 
 
+# The chat line each engine ends a command with.
+FINISH_BP = re.compile(r"blocks in ")
+FINISH_FAWE = re.compile(r"blocks|Undid")
+
 # Extra line (--settle-world): before measuring, wait until the probe reports lighting and queues idle.
 SETTLE_WORLD = False
 
@@ -351,6 +355,39 @@ def wait_world_idle(rc: "RconClient", label: str, stable_s: float = 2.0, timeout
         time.sleep(0.25)
     print(f"[world] not idle {timeout_s:.0f}s after {label}", flush=True)
     return timeout_s
+
+
+# A gap between two parts of one edit's updates is shorter than this on both servers; changesBeforeStart would show one.
+QUIET_S = 1.5
+
+
+def finish_message(bot: Mc1211Bot, is_fabric: bool, commands: int = 1):
+    """When the engine told the player that the last of the commands is done, in ms since the first, or None."""
+    pattern = FINISH_BP if is_fabric else FINISH_FAWE
+    times = [ms for ms, text in bot.messages() if pattern.search(text)]
+    return times[commands - 1] if len(times) >= commands else None
+
+
+def finished(status: dict, bot: Mc1211Bot, is_fabric: bool, message_ms) -> bool:
+    """
+    The blocks are in place, the engine said so, and the client has had nothing new for QUIET_S. FAWE's message can come
+    before its blocks, so it is never enough alone; without one the edit counts as finished after a long quiet.
+    """
+    quiet = bot.quiet_for()
+    if not status["done"] or (is_fabric and not status["settled"]):
+        return False
+    return quiet >= QUIET_S if message_ms is not None else quiet >= 20.0
+
+
+def finish_time(net: dict, status: dict, is_fabric: bool):
+    """
+    (ms, clock) of one edit. The last change that reached the player counts, or, for a box out of the player's sight, the
+    later of the engine's message and its last sampled block. BuildPali is also held to its own background work (light,
+    history, sending); what FAWE still does out of sight is not known, so FAWE is given the benefit of the doubt.
+    """
+    seen = net["seenMs"] >= 0
+    ms = net["seenMs"] if seen else max(net["finishMessageMs"], status["sampleMs"])
+    return max(ms, status["settledMs"]) if is_fabric else ms, "client" if seen else "message"
 
 
 def wait_bot_quiet(bot: Mc1211Bot, quiet_s: float = 2.0, timeout_s: float = 30.0):
@@ -903,6 +940,7 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                 rss_start = server_process.memory_info().rss
                 peak_rss = rss_start
                 started = time.perf_counter()
+            bot.mark_edit(step["box"])
             if step["kind"] == "stroke":
                 # One edit per centre, sent as a player would: move there, run the shape, about 10 a second.
                 for sx, sy, sz in step["stroke"]:
@@ -914,13 +952,20 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
 
             deadline = time.perf_counter() + 180.0
             status = None
+            released = False
+            commands = len(step["stroke"]) if step["kind"] == "stroke" else 1
             while time.perf_counter() < deadline:
                 time.sleep(0.25)
                 status = rc.cmd_json("bpbench status")
                 if server_process is not None:
                     rss_end = server_process.memory_info().rss
                     peak_rss = max(peak_rss, rss_end)
-                if status["settled"]:
+                message_ms = finish_message(bot, is_fabric, commands)
+                if step.get("unloaded") and not released and message_ms is not None:
+                    released = True
+                    if not is_fabric:
+                        rc.cmd_json("bpbench release")
+                if finished(status, bot, is_fabric, message_ms):
                     break
 
             if server_process is not None:
@@ -942,8 +987,16 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
                     "processReadOps": io_end.read_count - io_start.read_count,
                     "processWriteOps": io_end.write_count - io_start.write_count,
                 }
-            time.sleep(0.5)
             net = bot.get_metrics()
+            net["finishMessageMs"] = -1.0 if message_ms is None else message_ms
+            net.update(bot.seen_changes())
+            finish_ms, net["clock"] = finish_time(net, status, is_fabric)
+            if is_fabric:
+                net["serverSettledMs"] = status["settledMs"]
+            else:
+                ago = max(0.0, (time.perf_counter() - bot.edit_started()) * 1000.0 - finish_ms)
+                status = rc.cmd_json(f"bpbench finish {ago:.2f}")
+            net["settledMs"] = finish_ms
             if step.get("unloaded"):
                 hold_loaded(rc, step["box"])
             verify = rc.cmd_json(f'bpbench verify {x1} {y1} {z1} {x2} {y2} {z2} "{expect}"')
@@ -977,7 +1030,7 @@ def run_engine_round(java_exe: str, work_dir: str, engine: str, suite: str, roun
             row["historyBytes"] = history_delta
             print(
                 f"[{row['engine']} r{round_idx}] {row['step']}: "
-                f"sample={row['sampleMs']:.0f}ms settled={row['settledMs']:.0f}ms "
+                f"sample={row['sampleMs']:.0f}ms settled={row['settledMs']:.0f}ms blocks={row['seenBlocksMs']:.0f}ms late={row['changesBeforeStart']} "
                 f"ticks={row['ticks']} maxGap={row['settleMaxTickGapMs']:.0f}ms "
                 f"wire={row['wireBytes']/1024:.1f}KiB pkts={row['worldPackets']} wrong={row['wrong']}"
                 f" verifiedAll={row.get('verifiedAll')}" + (f" mixOff={row['mixOff']}" if "mixOff" in row else ""),

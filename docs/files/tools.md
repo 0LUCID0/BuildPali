@@ -11,6 +11,8 @@
 - `dedicated_ab_bench.py` — Dedicated-server A/B benchmark runner for native BuildPali (Fabric: Vanilla/Moonrise/ScalableLux) vs FAWE (Paper) under identical JVM, world, and client packet accounting.
 - `fawe_bench.py` — FastAsyncWorldEdit side of the edit speed benchmark (the other side: -PeditorTest -PeditorTestFlag=bench).
 - `mc1211_bot.py` — Minimal headless Minecraft 1.21.1 (protocol 767) client bot for dedicated-server edit benchmarks.
+- `score_vs_fawe.py` — Counts the tasks BuildPali wins or ties against FAWE from result files; a tie has to be measured, not assumed.
+- `world_view.py` — What a Minecraft 1.21.1 client knows of the world, so a benchmark can tell a packet that changed something from a resend.
 
 ## tools/bench/paper_probe
 
