@@ -179,6 +179,58 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
 
+        // an alias that runs an alias, one that would run itself, explain, places that look alike, a list, completion of
+        // every place the next word may take, and directions read from the player's facing
+        CASES.add(new Case("commands.alias_explain_nested", 388,
+            () -> { },
+            () -> {
+                begin();
+                String[] names = {"bpt_in", "bpt_out", "bpt_a", "bpt_b", "bpt_mix", "bpt_go", "bpt_back"};
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : names) run("/bp custom alias delete " + n);
+                    String alike = String.join(" ", run("/bp custom alias add bpt_in 'bp selection pos1 $x $y $z' x=integer y=integer z=integer(default=5)"));
+                    if (!alike.contains("$x $y $z") || !alike.contains("x=… y=… z=…")) problems.add("alike places not named: " + alike);
+                    run("/bp custom alias add bpt_out bpt_in $x 70");
+                    run("/bp custom alias add bpt_a bp bpt_b $...");
+                    String loop = String.join(" ", run("/bp custom alias add bpt_b /bp bpt_a 1"));
+                    if (!loop.contains("bpt_b → bpt_a → bpt_b")) problems.add("loop not refused: " + loop);
+                    run("/bp custom alias add bpt_mix 'bp edit set $b' b=list(pattern)");
+                    run("/bp custom alias add bpt_go 'bp selection shift $n $...' n=integer(default=1)");
+                    run("/bp custom alias add bpt_back 'bp selection shift $n $d.opposite' n=integer d=direction");
+                });
+                step(4, () -> {
+                    expectPos("nested", "/bp bpt_out 12", "12 70 5");
+                    expectPos("nested_root", "/bpt_out 13", "13 70 5");
+                    expectRefused("explain", "/bp custom alias explain bpt_out 40", "bpt_out 40", "/bp bpt_in 40 70", "/bp selection pos1 40 70 5",
+                        "[z:integer=5]");
+                    expectRefused("explain_wrong", "/bp custom alias explain bpt_in 1 up", "<y:integer>");
+                    expectRefused("explain_list", "/bp custom alias explain bpt_mix stone dirt", "/bp edit set stone,dirt");
+                    expectSuggest("sug_skip", "bp bpt_go ", List.of("1", "n=", "left", "up"), List.of("stone"));
+                    expectSuggest("sug_rest", "bp bpt_go 3 l", List.of("left"), List.of("1", "right"));
+                    expectSuggest("sug_nested", "bp bpt_out 1", List.of(), List.of("stone"));
+                    expectSuggest("sug_list", "bp bpt_mix stone gla", List.of("glass"), List.of("stone"));
+                    expectSuggest("sug_explain", "bp custom alias explain bpt_mix gla", List.of("glass"), List.of("stone"));
+                    // the player's left, however the case's player is turned
+                    var left = net.minecraft.util.math.Direction.fromRotation(MC.player.getYaw()).rotateYCounterclockwise();
+                    run("/bp selection pos2 0 70 0");
+                    run("/bp selection pos1 0 70 0");
+                    expectPos("left", "/bp selection shift 3 left", 3 * left.getOffsetX() + " 70 " + 3 * left.getOffsetZ());
+                    expectPos("opposite", "/bp bpt_back 3 left", "0 70 0");
+                    expectPos("forward_alias", "/bp bpt_go 2 back", -2 * MC.player.getHorizontalFacing().getOffsetX() + " 70 "
+                        + -2 * MC.player.getHorizontalFacing().getOffsetZ());
+                    String usage = String.join(" ", run("/bp custom alias explain"));
+                    if (!usage.contains("custom alias explain")) problems.add("explain alone shows no page: " + usage);
+                });
+                step(2, () -> {
+                    for (String n : names) run("/bp custom alias delete " + n);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+
         // /bp custom alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
         // export to a file and the clipboard line, import from either, and the editor's palette list
         CASES.add(new Case("commands.alias_info_transfer_palette", 246,

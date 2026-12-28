@@ -17,7 +17,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Brigadier argument type accepting cardinal/vertical directions ({@code north}, {@code south},
- * {@code east}, {@code west}, {@code up}, {@code down}, {@code me}, or short forms {@code n/s/e/w/u/d}),
+ * {@code east}, {@code west}, {@code up}, {@code down}), relative ones ({@code me}, {@code forward}, {@code back},
+ * {@code left}, {@code right}) and the alias packs' short forms ({@code n}, {@code u}),
  * rejecting option tokens such as {@code box=...} or {@code -s} cleanly so optional sibling slots parse.
  */
 public final class DirectionArgumentType implements ArgumentType<String> {
@@ -34,21 +35,33 @@ public final class DirectionArgumentType implements ArgumentType<String> {
         return INSTANCE;
     }
 
-    /** One of the six directions; {@code me} becomes {@link #look}. */
+    /** One of the six directions; a relative word is read from where the source looks. */
     public static String getDirection(CommandContext<?> context, String name) {
         String direction = context.getArgument(name, String.class);
-        return "me".equals(direction) ? look(context) : direction;
+        return resolve(context.getSource(), dev.buildpali.core.logic.type.Direction.SET.parse(direction)).word();
     }
 
     /**
-     * Where the command source looks, by {@link dev.buildpali.core.logic.type.Direction#fromLook} (the one rule for
-     * {@code me}); {@code up} without an entity. Read when the command is parsed, so a queued edit keeps the look it was
-     * issued with.
+     * {@link #resolve} of {@code me}: where the command source looks. Read when the command is parsed, so a queued edit
+     * keeps the look it was issued with.
      */
     public static String look(CommandContext<?> context) {
-        if (context.getSource() instanceof net.minecraft.server.command.ServerCommandSource source && source.getEntity() != null)
-            return dev.buildpali.core.logic.type.Direction.fromLook(source.getEntity().getYaw(), source.getEntity().getPitch()).word();
-        return "up";
+        return resolve(context.getSource(), dev.buildpali.core.logic.type.Direction.ME).word();
+    }
+
+    /**
+     * The block direction {@code direction} is for {@code source}
+     * ({@link dev.buildpali.core.logic.type.Direction#resolve}); without an entity {@code me} is up and {@code forward} north.
+     */
+    public static dev.buildpali.core.logic.type.Direction resolve(Object source, dev.buildpali.core.logic.type.Direction direction) {
+        if (source instanceof net.minecraft.server.command.ServerCommandSource s && s.getEntity() != null)
+            return direction.resolve(s.getEntity().getYaw(), s.getEntity().getPitch());
+        return direction.resolve(180f, -90f);
+    }
+
+    /** What a completion says beside a direction word. */
+    static String hint(String word) {
+        return dev.buildpali.core.logic.type.Direction.block(word) == null ? "direction (player look)" : "direction";
     }
 
     static String normalize(String lower) {
@@ -77,7 +90,7 @@ public final class DirectionArgumentType implements ArgumentType<String> {
         String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
         for (String w : SUGGESTIONS) {
             if (w.startsWith(rem)) {
-                builder.suggest(w, Text.literal("me".equals(w) ? "direction (player look)" : "direction"));
+                builder.suggest(w, Text.literal(hint(w)));
             }
         }
         return builder.buildFuture();

@@ -11,19 +11,17 @@ import dev.buildpali.core.logic.type.BuiltinTypes;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Suggestions for an alias's arguments by the place the cursor is on: a pattern gets block ids and $variables, a
- * player the players online, a number or anything with a default its default, and each named argument not given yet
- * its {@code name=}. (They came from the filled-in command run through the game's completion: at the first argument
- * nothing said what went there.) A template without places still completes as the command it runs.
+ * Suggestions for an alias's arguments, for every place the word at the cursor may go to ({@link AliasArgs#next}): a
+ * pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and
+ * each named argument not given yet its {@code name=}. {@code $...} and an alias without places complete as the command.
  */
 public final class AliasSuggestions {
 
@@ -42,55 +40,65 @@ public final class AliasSuggestions {
             return builder.buildFuture();
         }
         if (!alias.hasPlaces()) return asCommand(source, alias.body, typed, builder, dispatcher);
-        List<AliasTemplate.Param> params = alias.params;
         boolean fresh = typed.isEmpty() || Character.isWhitespace(typed.charAt(typed.length() - 1));
         List<String> words = AliasArgs.split(typed);
         String partial = fresh || words.isEmpty() ? "" : words.remove(words.size() - 1);
         int start = builder.getStart() + typed.length() - partial.length();
         SuggestionsBuilder b = builder.createOffset(start);
 
-        // which places are filled: by name, then the rest in order
-        Set<AliasTemplate.Param> filled = new HashSet<>();
-        List<String> loose = new ArrayList<>();
-        for (String w : words) {
-            AliasTemplate.Param p = AliasArgs.byName(params, w);
-            if (p != null) filled.add(p);
-            else loose.add(w);
-        }
-        int n = 0;
-        AliasTemplate.Param at = null;
-        for (AliasTemplate.Param p : params) {
-            if (filled.contains(p)) continue;
-            if (n < loose.size()) {
-                n++;
-                filled.add(p);
-            } else if (at == null) {
-                at = p;
-            }
-        }
+        AliasContext game = new AliasContext(source);
+        List<AliasTemplate.Param> filled = AliasArgs.filled(alias, words, game);
 
         // name=value being typed: that argument's values after the "="
         int eq = partial.indexOf('=');
         if (eq > 0) {
-            AliasTemplate.Param named = AliasArgs.byName(params, partial);
+            AliasTemplate.Param named = AliasArgs.byName(alias.params, partial);
             if (named != null) {
                 SuggestionsBuilder vb = builder.createOffset(start + eq + 1);
                 values(source, named, partial.substring(eq + 1), vb);
                 return vb.buildFuture();
             }
         }
-        if (at != null) values(source, at, partial, b);
+        List<CompletableFuture<Suggestions>> found = new ArrayList<>();
+        for (AliasTemplate.Param p : AliasArgs.next(alias, words, game)) {
+            if (p.kind == AliasTemplate.Kind.REST) found.add(rest(source, alias, template, words, partial, builder.createOffset(start), dispatcher));
+            else values(source, p, partial, b);
+        }
         String lower = partial.toLowerCase(Locale.ROOT);
-        for (AliasTemplate.Param p : params) {
+        for (AliasTemplate.Param p : alias.params) {
             if (p.kind == AliasTemplate.Kind.REST || filled.contains(p)) continue;
             String key = p.name + "=";
-            if (key.toLowerCase(Locale.ROOT).startsWith(lower)) b.suggest(key);
+            if (key.toLowerCase(Locale.ROOT).startsWith(lower)) b.suggest(key, Text.literal(p.label()));
         }
-        return b.buildFuture();
+        found.add(b.buildFuture());
+        return CompletableFuture.allOf(found.toArray(new CompletableFuture[0])).thenApply(done -> {
+            List<Suggestions> all = new ArrayList<>();
+            for (CompletableFuture<Suggestions> f : found) all.add(f.join());
+            return Suggestions.merge(builder.getInput(), all);
+        });
+    }
+
+    /** {@code $...}, when it ends the command: what the command filled so far would complete there. */
+    private static CompletableFuture<Suggestions> rest(ServerCommandSource source, AliasTemplate alias, String template, List<String> words,
+                                                       String partial, SuggestionsBuilder builder, CommandDispatcher<ServerCommandSource> dispatcher) {
+        if (!alias.body.endsWith("$...")) return Suggestions.empty();
+        AliasArgs.Result soFar = AliasArgs.apply("", template, words, new AliasContext(source));
+        return soFar.ok() ? asCommand(source, soFar.command, partial, builder, dispatcher) : Suggestions.empty();
     }
 
     /** The values that fit {@code p}, starting with {@code partial}. */
     static void values(ServerCommandSource source, AliasTemplate.Param p, String partial, SuggestionsBuilder b) {
+        AliasTemplate.Param item = p.element();
+        if (item != null) {   // the last of "3,5,"
+            int cut = partial.lastIndexOf(',') + 1;
+            if (cut == 0 || item.type.isA(BuiltinTypes.PATTERN)) values(source, item, partial, b);
+            else {
+                SuggestionsBuilder after = b.createOffset(b.getStart() + cut);
+                values(source, item, partial.substring(cut), after);
+                b.add(after);
+            }
+            return;
+        }
         String lower = partial.toLowerCase(Locale.ROOT);
         if (p.defaultValue != null && p.defaultValue.toLowerCase(Locale.ROOT).startsWith(lower)) b.suggest(p.defaultValue);
         if (p.type.isA(BasicTypes.BOOLEAN)) {
@@ -128,7 +136,8 @@ public final class AliasSuggestions {
     /** No places: the typed words go after the command, so the command's own completion applies. */
     static CompletableFuture<Suggestions> asCommand(ServerCommandSource source, String template, String typed,
                                                     SuggestionsBuilder builder, CommandDispatcher<ServerCommandSource> dispatcher) {
-        if (dispatcher == null) return builder.buildFuture();
+        // an alias that comes round to itself completes through itself
+        if (dispatcher == null || !CommandRecursionGuard.checkAndPush()) return builder.buildFuture();
         String cmd = template.startsWith("/") ? template.substring(1) : template;
         if (!cmd.startsWith("bp ")) cmd = "bp " + cmd;
         String full = cmd + " " + typed;
@@ -148,6 +157,8 @@ public final class AliasSuggestions {
             });
         } catch (Exception e) {
             return builder.buildFuture();
+        } finally {
+            CommandRecursionGuard.pop();
         }
     }
 }

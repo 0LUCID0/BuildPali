@@ -125,7 +125,7 @@
 /bp edit clone <거리> [방향] [-s]                # 원본 유지한 채 지정 오프셋에 복제본 생성
 /bp edit extrude <거리> [방향]                   # 면 돌출/함몰 (거리: -64~64, 방향: north/south/east/west/up/down/me)
 
-# 방향 인수: north, south, east, west, up, down, me (플레이어 시선)
+# 방향 인수: north, south, east, west, up, down, me (플레이어 시선), forward, back, left, right (플레이어가 향한 쪽 기준, 위아래 무시)
 # -s 플래그: 실행 후 선택 영역(Selection)도 함께 이동
 # -a 플래그(move만): 선택 영역의 공기는 옮기지 않음 (도착 자리의 블록이 남음)
 ```
@@ -503,6 +503,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 /bp custom alias add <이름> <명령어>
 /bp custom alias info <이름>
+/bp custom alias explain <이름> [인자]   # 실행하지 않고 어느 자리에 무엇이 들어가는지 보기
 /bp custom alias list
 /bp custom alias delete <이름>
 /bp custom alias clear confirm     # clear만 치면 확인 안내만 나옴
@@ -526,12 +527,16 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | `b=pattern(default=stone)` | 타입과 기본값. 타입: `integer` `number` `boolean` `word` `string` `pattern` `mask` `player` `direction` |
 | `n=integer(1..64)` | 받는 범위 |
 | `$seed?` | 받으면 `seed=값`, 안 받으면 아무것도 안 씀 |
+| `b=list(pattern)` | 여러 단어를 받아 쉼표로 묶음: `stone dirt` → `stone,dirt` |
 | `$...` | 남은 단어 전부 |
+| `$d.opposite` `$d.axis` | 방향 자리(`d=direction`)의 반대 방향, 축. `$facing`에도 됨 |
 | `$calc($n*2)` | 받은 수로 계산 |
 | `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player` | 부른 사람의 위치, 선택 꼭짓점, 방향, 손에 든 블록, 이름 |
 | `$$wall` | 부른 사람의 명령 변수 `$wall` |
 
-부를 때는 순서대로 쓰거나 `이름=값`으로 씁니다. 순서는 명령에 나온 순서이고, 선언이 여럿이면 선언한 순서입니다.
+부를 때는 순서대로 쓰거나 `이름=값`으로 씁니다. 순서는 명령에 나온 순서이고, 선언이 여럿이면 선언한 순서입니다. 같은 종류의 자리가 둘 이상이면(`$w $h`) 이름으로 쓰는 편이 안전합니다.
+
+별칭이 다른 별칭을 부를 수도 있습니다(5단계까지). 자기 자신으로 돌아오면 저장할 때 거절합니다.
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
 

@@ -50,6 +50,9 @@ public final class AliasTemplate {
     public static final List<String> SITUATION =
         Collections.unmodifiableList(Arrays.asList("pos", "pos1", "pos2", "facing", "hand", "player"));
 
+    /** What {@code $dir.part} may ask of a direction. */
+    static final List<String> DIRECTION_PARTS = Collections.unmodifiableList(Arrays.asList("opposite", "axis"));
+
     private static final Pattern DECLARATION = Pattern.compile("([^=\\s]+)=(.+)", Pattern.DOTALL);
     /** {@code {name}}, {@code {name:type=default}}, {@code {@pos}} and {@code {0}}, but not SNBT ({@code chest{Lock:key}}). */
     private static final Pattern BRACES = Pattern.compile(
@@ -82,6 +85,29 @@ public final class AliasTemplate {
             return defaultValue == null && !optional && kind != Kind.REST;
         }
 
+        /** The place of one item, for a place that takes several ({@code list(pattern)}); null for any other. */
+        public Param element() {
+            ValueType of = type.element();
+            return of == null ? null : new Param(name, of.name(), of, Kind.VALUE, null, false);
+        }
+
+        /** Whether swapping its word with {@code other}'s would go unnoticed: both take the same kind of value. */
+        boolean alike(Param other) {
+            if (kind != Kind.VALUE || other.kind != Kind.VALUE) return false;
+            ValueType a = declared(type), b = declared(other.type);
+            if (a.name().equals(b.name())) return true;
+            return !isText(a) && !isText(b) && (a.isA(b) || b.isA(a));
+        }
+
+        /** The registered type, without a range or a default. */
+        private static ValueType declared(ValueType type) {
+            return type.name().indexOf('(') > 0 && type.parent() != null ? type.parent() : type;
+        }
+
+        private static boolean isText(ValueType type) {
+            return type == BasicTypes.STRING || type == BasicTypes.WORD;
+        }
+
         /** As the usage line shows it: {@code <block:pattern>}, {@code [radius:integer=10]}, {@code [...]}. */
         public String label() {
             if (kind == Kind.REST) return "[...]";
@@ -109,6 +135,20 @@ public final class AliasTemplate {
         return !params.isEmpty() || !situation.isEmpty();
     }
 
+    /** Places that take the same kind of value ({@code $w $h}, both integers): nothing notices when their words are swapped. */
+    public List<Param> alike() {
+        List<Param> out = new ArrayList<>();
+        for (Param p : params) {
+            for (Param q : params) {
+                if (p != q && p.alike(q)) {
+                    out.add(p);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
     /** Reads a definition; throws {@link InputException} saying what is wrong with it. */
     public static AliasTemplate parse(String definition) {
         String text = definition == null ? "" : definition.trim();
@@ -133,7 +173,7 @@ public final class AliasTemplate {
         refuseBraces(body);
 
         List<String> order = new ArrayList<>(declared.keySet());
-        Places places = new Places();
+        Places places = new Places(declared);
         ValueTemplate.fill(body, places, expression -> 1);
         List<Param> params = new ArrayList<>();
         Set<String> situation = new LinkedHashSet<>();
@@ -250,15 +290,22 @@ public final class AliasTemplate {
     /** Notes the places while the template layer reads the command, so both read it by the same rules. */
     private static final class Places implements ValueTemplate.Scope {
         final Set<String> seen = new LinkedHashSet<>();
+        private final Map<String, String> types;
         int rests;
+
+        Places(Map<String, String> declared) {
+            this.types = new LinkedHashMap<>(declared);
+        }
 
         @Override public String value(String name) {
             seen.add(name);
             return "1";
         }
 
+        /** Only a direction has parts; any other is refused here, when the alias is saved. */
         @Override public String part(String name, String part) {
-            return "1";
+            String type = name.equals("facing") ? "direction" : types.getOrDefault(name, "");
+            return type.replaceFirst("\\(.*", "").equals("direction") && DIRECTION_PARTS.contains(part) ? "1" : null;
         }
 
         @Override public Collection<String> names() {

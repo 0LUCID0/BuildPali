@@ -13,6 +13,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
@@ -49,6 +50,7 @@ public final class AliasMutationCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg(refused.getKey(), refused.getArgs()));
                 return 0;
             }
+            if (AliasCommands.refuseLoop(source, BuildPaliCoreFabricMod.getAliasRegistry(), name, command)) return 0;
             String playerId = player.getUuidAsString();
             String playerName = player.getName().getString();
             var registry = BuildPaliCoreFabricMod.getAliasRegistry();
@@ -60,6 +62,15 @@ public final class AliasMutationCommandHandler {
                 String body = template.body;
                 String shown = body.startsWith("bp ") ? body.substring(3) : body.startsWith("/") ? body.substring(1) : body;
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.registered", "alias", name, "command", shown), false);
+                if (!template.alike().isEmpty()) {   // nothing would notice two of them the wrong way round
+                    List<String> places = new ArrayList<>(), named = new ArrayList<>();
+                    for (var p : template.alike()) {
+                        places.add("$" + p.name);
+                        named.add(p.name + "=…");
+                    }
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.alike", "names", String.join(" ", places),
+                        "example", "/bp " + name + " " + String.join(" ", named)), false);
+                }
                 var own = ArgsService.getInstance().listArgs(playerId).keySet();
                 for (var p : template.params) {
                     if (own.contains(p.name)) {   // inside the alias the place wins
@@ -132,6 +143,7 @@ public final class AliasMutationCommandHandler {
             }
 
             String command = aliases.get(oldName);
+            if (AliasCommands.refuseLoop(source, registry, newName, command)) return 0;
             registry.removeAlias(playerId, oldName, false);
             registry.registerAlias(playerId, newName, command);
             BuildPaliCoreFabricMod.saveAliases();

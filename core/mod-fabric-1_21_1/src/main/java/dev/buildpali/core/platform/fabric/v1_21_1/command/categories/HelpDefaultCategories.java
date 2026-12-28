@@ -361,6 +361,7 @@ final class HelpDefaultCategories {
                     .cmd(CommandHelp.builder("alias rename <old> <new>").desc("help.cmd.custom.alias.rename").build())
                     .cmd(CommandHelp.builder("alias list").desc("help.cmd.custom.alias.list").build())
                     .cmd(CommandHelp.builder("alias info <name>").desc("help.cmd.custom.alias.info").build())
+                    .cmd(CommandHelp.builder("alias explain <name> [args]").desc("help.cmd.custom.alias.explain").build())
                     .cmd(CommandHelp.builder("/bp <alias> [args]").desc("help.cmd.alias.run").build())
                     .cmd(CommandHelp.builder("alias clear confirm").desc("help.cmd.custom.alias.clear.confirm").build())
                     .build())

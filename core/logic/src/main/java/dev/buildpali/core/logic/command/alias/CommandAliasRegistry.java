@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.command.alias;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -212,6 +213,37 @@ public class CommandAliasRegistry {
             }
         }
         return null;
+    }
+
+    /** The command under {@code /bp} a line runs, and the words after it: {@code {"stack", "3 up"}} for {@code /bp stack 3 up}. */
+    public static String[] call(String line) {
+        String text = line.trim();
+        if (text.startsWith("/")) text = text.substring(1);
+        if (text.startsWith("bp ")) text = text.substring(3).trim();
+        int space = text.indexOf(' ');
+        return space < 0 ? new String[]{text, ""} : new String[]{text.substring(0, space), text.substring(space + 1).trim()};
+    }
+
+    /**
+     * The aliases an alias called {@code name} would run one after another, when they come round again
+     * ({@code [a, b, a]}); null when they end at a command.
+     *
+     * @param command whether a word is a command's own name, which no alias can take
+     */
+    public List<String> loop(String callerId, boolean isAdmin, String name, String template, Predicate<String> command) {
+        List<String> chain = new ArrayList<>();
+        chain.add(storage.normalizeAlias(name));
+        String current = template;
+        while (true) {
+            String next = storage.normalizeAlias(call(AliasTemplate.bodyOf(current))[0]);
+            if (command.test(next)) return null;
+            boolean round = chain.contains(next);
+            chain.add(next);
+            if (round) return chain;
+            Found found = lookup(callerId, isAdmin, next);
+            if (found == null) return null;
+            current = found.template;
+        }
     }
 
     /** One owner's own aliases (not the published ones), name -> template. */

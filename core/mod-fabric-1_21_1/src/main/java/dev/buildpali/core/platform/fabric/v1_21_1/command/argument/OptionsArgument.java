@@ -147,8 +147,8 @@ public final class OptionsArgument {
 
     /**
      * The {@code dir=} option as a canonical direction word ({@code fallback} when not given): any direction word or
-     * synonym, {@code me} being where the player looks. With {@code horizontal} (doors, arches, walls) {@code me} takes the
-     * horizontal part of the look and up/down are refused with the reason. Null after telling the player what is wrong.
+     * synonym, a relative one read from the player's look. With {@code horizontal} (doors, arches, walls) {@code me} takes
+     * the horizontal part of the look and up/down are refused with the reason. Null after telling the player what is wrong.
      */
     public static String dir(CommandContext<ServerCommandSource> ctx, CommandOptions options, String fallback,
                              boolean horizontal) {
@@ -159,12 +159,8 @@ public final class OptionsArgument {
             return null;
         }
         dev.buildpali.core.logic.type.Direction d = dev.buildpali.core.logic.type.Direction.SET.parse(v);
-        if (d == dev.buildpali.core.logic.type.Direction.ME) {
-            if (!horizontal) return DirectionArgumentType.look(ctx);
-            var entity = ctx.getSource().getEntity();
-            return entity == null ? "north"
-                : dev.buildpali.core.logic.type.Direction.fromLook(entity.getYaw(), 0f).word();
-        }
+        if (horizontal && d == dev.buildpali.core.logic.type.Direction.ME) d = dev.buildpali.core.logic.type.Direction.FORWARD;
+        d = DirectionArgumentType.resolve(ctx.getSource(), d);
         if (horizontal && d.dy() != 0) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.horizontal_only", "word", "dir=" + v));
             return null;
@@ -366,7 +362,7 @@ public final class OptionsArgument {
                     for (String w : Direction.SET.canonicalWords()) {
                         String suggestion = "dir=" + w;
                         if (suggestion.startsWith(partial)) {
-                            next.suggest(suggestion, Text.literal(Direction.ME.word().equals(w) ? "direction (player look)" : "direction"));
+                            next.suggest(suggestion, Text.literal(DirectionArgumentType.hint(w)));
                         }
                     }
                     return next.buildFuture();

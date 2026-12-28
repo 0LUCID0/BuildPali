@@ -136,10 +136,11 @@ custom alias add wall "edit set $b $..." b=pattern(default=stone)
 | 생략 가능 | 본문 `$seed?`, 선언 `seed=integer` |
 | 남은 단어 | `$...` |
 | 상황 값 | `$pos` |
-| 같은 타입 여러 개 (아직 없음, ROADMAP 3) | `blocks=list(pattern)` |
+| 같은 타입 여러 개 | `blocks=list(pattern)` |
+| 방향의 반대와 축 | `$d.opposite`, `$d.axis` |
 | 묶음 타입과 그 부분 (아직 없음, ROADMAP 3) | `at=xyz`, `$room.w` |
 
-만들어진 규칙은 [CMD-SYS-ALIAS-02, 06, 07](../spec/USER_OPERATIONS.md)에 있습니다.
+만들어진 규칙은 [CMD-SYS-ALIAS-02, 06~14](../spec/USER_OPERATIONS.md)에 있습니다.
 
 ## 6. 지금과 다른 것과 고치는 곳
 

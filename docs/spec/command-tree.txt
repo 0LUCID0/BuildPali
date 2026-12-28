@@ -31,6 +31,9 @@ bp custom alias clear
 bp custom alias clear confirm
 bp custom alias delete
 bp custom alias delete <name>
+bp custom alias explain
+bp custom alias explain <name>
+bp custom alias explain <name> <args>
 bp custom alias export <names>
 bp custom alias global
 bp custom alias global add

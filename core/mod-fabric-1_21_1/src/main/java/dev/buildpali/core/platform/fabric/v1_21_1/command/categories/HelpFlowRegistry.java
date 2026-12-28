@@ -163,6 +163,7 @@ final class HelpFlowRegistry {
                 "blob", "tree", "maze"}) {
             flow("generate " + g).next("history undo");
         }
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("buildpali-terrain")) flow("generate terrain").next("history undo");
         flow("near biome").related("edit biome set");
         flow("edit maze").prev("selection").next("history undo").related("generate maze");
         flow("generate maze").next("history undo").related("edit maze");
@@ -307,7 +308,8 @@ final class HelpFlowRegistry {
         flow("custom flag list").next("custom flag delete");
         flow("custom flag delete").related("custom flag list");
         flow("custom alias add").next("custom alias list", "custom alias share", "custom alias global add");
-        flow("custom alias list").next("custom alias info", "custom alias delete", "custom alias rename");
+        flow("custom alias explain").related("custom alias info");
+        flow("custom alias list").next("custom alias info", "custom alias explain", "custom alias delete", "custom alias rename");
         flow("custom alias share").next("custom alias unshare");
         flow("custom alias global").next("custom alias global add", "custom alias global delete", "custom alias global list");
         flow("custom alias global add").next("custom alias global list").related("custom alias global delete");

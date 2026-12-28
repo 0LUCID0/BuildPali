@@ -282,4 +282,101 @@ class AliasArgsTest {
         assertEquals("bp near replace air noise(simplex,stone,dirt,size=10) 10",
             run(replacenear, "air #simplex[10][stone,dirt] 10").command);
     }
+
+    /** The places the next word may go to, by name. */
+    private static String next(String template, String... words) {
+        StringBuilder out = new StringBuilder();
+        for (AliasTemplate.Param p : AliasArgs.next(AliasTemplate.parse(template), Arrays.asList(words), AliasArgs.PLAIN)) {
+            out.append(out.length() == 0 ? "" : " ").append(p.name);
+        }
+        return out.toString();
+    }
+
+    @Test
+    void theNextWordsPlacesFollowTheFillingRule() {
+        String xyz = "'p $x $y $z' x=integer y=integer z=integer(default=5)";
+        assertEquals("x", next(xyz));
+        assertEquals("z", next(xyz, "1", "2"));
+        assertEquals("y", next(xyz, "z=9", "3"));
+        assertEquals("", next(xyz, "1", "2", "3"));
+        // one word goes to $b, the first of two to $n
+        assertEquals("n b", next("'p $n $b' n=integer(default=5) b=pattern"));
+        // //stack up: the count may be skipped
+        assertEquals("n ...", next("'edit stack $n $...' n=integer(default=1)"));
+        assertEquals("...", next("'edit stack $n $...' n=integer(default=1)", "up"));
+        assertEquals("b r", next("'p $b $r' b=list(integer) r=boolean", "1"));
+        assertEquals("", next("'p $b $r' b=list(integer) r=boolean", "1", "true"));
+    }
+
+    @Test
+    void aListTakesTheWordsThatFit() {
+        String mix = "'edit set $b radius=$r' b=list(pattern) r=integer(default=3)";
+        assertEquals("edit set stone,dirt radius=3", run(mix, "stone dirt").command);
+        assertEquals("edit set stone,dirt,glass radius=3", run(mix, "stone,dirt glass").command);
+        assertEquals("edit set stone,dirt radius=7", run(mix, "stone dirt 7").command);
+        assertEquals("edit set stone,dirt radius=7", run(mix, "stone r=7 dirt").command);
+        assertEquals("edit set stone,dirt radius=3", run(mix, "b=stone,dirt").command);
+        assertEquals("p 1,2 up", run("'p $n $d' n=list(integer) d=direction", "1 2 up").command);
+        assertEquals("p 1,2 up", run("'p $n $...' n=list(integer)", "1 2 up").command);
+        assertEquals("p 1,2 3", run("'p $n $m' n=list(integer) m=integer", "1 2 3").command, "a place that needs a word gets it");
+        assertEquals("p 1,2 3", run("'p $n $m' n=list(integer) m=integer(default=9)", "1 m=3 2").command);
+        AliasArgs.Result wrong = run("'p $n' n=list(integer)", "1 x 2");
+        assertEquals("alias.arg_type", wrong.errorKey);
+        assertEquals("1,x,2", arg(wrong, "value"));
+        assertEquals("alias.arg_missing", run(mix, "").errorKey);
+    }
+
+    @Test
+    void aDirectionHasAnOppositeAndAnAxis() {
+        String pair = "'move $d.opposite $d.axis $d' d=direction";
+        assertEquals("move down y up", run(pair, "up").command);
+        AliasArgs.Context lookingNorth = new AliasArgs.Context() {
+            @Override public String value(String name) { return name.equals("facing") ? "north" : null; }
+            @Override public String check(AliasTemplate.Param p, String v) { return AliasArgs.basicCheck(p, v); }
+            @Override public dev.buildpali.core.logic.type.Direction resolve(dev.buildpali.core.logic.type.Direction d) { return d.resolve(180, 0); }
+        };
+        assertEquals("move right x left", AliasArgs.apply("/a", pair, "left", lookingNorth).command);
+        assertEquals("move south z me", AliasArgs.apply("/a", pair, "me", lookingNorth).command);
+        assertEquals("move south", AliasArgs.apply("/a", "move $facing.opposite", "", lookingNorth).command);
+        assertEquals("alias.context_missing", run(pair, "me").errorKey, "nobody looks");
+        assertEquals("alias.part_of_variable", run(pair, "$way").errorKey);
+        refused("msg.parse.template.no_part", "'move $d.oposite' d=direction", "part", "oposite");
+        refused("msg.parse.template.no_part", "'move $d.axis' d=word", "name", "d");
+    }
+
+    @Test
+    void placesThatTakeTheSameKindOfValueAreNamed() {
+        assertEquals("[w, h]", alike("'p $b $w $h' b=pattern w=integer h=integer(1..9)"));
+        assertEquals("[r, h]", alike("'p $r $h $b' r=number h=integer b=pattern"));
+        assertEquals("[a, b]", alike("p $a $b $..."));
+        assertEquals("[]", alike("'p $b $r $d $s' b=pattern r=integer d=direction s=string"));
+    }
+
+    private static String alike(String definition) {
+        List<String> names = new java.util.ArrayList<>();
+        for (AliasTemplate.Param p : AliasTemplate.parse(definition).alike()) names.add(p.name);
+        return names.toString();
+    }
+
+    @Test
+    void whereEachValueCameFromIsTold() {
+        StringBuilder told = new StringBuilder();
+        for (AliasArgs.Filled f : run("'p $b $r $h $seed?' b=word r=integer h=integer(default=2)", "stone r=4").filled) {
+            told.append(f.place).append('=').append(f.value).append(' ').append(f.source).append("; ");
+        }
+        assertEquals("<b:word>=stone ORDER; <r:integer>=4 NAME; [h:integer=2]=2 DEFAULT; [seed]= NONE; ", told.toString());
+    }
+
+    @Test
+    void anAliasThatComesRoundToItselfIsFound() {
+        CommandAliasRegistry all = new CommandAliasRegistry();
+        all.registerAlias("me", "inner", "bp outer 3");
+        all.registerAlias("me", "ball", "'bp generate sphere $b' b=pattern");
+        java.util.function.Predicate<String> commands = "generate"::equals;
+        assertEquals(Arrays.asList("outer", "inner", "outer"), all.loop("me", false, "Outer", "/bp INNER $x", commands));
+        assertEquals(Arrays.asList("self", "self"), all.loop("me", false, "self", "self $...", commands));
+        assertNull(all.loop("me", false, "x", "'bp ball $b' b=pattern", commands));
+        assertNull(all.loop("me", false, "generate", "bp generate sphere stone", commands), "a command's own name is the command");
+        assertNull(all.loop("other", false, "outer", "bp inner", commands), "not their alias");
+    }
 }

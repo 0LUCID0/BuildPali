@@ -25,6 +25,7 @@
 | `/bp custom alias add` | `<name> <command>` | 별칭 생성 |
 | `/bp custom alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
 | `/bp custom alias delete` | `<name>` | 별칭 삭제 |
+| `/bp custom alias explain` | `<name> <args>` | 별칭이 인자를 어떻게 채우는지 실행하지 않고 보기 |
 | `/bp custom alias export` | `<names>` | 별칭을 복사하거나 파일로 내보내기 |
 | `/bp custom alias global add` | `<name>` | 별칭을 전역으로 지정 |
 | `/bp custom alias global delete` | `<name>` | 전역 별칭 해제 |

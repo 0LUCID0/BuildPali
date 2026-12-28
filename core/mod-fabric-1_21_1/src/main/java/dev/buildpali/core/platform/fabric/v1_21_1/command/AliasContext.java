@@ -4,6 +4,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.logic.type.BuiltinTypes;
+import dev.buildpali.core.logic.type.Direction;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
@@ -85,6 +87,11 @@ public final class AliasContext implements AliasArgs.Context {
             return "no player online by that name";
         }
         return null;
+    }
+
+    @Override
+    public Direction resolve(Direction relative) {
+        return source.getEntity() == null ? null : DirectionArgumentType.resolve(source, relative);
     }
 
     static String lower(String s) {

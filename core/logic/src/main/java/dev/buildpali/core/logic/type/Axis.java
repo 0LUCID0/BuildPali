@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): {@code x y z}, and every
- * direction word, which means its axis ({@code north} = {@code z}).
+ * block direction word, which means its axis ({@code north} = {@code z}).
  */
 public enum Axis implements Keyword {
     X("x"),
@@ -31,7 +31,7 @@ public enum Axis implements Keyword {
     private static Map<String, Axis> directionWords() {
         Map<String, Axis> words = new LinkedHashMap<>();
         for (Direction d : Direction.values()) {
-            if (d == Direction.ME) continue;
+            if (d.relative()) continue;
             words.put(d.word(), d.axis());
         }
         return words;

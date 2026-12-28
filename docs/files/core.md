@@ -691,9 +691,9 @@ Measures what a block face looks like from its picture, without the game: the cl
 
 Registers the built-in types that need core's languages (pattern, mask) or game words (player) into the one type registry of dev.buildpali.api.type.
 
-- `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every direction word, which means its axis (north = z).
+- `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every block direction word, which means its axis (north = z).
 - `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction, axis, point, and keyword sets).
-- `Direction.java` — The direction set: the six block directions plus me, used where the sign matters (move, stack, expand, shape facing); #fromLook is the one place me becomes a block direction.
+- `Direction.java` — The direction set: the six block directions, me, and the four that go by the player's facing, used where the sign matters (move, stack, expand, shape facing); #resolve is the one place those become a block direction.
 - `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
 - `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (any case) plus extra words that mean one of them, read as the enum constant; other words for them come from the alias packs' word aliases (n =...
 
@@ -1095,7 +1095,7 @@ Stores copied blocks and their placement bounds.
 Registers and dispatches editor commands.
 
 - `AliasContext.java` — What an alias takes from the game: the $name situation values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
-- `AliasSuggestions.java` — Suggestions for an alias's arguments by the place the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument not gi...
+- `AliasSuggestions.java` — Suggestions for an alias's arguments, for every place the word at the cursor may go to (AliasArgs#next): a pattern gets block ids and $variables, a player the players online, a number or anything with a default its de...
 - `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
@@ -1123,7 +1123,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
-- `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
+- `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down), relative ones (me, forward, back, left, right) and the alias packs' short forms (n, u), rejecting option tokens such...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
@@ -1260,7 +1260,7 @@ Executes edit commands against player and world state.
 Subcommand execution handlers for alias management and execution.
 
 - `AliasMutationCommandHandler.java` — Handles adding, removing, renaming, clearing, and executing aliases.
-- `AliasQueryCommandHandler.java` — Handles listing and inspecting aliases.
+- `AliasQueryCommandHandler.java` — Handles listing, inspecting and explaining aliases.
 - `AliasSharingCommandHandler.java` — Handles sharing, unsharing, and global publishing of aliases.
 - `AliasTransfer.java` — Aliases from one server to another: /bp system alias export gives one line of JSON ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in config/buildpali/alias_exports; /bp...
 

@@ -25,11 +25,11 @@ public final class SelectionOperations {
 
     // ========== Direction Helpers ==========
 
-    /** A direction word as given; none or {@code me} is where the player looks ({@link dev.buildpali.core.logic.type.Direction#fromLook}). */
+    /** A direction word as given, a relative one read from the player's look; none is {@code me} ({@link dev.buildpali.core.logic.type.Direction#resolve}). */
     public static String resolveDirection(String direction, ServerPlayerEntity player) {
-        if (direction == null || "me".equalsIgnoreCase(direction))
-            return dev.buildpali.core.logic.type.Direction.fromLook(player.getYaw(), player.getPitch()).word();
-        return direction.toLowerCase(Locale.ROOT);
+        String word = direction == null ? "me" : direction.toLowerCase(Locale.ROOT);
+        var set = dev.buildpali.core.logic.type.Direction.SET;
+        return set.accepts(word) ? set.parse(word).resolve(player.getYaw(), player.getPitch()).word() : word;
     }
 
     /** {@code amount} blocks along a direction word ({@link dev.buildpali.core.logic.type.Direction#block}); null when it is not one of the six. */
