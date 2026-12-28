@@ -1,5 +1,6 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
@@ -89,14 +90,9 @@ public final class EditCommandHelper {
         return true;
     }
 
-    /**
-     * Scatter: {@code blocks} (weighted) laid on the selection's surface, only where the block
-     * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
-     * ({@code if(above(surface),list)}), so no mask is left set for later edits.
-     */
-    public static boolean sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
+    /** {@code blocks} as one pattern, each with its share: {@code weight(3,poppy),dandelion}; blank ones are left out. */
+    public static String weightedPattern(List<String> blocks, List<Integer> weights) {
         StringBuilder list = new StringBuilder();
-        int count = 0;
         for (int i = 0; i < blocks.size(); i++) {
             String id = CommandContextHelper.patternToken(blocks.get(i));
             if (id.isEmpty()) continue;
@@ -105,12 +101,21 @@ public final class EditCommandHelper {
             int w = weights != null && i < weights.size() ? Math.max(1, weights.get(i)) : 1;
             if (w == 1) list.append(shortId);
             else list.append("weight(").append(w).append(',').append(shortId).append(')');
-            count++;
         }
-        if (list.length() == 0) return false;
+        return list.toString();
+    }
+
+    /**
+     * Scatter: {@code blocks} (weighted) laid on the selection's surface, only where the block
+     * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
+     * ({@code if(above(surface),list)}), so no mask is left set for later edits.
+     */
+    public static boolean sendScatterCommand(List<String> blocks, List<Integer> weights, String surface) {
+        String list = weightedPattern(blocks, weights);
+        if (list.isEmpty()) return false;
         String under = CommandContextHelper.patternToken(surface);
-        String wrapped = count > 1 ? "(" + list + ")" : list.toString();
-        String pattern = under.isEmpty() ? list.toString() : "if(above(" + WorldEditMasks.convert(under) + ")," + wrapped + ")";
+        String wrapped = MaskParser.splitTop(list, ',', false).size() > 1 ? "(" + list + ")" : list;
+        String pattern = under.isEmpty() ? list : "if(above(" + WorldEditMasks.convert(under) + ")," + wrapped + ")";
         if (pattern.length() > 256) {
             EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
             return false;

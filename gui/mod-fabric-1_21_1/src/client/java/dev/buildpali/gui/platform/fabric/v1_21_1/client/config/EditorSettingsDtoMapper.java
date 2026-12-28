@@ -104,6 +104,9 @@ public final class EditorSettingsDtoMapper {
         dest.controlDensity = src.controlDensity != null ? src.controlDensity : ControlDensity.ICONS;
         dest.showCommandInStatusBar = src.showCommandInStatusBar;
         dest.reopenWindowsOnOpen = src.reopenWindowsOnOpen;
+        dest.savedViewTabs = src.savedViewTabs;
+        dest.showFps = src.showFps;
+        dest.lastRightPanels = src.lastRightPanels == null ? "" : src.lastRightPanels;
         dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;
         dest.completedTutorialParts = src.completedTutorialParts != null ? src.completedTutorialParts : "";
         dest.rightQuickBarItems = src.rightQuickBarItems != null && !src.rightQuickBarItems.isBlank()

@@ -6,8 +6,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface.R
 import java.util.List;
 
 /**
- * Computes responsive 5-region ImGui skeleton rectangles including outer 28px Left/Right Activity Rails,
- * dock clamping, narrow-screen single-dock collapsing, and viewport bounds.
+ * Computes responsive 5-region ImGui skeleton rectangles including the outer activity rails,
+ * dock clamping, one dock at a time on a narrow screen, none at first on a small one, and viewport bounds.
  */
 public final class ImGuiLayoutState {
 
@@ -24,7 +24,6 @@ public final class ImGuiLayoutState {
     public static final int SINGLE_DOCK_THRESHOLD_W = 720;
     public static final int SMALL_SCREEN_W = 640;
     public static final int SMALL_SCREEN_H = 360;
-    public static final int COMPACT_HEIGHT_THRESHOLD = 230;
 
     public record Rect(int x, int y, int width, int height) {
         public boolean contains(double px, double py) {
@@ -39,6 +38,9 @@ public final class ImGuiLayoutState {
     private boolean savedViewsBarVisible = true;
     private boolean topContextBarVisible = false;
     private boolean lastFocusedRight = false;
+    private boolean smallScreen = false;
+    private boolean leftBeforeSmall = false;
+    private boolean rightBeforeSmall = false;
 
     public int requestedLeftWidth() { return requestedLeftWidth; }
     public int requestedRightWidth() { return requestedRightWidth; }
@@ -68,7 +70,7 @@ public final class ImGuiLayoutState {
         leftCollapsed = collapsed;
         if (!collapsed) {
             lastFocusedRight = false;
-            if (screenW < SINGLE_DOCK_THRESHOLD_W) rightCollapsed = true;
+            if (screenW < SINGLE_DOCK_THRESHOLD_W || smallScreen) rightCollapsed = true;
         }
     }
 
@@ -76,7 +78,7 @@ public final class ImGuiLayoutState {
         rightCollapsed = collapsed;
         if (!collapsed) {
             lastFocusedRight = true;
-            if (screenW < SINGLE_DOCK_THRESHOLD_W) leftCollapsed = true;
+            if (screenW < SINGLE_DOCK_THRESHOLD_W || smallScreen) leftCollapsed = true;
         }
     }
 
@@ -84,8 +86,22 @@ public final class ImGuiLayoutState {
         return screenW < SMALL_SCREEN_W || screenH < SMALL_SCREEN_H;
     }
 
-    public boolean isCompactHeight(int screenH) {
-        return screenH < COMPACT_HEIGHT_THRESHOLD;
+    /**
+     * A small screen starts with both docks folded, so that the world is what is seen; each can still be opened, one at
+     * a time. Growing out of it brings back the docks that were open before.
+     */
+    private void followSmallScreen(boolean small) {
+        if (small == smallScreen) return;
+        smallScreen = small;
+        if (small) {
+            leftBeforeSmall = leftCollapsed;
+            rightBeforeSmall = rightCollapsed;
+            leftCollapsed = true;
+            rightCollapsed = true;
+        } else {
+            leftCollapsed = leftBeforeSmall;
+            rightCollapsed = rightBeforeSmall;
+        }
     }
 
     /** Computes outer activity rails, dock rects, viewport, top bar, and status bar. */
@@ -96,6 +112,7 @@ public final class ImGuiLayoutState {
     public LayoutFrame compute(int screenW, int screenH, LayoutFrame previous, float animationAlpha) {
         int sw = Math.max(1, screenW);
         int sh = Math.max(1, screenH);
+        followSmallScreen(isSmallScreen(sw, sh));
         int topH = TOP_BAR_HEIGHT;
         int tcH = topContextBarVisible ? TOP_CONTEXT_BAR_HEIGHT : 0;
         int statusH = STATUS_BAR_HEIGHT;

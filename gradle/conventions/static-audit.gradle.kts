@@ -518,8 +518,8 @@ tasks.register("specVerify") {
         }
         // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
         val report = activeHarnessReport ?: editorHarnessRunDir.resolve(editorReportName())
-        // a speed bench run (-PeditorTestFlag=bench) writes editor-bench-report.txt, not the harness report
-        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || (project.hasProperty("editorTest") && project.findProperty("editorTestFlag")?.toString()?.startsWith("bench") != true)) {
+        // a speed bench or layout run (-PeditorTestFlag=bench, layout) writes its own report, not the harness report
+        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || (project.hasProperty("editorTest") && listOf("bench", "layout").none { project.findProperty("editorTestFlag")?.toString()?.startsWith(it) == true })) {
             check(report.isFile) { "Missing harness report: $report" }
             check(previousReportTime == null || report.lastModified() != previousReportTime) {
                 "The harness did not update its report: $report"
@@ -963,6 +963,20 @@ tasks.register("staticAudit") {
                                 problems += "${rel(f)}:${i + 1}: icon16(\"${q.groupValues[1]}\") has no picture in icons16"
                         }
                     }
+                }
+            }
+        }
+
+        // 22. editor panels draw through the shared controls, which wrap in a narrow dock, and end their
+        //     windows through ImGuiFit, which the layout audit listens to; text never goes through the calls that
+        //     read it as a format, where "43%" loses its sign and "%s" takes a value from the stack
+        run {
+            val raw = Regex("""(?<![\w.])ImGui\.(end|endChild|endPopup|beginPopup|beginPopupContextItem|smallButton|checkbox|radioButton|textDisabled|text|textWrapped|textColored|bulletText)\(""")
+            fileTree(File(root, "gui/mod-fabric-1_21_1/src/client/java")) {
+                include("**/imgui/**/*.java", "**/screen/*.java"); exclude("**/ImGuiWidgets.java", "**/ImGuiFit.java")
+            }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    raw.find(line)?.let { problems += "${rel(f)}:${i + 1}: ImGui.${it.groupValues[1]}( - use ImGuiWidgets (note, paragraph, colored), ImGuiFit or textUnformatted" }
                 }
             }
         }

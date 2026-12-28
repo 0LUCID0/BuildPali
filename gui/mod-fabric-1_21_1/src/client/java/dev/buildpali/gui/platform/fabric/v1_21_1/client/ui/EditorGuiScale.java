@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
@@ -11,9 +12,8 @@ import net.minecraft.client.util.Window;
  * <p>When the modern TrueType font (bundled SUIT or user TTF/OTF) is active, the editor supports
  * fractional scales in {@code 0.25x} increments ({@code 1.00x .. 4.00x}) passed directly to
  * {@link Window#setScaleFactor(double)}, with {@link UserFontManager} rasterizing glyphs at the
- * matching fractional {@code oversample}. This lets small windows (e.g. {@code 854x480} at
- * {@code 1.25x -> 684x384}) and mid/HiDPI windows ({@code 1280x720} at {@code 1.50x -> 854x480},
- * {@code 2560x1440} at {@code 2.50x -> 1024x576}) all keep comfortable editor proportions.</p>
+ * matching fractional {@code oversample}. Auto keeps controls the size desktop tools use (an 18 unit button is
+ * 27 pixels at {@code 1.5x}) and gives what a bigger window has over to the viewport, see {@link #autoFractional}.</p>
  *
  * <p>When the legacy vanilla bitmap font is selected ({@code editorModernFont == false}), scales
  * fall back to integers (and even integers for CJK/unicode bitmap glyphs) so vanilla bitmap strokes
@@ -24,6 +24,10 @@ public final class EditorGuiScale {
     public static final int MIN_W = 640, MIN_H = 360;
     public static final int DESKTOP_W = 960, DESKTOP_H = 540;
     public static final int FLOOR_W = 320, FLOOR_H = 240;
+    /** The workspace auto aims for on a big screen: both docks open and most of the width left for the viewport. */
+    public static final int ROOMY_W = 1280, ROOMY_H = 720;
+    /** The scale auto does not go below while the window still holds {@link #MIN_W} x {@link #MIN_H}: text stays readable. */
+    public static final double READABLE_SCALE = 1.5;
 
     public static final double STEP = 0.05;
     public static final double MIN_SCALE = 1.0;
@@ -100,20 +104,17 @@ public final class EditorGuiScale {
     }
 
     /**
-     * Auto fractional pick in {@code 0.05x} steps targeting a uniform {@link #DESKTOP_W}x{@link #DESKTOP_H}
-     * ({@code 960x540}) logical workspace across all window sizes (floored at {@link #AUTO_MIN_SCALE} = 1.0x),
-     * so every resolution keeps consistent proportions with no stepped jump when resizing.
+     * Auto's pick. A big screen gets the scale nearest to a {@link #ROOMY_W} x {@link #ROOMY_H} workspace, in half steps,
+     * and never less than {@link #READABLE_SCALE} (1080p 1.5x, 1440p 2x, 4K 3x). A small window gets less only when it
+     * would otherwise hold less than {@link #MIN_W} x {@link #MIN_H}, or have room for one dock only where it could have
+     * two (854x480 1.15x).
      */
     public static double autoFractional(double max, int fbW, int fbH) {
-        int minAutoSteps = (int) Math.round(AUTO_MIN_SCALE / STEP);
-        int maxSteps = Math.max(minAutoSteps, (int) Math.floor(max / STEP + 1e-6));
-        for (int steps = maxSteps; steps >= minAutoSteps; steps--) {
-            double s = steps * STEP;
-            if (fbW / s >= DESKTOP_W - 1e-6 && fbH / s >= DESKTOP_H - 1e-6) {
-                return s;
-            }
-        }
-        return AUTO_MIN_SCALE;
+        double roomy = Math.min(fbW / (double) ROOMY_W, fbH / (double) ROOMY_H);
+        double want = Math.max(READABLE_SCALE, Math.rint(roomy * 2.0) / 2.0);
+        int leastW = fbW >= ImGuiLayoutState.SINGLE_DOCK_THRESHOLD_W ? ImGuiLayoutState.SINGLE_DOCK_THRESHOLD_W : MIN_W;
+        double holds = Math.floor(Math.min(fbW / (double) leastW, fbH / (double) MIN_H) / STEP + 1e-6) * STEP;
+        return Math.max(AUTO_MIN_SCALE, Math.min(Math.min(want, holds), max));
     }
 
     /**

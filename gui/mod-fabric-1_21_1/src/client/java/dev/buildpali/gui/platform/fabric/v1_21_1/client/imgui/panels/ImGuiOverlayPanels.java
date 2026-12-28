@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
-import dev.buildpali.core.logic.edit.operation.EditTickBudget;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
@@ -9,10 +8,7 @@ import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockPlacement;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.Slot;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
@@ -20,7 +16,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternMode
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
@@ -55,7 +50,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -110,16 +104,12 @@ public final class ImGuiOverlayPanels {
     private final ImString exportFileName = new ImString("build_export", 64);
     private final ImString keybindSearch = new ImString("", 64);
     private final ImString patternPresetName = new ImString("", 48);
-    private final ImString aiModelInput = new ImString("", 128);
-    private final ImString localUrlInput = new ImString("", 256);
     private final ImString nbtEditInput = new ImString("", 1024);
 
     private int exportFormatIdx = 0;
     private int replaceFromIdx = 0;
     private final ImString replaceFromInput = new ImString("stone", 64);
     private final ImString replaceToInput = new ImString("oak_planks", 64);
-    private String layoutImportError = "";
-    private String styleImportError = "";
     private boolean maskInitialized = false;
 
     // ── Multi-pattern composer & divided block catalog state (lazy null-guarded for SF hotswap) ──
@@ -149,6 +139,8 @@ public final class ImGuiOverlayPanels {
     private static volatile DecisionRequest pendingDecision;
     private boolean decisionRemember = false;
     public boolean editingWorkspace;
+    /** What the settings window shows. */
+    public final ImGuiSettingsPanel settings = new ImGuiSettingsPanel(this);
 
     private ImString deformXInput = new ImString("x", 96);
     private ImString deformYInput = new ImString("y", 96);
@@ -302,7 +294,7 @@ public final class ImGuiOverlayPanels {
             case MULTI_GRADIENT -> drawMultiGradientWindow(st);
             case ACTION_STUDIO -> drawActionStudioWindow();
             case DECISION -> drawDecisionModal(closeModal);
-            default -> ImGui.textWrapped(txt(id.id));
+            default -> ImGuiWidgets.paragraph(txt(id.id));
         }
     }
 
@@ -365,7 +357,7 @@ public final class ImGuiOverlayPanels {
         ImGui.pushStyleColor(ImGuiCol.WindowBg, 0, 0, 0, 145);
         if (ImGui.begin("##BPOnboardingDim", bgFlags)) {
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleColor();
 
         float cw = Math.min(540f, Math.max(280f, screenWidth - 32f));
@@ -377,13 +369,13 @@ public final class ImGuiOverlayPanels {
         int cardFlags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin(tr("gui.onboarding.title") + "##BPOnboarding", cardFlags)) {
-            ImGui.textWrapped(tr("gui.onboarding.subtitle"));
+            ImGuiWidgets.paragraph(tr("gui.onboarding.subtitle"));
             ImGui.separator();
 
             if (smallButton(tr("gui.setup.axiom"))) {
                 applyAxiomProfile.run();
             }
-            ImGui.textWrapped(tr("gui.setup.axiom_hint"));
+            ImGuiWidgets.paragraph(tr("gui.setup.axiom_hint"));
             // 1. Keymap Preset (live applied)
             sectionAccentHeader(tr("gui.onboarding.step1.title"));
             KeymapPresetManager.Preset activePreset = KeymapPresetManager.detectActivePreset();
@@ -401,24 +393,24 @@ public final class ImGuiOverlayPanels {
                 if (active) ImGui.popStyleColor();
             }
             if (activePreset != null) {
-                ImGui.textDisabled(txt(activePreset.getDescText().getString()));
+                ImGuiWidgets.note(txt(activePreset.getDescText().getString()));
             }
             ImGui.spacing();
 
             // 2. Camera Mouse Scheme (live applied)
             sectionAccentHeader(tr("gui.onboarding.step2.title"));
-            drawMouseSettings(st, false);
+            drawMouseScheme(st);
             ImGui.spacing();
 
             // 3. Editor UI Scale (live applied via EditorGuiScale.apply())
             sectionAccentHeader(tr("gui.onboarding.step3.title"));
-            double[] scales = {0.0, 1.0, 2.0, 3.0, 4.0};
+            double[] scales = {0.0, 1.0, 1.5, 2.0, 3.0, 4.0};
             for (int i = 0; i < scales.length; i++) {
                 double sc = scales[i];
                 if (i > 0) ImGui.sameLine(0, 4f);
                 boolean active = Math.abs(st.editorGuiScale - sc) < 0.01;
                 if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                String lbl = sc == 0.0 ? tr("gui.onboarding.scale.auto") : (Math.round(sc) + "x");
+                String lbl = sc == 0.0 ? tr("gui.onboarding.scale.auto") : EditorGuiScale.formatScale(sc);
                 if (smallButton(txt(lbl) + "##ob_sc_" + i)) {
                     st.editorGuiScale = sc;
                     EditorGuiScale.apply();
@@ -431,7 +423,7 @@ public final class ImGuiOverlayPanels {
             // 4. Always Show All Options (live applied)
             sectionAccentHeader(tr("gui.onboarding.step4.title"));
             ImBoolean showAll = new ImBoolean(st.alwaysShowAllOptions);
-            if (ImGui.checkbox(tr("gui.settings.build.always_show_all") + "##ob_show_all", showAll)) {
+            if (ImGuiWidgets.checkbox(tr("gui.settings.build.always_show_all") + "##ob_show_all", showAll)) {
                 st.alwaysShowAllOptions = showAll.get();
                 EditorConfigPersistenceManager.autoSaveSettings();
             }
@@ -442,7 +434,7 @@ public final class ImGuiOverlayPanels {
                 EditorConfigPersistenceManager.autoSaveSettings();
                 dismissed = true;
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (smallButton(tr("gui.onboarding.defaults") + "##ob_def")) {
                 KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BUILDPALI);
                 st.mouseScheme = "minecraft";
@@ -455,14 +447,14 @@ public final class ImGuiOverlayPanels {
                 EditorConfigPersistenceManager.autoSaveSettings();
                 dismissed = true;
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (smallButton(tr("gui.tutorial.try_basic") + "##ob_tut")) {
                 st.onboardingCompleted = Boolean.TRUE;
                 EditorConfigPersistenceManager.autoSaveSettings();
                 EditorTutorialManager.startPart(st.compactWorkspace ? "axiom" : "select");
                 dismissed = true;
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
             if (smallButton(tr("gui.onboarding.finish") + "##ob_fin")) {
                 st.onboardingCompleted = Boolean.TRUE;
@@ -471,7 +463,7 @@ public final class ImGuiOverlayPanels {
             }
             ImGui.popStyleColor();
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         return dismissed;
     }
@@ -487,7 +479,8 @@ public final class ImGuiOverlayPanels {
             + ((chord & 4) != 0 ? "Shift+" : "") + name;
     }
 
-    private void drawMouseSettings(EditorState st, boolean editable) {
+    /** The mouse scheme to pick and what its main drags do; each drag is set in the settings window. */
+    private void drawMouseScheme(EditorState st) {
         String current = tr("gui.settings.mouse.scheme." + st.mouseScheme);
         if (st.viewportBindings != null) current = tr("gui.setup.modified", current);
         if (ImGui.beginCombo(tr("gui.settings.mouse.header"), current)) {
@@ -503,22 +496,8 @@ public final class ImGuiOverlayPanels {
         }
         for (var action : ViewportBindings.Action.values()) {
             int selected = ViewportBindings.get(st.mouseScheme, st.viewportBindings, action);
-            String label = tr(action.langKey);
-            if (!editable) {
-                if (action == ViewportBindings.Action.LOOK || action == ViewportBindings.Action.PAN || action == ViewportBindings.Action.ZOOM)
-                    ImGui.textDisabled(txt(label + "  " + mouseChordLabel(selected)));
-                continue;
-            }
-            if (ImGui.beginCombo(label, mouseChordLabel(selected))) {
-                for (int chord = 0; chord < 32; chord++) {
-                    if (((chord & 3) == 3) != ViewportBindings.isWheelAction(action)) continue;
-                    if (!ViewportBindings.available(st.mouseScheme, st.viewportBindings, action, chord)) continue;
-                    if (ImGui.selectable(mouseChordLabel(chord), chord == selected)) {
-                        st.viewportBindings = ViewportBindings.bind(st.mouseScheme, st.viewportBindings, action, chord);
-                        EditorConfigPersistenceManager.autoSaveSettings();
-                    }
-                }
-                ImGui.endCombo();
+            if (action == ViewportBindings.Action.LOOK || action == ViewportBindings.Action.PAN || action == ViewportBindings.Action.ZOOM) {
+                ImGuiWidgets.note(txt(tr(action.langKey) + "  " + mouseChordLabel(selected)));
             }
         }
     }
@@ -534,13 +513,18 @@ public final class ImGuiOverlayPanels {
         };
     }
 
-    private void drawKeybindSheet(boolean editable) {
+    /** Opens the shortcut list on what was sought elsewhere. */
+    void searchKeybinds(String sought) {
+        keybindSearch.set(sought);
+    }
+
+    void drawKeybindSheet(boolean editable) {
         BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
         if (!editable) {
             var settings = EditorState.get();
             String close = settings.closeKeyMode == CloseKeyMode.OPEN ? GuiEventHandler.getOpenGuiKeyName()
                 : settings.closeKeyMode == CloseKeyMode.CUSTOM ? net.minecraft.client.util.InputUtil.fromKeyCode(settings.customCloseKey, 0).getLocalizedText().getString() : "Esc";
-            ImGui.text(tr("gui.setup.open_close", GuiEventHandler.getOpenGuiKeyName(), close));
+            ImGui.textUnformatted(tr("gui.setup.open_close", GuiEventHandler.getOpenGuiKeyName(), close));
             if (smallButton(tr("gui.tutorial.open_btn") + "##kb_tut")) {
                 EditorTutorialManager.openPartList();
             }
@@ -548,10 +532,10 @@ public final class ImGuiOverlayPanels {
         }
         if (editable) {
             var settings = EditorState.get();
-            ImGui.text(tr("gui.setup.open_key", GuiEventHandler.getOpenGuiKeyName()));
+            ImGui.textUnformatted(tr("gui.setup.open_key", GuiEventHandler.getOpenGuiKeyName()));
             if (KeymapPresetManager.detectActivePreset() == null && settings.keymapBase != null) {
                 for (var preset : KeymapPresetManager.Preset.values()) if (preset.name().equals(settings.keymapBase))
-                    ImGui.textDisabled(tr("gui.setup.modified", preset.getTitleText().getString()));
+                    ImGuiWidgets.note(tr("gui.setup.modified", preset.getTitleText().getString()));
             }
             String open = tr("gui.close.open") + " (" + GuiEventHandler.getOpenGuiKeyName() + ")";
             String current = settings.closeKeyMode == CloseKeyMode.OPEN ? open : "Esc";
@@ -596,7 +580,7 @@ public final class ImGuiOverlayPanels {
                 EditorConfigPersistenceManager.autoSaveSettings();
             }
             if (capturingKeyId != null) {
-                ImGui.textColored(0.95f, 0.80f, 0.30f, 1.0f, tr("editor_close".equals(capturingKeyId) ? "gui.close.capture" : "gui.settings.keybinds.press_key"));
+                ImGuiWidgets.colored(0.95f, 0.80f, 0.30f, 1.0f, tr("editor_close".equals(capturingKeyId) ? "gui.close.capture" : "gui.settings.keybinds.press_key"));
             }
             ImGui.separator();
         }
@@ -605,14 +589,24 @@ public final class ImGuiOverlayPanels {
         ImGui.inputTextWithHint("##kb_search", tr("gui.settings.keybinds.filter"), keybindSearch);
         String q = keybindSearch.get().toLowerCase(Locale.ROOT);
         ImGui.separator();
-        int flags = imgui.flag.ImGuiTableFlags.SizingFixedFit | imgui.flag.ImGuiTableFlags.ScrollX
-            | imgui.flag.ImGuiTableFlags.ScrollY | imgui.flag.ImGuiTableFlags.NoSavedSettings;
+        int flags = imgui.flag.ImGuiTableFlags.SizingFixedFit | imgui.flag.ImGuiTableFlags.ScrollY | imgui.flag.ImGuiTableFlags.NoSavedSettings;
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.CellPadding, 4f, 1f);
-        if (ImGui.beginTable("##keybindings", editable ? 4 : 3, flags)) {
+        if (ImGui.beginTable("##keybindings", editable ? 4 : 2, flags)) {
             ImGui.tableSetupScrollFreeze(0, 1);
-            ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.action")));
-            ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.primary")));
-            ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.secondary")));
+            ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.action")), imgui.flag.ImGuiTableColumnFlags.WidthStretch);
+            if (editable) {
+                // as wide as the widest key: a button in a column that fits its content would fold into it instead
+                float primary = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x, secondary = primary;
+                for (var binding : km.getKeybindings().values()) {
+                    primary = Math.max(primary, ImGui.calcTextSize(binding.getPrimaryDisplay()).x);
+                    secondary = Math.max(secondary, ImGui.calcTextSize(binding.getSecondaryDisplay()).x);
+                }
+                float padding = 2f * ImGui.getStyle().getFramePaddingX() + 2f;
+                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.primary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, primary + padding);
+                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.secondary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, secondary + padding);
+            } else {
+                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.keys")));
+            }
             if (editable) ImGui.tableSetupColumn("##reset");
             ImGui.tableHeadersRow();
             boolean compactSlots = !editable && q.isEmpty();
@@ -640,29 +634,32 @@ public final class ImGuiOverlayPanels {
                     if (!sectionStarted) {
                         ImGui.tableNextRow();
                         ImGui.tableNextColumn();
-                        ImGui.textDisabled(tr("gui.keysection." + section));
+                        ImGuiWidgets.note(tr("gui.keysection." + section));
                         sectionStarted = true;
                     }
                     ImGui.tableNextRow();
                     ImGui.tableNextColumn();
-                    ImGui.text(txt(label));
+                    ImGui.textUnformatted(txt(label));
                     if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(b.scope.getDisplay(), null);
                     if (km.hasConflict(b)) {
                         ImGui.sameLine(0, 4f);
-                        ImGui.textColored(0.95f, 0.45f, 0.40f, 1.0f, txt("!"));
+                        ImGuiWidgets.colored(0.95f, 0.45f, 0.40f, 1.0f, txt("!"));
                         if (ImGui.isItemHovered()) {
                             ImGuiWidgets.tooltip(tr("gui.settings.keybinds.conflict"), null);
                         }
                     }
                     ImGui.tableNextColumn();
                     if (!editable) {
-                        ImGui.textDisabled(txt("NONE".equals(pDisp) ? "-" : pDisp));
-                        ImGui.tableNextColumn();
-                        ImGui.textDisabled(txt("NONE".equals(sDisp) ? "-" : sDisp));
+                        // both on one line that sets the column's width: a wrapped chord cannot be read at a glance
+                        boolean first = !"NONE".equals(pDisp), second = !"NONE".equals(sDisp);
+                        String keys = first && second ? pDisp + "  /  " + sDisp : first ? pDisp : second ? sDisp : "-";
+                        ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled));
+                        ImGui.textUnformatted(txt(keys));
+                        ImGui.popStyleColor();
                     } else {
                         boolean cap0 = keyName.equals(capturingKeyId) && capturingKeySlot == 0;
                         if (cap0) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                        String b0Txt = cap0 ? "..." : ("NONE".equals(pDisp) ? "-" : pDisp);
+                        String b0Txt = cap0 ? tr("gui.settings.keys.press_key") : ("NONE".equals(pDisp) ? "-" : pDisp);
                         if (smallButton(txt(b0Txt) + "##kb0_" + keyName)) {
                             capturingKeyId = keyName;
                             capturingKeySlot = 0;
@@ -672,7 +669,7 @@ public final class ImGuiOverlayPanels {
                         ImGui.tableNextColumn();
                         boolean cap1 = keyName.equals(capturingKeyId) && capturingKeySlot == 1;
                         if (cap1) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                        String b1Txt = cap1 ? "..." : ("NONE".equals(sDisp) ? "+" : sDisp);
+                        String b1Txt = cap1 ? tr("gui.settings.keys.press_key") : ("NONE".equals(sDisp) ? "+" : sDisp);
                         if (smallButton(txt(b1Txt) + "##kb1_" + keyName)) {
                             capturingKeyId = keyName;
                             capturingKeySlot = 1;
@@ -822,7 +819,7 @@ public final class ImGuiOverlayPanels {
         if (ImGui.beginChild("##pat_left_pane", leftW, leftH, true)) {
             drawPatternLeftPane();
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         if (split) {
             ImGui.sameLine(0, 4f);
@@ -832,7 +829,7 @@ public final class ImGuiOverlayPanels {
         if (ImGui.beginChild("##pat_right_pane", rightW, rightH, true)) {
             drawPatternRightPane(visibleControlIds);
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
     }
 
     private void drawPatternLeftPane() {
@@ -862,7 +859,7 @@ public final class ImGuiOverlayPanels {
         if (ImGui.beginChild("##pat_entries", 0f, entriesH, false)) {
             drawPatternEntriesList();
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         ImGui.separator();
 
@@ -892,20 +889,20 @@ public final class ImGuiOverlayPanels {
                     }
                 }
                 ImBoolean dith = new ImBoolean(patternModel.isGradientDither());
-                if (ImGui.checkbox(tr("gui.pattern.param.dither") + "##gd_dith", dith)) {
+                if (ImGuiWidgets.checkbox(tr("gui.pattern.param.dither") + "##gd_dith", dith)) {
                     patternModel.setGradientDither(dith.get());
                     commitPatternModel();
                 }
-                ImGui.sameLine(0, 6f);
+                ImGui.sameLine(0, 8f);
                 ImBoolean sm = new ImBoolean(patternModel.isGradientSmooth());
-                if (ImGui.checkbox(tr("gui.pattern.param.smooth") + "##gd_sm", sm)) {
+                if (ImGuiWidgets.checkbox(tr("gui.pattern.param.smooth") + "##gd_sm", sm)) {
                     patternModel.setGradientSmooth(sm.get());
                     commitPatternModel();
                 }
             }
             case PERLIN, SIMPLEX, VORONOI -> {
                 ImGui.alignTextToFramePadding();
-                ImGui.textDisabled(tr("gui.pattern.param.scale"));
+                ImGuiWidgets.note(tr("gui.pattern.param.scale"));
                 ImGui.sameLine(0, 4f);
                 ImFloat sc = new ImFloat((float) patternModel.getNoiseScale());
                 ImGui.setNextItemWidth(Math.max(60f, Math.min(110f, paneW - 60f)));
@@ -924,7 +921,7 @@ public final class ImGuiOverlayPanels {
                     }
                 }
                 if (patternModel.getLinearDims() > 1) {
-                    ImGui.sameLine(0, 6f);
+                    ImGui.sameLine(0, 8f);
                     ImInt lsc = new ImInt(patternModel.getLinearScale());
                     ImGui.setNextItemWidth(Math.max(46f, paneW - 110f));
                     if (ImGui.dragInt("##pat_lscale", lsc.getData(), 0.15f, 1, 16, "%d")) {
@@ -935,7 +932,7 @@ public final class ImGuiOverlayPanels {
             }
             case SCATTER -> {
                 ImGui.alignTextToFramePadding();
-                ImGui.textDisabled(tr("gui.pattern.param.density"));
+                ImGuiWidgets.note(tr("gui.pattern.param.density"));
                 ImGui.sameLine(0, 4f);
                 ImFloat dn = new ImFloat((float) patternModel.getScatterDensity());
                 ImGui.setNextItemWidth(Math.max(60f, Math.min(110f, paneW - 64f)));
@@ -946,7 +943,7 @@ public final class ImGuiOverlayPanels {
             }
             case SURFACE -> {
                 ImGui.alignTextToFramePadding();
-                ImGui.textDisabled(tr("gui.pattern.param.depth"));
+                ImGuiWidgets.note(tr("gui.pattern.param.depth"));
                 ImGui.sameLine(0, 4f);
                 ImInt dp = new ImInt(patternModel.getSurfaceDepth());
                 ImGui.setNextItemWidth(Math.max(54f, Math.min(96f, paneW - 64f)));
@@ -1007,7 +1004,7 @@ public final class ImGuiOverlayPanels {
                     moveTo = i - 1;
                 }
                 if (i < entries.size() - 1) {
-                    if (i > 0) ImGui.sameLine(0, 1f);
+                    if (i > 0) ImGui.sameLine(0, 2f);
                     if (smallButton("v##dn_" + i)) {
                         moveFrom = i;
                         moveTo = i + 1;
@@ -1034,7 +1031,7 @@ public final class ImGuiOverlayPanels {
                 }
             } else {
                 ImGui.sameLine(Math.max(88f, cw - 42f));
-                ImGui.textDisabled("#" + (i + 1));
+                ImGuiWidgets.note("#" + (i + 1));
             }
 
             if (entries.size() > 1) {
@@ -1092,7 +1089,7 @@ public final class ImGuiOverlayPanels {
 
         // 6 quick-switch multi-pattern slots (Left: load or save if empty; Right: save; Shift+Right: clear)
         ImGui.alignTextToFramePadding();
-        ImGui.textDisabled(tr("gui.pattern.slots_label"));
+        ImGuiWidgets.note(tr("gui.pattern.slots_label"));
         ImGui.beginChild("##pattern_slot_strip", 0f, ImGui.getFrameHeightWithSpacing() + ImGui.getStyle().getScrollbarSize(),
             false, ImGuiWindowFlags.HorizontalScrollbar);
         String[] quickPatternSlots = EditorConfigPersistenceManager.getUserPatternPresets();
@@ -1127,14 +1124,14 @@ public final class ImGuiOverlayPanels {
             }
         }
 
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         // Named preset pack bar ($name save, /bp custom preset export, /bp custom preset list)
         float saveBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_save")).x + 12f);
         float packsBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_packs")).x + 12f);
         ImGui.setNextItemWidth(Math.max(54f, paneW - saveBtnW - packsBtnW - 10f));
         ImGui.inputTextWithHint("##pat_preset_name", tr("gui.pattern.preset_name_hint"), patternPresetName);
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (smallButton(tr("gui.pattern.preset_save") + "##pat_save_var")) {
             String pname = patternPresetName.get().trim().replaceAll("[^a-zA-Z0-9_\\-]", "_");
             String pat = CurrentMaterial.get();
@@ -1143,7 +1140,7 @@ public final class ImGuiOverlayPanels {
                 GuiEditorPackets.bpCommand("custom preset export " + pname + " patterns");
             }
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (smallButton(tr("gui.pattern.preset_packs") + "##pat_list_packs")) {
             GuiEditorPackets.bpCommand("custom preset list");
         }
@@ -1173,7 +1170,7 @@ public final class ImGuiOverlayPanels {
             }
         }
         ImGui.sameLine(0, 4f);
-        ImGui.textDisabled(countTxt);
+        ImGuiWidgets.note(countTxt);
         ImGui.sameLine(0, 4f);
         if (drawPillButton(modeLbl, "##cat_click_mode", catalogReplaceMode)) {
             catalogReplaceMode = !catalogReplaceMode;
@@ -1249,12 +1246,12 @@ public final class ImGuiOverlayPanels {
         float listH = Math.max(70f, ImGui.getContentRegionAvail().y);
         if (ImGui.beginChild("##cat_list", 0f, listH, false)) {
             if (catalog.isEmpty()) {
-                ImGui.textDisabled(tr("gui.pattern.no_match"));
+                ImGuiWidgets.note(tr("gui.pattern.no_match"));
             } else {
                 drawVirtualizedCatalogGrid(catalog);
             }
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
     }
 
     private void drawVirtualizedCatalogGrid(List<BlockCatalogRegistry.BlockCatalogEntry> catalog) {
@@ -1323,7 +1320,7 @@ public final class ImGuiOverlayPanels {
                 maskRecipe.groups.add(g);
             }
         }
-        if (smallButton("+ Condition") && !maskRecipe.groups.isEmpty()) {
+        if (smallButton("+ " + tr("gui.mask_builder.add_condition") + "##mb_add") && !maskRecipe.groups.isEmpty()) {
             maskRecipe.groups.get(0).add(new MaskRecipe.Cond(MaskRecipe.Kind.BLOCK));
         }
         ImGui.separator();
@@ -1332,10 +1329,10 @@ public final class ImGuiOverlayPanels {
             for (int i = 0; i < g.size(); i++) {
                 MaskRecipe.Cond c = g.get(i);
                 ImBoolean not = new ImBoolean(c.not);
-                if (ImGui.checkbox("! ##not_" + i, not)) c.not = not.get();
-                ImGui.sameLine(0, 3f);
+                if (ImGuiWidgets.checkbox(tr("gui.mask_builder.not_short") + "##not_" + i, not)) c.not = not.get();
+                ImGui.sameLine(0, 4f);
                 MaskRecipe.Kind[] kinds = MaskRecipe.Kind.values();
-                if (smallButton(txt(c.kind.name()) + "##mk_" + i)) {
+                if (smallButton(tr("gui.mask_builder.kind." + c.kind.name().toLowerCase(Locale.ROOT)) + "##mk_" + i)) {
                     c.kind = kinds[(c.kind.ordinal() + 1) % kinds.length];
                 }
                 if (c.hasWhat()) {
@@ -1355,8 +1352,8 @@ public final class ImGuiOverlayPanels {
         }
         String preview = maskRecipe.text();
         ImGui.separator();
-        ImGui.textWrapped(txt((preview.isEmpty() ? tr("gui.mask_builder.everything") : preview)));
-        if (iconButtonSized("##mb_apply", GuiIconResources.icon16("check"), 16f, tr("gui.mask_builder.apply_global"), null, false)) {
+        ImGuiWidgets.paragraph(txt((preview.isEmpty() ? tr("gui.mask_builder.everything") : preview)));
+        if (ImGuiWidgets.primaryButton(tr("gui.mask_builder.apply_global") + "##mb_apply")) {
             EditCommandHelper.sendGlobalMaskCommand(preview);
             closeModal.run();
         }
@@ -1370,7 +1367,7 @@ public final class ImGuiOverlayPanels {
         if (iconButtonSized("##sb_ref", GuiIconResources.icon16("refresh"), 14f, tr("gui.common.refresh"), "/bp schematic list", false)) {
             GuiEditorPackets.schemList();
         }
-        ImGui.sameLine(0, 6f);
+        ImGui.sameLine(0, 8f);
         schemSearch.set(SchematicListStore.getQuery());
         ImGui.setNextItemWidth(180f);
         if (ImGui.inputTextWithHint("##sb_q", tr("gui.schem_browser.search"), schemSearch)) {
@@ -1404,7 +1401,7 @@ public final class ImGuiOverlayPanels {
                 }
             }
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         String sel = SchematicListStore.getSelected();
         if (sel != null && !sel.isBlank()) {
@@ -1412,7 +1409,7 @@ public final class ImGuiOverlayPanels {
                 GuiEditorPackets.schemLoad(sel);
                 closeModal.run();
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (iconButtonSized("##sb_del", GuiIconResources.icon16("trash"), 14f, tr("gui.schem_browser.delete_btn"), null, false)) {
                 GuiEditorPackets.schemDelete(sel);
             }
@@ -1445,8 +1442,10 @@ public final class ImGuiOverlayPanels {
             if (smallButton(formats[i] + "##ef_" + i)) exportFormatIdx = i;
             if (sel) ImGui.popStyleColor();
         }
+        ImGui.setNextItemWidth(-1f);
         ImGui.inputTextWithHint("##exp_name", tr("gui.export.file_hint"), exportFileName);
-        if (iconButtonSized("##exp_go", GuiIconResources.icon16("export"), 16f, tr("gui.export_modal.export_button"), null, false)) {
+        ImGui.separator();
+        if (ImGuiWidgets.primaryButton(tr("gui.export_modal.export_button") + "##exp_go")) {
             String fn = exportFileName.get().trim();
             if (!fn.isEmpty()) {
                 GuiEditorPackets.bpCommand("/bp schematic export " + fn + " " + formats[exportFormatIdx]);
@@ -1457,7 +1456,7 @@ public final class ImGuiOverlayPanels {
 
     private void drawSectionPopup(EditorScreenId target, Runnable closePopup) {
         EditorScreenId eff = target != null ? target : EditorScreenId.OPERATIONS;
-        ImGui.text(tr(eff.langKey));
+        ImGui.textUnformatted(tr(eff.langKey));
         ImGui.inputTextWithHint("##sec_from", tr("gui.panel.edit.replace_from"), replaceFromInput);
         ImGui.inputTextWithHint("##sec_to", tr("gui.panel.edit.replace_to"), replaceToInput);
         if (iconButtonSized("##sp_fill", GuiIconResources.icon16("fill"), 16f,
@@ -1499,8 +1498,8 @@ public final class ImGuiOverlayPanels {
                 if (sel) ImGui.popStyleColor();
             }
         }
-        ImGui.endChild();
-        ImGui.sameLine(0, 6f);
+        ImGuiFit.endChild();
+        ImGui.sameLine(0, 8f);
 
         if (ImGui.beginChild("##pick_grid", 0f, totalH, true)) {
             float cardW = 68f;
@@ -1520,16 +1519,16 @@ public final class ImGuiOverlayPanels {
                     if (iconCardButton("##pc_" + b, GuiIconResources.icon16(icName), b, cardW, cardH, active)) {
                         QuickToolRegistry.armBrush(st, b);
                         closePopup.run();
-                        ImGui.endChild();
-                        ImGui.textDisabled(tr("gui.picker.footer_hint"));
+                        ImGuiFit.endChild();
+                        ImGuiWidgets.note(tr("gui.picker.footer_hint"));
                         return;
                     }
                     idx++;
                 }
             }
         }
-        ImGui.endChild();
-        ImGui.textDisabled(tr("gui.picker.footer_hint"));
+        ImGuiFit.endChild();
+        ImGuiWidgets.note(tr("gui.picker.footer_hint"));
     }
 
     private void drawBiomePickerPopup(EditorState st, Runnable closePopup) {
@@ -1561,16 +1560,16 @@ public final class ImGuiOverlayPanels {
                     }
                     closePopup.run();
                     if (active) ImGui.popStyleColor();
-                    ImGui.endChild();
-                    ImGui.textDisabled(tr("gui.picker.footer_hint"));
+                    ImGuiFit.endChild();
+                    ImGuiWidgets.note(tr("gui.picker.footer_hint"));
                     return;
                 }
                 if (active) ImGui.popStyleColor();
                 idx++;
             }
         }
-        ImGui.endChild();
-        ImGui.textDisabled(tr("gui.picker.footer_hint"));
+        ImGuiFit.endChild();
+        ImGuiWidgets.note(tr("gui.picker.footer_hint"));
     }
 
     private static String pickerGroupKey(String g) {
@@ -1590,7 +1589,7 @@ public final class ImGuiOverlayPanels {
         if (v != null && v.snbt() != null && nbtEditInput.get().isEmpty()) {
             nbtEditInput.set(v.snbt());
         }
-        ImGui.textDisabled(v != null ? tr("gui.nbt.target_fmt", v.target()) : tr("gui.nbt.target_default"));
+        ImGuiWidgets.note(v != null ? tr("gui.nbt.target_fmt", v.target()) : tr("gui.nbt.target_default"));
         ImGui.inputTextMultiline("##nbt_snbt", nbtEditInput, Math.max(180f, ImGui.getContentRegionAvail().x), 120f);
         if (iconButtonSized("##nbt_apply", GuiIconResources.icon16("check"), 16f, tr("gui.nbt.apply"), null, false)) {
             String target = v != null && v.target() != null ? v.target() : "~ ~ ~";
@@ -1600,8 +1599,7 @@ public final class ImGuiOverlayPanels {
 
     private void drawDeformStudioWindow(EditorState st) {
         ensureStudioFields();
-        sectionAccentHeader(tr("gui.deform.title"));
-        ImGui.textDisabled(tr("gui.deform.vars_hint"));
+        ImGuiWidgets.note(tr("gui.deform.vars_hint"));
         ImGui.setNextItemWidth(Math.max(160f, ImGui.getContentRegionAvail().x - 42f));
         ImGui.inputText("x = ##df_x", deformXInput);
         ImGui.setNextItemWidth(Math.max(160f, ImGui.getContentRegionAvail().x - 42f));
@@ -1616,7 +1614,7 @@ public final class ImGuiOverlayPanels {
             }
         }
         if (st != null) {
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (iconButtonSized("##df_arm_brush", GuiIconResources.icon16("brush"), 15f, tr("gui.deform.arm_brush"), null, false)) {
                 st.deformExpression = combined.isBlank() ? "y-=0.2" : combined;
                 QuickToolRegistry.armBrush(st, "deform");
@@ -1624,7 +1622,7 @@ public final class ImGuiOverlayPanels {
         }
 
         ImGui.separator();
-        ImGui.textDisabled(tr("gui.slots.user_saved"));
+        ImGuiWidgets.note(tr("gui.slots.user_saved"));
         ImGui.setNextItemWidth(140f);
         ImGui.inputTextWithHint("##df_sname", tr("gui.slots.save_name_hint"), deformSaveName);
         ImGui.sameLine(0, 4f);
@@ -1635,7 +1633,7 @@ public final class ImGuiOverlayPanels {
             deformSaveName.set("");
         }
         if (userDeformSlots.isEmpty()) {
-            ImGui.textDisabled(tr("gui.deform.empty_slots"));
+            ImGuiWidgets.note(tr("gui.deform.empty_slots"));
         } else {
             for (int i = 0; i < userDeformSlots.size(); i++) {
                 DeformSlot slot = userDeformSlots.get(i);
@@ -1678,15 +1676,14 @@ public final class ImGuiOverlayPanels {
 
     private void drawScatterStudioWindow(EditorState st) {
         ensureStudioFields();
-        sectionAccentHeader(tr("gui.scatter_studio.title"));
         if (scatterBlocks.isEmpty()) {
-            ImGui.textDisabled(tr("gui.scatter.empty_hint"));
+            ImGuiWidgets.note(tr("gui.scatter.empty_hint"));
         }
         if (iconButtonSized("##sc_add_mat", GuiIconResources.icon16("plus"), 14f, tr("gui.scatter.add_material"), null, false)) {
             scatterBlocks.add(CurrentMaterial.get());
             scatterWeights.add(100);
         }
-        ImGui.sameLine(0, 6f);
+        ImGui.sameLine(0, 8f);
         ImGui.setNextItemWidth(130f);
         ImGui.inputTextWithHint("##sc_surf", tr("gui.scatter.surface_hint"), scatterSurfaceInput);
 
@@ -1720,14 +1717,9 @@ public final class ImGuiOverlayPanels {
                 EditCommandHelper.sendScatterCommand(scatterBlocks, scatterWeights, scatterSurfaceInput.get());
             }
             if (st != null) {
-                ImGui.sameLine(0, 6f);
+                ImGui.sameLine(0, 8f);
                 if (iconButtonSized("##sc_brush", GuiIconResources.icon16("brush"), 15f, tr("gui.scatter.arm_brush"), null, false)) {
-                    StringBuilder pat = new StringBuilder();
-                    for (int i = 0; i < scatterBlocks.size(); i++) {
-                        if (i > 0) pat.append(',');
-                        pat.append(Math.max(1, scatterWeights.get(i))).append('%').append(scatterBlocks.get(i));
-                    }
-                    st.brushBlock = pat.toString();
+                    st.brushBlock = EditCommandHelper.weightedPattern(scatterBlocks, scatterWeights);
                     QuickToolRegistry.armBrush(st, "scatter");
                 }
             }
@@ -1736,7 +1728,6 @@ public final class ImGuiOverlayPanels {
 
     private void drawMultiGradientWindow(EditorState st) {
         if (st == null) return;
-        sectionAccentHeader(tr("gui.gradient_studio.title"));
         String[] axes = {"y", "-y", "x", "z", "radial"};
         for (int i = 0; i < axes.length; i++) {
             if (i > 0) ImGui.sameLine(0, 4f);
@@ -1780,7 +1771,7 @@ public final class ImGuiOverlayPanels {
         if (iconButtonSized("##mg_apply", GuiIconResources.icon16("gradient"), 15f, tr("gui.panel.gradient.apply_btn"), "/bp edit replace", false)) {
             EditCommandHelper.sendGradientCommand(st.gradientAxis, stops, st.gradientMultiDither, st.gradientFill);
         }
-        ImGui.sameLine(0, 6f);
+        ImGui.sameLine(0, 8f);
         if (iconButtonSized("##mg_pat", GuiIconResources.icon16("palette"), 15f, tr("gui.gradient.set_as_material"), null, false)) {
             String pat = EditCommandHelper.gradientPattern(st.gradientAxis, stops, st.gradientMultiDither);
             CurrentMaterial.set(pat);
@@ -1790,7 +1781,6 @@ public final class ImGuiOverlayPanels {
 
     private void drawActionStudioWindow() {
         ensureStudioFields();
-        sectionAccentHeader(tr("gui.action_studio.title"));
         ActionSequenceStore.ActionSequence active = ActionSequenceStore.getActiveSequence();
         List<ActionSequenceStore.ActionSequence> seqs = ActionSequenceStore.getSequences();
 
@@ -1815,7 +1805,7 @@ public final class ImGuiOverlayPanels {
             actionSeqNameInput.set("");
             active = ActionSequenceStore.getActiveSequence();
         }
-        ImGui.sameLine(0, 6f);
+        ImGui.sameLine(0, 8f);
         boolean rec = ActionSequenceStore.isRecording();
         if (iconButtonSized("##as_rec", GuiIconResources.icon16("record"), 14f,
             tr(rec ? "gui.action_studio.rec_stop" : "gui.action_studio.rec_start"), null, rec)) {
@@ -1847,17 +1837,17 @@ public final class ImGuiOverlayPanels {
         if (active != null) {
             List<ActionSequenceStore.ActionCard> cards = active.getActions();
             if (cards.isEmpty()) {
-                ImGui.textDisabled(tr("gui.action_studio.empty_cards"));
+                ImGuiWidgets.note(tr("gui.action_studio.empty_cards"));
             } else if (ImGui.beginChild("##as_cards", 0f, 140f, true)) {
                 for (int i = 0; i < cards.size(); i++) {
                     ActionSequenceStore.ActionCard c = cards.get(i);
                     ImBoolean en = new ImBoolean(c.isEnabled());
-                    if (ImGui.checkbox("##ac_en_" + i, en)) c.setEnabled(en.get());
+                    if (ImGuiWidgets.checkbox("##ac_en_" + i, en)) c.setEnabled(en.get());
                     ImGui.sameLine(0, 4f);
-                    ImGui.textDisabled(txt("[" + c.getCategory().icon + "]"));
+                    ImGuiWidgets.note(txt("[" + c.getCategory().icon + "]"));
                     ImGui.sameLine(0, 4f);
-                    ImGui.text(txt(GuiText.label(c.getTitle())));
-                    ImGui.sameLine(0, 6f);
+                    ImGui.textUnformatted(txt(GuiText.label(c.getTitle())));
+                    ImGui.sameLine(0, 8f);
                     if (smallButton("^##acu_" + i)) { active.moveUp(i); break; }
                     ImGui.sameLine(0, 2f);
                     if (smallButton("v##acd_" + i)) { active.moveDown(i); break; }
@@ -1865,7 +1855,7 @@ public final class ImGuiOverlayPanels {
                     if (smallButton("x##acr_" + i)) { active.removeAction(i); break; }
                 }
             }
-            if (!cards.isEmpty()) ImGui.endChild();
+            if (!cards.isEmpty()) ImGuiFit.endChild();
 
             ImGui.setNextItemWidth(Math.max(140f, ImGui.getContentRegionAvail().x - 32f));
             ImGui.inputTextWithHint("##as_cmd_in", tr("gui.action_studio.cmd_hint"), actionCardCmdInput);
@@ -1892,7 +1882,7 @@ public final class ImGuiOverlayPanels {
             if (!selected.getUuid().equals(syncedEntityUuid)) {
                 syncEntityForEditor(selected);
             }
-            ImGui.text(txt(selected.getName().getString()));
+            ImGui.textUnformatted(txt(selected.getName().getString()));
             if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
                 GuiEditorPackets.entityDuplicate(selected.getUuid());
                 if (st != null) st.showToast(tr("gui.entity.gizmo.duplicated"), false);
@@ -1912,7 +1902,7 @@ public final class ImGuiOverlayPanels {
             if (smallButton(tr("gui.entity.gizmo.deselect") + "##ent_desel")) {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deselect();
             }
-            ImGui.textDisabled(tr("gui.entity.gizmo.position"));
+            ImGuiWidgets.note(tr("gui.entity.gizmo.position"));
             if (editableFloat3("ent_pos", selectedEntityPos, -30_000_000f, 30_000_000f, "%.2f")) {
                 GuiEditorPackets.entityTransform(selected.getUuid(),
                     String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f",
@@ -1991,16 +1981,16 @@ public final class ImGuiOverlayPanels {
 
                 boolean showDispAdv = st.alwaysShowAllOptions || displayAdvOpen;
                 if (!st.alwaysShowAllOptions) {
-                    if (smallButton((displayAdvOpen ? "[-] " : "[+] ") + tr("gui.entity.gizmo.advanced") + "##disp_adv_tog")) {
+                    if (ImGuiWidgets.disclosure("##disp_adv_tog", tr("gui.entity.gizmo.advanced"), displayAdvOpen)) {
                         displayAdvOpen = !displayAdvOpen;
                         showDispAdv = displayAdvOpen;
                     }
                 }
                 if (showDispAdv) {
                     String[] bbModes = {"fixed", "vertical", "horizontal", "center"};
-                    ImGui.textDisabled(tr("gui.entity.gizmo.billboard"));
+                    ImGuiWidgets.note(tr("gui.entity.gizmo.billboard"));
                     for (int bi = 0; bi < bbModes.length; bi++) {
-                        if (bi > 0) ImGui.sameLine(0, 3f);
+                        if (bi > 0) ImGui.sameLine(0, 4f);
                         boolean bact = displayBillboardIdx == bi;
                         if (bact) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
                         if (smallButton(txt(bbModes[bi]) + "##dbb_" + bi)) displayBillboardIdx = bi;
@@ -2041,7 +2031,7 @@ public final class ImGuiOverlayPanels {
                 "gui.panel.entity.joint.left_leg", "gui.panel.entity.joint.right_leg"
             };
             for (int j = 0; j < 6; j++) {
-                ImGui.textDisabled(tr("gui.entity.pose.joint_axes", tr(jointKeys[j])));
+                ImGuiWidgets.note(tr("gui.entity.pose.joint_axes", tr(jointKeys[j])));
                 float[] triplet = {standPose[j * 3], standPose[j * 3 + 1], standPose[j * 3 + 2]};
                 if (editableFloat3("jp_" + j, triplet, -180f, 180f, "%.0f")) {
                     standPose[j * 3] = triplet[0];
@@ -2053,18 +2043,18 @@ public final class ImGuiOverlayPanels {
                 GuiEditorPackets.entitySummon("minecraft:armor_stand", spawnAt, buildArmorStandSnbt());
             }
             if (selected instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
-                ImGui.sameLine(0, 6f);
+                ImGui.sameLine(0, 8f);
                 if (smallButton(tr("gui.entity.gizmo.apply_pose") + "##as_apply_sel")) {
                     GuiEditorPackets.entityPose(selected.getUuid(), buildArmorStandSnbt());
                 }
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (smallButton(tr("gui.entity.pose.reset") + "##as_reset")) {
                 standPose = new float[18];
             }
 
             ImGui.separator();
-            ImGui.textDisabled(tr("gui.slots.user_saved"));
+            ImGuiWidgets.note(tr("gui.slots.user_saved"));
             ImGui.setNextItemWidth(130f);
             ImGui.inputTextWithHint("##ps_name", tr("gui.slots.save_name_hint"), standSaveName);
             ImGui.sameLine(0, 4f);
@@ -2075,7 +2065,7 @@ public final class ImGuiOverlayPanels {
                 standSaveName.set("");
             }
             if (userPoseSlots.isEmpty()) {
-                ImGui.textDisabled(tr("gui.entity.pose.empty_slots"));
+                ImGuiWidgets.note(tr("gui.entity.pose.empty_slots"));
             } else {
                 for (int i = 0; i < userPoseSlots.size(); i++) {
                     PoseSlot slot = userPoseSlots.get(i);
@@ -2115,13 +2105,13 @@ public final class ImGuiOverlayPanels {
         ensureStudioFields();
         sectionAccentHeader(tr("gui.block_entity.sign_title"));
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
-        ImGui.inputTextWithHint("1##sg1", tr("gui.block_entity.sign_line", 1), signLine1);
+        ImGui.inputTextWithHint("##sg1", tr("gui.block_entity.sign_line", 1), signLine1);
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
-        ImGui.inputTextWithHint("2##sg2", tr("gui.block_entity.sign_line", 2), signLine2);
+        ImGui.inputTextWithHint("##sg2", tr("gui.block_entity.sign_line", 2), signLine2);
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
-        ImGui.inputTextWithHint("3##sg3", tr("gui.block_entity.sign_line", 3), signLine3);
+        ImGui.inputTextWithHint("##sg3", tr("gui.block_entity.sign_line", 3), signLine3);
         ImGui.setNextItemWidth(Math.max(150f, ImGui.getContentRegionAvail().x));
-        ImGui.inputTextWithHint("4##sg4", tr("gui.block_entity.sign_line", 4), signLine4);
+        ImGui.inputTextWithHint("##sg4", tr("gui.block_entity.sign_line", 4), signLine4);
         if (iconButtonSized("##sg_apply", GuiIconResources.icon16("sign"), 15f, tr("gui.block_entity.sign_apply"), null, false)) {
             EditCommandHelper.sendSignTextUpdateCommand(signLine1.get(), signLine2.get(), signLine3.get(), signLine4.get());
         }
@@ -2129,7 +2119,7 @@ public final class ImGuiOverlayPanels {
         ImGui.separator();
         boolean showAdv = (st != null && st.alwaysShowAllOptions) || blockEntitySnbtOpen;
         if (st == null || !st.alwaysShowAllOptions) {
-            if (smallButton((blockEntitySnbtOpen ? "[-] " : "[+] ") + tr("gui.block_entity.snbt_toggle") + "##be_snbt_tog")) {
+            if (ImGuiWidgets.disclosure("##be_snbt_tog", tr("gui.block_entity.snbt_toggle"), blockEntitySnbtOpen)) {
                 blockEntitySnbtOpen = !blockEntitySnbtOpen;
                 showAdv = blockEntitySnbtOpen;
             }
@@ -2142,453 +2132,34 @@ public final class ImGuiOverlayPanels {
     private void drawDecisionModal(Runnable closeModal) {
         DecisionRequest req = pendingDecision;
         if (req == null) {
-            ImGui.textWrapped(tr("gui.decision.empty"));
-            if (smallButton(tr("gui.common.close") + "##dec_close")) {
+            ImGuiWidgets.paragraph(tr("gui.decision.empty"));
+            if (ImGuiWidgets.secondaryButton(tr("gui.common.close") + "##dec_close")) {
                 closeModal.run();
             }
             return;
         }
-        ImGui.textWrapped(txt(req.headline()));
-        if (req.detail1() != null && !req.detail1().isBlank()) ImGui.textDisabled(txt(req.detail1()));
-        if (req.detail2() != null && !req.detail2().isBlank()) ImGui.textDisabled(txt(req.detail2()));
+        ImGuiWidgets.paragraph(txt(req.headline()));
+        if (req.detail1() != null && !req.detail1().isBlank()) ImGuiWidgets.note(txt(req.detail1()));
+        if (req.detail2() != null && !req.detail2().isBlank()) ImGuiWidgets.note(txt(req.detail2()));
         if (req.rememberLabel() != null && !req.rememberLabel().isBlank()) {
             ImBoolean rem = new ImBoolean(decisionRemember);
-            if (ImGui.checkbox(txt(req.rememberLabel()), rem)) {
+            if (ImGuiWidgets.checkbox(txt(req.rememberLabel()), rem)) {
                 decisionRemember = rem.get();
             }
         }
         ImGui.separator();
         String ok = (req.confirmLabel() == null || req.confirmLabel().isBlank()) ? tr("gui.decision.confirm") : req.confirmLabel();
         String cancel = (req.cancelLabel() == null || req.cancelLabel().isBlank()) ? tr("gui.decision.cancel") : req.cancelLabel();
-        if (smallButton(txt(ok) + "##dec_ok")) {
+        if (ImGuiWidgets.primaryButton(txt(ok) + "##dec_ok")) {
             pendingDecision = null;
             if (req.onResolve() != null) req.onResolve().accept(true);
             closeModal.run();
         }
-        ImGui.sameLine(0, 6f);
-        if (smallButton(txt(cancel) + "##dec_cancel")) {
+        ImGui.sameLine(0, 8f);
+        if (ImGuiWidgets.secondaryButton(txt(cancel) + "##dec_cancel")) {
             pendingDecision = null;
             if (req.onResolve() != null) req.onResolve().accept(false);
             closeModal.run();
-        }
-    }
-
-    public String drawSettingsModalBody(
-        EditorState st,
-        String settingsCategory,
-        boolean sectionOpenAsPopup,
-        Consumer<Boolean> setSectionOpenAsPopup,
-        EditorWorkspaceLayout workspaceLayout,
-        Consumer<EditorWorkspaceLayout> setWorkspaceLayout,
-        Runnable saveWorkspaceLayout,
-        Runnable applyCompactLayout,
-        Runnable closeModal
-    ) {
-        String activeCat = settingsCategory;
-        String[][] cats = {
-            {"build", "tools", tr("gui.settings.cat.build")},
-            {"camera", "camera", tr("gui.settings.cat.camera")},
-            {"theme", "palette", tr("gui.settings.cat.theme")},
-            {"keybinds", "keyboard", tr("gui.settings.cat.keys")},
-            {"ai", "sparkles", tr("gui.settings.cat.ai")},
-            {"perf", "fps", tr("gui.settings.cat.perf")},
-            {"layout", "layers", tr("gui.settings.cat.layout")},
-            {"about", "info", tr("gui.settings.cat.about")}
-        };
-        float paneHeight = Math.max(48f, ImGui.getContentRegionAvail().y - ImGui.getFrameHeightWithSpacing() - 6f);
-        float navWidth = Math.min(138f, ImGui.getContentRegionAvail().x * 0.28f);
-        if (ImGui.beginChild("##settings_categories", navWidth, paneHeight, true)) {
-            for (String[] category : cats) {
-                var pos = ImGui.getCursorScreenPos();
-                float height = Math.max(20f, ImGui.getFrameHeight());
-                if (ImGui.selectable("##scat_" + category[0], category[0].equals(activeCat), 0, 0f, height)) {
-                    activeCat = category[0];
-                }
-                var dl = ImGui.getWindowDrawList();
-                long icon = ImGuiWidgets.iconGlId(GuiIconResources.icon16(category[1]));
-                float y = pos.y + (height - 14f) * 0.5f;
-                if (icon > 0) dl.addImage(icon, pos.x, y, pos.x + 14f, y + 14f);
-                dl.addText(pos.x + 18f, pos.y + (height - ImGui.getTextLineHeight()) * 0.5f,
-                    ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(category[2]));
-                if (ImGui.isItemHovered() && ImGui.calcTextSize(txt(category[2])).x + 18f > ImGui.getContentRegionAvail().x) {
-                    ImGuiWidgets.tooltip(category[2], null);
-                }
-            }
-        }
-        ImGui.endChild();
-        ImGui.sameLine();
-        ImGui.beginChild("##settings_content_" + activeCat, 0f, paneHeight, true, ImGuiWindowFlags.HorizontalScrollbar);
-
-        if ("build".equals(activeCat) && st != null) {
-            ImBoolean showAll = new ImBoolean(st.alwaysShowAllOptions);
-            if (ImGui.checkbox(tr("gui.settings.build.always_show_all"), showAll)) {
-                st.alwaysShowAllOptions = showAll.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean asPopup = new ImBoolean(sectionOpenAsPopup);
-            if (ImGui.checkbox(tr("gui.settings.build.section_popup"), asPopup)) {
-                setSectionOpenAsPopup.accept(asPopup.get());
-                st.sectionOpenAsPopup = asPopup.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImGui.textUnformatted(tr("gui.density.title"));
-            for (ControlDensity density : ControlDensity.values()) {
-                ImGui.sameLine(0, 6f);
-                if (ImGui.radioButton(tr(density.langKey) + "##density_" + density.name(), st.controlDensity == density)) {
-                    st.controlDensity = density;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-            }
-            ImBoolean cmdBar = new ImBoolean(st.showCommandInStatusBar);
-            if (ImGui.checkbox(tr("gui.settings.build.show_cmd"), cmdBar)) {
-                st.showCommandInStatusBar = cmdBar.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean ghost = new ImBoolean(st.ghostPreview);
-            if (ImGui.checkbox(tr("gui.settings.build.ghost"), ghost)) {
-                st.ghostPreview = ghost.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean ghostOverwrite = new ImBoolean(st.ghostHighlightOverwrite);
-            if (ImGui.checkbox(tr("gui.settings.build.ghost_overwrite"), ghostOverwrite)) {
-                st.ghostHighlightOverwrite = ghostOverwrite.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImInt ghostLimit = new ImInt(Math.max(500, Math.min(50000, st.ghostSimplifyThreshold)));
-            if (stepperSliderInt("set_ghost_limit", tr("gui.settings.build.ghost_limit"), ghostLimit, 500, 50000)) {
-                st.ghostSimplifyThreshold = Math.max(500, Math.min(50000, ghostLimit.get()));
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImInt snap = new ImInt(st.selectedGridSnap);
-            if (stepperSliderInt("set_snap", tr("gui.settings.build.grid_snap"), snap, 0, 16)) {
-                st.selectedGridSnap = snap.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            drawNumberFormatSettings(st);
-        } else if ("camera".equals(activeCat) && st != null) {
-            ImFloat speed = new ImFloat((float) st.flightSpeed);
-            if (stepperSliderFloat("set_flight", tr("gui.settings.cam.flight"), speed, 0.2f, 5.0f, "%.2f")) {
-                st.flightSpeed = speed.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImFloat shift = new ImFloat((float) st.shiftSpeedMultiplier);
-            if (stepperSliderFloat("set_sprint", tr("gui.settings.cam.sprint"), shift, 1.5f, 8.0f, "%.1f")) {
-                st.shiftSpeedMultiplier = shift.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            drawMouseSettings(st, true);
-            ImBoolean ix = new ImBoolean(st.mouseInvertX);
-            if (ImGui.checkbox(tr("gui.settings.cam.invert_x"), ix)) {
-                st.mouseInvertX = ix.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean iy = new ImBoolean(st.mouseInvertY);
-            if (ImGui.checkbox(tr("gui.settings.cam.invert_y"), iy)) {
-                st.mouseInvertY = iy.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-        } else if ("theme".equals(activeCat)) {
-            drawThemeSettingsTab(st);
-        } else if ("keybinds".equals(activeCat)) {
-            drawKeybindSheet(true);
-        } else if ("ai".equals(activeCat) && st != null) {
-            if (!aiModelInput.get().equals(st.localLlmModel)) aiModelInput.set(st.localLlmModel == null ? "" : st.localLlmModel);
-            ImGui.setNextItemWidth(220f);
-            if (ImGui.inputText(tr("gui.settings.ai.local_model"), aiModelInput)) {
-                st.localLlmModel = aiModelInput.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (!localUrlInput.get().equals(st.localLlmUrl)) localUrlInput.set(st.localLlmUrl == null ? "" : st.localLlmUrl);
-            ImGui.setNextItemWidth(260f);
-            if (ImGui.inputText(tr("gui.settings.ai.local_url"), localUrlInput)) {
-                st.localLlmUrl = localUrlInput.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImFloat temp = new ImFloat((float) st.aiTemperature);
-            if (stepperSliderFloat("set_temp", tr("gui.settings.ai.temp"), temp, 0.0f, 1.5f, "%.2f")) {
-                st.aiTemperature = temp.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean autoEx = new ImBoolean(st.aiAutoExecute);
-            if (ImGui.checkbox(tr("gui.settings.ai.auto_run"), autoEx)) {
-                st.aiAutoExecute = autoEx.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-        } else if ("perf".equals(activeCat) && st != null) {
-            ImInt budget = new ImInt(st.tickTimeBudgetMs);
-            if (stepperSliderInt("set_budget", tr("gui.settings.perf.tick_budget"), budget,
-                    EditTickBudget.MIN_MS, EditTickBudget.MAX_MS)) {
-                st.tickTimeBudgetMs = budget.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImInt hist = new ImInt(st.historyMaxSize);
-            if (stepperSliderInt("set_hist", tr("gui.settings.perf.history_max"), hist, 5, 200)) {
-                st.historyMaxSize = hist.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-        } else if ("layout".equals(activeCat)) {
-            if (smallButton(tr("gui.setup.layout"))) applyCompactLayout.run();
-            drawLayoutSettingsTab(workspaceLayout, setWorkspaceLayout, saveWorkspaceLayout);
-        } else {
-            ImGui.textWrapped(tr("gui.settings.about.imgui_desc"));
-            if (st != null) {
-                ImGui.spacing();
-                if (smallButton(tr("gui.onboarding.reopen") + "##set_reopen_ob")) {
-                    st.onboardingCompleted = Boolean.FALSE;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                    closeModal.run();
-                }
-                ImGui.sameLine(0, 6f);
-                if (smallButton(tr("gui.tutorial.open_btn") + "##set_open_tut")) {
-                    EditorTutorialManager.openPartList();
-                    closeModal.run();
-                }
-            }
-        }
-        ImGui.endChild();
-        if (!"keybinds".equals(activeCat)) {
-            capturingKeyId = null;
-        }
-
-        ImGui.separator();
-        if (iconButtonSized("##set_close", GuiIconResources.icon16("close"), 14f,
-            tr("gui.common.close"), null, false)) {
-            capturingKeyId = null;
-            closeModal.run();
-        }
-        return activeCat;
-    }
-
-    private void drawNumberFormatSettings(EditorState st) {
-        if (st == null) return;
-        ImGui.separator();
-        sectionAccentHeader(tr("gui.settings.numfmt.header"));
-
-        String curStyle = LargeNumberFormatter.normalizeStyle(st.numberFormatStyle);
-        int curDec = LargeNumberFormatter.clampDecimals(st.numberFormatDecimals);
-        boolean curTrim = st.numberFormatTrimZeros;
-        String curSep = LargeNumberFormatter.normalizeSep(st.numberFormatDecimalSep);
-
-        float maxW = Math.max(200f, ImGui.getContentRegionAvail().x);
-        float rowW = 0f;
-        for (int i = 0; i < LargeNumberFormatter.ALL_STYLES.length; i++) {
-            String style = LargeNumberFormatter.ALL_STYLES[i];
-            String sample = LargeNumberFormatter.format(1_234_567L, style, curDec, curTrim, curSep, 0);
-            String label = txt(tr(LargeNumberFormatter.styleLangKey(style)) + " (" + sample + ")");
-            float btnW = ImGui.calcTextSize(label).x + 14f;
-            if (i > 0 && rowW + btnW + 4f <= maxW) {
-                ImGui.sameLine(0, 4f);
-                rowW += 4f;
-            } else {
-                rowW = 0f;
-            }
-            boolean active = curStyle.equals(style);
-            if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(label + "##nf_st_" + style)) {
-                st.numberFormatStyle = style;
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (active) ImGui.popStyleColor();
-            rowW += btnW;
-        }
-
-        ImInt decimals = new ImInt(curDec);
-        if (stepperSliderInt("set_num_dec", tr("gui.settings.numfmt.decimals"), decimals, 0, 4)) {
-            st.numberFormatDecimals = LargeNumberFormatter.clampDecimals(decimals.get());
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-
-        ImBoolean trim = new ImBoolean(curTrim);
-        String trimDemo = LargeNumberFormatter.format(1.5, LargeNumberFormatter.STYLE_COMMA, 2, false, curSep, 0)
-            + " -> " + LargeNumberFormatter.format(1.5, LargeNumberFormatter.STYLE_COMMA, 2, true, curSep, 0);
-        if (ImGui.checkbox(txt(tr("gui.settings.numfmt.trim_zeros") + " (" + trimDemo + ")"), trim)) {
-            st.numberFormatTrimZeros = trim.get();
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-
-        ImGui.textDisabled(tr("gui.settings.numfmt.sep"));
-        for (int i = 0; i < LargeNumberFormatter.ALL_SEPS.length; i++) {
-            String sep = LargeNumberFormatter.ALL_SEPS[i];
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean active = curSep.equals(sep);
-            if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            String sepLabel = LargeNumberFormatter.format(1234.56, LargeNumberFormatter.STYLE_COMMA, 2, false, sep, 0);
-            if (smallButton(txt(sepLabel) + "##nf_sep_" + sep)) {
-                st.numberFormatDecimalSep = sep;
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (active) ImGui.popStyleColor();
-        }
-
-        ImInt threshold = new ImInt(Math.max(0, st.numberFormatThreshold));
-        if (stepperSliderInt("set_num_thr", tr("gui.settings.numfmt.threshold"), threshold, 0, 1_000_000)) {
-            st.numberFormatThreshold = Math.max(0, threshold.get());
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-        int[] presetThresholds = {1_000, 10_000, 100_000, 1_000_000};
-        for (int i = 0; i < presetThresholds.length; i++) {
-            int pVal = presetThresholds[i];
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean active = st.numberFormatThreshold == pVal;
-            if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(txt(LargeNumberFormatter.format((long) pVal)) + "##nf_thr_" + pVal)) {
-                st.numberFormatThreshold = pVal;
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (active) ImGui.popStyleColor();
-        }
-
-        String preview = LargeNumberFormatter.format(1_234L) + "  |  "
-            + LargeNumberFormatter.format(12_345L) + "  |  "
-            + LargeNumberFormatter.format(1_234_567L) + "  |  "
-            + LargeNumberFormatter.format(9_876_543_210L);
-        ImGui.textDisabled(tr("gui.settings.numfmt.preview", preview));
-
-        if (smallButton(tr("gui.settings.numfmt.reset") + "##nf_reset")) {
-            st.numberFormatStyle = LargeNumberFormatter.STYLE_COMMA;
-            st.numberFormatDecimals = 2;
-            st.numberFormatTrimZeros = true;
-            st.numberFormatDecimalSep = LargeNumberFormatter.SEP_DOT;
-            st.numberFormatThreshold = 1000;
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-    }
-
-    private static String themePresetKey(String k) {
-        return switch (k) {
-            case "light" -> "gui.settings.theme.preset.light";
-            case "contrast" -> "gui.settings.theme.preset.contrast";
-            default -> "gui.settings.theme.preset.dark";
-        };
-    }
-
-    private void drawThemeSettingsTab(EditorState st) {
-        for (int i = 0; i < EditorStyle.PRESET_KEYS.length; i++) {
-            String k = EditorStyle.PRESET_KEYS[i];
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean active = EditorStyle.preset() == i;
-            if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(tr(themePresetKey(k)))) {
-                EditorStyle.setPreset(i);
-                ImGuiThemeBridge.markDirty();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            if (active) ImGui.popStyleColor();
-        }
-
-        if (st != null) {
-            ImFloat scale = new ImFloat((float) Math.max(1.0, Math.min(4.0, st.editorGuiScale)));
-            if (stepperSliderFloat("set_scale", tr("gui.settings.theme.ui_scale"), scale, 1.0f, 4.0f, "%.2f")) {
-                st.editorGuiScale = Math.round(scale.get() * 4.0) / 4.0;
-                EditorGuiScale.apply();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-            ImBoolean reopen = new ImBoolean(st.reopenWindowsOnOpen);
-            if (ImGui.checkbox(tr("gui.settings.theme.reopen_windows"), reopen)) {
-                st.reopenWindowsOnOpen = reopen.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-        }
-
-        ImGui.separator();
-        EditorStyle.Token[] editableTokens = {
-            EditorStyle.Token.WINDOW_BG, EditorStyle.Token.TOOLBAR_BG,
-            EditorStyle.Token.ACCENT, EditorStyle.Token.BUTTON, EditorStyle.Token.TEXT
-        };
-        for (EditorStyle.Token t : editableTokens) {
-            int argb = EditorStyle.get(t);
-            float[] rgba = argbFloats(argb);
-            ImGui.setNextItemWidth(180f);
-            if (ImGui.colorEdit4(txt(t.key), rgba)) {
-                int updated = (Math.round(rgba[3] * 255f) << 24)
-                    | (Math.round(rgba[0] * 255f) << 16)
-                    | (Math.round(rgba[1] * 255f) << 8)
-                    | Math.round(rgba[2] * 255f);
-                EditorStyle.setOverride(t, updated);
-                ImGuiThemeBridge.markDirty();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-        }
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (smallButton(tr("gui.settings.ui.export_style")) && mc != null && mc.keyboard != null) {
-            mc.keyboard.setClipboard(EditorStyle.export());
-            styleImportError = "";
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.settings.ui.import_style")) && mc != null && mc.keyboard != null) {
-            String err = EditorStyle.importStyle(mc.keyboard.getClipboard());
-            styleImportError = err == null ? "" : err;
-            ImGuiThemeBridge.markDirty();
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.settings.ui.reset_colors"))) {
-            EditorStyle.resetOverrides();
-            ImGuiThemeBridge.markDirty();
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-        if (!styleImportError.isEmpty()) {
-            ImGui.textColored(1f, 0.45f, 0.45f, 1f, txt(styleImportError));
-        }
-    }
-
-    private static String animationLabel(float speed) {
-        return speed == 0f ? tr("options.off") : (speed == 0.5f ? "0.5" : Integer.toString((int) speed)) + "×";
-    }
-
-    private void drawLayoutSettingsTab(
-        EditorWorkspaceLayout workspaceLayout,
-        Consumer<EditorWorkspaceLayout> setWorkspaceLayout,
-        Runnable saveWorkspaceLayout
-    ) {
-        EditorState state = EditorState.get();
-        if (ImGui.checkbox(tr("gui.header.classic"), state.classicMenuBar)) {
-            state.classicMenuBar = !state.classicMenuBar;
-            EditorConfigPersistenceManager.autoSaveSettings();
-        }
-        float speed = state.uiAnimationSpeed;
-        if (ImGui.beginCombo(tr("gui.layout.animation_speed"), animationLabel(speed))) {
-            for (float option : new float[]{0f, 0.5f, 1f, 2f}) {
-                if (ImGui.selectable(animationLabel(option), option == speed)) {
-                    state.uiAnimationSpeed = option;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-            }
-            ImGui.endCombo();
-        }
-        if (smallButton(tr("gui.layout.edit_workspace"))) editingWorkspace = true;
-
-        ImGui.separator();
-        List<ShortcutItem> scs = workspaceLayout.shortcuts();
-        for (int i = 0; i < scs.size(); i++) {
-            ShortcutItem sc = scs.get(i);
-            ImGui.text(txt(sc.label() + " [" + sc.target() + "]"));
-            ImGui.sameLine();
-            if (smallButton("x##sc_del_" + i)) {
-                workspaceLayout.removeShortcutByTarget(sc.target());
-                saveWorkspaceLayout.run();
-                break;
-            }
-        }
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (smallButton(tr("gui.layout.copy_json")) && mc != null && mc.keyboard != null) {
-            mc.keyboard.setClipboard(workspaceLayout.toJson());
-            layoutImportError = "";
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.layout.paste_json")) && mc != null && mc.keyboard != null) {
-            setWorkspaceLayout.accept(EditorWorkspaceLayout.fromJson(mc.keyboard.getClipboard()));
-            saveWorkspaceLayout.run();
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.layout.reset"))) {
-            workspaceLayout.resetDefaults();
-            saveWorkspaceLayout.run();
-        }
-        if (!layoutImportError.isEmpty()) {
-            ImGui.textColored(1f, 0.45f, 0.45f, 1f, txt(layoutImportError));
         }
     }
 
@@ -2623,32 +2194,32 @@ public final class ImGuiOverlayPanels {
                 lastTutorialSnapshot = new EditorUiSurface.RegionSnapshot(
                     "tutorial.parts", (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y, true, true);
                 var parts = EditorTutorialManager.parts();
-                ImGui.text(tr("gui.tutorial.progress", EditorTutorialManager.completedCount(st), parts.size()));
+                ImGui.textUnformatted(tr("gui.tutorial.progress", EditorTutorialManager.completedCount(st), parts.size()));
                 ImGui.sameLine(0, 8f);
                 boolean canApply = EditorTutorialManager.canApplyInWorld();
-                ImGui.textDisabled(tr(canApply ? "gui.tutorial.mode.apply" : "gui.tutorial.mode.ghost_only"));
+                ImGuiWidgets.note(tr(canApply ? "gui.tutorial.mode.apply" : "gui.tutorial.mode.ghost_only"));
                 ImGui.separator();
                 for (EditorTutorialManager.Part part : parts) {
                     boolean done = EditorTutorialManager.isPartCompleted(st, part.id());
                     String mark = done ? "[v] " : "[ ] ";
-                    ImGui.text(txt(mark) + tr(part.titleKey()));
+                    ImGui.textUnformatted(txt(mark) + tr(part.titleKey()));
                     ImGui.sameLine(Math.max(180f, pw - 96f));
                     if (smallButton(tr(done ? "gui.tutorial.restart" : "gui.tutorial.start") + "##tut_p_" + part.id())) {
                         EditorTutorialManager.startPart(part.id());
                     }
-                    ImGui.textDisabled(tr(part.descKey()));
+                    ImGuiWidgets.note(tr(part.descKey()));
                 }
                 ImGui.separator();
                 if (smallButton(tr("gui.tutorial.reset_progress") + "##tut_reset")) {
                     EditorTutorialManager.resetProgress(st);
                     EditorConfigPersistenceManager.autoSaveSettings();
                 }
-                ImGui.sameLine(0, 6f);
+                ImGui.sameLine(0, 8f);
                 if (smallButton(tr("gui.common.close") + "##tut_pclose")) {
                     EditorTutorialManager.close();
                 }
             }
-            ImGui.end();
+            ImGuiFit.end();
             ImGui.popStyleVar();
             return;
         }
@@ -2686,28 +2257,28 @@ public final class ImGuiOverlayPanels {
             var ws = ImGui.getWindowSize();
             lastTutorialSnapshot = new EditorUiSurface.RegionSnapshot(
                 "tutorial.callout", (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y, true, true);
-            ImGui.textDisabled(tr(part.titleKey()) + " (" + (EditorTutorialManager.stepIndex() + 1)
+            ImGuiWidgets.note(tr(part.titleKey()) + " (" + (EditorTutorialManager.stepIndex() + 1)
                 + "/" + part.steps().size() + ")");
             sectionAccentHeader(tr(step.titleKey()));
             if ("gui.setup.tour_camera".equals(step.bodyKey())) {
                 if (smallButton(tr("gui.setup.axiom")) && openScreenAction != null) openScreenAction.accept("setup.axiom");
-                ImGui.textWrapped(tr(step.bodyKey(),
+                ImGuiWidgets.paragraph(tr(step.bodyKey(),
                     mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.LOOK)),
                     mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.PICK))));
             } else if ("gui.setup.tour_edit".equals(step.bodyKey())) {
                 String use = mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.USE));
                 String undo = BuildPaliKeybindingManager.get().getEntry("undo").getPrimaryDisplay();
-                ImGui.textWrapped(tr(step.bodyKey(), use, undo));
+                ImGuiWidgets.paragraph(tr(step.bodyKey(), use, undo));
             } else if ("gui.tutorial.part.select.s2.body".equals(step.bodyKey())) {
                 int use = ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.USE);
-                ImGui.textWrapped(tr("gui.setup.select_drag", mouseChordLabel(use)));
+                ImGuiWidgets.paragraph(tr("gui.setup.select_drag", mouseChordLabel(use)));
             } else {
-                ImGui.textWrapped(tr(step.bodyKey()));
+                ImGuiWidgets.paragraph(tr(step.bodyKey()));
             }
 
             boolean canApply = EditorTutorialManager.canApplyInWorld();
             if (step.worldEditStep() && !canApply) {
-                ImGui.textColored(0.95f, 0.78f, 0.32f, 1f, tr("gui.tutorial.mp_ghost_only"));
+                ImGuiWidgets.colored(0.95f, 0.78f, 0.32f, 1f, tr("gui.tutorial.mp_ghost_only"));
             } else if (step.actionId() != null && openScreenAction != null) {
                 if (smallButton(tr("gui.tutorial.try_step") + "##tut_act")) {
                     openScreenAction.accept(step.actionId());
@@ -2740,7 +2311,7 @@ public final class ImGuiOverlayPanels {
                 EditorTutorialManager.close();
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
     }
 }

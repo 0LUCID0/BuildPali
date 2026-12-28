@@ -193,6 +193,23 @@ class PresetPackManagerTest {
     }
 
     @Test
+    void examplePacksUseTheFormTheCommandsTake() throws Exception {
+        PatternParser.BlockResolver resolver = name -> new SimpleBlock(name.startsWith("minecraft:") ? name : "minecraft:" + name);
+        int read = 0;
+        try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(
+            java.nio.file.Paths.get("../../examples/presets"), "*.json")) {
+            for (Path file : files) {
+                PresetPack pack = PresetPackCodec.decode(new String(Files.readAllBytes(file), StandardCharsets.UTF_8), null);
+                for (Map.Entry<String, String> e : pack.getPatterns().entrySet()) {
+                    assertDoesNotThrow(() -> PatternParser.parse(e.getValue(), resolver), file.getFileName() + " " + e.getKey());
+                    read++;
+                }
+            }
+        }
+        assertTrue(read > 0, "no example pattern was read");
+    }
+
+    @Test
     void weCompatPackDecodesAndExpandsWorldEditAliases() throws Exception {
         PresetPackManager builtIn = new PresetPackManager();
         assertTrue(builtIn.addBuiltIn(getClass().getClassLoader(), "presets/we_compat.json"));

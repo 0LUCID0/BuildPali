@@ -31,21 +31,23 @@ class EditorGuiScaleTest {
     }
 
     @Test
-    void autoFractionalModernFontTargetsUniform960x540AcrossResolutions() {
-        // 854x480 -> floored at 1.0x (854x480)
-        assertEquals(1.0, EditorGuiScale.resolve(0.0, 854, 480, true, true), 1e-9);
-        // 1024x576 -> 1.05x (976x549)
-        assertEquals(1.05, EditorGuiScale.resolve(0.0, 1024, 576, true, true), 1e-9);
-        // 1280x720 -> 1.30x (985x554)
-        assertEquals(1.3, EditorGuiScale.resolve(0.0, 1280, 720, true, true), 1e-9);
-        // 1600x900 -> 1.65x (970x546)
-        assertEquals(1.65, EditorGuiScale.resolve(0.0, 1600, 900, true, true), 1e-9);
-        // 1920x1080 -> 2.00x (960x540)
-        assertEquals(2.0, EditorGuiScale.resolve(0.0, 1920, 1080, true, true), 1e-9);
-        // 2560x1440 -> 2.65x (967x544)
-        assertEquals(2.65, EditorGuiScale.resolve(0.0, 2560, 1440, true, true), 1e-9);
-        // 3840x2160 -> 4.00x (960x540)
-        assertEquals(4.0, EditorGuiScale.resolve(0.0, 3840, 2160, true, true), 1e-9);
+    void autoKeepsControlsReadableAndGivesBigScreensRoom() {
+        Object[][] cases = {
+            {640, 360, 1.0}, {854, 480, 1.15}, {1024, 576, 1.4}, {1280, 720, 1.5}, {1600, 900, 1.5},
+            {1920, 1080, 1.5}, {1920, 1200, 1.5}, {2560, 1440, 2.0}, {2560, 1377, 2.0}, {3440, 1440, 2.0},
+            {3840, 2160, 3.0}, {5120, 2880, 4.0}};
+        for (Object[] c : cases) {
+            assertEquals((double) c[2], EditorGuiScale.resolve(0.0, (int) c[0], (int) c[1], true, true), 1e-9, c[0] + "x" + c[1]);
+        }
+    }
+
+    @Test
+    void autoNeverLeavesLessThanTheSmallestWorkspace() {
+        for (int h = 360; h <= 2160; h += 7) {
+            int w = h * 16 / 9 + 1;
+            double scale = EditorGuiScale.resolve(0.0, w, h, true, true);
+            assertTrue(w / scale >= EditorGuiScale.MIN_W - 1e-6 && h / scale >= EditorGuiScale.MIN_H - 1e-6, w + "x" + h + " at " + scale);
+        }
     }
 
     @Test

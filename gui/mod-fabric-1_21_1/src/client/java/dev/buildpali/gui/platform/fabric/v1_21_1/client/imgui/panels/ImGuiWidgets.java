@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.IconSize;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -10,6 +12,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
+import imgui.type.ImBoolean;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -72,6 +75,47 @@ public final class ImGuiWidgets {
         return tex.getGlId();
     }
 
+    /**
+     * Draws an icon in the middle of a box, as big as {@link IconSize} says the screen's resolution allows. Every icon of
+     * the editor goes through here, so equal boxes always show equally big and equally sharp icons.
+     */
+    public static void drawIcon(ImDrawList dl, Identifier icon, float x, float y, float w, float h, int argb) {
+        long glId = iconGlId(icon);
+        if (glId <= 0L) return;
+        double scale = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        float side = IconSize.fit(Math.min(w, h), scale);
+        float ix = IconSize.centred(x, w, side, scale), iy = IconSize.centred(y, h, side, scale);
+        dl.addImage(glId, ix, iy, ix + side, iy + side, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(argb));
+    }
+
+    /** What is written or drawn on a chosen (filled) control: dark on a light accent, light on a dark one. */
+    public static int armedText() {
+        return EditorStyle.contrastTextOn(EditorStyle.get(EditorStyle.Token.CHIP_ARMED));
+    }
+
+    static final float ROUND = 3f;
+
+    /**
+     * The ground of a control: none for a picture until it is pointed at, neutral when it is chosen. An outline is drawn
+     * only by the preset that wants one, so the accent is left for what the user holds.
+     */
+    static void ground(ImDrawList dl, float x, float y, float w, float h, boolean chosen, boolean hovered, boolean bare) {
+        if (chosen || hovered || !bare) {
+            int fill = EditorStyle.get(chosen ? EditorStyle.Token.SELECTED
+                : hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
+            dl.addRectFilled(x, y, x + w, y + h, ImGuiThemeBridge.abgr(fill), ROUND);
+        }
+        if (EditorStyle.outlined()) {
+            int line = EditorStyle.get(chosen ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
+            dl.addRect(x, y, x + w, y + h, ImGuiThemeBridge.abgr(line), ROUND);
+        }
+    }
+
+    /** The colour of the picture on a control: the accent marks the chosen one. */
+    static int iconTint(boolean chosen) {
+        return EditorStyle.get(chosen ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT);
+    }
+
     public static boolean iconButton(String id, Identifier icon, String tooltipTitle, String tooltipDetail, boolean active) {
         return iconButtonSized(id, icon, 16.0f, tooltipTitle, tooltipDetail, active);
     }
@@ -81,28 +125,7 @@ public final class ImGuiWidgets {
     }
 
     public static boolean iconButtonSized(String id, Identifier icon, float size, String tooltipTitle, String tooltipDetail, boolean active) {
-        long glId = iconGlId(icon);
-        int tintArgb = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
-        float[] tint = argbFloats(tintArgb);
-        if (active) {
-            ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            ImGui.pushStyleColor(ImGuiCol.ButtonHovered, ImGui.getColorU32(ImGuiCol.SliderGrabActive));
-        }
-        boolean clicked;
-        if (glId > 0L) {
-            clicked = ImGui.imageButton(id, glId, size, size, 0f, 0f, 1f, 1f, 0f, 0f, 0f, 0f,
-                tint[0], tint[1], tint[2], tint[3]);
-        } else {
-            String fb = tooltipTitle != null && !tooltipTitle.isEmpty() ? tooltipTitle.substring(0, Math.min(2, tooltipTitle.length())) : "?";
-            clicked = ImGui.smallButton(txt(fb) + id);
-        }
-        if (active) {
-            ImGui.popStyleColor(2);
-        }
-        if (ImGui.isItemHovered()) {
-            tooltip(tooltipTitle, tooltipDetail);
-        }
-        return clicked;
+        return iconTile(id, icon, size > 15f ? 20f : 18f, tooltipTitle, tooltipDetail, active);
     }
 
     /** Crisp BuildPali square bordered icon tile (20..28px) with centered 16x16 white line icon. */
@@ -116,31 +139,20 @@ public final class ImGuiWidgets {
      */
     public static boolean iconTileWithEdge(String id, Identifier icon, float tileSize,
                                            String tooltipTitle, String tooltipDetail, boolean active, int edgeSide) {
+        wrapFor(tileSize);
         ImVec2 pos = ImGui.getCursorScreenPos();
         boolean clicked = ImGui.invisibleButton(id, tileSize, tileSize);
         boolean hovered = ImGui.isItemHovered();
 
         ImDrawList dl = ImGui.getWindowDrawList();
-        int fill = EditorStyle.get(active
-            ? (hovered ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
-            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
-        int border = EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        dl.addRectFilled(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize, ImGuiThemeBridge.abgr(fill), 2.0f);
-        dl.addRect(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize, ImGuiThemeBridge.abgr(border), 2.0f);
+        ground(dl, pos.x, pos.y, tileSize, tileSize, active, hovered, true);
         if (active && (edgeSide == 0 || edgeSide == 1)) {
             int accent = ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT));
             float ix0 = edgeSide == 1 ? pos.x + tileSize - 2.0f : pos.x;
             dl.addRectFilled(ix0, pos.y + 2.0f, ix0 + 2.0f, pos.y + tileSize - 2.0f, accent, 0.0f);
         }
 
-        long glId = iconGlId(icon);
-        if (glId > 0L) {
-            float iconSize = Math.min(16.0f, Math.max(10.0f, tileSize - 4.0f));
-            float ix = pos.x + (float) Math.floor((tileSize - iconSize) * 0.5f);
-            float iy = pos.y + (float) Math.floor((tileSize - iconSize) * 0.5f);
-            int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
-            dl.addImage(glId, ix, iy, ix + iconSize, iy + iconSize, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-        }
+        drawIcon(dl, icon, pos.x, pos.y, tileSize, tileSize, iconTint(active));
 
         if (hovered) {
             tooltip(tooltipTitle, tooltipDetail);
@@ -162,21 +174,9 @@ public final class ImGuiWidgets {
         boolean hovered = ImGui.isItemHovered();
 
         ImDrawList dl = ImGui.getWindowDrawList();
-        int fill = EditorStyle.get(hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
-        int border = EditorStyle.get(EditorStyle.Token.BORDER);
-        dl.addRectFilled(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize,
-            ImGuiThemeBridge.abgr((fill & 0x00FFFFFF) | 0x66000000), 2.0f);
-        dl.addRect(pos.x, pos.y, pos.x + tileSize, pos.y + tileSize,
-            ImGuiThemeBridge.abgr((border & 0x00FFFFFF) | 0x80000000), 2.0f);
+        ground(dl, pos.x, pos.y, tileSize, tileSize, false, hovered, true);
 
-        long glId = iconGlId(icon);
-        if (glId > 0L) {
-            float iconSize = Math.min(16.0f, Math.max(10.0f, tileSize - 4.0f));
-            float ix = pos.x + (float) Math.floor((tileSize - iconSize) * 0.5f);
-            float iy = pos.y + (float) Math.floor((tileSize - iconSize) * 0.5f);
-            int tint = (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF) | 0x70000000;
-            dl.addImage(glId, ix, iy, ix + iconSize, iy + iconSize, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-        }
+        drawIcon(dl, icon, pos.x, pos.y, tileSize, tileSize, (EditorStyle.get(EditorStyle.Token.TEXT) & 0x00FFFFFF) | 0x70000000);
         long lockGlId = iconGlId(GuiIconResources.LOCK);
         if (lockGlId > 0L) {
             float lockSize = Math.min(9.0f, Math.max(7.0f, tileSize * 0.4f));
@@ -236,28 +236,18 @@ public final class ImGuiWidgets {
         ImGui.setCursorScreenPos(pos.x, pos.y + h + 1f);
     }
 
-    /** Signature BuildPali blue active-tool header banner matching {@code Pattern Brush} / {@code 도형 스탬프}. */
+    /** The title of the tool options: the tool in hand; its tile above already carries the filled accent. */
     public static void activeToolBanner(Identifier icon, String title) {
         float w = Math.max(80f, ImGui.getContentRegionAvail().x);
         float textH = ImGui.getTextLineHeight();
-        float h = Math.max(17f, textH + 4f);
+        float h = Math.max(20f, textH + 4f);
         ImVec2 pos = ImGui.getCursorScreenPos();
         ImDrawList dl = ImGui.getWindowDrawList();
-        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h,
-            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED)), 2.0f);
-        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h,
-            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)), 2.0f);
-
-        long glId = iconGlId(icon);
-        float textOffset = 5f;
-        if (glId > 0L) {
-            float iy = pos.y + (float) Math.floor((h - 13f) * 0.5f);
-            dl.addImage(glId, pos.x + 4f, iy, pos.x + 17f, iy + 13f, 0f, 0f, 1f, 1f, 0xFFFFFFFF);
-            textOffset = 21f;
-        }
+        drawIcon(dl, icon, pos.x, pos.y, h, h, iconTint(true));
+        float textOffset = h + 4f;
         float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
         dl.pushClipRect(pos.x + textOffset, pos.y + 1f, pos.x + w - 4f, pos.y + h - 1f, true);
-        dl.addText(pos.x + textOffset, ty, 0xFFFFFFFF, txt(title));
+        dl.addText(pos.x + textOffset, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(title));
         dl.popClipRect();
         ImGui.dummy(w, h);
     }
@@ -269,20 +259,33 @@ public final class ImGuiWidgets {
         float h = Math.max(15f, textH + 3f);
         ImVec2 pos = ImGui.getCursorScreenPos();
         ImDrawList dl = ImGui.getWindowDrawList();
-        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h,
-            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.SECTION_BG)), 2.0f);
         float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
-        dl.pushClipRect(pos.x + 4f, pos.y + 1f, pos.x + w - 4f, pos.y + h - 1f, true);
-        dl.addText(pos.x + 4f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)), txt(title));
+        dl.pushClipRect(pos.x, pos.y + 1f, pos.x + w - 4f, pos.y + h - 1f, true);
+        dl.addText(pos.x, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), txt(title));
         dl.popClipRect();
         ImGui.dummy(w, h);
     }
 
-    /** BuildPali pill toggle row (label on left, off/on text + pill switch on right). */
+    static final float SWITCH_W = 22f, SWITCH_H = 10f;
+
+    /** The pill of an on/off setting: filled with its knob at the right when on. */
+    static void drawSwitch(ImDrawList dl, float x, float y, boolean on) {
+        int track = EditorStyle.get(on ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.ACTIVITY_BAR);
+        int border = EditorStyle.get(on ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED);
+        dl.addRectFilled(x, y, x + SWITCH_W, y + SWITCH_H, ImGuiThemeBridge.abgr(track), 5f);
+        dl.addRect(x, y, x + SWITCH_W, y + SWITCH_H, ImGuiThemeBridge.abgr(border), 5f);
+        int knob = on ? armedText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+        dl.addCircleFilled(on ? x + SWITCH_W - 5f : x + 5f, y + SWITCH_H * 0.5f, 3.5f, ImGuiThemeBridge.abgr(knob));
+    }
+
+    /** A row to switch on or off: its name, over several lines when it is long, and a pill switch at the right. */
     public static boolean toggleSwitchRow(String id, String label, boolean value) {
+        float edge = 5f;
+        wrapFor(Math.max(90f, ImGui.calcTextSize(txt(label)).x + SWITCH_W + 3f * edge));
         float w = Math.max(90f, ImGui.getContentRegionAvail().x);
-        float textH = ImGui.getTextLineHeight();
-        float h = Math.max(16f, textH + 3f);
+        String shown = wrapped(txt(label), w - SWITCH_W - 3f * edge);
+        float textH = ImGui.calcTextSize(shown).y;
+        float h = Math.max(16f, textH + 4f);
         ImVec2 pos = ImGui.getCursorScreenPos();
         boolean clicked = ImGui.invisibleButton(id, w, h);
         boolean hovered = ImGui.isItemHovered();
@@ -290,29 +293,45 @@ public final class ImGuiWidgets {
         ImDrawList dl = ImGui.getWindowDrawList();
         int rowBg = hovered ? EditorStyle.get(EditorStyle.Token.SECTION_BG) : EditorStyle.get(EditorStyle.Token.PANEL_HEADER_BG);
         dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(rowBg), 2.0f);
+        dl.addText(pos.x + edge, pos.y + (float) Math.floor((h - textH) * 0.5f),
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), shown);
 
-        String stateTxt = value ? tr("gui.common.on") : tr("gui.common.off");
-        ImVec2 stSize = ImGui.calcTextSize(txt(stateTxt));
-        float switchW = 22f;
-        float switchH = 10f;
-        float sx = pos.x + w - switchW - 5f;
-        float sy = pos.y + (float) Math.floor((h - switchH) * 0.5f);
-        float stateX = sx - stSize.x - 5f;
-        float ty = pos.y + (float) Math.floor((h - textH) * 0.5f);
-
-        dl.pushClipRect(pos.x + 4f, pos.y + 1f, Math.max(pos.x + 8f, stateX - 4f), pos.y + h - 1f, true);
-        dl.addText(pos.x + 5f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(label));
-        dl.popClipRect();
-
-        dl.addText(stateX, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), txt(stateTxt));
-
-        int trackCol = EditorStyle.get(value ? EditorStyle.Token.CHIP_ARMED : EditorStyle.Token.ACTIVITY_BAR);
-        int borderCol = EditorStyle.get(value ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        dl.addRectFilled(sx, sy, sx + switchW, sy + switchH, ImGuiThemeBridge.abgr(trackCol), 5.0f);
-        dl.addRect(sx, sy, sx + switchW, sy + switchH, ImGuiThemeBridge.abgr(borderCol), 5.0f);
-        float knobX = value ? (sx + switchW - 5.0f) : (sx + 5.0f);
-        dl.addCircleFilled(knobX, sy + switchH * 0.5f, 3.5f, 0xFFFFFFFF);
+        drawSwitch(dl, pos.x + w - SWITCH_W - edge, pos.y + (float) Math.floor((h - SWITCH_H) * 0.5f), value);
         return clicked;
+    }
+
+    /** What shows or hides more of a panel: a small button with a triangle, pointing down while the rest is shown. */
+    public static boolean disclosure(String id, String label, boolean open) {
+        float arrow = 9f, pad = 4f;
+        float w = arrow + 2f * pad + ImGui.calcTextSize(label).x;
+        float h = Math.max(15f, ImGui.getTextLineHeight() + 3f);
+        wrapFor(w);
+        ImVec2 pos = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.invisibleButton(id, w, h);
+        ImDrawList dl = ImGui.getWindowDrawList();
+        if (ImGui.isItemHovered()) {
+            dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGui.getColorU32(ImGuiCol.ButtonHovered), 2f);
+        }
+        float cx = pos.x + pad + 2.5f, cy = pos.y + h * 0.5f;
+        int quiet = ImGui.getColorU32(ImGuiCol.TextDisabled);
+        if (open) dl.addTriangleFilled(cx - 3f, cy - 1.5f, cx + 3f, cy - 1.5f, cx, cy + 2.5f, quiet);
+        else dl.addTriangleFilled(cx - 1.5f, cy - 3f, cx + 2.5f, cy, cx - 1.5f, cy + 3f, quiet);
+        dl.addText(pos.x + pad + arrow, pos.y + (float) Math.floor((h - ImGui.getTextLineHeight()) * 0.5f),
+            ImGui.getColorU32(ImGuiCol.Text), label);
+        return clicked;
+    }
+
+    /** One of a few values, side by side with the current one filled; returns the one clicked, or null. */
+    public static String choice(String id, String[] values, String current, java.util.function.UnaryOperator<String> name) {
+        String picked = null;
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) ImGui.sameLine(0, 4f);
+            boolean on = values[i].equals(current);
+            if (on) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+            if (smallButton(name.apply(values[i]) + "##" + id + "_" + values[i])) picked = values[i];
+            if (on) ImGui.popStyleColor();
+        }
+        return picked;
     }
 
     /**
@@ -439,36 +458,38 @@ public final class ImGuiWidgets {
         return Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) + "%" : String.format(Locale.ROOT, "%.1f%%", pct);
     }
 
+    /** A name and, at the right end of its row, a box to type its number in; a long name has its lines to itself. */
+    public static boolean numberRow(String id, String label, ImInt value, int min, int max) {
+        float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
+        float boxW = Math.min(54f, Math.max(40f, availW * 0.34f));
+        float rowStartX = ImGui.getCursorPosX();
+        ImGui.alignTextToFramePadding();
+        boolean boxBeside = ImGui.calcTextSize(txt(label)).x + ImGui.getStyle().getItemSpacingX() + boxW <= availW;
+        ImGui.textUnformatted(wrapped(txt(label), availW));
+        if (boxBeside) ImGui.sameLine();
+        ImGui.setCursorPosX(Math.max(ImGui.getCursorPosX(), rowStartX + availW - boxW));
+        return editableIntBox(id, value, min, max, boxW);
+    }
+
     /** Labeled integer control with right-aligned directly typeable box + slider and {@code [-]} / {@code [+]} steppers. */
     public static boolean stepperSliderInt(String id, String label, ImInt value, int min, int max) {
         boolean changed = false;
         float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
-        float boxW = Math.min(54f, Math.max(40f, availW * 0.34f));
-        float rowStartX = ImGui.getCursorPosX();
+        if (numberRow("st_" + id, label, value, min, max)) changed = true;
 
         ImGui.alignTextToFramePadding();
-        ImGui.text(txt(label));
-        ImGui.sameLine();
-        float targetX = rowStartX + availW - boxW;
-        if (targetX > ImGui.getCursorPosX()) {
-            ImGui.setCursorPosX(targetX);
-        }
-        if (editableIntBox("st_" + id, value, min, max, boxW)) {
-            changed = true;
-        }
-
         if (smallButton("-##dec_" + id)) {
             if (value.get() > min) {
                 value.set(value.get() - 1);
                 changed = true;
             }
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         ImGui.setNextItemWidth(Math.max(50f, availW - 44f));
         if (ImGui.sliderInt("##sl_" + id, value.getData(), min, max, "")) {
             changed = true;
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (smallButton("+##inc_" + id)) {
             if (value.get() < max) {
                 value.set(value.get() + 1);
@@ -486,21 +507,15 @@ public final class ImGuiWidgets {
         float rowStartX = ImGui.getCursorPosX();
 
         ImGui.alignTextToFramePadding();
-        ImGui.text(txt(label));
-        ImGui.sameLine();
+        // a long name has its lines to itself; the box then stands under it, still at the right
+        boolean boxBeside = ImGui.calcTextSize(txt(label)).x + ImGui.getStyle().getItemSpacingX() + boxW <= availW;
+        ImGui.textUnformatted(wrapped(txt(label), availW));
+        if (boxBeside) ImGui.sameLine();
         float targetX = rowStartX + availW - boxW;
         if (targetX > ImGui.getCursorPosX()) {
             ImGui.setCursorPosX(targetX);
         }
-        ImGui.setNextItemWidth(boxW);
-        ImString committed = new ImString("", 64);
-        if (editableNumberText("##num_" + id, String.format(Locale.ROOT, fmt, value.get()), committed)) {
-            Float parsed = parseFiniteFloat(committed.get());
-            if (parsed != null) {
-                value.set(Math.max(min, Math.min(max, parsed)));
-                changed = true;
-            }
-        }
+        if (editableFloatBox(id, value, min, max, fmt, boxW)) changed = true;
 
         ImGui.setNextItemWidth(availW);
         if (ImGui.sliderFloat("##sl_" + id, value.getData(), min, max, "")) {
@@ -527,6 +542,17 @@ public final class ImGuiWidgets {
             }
         }
         return changed;
+    }
+
+    /** Directly typeable compact decimal box (commits on Enter or focus leave, clamped to {@code [min, max]}). */
+    public static boolean editableFloatBox(String id, ImFloat value, float min, float max, String fmt, float width) {
+        ImGui.setNextItemWidth(width);
+        ImString committed = new ImString("", 64);
+        if (!editableNumberText("##num_" + id, String.format(Locale.ROOT, fmt, value.get()), committed)) return false;
+        Float parsed = parseFiniteFloat(committed.get());
+        if (parsed == null) return false;
+        value.set(Math.max(min, Math.min(max, parsed)));
+        return true;
     }
 
     /** Directly typeable compact integer box (commits on Enter or focus leave, clamped to {@code [min, max]}). */
@@ -619,8 +645,7 @@ public final class ImGuiWidgets {
         float labelW = label.isEmpty() ? 0f : ImGui.calcTextSize(label).x + 5f;
         float commandW = command.isEmpty() ? 0f : ImGui.calcTextSize(command).x + 6f;
         float width = ACTION_TILE + labelW + commandW;
-        boolean afterAnother = ImGui.getItemRectMaxY() > ImGui.getCursorScreenPosY() + 1f;
-        if (afterAnother && ImGui.getContentRegionAvailX() < width) ImGui.newLine();
+        wrapFor(width);
         if (label.isEmpty()) return iconTile(id, icon, ACTION_TILE, title, detail, active);
         width = Math.max(ACTION_TILE, Math.min(width, ImGui.getContentRegionAvailX()));
 
@@ -628,17 +653,9 @@ public final class ImGuiWidgets {
         boolean clicked = ImGui.invisibleButton(id, width, ACTION_TILE);
         boolean hovered = ImGui.isItemHovered();
         ImDrawList dl = ImGui.getWindowDrawList();
-        int fill = EditorStyle.get(active
-            ? (hovered ? EditorStyle.Token.CHIP_ARMED_HOVERED : EditorStyle.Token.CHIP_ARMED)
-            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
-        int text = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
-        dl.addRectFilled(pos.x, pos.y, pos.x + width, pos.y + ACTION_TILE, ImGuiThemeBridge.abgr(fill), 2.0f);
-        dl.addRect(pos.x, pos.y, pos.x + width, pos.y + ACTION_TILE,
-            ImGuiThemeBridge.abgr(EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER)), 2.0f);
-        long glId = iconGlId(icon);
-        if (glId > 0L) {
-            dl.addImage(glId, pos.x + 3f, pos.y + 3f, pos.x + 19f, pos.y + 19f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(text));
-        }
+        int text = EditorStyle.get(EditorStyle.Token.TEXT);
+        ground(dl, pos.x, pos.y, width, ACTION_TILE, active, hovered, false);
+        drawIcon(dl, icon, pos.x, pos.y, ACTION_TILE, ACTION_TILE, iconTint(active));
         float textY = pos.y + (float) Math.floor((ACTION_TILE - ImGui.getTextLineHeight()) * 0.5f);
         command = ControlDensity.keywordsThatFit(command, width - ACTION_TILE - labelW, s -> ImGui.calcTextSize(s).x);
         dl.pushClipRect(pos.x + ACTION_TILE, pos.y, pos.x + width - 2f, pos.y + ACTION_TILE, true);
@@ -659,20 +676,9 @@ public final class ImGuiWidgets {
         boolean hovered = ImGui.isItemHovered();
 
         ImDrawList dl = ImGui.getWindowDrawList();
-        int fill = EditorStyle.get(active
-            ? EditorStyle.Token.CHIP_ARMED
-            : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
-        int border = EditorStyle.get(active ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        dl.addRectFilled(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(fill), 3.0f);
-        dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(border), 3.0f);
+        ground(dl, pos.x, pos.y, w, h, active, hovered, false);
 
-        long glId = iconGlId(icon);
-        if (glId > 0L) {
-            float ix = pos.x + (w - 16f) * 0.5f;
-            float iy = pos.y + 8f;
-            int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
-            dl.addImage(glId, ix, iy, ix + 16f, iy + 16f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-        }
+        drawIcon(dl, icon, pos.x, pos.y + 6f, w, 20f, iconTint(active));
         String lbl = txt(label);
         ImVec2 ts = ImGui.calcTextSize(lbl);
         float tx = pos.x + Math.max(4f, (w - ts.x) * 0.5f);
@@ -694,7 +700,7 @@ public final class ImGuiWidgets {
             if (ImGui.isItemHovered()) {
                 tooltip(tooltipTitle, min + ".." + max);
             }
-            ImGui.sameLine(0, 3f);
+            ImGui.sameLine(0, 4f);
         }
         boolean changed = editableIntBox(id, value, min, max, width);
         if (ImGui.isItemHovered()) {
@@ -745,8 +751,147 @@ public final class ImGuiWidgets {
         return s;
     }
 
+    /**
+     * Starts a new line when the next control, {@code width} wide, no longer fits after the one before it, so callers put
+     * {@code sameLine} between controls whatever the width of the dock. Bars one line high are left alone.
+     */
+    public static void wrapFor(float width) {
+        if (ImGuiFit.growsWithContent()) return;
+        boolean afterAnother = ImGui.getItemRectMaxY() > ImGui.getCursorScreenPosY() + 1f;
+        if (!afterAnother || ImGui.getContentRegionAvailX() + 1f >= width) return;
+        if (ImGui.getWindowHeight() < 3f * ImGui.getTextLineHeight()) return;
+        ImGui.newLine();
+    }
+
+    /** {@code text} over as many lines as it needs to be no wider than {@code width}. */
+    public static String wrapped(String text, float width) {
+        return ImGuiFit.growsWithContent() ? text : WrappedText.wrap(text, width, s -> ImGui.calcTextSize(s).x);
+    }
+
+    /** A button as high as a line of text: on the next line when it no longer fits, with its name over several lines when one is too narrow. */
     public static boolean smallButton(String label) {
         ImGuiContextManager.ensureText(label);
-        return ImGui.smallButton(label);
+        int idAt = label.indexOf("##");
+        String name = idAt < 0 ? label : label.substring(0, idAt);
+        float padding = 2f * ImGui.getStyle().getFramePaddingX();
+        wrapFor(ImGui.calcTextSize(name).x + padding);
+        String shown = wrapped(name, Math.max(12f, ImGui.getContentRegionAvailX() - padding));
+        ImGuiFit.tallName(shown);
+        return ImGui.smallButton(shown + (idAt < 0 ? "##" + label : label.substring(idAt)));
+    }
+
+    /** The one button a window is there for, filled with the accent; its other buttons are plain. */
+    public static boolean primaryButton(String label) {
+        ImGuiContextManager.ensureText(label);
+        ImGui.pushStyleColor(ImGuiCol.Button, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED)));
+        ImGui.pushStyleColor(ImGuiCol.ButtonHovered, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED)));
+        ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(armedText()));
+        boolean clicked = ImGui.button(label, Math.max(BUTTON_W, textWidthOf(label) + 16f), BUTTON_H);
+        ImGui.popStyleColor(3);
+        return clicked;
+    }
+
+    /** A plain button as big as {@link #primaryButton}, for the other choices of a window. */
+    public static boolean secondaryButton(String label) {
+        ImGuiContextManager.ensureText(label);
+        return ImGui.button(label, Math.max(BUTTON_W, textWidthOf(label) + 16f), BUTTON_H);
+    }
+
+    private static final float BUTTON_W = 64f, BUTTON_H = 20f;
+
+    private static float textWidthOf(String label) {
+        int idAt = label.indexOf("##");
+        return ImGui.calcTextSize(idAt < 0 ? label : label.substring(0, idAt)).x;
+    }
+
+    /** A checkbox and its name: on the next line when it no longer fits, the name over several lines when one is too narrow. */
+    public static boolean checkbox(String label, ImBoolean value) {
+        return named(label, shown -> ImGui.checkbox(shown, value));
+    }
+
+    /** As {@link #checkbox(String, ImBoolean)}, for a caller that flips the value itself. */
+    public static boolean checkbox(String label, boolean value) {
+        return checkbox(label, new ImBoolean(value));
+    }
+
+    /** A round choice button and its name, as {@link #checkbox(String, ImBoolean)}. */
+    public static boolean radioButton(String label, boolean selected) {
+        return named(label, shown -> ImGui.radioButton(shown, selected));
+    }
+
+    /** A box one line high followed by its name. */
+    private static boolean named(String label, java.util.function.Predicate<String> draw) {
+        ImGuiContextManager.ensureText(label);
+        int idAt = label.indexOf("##");
+        String name = idAt < 0 ? label : label.substring(0, idAt);
+        float box = ImGui.getFrameHeight() + ImGui.getStyle().getItemInnerSpacingX();
+        wrapFor(box + ImGui.calcTextSize(name).x);
+        String shown = name.isEmpty() ? name : wrapped(name, Math.max(12f, ImGui.getContentRegionAvailX() - box));
+        ImGuiFit.tallName(shown);
+        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.FrameBorderSize, 1f);
+        ImGui.pushStyleColor(ImGuiCol.Border, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        boolean clicked = draw.test(shown + (idAt < 0 ? "##" + label : label.substring(idAt)));
+        ImGui.popStyleColor();
+        ImGui.popStyleVar();
+        return clicked;
+    }
+
+    /** Plain text over as many lines as it needs; a percent sign in it is only a percent sign. */
+    public static void paragraph(String text) {
+        ImGui.pushTextWrapPos(0f);
+        ImGui.textUnformatted(text);
+        ImGui.popTextWrapPos();
+    }
+
+    /** One line of text in its own colour, such as a warning. */
+    public static void colored(float r, float g, float b, float a, String text) {
+        ImGui.pushStyleColor(ImGuiCol.Text, r, g, b, a);
+        ImGui.textUnformatted(text);
+        ImGui.popStyleColor();
+    }
+
+    /**
+     * One tab of a panel's row: its name, underlined with the accent while it is the open one, dimmed when locked.
+     * Names, not icons, tell it apart from the row of icon switches above it.
+     */
+    public static boolean textTab(String label, boolean open, boolean locked, String requiredNode) {
+        ImGui.pushStyleColor(ImGuiCol.Button, 0);
+        ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(EditorStyle.get(
+            open ? EditorStyle.Token.TEXT : EditorStyle.Token.TEXT_MUTED)));
+        boolean clicked = smallButton(label);
+        ImGui.popStyleColor(2);
+        if (open) {
+            float y = ImGui.getItemRectMaxY() + 1f;
+            ImGui.getWindowDrawList().addRectFilled(ImGui.getItemRectMinX(), y, ImGui.getItemRectMaxX(), y + 2f,
+                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        }
+        if (locked && ImGui.isItemHovered()) {
+            tooltip(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
+                "gui.permission.locked_hint", requiredNode == null ? "" : requiredNode).getString(), null);
+        }
+        return clicked;
+    }
+
+    /** Muted text beside or under a control, over several lines when it is long. */
+    public static void note(String text) {
+        wrapFor(Math.min(ImGui.calcTextSize(text).x, ImGui.getWindowWidth() - 2f * ImGui.getStyle().getWindowPaddingX()));
+        ImGui.pushTextWrapPos(ImGuiFit.growsWithContent() ? -1f : 0f);
+        ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled));
+        ImGui.textUnformatted(text);
+        ImGui.popStyleColor();
+        ImGui.popTextWrapPos();
+    }
+
+    /** The whole words of {@code text} that fit one line {@code width} wide, for a bar or a closed list entry. */
+    public static String firstLine(String text, float width) {
+        String lines = wrapped(text, width);
+        int end = lines.indexOf('\n');
+        return end < 0 ? lines : lines.substring(0, end);
+    }
+
+    /** An entry of a list to click: one line of it, and all of it once it is the selected one. */
+    public static boolean listRow(String text, String id, boolean selected) {
+        String whole = wrapped(txt(text), ImGui.getContentRegionAvailX());
+        return ImGui.selectable((selected ? whole : firstLine(txt(text), ImGui.getContentRegionAvailX())) + id, selected);
     }
 }

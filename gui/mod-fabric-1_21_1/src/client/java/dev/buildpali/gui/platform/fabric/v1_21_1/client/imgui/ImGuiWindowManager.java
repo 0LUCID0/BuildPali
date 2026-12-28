@@ -98,7 +98,7 @@ public final class ImGuiWindowManager {
             w = remembered[2];
             h = remembered[3];
             x = remembered[0];
-            y = remembered[1];
+            y = Math.max(vpY, remembered[1]);   // never over the top bar, also when it was put there in a smaller window
         } else {
             int idx = openWindows.size();
             if (id == EditorScreenId.PATTERN) {

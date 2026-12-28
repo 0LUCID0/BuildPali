@@ -25,7 +25,8 @@ public final class EditorStyle {
         PILL_BG("pill_bg"), SECTION_BG("section_bg"), SEPARATOR("separator"), BORDER("border"),
         TEXT("text"), TEXT_MUTED("text_muted"), ACCENT("accent"),
         BUTTON("button"), BUTTON_HOVERED("button_hovered"), BUTTON_DISABLED("button_disabled"),
-        CHIP_ARMED("chip_armed"), CHIP_ARMED_HOVERED("chip_armed_hovered"), CHIP_ARMED_DISABLED("chip_armed_disabled");
+        CHIP_ARMED("chip_armed"), CHIP_ARMED_HOVERED("chip_armed_hovered"), CHIP_ARMED_DISABLED("chip_armed_disabled"),
+        SELECTED("selected");
 
         public final String key;
 
@@ -42,20 +43,22 @@ public final class EditorStyle {
     /**
      * Preset palettes, in {@link Token} order. Three, each with one accent that the armed chips share: dark (neutral
      * grey, blue), light (cool grey, not paper, so the fields read), high contrast (black and white, yellow).
+     * Depth is told by the ground alone: bars and fields darkest, panels above them, buttons above those, then what is
+     * pointed at, then what is chosen. The accent is left for the tool in hand, a window's one main button and values.
      */
     private static final int[][] PRESETS = {
         // dark
-        {0xFF18181A, 0xFF131315, 0xFF1C1C1F, 0xFF151517, 0xFF1E1E22, 0xF01A1A1E, 0xFF27272C, 0xFF2A2A2F,
-         0xFF2E2E33, 0xFF3C3C43, 0xFFECECEE, 0xFF9C9CA3, 0xFF4A9EFF, 0xFF2A2A30, 0xFF3A3A42, 0xFF1C1C20,
-         0xFF2563EB, 0xFF3B82F6, 0xFF1E3A8A},
+        {0xFF1F1F23, 0xFF141416, 0xFF18181B, 0xFF18181B, 0xFF1F1F23, 0xFA26262B, 0xFF2B2B31, 0xFF25252A,
+         0xFF303037, 0xFF44444D, 0xFFECECEE, 0xFFA0A0A8, 0xFF4A9EFF, 0xFF303037, 0xFF3A3A43, 0xFF232327,
+         0xFF2563EB, 0xFF3B82F6, 0xFF1E3A8A, 0xFF3D404C},
         // light
         {0xFFF3F4F6, 0xFFE5E7EB, 0xFFECEEF1, 0xFFE5E7EB, 0xFFE7E9ED, 0xF0FAFAFB, 0xFFDCDFE4, 0xFFE2E5EA,
          0xFFD1D5DB, 0xFFB8BEC7, 0xFF1F2328, 0xFF565D67, 0xFF1D5FD1, 0xFFE1E4E9, 0xFFD3D7DE, 0xFFECEEF1,
-         0xFF1D5FD1, 0xFF2B6FE3, 0xFF9DB5DE},
+         0xFF1D5FD1, 0xFF2B6FE3, 0xFF9DB5DE, 0xFFC9D3E4},
         // high contrast
         {0xFF000000, 0xFF000000, 0xFF0A0A0A, 0xFF000000, 0xFF111111, 0xF80A0A0A, 0xFF1A1A1A, 0xFF141414,
          0xFF5A5A5A, 0xFF8A8A8A, 0xFFFFFFFF, 0xFFC8C8C8, 0xFFFFD60A, 0xFF1C1C1C, 0xFF333333, 0xFF0E0E0E,
-         0xFFFFD60A, 0xFFFFE34D, 0xFF6B5A05},
+         0xFFFFD60A, 0xFFFFE34D, 0xFF6B5A05, 0xFF333333},
     };
     public static final String[] PRESET_KEYS = {"dark", "light", "contrast"};
     public static final int DARK = 0, LIGHT = 1, CONTRAST = 2;
@@ -262,6 +265,11 @@ public final class EditorStyle {
     public static void resetOverrides() {
         ov().clear();
         changed();
+    }
+
+    /** Whether controls are told apart by outlines too; the other presets do it by their ground alone. */
+    public static boolean outlined() {
+        return "contrast".equals(PRESET_KEYS[preset()]);
     }
 
     public static void setOpacity(int percent) {

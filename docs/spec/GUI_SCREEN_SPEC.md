@@ -94,24 +94,26 @@
 
 | 영역 | 사용자 질문 | 담는 것 | 담지 않는 것 |
 |---|---|---|---|
-| 상단바 | 어디로 갈까 | 명령 팔레트, 열린 창, 도크 접기/펼치기, 저장한 시점 | 편집 동작 |
+| 상단바 | 어디로 갈까 | 명령 팔레트, 주 메뉴, 도크 접기/펼치기, 저장한 시점, 패턴 창, 도움말, 설정 | 편집 동작(실행 취소·다시 실행만 예외) |
 | 좌측 도크 | 다음에 무엇으로 무엇을 할까 | 재료, 도구, 도구 옵션, 다음 동작에 걸리는 설정(대칭, 전역 마스크), 선택 바에서 연 섹션의 입력 칸 | 초기 배치에서 선택 작업은 뷰포트 선택 바에 둔다 |
 | 뷰포트 | 어디에 | 직접 조작(선택 상자, 기즈모, 브러시 칠하기) | 버튼 목록 |
 | 뷰포트 선택 바 | 지금 고른 영역에 무엇을 할까 | 선택 영역에 하는 동작 전부 | |
 | 우측 도크 | 무엇이 있고 무엇이 일어나나 | 살펴보기, 저장된 것(클립보드, 기록, 스키매틱) 관리 | |
-| 하단 상태바 | 지금 어떤 상태인가 | 읽기 전용 상태 | 버튼 |
+| 하단 상태바 | 지금 어떤 상태인가 | 상태와 안내, 누르면 그것을 보는 창을 여는 위젯 | 월드를 바꾸는 동작 |
 | 위에 뜨는 것 | 잠깐 정하거나 고르기 | 확인, 설정, 선택기(어떤 것을 모달로 둘지는 9절 3번) | |
 
 상단 컨텍스트 바 자리에 무엇을 둘지는 아직 열린 문제입니다(9절).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| GS-AREA-01 | 상단바에는 이동과 열기(팔레트, 열린 창, 도크 접기, 저장한 시점)만 있고 편집 동작 버튼은 없다 | 수동 | `BuildPaliEditorScreen` |
+| GS-AREA-01 | 상단바는 왼쪽부터 왼쪽 도크 접기·주 메뉴·실행 취소·다시 실행, 가운데 검색 칸, 오른쪽에 저장한 시점·패턴·도움말·설정·오른쪽 도크 접기이고, 편집 동작 버튼은 실행 취소와 다시 실행뿐이다 | 수동 | `BuildPaliEditorScreen` |
 | GS-AREA-02 | 초기 좌측 도크에는 재료·도구·도구 옵션이 놓인다. 배치 편집에서 선택 작업도 이곳으로 옮길 수 있으며, 선택이 필요한 버튼은 선택 영역이 있을 때 활성화된다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolOptionsPanel` |
 | GS-AREA-03 | 뷰포트 위의 상시 버튼 줄은 뷰포트 선택 바 하나뿐이다 | 수동 | `BuildPaliEditorScreen` |
 | GS-AREA-04 | 선택 영역에 하는 동작(채우기, 비우기, 바꾸기, 속 비우기, 벽, 잘라내기, 복사, 붙여넣기, 선택 해제, 더 보기의 애니메이션 다시 짓기와 엔티티 지우기)은 뷰포트 선택 바에 기본 배치하며 개별 배치한 작업은 해당 위치에서 실행한다 | 수동 | `BuildPaliEditorScreen`, `ImGuiToolOptionsPanel` |
 | GS-AREA-05 | 우측 도크는 살펴보기와 저장된 것의 관리를 맡는다. 클립보드 회전·반전은 기본적으로 우측 클립보드 패널에 있으며, 전역 작업에서 개별 배치할 수 있다 | 수동 | `ImGuiRightPanels`, `EditorWorkspaceLayout` |
-| GS-AREA-06 | 하단 상태바는 읽기 전용이다 | 수동 | `BuildPaliEditorScreen` |
+| GS-AREA-06 | 하단 상태바는 왼쪽에 도구·선택·마지막 명령, 창 한가운데에 마우스 안내, 오른쪽에 재료와 좌표를 보인다. 명령을 누르면 복사되고 재료를 누르면 패턴 창이 열리며, 월드를 바꾸는 동작은 없다. FPS는 설정에서 켤 때만 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
+| GS-AREA-07 | 상태바의 마우스 안내는 네 동작이 다 들어가면 네 개, 모자라면 앞의 두 개만 보이고, 늘 창의 한가운데에 있다 | 수동 | `BuildPaliEditorScreen` |
+| GS-AREA-08 | 저장한 시점은 상단바의 목록에서 고르고 저장한다. 월드 위의 탭 줄은 설정에서 켤 때만 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
 
 - **재료 칸**: 현재 블록 재료(패턴)를 왼쪽 도크 맨 위에 기본적으로 보여 줍니다(설정에서 이동·숨김 가능). 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열립니다. 선택 작업 섹션에서는 패턴 편집기가 빠지고, 상단바의 패턴 버튼은 이 칸과 같은 창을 엽니다.
 - **카테고리·동적 바로가기·블록 자유 배치 [정함]**:
@@ -136,7 +138,7 @@
 - **팔레트에서 섹션을 고르면 도크로 포커스 [정함]**: 선택 작업 섹션(채우기, 바꾸기, 마스크...)을 고르면 따로 창을 띄우지 않고, 좌측 도크의 그 섹션으로 가서 펼치고 첫 입력 칸에 포커스를 줍니다. 그 섹션이 원래 어디 있는지 보여 주므로 다음에는 팔레트 없이 찾아갈 수 있습니다.
   - 좌측 도크가 접혀 있으면(좁은 화면 포함) 펼칩니다. 고급 안의 섹션이면 그 펼치기를 엽니다.
   - 선택 영역이 없어 섹션이 숨겨져 있으면 그 자리의 빈 상태 안내("영역을 먼저 고르세요")에 포커스를 줍니다.
-  - 설정의 **"섹션 열기: 도크 / 팝업"**(기본값 도크)을 팝업으로 바꾸면, 팔레트에서 고른 섹션을 도크로 가지 않고 그 섹션만 담은 작은 팝업으로 엽니다. 팝업 규칙(어둡게 하지 않음, 포커스 가져감, Esc·바깥 클릭·실행으로 닫힘)을 따릅니다. 지금 구현의 `SectionModal`이 이 팝업 쪽에 해당합니다. 지금 구현(`BuildPaliCommandPaletteModal`)도 어둡게 하지 않고 바깥 클릭으로 닫히므로 동작은 거의 같고, 명세에서 모달로 분류하던 것을 바로잡은 것입니다.
+  - 설정의 **"섹션을 팝업으로 열기"**(기본값 꺼짐, 도크)를 켜면, 팔레트에서 고른 섹션을 도크로 가지 않고 그 섹션만 담은 작은 팝업으로 엽니다. 팝업 규칙(어둡게 하지 않음, 포커스 가져감, Esc·바깥 클릭·실행으로 닫힘)을 따릅니다. 지금 구현의 `SectionModal`이 이 팝업 쪽에 해당합니다. 지금 구현(`BuildPaliCommandPaletteModal`)도 어둡게 하지 않고 바깥 클릭으로 닫히므로 동작은 거의 같고, 명세에서 모달로 분류하던 것을 바로잡은 것입니다.
 - 패널 배치는 고정입니다. 나누기·옮기기·띄우기는 구형의 잔재라 넣지 않습니다(1절). 사용자가 바꾸는 배치는 도크 폭과 접기/펼치기뿐입니다.
 - 내부 패널 종류(`PanelType` 32개)는 구현 사정이고 사용자에게 드러내지 않습니다. 명세와 화면 ID는 위 세 자리 기준으로 적습니다.
 
@@ -153,9 +155,13 @@
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
-| GS-DENSITY-01 | 도구 목록과 패널의 동작 타일은 '아이콘만'(기본), '아이콘과 이름', '이름과 명령' 셋 중 하나로 보이고, 설정의 만들기나 도구 목록의 보기 버튼에서 바꾸면 함께 바뀐다 | `ControlDensityTest`, `ui.toolset_launcher` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-DENSITY-01 | 도구 목록과 패널의 동작 타일은 '아이콘만'(기본), '아이콘과 이름', '이름과 명령' 셋 중 하나로 보이고, 설정의 레이아웃이나 도구 목록의 보기 버튼에서 바꾸면 함께 바뀐다 | `ControlDensityTest`, `ui.toolset_launcher` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
 | GS-DENSITY-02 | 이름이 붙은 동작 타일이 줄에 들어가지 않으면 다음 줄로 내려간다. 명령이 자리보다 길면 앞 단어부터 빼고 끝 단어를 남긴다 | `ControlDensityTest` | `ControlDensity`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
 | GS-DENSITY-03 | 표시 방식과 상관없이 툴팁의 첫 줄은 이름과 지금 배정된 단축키, 다음 줄은 `/bp` 명령이다. 단축키나 명령이 없으면 그 부분을 뺀다 | `ControlDensityTest` | `BuildPaliKeybindingManager`, `ImGuiWidgets`, `LeftToolCatalog` |
+| GS-LOOK-01 | 강조색으로 채우는 것은 손에 쥔 도구와 창의 주 버튼, 켜진 스위치뿐이다. 고른 탭과 켜진 아이콘 버튼은 중립 바탕에 강조색 아이콘으로 보인다 | `EditorStyleTest` | `EditorStyle`, `ImGuiWidgets`, `ImGuiToolsetLauncher` |
+| GS-LOOK-02 | 깊이는 바탕의 밝기로 나타낸다: 바와 입력칸이 가장 어둡고, 패널, 버튼, 가리킨 것, 고른 것 순으로 밝아진다. 버튼 테두리는 고대비 테마에만 있다 | 수동 | `EditorStyle`, `ImGuiThemeBridge` |
+| GS-LOOK-03 | 간격은 2·4·8, 모서리는 3 하나만 쓴다 | 수동 | `ImGuiThemeBridge`, `ImGuiWidgets` |
+| GS-LOOK-04 | 패널은 기본으로 비치지 않고, 설정에서 불투명도를 30~100%로 바꾼다 | 수동 | `EditorStyle`, `EditorSettingsState` |
 | GS-MASK-01 | 기본 화면의 마스크는 '적용할 블록' 칸이고, 블록을 칩으로 고른 뒤 "고른 것만"과 "고른 것 빼고" 중 하나를 정한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-MASK-02 | 마스크 문법 입력(`!air`, `#leaves` 등)과 조건 조립 창은 고급이다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
 | GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | `ImGuiToolOptionsPanel` |
@@ -163,14 +169,19 @@
 | GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션이다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
 | GS-LAYOUT-03 | 좌측·상단 작업 블록(재료 칸·명령 카테고리·동적 바로가기·도구 옵션)은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크 하단·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
-| GS-LAYOUT-04 | 좌측 명령 카테고리는 고정 6분류(선택, 편집, 도형, 조각·지형, 칠하기, 생성)이고, 분류를 누르면 도구·하위 모드가 1단계만 펼쳐진다 | 수동 | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
+| GS-LAYOUT-04 | 좌측 도구 목록은 도구 타일의 격자이고, 비슷한 도구는 폴더 타일 하나로 묶인다. 폴더를 누르면 그 안의 도구가 한 단계만 펼쳐진다 | `ui.toolset_launcher` | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 빈 상태 안내만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-06 | 도구, 도구 프리셋, `/bp` 명령·별칭·매크로, 화면 열기를 우클릭 또는 핀으로 동적 바로가기에 꽂고 뺀다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-07 | 도구 옵션 위치는 설정에서 좌측 도크 인라인(기본), 상단 컨텍스트 바, 뷰포트 플로팅 창, 우측 도크 하단 중에서 고른다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolOptionsPanel` |
 | GS-LAYOUT-08 | 선택 영역이 없으면 뷰포트 선택 바가 보이지 않고, 선택 영역을 고르면 뷰포트 아래 가운데에 나타난다 | 수동 | `BuildPaliEditorScreen` |
 | GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | `EditorScreenId`, `ImGuiRightPanels` |
 | GS-LAYOUT-10 | 작업 모니터는 월드와 작업의 패널 하나이고 작업 모니터 모달은 없다 | 수동 | `EditorScreenId`, `ImGuiRightPanels` |
-| GS-LAYOUT-11 | 우측 활동 패널(살펴보기·라이브러리·월드와 작업·AI 탭)에는 분할·반대쪽 도크 이동·떼어 내 띄우기가 없고, 사용자가 바꾸는 패널 배치는 도크 폭과 접기/펼치기뿐이다 | `ui.side_buttons_follow_docks`, `ui.activities_cover_panels` | `ImGuiLayoutState`, `ImGuiRightPanels` |
+| GS-LAYOUT-11 | 우측 활동 패널은 배치 편집에서 하나씩 떼어 다른 슬롯(좌측 도크, 상단 컨텍스트 바, 플로팅 창)에 놓을 수 있다. 평소에는 도크 폭과 접기/펼치기만 바뀐다 | `ui.side_buttons_follow_docks`, `ui.activities_cover_panels`, `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard`, `ImGuiLayoutState` |
+| GS-LAYOUT-12 | 열려 있는 활동의 세로 아이콘을 다시 누르면 그 패널이 있는 도크가 접힌다 | 수동 | `BuildPaliEditorScreen` |
+| GS-LAYOUT-13 | 활동을 열면 그 활동에서 마지막에 보던 패널이 나오고, 재시작 뒤에도 같다. 권한이 없는 패널이면 열 수 있는 첫 패널이 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
+| GS-LAYOUT-14 | 오른쪽 도크의 제목은 활동과 패널 이름을 함께 보이고, 둘이 안 들어가면 패널 이름만 보인다 | 수동 | `BuildPaliEditorScreen` |
+| GS-LAYOUT-15 | 활동 안의 패널은 이름으로 된 탭 한 줄에서 고르고, 열린 탭은 강조색 밑줄로 보인다. 패널이 하나뿐인 활동에는 탭이 없다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWidgets` |
+| GS-LAYOUT-16 | 도구 옵션에서 바로 실행하는 단추(미로 만들기, 경로 짓기)는 이름이 적힌 주 단추다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
@@ -180,7 +191,7 @@
 | GS-PAL-03 | 팔레트에서 선택 작업 섹션을 고르면 창을 띄우지 않고 좌측 도크의 그 섹션을 펼쳐 첫 입력 칸에 포커스를 준다 | 수동 | `PaletteCatalog`, `BuildPaliEditorScreen` |
 | GS-PAL-04 | 고른 섹션이 접힌 좌측 도크나 고급 펼치기 안에 있으면 도크와 펼치기를 연다 | 수동 | `PaletteCatalog`, `ImGuiLayoutState` |
 | GS-PAL-05 | 선택 영역이 없어 섹션이 숨겨져 있으면 그 자리의 빈 상태 안내에 포커스를 준다 | 수동 | `PaletteCatalog`, `ImGuiLayoutBoard` |
-| GS-PAL-06 | 설정 "섹션 열기: 도크 / 팝업"(기본 도크)을 팝업으로 바꾸면 팔레트에서 고른 섹션만 담은 작은 팝업이 팝업 규칙대로 열린다 | 수동 | `EditorSettingsState`, `PaletteCatalog`, `ImGuiWindowManager` |
+| GS-PAL-06 | 설정 "섹션을 팝업으로 열기"(기본 꺼짐, 도크)를 켜면 팔레트에서 고른 섹션만 담은 작은 팝업이 팝업 규칙대로 열린다 | 수동 | `EditorSettingsState`, `PaletteCatalog`, `ImGuiWindowManager` |
 
 ## 1. 화면 골격
 
@@ -204,7 +215,7 @@
 
 ## 2. 좌측: 명령 카테고리 6개 + 아코디언 앱 런처 + 동적 바로가기 [정함]
 
-고정 12타일 대신 `/bp` 명령 체계를 GUI에 맞게 재해석한 **얕은 분류(깊이 최대 2단계)**를 모바일 앱 홈 화면 식 **아코디언 런처(`ImGuiToolsetLauncher`)**로 승격해 배치합니다(증거: `ui.toolset_launcher`). 상단에는 **최근 사용 도구 3–4개 + `[도구 ▾]` / `[접기 ▴]` 한 줄 스트립(약 22px)**이 항상 자리하며, 수동 토글 버튼으로 최상단 바로가기 타일과 2×2 미니 아이콘 폴더 그리드를 접거나 펼칩니다. 단일 도구를 눌러도 메인 그리드는 그대로 유지되고, 폴더 안에서 도구를 고르면 해당 폴더 드로어만 닫힙니다. 타일을 끌어 순서를 바꾸거나, 폴더 밖으로 끌어 최상단으로 승격하거나, 다른 타일 위에 겹쳐 새 폴더를 만들 수 있으며, 헤더 우측 전환 버튼으로 그리드 보기와 2열 Axiom 식 목록 보기를 오갑니다. 기존 `quick.tool.*` / `quick.brush.*` ID는 명령 팔레트·단축키·하네스 호환용 내부 도구/액션 ID로 유지합니다.
+고정 12타일 대신 `/bp` 명령 체계를 GUI에 맞게 재해석한 **얕은 분류(깊이 최대 2단계)**를 모바일 앱 홈 화면 식 **아코디언 런처(`ImGuiToolsetLauncher`)**로 승격해 배치합니다(증거: `ui.toolset_launcher`). 상단에는 **최근 사용 도구 3–4개 + `[도구 ▾]` / `[접기 ▴]` 한 줄 스트립(약 22px)**이 항상 자리하며, 수동 토글 버튼으로 최상단 바로가기 타일과 폴더 그리드를 접거나 펼칩니다. 단일 도구를 눌러도 메인 그리드는 그대로 유지되고, 폴더 안에서 도구를 고르면 해당 폴더 드로어만 닫힙니다. 타일을 끌어 순서를 바꾸거나, 폴더 밖으로 끌어 최상단으로 승격하거나, 다른 타일 위에 겹쳐 새 폴더를 만들 수 있으며, 헤더 우측 전환 버튼으로 그리드 보기와 2열 Axiom 식 목록 보기를 오갑니다. 기존 `quick.tool.*` / `quick.brush.*` ID는 명령 팔레트·단축키·하네스 호환용 내부 도구/액션 ID로 유지합니다.
 
 | 카테고리 | 대응 `/bp` | 1단계 하위 도구·모드 (우클릭으로 동적 바로가기 고정) | 내부 빠른 ID 예시 |
 |---|---|---|---|
@@ -294,16 +305,25 @@
 
 바꾸면 실제로 무언가 달라지는 항목만 둡니다. Core·AI 설정은 설정 파일에 쓰고, 싱글플레이에서만 `/bp system reload`, `/bp ai reload`를 보냅니다.
 
-| 순서 | 상수 | 페이지 | 내용 |
+| 순서 | 페이지 | 내용 |
+|---|---|---|
+| 1 | 건축 도구 | 미리보기(고스트, 덮어쓸 블록 표시, 단순화 기준), 격자 맞추기 |
+| 2 | 카메라 및 시점 | 비행 속도, 마우스 방식과 끌기별 버튼, 시점 반전 |
+| 3 | 단축키 설정 | 프리셋, 키별 바꾸기, 닫기 키 |
+| 4 | UI 및 테마 | 에디터 배율, 테마 색(`EditorStyle`)과 주고받기, 움직임 속도, 큰 수 표기 |
+| 5 | 레이아웃 | 도구 표시, "항상 전부 보기", 섹션 여는 곳(도크 / 팝업), "닫을 때 열려 있던 창 다시 열기", 메뉴 바, 작업 공간 배치와 주고받기, 동적 바로가기 |
+| 6 | AI | 로컬 모델과 주소, 창의성, 자동 실행 |
+| 7 | 성능 | 틱 예산, 기록 수 |
+| 8 | 모듈 정보 | 초기 설정 마법사, 튜토리얼 |
+
+| ID | 동작 | 증거 | 관련 코드 |
 |---|---|---|---|
-| 0 | `CAT_KEYS` | 단축키 | 프리셋, 키별 바꾸기 |
-| 1 | `CAT_THEME` | 테마 | 테마 색(`EditorStyle`), 에디터 배율. 목표에서 추가(0절, 9절 3번): "항상 전부 보기", "섹션 열기: 도크 / 팝업", "닫을 때 열려 있던 창 다시 열기" |
-| 2 | `CAT_CAMERA` | 카메라 | 편집 카메라 속도·조작 방식 |
-| 3 | `CAT_BUILD` | 건축 | 편집 기본값 |
-| 4 | `CAT_AI` | AI | 제공자, API 키(`config/buildpali/ai/config.json`에만 저장) |
-| 5 | `CAT_PERFORMANCE` | 성능 | 성능 관련 값 |
-| 6 | `CAT_LAYOUT` | 레이아웃 | 도구 옵션 위치(좌측/상단바/플로팅/우측), 작업 블록 표시·슬롯·순서, 동적 바로가기 관리, 레이아웃 JSON 내보내기/가져오기 |
-| 7 | `CAT_ABOUT` | 정보 | 모듈 정보 |
+| GS-SET-01 | 설정 하나는 한 줄이다: 왼쪽에 이름과 설명, 오른쪽 끝에 조절 칸. 폭이 모자라면 조절 칸이 이름 아래로 내려간다. 비슷한 설정은 제목 아래 묶인다 | 수동 | `SettingRows` |
+| GS-SET-02 | 바꾼 것은 확인 버튼 없이 바로 적용되고 저장된다 | `settings.pages_apply` | `SettingRows` |
+| GS-SET-03 | 기본값과 다른 설정은 왼쪽에 강조색 막대가 생기고, 그 줄의 되돌리기 버튼이 그 설정만 기본값으로 돌린다 | 수동 | `SettingRows`, `ImGuiSettingsPanel` |
+| GS-SET-04 | 창 위의 검색은 모든 페이지의 이름·설명·묶음 제목에서 찾아 페이지 이름과 함께 보이고, 같은 말로 단축키를 찾으러 갈 수 있다 | 수동 | `ImGuiSettingsPanel`, `SettingRows` |
+| GS-SET-05 | '바뀐 것만'을 켜면 기본값과 다른 설정만 모든 페이지에서 모아 보인다 | 수동 | `ImGuiSettingsPanel`, `SettingRows` |
+| GS-SET-06 | 단축키 표는 동작과 키 두 칸이고, 키가 둘이면 한 줄에 함께 적으며 키 이름은 줄이 나뉘지 않는다 | 수동 | `ImGuiOverlayPanels` |
 
 ## 7. 뷰포트 상호작용
 
@@ -423,7 +443,7 @@
     | 마스크 조립 | 모달 | 모달 | 조건을 다 정해 칸에 돌려주고 끝. 바깥 클릭으로 닫히면 만든 것을 잃음 |
     | 스키매틱 목록 | 모달 | 모달 | 하나를 골라 불러오기까지 정함 |
     | 내보내기 | 모달 | 모달 | 형식과 파일을 정해야 끝 |
-    | 설정 | 모달 | 모달 | 바꾼 것을 적용/취소로 끝냄 |
+    | 설정 | 모달 | 모달 | 바꾼 것은 바로 적용됨 |
     | 확인 | 모달 | 모달 | 되돌릴 수 없는 작업 앞 |
     | 명령 팔레트 | 모달 | 팝업 | 0절에서 정함 |
     | 섹션 창 | 모달 | 도크 포커스 / 팝업 | 0절에서 정함 |
@@ -433,7 +453,7 @@
     - **여러 개를 함께** 열 수 있습니다. 같은 창은 하나만 열리고, 이미 열린 창을 다시 열면 맨 앞으로 옵니다.
     - 클릭한 창이 맨 앞으로 오고 키보드 포커스를 받습니다. Esc는 포커스가 있는 창 하나만 닫습니다.
     - 새 창은 앞 창과 겹치지 않게 조금씩 비켜 열립니다. 창은 뷰포트 밖(도크 위)으로 끌 수 없습니다.
-    - 에디터를 다시 열 때 창을 복원할지는 설정 **"닫을 때 열려 있던 창 다시 열기"**(테마 페이지)로 정합니다. 끄든 켜든 창마다 위치와 입력하던 값은 기억합니다.
+    - 에디터를 다시 열 때 창을 복원할지는 설정 **"닫을 때 열려 있던 창 다시 열기"**(레이아웃 페이지)로 정합니다. 끄든 켜든 창마다 위치와 입력하던 값은 기억합니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
@@ -446,7 +466,7 @@
     | GS-WIN-07 | Esc는 팝업, 모달, 포커스가 있는 창 순서로 한 번에 하나만 닫는다 | `ImGuiWindowManagerTest`, `ui.window_stack_and_escape` | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
     | GS-WIN-08 | 새 창은 앞 창과 겹치지 않게 조금씩 비켜 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
     | GS-WIN-09 | 창은 뷰포트 밖(도크 위)으로 끌 수 없다 | 수동 | `ImGuiWindowManager` |
-    | GS-WIN-10 | 설정 "닫을 때 열려 있던 창 다시 열기"(테마 페이지)를 켜면 에디터를 다시 열 때 그 창들이 다시 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager`, `EditorSettingsState`, `BuildPaliEditorScreen` |
+    | GS-WIN-10 | 설정 "닫을 때 열려 있던 창 다시 열기"(레이아웃 페이지)를 켜면 에디터를 다시 열 때 그 창들이 다시 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager`, `EditorSettingsState`, `BuildPaliEditorScreen` |
     | GS-WIN-11 | 다시 연 창은 설정과 상관없이 마지막 위치에 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
     | GS-WIN-12 | 다시 연 창은 설정과 상관없이 입력하던 값을 유지한다 | 수동 | `ImGuiWindowManager`, `ImGuiOverlayPanels` |
 
@@ -565,7 +585,7 @@
     | GS-FIRST-24 | 튜토리얼이 월드에 실제로 쓰는 단계는 평소 명령과 같은 길로 가므로 그 기능의 권한(`buildpali.edit` 등)이 없으면 쓰지 않는다 | 수동 | `EditorTutorialManager`, `MainScreenCommandRouter` |
 
 7. **좁은 화면과 배율** **[정함]** (2026-12-01):
-    - **배율은 지금 규칙 유지**: 에디터 배율은 Minecraft GUI 배율과 따로이고 1.0~4.0 소수 배율입니다(`EditorGuiScale`). 자동이면 논리 화면 960×540 이상, 못 되면 최소 640×360을 목표로 고릅니다.
+    - **배율은 지금 규칙 유지**: 에디터 배율은 Minecraft GUI 배율과 따로이고 1.0~4.0 소수 배율입니다(`EditorGuiScale`). 자동이면 버튼과 글자를 데스크톱 도구 크기로 두고, 큰 화면에서 남는 자리는 작업 화면에 줍니다(2026-12-28 변경: 960×540 목표는 1080p에서 도크가 화면의 40%를 차지했음).
     - **도크는 지금 규칙 유지**: 폭 130~360, 뷰포트 최소 160. 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼칩니다(한쪽을 열면 반대쪽이 접힘). 새로 생긴 창(9절 3번)은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열립니다.
     - **작은 화면 모드**: 배율 1.0으로도 640×360에 못 미치면(창 모드로 작게 띄운 경우 등) 도크를 모두 접고 상단바와 뷰포트만 남깁니다. 도구와 패널은 팝업으로 열립니다. 창을 키우면 원래 배치로 돌아갑니다.
     - **에디터 UI 글꼴은 TTF만**: 기본은 내장 SUIT, 설정에서 사용자 글꼴(TTF/OTF). 소수 배율에서도 깨끗하므로 한글 짝수 배율 제약은 에디터 UI에서 없어집니다. UI 기호 규칙(`checkUiSymbols`)은 "쓰는 글꼴에 있는 글자만"으로 바뀝니다. 뷰포트 안의 라벨(자 길이, 메모)은 게임 글꼴을 유지하므로 그쪽에는 지금 규칙이 남습니다.
@@ -574,14 +594,20 @@
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
     | GS-NARROW-01 | 에디터 배율은 Minecraft GUI 배율과 따로이고 1.0~4.0 소수 배율이다 | `EditorGuiScaleTest` | `EditorGuiScale`, `MinecraftClientGuiScaleMixin` |
-    | GS-NARROW-02 | 자동 배율은 논리 화면 960×540 이상을 목표로, 못 되면 최소 640×360을 목표로 고른다 | `EditorGuiScaleTest` | `EditorGuiScale` |
+    | GS-NARROW-02 | 자동 배율은 1080p 1.5배, 1440p 2배, 4K 3배이고, 작은 창에서는 논리 화면 640×360이 남고 폭이 720 이상인 창이면 두 도크가 함께 열리는 폭 720도 남는 만큼 낮아진다(854×480이면 1.15배) | `EditorGuiScaleTest` | `EditorGuiScale` |
     | GS-NARROW-03 | 도크 폭은 130~360이고 뷰포트는 최소 160을 남긴다 | `ImGuiLayoutStateTest` | `ImGuiLayoutState` |
     | GS-NARROW-04 | 논리 폭이 720보다 좁으면 도크는 한 번에 하나만 펼쳐진다(한쪽을 열면 반대쪽이 접힘) | `ImGuiLayoutStateTest` | `ImGuiLayoutState` |
     | GS-NARROW-05 | 창은 뷰포트보다 커지지 않고, 뷰포트가 좁으면 뷰포트를 덮는 크기로 열린다 | `ImGuiWindowManagerTest` | `ImGuiWindowManager` |
-    | GS-NARROW-06 | 배율 1.0으로도 640×360에 못 미치면 작은 화면 모드로 도크를 모두 접고 상단바와 뷰포트만 남기며, 도구와 패널은 팝업으로 열린다 | 수동 | `ImGuiLayoutState`, `EditorGuiScale`, `ImGuiWindowManager` |
-    | GS-NARROW-07 | 창을 키워 작은 화면 모드를 벗어나면 원래 배치로 돌아간다 | 수동 | `ImGuiLayoutState` |
+    | GS-NARROW-06 | 배율 1.0으로도 640×360에 못 미치면 도크를 모두 접고 상단바와 뷰포트만 보인다. 도크는 상단바의 접기 버튼으로 한 번에 하나씩 연다 | `ImGuiLayoutStateTest` | `ImGuiLayoutState`, `BuildPaliEditorScreen` |
+    | GS-NARROW-07 | 창을 키워 작은 화면을 벗어나면 전에 열려 있던 도크가 다시 열린다 | `ImGuiLayoutStateTest` | `ImGuiLayoutState` |
     | GS-NARROW-08 | 에디터 UI 글꼴은 TTF/OTF만 쓰고, 기본은 내장 SUIT, 설정에서 사용자 글꼴을 고른다 | 수동 | `ImGuiFontManager`, `EditorSettingsState` |
     | GS-NARROW-09 | 뷰포트 안의 라벨(자 길이, 메모)은 게임 글꼴을 쓴다 | 수동 | `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render` |
+    | GS-NARROW-10 | 도크와 창의 버튼·체크박스·동작 타일·설명 글은 폭이 모자라면 다음 줄로 넘어가고, 한 줄에도 안 들어가는 이름은 여러 줄로 다 보인다. 목록의 줄은 들어가는 낱말까지 한 줄로 보이다가 고르면 전체가 펼쳐지고, 상단바와 하단바는 들어가는 낱말까지만 보인다. 말줄임표로 끊지 않는다. 논리 화면 640×360 이상에서는 한국어·영어 모두 오른쪽으로 잘리는 내용이 없다(`-PeditorTestFlag=layout`으로 잼) | `WrappedTextTest`, `staticAudit` | `ImGuiWidgets`, `WrappedText`, `ImGuiFit` |
+    | GS-NARROW-11 | 아이콘은 그림의 픽셀 하나가 화면 픽셀 1·2·3·4칸을 정확히 차지하는 크기 중 버튼에 들어가는 가장 큰 것으로 그려지고, 같은 크기의 버튼에는 같은 크기의 아이콘이 나온다 | `IconSizeTest` | `IconSize`, `ImGuiWidgets` |
+    | GS-NARROW-12 | 설정의 테마에서 배율을 자동으로 되돌릴 수 있고, 자동일 때 조절 막대는 지금 적용된 배율을 보인다 | 수동 | `ImGuiSettingsPanel`, `EditorGuiScale` |
+    | GS-NARROW-13 | 도구 폴더의 타일은 그 폴더에서 쓰는 도구(없으면 첫 도구)의 아이콘 하나를 다른 타일과 같은 크기로 보이고, 오른쪽 아래 모서리 삼각형으로 더 있음을 알린다 | 수동 | `ImGuiToolsetLauncher` |
+    | GS-NARROW-14 | 게임 규칙은 게임 언어의 이름으로 보이고, 명령에 쓰는 이름은 툴팁에 나온다. 규칙 검색은 두 이름 모두로 찾는다 | 수동 | `ImGuiRightPanels`, `WorldSliceCanvas` |
+    | GS-NARROW-15 | 비어 있는 패널은 비어 있다는 말과 다음에 할 일을 보인다(선택 없음, 블루프린트 없음, 검색 결과 없음, 작업 없음, AI 대화 없음) | 수동 | `ImGuiRightPanels` |
 
 8. **명령 팔레트에서 화면 찾기** **[정함]** (2026-12-01):
     - **찾는 이름은 넷**: 화면 ID(영어 하나, 이 명세의 화면 ID), 번역된 이름, 한글 초성(예: `ㅅㅌ` → 선택), 언어 파일에 둔 찾기 키워드 몇 개. 모두 퍼지 검색(`gui/common`의 `FuzzyMatcher`)으로 맞춥니다. 키워드는 언어마다 따로 두므로 영어 사용자와 한국어 사용자가 각자 칠 낱말을 찾습니다.
@@ -627,7 +653,7 @@
     | GS-ADV-01 | 노클립, 먼 거리 손 닿기, 강제 놓기는 기본 화면의 토글이다 | 수동 | `ImGuiRightPanels` |
     | GS-ADV-02 | 블록 업데이트 끄기처럼 월드에 영향이 큰 능력과 단면 보기는 고급이다 | 수동 | `ImGuiRightPanels` |
 
-11. ~~**섹션을 팝업으로 여는 길**~~ → 설정의 "섹션 열기: 도크 / 팝업"으로 정함(0절).
+11. ~~**섹션을 팝업으로 여는 길**~~ → 설정의 "섹션을 팝업으로 열기"로 정함(0절).
 12. **블록 엔티티·엔티티 편집** **[정함]** 아래 제안대로 (2026-12-01): 지금은 속성 패널, NBT 편집기 모달, 엔티티 패널, 자세 모달로 흩어져 있습니다. 기능을 먼저 정하고 화면 배치를 정합니다.
 
     기능 비교 (Axiom 공식 문서 2025-07-31판 기준, 2026-12-01 조사):

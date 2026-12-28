@@ -13,7 +13,7 @@ import java.util.Set;
  * Pure-logic model of the mobile-app-style customizable left toolset launcher.
  * <p>
  * Elevates mid-level modes and tools to a flat top-level grid of standalone tool tiles and
- * expandable 2x2-preview app folders (max depth &lt;= 2), supporting drag-reordering, promoting
+ * expandable folders (max depth &lt;= 2), supporting drag-reordering, promoting
  * items out of folders, packing tiles into folders, and JSON round-trip
  * inside {@link dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout}.
  */

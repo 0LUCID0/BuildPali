@@ -8,8 +8,10 @@ import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
@@ -23,6 +25,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ServerLimits;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.SliceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.TimeDialMath;
@@ -101,6 +104,8 @@ public final class ImGuiRightPanels {
     private int quickTimeIdx = 0;
     private int quickWeatherIdx = 0;
     private WorldViewMode worldViewMode = WorldViewMode.INTERACTIVE;
+    /** When the command shown in full in the command log ran; 0 for none. */
+    private long openLogEntry;
     private boolean dialOpen = false;
     private String worldDetail = null;
     private boolean rulesRequested = false;
@@ -144,6 +149,13 @@ public final class ImGuiRightPanels {
         if (mode != null) {
             this.worldViewMode = mode;
         }
+    }
+
+    /** Opens a part of the world panel directly: a view, a thing's rules ({@code detail}, null for none) or the clock. */
+    public void showWorld(WorldViewMode mode, String detail, boolean clock) {
+        worldViewMode = mode;
+        worldDetail = detail;
+        dialOpen = clock;
     }
 
     public WorldViewMode worldViewMode() {
@@ -236,12 +248,12 @@ public final class ImGuiRightPanels {
     }
 
     private static void drawRulePinContextMenu(EditorState st, String rule) {
-        if (ImGui.beginPopupContextItem("##ctx_qr_" + rule)) {
+        if (ImGuiFit.beginPopupContextItem("##ctx_qr_" + rule)) {
             boolean pinned = hasQuickBarRule(st, rule);
             if (ImGui.menuItem(tr(pinned ? "gui.quickbar.unpin_from_bar" : "gui.quickbar.pin_to_bar"))) {
                 toggleQuickBarRule(st, rule);
             }
-            ImGui.endPopup();
+            ImGuiFit.endPopup();
         }
     }
 
@@ -253,11 +265,11 @@ public final class ImGuiRightPanels {
             case "reach" -> tr("gui.cap.reach");
             case "force_place" -> tr("gui.cap.force_place");
             case "grid_snap" -> tr("gui.quickbar.grid_snap");
-            default -> id.startsWith("rule:") ? quickRuleDisplay(id.substring(5)) : id;
+            default -> id.startsWith("rule:") ? ruleName(id.substring(5)) : id;
         };
     }
 
-    private static String quickRuleDisplay(String rule) {
+    private static String ruleName(String rule) {
         for (SliceLayout.Spot s : SliceLayout.SPOTS) {
             if (!s.drawer() && rule.equals(s.what())) {
                 return Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
@@ -339,17 +351,17 @@ public final class ImGuiRightPanels {
                         String rule = id.substring(5);
                         boolean on = Boolean.TRUE.equals(WorldRuleStore.on(rule));
                         if (iconTile("##qb_" + i + "_" + rule, GuiIconResources.icon16(quickRuleIcon(rule)), 18f,
-                            quickRuleDisplay(rule), tr(on ? "gui.common.on" : "gui.common.off") + " | " + tipDetail, on)) {
+                            ruleName(rule), tr(on ? "gui.common.on" : "gui.common.off") + " | " + tipDetail, on)) {
                             setBooleanRule(rule, !on);
                         }
                     }
                 }
             }
-            if (ImGui.beginPopupContextItem("##qb_ctx_" + i)) {
+            if (ImGuiFit.beginPopupContextItem("##qb_ctx_" + i)) {
                 if (ImGui.menuItem(tr("gui.layout.unpin"))) {
                     removeId = id;
                 }
-                ImGui.endPopup();
+                ImGuiFit.endPopup();
             }
         }
         if (removeId != null) {
@@ -361,7 +373,7 @@ public final class ImGuiRightPanels {
         if (iconTile("##qb_add", GuiIconResources.icon16("plus"), 18f, tr("gui.quickbar.customize"), null, false)) {
             ImGui.openPopup("##BPQuickBarAddPopup");
         }
-        if (ImGui.beginPopup("##BPQuickBarAddPopup")) {
+        if (ImGuiFit.beginPopup("##BPQuickBarAddPopup")) {
             for (String candidate : QUICK_BAR_PRESET_IDS) {
                 boolean pinned = items.contains(candidate);
                 if (ImGui.menuItem(txt((pinned ? "* " : "") + quickBarItemLabel(candidate)) + "##qba_" + candidate)) {
@@ -375,7 +387,7 @@ public final class ImGuiRightPanels {
             if (ImGui.menuItem(tr("gui.quickbar.reset_defaults"))) {
                 saveQuickBarItems(st, Arrays.asList(DEFAULT_QUICK_BAR_ITEMS.split(",")));
             }
-            ImGui.endPopup();
+            ImGuiFit.endPopup();
         }
     }
 
@@ -399,7 +411,7 @@ public final class ImGuiRightPanels {
         if (panel == null) return;
         switch (panel) {
             case TARGET -> drawTargetPanel(st, openScreen);
-            case REGION_INFO -> drawRegionInfoPanel(st);
+            case REGION_INFO -> drawRegionInfoPanel(st, openScreen);
             case ENTITY_MANAGER -> drawEntityManagerPanel(st, openScreen);
             case IO -> drawIoPanel(openScreen);
             case CLIPBOARD -> drawClipboardPanel(st, openScreen);
@@ -407,7 +419,7 @@ public final class ImGuiRightPanels {
             case WORLD -> drawWorldPanel(st, visibleControlIds);
             case MONITORING -> drawMonitoringPanel(visibleControlIds, invokeAction);
             case AI -> drawAiPanel();
-            default -> ImGui.textWrapped(txt(panel.id));
+            default -> ImGuiWidgets.paragraph(txt(panel.id));
         }
     }
 
@@ -417,7 +429,7 @@ public final class ImGuiRightPanels {
         }
         boolean open = Boolean.TRUE.equals(panelAdvancedOpen.get(panelKey));
         ImGui.spacing();
-        if (smallButton(tr(open ? "gui.tools.advanced_hide" : "gui.tools.advanced_show") + "##padv_" + panelKey)) {
+        if (ImGuiWidgets.disclosure("##padv_" + panelKey, tr("gui.tools.advanced"), open)) {
             open = !open;
             panelAdvancedOpen.put(panelKey, open);
         }
@@ -425,11 +437,10 @@ public final class ImGuiRightPanels {
     }
 
     private void drawTargetPanel(EditorState st, Consumer<String> openScreen) {
-        sectionAccentHeader(tr("gui.panel.properties.title"));
         MinecraftClient mc = MinecraftClient.getInstance();
         BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
         if (hit == null || hit.getType() != HitResult.Type.BLOCK || mc == null || mc.world == null) {
-            ImGui.textDisabled(tr("gui.panel.properties.none"));
+            ImGuiWidgets.note(tr("gui.panel.properties.none"));
             return;
         }
         BlockPos pos = hit.getBlockPos();
@@ -439,17 +450,17 @@ public final class ImGuiRightPanels {
         ImGuiMinecraftOverlay.submitBlock(blockId, bp.x, bp.y + 1f, 16f);
         ImGui.dummy(18f, 18f);
         ImGui.sameLine(0, 4f);
-        ImGui.textWrapped(txt(blockId.replace("minecraft:", "")));
-        ImGui.textDisabled(txt(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
+        ImGuiWidgets.paragraph(txt(blockId.replace("minecraft:", "")));
+        ImGuiWidgets.note(txt(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
         for (var prop : bs.getProperties()) {
-            ImGui.textDisabled(txt(prop.getName() + "=" + bs.get(prop)));
+            ImGuiWidgets.note(txt(prop.getName() + "=" + bs.get(prop)));
             ImGui.sameLine(0, 4f);
             if (smallButton("~" + "##flip_" + prop.getName())) {
                 GuiEditorPackets.stateFlip(pos, prop.getName());
             }
         }
         if (mc.world.getBlockEntity(pos) != null) {
-            ImGui.textDisabled(tr("gui.panel.target.be_present"));
+            ImGuiWidgets.note(tr("gui.panel.target.be_present"));
         }
         ImGui.spacing();
         if (actionTile("##tgt_nbt", GuiIconResources.icon16("code"),
@@ -461,22 +472,22 @@ public final class ImGuiRightPanels {
             float hardness = bs.getHardness(mc.world, pos);
             float blast = bs.getBlock().getBlastResistance();
             int light = bs.getLuminance();
-            ImGui.textDisabled(tr("gui.panel.target.physical", hardness, blast, light));
-            ImGui.textDisabled(tr(bs.isOpaque() ? "gui.panel.target.opaque_yes" : "gui.panel.target.opaque_no"));
+            ImGuiWidgets.note(tr("gui.panel.target.physical", hardness, blast, light));
+            ImGuiWidgets.note(tr(bs.isOpaque() ? "gui.panel.target.opaque_yes" : "gui.panel.target.opaque_no"));
             if (smallButton(tr("gui.panel.target.count_in_sel") + "##tgt_cnt")) {
                 GuiEditorPackets.bpCommand("/bp selection count " + blockId);
             }
             NbtViewStore.View nbt = NbtViewStore.last();
             if (nbt != null && nbt.snbt() != null && !nbt.snbt().isBlank()) {
-                ImGui.textWrapped(txt(nbt.snbt()));
+                ImGuiWidgets.paragraph(txt(nbt.snbt()));
             }
         }
     }
 
-    private void drawRegionInfoPanel(EditorState st) {
-        sectionAccentHeader(tr("gui.panel.region_info.title"));
+    private void drawRegionInfoPanel(EditorState st, Consumer<String> openScreen) {
         if (st == null || st.selectionPos1 == null || st.selectionPos2 == null) {
-            ImGui.textDisabled(tr("gui.work.no_selection_short"));
+            ImGuiWidgets.note(tr("gui.panel.region.empty"));
+            if (smallButton(tr("gui.panel.history.start_select") + "##reg_empty_sel")) openScreen.accept("quick.tool.select");
             return;
         }
         BlockPos p1 = st.selectionPos1;
@@ -485,9 +496,9 @@ public final class ImGuiRightPanels {
         int h = Math.abs(p2.getY() - p1.getY()) + 1;
         int d = Math.abs(p2.getZ() - p1.getZ()) + 1;
         long vol = (long) w * h * d;
-        ImGui.text(txt("Pos1: " + p1.getX() + ", " + p1.getY() + ", " + p1.getZ()));
-        ImGui.text(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
-        ImGui.text(tr("gui.panel.region_info.dims", w, h, d, vol));
+        ImGui.textUnformatted(txt("Pos1: " + p1.getX() + ", " + p1.getY() + ", " + p1.getZ()));
+        ImGui.textUnformatted(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
+        ImGui.textUnformatted(tr("gui.panel.region_info.dims", w, h, d, vol));
         ImGui.spacing();
         if (actionTile("##reg_size", GuiIconResources.icon16("info"), tr("gui.panel.region.size"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionSizeCommand();
@@ -507,13 +518,12 @@ public final class ImGuiRightPanels {
     }
 
     private void drawEntityManagerPanel(EditorState st, Consumer<String> openScreen) {
-        sectionAccentHeader(tr("gui.panel.entity.header"));
         MinecraftClient mc = MinecraftClient.getInstance();
         int count = 0;
         if (mc != null && mc.world != null) {
             for (var ignored : mc.world.getEntities()) count++;
         }
-        ImGui.text(tr("gui.panel.entity.nearby_count", count));
+        ImGui.textUnformatted(tr("gui.panel.entity.nearby_count", count));
         if (actionTile("##ent_edit", GuiIconResources.icon16("armor_stand"),
             tr("gui.panel.entity.open_editor"), null, false)) {
             openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
@@ -525,7 +535,7 @@ public final class ImGuiRightPanels {
         }
 
         ImGui.spacing();
-        ImGui.textDisabled(tr("gui.panel.entity.create_display"));
+        ImGuiWidgets.note(tr("gui.panel.entity.create_display"));
         BlockPos aim = CommandContextHelper.getCrosshairTarget();
         BlockPos spawnAt = aim != null ? aim.up() : (mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
         String[] kinds = {"block", "item", "text"};
@@ -533,7 +543,7 @@ public final class ImGuiRightPanels {
         float scale = st != null ? Math.max(0.1f, st.displayScaleTenths / 10.0f) : 1.0f;
         int yaw = st != null ? st.displayYaw : 0;
         for (int i = 0; i < kinds.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             if (smallButton(tr(kindKeys[i]) + "##ent_disp_" + kinds[i])) {
                 String content = "text".equals(kinds[i]) ? "Text" : CurrentMaterial.get();
                 GuiEditorPackets.displaySpawn(spawnAt, kinds[i], content, scale, yaw);
@@ -544,19 +554,18 @@ public final class ImGuiRightPanels {
     }
 
     private void drawIoPanel(Consumer<String> openScreen) {
-        sectionAccentHeader(tr("gui.panel.io.header"));
         if (actionTile("##io_save", GuiIconResources.icon16("save"), tr("gui.panel.io.save"), "/bp schematic save", false)) {
             GuiEditorPackets.schemSaveSelection("quick_save");
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##io_browser", GuiIconResources.icon16("folder"), tr(EditorScreenId.SCHEMATIC_BROWSER.langKey), null, false)) {
             openScreen.accept(EditorScreenId.SCHEMATIC_BROWSER.id);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##io_export", GuiIconResources.icon16("export"), tr("gui.export_modal.title"), null, false)) {
             openScreen.accept(EditorScreenId.EXPORT.id);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##io_refresh", GuiIconResources.icon16("refresh"), tr("gui.common.refresh"), "/bp schematic list", false)) {
             GuiEditorPackets.schemList();
         }
@@ -564,22 +573,24 @@ public final class ImGuiRightPanels {
         ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x));
         ImGui.inputTextWithHint("##io_q", tr("gui.panel.io.search"), ioSearch);
         String q = ioSearch.get().toLowerCase(Locale.ROOT);
+        int shown = 0;
         for (SchematicListStore.Entry e : SchematicListStore.getEntries()) {
             if (!q.isEmpty() && !e.name().toLowerCase(Locale.ROOT).contains(q)) continue;
-            if (ImGui.selectable(txt(e.name() + " (" + e.size() + ")"), e.name().equals(SchematicListStore.getSelected()))) {
+            shown++;
+            if (ImGuiWidgets.listRow(e.name() + " (" + e.size() + ")", "##io_" + e.name(), e.name().equals(SchematicListStore.getSelected()))) {
                 SchematicListStore.setSelected(e.name());
                 GuiEditorPackets.schemLoad(e.name());
             }
         }
+        if (shown == 0) ImGuiWidgets.note(tr(q.isEmpty() ? "gui.panel.io.empty" : "gui.panel.io.no_match"));
     }
 
     private void drawClipboardPanel(EditorState st, Consumer<String> openScreen) {
-        sectionAccentHeader(tr("gui.panel.clip.header"));
         if (actionTile("##cp_copy", GuiIconResources.icon16("copy"), tr("gui.panel.actions.copy"),
             clipboardIncludeEntities ? "/bp clipboard copy -e" : "/bp clipboard copy", false)) {
             performClipboardCopy(st);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##cp_paste", GuiIconResources.icon16("paste"), tr("gui.panel.actions.paste"),
             clipboardIncludeEntities ? "/bp clipboard paste" : "/bp clipboard paste", false)) {
             if (clipboardIncludeEntities) {
@@ -588,29 +599,29 @@ public final class ImGuiRightPanels {
                 EditorState.get().armPastePlacement();
             }
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##cp_rot", GuiIconResources.icon16("rotate"), tr("gui.panel.clip.rotate"), "/bp clipboard rotate 90", false)) {
             ClipboardCommandHelper.sendRotateCommand(90);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##cp_flip", GuiIconResources.icon16("flip"), tr("gui.panel.clip.flip"), "/bp clipboard flip", false)) {
             ClipboardCommandHelper.sendFlipCommand("look");
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##cp_hist", GuiIconResources.icon16("history"), tr("gui.clipboard_history.title"), "/bp history clipboard", false)) {
             ClipboardHistoryStore.request();
             openScreen.accept(EditorScreenId.CLIPBOARD_HISTORY.id);
         }
 
         ImBoolean incEnt = new ImBoolean(clipboardIncludeEntities);
-        if (ImGui.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
+        if (ImGuiWidgets.checkbox(tr("gui.panel.clip.include_entities"), incEnt)) {
             clipboardIncludeEntities = incEnt.get();
         }
 
         ImGui.spacing();
         List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
         if (entries.isEmpty()) {
-            ImGui.textWrapped(tr("gui.panel.clipboard.empty_hint"));
+            ImGuiWidgets.paragraph(tr("gui.panel.clipboard.empty_hint"));
             if (st != null && st.hasSelection) {
                 if (smallButton(tr("gui.panel.actions.copy") + "##cp_empty_act")) {
                     performClipboardCopy(st);
@@ -622,7 +633,7 @@ public final class ImGuiRightPanels {
             for (var ce : entries) {
                 String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
                     + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
-                if (ImGui.selectable(txt(lbl) + "##ce_" + ce.slot(), ce.current())) {
+                if (ImGuiWidgets.listRow(lbl, "##ce_" + ce.slot(), ce.current())) {
                     GuiEditorPackets.bpCommand("/bp history clipboard use " + ce.slot());
                 }
             }
@@ -651,15 +662,14 @@ public final class ImGuiRightPanels {
         Consumer<String> openScreen,
         Consumer<String> openPaletteWithCommand
     ) {
-        sectionAccentHeader(tr("gui.panel.history.title"));
         if (actionTile("##h_undo", GuiIconResources.icon16("undo"), tr("gui.panel.actions.undo"), "/bp history undo", false)) {
             ClipboardCommandHelper.sendUndoCommand();
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##h_redo", GuiIconResources.icon16("redo"), tr("gui.panel.actions.redo"), "/bp history redo", false)) {
             ClipboardCommandHelper.sendRedoCommand();
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##h_snap", GuiIconResources.icon16("save"), tr("gui.panel.history.snapshot"), "/bp history snapshot save", false)) {
             ClipboardCommandHelper.sendSnapshotCommand("");
         }
@@ -668,14 +678,14 @@ public final class ImGuiRightPanels {
         ImGui.spacing();
         List<String> undo = HistoryListStore.undoRows();
         if (undo.isEmpty()) {
-            ImGui.textWrapped(tr("gui.panel.history.empty"));
+            ImGuiWidgets.paragraph(tr("gui.panel.history.empty"));
             if (smallButton(tr("gui.panel.history.start_select") + "##h_empty_sel")) {
                 openScreen.accept("quick.tool.select");
             }
         } else {
             for (int i = 0; i < undo.size(); i++) {
                 String row = undo.get(i);
-                if (ImGui.selectable(txt(row) + "##hr_" + i)) {
+                if (ImGuiWidgets.listRow(row, "##hr_" + i, false)) {
                     if (mc != null && mc.keyboard != null) {
                         mc.keyboard.setClipboard(row);
                     }
@@ -685,10 +695,10 @@ public final class ImGuiRightPanels {
         }
 
         ImGui.separator();
-        ImGui.textDisabled(tr("gui.panel.history.cmd_log"));
+        ImGuiWidgets.note(tr("gui.panel.history.cmd_log"));
         List<GuiEditorPackets.CommandLogEntry> cmdLog = GuiEditorPackets.commandLog();
         if (!cmdLog.isEmpty()) {
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             if (smallButton(tr("gui.panel.history.cmd_log_copy_all") + "##hcl_all")) {
                 StringBuilder all = new StringBuilder();
                 for (int i = 0; i < cmdLog.size(); i++) {
@@ -708,7 +718,7 @@ public final class ImGuiRightPanels {
         }
         if (ImGui.beginChild("##h_cmd_log", 0f, 112f, true)) {
             if (cmdLog.isEmpty()) {
-                ImGui.textDisabled(tr("gui.panel.history.cmd_log_empty"));
+                ImGuiWidgets.note(tr("gui.panel.history.cmd_log_empty"));
             } else {
                 var zone = java.time.ZoneId.systemDefault();
                 for (int i = 0; i < cmdLog.size(); i++) {
@@ -724,7 +734,8 @@ public final class ImGuiRightPanels {
                         ImGuiWidgets.tooltip(tr("gui.panel.history.cmd_to_palette"), entry.command());
                     }
                     ImGui.sameLine(0, 4f);
-                    if (ImGui.selectable(txt("[" + ts + "] " + entry.command()) + "##hcl_" + i)) {
+                    if (ImGuiWidgets.listRow(ts + "  " + entry.command(), "##hcl_" + i, entry.timestampMs() == openLogEntry)) {
+                        openLogEntry = entry.timestampMs();
                         if (mc != null && mc.keyboard != null) {
                             mc.keyboard.setClipboard(entry.command());
                         }
@@ -736,18 +747,18 @@ public final class ImGuiRightPanels {
                 }
             }
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         if (drawPanelAdvancedToggle(st, "history")) {
             ImGui.separator();
-            ImGui.textDisabled(tr("gui.panel.history.world_changes"));
+            ImGuiWidgets.note(tr("gui.panel.history.world_changes"));
             String[] scopeKeys = {
                 "gui.panel.history.scope.nearby",
                 "gui.panel.history.scope.target",
                 "gui.panel.history.scope.selection"
             };
             for (int i = 0; i < scopeKeys.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 3f);
+                if (i > 0) ImGui.sameLine(0, 4f);
                 boolean act = historyScope == i;
                 if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
                 if (smallButton(tr(scopeKeys[i]) + "##hsc_" + i)) {
@@ -757,7 +768,7 @@ public final class ImGuiRightPanels {
             }
 
             ImGui.alignTextToFramePadding();
-            ImGui.textDisabled(tr("gui.panel.history.radius"));
+            ImGuiWidgets.note(tr("gui.panel.history.radius"));
             ImGui.sameLine(0, 4f);
             int maxRad = ServerLimits.searchRadius();
             historyFindRadius = Math.min(historyFindRadius, maxRad);
@@ -765,9 +776,9 @@ public final class ImGuiRightPanels {
             if (editableIntBox("h_rad", rad, 0, maxRad, 42f)) {
                 historyFindRadius = rad.get();
             }
-            ImGui.sameLine(0, 6f);
+            ImGui.sameLine(0, 8f);
             ImGui.alignTextToFramePadding();
-            ImGui.textDisabled(tr("gui.panel.history.minutes"));
+            ImGuiWidgets.note(tr("gui.panel.history.minutes"));
             ImGui.sameLine(0, 4f);
             ImInt mins = new ImInt(historyFindMinutes);
             if (editableIntBox("h_min", mins, 1, 1440, 46f)) {
@@ -850,7 +861,7 @@ public final class ImGuiRightPanels {
                 return;
             }
             ImGui.sameLine(0, 4f);
-            ImGui.text(tr("gui.panel.world.slice.clock"));
+            ImGui.textUnformatted(tr("gui.panel.world.slice.clock"));
 
             float drawW = fitPixelCanvas(availW, TimeDialCanvas.WIDTH);
             float drawH = TimeDialCanvas.HEIGHT * (drawW / TimeDialCanvas.WIDTH);
@@ -933,7 +944,7 @@ public final class ImGuiRightPanels {
             }
         }
         String cap = sliceCanvas.currentCaption(sceneHoverLocalX, sceneHoverLocalY, sceneHovered);
-        ImGui.textDisabled(txt(cap));
+        ImGuiWidgets.note(txt(cap));
     }
 
     private void drawWorldDetailDrawer(EditorState st) {
@@ -942,7 +953,7 @@ public final class ImGuiRightPanels {
             return;
         }
         ImGui.sameLine(0, 4f);
-        ImGui.text(tr(worldSliceKey(worldDetail)));
+        ImGui.textUnformatted(tr(worldSliceKey(worldDetail)));
         switch (worldDetail) {
             case "steve" -> drawRuleToggleList(st,
                 "naturalRegeneration", "buildpaliPlayerInvulnerability", "fallDamage",
@@ -975,8 +986,8 @@ public final class ImGuiRightPanels {
     private void drawWorldIconMode(EditorState st) {
         MinecraftClient mc = MinecraftClient.getInstance();
         String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
-        ImGui.text(txt(clk));
-        ImGui.sameLine(0, 6f);
+        ImGui.textUnformatted(txt(clk));
+        ImGui.sameLine(0, 8f);
         if (iconTile("##wi_dawn", GuiIconResources.icon16("sun"), 20f, tr("gui.panel.world.sunrise"), "/time set 1000", false)) GuiEditorPackets.world("time", "1000");
         ImGui.sameLine(0, 2f);
         if (iconTile("##wi_noon", GuiIconResources.icon16("light_bulb"), 20f, tr("gui.panel.world.noon"), "/time set 6000", false)) GuiEditorPackets.world("time", "6000");
@@ -995,7 +1006,7 @@ public final class ImGuiRightPanels {
         int idx = 0;
         for (SliceLayout.Spot s : SliceLayout.SPOTS) {
             if (s.drawer()) continue;
-            if (idx % cols != 0) ImGui.sameLine(0, 3f);
+            if (idx % cols != 0) ImGui.sameLine(0, 4f);
             boolean on = Boolean.TRUE.equals(WorldRuleStore.on(s.what()));
             String title = Text.translatable(WorldSliceCanvas.labelKey(s)).getString();
             String state = tr(on ? "gui.common.on" : "gui.common.off");
@@ -1011,8 +1022,8 @@ public final class ImGuiRightPanels {
     private void drawWorldListMode(EditorState st) {
         MinecraftClient mc = MinecraftClient.getInstance();
         String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
-        ImGui.text(tr("gui.panel.world.time_fmt", clk));
-        ImGui.sameLine(0, 6f);
+        ImGui.textUnformatted(tr("gui.panel.world.time_fmt", clk));
+        ImGui.sameLine(0, 8f);
         if (iconTile("##wl_day", GuiIconResources.icon16("sun"), 18f, tr("gui.panel.world.sunrise"), null, false)) GuiEditorPackets.world("time", "1000");
         ImGui.sameLine(0, 2f);
         if (iconTile("##wl_noon", GuiIconResources.icon16("light_bulb"), 18f, tr("gui.panel.world.noon"), null, false)) GuiEditorPackets.world("time", "6000");
@@ -1027,11 +1038,11 @@ public final class ImGuiRightPanels {
         ImGui.inputTextWithHint("##wr_filter", tr("gui.panel.world.rule_search"), worldRuleFilter);
         String q = worldRuleFilter.get().toLowerCase(Locale.ROOT);
         for (Map.Entry<String, String> e : WorldRuleStore.snapshot().entrySet()) {
-            if (!q.isEmpty() && !e.getKey().toLowerCase(Locale.ROOT).contains(q)) continue;
+            if (!q.isEmpty() && !(e.getKey() + " " + ruleName(e.getKey())).toLowerCase(Locale.ROOT).contains(q)) continue;
             String val = e.getValue();
             if ("true".equals(val) || "false".equals(val)) {
                 boolean on = "true".equals(val);
-                if (toggleSwitchRow("##rule_" + e.getKey(), e.getKey(), on)) {
+                if (ruleRow("##rule_", e.getKey(), on)) {
                     setBooleanRule(e.getKey(), !on);
                 }
                 drawRulePinContextMenu(st, e.getKey());
@@ -1041,16 +1052,23 @@ public final class ImGuiRightPanels {
                     int maxBound = Math.max(1000, Math.abs(curNum) * 2);
                     drawRuleNumber(e.getKey(), curNum, 0, maxBound);
                 } catch (NumberFormatException nfe) {
-                    ImGui.textDisabled(txt(e.getKey() + " = " + val));
+                    ImGuiWidgets.note(txt(e.getKey() + " = " + val));
                 }
             }
         }
     }
 
+    /** A game rule by its name in the player's language; the word a command takes is in the tooltip. */
+    private static boolean ruleRow(String id, String rule, boolean on) {
+        boolean clicked = toggleSwitchRow(id + rule, ruleName(rule), on);
+        if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(ruleName(rule), "/gamerule " + rule);
+        return clicked;
+    }
+
     private static void drawRuleToggleList(EditorState st, String... rules) {
         for (String rule : rules) {
             boolean on = Boolean.TRUE.equals(WorldRuleStore.on(rule));
-            if (toggleSwitchRow("##det_" + rule, rule, on)) {
+            if (ruleRow("##det_", rule, on)) {
                 setBooleanRule(rule, !on);
             }
             drawRulePinContextMenu(st, rule);
@@ -1060,10 +1078,7 @@ public final class ImGuiRightPanels {
     private static void drawRuleNumber(String rule, int fallback, int min, int max) {
         Integer cur = WorldRuleStore.number(rule);
         ImInt val = new ImInt(Math.max(min, Math.min(max, cur != null ? cur : fallback)));
-        ImGui.alignTextToFramePadding();
-        ImGui.text(txt(rule));
-        ImGui.sameLine(0, 6f);
-        if (editableIntBox("rule_" + rule, val, min, max, Math.max(54f, ImGui.getContentRegionAvail().x))) {
+        if (ImGuiWidgets.numberRow("rule_" + rule, ruleName(rule), val, min, max)) {
             String v = String.valueOf(val.get());
             WorldRuleStore.assume(rule, v);
             GuiEditorPackets.world("gamerule", rule + " " + v);
@@ -1101,21 +1116,28 @@ public final class ImGuiRightPanels {
     }
 
     private void drawMonitoringPanel(Set<String> visibleControlIds, Predicate<String> invokeAction) {
-        sectionAccentHeader(tr("gui.panel.monitoring.title"));
         JobListStore.requestIfStale(500);
-        ImGui.text(tr("gui.panel.monitoring.stats", JobListStore.tps(), JobListStore.waiting()));
+        ImGui.textUnformatted(tr("gui.panel.monitoring.stats", JobListStore.tps(), JobListStore.waiting()));
         List<JobListStore.Job> jobs = JobListStore.jobs();
         if (jobs.isEmpty()) {
-            ImGui.textDisabled(tr("gui.panel.monitoring.empty"));
+            ImGuiWidgets.note(tr("gui.panel.monitoring.empty"));
             return;
         }
         for (var job : jobs) {
             String btnId = "jobs.item.toggle." + job.number();
             visibleControlIds.add(btnId);
             float frac = Math.max(0f, Math.min(1f, job.percent() / 100.0f));
-            ImGui.text(txt("#" + job.number() + " " + job.name()));
-            ImGui.progressBar(frac, Math.max(60f, ImGui.getContentRegionAvail().x - 28f), 14f, job.percent() + "%");
+            ImGui.textUnformatted(ImGuiWidgets.wrapped(txt("#" + job.number() + " " + job.name()), ImGui.getContentRegionAvailX()));
+            float rowX = ImGui.getCursorPosX(), rowY = ImGui.getCursorPosY();
+            float rowW = Math.max(110f, ImGui.getContentRegionAvailX());
+            ImGui.setCursorPosY(rowY + 6f);
+            ImGui.progressBar(frac, rowW - 60f, 8f, "");
             ImGui.sameLine(0, 4f);
+            ImGui.setCursorPosY(rowY + 3f);
+            ImGui.textUnformatted(txt(job.percent() + "%"));
+            ImGui.sameLine(0, 0f);
+            ImGui.setCursorPosX(rowX + rowW - 20f);
+            ImGui.setCursorPosY(rowY);
             if (iconTile("##" + btnId,
                 GuiIconResources.icon16(job.paused() ? "play" : "pause"), 20f,
                 tr(job.paused() ? "gui.panel.monitoring.resume" : "gui.panel.monitoring.pause"), null, !job.paused())) {
@@ -1124,22 +1146,53 @@ public final class ImGuiRightPanels {
         }
     }
 
+    /** One turn of the talk: what the user asked on a tinted ground, answers plain, notices muted, failures in the danger colour. */
+    private static void drawAiMessage(AiChatMessage msg) {
+        String said = msg.content == null ? "" : msg.content;
+        boolean asked = msg.role == AiChatMessage.Role.USER;
+        if (asked) {
+            float w = ImGui.getContentRegionAvailX();
+            String shown = ImGuiWidgets.wrapped(txt(said), w - 10f);
+            float h = ImGui.calcTextSize(shown).y + 6f;
+            ImVec2 p = ImGui.getCursorScreenPos();
+            ImGui.getWindowDrawList().addRectFilled(p.x, p.y, p.x + w, p.y + h,
+                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.PILL_BG)), 3f);
+            ImGui.getWindowDrawList().addText(p.x + 5f, p.y + 3f, ImGui.getColorU32(ImGuiCol.Text), shown);
+            ImGui.dummy(w, h);
+        } else if (msg.isError) {
+            ImGui.pushStyleColor(ImGuiCol.Text, ImGuiThemeBridge.abgr(EditorStyle.semanticDangerText()));
+            ImGuiWidgets.paragraph(txt(said));
+            ImGui.popStyleColor();
+        } else if (msg.isThinking || msg.role == AiChatMessage.Role.SYSTEM) {
+            if (!said.isEmpty()) ImGuiWidgets.note(txt(said));
+        } else if (!said.isEmpty()) {
+            ImGuiWidgets.paragraph(txt(said));
+        }
+        if (msg.hasStatus()) ImGuiWidgets.note(txt(msg.statusText));
+        for (int i = 0; msg.commands != null && i < msg.commands.size(); i++) {
+            String command = msg.commands.get(i);
+            if (ImGuiWidgets.listRow(command, "##ai_cmd_" + msg.jobId + "_" + i, false)) {
+                MinecraftClient.getInstance().keyboard.setClipboard(command);
+                EditorState.get().showToast(tr("gui.toast.copied", command), false);
+            }
+            if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(command, tr("gui.status.cmd_copy_tip"));
+        }
+        ImGui.dummy(0f, 4f);
+    }
+
     private void drawAiPanel() {
-        sectionAccentHeader(tr("gui.panel.ai.title"));
         AiSessionManager ai = AiSessionManager.getInstance();
         float availH = Math.max(80f, ImGui.getContentRegionAvail().y - 34f);
         if (ImGui.beginChild("##ai_hist", 0f, availH, false)) {
-            for (AiChatMessage msg : ai.getMessages()) {
-                String prefix = tr(msg.role == AiChatMessage.Role.USER ? "gui.panel.ai.user_prefix" : "gui.panel.ai.bot_prefix");
-                ImGui.textWrapped(txt(prefix + (msg.content == null ? "" : msg.content)));
-            }
+            if (ai.getMessages().isEmpty()) ImGuiWidgets.note(tr("gui.panel.ai.welcome"));
+            for (AiChatMessage msg : ai.getMessages()) drawAiMessage(msg);
         }
-        ImGui.endChild();
+        ImGuiFit.endChild();
 
         float inputW = Math.max(60f, ImGui.getContentRegionAvail().x - 52f);
         ImGui.setNextItemWidth(inputW);
         ImGui.inputTextWithHint("##ai_in", tr("gui.ai.placeholder"), aiInput);
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (iconTile("##ai_send", GuiIconResources.icon16("play"), 20f, tr("gui.panel.ai.send"), null, ai.isProcessing())) {
             String prompt = aiInput.get().trim();
             if (!prompt.isEmpty()) {
@@ -1147,7 +1200,7 @@ public final class ImGuiRightPanels {
                 aiInput.set("");
             }
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (iconTile("##ai_clr", GuiIconResources.icon16("trash"), 20f, tr("gui.panel.ai.clear_chat"), null, false)) {
             ai.clearHistory();
         }

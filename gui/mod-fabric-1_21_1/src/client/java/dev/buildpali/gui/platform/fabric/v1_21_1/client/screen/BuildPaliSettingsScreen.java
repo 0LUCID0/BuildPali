@@ -3,9 +3,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiInputBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
@@ -57,11 +59,11 @@ public final class BuildPaliSettingsScreen extends Screen {
         ImGui.setNextWindowSize(w, h, ImGuiCond.Always);
         if (ImGui.begin(title.getString() + "##standalone_settings",
                 ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoCollapse)) {
-            category = panels.drawSettingsModalBody(st, category, sectionOpenAsPopup,
+            category = panels.settings.draw(st, category, new ImGuiSettingsPanel.Host(sectionOpenAsPopup,
                     v -> sectionOpenAsPopup = v, workspaceLayout, l -> workspaceLayout = l,
-                    this::saveLayout, this::applyCompact, this::close);
+                    this::saveLayout, this::applyCompact, this::close));
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGuiMinecraftOverlay.renderItems(context);
         ImGuiContextManager.endFrameAndRender(context);
     }

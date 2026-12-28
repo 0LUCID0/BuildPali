@@ -59,21 +59,21 @@ public final class ImGuiThemeBridge {
         if (style == null) return;
 
         style.setWindowRounding(0.0f);
-        style.setChildRounding(2.0f);
-        style.setFrameRounding(2.0f);
+        style.setChildRounding(3.0f);
+        style.setFrameRounding(3.0f);
         style.setPopupRounding(3.0f);
         style.setScrollbarRounding(3.0f);
-        style.setGrabRounding(2.0f);
-        style.setTabRounding(2.0f);
+        style.setGrabRounding(3.0f);
+        style.setTabRounding(3.0f);
         style.setWindowBorderSize(1.0f);
         style.setChildBorderSize(1.0f);
-        style.setFrameBorderSize(1.0f);
+        style.setFrameBorderSize(EditorStyle.outlined() ? 1.0f : 0.0f);
         style.setPopupBorderSize(1.0f);
         style.setWindowMinSize(1.0f, 1.0f);
-        style.setWindowPadding(3.0f, 3.0f);
-        style.setFramePadding(3.0f, 1.5f);
-        style.setItemSpacing(3.0f, 2.0f);
-        style.setItemInnerSpacing(2.0f, 2.0f);
+        style.setWindowPadding(4.0f, 4.0f);
+        style.setFramePadding(4.0f, 2.0f);
+        style.setItemSpacing(4.0f, 4.0f);
+        style.setItemInnerSpacing(4.0f, 2.0f);
         style.setScrollbarSize(4.0f);
         style.setFontScaleMain(1.0f);
         style.setFontScaleDpi(1.0f);
@@ -83,7 +83,7 @@ public final class ImGuiThemeBridge {
         setArgb(style, ImGuiCol.WindowBg, EditorStyle.get(EditorStyle.Token.WINDOW_BG));
         setArgb(style, ImGuiCol.ChildBg, EditorStyle.get(EditorStyle.Token.SECTION_BG));
         setArgb(style, ImGuiCol.PopupBg, EditorStyle.get(EditorStyle.Token.POPUP_BG));
-        setArgb(style, ImGuiCol.Border, EditorStyle.get(EditorStyle.Token.BORDER));
+        setArgb(style, ImGuiCol.Border, EditorStyle.get(EditorStyle.outlined() ? EditorStyle.Token.BORDER : EditorStyle.Token.SEPARATOR));
         setArgb(style, ImGuiCol.FrameBg, EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR));
         setArgb(style, ImGuiCol.FrameBgHovered, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
         setArgb(style, ImGuiCol.FrameBgActive, EditorStyle.get(EditorStyle.Token.PILL_BG));
@@ -97,16 +97,17 @@ public final class ImGuiThemeBridge {
         setArgb(style, ImGuiCol.CheckMark, EditorStyle.get(EditorStyle.Token.ACCENT));
         setArgb(style, ImGuiCol.SliderGrab, EditorStyle.get(EditorStyle.Token.ACCENT));
         setArgb(style, ImGuiCol.SliderGrabActive, EditorStyle.get(EditorStyle.Token.CHIP_ARMED_HOVERED));
+        setArgb(style, ImGuiCol.PlotHistogram, EditorStyle.get(EditorStyle.Token.ACCENT));
         setArgb(style, ImGuiCol.Button, EditorStyle.get(EditorStyle.Token.BUTTON));
         setArgb(style, ImGuiCol.ButtonHovered, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
-        setArgb(style, ImGuiCol.ButtonActive, EditorStyle.get(EditorStyle.Token.CHIP_ARMED));
-        setArgb(style, ImGuiCol.Header, EditorStyle.get(EditorStyle.Token.SECTION_BG));
+        setArgb(style, ImGuiCol.ButtonActive, EditorStyle.get(EditorStyle.Token.SELECTED));
+        setArgb(style, ImGuiCol.Header, EditorStyle.get(EditorStyle.Token.SELECTED));
         setArgb(style, ImGuiCol.HeaderHovered, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
-        setArgb(style, ImGuiCol.HeaderActive, EditorStyle.get(EditorStyle.Token.CHIP_ARMED));
+        setArgb(style, ImGuiCol.HeaderActive, EditorStyle.get(EditorStyle.Token.SELECTED));
         setArgb(style, ImGuiCol.Separator, EditorStyle.get(EditorStyle.Token.SEPARATOR));
         setArgb(style, ImGuiCol.Tab, EditorStyle.get(EditorStyle.Token.PILL_BG));
         setArgb(style, ImGuiCol.TabHovered, EditorStyle.get(EditorStyle.Token.BUTTON_HOVERED));
-        setArgb(style, ImGuiCol.TabSelected, EditorStyle.get(EditorStyle.Token.CHIP_ARMED));
+        setArgb(style, ImGuiCol.TabSelected, EditorStyle.get(EditorStyle.Token.SELECTED));
         setArgb(style, ImGuiCol.ModalWindowDimBg, 0x70000000);
     }
 

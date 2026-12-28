@@ -6,7 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRende
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 
 /**
- * The material: one pattern ("stone", "60%stone,40%andesite") that every tool builds with. It used to be three - the
+ * The material: one pattern ("stone", "weight(3,stone),andesite") that every tool builds with. It used to be three - the
  * brush's block, the shape's (and text's) material, the fill buttons' pattern slots - each set from a different place,
  * so a block picked in the palette reached some tools and not others. {@link #set} puts it in all three, re-binds an
  * armed brush and redraws the ghost; the palette, the eyedropper and the pattern modal set it.

@@ -79,7 +79,7 @@ public class EditorSettingsState {
 
     // Building
     public int selectedGridSnap = 0;
-    /** The editor's own GUI scale: 0 auto (the largest leaving at least 640x360), else 1..4. See EditorGuiScale. */
+    /** The editor's own GUI scale: 0 auto (readable controls, more room on big screens), else 1..4. See EditorGuiScale. */
     /** Editor GUI scale: 0.0 = Auto (adaptive 0.25x steps), or explicit 1.0..4.0 in 0.25x steps. */
     public double editorGuiScale = 0.0;
     /** Uses the bundled SUIT TTF UI font inside the editor screen when true, falling back to vanilla default when false. */
@@ -102,6 +102,11 @@ public class EditorSettingsState {
     public boolean showCommandInStatusBar = true;
     /** Reopens independent editor windows that were open when the editor was last closed (spec §9.3). */
     public boolean reopenWindowsOnOpen = false;
+    /** Saved views as a row of tabs over the viewport; they are always in the top bar's list. */
+    public boolean savedViewTabs = false;
+    public boolean showFps = false;
+    /** The right dock's panels last looked at, one per activity, by id. */
+    public String lastRightPanels = "";
     /** Whether the first-run 4-item onboarding wizard has been completed or skipped (null in old files -> treated true). */
     public Boolean onboardingCompleted = Boolean.FALSE;
     /** Comma-separated completed tutorial part IDs (spec §9.6). */
@@ -132,7 +137,7 @@ public class EditorSettingsState {
     public String localLlmModel = "qwen2.5-coder:7b";
 
     // UI & Theme
-    public int panelGlassOpacity = 85; // 패널 유리 투명도 (10 ~ 100%)
+    public int panelGlassOpacity = 100; // 패널 유리 투명도 (10 ~ 100%)
     public int selectedThemePreset = 0; // EditorStyle.DARK, LIGHT, CONTRAST
     public int uiAccentColor = 0xFF4A9EFF; // 2D UI 액센트 색상
     /** Style editor: the overridden colours, as EditorStyle.export() writes them ("" = the preset). */
@@ -196,6 +201,9 @@ public class EditorSettingsState {
         controlDensity = ControlDensity.ICONS;
         showCommandInStatusBar = true;
         reopenWindowsOnOpen = false;
+        savedViewTabs = false;
+        showFps = false;
+        lastRightPanels = "";
         onboardingCompleted = Boolean.TRUE;
         rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";
         numberFormatStyle = "comma";
@@ -212,7 +220,7 @@ public class EditorSettingsState {
         localLlmUrl = "http://localhost:11434/api/chat";
         localLlmModel = "qwen2.5-coder:7b";
 
-        panelGlassOpacity = 85;
+        panelGlassOpacity = 100;
         selectedThemePreset = 0;
         uiAccentColor = 0xFF4A9EFF;
         styleOverrides = "";

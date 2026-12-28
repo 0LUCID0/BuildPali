@@ -1,8 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings.Action;
@@ -130,6 +131,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private final ImGuiWindowManager windowManager = new ImGuiWindowManager();
     private final ImGuiToolOptionsPanel toolOptionsPanel = new ImGuiToolOptionsPanel();
     private final ImGuiRightPanels rightPanels = new ImGuiRightPanels();
+
+    /** The right dock's panels. */
+    public ImGuiRightPanels rightPanels() { return rightPanels; }
+
     private final ImGuiOverlayPanels overlayPanels = new ImGuiOverlayPanels();
     private final ImGuiToolsetLauncher toolsetLauncher = new ImGuiToolsetLauncher();
 
@@ -476,6 +481,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGuiContextManager.beginFrame(this.width, this.height, scale, customFont);
         ImGuiMinecraftOverlay.beginFrame(scale);
 
+        layoutState.setSavedViewsBarVisible(EditorState.get().savedViewTabs);
         drawTopBar(lastLayout.topBar());
         if (lastLayout.savedViewsBar().height() > 0) {
             drawSavedViewsBar(lastLayout.savedViewsBar(), st);
@@ -540,7 +546,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             if (ImGui.button(tr("gui.done"))) overlayPanels.editingWorkspace = false;
             ImGui.sameLine();
             if (ImGui.button(tr("gui.layout.components"))) ImGui.openPopup("##workspace_components");
-            if (ImGui.beginPopup("##workspace_components")) {
+            if (ImGuiFit.beginPopup("##workspace_components")) {
                 for (BlockId parent : List.of(BlockId.SELECTION_ACTIONS, BlockId.GLOBAL_ACTIONS, BlockId.ACTIVITY_PANEL)) {
                     if (!ImGui.beginMenu(tr(parent.langKey))) continue;
                     for (BlockId unit : BlockId.values()) {
@@ -554,12 +560,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     }
                     ImGui.endMenu();
                 }
-                ImGui.endPopup();
+                ImGuiFit.endPopup();
             }
             layoutBoard.draw(workspaceLayout, this::saveWorkspaceLayout, workspacePreview.textureId(),
                 (float) workspacePreview.logicalWidth() / Math.max(1, workspacePreview.logicalHeight()));
         }
-        ImGui.end();
+        ImGuiFit.end();
     }
 
     private boolean shouldShowOnboarding(EditorState st) {
@@ -591,23 +597,23 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (classic && width >= 2 * (labelsWidth + 64f) + 88f) {
             for (HeaderMenu menu : HeaderMenu.values()) {
                 if (menu.ordinal() > 0) ImGui.sameLine(0, 2f);
-                if (ImGui.smallButton(menu.label())) ImGui.openPopup(menu.name());
-                if (ImGui.beginPopup(menu.name())) {
+                if (ImGuiWidgets.smallButton(menu.label())) ImGui.openPopup(menu.name());
+                if (ImGuiFit.beginPopup(menu.name())) {
                     drawHeaderActions(menu);
-                    ImGui.endPopup();
+                    ImGuiFit.endPopup();
                 }
             }
         } else {
             if (iconTile("##main_menu", GuiIconResources.icon16("list_view"), 18f,
                     tr("gui.header.main"), null, false)) ImGui.openPopup("##main_menu_popup");
-            if (ImGui.beginPopup("##main_menu_popup")) {
+            if (ImGuiFit.beginPopup("##main_menu_popup")) {
                 for (HeaderMenu menu : HeaderMenu.values()) {
                     if (ImGui.beginMenu(menu.label())) {
                         drawHeaderActions(menu);
                         ImGui.endMenu();
                     }
                 }
-                ImGui.endPopup();
+                ImGuiFit.endPopup();
             }
         }
     }
@@ -617,6 +623,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             case FILE -> {
                 headerScreenItem(EditorScreenId.IO);
                 headerScreenItem(EditorScreenId.SETTINGS);
+                if (ImGui.menuItem(tr("menu.game"))) requestGameMenu = true;
             }
             case EDIT -> {
                 if (ImGui.menuItem(tr("gui.panel.actions.undo"))) GuiEditorPackets.op("undo");
@@ -646,6 +653,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         client.setScreen(this);
     }
 
+    /** The five icons at the right end of the top bar. */
+    private static final float HEADER_RIGHT_W = 5 * 18f + 4 * 2f + 3f;
+
     private void drawTopBar(ImGuiLayoutState.Rect r) {
         ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
         ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
@@ -654,15 +664,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TOOLBAR_BG)));
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 3f, 3f);
         if (ImGui.begin("##BPTopBar", flags)) {
-            drawHeaderMenus(r.width());
-            ImGui.sameLine(0, 2f);
             visibleControlIds.add("header.toggle_left");
             if (iconTile("##tb_tl",
                 GuiIconResources.icon16(layoutState.isLeftCollapsed() ? "chevrons_right" : "chevrons_left"), 18f,
                 tr("gui.dock.toggle_left"), null, false)) {
                 setLeftCollapsed(!isLeftCollapsed());
             }
-            ImGui.sameLine(0, 3f);
+            ImGui.sameLine(0, 2f);
+            drawHeaderMenus(r.width());
+            ImGui.sameLine(0, 8f);
             visibleControlIds.add("header.undo");
             if (iconTile("##tb_undo", GuiIconResources.icon16("undo"), 18f,
                 tr("gui.panel.actions.undo"), "/bp history undo", false)) {
@@ -676,7 +686,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             }
 
             // Centered Command Center pill (symmetric 3:3 groups left & right)
-            float reserved = Math.max(86f, ImGui.getItemRectMaxX() + 6f - r.x());
+            float reserved = Math.max(HEADER_RIGHT_W + 8f, ImGui.getItemRectMaxX() + 8f - r.x());
             float searchW = Math.max(1f, Math.min(Math.min(260f, r.width() * 0.32f), r.width() - 2f * reserved));
             float searchX = Math.max(reserved, (r.width() - searchW) * 0.5f);
             ImGui.sameLine(searchX);
@@ -688,26 +698,35 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImDrawList dl = ImGui.getWindowDrawList();
             int pillBg = EditorStyle.get(sHov ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.ACTIVITY_BAR);
             dl.addRectFilled(sPos.x, sPos.y, sPos.x + searchW, sPos.y + 18f, ImGuiThemeBridge.abgr(pillBg), 3.0f);
-            dl.addRect(sPos.x, sPos.y, sPos.x + searchW, sPos.y + 18f,
-                ImGuiThemeBridge.abgr(EditorStyle.get(sHov ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER)), 3.0f);
-            long sGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("search"));
-            if (sGl > 0L) {
-                dl.addImage(sGl, sPos.x + 5f, sPos.y + 2f, sPos.x + 17f, sPos.y + 16f, 0f, 0f, 1f, 1f,
-                    ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            if (EditorStyle.outlined()) {
+                dl.addRect(sPos.x, sPos.y, sPos.x + searchW, sPos.y + 18f,
+                    ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.BORDER)), 3.0f);
             }
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("search"), sPos.x + 2f, sPos.y, 18f, 18f,
+                EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
             float pillTextH = ImGui.getTextLineHeight();
             float pillTy = sPos.y + (float) Math.floor((18f - pillTextH) * 0.5f);
             String ctrlP = keyHint("command_palette");
             ImVec2 ctrlSz = ImGui.calcTextSize(ctrlP);
             float ctrlX = sPos.x + searchW - ctrlSz.x - 6f;
-            dl.pushClipRect(sPos.x + 20f, sPos.y + 1f, Math.max(sPos.x + 24f, ctrlX - 4f), sPos.y + 17f, true);
-            dl.addText(sPos.x + 21f, pillTy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)),
-                tr("gui.palette.search_short"));
-            dl.popClipRect();
-            dl.addText(ctrlX, pillTy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), ctrlP);
+            // the words first, then the key; in a narrow window the hover text has what is left out
+            String searchName = tr("gui.palette.search_short");
+            float searchNameEnd = sPos.x + 21f + ImGui.calcTextSize(searchName).x;
+            if (searchNameEnd <= sPos.x + searchW - 6f) {
+                dl.addText(sPos.x + 21f, pillTy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), searchName);
+            }
+            if (sHov) ImGuiWidgets.tooltip(searchName, ctrlP);
+            if (searchNameEnd + 8f <= ctrlX) dl.addText(ctrlX, pillTy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), ctrlP);
 
-            float rightX = Math.max(searchX + searchW + 8f, r.width() - 82f);
+            float rightX = Math.max(searchX + searchW + 8f, r.width() - HEADER_RIGHT_W);
             ImGui.sameLine(rightX);
+            drawSavedViewList();
+            ImGui.sameLine(0, 2f);
+            if (iconTile("##tb_pattern", GuiIconResources.icon16("palette"), 18f,
+                tr(EditorScreenId.PATTERN.langKey), null, isScreenOpen(EditorScreenId.PATTERN.id))) {
+                openScreen(EditorScreenId.PATTERN.id);
+            }
+            ImGui.sameLine(0, 2f);
             if (iconTile("##tb_keys", GuiIconResources.icon16("help"), 18f,
                 tr(EditorScreenId.KEYBIND_SHEET.langKey), keyHint("cheat_sheet"), isScreenOpen(EditorScreenId.KEYBIND_SHEET.id))) {
                 openScreen(EditorScreenId.KEYBIND_SHEET.id);
@@ -724,15 +743,111 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 tr("gui.dock.toggle_right"), null, false)) {
                 setRightCollapsed(!isRightCollapsed());
             }
-            ImGui.sameLine(0, 2f);
-            visibleControlIds.add("header.game_menu");
-            if (iconTile("##tb_game", GuiIconResources.icon16("pause"), 18f, tr("menu.game"), null, false)) {
-                requestGameMenu = true;
-            }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
+    }
+
+    /** Saved views as a list under one button: where the camera can go, and saving where it is. */
+    private void drawSavedViewList() {
+        if (iconTile("##tb_views", GuiIconResources.icon16("camera"), 18f, tr("gui.views.title"),
+            activeSavedView == null || activeSavedView.isEmpty() ? null : activeSavedView, false)) {
+            ImGui.openPopup("##BPViewList");
+        }
+        if (!ImGuiFit.beginPopup("##BPViewList")) return;
+        for (SavedViewStore.View v : SavedViewStore.list()) {
+            if (ImGui.menuItem(txt(v.name()), "", v.name().equals(activeSavedView))) {
+                activeSavedView = v.name();
+                SavedViewStore.go(v.name());
+            }
+            if (ImGui.isItemClicked(1)) renameViewInput.set(v.name());
+            if (drawViewMenu(v, EditorState.get())) break;
+        }
+        if (SavedViewStore.list().isEmpty()) ImGuiWidgets.note(tr("gui.views.none"));
+        ImGui.separator();
+        drawSaveView();
+        ImGuiFit.endPopup();
+    }
+
+    /** What a right click on a saved view offers; true when the views changed under the caller's loop. */
+    private boolean drawViewMenu(SavedViewStore.View v, EditorState st) {
+        if (!ImGuiFit.beginPopupContextItem("ctx_sv_" + v.name())) return false;
+        ImGui.setNextItemWidth(110f);
+        ImGui.inputText("##sv_ren_" + v.name(), renameViewInput);
+        ImGui.sameLine(0, 4f);
+        if (smallButton(tr("gui.views.rename") + "##sv_ren_btn_" + v.name())) {
+            String nextName = renameViewInput.get().trim();
+            if (SavedViewStore.rename(v.name(), nextName)) {
+                if (v.name().equals(activeSavedView)) activeSavedView = nextName;
+                if (hiddenViewTabs.remove(v.name())) hiddenViewTabs.add(nextName);
+                ImGui.closeCurrentPopup();
+                ImGuiFit.endPopup();
+                return true;
+            }
+        }
+        if (ImGui.menuItem(tr("gui.views.update"))) {
+            SavedViewStore.save(v.name());
+        }
+        if (ImGui.menuItem(tr(v.isPinned() ? "gui.views.unpin" : "gui.views.pin"))) {
+            SavedViewStore.togglePinned(v.name());
+            if (v.isPinned()) hiddenViewTabs.remove(v.name());
+        }
+        ImGui.separator();
+        ImGuiWidgets.note(tr("gui.views.layers"));
+        boolean curSel = v.showSelection() != null ? v.showSelection() : (st == null || st.showSelectionHud);
+        boolean curGhost = v.showGhost() != null ? v.showGhost() : (st == null || st.ghostPreview);
+        boolean curNotes = v.showNotes() != null ? v.showNotes() : AnnotationStore.isVisible();
+        boolean curSym = v.showSymmetry() != null ? v.showSymmetry() : (st == null || st.showSymmetryPlanes);
+        ImBoolean bSel = new ImBoolean(curSel);
+        ImBoolean bGhost = new ImBoolean(curGhost);
+        ImBoolean bNotes = new ImBoolean(curNotes);
+        ImBoolean bSym = new ImBoolean(curSym);
+        boolean layerChanged = ImGuiWidgets.checkbox(tr("gui.views.layer.selection") + "##svl_s_" + v.name(), bSel);
+        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.ghost") + "##svl_g_" + v.name(), bGhost);
+        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.notes") + "##svl_n_" + v.name(), bNotes);
+        layerChanged |= ImGuiWidgets.checkbox(tr("gui.views.layer.symmetry") + "##svl_m_" + v.name(), bSym);
+        if (layerChanged) {
+            SavedViewStore.updateLayers(v.name(), bSel.get(), bGhost.get(), bNotes.get(), bSym.get(), v.sliceHeight());
+            if (v.name().equals(activeSavedView)) {
+                if (st != null) {
+                    st.showSelectionHud = bSel.get();
+                    st.ghostPreview = bGhost.get();
+                    st.showSymmetryPlanes = bSym.get();
+                }
+                AnnotationStore.setVisible(bNotes.get());
+            }
+        }
+        if (!v.isPinned()) {
+            ImGui.separator();
+            if (ImGui.menuItem(tr("gui.views.hide_tab"))) {
+                hiddenViewTabs.add(v.name());
+            }
+            if (ImGui.menuItem(tr("gui.common.delete"))) {
+                if (v.name().equals(activeSavedView)) activeSavedView = "";
+                hiddenViewTabs.remove(v.name());
+                SavedViewStore.delete(v.name());
+                ImGuiFit.endPopup();
+                return true;
+            }
+        }
+        ImGuiFit.endPopup();
+        return false;
+    }
+
+    private void drawSaveView() {
+        ImGui.setNextItemWidth(110f);
+        ImGui.inputTextWithHint("##sv_name", tr("gui.views.name_hint"), savedViewInput);
+        ImGui.sameLine(0, 4f);
+        if (smallButton(tr("gui.common.save") + "##sv_save_btn")) {
+            String n = savedViewInput.get().trim();
+            if (!n.isEmpty() && SavedViewStore.save(n)) {
+                hiddenViewTabs.remove(n);
+                activeSavedView = n;
+                savedViewInput.set("");
+                ImGui.closeCurrentPopup();
+            }
+        }
     }
 
     private void drawSavedViewsBar(ImGuiLayoutState.Rect r, EditorState st) {
@@ -775,7 +890,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     continue;
                 }
                 usedW += estW;
-                ImGui.sameLine(0, 3f);
+                ImGui.sameLine(0, 4f);
                 boolean sel = v.name().equals(activeSavedView);
                 if (sel) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
                 if (smallButton(txt(tabTxt) + "##sv_tab_" + v.name())) {
@@ -797,67 +912,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (ImGui.isItemClicked(1)) {
                     renameViewInput.set(v.name());
                 }
-                if (ImGui.beginPopupContextItem("ctx_sv_" + v.name())) {
-                    ImGui.setNextItemWidth(110f);
-                    ImGui.inputText("##sv_ren_" + v.name(), renameViewInput);
-                    ImGui.sameLine(0, 4f);
-                    if (smallButton(tr("gui.views.rename") + "##sv_ren_btn_" + v.name())) {
-                        String nextName = renameViewInput.get().trim();
-                        if (SavedViewStore.rename(v.name(), nextName)) {
-                            if (v.name().equals(activeSavedView)) activeSavedView = nextName;
-                            if (hiddenViewTabs.remove(v.name())) hiddenViewTabs.add(nextName);
-                            ImGui.closeCurrentPopup();
-                            ImGui.endPopup();
-                            break;
-                        }
-                    }
-                    if (ImGui.menuItem(tr("gui.views.update"))) {
-                        SavedViewStore.save(v.name());
-                    }
-                    if (ImGui.menuItem(tr(v.isPinned() ? "gui.views.unpin" : "gui.views.pin"))) {
-                        SavedViewStore.togglePinned(v.name());
-                        if (v.isPinned()) hiddenViewTabs.remove(v.name());
-                    }
-                    ImGui.separator();
-                    ImGui.textDisabled(tr("gui.views.layers"));
-                    boolean curSel = v.showSelection() != null ? v.showSelection() : (st == null || st.showSelectionHud);
-                    boolean curGhost = v.showGhost() != null ? v.showGhost() : (st == null || st.ghostPreview);
-                    boolean curNotes = v.showNotes() != null ? v.showNotes() : AnnotationStore.isVisible();
-                    boolean curSym = v.showSymmetry() != null ? v.showSymmetry() : (st == null || st.showSymmetryPlanes);
-                    ImBoolean bSel = new ImBoolean(curSel);
-                    ImBoolean bGhost = new ImBoolean(curGhost);
-                    ImBoolean bNotes = new ImBoolean(curNotes);
-                    ImBoolean bSym = new ImBoolean(curSym);
-                    boolean layerChanged = ImGui.checkbox(tr("gui.views.layer.selection") + "##svl_s_" + v.name(), bSel);
-                    layerChanged |= ImGui.checkbox(tr("gui.views.layer.ghost") + "##svl_g_" + v.name(), bGhost);
-                    layerChanged |= ImGui.checkbox(tr("gui.views.layer.notes") + "##svl_n_" + v.name(), bNotes);
-                    layerChanged |= ImGui.checkbox(tr("gui.views.layer.symmetry") + "##svl_m_" + v.name(), bSym);
-                    if (layerChanged) {
-                        SavedViewStore.updateLayers(v.name(), bSel.get(), bGhost.get(), bNotes.get(), bSym.get(), v.sliceHeight());
-                        if (v.name().equals(activeSavedView)) {
-                            if (st != null) {
-                                st.showSelectionHud = bSel.get();
-                                st.ghostPreview = bGhost.get();
-                                st.showSymmetryPlanes = bSym.get();
-                            }
-                            AnnotationStore.setVisible(bNotes.get());
-                        }
-                    }
-                    if (!v.isPinned()) {
-                        ImGui.separator();
-                        if (ImGui.menuItem(tr("gui.views.hide_tab"))) {
-                            hiddenViewTabs.add(v.name());
-                        }
-                        if (ImGui.menuItem(tr("gui.common.delete"))) {
-                            if (v.name().equals(activeSavedView)) activeSavedView = "";
-                            hiddenViewTabs.remove(v.name());
-                            SavedViewStore.delete(v.name());
-                            ImGui.endPopup();
-                            break;
-                        }
-                    }
-                    ImGui.endPopup();
-                }
+                if (drawViewMenu(v, st)) break;
             }
             if (!ImGui.isMouseDown(0)) {
                 draggingSavedView = null;
@@ -865,13 +920,13 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
             if (!overflowViews.isEmpty()) {
                 ImGui.sameLine(0, 4f);
-                if (smallButton("...##sv_more")) {
+                if (smallButton("+" + overflowViews.size() + "##sv_more")) {
                     ImGui.openPopup("##BPOverflowViewsPopup");
                 }
                 if (ImGui.isItemHovered()) {
                     ImGuiWidgets.tooltip(tr("gui.views.overflow_tip"), null);
                 }
-                if (ImGui.beginPopup("##BPOverflowViewsPopup")) {
+                if (ImGuiFit.beginPopup("##BPOverflowViewsPopup")) {
                     for (SavedViewStore.View ov : overflowViews) {
                         String ovLabel = ov.isPinned() ? ("* " + ov.name()) : ov.name();
                         if (ImGui.menuItem(txt(ovLabel))) {
@@ -880,7 +935,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                             SavedViewStore.go(ov.name());
                         }
                     }
-                    ImGui.endPopup();
+                    ImGuiFit.endPopup();
                 }
             }
 
@@ -889,23 +944,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 tr("gui.views.save_tip"), null, false)) {
                 ImGui.openPopup("##BPSaveViewPopup");
             }
-            if (ImGui.beginPopup("##BPSaveViewPopup")) {
-                ImGui.setNextItemWidth(110f);
-                ImGui.inputTextWithHint("##sv_name", tr("gui.views.name_hint"), savedViewInput);
-                ImGui.sameLine(0, 4f);
-                if (smallButton(tr("gui.common.save") + "##sv_save_btn")) {
-                    String n = savedViewInput.get().trim();
-                    if (!n.isEmpty() && SavedViewStore.save(n)) {
-                        hiddenViewTabs.remove(n);
-                        activeSavedView = n;
-                        savedViewInput.set("");
-                        ImGui.closeCurrentPopup();
-                    }
-                }
-                ImGui.endPopup();
+            if (ImGuiFit.beginPopup("##BPSaveViewPopup")) {
+                drawSaveView();
+                ImGuiFit.endPopup();
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
     }
@@ -925,7 +969,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 renderBlock(topBlocks.get(i).id(), Math.max(120f, r.width() - 16f), true, st);
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
     }
@@ -944,7 +988,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 setLeftCollapsed(leftOpen);
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
     }
@@ -962,14 +1006,18 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (iconTileWithEdge("##rr_" + group.name(),
                     GuiIconResources.icon16(ImGuiRightPanels.activityIcon(group)), 18f,
                     tr(group.langKey), null, selected, 0)) {
+                    if (selected) {
+                        hideActivityPanel();
+                        continue;
+                    }
                     activeRightGroup = group;
                     List<EditorScreenId> panels = EditorScreenId.byRightGroup(group);
-                    if (!panels.isEmpty()) activeRightPanel = panels.get(0);
+                    if (!panels.isEmpty()) activeRightPanel = lastPanelOf(group, panels);
                     revealActivityPanel();
                 }
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
     }
@@ -985,7 +1033,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 () -> setLeftCollapsed(true));
             List<BlockPlacement> leftBlocks = workspaceLayout.blocksIn(Slot.LEFT_DOCK);
             if (leftBlocks.isEmpty()) {
-                ImGui.textWrapped(tr("gui.layout.empty_left"));
+                ImGuiWidgets.paragraph(tr("gui.layout.empty_left"));
             } else {
                 float availW = Math.max(60f, ImGui.getContentRegionAvail().x);
                 for (int i = 0; i < leftBlocks.size(); i++) {
@@ -994,7 +1042,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 }
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
     }
 
     private void drawRightDock(ImGuiLayoutState.Rect r, EditorState st) {
@@ -1003,7 +1051,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin("##BPRightDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
-            panelHeaderBar(tr(activeRightPanel.langKey),
+            panelHeaderBar(rightDockTitle(r.width()),
                 null,
                 () -> setRightCollapsed(true));
 
@@ -1016,7 +1064,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 }
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
     }
 
     private boolean activityPanelVisible() {
@@ -1032,7 +1080,53 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         };
     }
 
+    /** The panel of the activity that was open last, if it may still be opened; else the first that may. */
+    private static EditorScreenId lastPanelOf(EditorScreenId.RightGroup group, List<EditorScreenId> panels) {
+        List<String> last = List.of(EditorState.get().lastRightPanels.split(","));
+        EditorScreenId first = null;
+        for (EditorScreenId panel : panels) {
+            if (!ClientPermissionStore.has(ClientPermissionStore.requiredNodeForScreen(panel))) continue;
+            if (last.contains(panel.id)) return panel;
+            if (first == null) first = panel;
+        }
+        return first == null ? panels.get(0) : first;
+    }
+
+    private void rememberPanel(EditorScreenId panel) {
+        if (panel.rightGroup == null) return;
+        List<String> kept = new ArrayList<>();
+        for (String id : EditorState.get().lastRightPanels.split(",")) {
+            EditorScreenId other = EditorScreenId.find(id);
+            if (other != null && other.rightGroup != panel.rightGroup) kept.add(other.id);
+        }
+        kept.add(panel.id);
+        String now = String.join(",", kept);
+        if (now.equals(EditorState.get().lastRightPanels)) return;
+        EditorState.get().lastRightPanels = now;
+        EditorConfigPersistenceManager.autoSaveSettings();
+    }
+
+    /** Pressing the icon of the panel that is open puts it away again. */
+    private void hideActivityPanel() {
+        switch (workspaceLayout.placementOf(BlockId.ACTIVITY_PANEL).slot()) {
+            case RIGHT_DOCK -> setRightCollapsed(true);
+            case LEFT_DOCK -> setLeftCollapsed(true);
+            default -> {
+                workspaceLayout.setVisible(BlockId.ACTIVITY_PANEL, false);
+                saveWorkspaceLayout();
+            }
+        }
+    }
+
+    /** The activity and its panel; only the panel when both do not fit the dock's title. */
+    private String rightDockTitle(float width) {
+        String panel = tr(activeRightPanel.langKey), group = tr(activeRightGroup.langKey);
+        String both = group + " / " + panel;
+        return group.equals(panel) || ImGui.calcTextSize(both).x > width - 24f ? panel : both;
+    }
+
     private void revealActivityPanel() {
+        rememberPanel(activeRightPanel);
         BlockId detached = BlockId.forPanel(activeRightPanel);
         BlockId target = detached != null && workspaceLayout.placementOf(detached) != null ? detached : BlockId.ACTIVITY_PANEL;
         var placement = workspaceLayout.placementOf(target);
@@ -1046,26 +1140,27 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private void drawActivityPanel(EditorState st, boolean horizontal) {
         if (horizontal) {
-            if (ImGui.smallButton(tr(activeRightPanel.langKey))) ImGui.openPopup("##activity_details");
-            if (!ImGui.beginPopup("##activity_details")) return;
+            if (ImGuiWidgets.smallButton(tr(activeRightPanel.langKey))) ImGui.openPopup("##activity_details");
+            if (!ImGuiFit.beginPopup("##activity_details")) return;
         }
         rightPanels.drawPinnedQuickBar(st);
         ImGui.separator();
 
         List<EditorScreenId> groupPanels = EditorScreenId.byRightGroup(activeRightGroup);
-        for (int i = 0; i < groupPanels.size(); i++) {
+        // an activity with one panel needs no tabs: the dock's title already names it
+        for (int i = 0; groupPanels.size() > 1 && i < groupPanels.size(); i++) {
             EditorScreenId p = groupPanels.get(i);
-            if (i > 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             boolean sel = p == activeRightPanel;
             String reqNode = ClientPermissionStore.requiredNodeForScreen(p);
             boolean locked = !ClientPermissionStore.has(reqNode);
-            if (ImGuiWidgets.iconTileLocked("##rp_" + p.id,
-                GuiIconResources.icon16(PanelIcons.forScreen(p)), 22f,
-                tr(p.langKey), null, sel, locked, reqNode)) {
+            if (ImGuiWidgets.textTab(tr(p.langKey) + "##rp_" + p.id, sel, locked, reqNode)) {
                 if (locked) ClientPermissionStore.notifyDenied(reqNode);
                 else { activeRightPanel = p; revealActivityPanel(); }
             }
         }
+
+        if (groupPanels.size() > 1) ImGui.dummy(0f, 2f);
 
         BlockId body = BlockId.forPanel(activeRightPanel);
         if (body != null && workspaceLayout.placementOf(body) == null) {
@@ -1074,7 +1169,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImGui.endGroup();
             if (layoutBoard != null && overlayPanels.editingWorkspace) layoutBoard.recordBlock(body);
         }
-        if (horizontal) ImGui.endPopup();
+        if (horizontal) ImGuiFit.endPopup();
     }
 
     private void drawPanelComponent(EditorScreenId panel, EditorState st) {
@@ -1082,7 +1177,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (ClientPermissionStore.has(permission)) {
             rightPanels.drawPanelBody(panel, st, visibleControlIds, this::openScreen, this::invokeAction, this::openPaletteWithCommand);
         } else {
-            ImGui.textDisabled(tr(panel.langKey));
+            ImGuiWidgets.note(tr(panel.langKey));
         }
     }
 
@@ -1179,12 +1274,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             if (ImGuiWidgets.iconTileLocked("##vp_more", GuiIconResources.icon16("list_view"), 18f, tr("gui.sel.more"), null, false, editLocked, "buildpali.edit")) {
                 if (editLocked) ClientPermissionStore.notifyDenied("buildpali.edit"); else ImGui.openPopup("##vp_sel_more");
             }
-            if (ImGui.beginPopup("##vp_sel_more")) {
+            if (ImGuiFit.beginPopup("##vp_sel_more")) {
                 toolOptionsPanel.drawSelectionMore(st);
-                ImGui.endPopup();
+                ImGuiFit.endPopup();
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar(2);
         ImGui.popStyleColor();
     }
@@ -1212,7 +1307,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     floatingBoundsDirty = true;
                 }
             }
-            ImGui.end();
+            ImGuiFit.end();
         }
         if (!down && floatingBoundsDirty) {
             floatingBoundsDirty = false;
@@ -1229,7 +1324,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 boolean first = true;
                 for (BlockId action : BlockId.values()) {
                     if (action.parent != id || workspaceLayout.placementOf(action) != null) continue;
-                    if (!first && (horizontal || ImGui.getItemRectMax().x + 27f <= rowEnd)) ImGui.sameLine(0, 3f);
+                    if (!first && (horizontal || ImGui.getItemRectMax().x + 27f <= rowEnd)) ImGui.sameLine(0, 4f);
                     drawWorkspaceAction(action, horizontal ? 20f : 24f, st);
                     first = false;
                 }
@@ -1243,10 +1338,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 if (id.panel == null) drawWorkspaceAction(id, horizontal ? 20f : 24f, st);
                 else if (!horizontal) drawPanelComponent(id.panel, st);
                 else {
-                    if (ImGui.smallButton(tr(id.langKey))) ImGui.openPopup(id.name());
-                    if (ImGui.beginPopup(id.name())) {
+                    if (ImGuiWidgets.smallButton(tr(id.langKey))) ImGui.openPopup(id.name());
+                    if (ImGuiFit.beginPopup(id.name())) {
                         drawPanelComponent(id.panel, st);
-                        ImGui.endPopup();
+                        ImGuiFit.endPopup();
                     }
                 }
             }
@@ -1296,7 +1391,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 toolMatch != null ? toolMatch.commandHint() : sc.target(), toolMatch != null && LeftToolCatalog.isItemActive(toolMatch, st))) {
                 executeShortcut(sc, st);
             }
-            if (ImGui.beginPopupContextItem("ctx_sc_" + i)) {
+            if (ImGuiFit.beginPopupContextItem("ctx_sc_" + i)) {
                 if (ImGui.menuItem(tr("gui.layout.move_prev"))) {
                     workspaceLayout.moveShortcut(i, -1);
                     saveWorkspaceLayout();
@@ -1309,7 +1404,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     workspaceLayout.removeShortcutByTarget(sc.target());
                     saveWorkspaceLayout();
                 }
-                ImGui.endPopup();
+                ImGuiFit.endPopup();
             }
         }
         int totalCount = list.size();
@@ -1320,7 +1415,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             tr("gui.layout.add_shortcut"), null, false)) {
             ImGui.openPopup("##BPShortcutAddPopup");
         }
-        if (ImGui.beginPopup("##BPShortcutAddPopup")) {
+        if (ImGuiFit.beginPopup("##BPShortcutAddPopup")) {
             ImGui.setNextItemWidth(100f);
             ImGui.inputTextWithHint("##sc_lbl", tr("gui.layout.shortcut_label_hint"), shortcutLabelInput);
             ImGui.setNextItemWidth(140f);
@@ -1337,7 +1432,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     ImGui.closeCurrentPopup();
                 }
             }
-            ImGui.endPopup();
+            ImGuiFit.endPopup();
         }
     }
 
@@ -1381,10 +1476,23 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             ImDrawList dl = ImGui.getWindowDrawList();
             float textH = ImGui.getTextLineHeight();
             float cy = r.y() + (float) Math.floor((r.height() - textH) * 0.5f);
-            float iy = r.y() + (float) Math.floor((r.height() - 13f) * 0.5f);
+            float iy = r.y() + (r.height() - STATUS_ICON) * 0.5f;
             float curX = r.x() + 5f;
 
-            // Left group: [selection] dim + [3D block item] + [tool] radius
+            // Left: what is being done. The tool and its radius, the selection, then the last command
+            if (st != null && st.activeTool != null && !st.activeTool.isBlank()) {
+                String toolIcon = "left_brush".equals(st.activeTool) ? "brush"
+                    : ("shape".equals(st.activeTool) ? "shapes" : "tools");
+                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(toolIcon), curX, iy, STATUS_ICON, STATUS_ICON,
+                    EditorStyle.get(EditorStyle.Token.TEXT));
+                curX += STATUS_ICON + 2f;
+                if ("left_brush".equals(st.activeTool) || "shape".equals(st.activeTool)) {
+                    String radStr = txt(String.valueOf("shape".equals(st.activeTool) ? st.shapePreviewRadius : st.brushRadius));
+                    dl.addText(curX, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), radStr);
+                    curX += ImGui.calcTextSize(radStr).x + 8f;
+                }
+            }
+
             String selDim = "-";
             if (st != null && st.selectionPos1 != null && st.selectionPos2 != null) {
                 BlockPos p1 = st.selectionPos1;
@@ -1396,44 +1504,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 selDim = sw + "\u00d7" + sh + "\u00d7" + sd + " (" + LargeNumberFormatter.format(vol) + ")";
             }
             int selColor = (st != null && st.hasSelection)
-                ? EditorStyle.get(EditorStyle.Token.ACCENT)
+                ? EditorStyle.get(EditorStyle.Token.TEXT)
                 : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
-            long selGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("selection"));
-            if (selGl > 0L) {
-                dl.addImage(selGl, curX, iy, curX + 14f, iy + 14f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(selColor));
-                curX += 16f;
-            }
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("selection"), curX, iy, STATUS_ICON, STATUS_ICON, selColor);
+            curX += STATUS_ICON + 2f;
             String sTxt = txt(selDim);
             dl.addText(curX, cy, ImGuiThemeBridge.abgr(selColor), sTxt);
             curX += ImGui.calcTextSize(sTxt).x + 8f;
 
-            // Real Minecraft 3D block icon for current material
-            ImGui.setCursorScreenPos(curX, iy);
-            if (ImGui.invisibleButton("##sb_mat_item", 14f, 14f)) {
-                openScreen(EditorScreenId.PATTERN.id);
-            }
-            if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(CurrentMaterial.get(), tr("gui.material.editor_tip"));
-            }
-            ImGuiMinecraftOverlay.submitBlock(CurrentMaterial.get(), curX, iy, 14f);
-            curX += 20f;
-
-            if (st != null && st.activeTool != null && !st.activeTool.isBlank()) {
-                String toolIcon = "left_brush".equals(st.activeTool) ? "brush"
-                    : ("shape".equals(st.activeTool) ? "shapes" : "tools");
-                long tGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16(toolIcon));
-                if (tGl > 0L) {
-                    dl.addImage(tGl, curX, iy, curX + 14f, iy + 14f, 0f, 0f, 1f, 1f, 0xFFFFB040);
-                    curX += 16f;
-                }
-                if ("left_brush".equals(st.activeTool) || "shape".equals(st.activeTool)) {
-                    String radStr = txt(String.valueOf("shape".equals(st.activeTool) ? st.shapePreviewRadius : st.brushRadius));
-                    dl.addText(curX, cy, 0xFFFFB040, radStr);
-                    curX += ImGui.calcTextSize(radStr).x + 8f;
-                }
-            }
-
-            // Right group: [pin] coords + [fps] fps
+            // Right: the material, the place, and the frame rate when it is asked for
             String posText = "0, 0, 0";
             if (this.client != null && this.client.player != null) {
                 BlockPos bp = this.client.player.getBlockPos();
@@ -1444,7 +1523,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 : (fps >= 25 ? EditorStyle.semanticWarningText() : EditorStyle.semanticDangerText());
             String fpsTxt = txt(String.valueOf(fps));
             String posTxt = txt(posText);
-            float rightWidth = 16f + ImGui.calcTextSize(posTxt).x + 8f + 16f + ImGui.calcTextSize(fpsTxt).x;
+            // the place keeps one width, so that walking does not shift what stands beside it
+            float posW = Math.max(ImGui.calcTextSize("-00000, -00, -00000").x, ImGui.calcTextSize(posTxt).x);
+            boolean showFps = st != null && st.showFps;
+            float rightWidth = 20f + STATUS_ICON + 2f + posW + (showFps ? 8f + STATUS_ICON + 2f + ImGui.calcTextSize(fpsTxt).x : 0f);
             float rightStart = Math.max(curX + 8f, r.width() - rightWidth - 6f);
 
             // Large-ghost simplification notice pill (§7)
@@ -1468,10 +1550,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             // Last executed /bp command pill (clickable to copy, Principle 3 & spec §9.6)
             String lastCmd = (st != null && st.showCommandInStatusBar) ? GuiEditorPackets.lastExecutedCommand() : "";
             if (!lastCmd.isEmpty() && rightStart - curX >= 90f) {
-                float maxCmdW = Math.min(200f, Math.max(84f, (rightStart - curX) * 0.40f));
-                String cmdDisp = lastCmd.length() > 28 ? lastCmd.substring(0, 25) + "..." : lastCmd;
-                float cmdTxtW = ImGui.calcTextSize(cmdDisp).x;
-                float pillW = Math.min(maxCmdW, cmdTxtW + 12f);
+                // all of it when the bar has room (within its share of the bar), else its first words
+                String cmdDisp = ImGuiWidgets.firstLine(txt(lastCmd), Math.min(rightStart - curX - 20f, 160f));
+                float pillW = ImGui.calcTextSize(cmdDisp).x + 12f;
                 ImGui.setCursorScreenPos(curX, r.y() + 2f);
                 if (ImGui.invisibleButton("##sb_last_cmd", pillW, Math.max(14f, r.height() - 4f))) {
                     if (this.client != null && this.client.keyboard != null) {
@@ -1485,65 +1566,68 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 }
                 int pillBg = EditorStyle.get(cmdHov ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.ACTIVITY_BAR);
                 dl.addRectFilled(curX, r.y() + 2f, curX + pillW, r.y() + r.height() - 2f, ImGuiThemeBridge.abgr(pillBg), 2.5f);
-                dl.pushClipRect(curX + 4f, r.y() + 2f, curX + pillW - 4f, r.y() + r.height() - 2f, true);
-                dl.addText(curX + 6f, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(cmdDisp));
-                dl.popClipRect();
+                dl.addText(curX + 6f, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), cmdDisp);
                 curX += pillW + 8f;
             }
 
-            // Center mouse guide (if space permits)
-            if (r.width() >= 560 && rightStart - curX >= 220f) {
-                int grey = ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED));
-                int white = ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT));
-                float gx = curX + 8f;
-                for (Action action : new Action[]{Action.USE, Action.LOOK, Action.PAN, Action.ZOOM}) {
-                    int chord = ViewportBindings.get(st.mouseScheme, st.viewportBindings, action);
-                    String mods = ((chord & 8) != 0 ? "Ctrl+" : "") + ((chord & 16) != 0 ? "Alt+" : "") + ((chord & 4) != 0 ? "Shift+" : "");
-                    String label = txt(tr(action.langKey));
-                    float modsW = ImGui.calcTextSize(mods).x;
-                    if (gx + modsW + 24f + ImGui.calcTextSize(label).x > rightStart) break;
-                    dl.addText(gx, cy, grey, mods);
-                    String icon = switch (chord & 3) {
-                        case 0 -> "mouse_left";
-                        case 1 -> "mouse_right";
-                        case 2 -> "mouse_middle";
-                        default -> "mouse_wheel";
-                    };
-                    gx = drawStatusIconPart(dl, icon, grey, label, white, gx + modsW, iy, cy);
-                }
+            // Middle: what the mouse does, fixed to the middle of the window so that it never moves while editing
+            Action[] guide = {Action.USE, Action.LOOK, Action.PAN, Action.ZOOM};
+            for (int shown = guide.length; shown >= 2; shown -= 2) {
+                float total = 0f;
+                for (int i = 0; i < shown; i++) total += mouseGuide(dl, st, guide[i], 0f, 0f, 0f, false);
+                float gx = r.x() + (float) Math.floor((r.width() - total) * 0.5f);
+                if (gx < curX + 8f || gx + total > rightStart - 8f) continue;
+                for (int i = 0; i < shown; i++) gx += mouseGuide(dl, st, guide[i], gx, iy, cy, true);
+                break;
             }
 
             float rx = rightStart;
-            long pinGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("pin"));
-            if (pinGl > 0L) {
-                dl.addImage(pinGl, rx, iy, rx + 14f, iy + 14f, 0f, 0f, 1f, 1f,
-                    ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)));
-                rx += 16f;
+            ImGui.setCursorScreenPos(rx, iy);
+            if (ImGui.invisibleButton("##sb_mat_item", 14f, 14f)) {
+                openScreen(EditorScreenId.PATTERN.id);
             }
+            if (ImGui.isItemHovered()) {
+                ImGuiWidgets.tooltip(CurrentMaterial.get(), tr("gui.material.editor_tip"));
+            }
+            ImGuiMinecraftOverlay.submitBlock(CurrentMaterial.get(), rx, iy, 14f);
+            rx += 20f;
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("pin"), rx, iy, STATUS_ICON, STATUS_ICON, EditorStyle.get(EditorStyle.Token.TEXT));
+            rx += STATUS_ICON + 2f;
             dl.addText(rx, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), posTxt);
-            rx += ImGui.calcTextSize(posTxt).x + 8f;
-
-            long fpsGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("fps"));
-            if (fpsGl > 0L) {
-                dl.addImage(fpsGl, rx, iy, rx + 14f, iy + 14f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(fpsColor));
-                rx += 16f;
+            rx += posW + 8f;
+            if (showFps) {
+                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("fps"), rx, iy, STATUS_ICON, STATUS_ICON, fpsColor);
+                rx += STATUS_ICON + 2f;
+                dl.addText(rx, cy, ImGuiThemeBridge.abgr(fpsColor), fpsTxt);
             }
-            dl.addText(rx, cy, ImGuiThemeBridge.abgr(fpsColor), fpsTxt);
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
     }
 
-    private static float drawStatusIconPart(ImDrawList dl, String iconName, int iconAbgr,
-                                            String label, int textAbgr, float x, float iy, float cy) {
-        long gl = ImGuiWidgets.iconGlId(GuiIconResources.icon16(iconName));
-        if (gl > 0L) {
-            dl.addImage(gl, x, iy, x + 13f, iy + 13f, 0f, 0f, 1f, 1f, iconAbgr);
-            x += 14f;
+    /** The box of an icon in the status bar. */
+    private static final float STATUS_ICON = 18f;
+
+    /** One mouse action with the button and keys it is on; returns the width it takes, drawn or only measured. */
+    private static float mouseGuide(ImDrawList dl, EditorState st, Action action, float x, float iy, float cy, boolean draw) {
+        int chord = ViewportBindings.get(st.mouseScheme, st.viewportBindings, action);
+        String keys = ((chord & 8) != 0 ? "Ctrl+" : "") + ((chord & 16) != 0 ? "Alt+" : "") + ((chord & 4) != 0 ? "Shift+" : "");
+        String label = tr(action.langKey);
+        float keysW = ImGui.calcTextSize(keys).x;
+        if (draw) {
+            String icon = switch (chord & 3) {
+                case 0 -> "mouse_left";
+                case 1 -> "mouse_right";
+                case 2 -> "mouse_middle";
+                default -> "mouse_wheel";
+            };
+            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            dl.addText(x, cy, ImGuiThemeBridge.abgr(muted), keys);
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(icon), x + keysW, iy, STATUS_ICON, STATUS_ICON, muted);
+            dl.addText(x + keysW + STATUS_ICON + 2f, cy, ImGuiThemeBridge.abgr(muted), label);
         }
-        dl.addText(x, cy, textAbgr, label);
-        return x + ImGui.calcTextSize(label).x + 6f;
+        return keysW + STATUS_ICON + 2f + ImGui.calcTextSize(label).x + 8f;
     }
 
     private void drawOverlays(EditorState st) {
@@ -1594,8 +1678,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                         lastCommandHint = hint.next() + (hint.rest().isEmpty() ? "" : " " + hint.rest());
                         controlTexts.put("palette.error", lastCommandError);
                         controlTexts.put("palette.hint", lastCommandHint);
-                        if (!lastCommandError.isEmpty()) ImGui.textColored(1f, 0.45f, 0.45f, 1f, txt(lastCommandError));
-                        if (!lastCommandHint.isEmpty()) ImGui.textDisabled(txt(lastCommandHint));
+                        if (!lastCommandError.isEmpty()) ImGuiWidgets.colored(1f, 0.45f, 0.45f, 1f, txt(lastCommandError));
+                        if (!lastCommandHint.isEmpty()) ImGuiWidgets.note(txt(lastCommandHint));
                         if (!hint.choices().isEmpty()) {
                             visibleControlIds.add("palette.completion");
                             for (String c : hint.choices().keySet()) {
@@ -1637,7 +1721,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                     }
                 }
             }
-            ImGui.end();
+            ImGuiFit.end();
         } else {
             float pw = id == EditorScreenId.PICKER
                 ? Math.min(540f, Math.max(300f, this.width - 32f))
@@ -1660,7 +1744,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 overlayPanels.drawOverlayContent(id, st, activeSectionPopupTarget, visibleControlIds,
                     this::invokeAction, windowManager::closePopup, windowManager::closeModal);
             }
-            ImGui.end();
+            ImGuiFit.end();
         }
         ImGui.popStyleVar();
     }
@@ -1673,13 +1757,17 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.pushStyleColor(ImGuiCol.WindowBg, 0, 0, 0, 120);
         if (ImGui.begin("##BPModalDim", bgFlags)) {
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleColor();
 
         float mw = Math.min(640f, Math.max(260f, this.width - 32f));
         float mh = Math.min(440f, Math.max(200f, this.height - 48f));
-        ImGui.setNextWindowPos((this.width - mw) * 0.5f, (this.height - mh) * 0.5f, ImGuiCond.Always);
-        ImGui.setNextWindowSize(mw, mh, ImGuiCond.Always);
+        // a question or a short form is as high as what it holds; only the settings and the file browser fill the screen
+        boolean fills = id == EditorScreenId.SETTINGS || id == EditorScreenId.SCHEMATIC_BROWSER;
+        if (!fills) mw = Math.min(mw, 340f);
+        ImGui.setNextWindowPos(this.width * 0.5f, this.height * 0.5f, ImGuiCond.Always, 0.5f, 0.5f);
+        ImGui.setNextWindowSizeConstraints(mw, 0f, mw, mh);
+        ImGui.setNextWindowSize(mw, fills ? mh : 0f, ImGuiCond.Always);
         ImBoolean open = new ImBoolean(true);
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 4.0f);
         if (ImGui.begin(tr(id.langKey) + "##modal_" + id.id, open, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse)) {
@@ -1688,18 +1776,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             windowManager.recordOverlayBounds(id, "modal." + id.id, (int) wp.x, (int) wp.y, (int) ws.x, (int) ws.y);
             if (id == EditorScreenId.SETTINGS) {
                 controlTexts.put("settings.active_category", settingsCategory);
-                settingsCategory = overlayPanels.drawSettingsModalBody(
-                    st, settingsCategory, sectionOpenAsPopup,
-                    val -> sectionOpenAsPopup = val,
-                    workspaceLayout, layout -> workspaceLayout = layout,
-                    this::saveWorkspaceLayout, this::applyCompactWorkspace, windowManager::closeModal
-                );
+                settingsCategory = overlayPanels.settings.draw(st, settingsCategory, new ImGuiSettingsPanel.Host(sectionOpenAsPopup,
+                    val -> sectionOpenAsPopup = val, workspaceLayout, layout -> workspaceLayout = layout,
+                    this::saveWorkspaceLayout, this::applyCompactWorkspace, windowManager::closeModal));
             } else {
                 overlayPanels.drawOverlayContent(id, st, activeSectionPopupTarget, visibleControlIds,
                     this::invokeAction, windowManager::closePopup, windowManager::closeModal);
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         if (!open.get()) {
             windowManager.closeModal();
@@ -1730,7 +1815,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 this::invokeAction, windowManager::closePopup, windowManager::closeModal);
         }
         windowManager.rememberBounds(w.id, w.x, w.y, w.width, w.height);
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
         if (!open.get()) {
             windowManager.close(w.id);
@@ -1741,18 +1826,18 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ToastNotificationManager mgr = ToastNotificationManager.getInstance();
         var toasts = mgr.getSnapshot();
         if (toasts.isEmpty()) return;
-        float x = Math.max(8f, viewport.x() + viewport.width() - 250f);
-        float y = Math.max(36f, viewport.y() + 8f);
-        ImGui.setNextWindowPos(x, y, ImGuiCond.Always);
+        // inside the viewport, its right edge fixed, so a long message grows to the left and down, never over the dock
+        float wrap = Math.max(80f, Math.min(240f, viewport.width() - 24f));
+        ImGui.setNextWindowPos(viewport.x() + viewport.width() - 8f, Math.max(36f, viewport.y() + 8f), ImGuiCond.Always, 1f, 0f);
         int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoSavedSettings;
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 4.0f);
         if (ImGui.begin("##BPToasts", flags)) {
             for (var t : toasts) {
-                ImGui.text(txt(t.message()));
+                ImGui.textUnformatted(ImGuiWidgets.wrapped(txt(t.message()), wrap));
             }
         }
-        ImGui.end();
+        ImGuiFit.end();
         ImGui.popStyleVar();
     }
 

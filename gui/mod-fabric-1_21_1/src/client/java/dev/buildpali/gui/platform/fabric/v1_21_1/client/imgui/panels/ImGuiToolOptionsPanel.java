@@ -5,6 +5,7 @@ import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ShapedBoxSelect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
@@ -100,9 +101,9 @@ public final class ImGuiToolOptionsPanel {
         if (active.isBlank()) {
             if (!horizontal) {
                 sectionAccentHeader(tr("gui.panel.tool_options_header"));
-                ImGui.textWrapped(tr("gui.tools.no_tool_hint"));
+                ImGuiWidgets.paragraph(tr("gui.tools.no_tool_hint"));
             } else {
-                ImGui.textDisabled(tr("gui.tools.none_short"));
+                ImGuiWidgets.note(tr("gui.tools.none_short"));
             }
             return;
         }
@@ -116,16 +117,14 @@ public final class ImGuiToolOptionsPanel {
             sectionAccentHeader(tr("gui.panel.tool_options_header"));
             if (!st.alwaysShowAllOptions) {
                 float secH = Math.max(15f, ImGui.getTextLineHeight() + 3f);
-                String advShort = advOpen ? "[-]" : "[+]";
-                float btnW = Math.max(20f, ImGui.calcTextSize(advShort).x + 8f);
-                ImGui.setCursorScreenPos(secPos.x + optAvail - btnW, secPos.y + 1f);
-                if (smallButton(advShort + "##adv_" + toolKey)) {
+                String more = tr("gui.tools.advanced_short");
+                ImGui.setCursorScreenPos(secPos.x + optAvail - ImGui.calcTextSize(more).x - 17f, secPos.y);
+                if (ImGuiWidgets.disclosure("##adv_" + toolKey, more, advOpen)) {
                     toggleAdvanced(toolKey);
                     advOpen = isAdvancedOpen(st, toolKey);
                 }
                 if (ImGui.isItemHovered()) {
-                    ImGuiWidgets.tooltip(tr(advOpen ? "gui.tools.advanced_hide" : "gui.tools.advanced_show"),
-                        tr("gui.tools.advanced_toggle"));
+                    ImGuiWidgets.tooltip(tr("gui.tools.advanced_toggle"), null);
                 }
                 ImGui.setCursorScreenPos(secPos.x, secPos.y + secH + 2f);
                 ImGui.dummy(optAvail, 0f);
@@ -137,7 +136,7 @@ public final class ImGuiToolOptionsPanel {
                 toggleAdvanced(toolKey);
                 advOpen = isAdvancedOpen(st, toolKey);
             }
-            ImGui.sameLine(0, 3f);
+            ImGui.sameLine(0, 4f);
         }
 
         switch (toolKey) {
@@ -231,15 +230,15 @@ public final class ImGuiToolOptionsPanel {
         if (!showAdv) return;
 
         ImGui.separator();
-        ImGui.textDisabled(tr("gui.sel.bool_ops"));
+        ImGuiWidgets.note(tr("gui.sel.bool_ops"));
         if (actionTile("##sel_u", GuiIconResources.icon16("union"), tr("gui.sel.combine.union"), "/bp selection union", false)) {
             SelectionCommandHelper.sendSelUnionCommand();
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##sel_i", GuiIconResources.icon16("intersect"), tr("gui.sel.combine.intersect"), "/bp selection intersect", false)) {
             SelectionCommandHelper.sendSelIntersectCommand();
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##sel_s", GuiIconResources.icon16("subtract"), tr("gui.sel.combine.subtract"), "/bp selection subtract", false)) {
             SelectionCommandHelper.sendSelSubtractCommand();
         }
@@ -284,7 +283,7 @@ public final class ImGuiToolOptionsPanel {
     private void drawPictureFile(EditorState st) {
         String curImg = st.heightmapImage == null ? "" : st.heightmapImage;
         if (!heightmapImgInput.get().equals(curImg)) heightmapImgInput.set(curImg);
-        ImGui.textDisabled(tr("gui.brush.heightmap.img"));
+        ImGuiWidgets.note(tr("gui.brush.heightmap.img"));
         ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
         if (ImGui.inputTextWithHint("##hm_img", txt("height.png"), heightmapImgInput)) {
             st.heightmapImage = heightmapImgInput.get();
@@ -294,14 +293,10 @@ public final class ImGuiToolOptionsPanel {
 
     private void drawImageOptions(EditorState st) {
         drawPictureFile(st);
-        ImGui.textDisabled(tr("gui.brush.image.dither"));
+        ImGuiWidgets.note(tr("gui.brush.image.dither"));
         for (BlockPicture.Mixing mixing : BlockPicture.Mixing.values()) {
             String word = mixing.word(), label = tr("gui.brush.image.dither." + word);
-            if (mixing.ordinal() > 0) {
-                ImGui.sameLine(0, 3f);
-                float wide = ImGui.calcTextSize(label).x + 2 * ImGui.getStyle().getFramePaddingX();
-                if (ImGui.getContentRegionAvail().x < wide) ImGui.newLine();
-            }
+            if (mixing.ordinal() > 0) ImGui.sameLine(0, 4f);
             boolean act = word.equals(st.imageDither);
             if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
             if (smallButton(label + "##img_d_" + word)) {
@@ -310,7 +305,8 @@ public final class ImGuiToolOptionsPanel {
             }
             if (act) ImGui.popStyleColor();
         }
-        ImGui.textDisabled(tr("gui.brush.image.palette"));
+        ImGuiWidgets.note(tr("gui.brush.image.palette"));
+        if (st.imagePalette.isBlank()) ImGuiWidgets.note(tr("gui.brush.image.palette_empty"));
         if (!imagePaletteInput.get().equals(st.imagePalette)) imagePaletteInput.set(st.imagePalette);
         ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
         if (ImGui.inputTextWithHint("##img_pal", tr("gui.brush.image.palette_hint"), imagePaletteInput)) {
@@ -325,10 +321,10 @@ public final class ImGuiToolOptionsPanel {
         if (!RegistryIdStore.has("image_brush")) return;
         List<String> rows = RegistryIdStore.get("image_brush");
         if (rows.isEmpty()) {
-            ImGui.textDisabled(tr("gui.brush.image.nothing"));
+            ImGuiWidgets.note(tr("gui.brush.image.nothing"));
             return;
         }
-        ImGui.textDisabled(tr("gui.brush.image.result"));
+        ImGuiWidgets.note(tr("gui.brush.image.result"));
         int n = rows.size();
         float cell = Math.max(1f, (float) Math.floor(Math.min(160f, ImGui.getContentRegionAvail().x) / n));
         ImVec2 at = ImGui.getCursorScreenPos();
@@ -421,7 +417,7 @@ public final class ImGuiToolOptionsPanel {
                 resetLinePoints(st);
             }
             if ("path".equals(activeMode)) {
-                ImGui.sameLine(0, 3f);
+                ImGui.sameLine(0, 4f);
                 if (iconTile("##path_build_h", GuiIconResources.icon16("play"), 20f,
                     tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
                     invokeAction.test("panel.path.build");
@@ -451,9 +447,7 @@ public final class ImGuiToolOptionsPanel {
             resetLinePoints(st);
         }
         if ("path".equals(activeMode)) {
-            ImGui.sameLine(0, 4f);
-            if (actionTile("##path_build_v", GuiIconResources.icon16("play"),
-                tr("gui.panel.path.build"), "/bp tool brush spline", false)) {
+            if (ImGuiWidgets.primaryButton(tr("gui.panel.path.build") + "##path_build_v")) {
                 invokeAction.test("panel.path.build");
             }
         }
@@ -477,15 +471,9 @@ public final class ImGuiToolOptionsPanel {
             if (stepperSliderFloat("path_ten", tr("gui.panel.path.tension"), ten, 0.0f, 1.0f, "%.2f")) {
                 st.pathTension = ten.get();
             }
-            ImGui.textDisabled(tr("gui.line.surface_make", st.pathPoints.size()));
-            String[] surfs = {"smart", "flat", "bezier", "catmull"};
-            for (int i = 0; i < surfs.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 3f);
-                boolean activeS = surfs[i].equals(st.surfaceType);
-                if (activeS) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(surfs[i] + "##st_" + surfs[i])) st.surfaceType = surfs[i];
-                if (activeS) ImGui.popStyleColor();
-            }
+            ImGuiWidgets.note(tr("gui.line.surface_make", st.pathPoints.size()));
+            String surface = ImGuiWidgets.choice("st", new String[]{"smart", "flat", "bezier", "catmull"}, st.surfaceType, v -> tr("gui.line.surface." + v));
+            if (surface != null) st.surfaceType = surface;
             if (!st.pathPoints.isEmpty() && smallButton(tr("gui.line.surface_fill") + "##surf_go")) {
                 GuiEditorPackets.surface(new ArrayList<>(st.pathPoints), CurrentMaterial.get(),
                     Math.max(1, st.pathThickness), st.surfaceType);
@@ -540,7 +528,7 @@ public final class ImGuiToolOptionsPanel {
         if ("deform".equals(st.brushType)) {
             String curExpr = st.deformExpression == null ? "" : st.deformExpression;
             if (!deformExprInput.get().equals(curExpr)) deformExprInput.set(curExpr);
-            ImGui.textDisabled(tr("gui.deform.title"));
+            ImGuiWidgets.note(tr("gui.deform.title"));
             ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
             if (ImGui.inputText("##df_expr", deformExprInput)) {
                 st.deformExpression = deformExprInput.get();
@@ -566,16 +554,10 @@ public final class ImGuiToolOptionsPanel {
                 BrushToolLogic.reconfigureBrush(st);
             }
         } else if ("fluid".equals(st.brushType)) {
-            String[] kinds = {"water", "lava", "drain"};
-            for (int i = 0; i < kinds.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 3f);
-                boolean act = kinds[i].equals(st.fluidKind);
-                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(kinds[i] + "##fl_" + kinds[i])) {
-                    st.fluidKind = kinds[i];
-                    BrushToolLogic.reconfigureBrush(st);
-                }
-                if (act) ImGui.popStyleColor();
+            String fluid = ImGuiWidgets.choice("fl", new String[]{"water", "lava", "drain"}, st.fluidKind, v -> tr("gui.brush.fluid." + v));
+            if (fluid != null) {
+                st.fluidKind = fluid;
+                BrushToolLogic.reconfigureBrush(st);
             }
         } else if ("script".equals(st.brushType)) {
             String curSc = st.brushScript == null ? "" : st.brushScript;
@@ -626,16 +608,10 @@ public final class ImGuiToolOptionsPanel {
         ImGui.separator();
         if ("heightmap".equals(st.brushType)) drawPictureFile(st);
         if ("heightmap".equals(st.brushType)) {
-            String[] hmModes = {"raise", "erase", "flatten"};
-            for (int i = 0; i < hmModes.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 3f);
-                boolean act = hmModes[i].equals(st.heightmapMode);
-                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(hmModes[i] + "##hm_m_" + hmModes[i])) {
-                    st.heightmapMode = hmModes[i];
-                    BrushToolLogic.reconfigureBrush(st);
-                }
-                if (act) ImGui.popStyleColor();
+            String mode = ImGuiWidgets.choice("hm_m", new String[]{"raise", "erase", "flatten"}, st.heightmapMode, v -> tr("gui.brush.heightmap.mode." + v));
+            if (mode != null) {
+                st.heightmapMode = mode;
+                BrushToolLogic.reconfigureBrush(st);
             }
             if (toggleSwitchRow("##hm_rot", tr("gui.brush.heightmap.rot"), st.heightmapRotate)) {
                 st.heightmapRotate = !st.heightmapRotate;
@@ -767,17 +743,17 @@ public final class ImGuiToolOptionsPanel {
         if (!isClent) {
             String curBiome = st.biomeToolId == null ? "minecraft:plains" : st.biomeToolId;
             if (!biomeIdInput.get().equals(curBiome)) biomeIdInput.set(curBiome);
-            ImGui.textDisabled(tr("gui.biome.select"));
+            ImGuiWidgets.note(tr("gui.biome.select"));
             ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
             if (ImGui.inputText("##bio_id", biomeIdInput)) {
                 st.biomeToolId = biomeIdInput.get();
             }
-            if (smallButton(tr("gui.picker.all") + "...##bio_pick_all") && invokeAction != null) {
+            if (smallButton(tr("gui.picker.all") + "##bio_pick_all") && invokeAction != null) {
                 invokeAction.test("biome.picker_open");
             }
             String[] quickBiomes = {"plains", "forest", "cherry_grove", "desert", "taiga", "badlands"};
             for (int i = 0; i < quickBiomes.length; i++) {
-                if (i > 0 && i != 3) ImGui.sameLine(0, 3f);
+                if (i > 0) ImGui.sameLine(0, 4f);
                 String b = quickBiomes[i];
                 String bid = "minecraft:" + b;
                 boolean act = bid.equals(st.biomeToolId);
@@ -788,7 +764,7 @@ public final class ImGuiToolOptionsPanel {
         } else {
             String[] cmodes = {"decorations", "terrain", "crops", "clear"};
             for (int i = 0; i < cmodes.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 3f);
+                if (i > 0) ImGui.sameLine(0, 4f);
                 String cm = cmodes[i];
                 boolean act = cm.equals(st.clentMode);
                 if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
@@ -857,9 +833,9 @@ public final class ImGuiToolOptionsPanel {
         }
         String curFont = st.textToolFont == null ? "pixel" : st.textToolFont;
         if (!textFontInput.get().equals(curFont)) textFontInput.set(curFont);
-        ImGui.textDisabled(tr("gui.text.font_label"));
+        ImGuiWidgets.note(tr("gui.text.font_label"));
         if (smallButton(tr("gui.panel.text.font_pixel") + "##tf_px")) st.textToolFont = "pixel";
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (smallButton("SUIT##tf_su")) st.textToolFont = "suit";
         ImGui.setNextItemWidth(Math.max(100f, ImGui.getContentRegionAvail().x));
         if (ImGui.inputText("##tf_in", textFontInput)) st.textToolFont = textFontInput.get();
@@ -895,7 +871,7 @@ public final class ImGuiToolOptionsPanel {
             if (iconTile("##ft_stamp_h", GuiIconResources.icon16("place"), 20f, tr("gui.feature.mode.place"), null, !isPaint)) {
                 if (isPaint) st.activateTreePlantTool(st.treePlantType == null ? "oak" : st.treePlantType);
             }
-            ImGui.sameLine(0, 3f);
+            ImGui.sameLine(0, 4f);
             if (iconTile("##ft_paint_h", GuiIconResources.icon16("brush"), 20f, tr("gui.feature.mode.paint"), null, isPaint)) {
                 st.brushType = "feature";
                 BrushToolLogic.armBrushPaint(st);
@@ -912,9 +888,9 @@ public final class ImGuiToolOptionsPanel {
         }
 
         // Basic 1: Kind selector
-        ImGui.textDisabled(tr("gui.feature.kind_header"));
+        ImGuiWidgets.note(tr("gui.feature.kind_header"));
         for (int i = 0; i < trees.length; i++) {
-            if (i % 4 != 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             String t = trees[i];
             boolean sel = (isTree && t.equals(st.treePlantType))
                 || (!isTree && ("minecraft:" + t).equals(st.featureId));
@@ -932,7 +908,7 @@ public final class ImGuiToolOptionsPanel {
         if (actionTile("##ft_stamp", GuiIconResources.icon16("place"), tr("gui.feature.mode.place"), null, !isPaint)) {
             if (isPaint) st.activateTreePlantTool(st.treePlantType == null ? "oak" : st.treePlantType);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##ft_paint", GuiIconResources.icon16("brush"), tr("gui.feature.mode.paint"), null, isPaint)) {
             st.brushType = "feature";
             BrushToolLogic.armBrushPaint(st);
@@ -967,7 +943,7 @@ public final class ImGuiToolOptionsPanel {
                     if (++shown >= 40) break;
                 }
             }
-            ImGui.endChild();
+            ImGuiFit.endChild();
         }
         if (!isPaint && smallButton(tr("gui.feature.reroll_seed") + "##ft_reroll")) {
             st.rerollTreeSalt();
@@ -1008,7 +984,7 @@ public final class ImGuiToolOptionsPanel {
             if (iconTile("##st_stamp_h", GuiIconResources.icon16("place"), 20f, tr("gui.feature.mode.place"), null, !isPaint)) {
                 st.activateStructurePlaceTool(st.structureId);
             }
-            ImGui.sameLine(0, 3f);
+            ImGui.sameLine(0, 4f);
             if (iconTile("##st_paint_h", GuiIconResources.icon16("brush"), 20f, tr("gui.feature.mode.paint"), null, isPaint)) {
                 st.brushType = "structure";
                 BrushToolLogic.armBrushPaint(st);
@@ -1041,7 +1017,7 @@ public final class ImGuiToolOptionsPanel {
         if (actionTile("##st_stamp", GuiIconResources.icon16("place"), tr("gui.feature.mode.place"), null, !isPaint)) {
             st.activateStructurePlaceTool(st.structureId);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##st_paint", GuiIconResources.icon16("brush"), tr("gui.feature.mode.paint"), null, isPaint)) {
             st.brushType = "structure";
             BrushToolLogic.armBrushPaint(st);
@@ -1074,7 +1050,7 @@ public final class ImGuiToolOptionsPanel {
                     if (++shown >= 40) break;
                 }
             }
-            ImGui.endChild();
+            ImGuiFit.endChild();
         } else if (smallButton(tr("gui.structure.load_list") + "##st_ref")) {
             RegistryIdStore.request("structure");
         }
@@ -1083,22 +1059,14 @@ public final class ImGuiToolOptionsPanel {
 
     private void drawMazeOptions(EditorState st, boolean horizontal, boolean showAdv) {
         MazeSettings ms = MazePreview.settings;
-        String[] shapes = {"rect", "hex", "circ", "tri"};
-        for (int i = 0; i < shapes.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 3f);
-            boolean act = shapes[i].equals(ms.shape);
-            if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(shapes[i] + "##mz_sh_" + shapes[i])) {
-                ms.shape = shapes[i];
-            }
-            if (act) ImGui.popStyleColor();
-        }
+        String cells = ImGuiWidgets.choice("mz_sh", new String[]{"rect", "hex", "circ", "tri"}, ms.shape, v -> tr("gui.maze.cells." + v));
+        if (cells != null) ms.shape = cells;
         if (horizontal) {
             ImGui.sameLine(0, 4f);
             ImInt cols = new ImInt(ms.cols);
             if (editableIntBox("mz_c_h", cols, 2, 40, 36f)) ms.cols = cols.get();
             ImGui.sameLine(0, 2f);
-            ImGui.textDisabled("x");
+            ImGuiWidgets.note("x");
             ImGui.sameLine(0, 2f);
             ImInt rows = new ImInt(ms.rows);
             if (editableIntBox("mz_r_h", rows, 2, 40, 36f)) ms.rows = rows.get();
@@ -1113,12 +1081,12 @@ public final class ImGuiToolOptionsPanel {
         }
 
         // Basic 2: Width x Depth combined on one row
-        ImGui.textDisabled(tr("gui.maze.size_wx_d"));
+        ImGuiWidgets.note(tr("gui.maze.size_wx_d"));
         float boxW = Math.max(40f, (ImGui.getContentRegionAvail().x - 20f) * 0.5f);
         ImInt cols = new ImInt(ms.cols);
         if (editableIntBox("mz_cols", cols, 2, 40, boxW)) ms.cols = cols.get();
         ImGui.sameLine(0, 4f);
-        ImGui.textDisabled("x");
+        ImGuiWidgets.note("x");
         ImGui.sameLine(0, 4f);
         ImInt rows = new ImInt(ms.rows);
         if (editableIntBox("mz_rows", rows, 2, 40, boxW)) ms.rows = rows.get();
@@ -1128,7 +1096,7 @@ public final class ImGuiToolOptionsPanel {
         if (stepperSliderInt("mz_lvl", tr("gui.maze.levels_short"), lv, 1, 8)) ms.levels = lv.get();
 
         ImGui.separator();
-        if (actionTile("##mz_go_v", GuiIconResources.icon16("play"), tr("gui.maze.generate"), "/bp edit maze", false)) {
+        if (ImGuiWidgets.primaryButton(tr("gui.maze.generate") + "##mz_go_v")) {
             GenCommandHelper.sendGenMazeCommand(MazePreview.material(), ms.room, ms.wall, ms.options());
         }
 
@@ -1146,7 +1114,7 @@ public final class ImGuiToolOptionsPanel {
         if (stepperSliderInt("mz_br", tr("gui.panel.gen.maze_braid"), br, 0, 100)) ms.braid = br.get();
         ImInt up = new ImInt(ms.up);
         if (stepperSliderInt("mz_up", tr("gui.maze.up_mode"), up, 0, 8)) ms.up = up.get();
-        if (smallButton(tr("gui.maze.new_seed", ms.seed == null ? "" : ms.seed) + "##mz_seed")) {
+        if (smallButton((ms.seed == null || ms.seed.isBlank() ? tr("gui.maze.new_seed_first") : tr("gui.maze.new_seed", ms.seed)) + "##mz_seed")) {
             ms.seed = String.valueOf(Math.abs(ThreadLocalRandom.current().nextInt(1_000_000)));
         }
         drawSymmetrySection(st);
@@ -1196,7 +1164,7 @@ public final class ImGuiToolOptionsPanel {
     private void drawBrushMaskEditor(EditorState st, boolean showAdv, Consumer<String> openScreen) {
         String curMask = st.brushMask == null ? "" : st.brushMask;
         var parsed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec.parse(curMask);
-        ImGui.textDisabled(tr("gui.work.mask"));
+        ImGuiWidgets.note(tr("gui.work.mask"));
         if (!showAdv) {
             if (parsed.simple()) {
                 String modeKey = parsed.exclude() ? "gui.mask.chip.exclude" : "gui.mask.chip.include";
@@ -1218,7 +1186,7 @@ public final class ImGuiToolOptionsPanel {
                         String blk = chips.get(i);
                         float est = ImGui.calcTextSize(blk + " x").x + 12f;
                         if (i > 0 && lineW + est < availW) {
-                            ImGui.sameLine(0, 3f);
+                            ImGui.sameLine(0, 4f);
                             lineW += est + 3f;
                         } else {
                             lineW = est;
@@ -1235,7 +1203,7 @@ public final class ImGuiToolOptionsPanel {
                     }
                 }
             } else {
-                ImGui.textDisabled(txt(curMask));
+                ImGuiWidgets.note(txt(curMask));
                 if (smallButton(tr("gui.mask.chip.edit_in_advanced") + "##bm_adv")) {
                     openScreen.accept(EditorScreenId.MASK_BUILDER.id);
                 }
@@ -1249,7 +1217,7 @@ public final class ImGuiToolOptionsPanel {
             st.brushMask = brushMaskInput.get();
             BrushToolLogic.reconfigureBrush(st);
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (actionTile("##bmask_bld", GuiIconResources.icon16("filter"),
             tr("gui.panel.mask.btn_set"), "/bp mask set", false)) {
             openScreen.accept(EditorScreenId.MASK_BUILDER.id);
@@ -1257,9 +1225,8 @@ public final class ImGuiToolOptionsPanel {
     }
 
     private void drawSymmetrySection(EditorState st) {
-        String prefix = (symmetryExpanded ? "[-] " : "[+] ") + tr("gui.symmetry.header")
-            + (st.anyMirror() ? " (" + st.mirrorSummary() + ")" : "");
-        if (smallButton(prefix + "##sym_hdr")) {
+        String name = tr("gui.symmetry.header") + (st.anyMirror() ? " (" + st.mirrorSummary() + ")" : "");
+        if (ImGuiWidgets.disclosure("##sym_hdr", name, symmetryExpanded)) {
             symmetryExpanded = !symmetryExpanded;
         }
         if (!symmetryExpanded) return;
@@ -1278,7 +1245,7 @@ public final class ImGuiToolOptionsPanel {
         int[] rots = {1, 2, 4};
         String[] rotLabels = {"X", "x2", "x4"};
         for (int i = 0; i < rots.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             boolean active = st.symmetryRotation == rots[i];
             if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
             if (smallButton(rotLabels[i] + "##rot_" + rots[i])) {
@@ -1306,7 +1273,7 @@ public final class ImGuiToolOptionsPanel {
             "gui.panel.rebuild.order.random"
         };
         for (int i = 0; i < orderKeys.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             int idx = i;
             if (iconTile("##reb_" + i, GuiIconResources.icon16(orderIcons[i]), 20f,
                 tr(orderKeys[i]), null, false)) {
@@ -1315,7 +1282,7 @@ public final class ImGuiToolOptionsPanel {
                 EditorState.get().showToast(n < 0 ? tr("gui.panel.rebuild.too_big") : tr("gui.panel.rebuild.started", n), n < 0);
             }
         }
-        ImGui.sameLine(0, 3f);
+        ImGui.sameLine(0, 4f);
         if (iconTile("##reb_stop", GuiIconResources.icon16("stop"), 20f,
             tr("gui.panel.rebuild.stop"), null, false)) {
             AnimatedRebuild.stop();
@@ -1353,24 +1320,7 @@ public final class ImGuiToolOptionsPanel {
     }
 
     private static String brushModeKey(String b) {
-        return switch (b == null ? "" : b) {
-            case "smooth" -> "gui.panel.brush.mode.smooth";
-            case "raise" -> "gui.panel.brush.mode.raise";
-            case "lower" -> "gui.panel.brush.mode.lower";
-            case "flatten" -> "gui.panel.brush.mode.flatten";
-            case "erode" -> "gui.panel.brush.mode.erode";
-            case "noise" -> "gui.panel.brush.mode.noise";
-            case "heightmap" -> "gui.panel.brush.mode.heightmap";
-            case "surface" -> "gui.panel.brush.mode.surface";
-            case "snow" -> "gui.panel.brush.mode.snow";
-            case "image" -> "gui.panel.brush.mode.image";
-            case "paint" -> "gui.panel.brush.mode.paint";
-            case "replace" -> "gui.panel.brush.mode.replace";
-            case "draw" -> "gui.panel.brush.mode.draw";
-            case "scatter" -> "gui.panel.brush.mode.scatter";
-            case "splatter" -> "gui.panel.brush.mode.splatter";
-            default -> "gui.tools.brush.sculpt";
-        };
+        return b == null || b.isBlank() ? "gui.tools.brush.sculpt" : "gui.panel.brush.mode." + b;
     }
 
     private static String quickBiomeKey(String b) {
@@ -1445,13 +1395,7 @@ public final class ImGuiToolOptionsPanel {
             }
             case "line" -> tr(lineModeKey(("left_brush".equals(active) && "sweep".equals(st.brushType)) ? "sweep" : active));
             case "brush.sculpt", "brush.terrain", "brush.paint", "brush.scatter" -> {
-                String b = st.brushType == null ? "" : st.brushType;
-                yield switch (b) {
-                    case "smooth", "raise", "lower", "flatten", "erode",
-                        "noise", "heightmap", "surface", "snow", "image",
-                        "paint", "replace", "draw", "scatter", "splatter" -> tr(brushModeKey(b));
-                    default -> tr("gui.banner.sculpt", b);
-                };
+                yield tr(brushModeKey(st.brushType));
             }
             case "biome" -> tr("clentaminator".equals(active) ? "gui.tools.clent" : "gui.tools.biome");
             case "text" -> tr("gui.panel.display.text");
