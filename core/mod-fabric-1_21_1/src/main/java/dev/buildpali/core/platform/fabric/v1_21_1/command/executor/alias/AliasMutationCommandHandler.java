@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias;
 
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.regex.Pattern;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
-import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 
@@ -40,12 +42,12 @@ public final class AliasMutationCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.reserved_name", "name", name));
                 return 0;
             }
-            // a type that is none ({b:myBlocks}) was taken as text and never checked: refused here, with the types
-            for (var p : AliasArgs.params(command)) {
-                if (p.position < 0 && !AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType)) {
-                    source.sendError(BuildPaliCoreFabricMod.msg("alias.bad_type", "name", p.name, "type", p.rawType));
-                    return 0;
-                }
+            AliasTemplate template;
+            try {
+                template = AliasTemplate.parse(command);
+            } catch (InputException refused) {   // said now, not when it is first run
+                source.sendError(BuildPaliCoreFabricMod.msg(refused.getKey(), refused.getArgs()));
+                return 0;
             }
             String playerId = player.getUuidAsString();
             String playerName = player.getName().getString();
@@ -55,8 +57,15 @@ public final class AliasMutationCommandHandler {
                 BuildPaliCoreFabricMod.saveAliases();
                 DynamicRootCommandManager.mountAlias(source.getServer(), name, command, playerId);
                 // the message shows "/bp {command}": not "/bp bp ..." for a template written with its bp
-                String shown = command.startsWith("bp ") ? command.substring(3) : command.startsWith("/") ? command.substring(1) : command;
+                String body = template.body;
+                String shown = body.startsWith("bp ") ? body.substring(3) : body.startsWith("/") ? body.substring(1) : body;
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.registered", "alias", name, "command", shown), false);
+                var own = ArgsService.getInstance().listArgs(playerId).keySet();
+                for (var p : template.params) {
+                    if (own.contains(p.name)) {   // inside the alias the place wins
+                        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.hides_variable", "name", p.name), false);
+                    }
+                }
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.register.failed"));
             }
@@ -98,8 +107,8 @@ public final class AliasMutationCommandHandler {
     }
 
     public static int executeAliasRename(CommandContext<ServerCommandSource> ctx) {
-        String oldName = StringArgumentType.getString(ctx, "oldname");
-        String newName = StringArgumentType.getString(ctx, "newname");
+        String oldName = StringArgumentType.getString(ctx, "from");
+        String newName = StringArgumentType.getString(ctx, "to");
         ServerCommandSource source = ctx.getSource();
 
         try {
@@ -184,7 +193,7 @@ public final class AliasMutationCommandHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
-            var filled = AliasArgs.apply("/bp system alias run " + found.aliasName, found.template,
+            var filled = AliasArgs.apply("/bp " + found.aliasName, found.template,
                 argsString == null ? "" : argsString, new AliasContext(source));
             if (!filled.ok()) {
                 source.sendError(BuildPaliCoreFabricMod.msg(filled.errorKey, filled.errorArgArray()));

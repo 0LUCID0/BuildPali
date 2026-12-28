@@ -186,6 +186,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
             enforceStoragePolicy(h);
             if (DEBUG) LOGGER.debug("record: depth=" + currentDepth(h));
         }
+        stepAdded(sourceId);
+    }
+
+    /** {@code sourceId} has one more edit to undo: a recorded one, or a compound that has ended. */
+    protected void stepAdded(String sourceId) {
     }
 
     @Override
@@ -216,16 +221,17 @@ public class HistoryServiceImpl implements BranchHistoryService {
 
             if (!h.activeCompounds.isEmpty()) {
                 h.activeCompounds.peek().items.add(toCommit);
-            } else {
-                Node newNode = new Node(toCommit, h.cursor);
-                h.cursor.children.add(newNode);
-                h.cursor = newNode;
-                h.redoBranchIndex = -1;
-                pruneOldBranches(h);
-                enforceStoragePolicy(h);
-                if (DEBUG) LOGGER.debug("endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
+                return;
             }
+            Node newNode = new Node(toCommit, h.cursor);
+            h.cursor.children.add(newNode);
+            h.cursor = newNode;
+            h.redoBranchIndex = -1;
+            pruneOldBranches(h);
+            enforceStoragePolicy(h);
+            if (DEBUG) LOGGER.debug("endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
         }
+        stepAdded(sourceId);
     }
 
     @Override

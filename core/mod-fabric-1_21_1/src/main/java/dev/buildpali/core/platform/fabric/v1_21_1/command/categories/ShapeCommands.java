@@ -35,7 +35,7 @@ public final class ShapeCommands {
     private static final java.util.Map<String, dev.buildpali.core.logic.command.syntax.CommandOptions.Kind> PYRAMID;
     static {
         PYRAMID = new java.util.LinkedHashMap<>(OptionsArgument.SHAPE);
-        PYRAMID.put("height", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.VALUE);
+        PYRAMID.put("height", dev.buildpali.core.logic.command.syntax.CommandOptions.Kind.WHOLE);
     }
 
     private ShapeCommands() {}
@@ -95,13 +95,13 @@ public final class ShapeCommands {
                         OptionsArgument.SHAPE, (ctx, o) -> executeCone(ctx, o))))));
 
         // ========== TORUS ==========
-        // /bp generate torus <pattern> <majorRadius> <minorRadius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
+        // /bp generate torus <pattern> <major_radius> <minor_radius> [-h|hollow=true] [mask=<mask>] [at=x,y,z]
         shape.then(CommandManager.literal("torus")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "torus"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .suggests(PatternSuggestionProvider::suggestPattern)
-                .then(CommandManager.argument("majorRadius", DoubleArgumentType.doubleArg(1, 500))
-                    .then(OptionsArgument.attach(CommandManager.argument("minorRadius", DoubleArgumentType.doubleArg(0.1, 100)),
+                .then(CommandManager.argument("major_radius", DoubleArgumentType.doubleArg(1, 500))
+                    .then(OptionsArgument.attach(CommandManager.argument("minor_radius", DoubleArgumentType.doubleArg(0.1, 100)),
                         OptionsArgument.SHAPE, (ctx, o) -> executeTorus(ctx, o))))));
 
         // ========== DOME ==========
@@ -288,8 +288,8 @@ public final class ShapeCommands {
 
     private static int executeTorus(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        double majorRadius = DoubleArgumentType.getDouble(ctx, "majorRadius");
-        double minorRadius = size(ctx, options, "minorRadius");
+        double majorRadius = DoubleArgumentType.getDouble(ctx, "major_radius");
+        double minorRadius = size(ctx, options, "minor_radius");
         return executeGenericShape(ctx, pattern, "torus", options, majorRadius + " " + minorRadius,
             numbers("major", majorRadius, "minor", minorRadius), null);
     }

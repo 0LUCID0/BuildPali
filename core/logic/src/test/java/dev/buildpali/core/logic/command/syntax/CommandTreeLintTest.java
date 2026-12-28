@@ -138,7 +138,7 @@ class CommandTreeLintTest {
         aliases.put("hsphere", "bp generate hsphere");
         aliases.put("count", "bp selection count");
         aliases.put("sphere", "bp generate sphere");
-        aliases.put("wall", "bp edit set {block:block=stone}");
+        aliases.put("wall", "'bp edit set $block' block=pattern(default=stone)");
         aliases.put("other", "say hi");
         List<String> out = CommandTreeLint.check(CLEAN, aliases);
         assertEquals(Arrays.asList("alias: count -> bp selection count", "alias: hsphere -> bp generate hsphere"), out);

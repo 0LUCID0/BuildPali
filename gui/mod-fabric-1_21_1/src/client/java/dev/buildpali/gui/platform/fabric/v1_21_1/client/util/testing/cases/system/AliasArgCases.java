@@ -25,7 +25,7 @@ import java.util.Objects;
 
 /**
  * Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults,
- * name=value, the errors naming the missing or wrong argument with the usage line, {@code {@pos}}, and the
+ * name=value, the errors naming the missing or wrong argument with the usage line, {@code $pos}, and the
  * suggestions for the argument under the cursor.
  */
 public final class AliasArgCases {
@@ -132,8 +132,8 @@ public final class AliasArgCases {
                     seen.setLength(0);
                     problems.clear();
                     for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp custom alias delete " + n);
-                    for (String add : new String[]{"bpt_n bp selection pos1", "bpt_s bp selection pos1 {x:int} {y:int} {z:int=5}",
-                            "bpt_h bp selection pos1 {@pos}", "bpt_p bp edit set {b:pattern}"}) {
+                    for (String add : new String[]{"bpt_n bp selection pos1", "bpt_s 'bp selection pos1 $x $y $z' x=integer y=integer z=integer(default=5)",
+                            "bpt_h bp selection pos1 $pos", "bpt_p 'bp edit set $b' b=pattern"}) {
                         seen.append(" add ").append(add, 0, 5).append('=').append(run("/bp custom alias add " + add));
                     }
                 });
@@ -146,10 +146,10 @@ public final class AliasArgCases {
                     expectPos("root_default", "/bpt_s 1 2", "1 2 5");
                     expectPos("by_name", "/bpt_s z=9 3 4", "3 4 9");
                     // refused, naming the argument and the usage
-                    String usage = "/bp bpt_s <x:int> <y:int> [z:int=5]";
-                    expectRefused("missing", "/bp bpt_s 1", "<y:int>", usage);
-                    expectRefused("missing_root", "/bpt_s 1", "<y:int>", "/bpt_s <x:int> <y:int> [z:int=5]");
-                    expectRefused("type", "/bp bpt_s a 2", "x", "int", usage);
+                    String usage = "/bp bpt_s <x:integer> <y:integer> [z:integer=5]";
+                    expectRefused("missing", "/bp bpt_s 1", "<y:integer>", usage);
+                    expectRefused("missing_root", "/bpt_s 1", "<y:integer>", "/bpt_s <x:integer> <y:integer> [z:integer=5]");
+                    expectRefused("type", "/bp bpt_s a 2", "x", "integer", usage);
                     expectRefused("extra", "/bp bpt_s 1 2 3 4", "4", usage);
                     // the player's situation
                     var b = MC.player.getBlockPos();
@@ -162,10 +162,14 @@ public final class AliasArgCases {
                     // a pattern that is no block
                     expectRefused("bad_pattern", "/bp bpt_p notablock_xyz", "pattern");
                     // a type that is none is refused when the alias is made
-                    List<String> bad = run("/bp custom alias add bpt_bad bp edit set {b:myBlocks}");
+                    List<String> bad = run("/bp custom alias add bpt_bad 'bp edit set $b' b=myBlocks");
                     seen.append(" bad_type=").append(bad);
                     if (!String.join(" ", bad).toLowerCase(Locale.ROOT).contains("myblocks")) problems.add("bad_type: not refused: " + bad);
                     if (!run("/bp bpt_bad stone").toString().contains("bpt_bad")) problems.add("bad_type: the alias was made");
+                    // the place in braces is answered with the $ one
+                    List<String> braces = run("/bp custom alias add bpt_bad bp edit set {b:pattern}");
+                    seen.append(" braces=").append(braces);
+                    if (!String.join(" ", braces).contains("$b")) problems.add("braces: not answered with $b: " + braces);
                 });
                 step(2, () -> {
                     for (String n : new String[]{"bpt_n", "bpt_s", "bpt_h", "bpt_p", "bpt_bad"}) run("/bp custom alias delete " + n);
@@ -185,12 +189,12 @@ public final class AliasArgCases {
                     seen.setLength(0);
                     problems.clear();
                     for (String n : new String[]{"bpt_t", "bpt_u", "bpt_v"}) run("/bp custom alias delete " + n);
-                    run("/bp custom alias add bpt_t bp generate sphere {b:pattern} {r:int=4} {@hand}");
+                    run("/bp custom alias add bpt_t 'bp generate sphere $b $r $hand' b=pattern r=integer(default=4)");
                 });
                 step(10, () -> {
                     String info = String.join(" | ", run("/bp custom alias info bpt_t"));
                     seen.append(" info=[").append(info).append(']');
-                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:int=4]", "@hand", "/bp custom macro", "/bpt_t <b:pattern>"}) {
+                    for (String want : new String[]{"/bp bpt_t <b:pattern> [r:integer=4]", "$hand", "/bp custom macro", "/bpt_t <b:pattern>"}) {
                         if (!info.contains(want)) problems.add("info lacks " + want);
                     }
                     // a name another mod has: info and listroot say to run it as /bp <name>
@@ -213,7 +217,7 @@ public final class AliasArgCases {
                     // the palette list came to the editor with the usage
                     var a = AliasListStore.get();
                     boolean listed = false;
-                    for (var x : a) if (x.name().equals("bpt_t") && x.usage().equals("/bp bpt_t <b:pattern> [r:int=4]")) listed = true;
+                    for (var x : a) if (x.name().equals("bpt_t") && x.usage().equals("/bp bpt_t <b:pattern> [r:integer=4]")) listed = true;
                     seen.append(" palette=").append(a.size());
                     if (!listed) problems.add("the editor's alias list lacks bpt_t with its usage (" + a.size() + " rows)");
                 });
@@ -232,12 +236,12 @@ public final class AliasArgCases {
                     }
                     String json = "";
                     try { json = file == null ? "" : Files.readString(file); } catch (Exception ignored) { }
-                    if (!json.contains("bpt_t") || !json.contains("{r:int=4}")) problems.add("the export file lacks the alias: " + json);
+                    if (!json.contains("bpt_t") || !json.contains("r=integer(default=4)")) problems.add("the export file lacks the alias: " + json);
                     run("/bp custom alias delete bpt_t");
                     String im = String.join(" | ", run("/bp custom alias import " + (file == null ? "nofile" : file.getFileName())));
                     seen.append(" import_file=[").append(im).append(']');
-                    if (!String.join(" ", run("/bp custom alias info bpt_t")).contains("{r:int=4}")) problems.add("not back from the file: " + im);
-                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp selection pos1\",\"bpt_v\":\"bp edit set {b:nosuchtype}\"}}";
+                    if (!String.join(" ", run("/bp custom alias info bpt_t")).contains("r=integer(default=4)")) problems.add("not back from the file: " + im);
+                    String line = "{\"buildpali_aliases\":1,\"aliases\":{\"bpt_u\":\"bp selection pos1\",\"bpt_v\":\"'bp edit set $b' b=nosuchtype\"}}";
                     String il = String.join(" | ", run("/bp custom alias import " + line));
                     seen.append(" import_line=[").append(il).append(']');
                     expectPos("imported_runs", "/bp bpt_u 7 70 -7", "7 70 -7");
@@ -270,9 +274,9 @@ public final class AliasArgCases {
                     for (String n : new String[]{"bpt_we_set", "bpt_we_replace", "bpt_we_gmask"}) {
                         run("/bp custom alias delete " + n);
                     }
-                    run("/bp custom alias add bpt_we_set bp edit set {pattern:wepattern} {args:rest=}");
-                    run("/bp custom alias add bpt_we_replace bp edit replace {from:wemask=!air} {to:wepattern}");
-                    run("/bp custom alias add bpt_we_gmask bp mask set {mask:wemask=none}");
+                    run("/bp custom alias add bpt_we_set 'bp edit set $pattern $...' pattern=wepattern");
+                    run("/bp custom alias add bpt_we_replace 'bp edit replace $from $to' from=wemask(default=!air) to=wepattern");
+                    run("/bp custom alias add bpt_we_gmask 'bp mask set $mask' mask=wemask(default=none)");
                     run("/bp bpt_we_gmask");
                     run("/bp selection pos1 " + p1.getX() + " " + p1.getY() + " " + p1.getZ());
                     run("/bp selection pos2 " + p2.getX() + " " + p2.getY() + " " + p2.getZ());

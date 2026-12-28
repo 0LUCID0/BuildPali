@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -162,11 +163,11 @@ public final class BrushCommands {
             )
         );
 
-        // /bp tool brush gradient <innerBlock> <outerBlock> <radius>
+        // /bp tool brush gradient <inner> <outer> <radius>
         brush.then(CommandManager.literal("gradient")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "gradient"))
-            .then(CommandManager.argument("innerBlock", PatternArgumentType.pattern())
-                .then(CommandManager.argument("outerBlock", PatternArgumentType.pattern())
+            .then(CommandManager.argument("inner", PatternArgumentType.pattern())
+                .then(CommandManager.argument("outer", PatternArgumentType.pattern())
                     .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                         .executes(BrushCommandExecutor::executeBrushGradient)
                     )
@@ -174,14 +175,14 @@ public final class BrushCommands {
             )
         );
 
-        // /bp tool brush splatter <pattern> <radius> [strength]
+        // /bp tool brush splatter <pattern> <radius> [density]
         brush.then(CommandManager.literal("splatter")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "splatter"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                     .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, 0.5))
-                    .then(CommandManager.argument("strength", DoubleArgumentType.doubleArg(0.1, 1.0))
-                        .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, DoubleArgumentType.getDouble(ctx, "strength")))
+                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
+                        .executes(ctx -> BrushCommandExecutor.executeBrushSplatter(ctx, RatioArgumentType.getRatio(ctx, "density")))
                     )
                 )
             )
@@ -209,41 +210,41 @@ public final class BrushCommands {
                                 NumberArguments.brushRadius(ctx, "radius"),
                                 DoubleArgumentType.getDouble(ctx, "scale")))))));
 
-        // /bp tool brush layer <topBlock> [radius] [mid=<pattern>] [base=<pattern>]
+        // /bp tool brush layer <pattern> [radius] [mid=<pattern>] [base=<pattern>]
         var layerOpts = OptionsArgument.declare("mid", CommandOptions.Kind.VALUE, "base", CommandOptions.Kind.VALUE);
         brush.then(CommandManager.literal("layer")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "layer"))
-            .then(CommandManager.argument("topBlock", PatternArgumentType.pattern())
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> BrushCommandExecutor.executeBrushLayer(ctx,
-                    PatternArgumentType.getPattern(ctx, "topBlock"), null, null, 5))
+                    PatternArgumentType.getPattern(ctx, "pattern"), null, null, 5))
                 .then(OptionsArgument.attach(
                     CommandManager.argument("radius", NumberArguments.brushRadius()),
                     layerOpts,
                     (ctx, o) -> BrushCommandExecutor.executeBrushLayer(ctx,
-                        PatternArgumentType.getPattern(ctx, "topBlock"),
+                        PatternArgumentType.getPattern(ctx, "pattern"),
                         o.value("mid", null), o.value("base", null),
                         NumberArguments.brushRadius(ctx, "radius"))))
                 .then(OptionsArgument.slot(layerOpts,
                     (ctx, o) -> BrushCommandExecutor.executeBrushLayer(ctx,
-                        PatternArgumentType.getPattern(ctx, "topBlock"),
+                        PatternArgumentType.getPattern(ctx, "pattern"),
                         o.value("mid", null), o.value("base", null), 5)))));
 
-        // /bp tool brush texture <flatBlock> <steepBlock> <radius> [slope]
+        // /bp tool brush texture <flat> <steep> <radius> [slope]
         brush.then(CommandManager.literal("texture")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool brush", "texture"))
-            .then(CommandManager.argument("flatBlock", PatternArgumentType.pattern())
-                .then(CommandManager.argument("steepBlock", PatternArgumentType.pattern())
+            .then(CommandManager.argument("flat", PatternArgumentType.pattern())
+                .then(CommandManager.argument("steep", PatternArgumentType.pattern())
                     .then(CommandManager.argument("radius", NumberArguments.brushRadius())
                         .executes(ctx -> BrushCommandExecutor.executeBrushTexture(ctx,
-                                PatternArgumentType.getPattern(ctx, "flatBlock"),
-                                PatternArgumentType.getPattern(ctx, "steepBlock"),
+                                PatternArgumentType.getPattern(ctx, "flat"),
+                                PatternArgumentType.getPattern(ctx, "steep"),
                                 NumberArguments.brushRadius(ctx, "radius"), 0.5))
-                        .then(CommandManager.argument("slope", DoubleArgumentType.doubleArg(0.0, 1.0))
+                        .then(CommandManager.argument("slope", RatioArgumentType.ratio())
                             .executes(ctx -> BrushCommandExecutor.executeBrushTexture(ctx,
-                                    PatternArgumentType.getPattern(ctx, "flatBlock"),
-                                    PatternArgumentType.getPattern(ctx, "steepBlock"),
+                                    PatternArgumentType.getPattern(ctx, "flat"),
+                                    PatternArgumentType.getPattern(ctx, "steep"),
                                     NumberArguments.brushRadius(ctx, "radius"),
-                                    DoubleArgumentType.getDouble(ctx, "slope"))))))));
+                                    RatioArgumentType.getRatio(ctx, "slope"))))))));
 
         // /bp tool brush scatter <pattern> <radius> [density]
         brush.then(CommandManager.literal("scatter")
@@ -253,11 +254,11 @@ public final class BrushCommands {
                     .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
                             PatternArgumentType.getPattern(ctx, "pattern"),
                             NumberArguments.brushRadius(ctx, "radius"), 0.3))
-                    .then(CommandManager.argument("density", NumberArguments.density())
+                    .then(CommandManager.argument("density", RatioArgumentType.ratio())
                         .executes(ctx -> BrushCommandExecutor.executeBrushScatter(ctx,
                                 PatternArgumentType.getPattern(ctx, "pattern"),
                                 NumberArguments.brushRadius(ctx, "radius"),
-                                NumberArguments.density(ctx, "density") / 100))))));
+                                RatioArgumentType.getRatio(ctx, "density")))))));
 
         // Delegate to advanced / procedural brush commands
         BrushAdvancedCommands.register(brush, dispatcher);

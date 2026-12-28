@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.msg.InputException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
@@ -87,7 +88,7 @@ class MaskTest {
     @Test
     @DisplayName("Mask AND operation")
     void testMaskAnd() {
-        Mask heightMask = Masks.aboveY(64);
+        Mask heightMask = MaskParser.parse("y(65..)");
         Mask blockMask = new BlockMask("stone");
         Mask combined = heightMask.and(blockMask);
 
@@ -179,9 +180,9 @@ class MaskTest {
     }
 
     @Test
-    @DisplayName("aboveY mask filters correctly")
+    @DisplayName("y(65..) passes from 65 up")
     void testAboveY() {
-        Mask mask = Masks.aboveY(64);
+        Mask mask = MaskParser.parse("y(65..)");
 
         assertTrue(mask.test(BlockPos3i.of(0, 65, 0), "minecraft:stone"));
         assertTrue(mask.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
@@ -191,9 +192,9 @@ class MaskTest {
     }
 
     @Test
-    @DisplayName("belowY mask filters correctly")
+    @DisplayName("y(..63) passes up to 63")
     void testBelowY() {
-        Mask mask = Masks.belowY(64);
+        Mask mask = MaskParser.parse("y(..63)");
 
         assertTrue(mask.test(BlockPos3i.of(0, 63, 0), "minecraft:stone"));
         assertTrue(mask.test(BlockPos3i.of(0, 0, 0), "minecraft:stone"));
@@ -321,15 +322,15 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles height expressions")
     void testParseHeight() {
-        Mask above = MaskParser.parse("y>64");
+        Mask above = MaskParser.parse("y(65..)");
         assertTrue(above.test(BlockPos3i.of(0, 65, 0), "minecraft:stone"));
         assertFalse(above.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
 
-        Mask below = MaskParser.parse("y<64");
+        Mask below = MaskParser.parse("y(..63)");
         assertTrue(below.test(BlockPos3i.of(0, 63, 0), "minecraft:stone"));
         assertFalse(below.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
 
-        Mask range = MaskParser.parse("y=64..128");
+        Mask range = MaskParser.parse("y(64..128)");
         assertTrue(range.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
         assertTrue(range.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
         assertTrue(range.test(BlockPos3i.of(0, 128, 0), "minecraft:stone"));
@@ -339,7 +340,7 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles AND operator")
     void testParseAnd() {
-        Mask mask = MaskParser.parse("stone & y>64");
+        Mask mask = MaskParser.parse("stone & y(65..)");
 
         assertTrue(mask.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
         assertFalse(mask.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
@@ -359,8 +360,8 @@ class MaskTest {
     @Test
     @DisplayName("Parser handles complex expressions")
     void testParseComplex() {
-        // (!air) AND (y>64)
-        Mask mask = MaskParser.parse("!air & y>64");
+        // (!air) AND y(65..)
+        Mask mask = MaskParser.parse("!air & y(65..)");
 
         assertTrue(mask.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
         assertFalse(mask.test(BlockPos3i.of(0, 100, 0), "minecraft:air"));
@@ -370,17 +371,17 @@ class MaskTest {
     @Test
     @DisplayName("Parser: | & ^ ! and ( ) read as programming logic, ! before & before ^ before |")
     void testParseLogic() {
-        Mask orMasks = MaskParser.parse("y>100|stone");
+        Mask orMasks = MaskParser.parse("y(101..)|stone");
         assertTrue(orMasks.test(BlockPos3i.of(0, 120, 0), "minecraft:dirt"));
         assertTrue(orMasks.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
         assertFalse(orMasks.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
 
-        Mask grouped = MaskParser.parse("(stone|dirt)&y>64");
+        Mask grouped = MaskParser.parse("(stone|dirt)&y(65..)");
         assertTrue(grouped.test(BlockPos3i.of(0, 100, 0), "minecraft:dirt"));
         assertFalse(grouped.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
         assertFalse(grouped.test(BlockPos3i.of(0, 100, 0), "minecraft:sand"));
 
-        Mask andFirst = MaskParser.parse("stone|dirt&y>64");   // stone | (dirt & y>64)
+        Mask andFirst = MaskParser.parse("stone|dirt&y(65..)");   // stone | (dirt & y(65..))
         assertTrue(andFirst.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
         assertFalse(andFirst.test(BlockPos3i.of(0, 50, 0), "minecraft:dirt"));
 
@@ -389,7 +390,7 @@ class MaskTest {
         assertFalse(neither.test(BlockPos3i.of(0, 64, 0), "minecraft:dirt"));
         assertTrue(neither.test(BlockPos3i.of(0, 64, 0), "minecraft:sand"));
 
-        Mask xor = MaskParser.parse("stone^y>64");   // one or the other, not both
+        Mask xor = MaskParser.parse("stone^y(65..)");   // one or the other, not both
         assertTrue(xor.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
         assertTrue(xor.test(BlockPos3i.of(0, 100, 0), "minecraft:dirt"));
         assertFalse(xor.test(BlockPos3i.of(0, 100, 0), "minecraft:stone"));
@@ -468,7 +469,7 @@ class MaskTest {
         assertEquals("!(stone|dirt)", WorldEditMasks.convert("!stone,dirt"));
         assertEquals("stone|dirt", WorldEditMasks.convert("stone,dirt"));
         assertEquals("oak_stairs[facing=north,half=top]", WorldEditMasks.convert("oak_stairs[facing=north,half=top]"));
-        assertEquals("=y>5 && x<0", WorldEditMasks.convert("=y>5 && x<0"));
+        assertEquals("expr(y>5 && x<0)", WorldEditMasks.convert("=y>5 && x<0"));
         assertNotNull(MaskParser.parse(WorldEditMasks.convert("stone,dirt >grass_block")));
         assertEquals("([facing=north]|![facing])", WorldEditMasks.convert("^[facing=north]"));
         assertEquals("[facing=north]", WorldEditMasks.convert("^=[facing=north]"));
@@ -494,8 +495,8 @@ class MaskTest {
         assertTrue(MaskParser.isValid("stone"));
         assertTrue(MaskParser.isValid("!air"));
         assertTrue(MaskParser.isValid("solid()"));
-        assertTrue(MaskParser.isValid("y>64"));
-        assertTrue(MaskParser.isValid("stone & y>64"));
+        assertTrue(MaskParser.isValid("y(65..)"));
+        assertTrue(MaskParser.isValid("stone & y(65..)"));
 
         assertFalse(MaskParser.isValid("#unknownkeyword"));
     }
@@ -505,10 +506,32 @@ class MaskTest {
     // ========================================================================
 
     @Test
+    @DisplayName("Heights and expressions are functions; the old spellings are refused with the new one")
+    void comparisonAndEqualsSpellingsShowTheFunction() {
+        String[][] old = {{"y>64", "y(65..)"}, {"y>=64", "y(64..)"}, {"y<64", "y(..63)"}, {"y<=64", "y(..64)"},
+            {"y=64", "y(64)"}, {"y=-5..128", "y(-5..128)"}, {"stone&y>64", "y(65..)"}, {"!y>64", "y(65..)"},
+            {"=y<64", "expr(y<64)"}, {"=y>64 && x<0", "expr(y>64 && x<0)"}, {"stone&=y>64", "expr(y>64)"}};
+        for (String[] o : old) {
+            InputException e = assertThrows(InputException.class, () -> MaskParser.parse(o[0]), o[0]);
+            assertTrue(e.getMessage().endsWith(" " + o[1]), o[0] + ": " + e.getMessage());
+            assertTrue(MaskParser.isValid(o[1]), o[1]);
+        }
+        Mask from = MaskParser.parse("y(-5..)"), to = MaskParser.parse("y(..-5)"), one = MaskParser.parse("y(-5)");
+        assertTrue(from.test(BlockPos3i.of(0, -5, 0), "minecraft:stone") && from.test(BlockPos3i.of(0, 900, 0), "minecraft:stone"));
+        assertFalse(from.test(BlockPos3i.of(0, -6, 0), "minecraft:stone"));
+        assertTrue(to.test(BlockPos3i.of(0, -5, 0), "minecraft:stone"));
+        assertFalse(to.test(BlockPos3i.of(0, -4, 0), "minecraft:stone"));
+        assertFalse(one.test(BlockPos3i.of(0, -4, 0), "minecraft:stone"));
+        for (String wrong : new String[]{"y()", "y(..)", "y(5..1)", "y(1,2)", "y(low)"}) {
+            assertFalse(MaskParser.isValid(wrong), wrong);
+        }
+    }
+
+    @Test
     @DisplayName("Integration: Mask with queue.setBlock pattern")
     void testIntegrationPattern() {
         // Simulate the usage pattern described in the requirements
-        Mask mask = MaskParser.parse("!air & y>60");
+        Mask mask = MaskParser.parse("!air & y(61..)");
 
         // Simulated selection iteration
         int affectedCount = 0;
@@ -533,6 +556,33 @@ class MaskTest {
         }
 
         assertEquals(2, affectedCount);
+    }
+
+    @Test
+    @DisplayName("noise() is the same noise in a mask and in a pattern, and seed= gives another one")
+    void noiseAgreesWithThePatternAndTakesASeed() {
+        for (String kind : new String[]{"simplex", "perlin", "ridged", "voronoi"}) {
+            for (String seed : new String[]{"", ",seed=5"}) {
+                Mask low = MaskParser.parse("noise(" + kind + ",0..0.5,size=9" + seed + ")");
+                dev.buildpali.api.edit.pattern.Pattern halves = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+                    "noise(" + kind + ",stone,dirt,size=9" + seed + ")", id -> new dev.buildpali.api.world.impl.SimpleBlock(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id)));
+                Mask other = MaskParser.parse("noise(" + kind + ",0..0.5,size=9,seed=6)");
+                int differ = 0, in = 0;
+                for (int x = -20; x < 20; x++) {
+                    for (int z = -20; z < 20; z++) {
+                        BlockPos3i pos = BlockPos3i.of(x, 7, z);
+                        boolean here = low.test(pos, "minecraft:stone");
+                        assertEquals(here, halves.apply(null, pos, null).getId().equals("minecraft:stone"), kind + seed + " " + pos);
+                        if (here) in++;
+                        if (here != other.test(pos, "minecraft:stone")) differ++;
+                    }
+                }
+                assertTrue(in > 80 && in < 1520, kind + seed + ": " + in + " of 1600");
+                assertTrue(differ > 160, kind + seed + ": another seed changed " + differ + " of 1600");
+            }
+        }
+        assertEquals("noise(voronoi,0..0.5,size=12,seed=-3)", MaskParser.parse("noise(voronoi,0..0.5,size=12,seed=-3)").toString());
+        assertRefused("noise(simplex,0..1,seed=1.5)", "1.5");
     }
 
     @Test
@@ -571,17 +621,17 @@ class MaskTest {
     @Test
     @DisplayName("expr(...) wraps expression masks in unified function syntax")
     void testExprFunctionMask() {
-        Mask m = MaskParser.parse("expr(y>64 & x<10)");
+        Mask m = MaskParser.parse("expr(y>64 && x<10)");
         assertTrue(m.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
         assertFalse(m.test(BlockPos3i.of(10, 65, 0), "minecraft:stone"));
         assertFalse(m.test(BlockPos3i.of(5, 64, 0), "minecraft:stone"));
 
-        Mask orExpr = MaskParser.parse("expr(y<10 | y>100)");
+        Mask orExpr = MaskParser.parse("expr(y<10 || y>100)");
         assertTrue(orExpr.test(BlockPos3i.of(0, 5, 0), "minecraft:stone"));
         assertTrue(orExpr.test(BlockPos3i.of(0, 101, 0), "minecraft:stone"));
         assertFalse(orExpr.test(BlockPos3i.of(0, 50, 0), "minecraft:stone"));
 
-        Mask combined = MaskParser.parse("stone&expr(y>64 & x<10)");
+        Mask combined = MaskParser.parse("stone&expr(y>64 && x<10)");
         assertTrue(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:stone"));
         assertFalse(combined.test(BlockPos3i.of(5, 65, 0), "minecraft:dirt"));
 

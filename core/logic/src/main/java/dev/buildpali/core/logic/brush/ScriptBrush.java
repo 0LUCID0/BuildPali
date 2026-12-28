@@ -4,6 +4,7 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.expression.CompiledExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.logic.edit.mask.WorldAwareMask;
@@ -22,11 +23,14 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
 
     private final Pattern pattern;
     private final String expression;
+    /** Null when the expression cannot be read or holds a bad mask: the brush then does nothing. */
+    private final CompiledExpression formula;
 
     public ScriptBrush(int radius, Pattern pattern, String expression) {
         this.size = Math.max(1, radius);
         this.pattern = pattern;
         this.expression = expression;
+        this.formula = checkError(expression) == null ? ExpressionParser.compile(expression) : null;
     }
 
     /** Null when {@code expression} evaluates, else why not. */
@@ -38,10 +42,8 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
     /** {@link #check} as the exception, which the player's language can show. */
     public static RuntimeException checkError(String expression) {
         if (expression == null || expression.trim().isEmpty()) return new InputException("msg.parse.expr.empty", "empty expression");
-        RuntimeException error = ExpressionParser.validateError(expression);
-        if (error != null) return error;
         try {
-            MaskExpressionWorld.checkMasks(expression);   // a bad mask inside is() is refused here, not mid-stroke
+            MaskExpressionWorld.checkMasks(ExpressionParser.compile(expression));   // a bad mask inside is() is refused here, not mid-stroke
             return null;
         } catch (RuntimeException e) {
             return e;
@@ -87,10 +89,9 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
 
     @Override
     public void apply(BrushContext context) {
-        if (pattern == null || check(expression) != null) return;
-        ExpressionParser parser = new ExpressionParser(expression);
+        if (pattern == null || formula == null) return;
         BlockPos3i center = context.getTargetPos();
-        parser.withWorld(new MaskExpressionWorld(accessor(context, center)));
+        CompiledExpression.World world = new MaskExpressionWorld(accessor(context, center));
         // decide every block first, then write: is() reads the world as it was before this stroke,
         // not the blocks the stroke has just placed (which would make the result depend on loop order)
         List<BlockPos3i> picked = new ArrayList<>();
@@ -100,10 +101,10 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
                 for (int z = -size; z <= size; z++) {
                     boolean on;
                     try {
-                        on = parser.evaluateAt(x, y, z,
-                            center.getX() + x, center.getY() + y, center.getZ() + z) > 0;
+                        on = formula.evaluateAt(x, y, z,
+                            center.getX() + x, center.getY() + y, center.getZ() + z, world) > 0;
                     } catch (RuntimeException e) {
-                        return;   // fails the same way everywhere: stop, don't spam
+                        return;   // a mask inside is() fails the same way everywhere: stop, don't spam
                     }
                     if (!on) continue;
                     BlockPos3i pos = BlockPos3i.of(center.getX() + x, center.getY() + y, center.getZ() + z);

@@ -3,14 +3,12 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.ToolHistoryService;
 import java.util.Objects;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,37 +80,6 @@ public final class BrushLifecycleHandler {
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.error("Error in executeBrushSize", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
-            return 0;
-        }
-    }
-
-    public static int executeBrushApply(CommandContext<ServerCommandSource> ctx) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
-            if (binding == null) return 0;
-
-            BrushTool brush = binding.manager().getPlayerBrush(binding.playerId(), binding.itemId());
-            if (brush == null) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", binding.itemId()));
-                return 0;
-            }
-
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
-            if (target == null) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_target"));
-                return 0;
-            }
-
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.apply",
-                "x", String.valueOf(target.getX()),
-                "y", String.valueOf(target.getY()),
-                "z", String.valueOf(target.getZ())), false);
-            return Command.SINGLE_SUCCESS;
-        } catch (Exception e) {
-            LOGGER.error("Error in executeBrushApply", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }

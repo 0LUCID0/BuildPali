@@ -250,8 +250,8 @@ public final class ToolCommands {
                     .executes(ctx -> executeFlood(ctx, NumberArguments.workloadRadius(ctx, "radius"))))));
         bindNode.then(CommandManager.literal("longrangebuild")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool bind", "longrangebuild"))
-            .then(CommandManager.argument("leftClick", PatternArgumentType.pattern())
-                .then(CommandManager.argument("rightClick", PatternArgumentType.pattern())
+            .then(CommandManager.argument("left", PatternArgumentType.pattern())
+                .then(CommandManager.argument("right", PatternArgumentType.pattern())
                     .executes(ToolCommands::executeLrBuild))));
         bindNode.then(CommandManager.literal("stacker")
             .executes(ctx -> bindStacker(ctx, 10, null))
@@ -580,8 +580,8 @@ public final class ToolCommands {
         String item = heldItemId(player);
         if (item == null) return 0;
         String pid = player.getUuidAsString();
-        String left = PatternArgumentType.getPattern(ctx, "leftClick");
-        String right = PatternArgumentType.getPattern(ctx, "rightClick");
+        String left = PatternArgumentType.getPattern(ctx, "left");
+        String right = PatternArgumentType.getPattern(ctx, "right");
         ToolEventHandler.BindingSnapshot before = ToolEventHandler.snapshot(pid, item);
         ToolEventHandler.bindTool(pid, item, ToolType.BUILD, ClickType.LEFT, left);
         ToolEventHandler.bindTool(pid, item, ToolType.BUILD, ClickType.RIGHT, right);

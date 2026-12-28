@@ -97,18 +97,18 @@ class MaskPatternSyntaxTest {
         assertTrue(test("!air&above(stone)", 0, 1, 0));
         assertFalse(test("!air&above(stone)", 1, 1, 0), "air above dirt: used to match (the whole thing was one negated block name)");
         assertFalse(test("!air&above(stone)", 1, 0, 0));
-        assertTrue(test("stone&y=0", 0, 0, 0));
-        assertFalse(test("stone&y=1", 0, 0, 0));
+        assertTrue(test("stone&y(0)", 0, 0, 0));
+        assertFalse(test("stone&y(1)", 0, 0, 0));
     }
 
     @Test
     void expressions() {
-        assertTrue(test("=y>0", 0, 1, 0));
-        assertFalse(test("=y>0", 0, 0, 0));
-        assertTrue(test("=x<1&&y==0", 0, 0, 0), "&& stays inside the expression");
-        assertFalse(test("=x<1&&y==0", 1, 0, 0));
-        assertTrue(test("stone&(=x<1||y>5)", 0, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("=y>"));
+        assertTrue(test("expr(y>0)", 0, 1, 0));
+        assertFalse(test("expr(y>0)", 0, 0, 0));
+        assertTrue(test("expr(x<1&&y==0)", 0, 0, 0), "&& stays inside the expression");
+        assertFalse(test("expr(x<1&&y==0)", 1, 0, 0));
+        assertTrue(test("stone&expr(x<1||y>5)", 0, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("expr(y>)"));
     }
 
     @Test

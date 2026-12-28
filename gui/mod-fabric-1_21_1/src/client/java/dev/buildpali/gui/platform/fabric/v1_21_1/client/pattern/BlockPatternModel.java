@@ -123,7 +123,11 @@ public class BlockPatternModel {
 
     private PatternType patternType = PatternType.RANDOM;
     private String gradientAxis = "y";
-    private boolean gradientDither = false;
+    /** The gradient's dither arguments as written, empty when off. */
+    private String gradientDither = "";
+    private static final String BLUE_DITHER = ",dither=blue";
+    /** The noise's {@code ,seed=} as written, empty without one. */
+    private String noiseSeed = "";
     private boolean gradientSmooth = false;
     private double noiseScale = 12.0;
     private double scatterDensity = 0.30;
@@ -186,13 +190,13 @@ public class BlockPatternModel {
 
     public boolean isGradientDither() {
         ensureDefaults();
-        return gradientDither;
+        return !gradientDither.isEmpty();
     }
 
     public void setGradientDither(boolean dither) {
         ensureDefaults();
-        if (this.gradientDither != dither) {
-            this.gradientDither = dither;
+        if (isGradientDither() != dither) {
+            this.gradientDither = dither ? BLUE_DITHER : "";
             notifyChanged();
         }
     }
@@ -597,7 +601,8 @@ public class BlockPatternModel {
         rawSpecialPattern = null;
         patternType = PatternType.RANDOM;
         gradientAxis = "y";
-        gradientDither = false;
+        gradientDither = "";
+        noiseSeed = "";
         gradientSmooth = false;
         entries.clear();
         entries.add(new PatternEntry("stone", 100.0));
@@ -721,11 +726,11 @@ public class BlockPatternModel {
         return switch (patternType) {
             case RANDOM -> weightedList;
             case GRADIENT -> "gradient(" + gradientAxis + "," + plainList
-                + (gradientDither ? ",dither=true" : "")
+                + gradientDither
                 + (gradientSmooth ? ",curve=smooth" : "") + ")";
-            case PERLIN -> "noise(perlin," + weightedList + ",size=" + sizeStr + ")";
-            case SIMPLEX -> "noise(simplex," + weightedList + ",size=" + sizeStr + ")";
-            case VORONOI -> "noise(voronoi," + weightedList + ",size=" + sizeStr + ")";
+            case PERLIN -> "noise(perlin," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
+            case SIMPLEX -> "noise(simplex," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
+            case VORONOI -> "noise(voronoi," + weightedList + ",size=" + sizeStr + noiseSeed + ")";
             case LINEAR -> linearDims == 2
                 ? "linear2d(" + plainList + ",x=" + linearScale + ",z=" + linearScale + ")"
                 : linearDims == 3
@@ -762,15 +767,18 @@ public class BlockPatternModel {
             if (args.size() >= 2) {
                 patternType = PatternType.GRADIENT;
                 setAxisQuiet(args.get(0));
-                gradientDither = false;
+                gradientDither = "";
+                boolean mixed = true;
                 gradientSmooth = false;
                 StringBuilder stops = new StringBuilder();
                 for (int i = 1; i < args.size(); i++) {
                     String a = args.get(i).trim();
                     String al = a.toLowerCase(Locale.ROOT);
                     if (al.startsWith("dither=")) {
-                        String dv = al.substring("dither=".length()).trim();
-                        gradientDither = !"false".equals(dv) && !"0".equals(dv);
+                        mixed = !al.endsWith("=none");
+                        gradientDither = "," + al + gradientDither;
+                    } else if (al.startsWith("blend=")) {
+                        gradientDither += "," + al;
                     } else if (al.startsWith("curve=")) {
                         gradientSmooth = "smooth".equals(al.substring("curve=".length()).trim());
                     } else if (al.startsWith("from=") || al.startsWith("to=") || al.startsWith("cut=")) {
@@ -780,6 +788,7 @@ public class BlockPatternModel {
                         stops.append(a);
                     }
                 }
+                if (!mixed) gradientDither = "";
                 if (!stops.isEmpty()) return loadEntryList(stops.toString());
             }
         }
@@ -790,11 +799,14 @@ public class BlockPatternModel {
                 String kind = args.get(0).trim().toLowerCase(Locale.ROOT);
                 PatternType target = "simplex".equals(kind) ? PatternType.SIMPLEX
                     : "voronoi".equals(kind) ? PatternType.VORONOI : PatternType.PERLIN;
+                noiseSeed = "";
                 StringBuilder list = new StringBuilder();
                 for (int i = 1; i < args.size(); i++) {
                     String a = args.get(i).trim();
                     String al = a.toLowerCase(Locale.ROOT);
-                    if (al.startsWith("size=")) {
+                    if (al.startsWith("seed=")) {
+                        noiseSeed = "," + al;
+                    } else if (al.startsWith("size=")) {
                         try {
                             double v = Double.parseDouble(al.substring("size=".length()).trim());
                             if (v > 0 && v < 1.0) v = 1.0 / v;
@@ -886,7 +898,7 @@ public class BlockPatternModel {
             || lower.startsWith("clipboard(") || lower.startsWith("biome(") || lower.startsWith("color(")
             || lower.startsWith("desaturate(") || lower.startsWith("saturate(") || lower.startsWith("averagecolor(")
             || lower.startsWith("if(") || lower.startsWith("offset(") || lower.startsWith("relative(")
-            || lower.startsWith("typeswap(") || lower.startsWith("spread(") || lower.startsWith("solidspread(")
+            || lower.startsWith("typeswap(") || lower.startsWith("spread(") || lower.startsWith("spaced(") || lower.startsWith("spaced2d(") || lower.startsWith("solidspread(")
             || lower.startsWith("surfacespread(") || lower.startsWith("buffer(") || lower.startsWith("buffer2d(")
             || lower.startsWith("noaxis(") || lower.startsWith("keep(") || lower.startsWith("anystate(");
     }

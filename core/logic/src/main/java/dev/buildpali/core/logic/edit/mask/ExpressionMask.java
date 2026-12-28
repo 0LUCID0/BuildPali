@@ -2,30 +2,31 @@ package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.expression.CompiledExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
 /**
- * WorldEdit's expression mask, {@code =y>64 && x<0}: matches where the expression is above
+ * The expression mask {@code expr(y>64 && x<0)}: matches where the expression is above
  * zero, with x, y, z the block's world coordinates; {@code is('mask', dx, dy, dz)} reads the
- * bound world. The parser keeps state while it reads, so each thread gets its own.
+ * bound world.
  */
 public final class ExpressionMask implements WorldAwareMask {
 
     private final String expression;
-    private final ThreadLocal<ExpressionParser> parser;
+    private final CompiledExpression formula;
     /** True when the expression calls is(), and so needs a world to mean anything. */
     private final boolean readsWorld;
-    private volatile ExpressionParser.World world;
+    private volatile CompiledExpression.World world;
 
     public ExpressionMask(String expression) {
-        RuntimeException error = ExpressionParser.validateError(expression);
-        if (error != null) {
+        try {
+            this.formula = ExpressionParser.compile(expression);
+        } catch (RuntimeException error) {
             throw new InputException("msg.parse.mask.bad_expression", "Bad expression '" + expression + "': " + error.getMessage(),
                 "expression", expression, "error", error).withCause(error);
         }
         this.expression = expression;
-        this.readsWorld = MaskExpressionWorld.checkMasks(expression);
-        this.parser = ThreadLocal.withInitial(() -> new ExpressionParser(expression));
+        this.readsWorld = MaskExpressionWorld.checkMasks(formula);
     }
 
     @Override
@@ -45,13 +46,14 @@ public final class ExpressionMask implements WorldAwareMask {
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        ExpressionParser.World w = world;
+        CompiledExpression.World w = world;
         if (readsWorld && w == null) return true;   // unbound: pass everything, as the other world masks do
-        return parser.get().withWorld(w).evaluate(pos.getX(), pos.getY(), pos.getZ()) > 0;
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        return formula.evaluateAt(x, y, z, x, y, z, w) > 0;
     }
 
     @Override
     public String toString() {
-        return "=" + expression;
+        return "expr(" + expression + ")";
     }
 }

@@ -65,7 +65,7 @@ class PatternDeterminismTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)",
+    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)", "spaced(2,stone)", "spaced2d(2,stone)",
         "spread(2,2,2,(stone,dirt))", "hotbar()", "(stone,dirt),(gold_block,(iron_block,diamond_block))"})
     void theSameSeedRepeatsTheResultAndAnotherSeedDoesNot(String spec) {
         Map<BlockPos3i, String> first = run(PatternParser.parse(spec, RESOLVER), ctx(42), CELLS);
@@ -75,7 +75,7 @@ class PatternDeterminismTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)",
+    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)", "spaced(2,stone)", "spaced2d(2,stone)",
         "spread(2,2,2,(stone,dirt))", "linear(stone,dirt,gold_block)", "hotbar()"})
     void parallelAndSerialRunsMatch(String spec) {
         Pattern p = PatternParser.parse(spec, RESOLVER);
@@ -89,7 +89,7 @@ class PatternDeterminismTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)",
+    @ValueSource(strings = {"stone,dirt,gold_block", "weight(70,stone),dirt", "scatter(0.5,stone)", "spaced(2,stone)", "spaced2d(2,stone)",
         "spread(2,2,2,(stone,dirt))", "linear(stone,dirt,gold_block)", "hotbar()"})
     void aShuffledProcessingOrderGivesTheSameResult(String spec) {
         Pattern p = PatternParser.parse(spec, RESOLVER);

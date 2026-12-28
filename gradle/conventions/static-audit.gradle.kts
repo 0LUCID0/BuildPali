@@ -826,7 +826,7 @@ tasks.register("staticAudit") {
             val unloadedPaths = listOf(listOf("ai"), listOf("generate", "terrain"))
             // a first word an example preset defines as an alias ("/bp set stone" with we_compat) is a command too
             val presetAliases = fileTree(File(root, "examples/presets")) { include("*.json") }.flatMap { f ->
-                Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
+                Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"'?bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
             }.toSet()
             tracked.filter { it.endsWith(".md") && it.startsWith("docs/") && it !in skip && !it.startsWith("docs/files/") && !design.containsMatchIn(it) }
                 .forEach { p ->

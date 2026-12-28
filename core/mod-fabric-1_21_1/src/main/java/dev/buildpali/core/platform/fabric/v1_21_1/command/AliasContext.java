@@ -2,7 +2,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
-import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
+import dev.buildpali.core.logic.type.BuiltinTypes;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
@@ -14,13 +15,13 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Locale;
 
 /**
- * What an alias takes from the game: the {@code {@name}} values of the player running it, and the type checks only the
+ * What an alias takes from the game: the {@code $name} situation values of the player running it, and the type checks only the
  * game can make (a pattern's blocks, an online player).
  *
  * <ul>
- *   <li>{@code @pos} the player's block position, {@code @pos1}/{@code @pos2} the selection's corners ("x y z", as
+ *   <li>{@code $pos} the player's block position, {@code $pos1}/{@code $pos2} the selection's corners ("x y z", as
  *       /bp selection pos1 takes them)</li>
- *   <li>{@code @facing} north/south/east/west/up/down, {@code @hand} the block in the main hand, {@code @player} the
+ *   <li>{@code $facing} north/south/east/west/up/down, {@code $hand} the block in the main hand, {@code $player} the
  *       player's name</li>
  * </ul>
  */
@@ -59,15 +60,15 @@ public final class AliasContext implements AliasArgs.Context {
             case "player":
                 return p == null ? null : p.getName().getString();
             default:
-                return AliasArgs.UNKNOWN;
+                return null;
         }
     }
 
     @Override
-    public String check(AliasArgs.Param param, String value) {
+    public String check(AliasTemplate.Param param, String value) {
         String basic = AliasArgs.basicCheck(param, value);
         if (basic != null || value.indexOf('$') >= 0) return basic;
-        if (param.type == CommandAliasRegistry.ParamType.PATTERN) {
+        if (param.type.isA(BuiltinTypes.PATTERN)) {
             try {
                 PatternParser.parse(value, ShapeBlockResolver::resolveBlock);
                 return null;
@@ -75,7 +76,7 @@ public final class AliasContext implements AliasArgs.Context {
                 return "not a block pattern";
             }
         }
-        if (param.type == CommandAliasRegistry.ParamType.PLAYER) {
+        if (param.type.isA(BuiltinTypes.PLAYER)) {
             var server = source.getServer();
             if (server == null || value.startsWith("@")) return null;
             for (var pl : server.getPlayerManager().getPlayerList()) {
@@ -85,9 +86,6 @@ public final class AliasContext implements AliasArgs.Context {
         }
         return null;
     }
-
-    /** The {@code {@name}} names, for suggestions and /bp alias info. */
-    public static final String[] NAMES = {"pos", "pos1", "pos2", "facing", "hand", "player"};
 
     static String lower(String s) {
         return s.toLowerCase(Locale.ROOT);

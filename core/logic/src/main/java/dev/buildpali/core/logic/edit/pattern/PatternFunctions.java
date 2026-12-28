@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.edit.NoiseField;
+import dev.buildpali.core.logic.edit.paint.Dither;
 import dev.buildpali.core.logic.edit.paint.PaintPreset;
 import dev.buildpali.core.logic.edit.FunctionValues;
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -29,6 +31,9 @@ import java.util.regex.Matcher;
  *
  * <p>WorldEdit and FAWE pattern spellings are rejected by {@link PatternParser} with a hint
  * produced by {@link WorldEditPatterns}.</p>
+ *
+ * <p>Parts: names, named arguments and usage lines; {@link #call}, which builds each function's pattern; readers of
+ * the noise, gradient, list, keep and state arguments; argument count and usage refusals.</p>
  */
 public final class PatternFunctions {
     private PatternFunctions() {}
@@ -37,16 +42,13 @@ public final class PatternFunctions {
     private static final Map<String, List<String>> NAMED_ARGS;
     static {
         Map<String, List<String>> m = new HashMap<>();
-        m.put("noise", Collections.singletonList("size"));
-        m.put("gradient", Arrays.asList("from", "to", "dither", "curve", "cut"));
+        m.put("noise", Arrays.asList("size", "seed"));
+        m.put("gradient", Arrays.asList("from", "to", "dither", "blend", "curve", "cut"));
         m.put("linear2d", Arrays.asList("x", "z"));
         m.put("linear3d", Arrays.asList("x", "y", "z"));
         m.put("surfacepaint", Arrays.asList("seed", "depth", "shade"));
         NAMED_ARGS = Collections.unmodifiableMap(m);
     }
-
-    /** A height() band's inclusive Y range, min..max. */
-    private static final java.util.regex.Pattern HEIGHT_RANGE = java.util.regex.Pattern.compile("(-?\\d+)\\.\\.(-?\\d+)");
 
     /** Planned pattern functions rejected explicitly as not supported yet. */
     private static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -62,14 +64,20 @@ public final class PatternFunctions {
         u.put("hotbar", "hotbar()");
         u.put("clipboard", "clipboard([x,y,z])");
         u.put("weight", "weight(ratio,pattern)");
+        u.put("pick", "pick(pattern,...)");
+        u.put("exact", "exact(pattern,...)");
         u.put("keep", "keep(block|[state])");
+        u.put("nbt", "nbt(block,'{SNBT with $i}',i=1..20)");
+        u.put("sign", "sign(block,'line 1',...,'line 4',i=1..20)");
         u.put("typeswap", "typeswap(from,to)");
         u.put("anystate", "anystate(block|#tag)");
-        u.put("noise", "noise(simplex|perlin|ridged|voronoi,pattern...,size=blocks)");
+        u.put("noise", "noise(simplex|perlin|ridged|voronoi,pattern...,size=blocks,seed=0)");
         u.put("scatter", "scatter(chance,pattern)");
+        u.put("spaced", "spaced(distance,pattern)");
+        u.put("spaced2d", "spaced2d(distance,pattern)");
         u.put("surfacelayer", "surfacelayer(depth,pattern)");
         u.put("surfacepaint", "surfacepaint(natural_hill|mossy_stone|sandstone_mesa,seed=,depth=,shade=compensate)");
-        u.put("gradient", "gradient(axis,pattern...,from=,to=,dither=,curve=,cut=)");
+        u.put("gradient", "gradient(axis,pattern...,from=,to=,dither=none|blue|bayer,blend=0..1,curve=,cut=)");
         u.put("spread", "spread(dx,dy,dz,pattern)");
         u.put("solidspread", "solidspread(dx,dy,dz,pattern)");
         u.put("surfacespread", "surfacespread(moves,pattern)");
@@ -113,6 +121,11 @@ public final class PatternFunctions {
         if (!USAGE.containsKey(fn)) {
             throw new InputException("msg.parse.pattern.unknown_function",
                 "Unknown pattern function '" + name + "()' in " + token, "name", name, "token", token);
+        }
+
+        if (NbtFunctions.isFunction(fn)) {
+            List<Block> blocks = NbtFunctions.blocks(fn, argsText, token, r);
+            return blocks.size() == 1 ? new SingleBlockPattern(blocks.get(0)) : new RandomPattern(blocks);
         }
 
         List<String> a = new ArrayList<>();
@@ -165,6 +178,19 @@ public final class PatternFunctions {
                 }
                 return PatternParser.parse(a.get(1), r);
             }
+            case "pick": {
+                if (a.isEmpty()) throw usage(fn, token);
+                List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+                for (String entry : a) entries.addAll(parseEntries(entry, r));
+                return new PickPattern(entries);
+            }
+            case "exact": {
+                if (a.isEmpty()) throw usage(fn, token);
+                List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+                for (String entry : a) entries.addAll(parseEntries(entry, r));
+                for (WeightedPattern.WeightedEntry e : entries) cellByCell(e.getPattern(), fn);
+                return new ExactPattern(entries);
+            }
             case "keep":
                 requireCount(fn, a, 1, 1, token);
                 return parseKeep(a.get(0), r, token);
@@ -184,6 +210,13 @@ public final class PatternFunctions {
                         "Chance must be between 0 and 1: " + a.get(0), "value", a.get(0));
                 }
                 return new ScatterPattern(chance, PatternParser.parse(a.get(1), r));
+            }
+            case "spaced":
+            case "spaced2d": {
+                requireCount(fn, a, 2, 2, token);
+                double distance = MaskFunctions.num(a.get(0), MaskFunctions.Quantity.PLAIN, token);
+                if (!(distance >= 1 && distance <= SpacedPattern.MAX_DISTANCE)) throw usage(fn, token);
+                return new SpacedPattern(distance, fn.equals("spaced2d"), PatternParser.parse(a.get(1), r));
             }
             case "surfacelayer": {
                 requireCount(fn, a, 2, 2, token);
@@ -214,13 +247,13 @@ public final class PatternFunctions {
                 int dx = MaskFunctions.intArg(a.get(0), token);
                 int dy = a.size() == 4 ? MaskFunctions.intArg(a.get(1), token) : dx;
                 int dz = a.size() == 4 ? MaskFunctions.intArg(a.get(2), token) : dx;
-                Pattern inner = PatternParser.parse(a.get(a.size() - 1), r);
+                Pattern inner = cellByCell(PatternParser.parse(a.get(a.size() - 1), r), fn);
                 return new SpreadPattern(inner, mode, dx, dy, dz);
             }
             case "surfacespread": {
                 requireCount(fn, a, 2, 2, token);
                 int moves = MaskFunctions.intArg(a.get(0), token);
-                return new SpreadPattern(PatternParser.parse(a.get(1), r), SpreadPattern.Mode.SURFACE, moves, 0, 0);
+                return new SpreadPattern(cellByCell(PatternParser.parse(a.get(1), r), fn), SpreadPattern.Mode.SURFACE, moves, 0, 0);
             }
             case "offset": {
                 if (a.size() == 2) {
@@ -256,10 +289,10 @@ public final class PatternFunctions {
             }
             case "buffer":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(PatternParser.parse(a.get(0), r), false);
+                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), false);
             case "buffer2d":
                 requireCount(fn, a, 1, 1, token);
-                return new BufferedPattern(PatternParser.parse(a.get(0), r), true);
+                return new BufferedPattern(cellByCell(PatternParser.parse(a.get(0), r), fn), true);
             case "noaxis": {
                 requireCount(fn, a, 2, 2, token);
                 String ax = a.get(0).toLowerCase(Locale.ROOT);
@@ -267,16 +300,22 @@ public final class PatternFunctions {
                     : "y".equals(ax) ? ShiftedPattern.Mode.NO_Y
                     : "z".equals(ax) ? ShiftedPattern.Mode.NO_Z : null;
                 if (mode == null) throw usage(fn, token);
-                return new ShiftedPattern(PatternParser.parse(a.get(1), r), mode, 0, 0, 0);
+                return new ShiftedPattern(cellByCell(PatternParser.parse(a.get(1), r), fn), mode, 0, 0, 0);
             }
             case "height": {
                 if (a.isEmpty() || a.size() % 2 != 0) throw usage(fn, token);
                 List<HeightPattern.Band> bands = new ArrayList<>();
                 for (int i = 0; i < a.size(); i += 2) {
-                    java.util.regex.Matcher m = HEIGHT_RANGE.matcher(a.get(i));
-                    if (!m.matches()) throw usage(fn, token);
-                    int low = Integer.parseInt(m.group(1));
-                    int high = Integer.parseInt(m.group(2));
+                    int dots = a.get(i).indexOf("..");
+                    if (dots <= 0 || dots + 2 == a.get(i).length()) throw usage(fn, token);
+                    int low;
+                    int high;
+                    try {
+                        low = MaskFunctions.intArg(a.get(i).substring(0, dots), token);
+                        high = MaskFunctions.intArg(a.get(i).substring(dots + 2), token);
+                    } catch (RuntimeException notNumbers) {
+                        throw usage(fn, token);
+                    }
                     if (high < low) throw usage(fn, token);
                     bands.add(new HeightPattern.Band(low, high, PatternParser.parse(a.get(i + 1), r)));
                 }
@@ -334,11 +373,18 @@ public final class PatternFunctions {
         }
     }
 
-    /**
-     * Parses a top-level list item as a {@link WeightedPattern.WeightedEntry}. If the item is a
-     * {@code weight(ratio, pattern)} call, returns its pattern with that weight; otherwise returns
-     * weight {@code 1.0}.
-     */
+    /** One item of a list as its entries: {@code nbt(...,i=1..20)} is twenty of them, everything else one. */
+    static List<WeightedPattern.WeightedEntry> parseEntries(String item, PatternParser.BlockResolver r) {
+        String[] call = PatternParser.splitCall(PatternParser.unwrapOuterParens(item.trim()));
+        if (call == null || !NbtFunctions.isFunction(call[0])) return Collections.singletonList(parseWeightedEntry(item, r));
+        List<WeightedPattern.WeightedEntry> out = new ArrayList<>();
+        for (Block b : NbtFunctions.blocks(call[0], call[1], item.trim(), r)) {
+            out.add(new WeightedPattern.WeightedEntry(new SingleBlockPattern(b), 1.0));
+        }
+        return out;
+    }
+
+    /** One item of a list with its {@code weight(ratio,pattern)}, 1 when it has none. */
     static WeightedPattern.WeightedEntry parseWeightedEntry(String item, PatternParser.BlockResolver r) {
         String s = PatternParser.unwrapOuterParens(item.trim());
         String[] callParts = PatternParser.splitCall(s);
@@ -370,28 +416,18 @@ public final class PatternFunctions {
     private static Pattern parseNoise(List<String> a, Map<String, String> opt,
                                       PatternParser.BlockResolver r, String token) {
         if (a.size() < 2) throw usage("noise", token);
-        String kindStr = a.get(0).toLowerCase(Locale.ROOT);
-        NoisePickPattern.Kind kind;
-        if ("simplex".equals(kindStr)) kind = NoisePickPattern.Kind.SIMPLEX;
-        else if ("perlin".equals(kindStr)) kind = NoisePickPattern.Kind.PERLIN;
-        else if ("ridged".equals(kindStr)) kind = NoisePickPattern.Kind.RIDGED;
-        else if ("voronoi".equals(kindStr)) kind = NoisePickPattern.Kind.VORONOI;
-        else throw usage("noise", token);
+        NoiseField noise = MaskFunctions.noiseField(a.get(0), opt, token);
+        if (noise == null) throw usage("noise", token);
 
-        double size = opt.containsKey("size")
-            ? MaskFunctions.num(opt.get("size"), MaskFunctions.Quantity.PLAIN, token)
-            : MaskFunctions.DEFAULT_NOISE_SIZE;
-        if (size <= 0 || Double.isNaN(size) || Double.isInfinite(size)) throw usage("noise", token);
-
-        int count = a.size() - 1;
-        Pattern[] patterns = new Pattern[count];
-        double[] weights = new double[count];
-        for (int i = 0; i < count; i++) {
-            WeightedPattern.WeightedEntry e = parseWeightedEntry(a.get(i + 1), r);
-            patterns[i] = e.getPattern();
-            weights[i] = e.getWeight();
+        List<WeightedPattern.WeightedEntry> entries = new ArrayList<>();
+        for (String entry : a.subList(1, a.size())) entries.addAll(parseEntries(entry, r));
+        Pattern[] patterns = new Pattern[entries.size()];
+        double[] weights = new double[entries.size()];
+        for (int i = 0; i < weights.length; i++) {
+            patterns[i] = entries.get(i).getPattern();
+            weights[i] = entries.get(i).getWeight();
         }
-        return new NoisePickPattern(kind, size, patterns, weights);
+        return new NoisePickPattern(noise, patterns, weights);
     }
 
     private static Pattern parseGradient(List<String> a, Map<String, String> opt,
@@ -431,10 +467,7 @@ public final class PatternFunctions {
                 "Gradient axis must be x, y, z, radial, line(...), or sphere(...) — " + token, "text", token);
         }
 
-        Pattern[] stops = new Pattern[a.size() - 1];
-        for (int i = 0; i < stops.length; i++) {
-            stops[i] = PatternParser.parse(a.get(i + 1), r);
-        }
+        Pattern[] stops = parseList(a.subList(1, a.size()), r);
 
         Double from = opt.containsKey("from") ? MaskFunctions.doubleArg(opt.get("from"), token) : null;
         Double to = opt.containsKey("to") ? MaskFunctions.doubleArg(opt.get("to"), token) : null;
@@ -443,16 +476,11 @@ public final class PatternFunctions {
                 "A gradient range needs both from= and to=");
         }
 
-        double dither = 0.0;
-        if (opt.containsKey("dither")) {
-            String d = opt.get("dither").trim().toLowerCase(Locale.ROOT);
-            if ("true".equals(d)) dither = 1.0;
-            else if ("false".equals(d)) dither = 0.0;
-            else {
-                dither = MaskFunctions.num(d, MaskFunctions.Quantity.FRACTION, token);
-                if (dither < 0) throw usage("gradient", token);
-            }
-        }
+        double blend = opt.containsKey("blend") ? MaskFunctions.num(opt.get("blend"), MaskFunctions.Quantity.FRACTION, token) : 1;
+        // a blend alone asks for mixing too
+        Dither dither = opt.containsKey("dither") ? Dither.of(opt.get("dither"))
+            : opt.containsKey("blend") ? Dither.BLUE : Dither.NONE;
+        if (dither == null || !(blend > 0 && blend <= 1)) throw usage("gradient", token);
 
         GradientPattern.Curve curve = GradientPattern.Curve.LINEAR;
         if (opt.containsKey("curve")) {
@@ -472,15 +500,15 @@ public final class PatternFunctions {
             else throw usage("gradient", token);
         }
 
-        return new GradientPattern(axis, reversed, stops, dither, from, to, p1, p2, curve, cut);
+        return new GradientPattern(axis, reversed, stops, dither, blend, from, to, p1, p2, curve, cut);
     }
 
     private static Pattern[] parseList(List<String> args, PatternParser.BlockResolver r) {
-        Pattern[] out = new Pattern[args.size()];
-        for (int i = 0; i < args.size(); i++) {
-            out[i] = PatternParser.parse(args.get(i), r);
+        List<Pattern> out = new ArrayList<>();
+        for (String arg : args) {
+            for (WeightedPattern.WeightedEntry e : parseEntries(arg, r)) out.add(e.getPattern());
         }
-        return out;
+        return out.toArray(new Pattern[0]);
     }
 
     private static Pattern parseKeep(String spec, PatternParser.BlockResolver r, String token) {
@@ -586,7 +614,16 @@ public final class PatternFunctions {
         if (a.size() < min || a.size() > max) throw usage(fn, token);
     }
 
-    private static InputException usage(String fn, String token) {
+    /** Refuses a pattern that counts its cells inside {@code fn}, which asks for some cells several times or for none. */
+    private static Pattern cellByCell(Pattern inner, String fn) {
+        if (inner.needsAllCells()) {
+            throw new InputException("msg.parse.pattern.exact_inside",
+                "exact(...) counts the cells it fills, so it cannot be inside " + fn + "(...)", "function", fn);
+        }
+        return inner;
+    }
+
+    static InputException usage(String fn, String token) {
         String usage = USAGE.get(fn);
         return new InputException("msg.parse.pattern.function_usage",
             "Write it " + usage + " — " + token, "usage", usage, "token", token);

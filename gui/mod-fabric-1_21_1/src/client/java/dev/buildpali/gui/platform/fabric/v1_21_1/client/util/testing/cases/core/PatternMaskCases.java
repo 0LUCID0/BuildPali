@@ -275,7 +275,7 @@ public final class PatternMaskCases {
                 runCommand("selection pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(3, 2, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
-                runCommand("mask set =y>" + (r.getY() + 1));
+                runCommand("mask set expr(y>" + (r.getY() + 1) + ")");
                 runCommand("selection pos1 " + xyz(r.add(5, 1, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(5, 3, 1)).replace(',', ' '));
                 runCommand("edit set gold_block");
@@ -299,7 +299,7 @@ public final class PatternMaskCases {
                 boolean southKept = serverHas(r.add(8, 1, 1), "minecraft:oak_stairs");
                 boolean ok = biomeGold == 3 && otherGold == 0 && exprLow && exprHigh && northGold && southKept;
                 return ok
-                    ? "PASS $" + weBiomeHere + " matched here and another biome didn't; =y>N kept the low cell;"
+                    ? "PASS $" + weBiomeHere + " matched here and another biome didn't; expr(y>N) kept the low cell;"
                         + " oak_stairs[facing=north] replaced only the north stair"
                     : "FAIL biome here=" + weBiomeHere + " gold " + biomeGold + "/3, other biome gold " + otherGold
                         + "; expr low untouched=" + exprLow + " high gold=" + exprHigh

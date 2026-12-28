@@ -61,6 +61,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.case
  * lasso, filter and freehand selection · trim, wand report and union fill · ring rotate and builder ghosts
  */
 public final class SelectionViewportCases {
+    /** Blocks {@code selection connected} chose without options. */
+    private static int connectedByFace;
     private SelectionViewportCases() {}
 
     public static void add(List<Case> CASES) {
@@ -243,8 +245,47 @@ public final class SelectionViewportCases {
                         + " playerMoved=" + String.format("%.2f", playerMoved) + " (rise 0 = the camera mixin is not applied)";
             }, 0));
 
+        // /bp selection connected: two blocks touching at a corner are joined only with connect=corner
+        CASES.add(new Case("selection.connected_options", 381,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(381).add(3, 2, 3));
+                GuiEditorPackets.selectPos(2, regionMin(381).add(3, 2, 3));
+                GuiEditorPackets.op("set", "gold_block");
+                extraStep = 0;
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(381).add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, regionMin(381).add(4, 1, 4));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(381);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(3, 2, 3), "minecraft:gold_block") || !serverHas(r.add(4, 1, 4), "minecraft:gold_block")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    teleportLooking(r.add(3, 6, 3), 0f, 90f);
+                    runCommand("selection clear");   // so that a failed choice sets nothing
+                }
+                if (step == 10) { runCommand("selection connected"); runCommand("edit set emerald_block"); }
+                if (step == 25) { runCommand("edit set gold_block"); }
+                if (step == 40) { runCommand("selection connected connect=corner match=block"); runCommand("edit set diamond_block"); }
+                if (step == 20) connectedByFace = countOf(MC, 381, "minecraft:emerald_block");
+                return step > 55;
+            },
+            () -> {
+                extraStep = 0;
+                int byCorner = countOf(MC, 381, "minecraft:diamond_block");
+                return connectedByFace == 1 && byCorner == 2
+                    ? "PASS by face the block alone, with connect=corner both"
+                    : "FAIL by face " + connectedByFace + " (1), by corner " + byCorner + " (2)";
+            }, 5));
+
         // 마법 선택 — 클릭한 블록과 이어진 같은 블록만. 금 5칸짜리 ㄱ자(상자 3x3 중 4칸은 빈칸)를
-        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp selection fuzzy 는 이어진 블록을 찾고도
+        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp selection connected 는 이어진 블록을 찾고도
         //     상자만 선택으로 남겨 9칸을 채웠다. 도구를 켜고 화면 클릭 경로로 누른다.
         CASES.add(new Case("selection.magic_select_exact", 81,
             () -> {

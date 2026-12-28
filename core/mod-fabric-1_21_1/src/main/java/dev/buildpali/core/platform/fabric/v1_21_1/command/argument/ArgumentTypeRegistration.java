@@ -62,6 +62,12 @@ public final class ArgumentTypeRegistration {
             );
             LOGGER.debug("Registered AxisArgumentType");
 
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "ratio"),
+                RatioArgumentType.class,
+                ConstantArgumentSerializer.of(RatioArgumentType::ratio)
+            );
+
             // Register ExpressionArgumentType
             ArgumentTypeRegistry.registerArgumentType(
                 Identifier.of("buildpali", "expression"),

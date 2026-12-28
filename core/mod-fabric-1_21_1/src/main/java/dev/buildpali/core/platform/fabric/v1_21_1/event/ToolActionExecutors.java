@@ -2,10 +2,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
 import dev.buildpali.api.shape.BlockSampling;
 import dev.buildpali.api.edit.pattern.Pattern;
-import dev.buildpali.api.edit.pattern.PatternContext;
-import dev.buildpali.api.identity.Player;
-import dev.buildpali.api.io.WorldAccess;
-import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.mask.Mask;
@@ -66,15 +62,13 @@ final class ToolActionExecutors {
 
     static void writePattern(ServerPlayerEntity player, ServerWorld world, Collection<BlockPos> positions, Pattern pattern) {
         if (positions.isEmpty()) return;
-        PatternContext ctx = patternContext(player.getUuidAsString());
         SessionEditRunner.apply(player, session -> {
             for (BlockPos p : positions) {
                 BlockPos3i at = BlockPos3i.of(p.getX(), p.getY(), p.getZ());
                 BlockState current = world.getBlockState(p);
                 dev.buildpali.api.world.Block now = new SimpleBlock(
                         Registries.BLOCK.getId(current.getBlock()).toString(), FabricBlockStates.propertiesOf(current));
-                dev.buildpali.api.world.Block next = pattern.apply(ctx, at, now);
-                if (next != null) session.setBlock(at, next);
+                session.setBlockWithPattern(at, pattern, now);
             }
         });
     }
@@ -86,18 +80,6 @@ final class ToolActionExecutors {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", String.valueOf(spec)), false);
             return null;
         }
-    }
-
-    /** The context a tool click's pattern sees: the player's pinned /bp tool seed, else a fresh one. */
-    private static PatternContext patternContext(String playerId) {
-        long seed = SessionEditRunner.seedFor(playerId);
-        return new PatternContext() {
-            @Override public WorldAccess getWorld() { return null; }
-            @Override public Region getRegion() { return null; }
-            @Override public Player getPlayer() { return null; }
-            @Override public long getSeed() { return seed; }
-            @Override public Map<String, Object> getParameters() { return Collections.emptyMap(); }
-        };
     }
 
     static ActionResult executeTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos, String type) {
@@ -296,13 +278,14 @@ final class ToolActionExecutors {
     }
 
     static ActionResult executeFlood(ServerPlayerEntity player, ServerWorld world, BlockPos start, String arg) {
-        String[] parts = arg == null ? new String[0] : arg.trim().split("\\s+");
-        if (parts.length == 0 || parts[0].isEmpty()) return ActionResult.SUCCESS;
+        // a pattern may hold spaces inside its brackets and quotes
+        String[] parts = arg == null ? new String[]{""} : MaskParser.splitTop(arg.trim(), ' ', false).toArray(new String[0]);
+        if (parts[0].isEmpty()) return ActionResult.SUCCESS;
         Pattern pattern = parsePattern(player, parts[0]);
         if (pattern == null) return ActionResult.SUCCESS;
         int range = 5;
         if (parts.length > 1) {
-            try { range = Math.max(1, Integer.parseInt(parts[1])); } catch (NumberFormatException ignored) {}
+            try { range = Math.max(1, Integer.parseInt(parts[parts.length - 1])); } catch (NumberFormatException ignored) {}
         }
         Block target = world.getBlockState(start).getBlock();
         int r = range;

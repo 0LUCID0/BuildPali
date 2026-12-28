@@ -744,10 +744,10 @@ public final class GenCases {
                 BlockPos r = regionMin(154);
                 runCommand("selection pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(10, 4, 4)).replace(',', ' '));
-                runCommand("edit flora 100");
+                runCommand("edit flora 1");
                 runCommand("selection pos1 " + xyz(r.add(1, 1, 6)).replace(',', ' '));
                 runCommand("selection pos2 " + xyz(r.add(10, 11, 10)).replace(',', ' '));
-                runCommand("edit forest oak 40");
+                runCommand("edit forest oak 0.4");
             },
             () -> {
                 BlockPos r = regionMin(154);
@@ -762,7 +762,7 @@ public final class GenCases {
                     : "FAIL flora plants " + plants + "/40, oak logs " + logs;
             }, 4));
 
-        // WorldEdit 의 /pumpkins — 없는 엔진 명령으로 가서 아무것도 안 했다. 잔디 바닥 가운데 서서 near pumpkins 5 30
+        // WorldEdit 의 /pumpkins — 없는 엔진 명령으로 가서 아무것도 안 했다. 잔디 바닥 가운데 서서 near pumpkins 5 0.3
         //     이면 바닥 위에 호박이 생긴다.
         CASES.add(new Case("gen.pumpkins", 155,
             () -> {
@@ -772,7 +772,7 @@ public final class GenCases {
                 GuiEditorPackets.op("set", "grass_block");
             },
             () -> teleportLooking(regionMin(155).add(5, 2, 5), 0f, 90f),
-            () -> runCommand("near pumpkins 5 30"),
+            () -> runCommand("near pumpkins 5 0.3"),
             () -> playerNear(regionMin(155).add(5, 2, 5), 1.5),
             () -> {
                 BlockPos r = regionMin(155);

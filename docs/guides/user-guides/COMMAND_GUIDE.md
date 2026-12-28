@@ -66,7 +66,7 @@
 
 #### 1. 기본 채우기 / 교체
 ```bash
-/bp edit set <패턴> [mask=...] [box=x1,y1,z1..x2,y2,z2]
+/bp edit set <패턴> [mask=...] [box=x1,y1,z1..x2,y2,z2 또는 at=x,y,z]   # at=은 그 한 칸만
 /bp edit replace <대상> <교체> [mask=...] [box=...]
 /bp edit set stone box=pos1..10,70,20            # 첫 번째 선택점부터 지정한 좌표까지
 /bp edit replace <교체>                          # 공기가 아닌 블록 전부를 교체
@@ -77,11 +77,26 @@
 /bp edit raise <높이> [edge=<n>] [mask=...] [box=...]   # 선택 영역 모든 기둥의 땅을 올림 (lower는 내림). edge=4면 경계 4칸에서 점점 약하게
 /bp edit flatten <y> [edge=<n>] [mask=...] [box=...]    # 모든 기둥의 땅을 높이 y에 맞춤(위는 깎고 아래는 맨 위 블록으로 채움)
 /bp edit erode [횟수] [edge=<n>] [mask=...] [box=...]    # 드러난 땅을 깎음(1~5회, 기본 1)
-/bp edit scatter <패턴> <밀도%> [edge=<n>] ...           # 땅 위에 흩뿌림 (splatter는 블록 사이에 무작위로)
+/bp edit scatter <패턴> <밀도> [edge=<n>] ...            # 땅 위에 흩뿌림 (splatter는 블록 사이에 무작위로)
 /bp edit morph <깎을면> <깎기횟수> <채울면> <채우기횟수>  # 깎은 뒤 채움. dilate는 패인 곳을 한 번 채움
 # 브러시와 같은 연산입니다. gravity 브러시의 선택 영역 형태는 /bp edit fall이고, pull은 선 자리를 기준으로 당겨 선택 영역 형태가 없습니다(옮기기는 /bp edit move).
 /bp edit set air [mask=...] [box=...]                 # 선택 영역을 즉시 공기로 채우기 (//air)
 ```
+
+#### 값을 바꿔 가며 되풀이 — `for=`
+
+아무 명령에나 붙입니다. `$i`에 수가 하나씩 들어가고, 되돌리기는 한 번입니다.
+
+```
+/bp generate sphere stone 3 at=$i*10,64,0 for=(i=1..5)             # x=10, 20, 30, 40, 50에 구 다섯 개
+/bp edit set stone at=$i,63+$i,0 for=(i=1..10)                     # 한 칸씩 올라가는 계단 (at=은 그 한 칸만)
+/bp edit set sign(oak_sign,'$f층 $r호') at=100+$r,63+$f,0 for=(f=1..4,r=1..$f)
+                                                                   # 범위 여럿은 모든 조합. r이 $f까지라 1·2·3·4개
+/bp generate cylinder stone 1 8 at=$i*6,64,0 for=(i=1..9,where=$i!=5)   # 가운데 하나를 뺀 기둥 줄
+```
+
+- 숫자 자리에서는 `100+$r`, `$i*10`처럼 바로 계산합니다. 좌표는 정수가 되어야 합니다. 값이 하나라도 틀리면 아무것도 놓지 않고 어느 줄인지 알려 줍니다.
+- 모두 합쳐 4096번까지입니다.
 
 #### 2. 구조 윤곽 및 중공
 ```bash
@@ -115,8 +130,8 @@
 /bp edit green                                   # 표면의 흙 블록을 잔디 블록으로 변환
 /bp edit snow                                    # 표면 위에 1겹 눈 배치
 /bp edit thaw                                    # 선택 영역 내 눈 레이어 및 얼음 제거
-/bp edit flora [밀도]                             # 꽃/잔디 등 식생 무작위 배치 (밀도: 1~100%, 기본값: 10)
-/bp edit forest [수종] [밀도] [box=...]           # 지표면에 숲 자동 식재 (수종: tree/oak/spruce/birch 등, 밀도: 0~100)
+/bp edit flora [밀도]                             # 꽃/잔디 등 식생 무작위 배치 (밀도: 0..1, 기본값: 0.1)
+/bp edit forest [수종] [밀도] [box=...]           # 지표면에 숲 자동 식재 (수종: tree/oak/spruce/birch 등, 밀도: 0..1, 기본값: 0.05)
 /bp edit smooth [반복횟수] [box=...]             # 지형 표면 높낮이 스무딩 (반복: 1~10, 기본값: 1)
 /bp edit snowsmooth [반복] [최대적재] [box=...]   # 눈 층 적설 스무딩 (반복: 1~10, 최대적재: 0~8)
 ```
@@ -223,11 +238,11 @@
 ```bash
 /bp edit caves [밀도] [seed=<정수>] [mask=...] [box=...]
 
-# 밀도: 백분율 0~100(높을수록 많이), 기본=50
+# 밀도: 0..1(높을수록 많이), 기본=0.5
 # seed=: 같은 시드와 밀도면 같은 동굴. 생략하면 무작위로 고르고 결과 메시지에 적음
-/bp edit caves                         # 기본 밀도 (50)
-/bp edit caves 30                      # 적은 동굴
-/bp edit caves 80 seed=42              # 많은 동굴, 다시 만들 수 있게
+/bp edit caves                         # 기본 밀도 (0.5)
+/bp edit caves 0.3                      # 적은 동굴
+/bp edit caves 0.8 seed=42              # 많은 동굴, 다시 만들 수 있게
 ```
 
 #### 마스크 (Mask) — 편집 필터 (유틸리티)
@@ -245,9 +260,9 @@
 # stone|dirt               → 둘 중 하나 (쉼표가 아니라 |)
 # stone&!air               → 둘 다 (공백이 아니라 &),  ! = 아님
 # stone^dirt               → 둘 중 하나만 (XOR)
-# (stone|dirt)&y>64        → 괄호로 묶기
-# y>64, y<128, y=64..128   → 높이 (y>64는 65부터)
-# expr(y>64 & x<10)        → 식 마스크 (함수 문법; `=y>64&&x<10` 호환 형식도 지원)
+# (stone|dirt)&y(65..)     → 괄호로 묶기
+# y(65..), y(..127), y(64..128) → 높이 (양 끝 포함)
+# expr(y>64 && x<10)       → 식 마스크 (식이 참인 칸)
 # true, false              → 전부, 아무것도
 # 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
 #   existing() solid() air() surface() wall() underground() region() natural()
@@ -378,24 +393,24 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # generate maze 추가 옵션: at=x,y,z(중심 바닥), dir=north|south|east|west|me(반원·사분원 방향), mask=<마스크>, height=<층 높이, 기본 4>
 
 # 옵션 (순서 자유)
-# -a <알고리즘>   dfs(기본), prim, kruskal, grow, division, eller, bsp
+# algo=<알고리즘>    dfs(기본), prim, kruskal, grow, division, eller, bsp
 # 원형·선택 모양·여러 층에서는 dfs/prim/kruskal/grow (division·eller·bsp는 dfs로)
-# -s <모양>       rect(기본: 선택 영역 모양), circle, half, quarter
-# -e <입구>       개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
+# shape=<모양>        rect(기본: 선택 영역 모양), circle, half, quarter
+# entrances=<입구>        개수(3, 0은 닫힘) 또는 위치 목록: n ne e se s sw w nw, 45d(북쪽 기준 시계 방향 각도),
 # X/Z(그 블록 자리에), in(반원·사분원의 중심 방에서 평평한 변/모서리로)
 # 여러 층이면 층을 앞에: 3:n(아래부터 1), top:n. 없으면 1층 무작위 1개
-# -l <층 수>      선택 높이를 나눠 쌓은 입체 미로(층마다 높이 3 이상), 층 사이는 비계
-# -v <퍼센트>     층마다 위층으로 가는 방의 비율 (기본 2 — 층 사이 길은 지름길이라 많으면 쉬워짐)
-# -c <방식>       층 사이: scaffolding(기본, 비계) 또는 ladder(서쪽 벽에 붙은 사다리; 원형은 비계)
-# -w <너비>       문·통로 너비 (기본 2, 방보다 넓지 않게, 곡선에서는 2 이상)
-# -r <시드>       같은 시드면 같은 미로 (결과 메시지에 쓴 시드가 나옴)
-# -b <퍼센트>     막다른 곳을 그 비율만큼 옆 방과 뚫어 순환 길을 만듦 (기본 0: 길이 하나뿐인 미로)
-# -g <블록>       입구에서 가장 먼 방(길을 따라)에 그 블록을 놓음 (목표)
-# -p <블록>       그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
-# 얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(-e 0) 깔지 않음
-# -p <블록>,first: 가장 가까운 출구 대신 첫 입구까지
-# -m <재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: weight(3,stone),andesite
-# -d <난이도>     easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
+# levels=<층 수>       선택 높이를 나눠 쌓은 입체 미로(층마다 높이 3 이상), 층 사이는 비계
+# up=<0..1>     층마다 위층으로 가는 방의 비율 (기본 0.02 — 층 사이 길은 지름길이라 많으면 쉬워짐)
+# climb=<방식>        층 사이: scaffolding(기본, 비계) 또는 ladder(서쪽 벽에 붙은 사다리; 원형은 비계)
+# width=<너비>        문·통로 너비 (기본 2, 방보다 넓지 않게, 곡선에서는 2 이상)
+# seed=<시드>        같은 시드면 같은 미로 (결과 메시지에 쓴 시드가 나옴)
+# loops=<0..1>      막다른 곳을 그 비율만큼 옆 방과 뚫어 순환 길을 만듦 (기본 0: 길이 하나뿐인 미로)
+# goal=<블록>        입구에서 가장 먼 방(길을 따라)에 그 블록을 놓음 (목표)
+# path=<블록>        그 방에서 가장 가까운 출구까지의 길(정답)에 블록을 깜. 걷는 층에 놓이니 카펫 같은
+# 얇은 블록이면 그대로 걸을 수 있음(0.2칸보다 높은 블록이면 결과에 경고). 입구가 없으면(entrances=0) 깔지 않음
+# path=<블록>,first: 가장 가까운 출구 대신 첫 입구까지
+# materials=<재질/재질/...> 층마다 벽 재질(아래층부터, 모자라면 처음부터 다시). 각 재질은 패턴: weight(3,stone),andesite
+# difficulty=<난이도>      easy(prim, 순환 25%, 위층 길 10%) / normal(kruskal, 3%)
 # hard(1%, division·grow·dfs 중 이 미로에서 가장 어려운 것을 재서 고름)
 # 직접 쓴 옵션이 우선, 나머지만 채움
 # x y z           반원·사분원이 향할 지점 (GUI는 조준한 블록을 보냄)
@@ -406,9 +421,9 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp edit maze stone_bricks 2 1 shape=circle entrances=n,s   # 원형, 북·남 입구
 /bp edit maze oak_leaves[persistent=true] 2 1 shape=quarter entrances=ne,in    # 사분원, 바깥 입구 + 모서리 출구
 /bp edit maze stone 3 1 entrances=120/-45                # 그 블록 자리에 입구
-/bp edit maze stone_bricks 2 1 levels=3 up=20 entrances=s    # 3층, 방의 20%에 위층 길
+/bp edit maze stone_bricks 2 1 levels=3 up=0.2 entrances=s    # 3층, 방의 20%에 위층 길
 /bp edit maze stone 3 1 width=3 seed=42                # 문 너비 3, 시드 42
-/bp edit maze stone 3 1 loops=30                     # 막다른 곳 30%를 뚫은 순환 미로
+/bp edit maze stone 3 1 loops=0.3                     # 막다른 곳 30%를 뚫은 순환 미로
 /bp edit maze stone_bricks 2 1 levels=3 difficulty=hard climb=ladder goal=gold_block entrances=s,top:n    # 어려운 3층, 사다리, 목표, 맨 위 출구
 /bp edit maze stone 3 1 goal=gold_block path=red_carpet    # 목표와, 거기서 출구까지 빨간 카펫
 /bp edit maze stone 3 1 entrances=n,s goal=gold_block path=red_carpet,first    # 첫 입구(북쪽)에서 목표까지
@@ -473,7 +488,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 자주 쓰는 명령어를 짧은 이름으로 저장
 
 ```bash
-# 인자 문법·자동완성·내보내기: ALIAS_GUIDE.md
+
 /bp custom alias add <이름> <명령어>
 /bp custom alias info <이름>
 /bp custom alias list
@@ -485,9 +500,26 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp custom alias add wall bp edit set stone_bricks
 
 # 인자 자리가 있는 별칭
-/bp custom alias add glassball bp generate sphere glass {radius:int=8} hollow
-/bp glassball 20            # → /bp generate sphere glass 20 hollow
+/bp custom alias add glassball "bp generate sphere glass $radius -h" radius=integer(default=8)
+/bp glassball               # → /bp generate sphere glass 8 -h
+/bp glassball 20            # → /bp generate sphere glass 20 -h
+/bp glassball radius=20     # → 같음 (이름으로)
 ```
+
+자리는 변수처럼 `$이름`으로 씁니다. 명령을 따옴표로 감싸면 뒤에 `이름=타입`으로 타입을 선언할 수 있습니다.
+
+| 쓰는 법 | 뜻 |
+|---|---|
+| `$b` | 단어 하나. 선언하지 않으면 아무 단어나 받음 |
+| `b=pattern(default=stone)` | 타입과 기본값. 타입: `integer` `number` `boolean` `word` `string` `pattern` `mask` `player` `direction` |
+| `n=integer(1..64)` | 받는 범위 |
+| `$seed?` | 받으면 `seed=값`, 안 받으면 아무것도 안 씀 |
+| `$...` | 남은 단어 전부 |
+| `$calc($n*2)` | 받은 수로 계산 |
+| `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player` | 부른 사람의 위치, 선택 꼭짓점, 방향, 손에 든 블록, 이름 |
+| `$$wall` | 부른 사람의 명령 변수 `$wall` |
+
+부를 때는 순서대로 쓰거나 `이름=값`으로 씁니다. 순서는 명령에 나온 순서이고, 선언이 여럿이면 선언한 순서입니다.
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
 
@@ -588,7 +620,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp near flatten 8                            # 평평하게 (깊이 기본 8)
 /bp near erode 5                              # 깎아 닳게 (dilate는 키우기, gravity는 떨어뜨리기, pull은 당기기)
 /bp near morph 5 3 1 3 1                      # 깎은 뒤 키우기 (면 수, 횟수)
-/bp near scatter stone 6 20                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
+/bp near scatter stone 6 0.2                   # 표면에 돌 20% 흩뿌리기 (splatter도 같은 모양)
 /bp near layer grass_block 8 mid=dirt base=stone at=aim # 바라보는 곳 둘레 표면에 층 깔기
 /bp near sculpt raise 8 5.0 cosine stone at=aim mask=dirt # 지형 조각 (각 단계마다 at=, mask= 지원)
 /bp near extinguish [radius] [at=] [mask=]    # 불 끄기 (기본 40)
@@ -651,11 +683,17 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 #### 사용자 정의 매개변수 (`$변수`)
 ```bash
 /bp custom arguments add <name> <value>
-/bp edit set $<name>          # 단어 안에서도: 50%$<name>,dirt
-/bp edit set $<name>[2]       # 목록의 두 번째 항목
-/bp edit set $<name>?         # 비율에 따라 하나를 무작위로
+/bp edit set $<name>          # 단어 안에서도: weight(3,$<name>),dirt
+/bp edit set $<name>.2        # 목록의 두 번째 항목
+/bp edit set pick($<name>)    # 비율에 따라 하나를 골라 편집 전체에
+/bp generate sphere stone $r*2+1 at=100+$r,64,0   # 숫자 자리(반지름, 좌표, 횟수, 숫자 옵션)는 바로 계산
+/bp edit set sign(oak_sign,'$calc($r*2+1)번')      # 글이 섞이는 자리는 $calc( )로 계산. '$f-$r'은 글자 그대로 3-2
 ```
-- 문자 그대로의 `$`는 `$$`로 씁니다. 없는 변수는 그대로 두고 알려 줍니다.
+- 변수는 `/bp` 명령의 어느 인자에나 씁니다. `$`를 치면 쓸 수 있는 변수와 값이 목록에 뜹니다.
+- 값 하나는 한 단어 안에 들어갑니다. `stone mask=air`처럼 띄어 쓴 값은 거절하므로 `$block mask=$where`처럼 나눠 씁니다.
+- 별칭·변수·매크로를 저장하는 `custom` 명령과 `tool bind command`에 쓴 `$이름`은 그대로 저장되고, 실행할 때 값으로 바뀝니다.
+- 이름은 소문자·숫자·`_`로 짓습니다. 뒤에 글자를 바로 붙이려면 `$(이름)`으로 씁니다: `$(wood)_stairs`.
+- 문자 그대로의 `$`는 `$$`로 씁니다. 없는 변수가 있으면 명령을 실행하지 않고 가까운 이름을 알려 줍니다.
 - 변수는 `config/buildpali_args.json`에 저장되어 재시작 후에도 남습니다.
 - 예시:
   ```bash
@@ -834,6 +872,11 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 모드 | `create:cogwheel` | 모드 블록 |
 | 랜덤 | `stone,dirt,sand` | 균등 분포 |
 | 가중치 | `weight(3,stone),dirt` | 비율 지정 (`weight(수,패턴)`) |
+| 정확한 개수 | `exact(stone,weight(3,dirt))` | 비율대로 정확한 칸 수를 무작위 자리에 (브러시에서는 못 씀) |
+| 글이 든 표지판 | `sign(oak_sign,'No. $i',i=1..20)` | 번호마다 하나. `exact(...)`로 감싸면 번호마다 한 칸씩 |
+| 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `linear(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
+| 일부 조합만 | `sign(oak_sign,'$f-$r',f=1..4,r=1..$f)` | 계단처럼 1개, 2개, 3개, 4개. 조건은 `where=$r!=3`처럼 |
+| 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
 
 ### 패턴 함수
 ```bash
@@ -842,8 +885,10 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp edit set "hand()"                               # 손에 든 블록
 /bp edit set "biomesurface()"                       # 바이옴 표면 블록
 /bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
-/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴
-/bp edit set "gradient(y,stone,andesite,dirt,dither=true)"   # 그라디언트 패턴
+/bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴 (seed=2를 붙이면 다른 무늬)
+/bp edit set "gradient(y,stone,andesite,dirt,dither=blue)"   # 그라디언트 패턴 (dither=bayer는 규칙 무늬, blend=0.5는 섞이는 폭)
+/bp edit set "spaced(8,glowstone)"                  # 서로 8블록보다 가깝지 않게 흩뿌리기
+/bp edit set "spaced2d(6,poppy)" mask=air&above(grass_block)  # 땅 위에는 가로 거리만 재는 spaced2d
 /bp edit set "height(0..10,stone,11..20,dirt)"                # 높이 구간마다 다른 패턴
 ```
 

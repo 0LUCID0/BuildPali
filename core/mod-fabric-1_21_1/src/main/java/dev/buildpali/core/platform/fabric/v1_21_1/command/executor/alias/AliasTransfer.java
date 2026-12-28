@@ -6,8 +6,8 @@ import com.google.gson.JsonParser;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import dev.buildpali.core.logic.command.alias.AliasArgs;
-import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
@@ -26,6 +26,7 @@ import java.util.Map;
 import com.google.gson.GsonBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.TreeMap;
 import org.slf4j.Logger;
@@ -152,7 +153,19 @@ public final class AliasTransfer {
         List<String> skipped = new ArrayList<>();
         for (var e : aliases.entrySet()) {
             String name = e.getKey().toLowerCase(Locale.ROOT);
-            if (CommandUtils.isReservedCommandName(name) || !name.matches("[a-z0-9_\\-]+") || !typesOk(e.getValue())) {
+            if (CommandUtils.isReservedCommandName(name) || !name.matches("[a-z0-9_\\-]+")) {
+                skipped.add(name);
+                continue;
+            }
+            try {
+                AliasTemplate.parse(e.getValue());
+            } catch (InputException refused) {
+                // the reason inside our own line, without a second "[BP]"
+                Object[] args = Arrays.copyOf(refused.getArgs(), refused.getArgs().length + 2);
+                args[args.length - 2] = "prefix";
+                args[args.length - 1] = "";
+                source.sendError(BuildPaliCoreFabricMod.msg("alias.import.refused", "name", name,
+                    "reason", BuildPaliCoreFabricMod.msg(refused.getKey(), args).getString().trim()));
                 skipped.add(name);
                 continue;
             }
@@ -170,10 +183,4 @@ public final class AliasTransfer {
         return a > 0 ? Command.SINGLE_SUCCESS : 0;
     }
 
-    static boolean typesOk(String template) {
-        for (var p : AliasArgs.params(template)) {
-            if (p.position < 0 && !AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType)) return false;
-        }
-        return true;
-    }
 }

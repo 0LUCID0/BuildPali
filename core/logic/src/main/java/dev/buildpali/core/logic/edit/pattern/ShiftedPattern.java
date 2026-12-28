@@ -68,6 +68,11 @@ public class ShiftedPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        return inner.needsAllCells();
+    }
+
+    @Override
     public int readDistance() {
         int innerReach = ReadDistance.of(inner);
         if (mode == Mode.OFFSET) {

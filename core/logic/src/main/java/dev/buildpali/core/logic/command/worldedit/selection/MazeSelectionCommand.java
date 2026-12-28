@@ -29,8 +29,8 @@ import java.util.function.Predicate;
 
 /**
  * Builds a maze of walls in the selection, with options for algorithm, shape, levels, doors, goal and difficulty.
- * Usage: maze <block> <roomSize> [wallThick] [algo=] [shape=rect|circle|half|quarter] [entrances=] [levels=] [up=%]
- * [width=] [seed=] [loops=%] [goal=block] [climb=scaffolding|ladder] [difficulty=easy|normal|hard] [path=block]
+ * Usage: maze <pattern> <room> [thickness] [algo=] [shape=rect|circle|half|quarter] [entrances=] [levels=] [up=0..1]
+ * [width=] [seed=] [loops=0..1] [goal=block] [climb=scaffolding|ladder] [difficulty=easy|normal|hard] [path=block]
  * [materials=level1/level2/...] [height=wallHeight] [x y z]
  * (the options in any order, named as {@link MazeOptionNames} lists them; {@code entrances}: see {@link MazeEntrances})
  *
@@ -257,6 +257,6 @@ public class MazeSelectionCommand implements SelectionCommand {
 
     @Override
     public String getUsageMessage() {
-        return "Usage: maze <block> <roomSize> [wallThick] [algo=] [shape=rect|circle|half|quarter] [entrances=]\nExample: maze stone 3 1 shape=circle entrances=n,s";
+        return "Usage: maze <pattern> <room> [thickness] [algo=] [shape=rect|circle|half|quarter] [entrances=]\nExample: maze stone 3 1 shape=circle entrances=n,s";
     }
 }

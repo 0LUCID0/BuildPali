@@ -592,11 +592,11 @@
               },
               "vars": {
                 "type": "object",
-                "description": "Named plan variables (values starting with \u0027=\u0027 are arithmetic expressions)."
+                "description": "Named plan variables; a value may use the ones declared before it: $calc($oy - 60)."
               },
               "steps": {
                 "type": "array",
-                "description": "Ordered list of /bp command steps supporting $var and $calc(...) placeholders.",
+                "description": "Ordered list of /bp command steps; $name is a value, $calc($oy + 4) a calculation, $$ a plain dollar.",
                 "items": {
                   "type": "string"
                 }

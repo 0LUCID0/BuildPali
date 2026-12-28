@@ -350,6 +350,29 @@ class SectionHaloEditTest {
     }
 
     @Test
+    void stateMasksReadTheStateOfTheirOwnCell() throws Exception {
+        Block north = SimpleBlock.of("minecraft:oak_stairs").withProperty("facing", "north");
+        Block south = SimpleBlock.of("minecraft:oak_stairs").withProperty("facing", "south");
+        BlockPos3i first = BlockPos3i.of(37, 21, 5), second = BlockPos3i.of(38, 21, 5);
+        // as the "from" of a replace, and as the player's mask; the far corner (0,0,0) must not matter
+        for (String[] commands : new String[][]{
+                {"replace oak_stairs[facing=north] gold_block"}, {"mask [facing=north]", "set gold_block"}}) {
+            for (Block atOrigin : new Block[]{null, north, south}) {
+                MapWorld world = new MapWorld();
+                if (atOrigin != null) world.setBlock(BlockPos3i.of(0, 0, 0), atOrigin);
+                world.setBlock(first, north);
+                world.setBlock(second, south);
+                WorldEditCommands cmds = newCommands(world, new WriteNowQueue(world));
+                cmds.setSelection(first, second);
+                for (String c : commands) assertTrue(cmds.execute(c).get(30, TimeUnit.SECONDS).isSuccess(), c);
+                String label = commands[0] + ", at 0,0,0: " + atOrigin;
+                assertEquals("minecraft:gold_block", world.getBlock(first).getId(), label);
+                assertEquals("minecraft:oak_stairs", world.getBlock(second).getId(), label);
+            }
+        }
+    }
+
+    @Test
     void unboundedMaskAndWriteTransformStillProduceAccurateResults() throws Exception {
         MapWorld world = new MapWorld();
         WriteNowQueue queue = new WriteNowQueue(world);
@@ -358,7 +381,7 @@ class SectionHaloEditTest {
         cmds.setSelection(BlockPos3i.of(0, 0, 0), BlockPos3i.of(7, 7, 7));
 
         // Unbounded expression mask with is() (expr(y>=4 || is('bedrock',-1,0,0)))
-        String expr = "=y>=4 || is('bedrock',-1,0,0)";
+        String expr = "expr(y>=4 || is('bedrock',-1,0,0))";
         assertEquals(ReadDistance.UNBOUNDED, MaskParser.parse(expr).readDistance());
         assertTrue(cmds.execute("mask " + expr).get(30, TimeUnit.SECONDS).isSuccess());
         assertTrue(cmds.execute("set stone").get(30, TimeUnit.SECONDS).isSuccess());

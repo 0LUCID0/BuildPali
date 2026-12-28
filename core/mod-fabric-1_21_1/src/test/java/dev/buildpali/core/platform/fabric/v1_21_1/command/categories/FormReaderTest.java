@@ -51,7 +51,7 @@ class FormReaderTest {
         assertTrue(lines.contains("bp generate cylinder <pattern:pattern> <radius:number(0.1..1000)> <height:integer(1..4064)> <opts:options>")
             || lines.stream().anyMatch(l -> l.startsWith("bp generate cylinder <pattern:pattern> <radius:") && l.endsWith("<height:integer(1..4064)> <opts:options>")),
             () -> lines.stream().filter(l -> l.startsWith("bp generate cylinder")).toList().toString());
-        assertTrue(lines.stream().anyMatch(l -> l.startsWith("bp edit caves <density:number(0..100)>")));
+        assertTrue(lines.stream().anyMatch(l -> l.startsWith("bp edit caves <density:number(0..1)>")));
     }
 
     @Test
@@ -79,7 +79,7 @@ class FormReaderTest {
     void theCanonicalLineReadsBackToTheSameForm() throws Exception {
         for (String line : List.of(
                 "bp edit noise value 0.25 seed=0 at=pos2",
-                "bp edit caves 70 mask=stone seed=42",
+                "bp edit caves 0.7 mask=stone seed=42",
                 "bp near replace stone dirt 5",
                 "bp selection pos1 ~ ~1 ~",
                 "bp generate cylinder stone 4 10 -h",
@@ -103,7 +103,7 @@ class FormReaderTest {
         assertEquals(a, b);
         assertEquals(List.of("bp", "generate", "cylinder"), a.path());
         assertEquals("bp generate cylinder stone 4 10 hollow=true", a.canonical());
-        assertEquals("mask", read("bp edit caves 70 mask=stone seed=42").options().keySet().iterator().next());
+        assertEquals("mask", read("bp edit caves 0.7 mask=stone seed=42").options().keySet().iterator().next());
         assertEquals("point", read("bp selection pos1 ~ ~1 ~").slots().get(0).type());
     }
 

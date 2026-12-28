@@ -18,8 +18,8 @@ import java.util.HashMap;
  * and so does the GUI's preview, so with the same options, seed, selection and aim the preview is the maze.
  *
  * <p>Options are the command's: {@code a} algorithm, {@code s} shape, {@code e} ways in, {@code l} levels,
- * {@code v} share of rooms with a way up (percent), {@code w} doorway width, {@code r} seed, {@code b} share of dead
- * ends opened into loops (percent), {@code g} a block marking the room farthest from the way in, {@code c} how people
+ * {@code v} share of rooms with a way up (0..1), {@code w} doorway width, {@code r} seed, {@code b} share of dead
+ * ends opened into loops (0..1), {@code g} a block marking the room farthest from the way in, {@code c} how people
  * climb between levels (scaffolding or ladder), {@code d} a difficulty that fills in what the others leave out,
  * {@code p} a block laid along the shortest way from that room out (the solution: a carpet, say; {@code block,first}
  * lays it to the first way in instead of the nearest). The command also takes {@code m}, each level's wall material
@@ -159,9 +159,9 @@ public final class MazeBuilder {
         if (preset != null) {
             String[] fill;
             switch (preset) {
-                case "easy": fill = new String[]{MazeAlgorithmKind.PRIM.word(), "25", "10"}; break;
-                case "normal": fill = new String[]{MazeAlgorithmKind.KRUSKAL.word(), "0", "3"}; break;
-                case "hard": fill = new String[]{HARD, "0", "1"}; break;
+                case "easy": fill = new String[]{MazeAlgorithmKind.PRIM.word(), "0.25", "0.1"}; break;
+                case "normal": fill = new String[]{MazeAlgorithmKind.KRUSKAL.word(), "0", "0.03"}; break;
+                case "hard": fill = new String[]{HARD, "0", "0.01"}; break;
                 default: return new Built("msg.engine.maze_difficulty", "difficulty", preset);
             }
             options.putIfAbsent('a', fill[0]);
@@ -201,14 +201,12 @@ public final class MazeBuilder {
                 if (door < 1 || door > 50) throw new NumberFormatException();
             }
             if (options.containsKey('v')) {
-                double pct = Double.parseDouble(options.get('v'));
-                if (pct < 0 || pct > 100) throw new NumberFormatException();
-                upShare = pct / 100;
+                upShare = Double.parseDouble(options.get('v'));
+                if (!(upShare >= 0 && upShare <= 1)) throw new NumberFormatException();
             }
             if (options.containsKey('b')) {
-                double pct = Double.parseDouble(options.get('b'));
-                if (pct < 0 || pct > 100) throw new NumberFormatException();
-                braid = pct / 100;
+                braid = Double.parseDouble(options.get('b'));
+                if (!(braid >= 0 && braid <= 1)) throw new NumberFormatException();
             }
             seed = options.containsKey('r') ? Long.parseLong(options.get('r')) : randomSeed;
         } catch (NumberFormatException bad) {

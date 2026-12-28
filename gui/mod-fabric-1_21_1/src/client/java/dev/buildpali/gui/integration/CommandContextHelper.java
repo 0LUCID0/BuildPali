@@ -98,4 +98,9 @@ public final class CommandContextHelper {
 
         MacroManager.onCommandSent(command);
     }
+
+    /** A slider's {@code percent} as commands write a share: 30 is {@code 0.3}. */
+    public static String ratio(double percent) {
+        return java.math.BigDecimal.valueOf(percent).movePointLeft(2).stripTrailingZeros().toPlainString();
+    }
 }

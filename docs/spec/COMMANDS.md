@@ -32,7 +32,7 @@
 | `/bp custom alias import` | `<data>` | 내보낸 한 줄이나 파일에서 별칭 가져오기 |
 | `/bp custom alias info` | `<name>` | 별칭 정보 보기 |
 | `/bp custom alias list all` |  | 내 별칭과 전역 별칭 모두 보기 |
-| `/bp custom alias rename` | `<oldname> <newname>` | 별칭 이름 바꾸기 |
+| `/bp custom alias rename` | `<from> <to>` | 별칭 이름 바꾸기 |
 | `/bp custom alias root add` | `<name>` | 별칭을 /이름·//이름 명령어로 등록 |
 | `/bp custom alias root delete` | `<name>` | 별칭의 /이름 명령어 등록 해제 |
 | `/bp custom alias root list` |  | 루트(/이름)에 등록한 명령어 목록 |
@@ -78,11 +78,11 @@
 | `/bp edit biome set` | `<biome>` | 선택 영역의 바이옴 설정 |
 | `/bp edit caves` | `<density> <opts>`<br>`<opts>` | 선택 영역에 노이즈 동굴 파기. 밀도가 높을수록 많이 파고, seed=로 같은 동굴을 다시 만듦 |
 | `/bp edit center` | `<pattern> <opts>` | 중앙에 블록 놓기 |
-| `/bp edit clone` | `<count> <dir> <opts>`<br>`<count> <opts>` | 블록 복제 (원본 유지) |
+| `/bp edit clone` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 블록 복제 (원본 유지) |
 | `/bp edit deform` | `<expression> <opts>` | 선택 영역 변형 (수식, raw=true, origin=true, mask=, box=) |
 | `/bp edit dilate` | `<opts>` | 선택 영역의 패인 곳과 빈 곳을 이웃 블록으로 채우기 |
-| `/bp edit distort` | `<strength> <scale>` | 선택 영역을 부드러운 노이즈로 일그러뜨리기 |
-| `/bp edit erode` | `<opts>`<br>`<passes> <opts>` | 선택 영역에서 드러난 땅을 깎기(1~5회). edge=로 경계를 부드럽게 |
+| `/bp edit distort` | `<size> <amount>` | 선택 영역을 부드러운 노이즈로 일그러뜨리기 |
+| `/bp edit erode` | `<iterations> <opts>`<br>`<opts>` | 선택 영역에서 드러난 땅을 깎기(1~5회). edge=로 경계를 부드럽게 |
 | `/bp edit extrude` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 선택 영역 면 밀어내기 (음수면 안쪽으로 깎기) |
 | `/bp edit faces` | `<pattern> <opts>` | 면 생성 |
 | `/bp edit fall` | `<opts>` | 선택 영역의 떠 있는 블록 떨어뜨리기 |
@@ -96,13 +96,13 @@
 | `/bp edit light block` | `<level> <opts>` | 선택 영역이나 상자의 블록 빛 설정 (실행 취소 가능) |
 | `/bp edit light clear` | `<opts>` | 선택 영역이나 상자의 빛을 0으로 (한 번에 실행 취소) |
 | `/bp edit light dark` | `<opts>` | 목표 블록 빛보다 어두운 칸 세고 표시하기 |
-| `/bp edit light place` | `<block> <opts>` | 선택 영역을 목표 블록 빛까지 밝히는 가장 적은 광원 놓기 (되돌리기 가능) |
+| `/bp edit light place` | `<pattern> <opts>` | 선택 영역을 목표 블록 빛까지 밝히는 가장 적은 광원 놓기 (되돌리기 가능) |
 | `/bp edit light relight` | `<opts>` | 선택 영역 조명 다시 계산 |
 | `/bp edit light sky` | `<level> <opts>` | 선택 영역이나 상자의 하늘 빛 설정 (실행 취소 가능) |
 | `/bp edit line` | `<pattern> <opts>` | 선 그리기 |
 | `/bp edit lower` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 내리기. edge=로 경계를 부드럽게 |
-| `/bp edit maze` | `<wallBlock> <roomSize> <wallThickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(10). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
-| `/bp edit morph` | `<erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>` | 열린 면과 막힌 면 수로 선택 영역의 블록을 깎은 뒤 채우기 |
+| `/bp edit maze` | `<pattern> <room> <thickness> <opts>` | 선택 영역에 미로 생성: 상자 모양(원기둥·타원체·다각형 선택이면 그 모양), 또는 원형·반원·사분원(shape=. 반원과 사분원은 조준한 지점 쪽을 향함). levels=로 층을 쌓음(층마다 높이 3, 비계로 연결), up=로 위층으로 가는 방 비율(0.1). width=로 문 너비(2), seed=로 같은 미로를 다시 만드는 시드. loops=로 막다른 곳을 뚫어 순환 길, goal=로 입구에서 가장 먼 방에 블록, climb= ladder로 사다리, difficulty= easy\|normal\|hard로 나머지 기본값, path=로 그 방에서 가장 가까운 출구까지 정답 길에 블록(카펫 등, path= 블록,first면 첫 입구까지). materials= a/b/c로 층마다 벽 재질. 원형 미로는 선택 모양이나 마스크가 자른 방을 빼고 만듦. entrances=로 입구 지정: 개수(3, 0은 닫힘) 또는 위치 n, ne, ..., 45d, 블록 X/Z, in(반원·사분원의 평평한 변이나 모서리) |
+| `/bp edit morph` | `<erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>` | 열린 면과 막힌 면 수로 선택 영역의 블록을 깎은 뒤 채우기 |
 | `/bp edit move` | `<amount> <dir> <opts>`<br>`<amount> <opts>` | 블록 이동 |
 | `/bp edit naturalize` | `<opts>` | 지형 자연화 |
 | `/bp edit noise` | `<type> <opts>`<br>`<type> <scale> <opts>` | 노이즈로 선택 영역의 지표 높이 변경 |
@@ -112,7 +112,7 @@
 | `/bp edit raise` | `<amount> <opts>` | 선택 영역의 모든 기둥에서 땅을 올리기. edge=로 경계를 부드럽게 |
 | `/bp edit regenerate` | `<opts>` | 지형 재생성 |
 | `/bp edit remap` | `<from> <opts>`<br>`<from> <to> <opts>` | 원래 블록에 대응하는 재질이나 형태로 변환 |
-| `/bp edit remap form` | `<fromForm> <toForm> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
+| `/bp edit remap form` | `<from> <to> <opts>` | 한 블록 형태를 다른 형태로 바꾸고(반 블록을 계단으로) 재질은 유지 |
 | `/bp edit remap material` | `<from> <opts>`<br>`<from> <to> <opts>` | 한 재질 계열을 다른 재질로 바꾸고 각 블록의 형태는 유지 |
 | `/bp edit replace` | `<from> <to> <opts>` | 블록 교체 |
 | `/bp edit replace pairs` | `<pairs>` | 여러 바꾸기를 한 번에: 원래 바꿀것 원래 바꿀것 ... |
@@ -122,11 +122,11 @@
 | `/bp edit shatter` | `<pieces> <crack>` | 선택 영역을 금이 간 조각으로 깨뜨리기 |
 | `/bp edit smooth` | `<iterations> <opts>`<br>`<opts>` | 지형 다듬기 |
 | `/bp edit snow` | `<opts>` | 눈 덮기 |
-| `/bp edit snowsmooth` | `<iterations> <maxStack> <opts>`<br>`<iterations> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
+| `/bp edit snowsmooth` | `<iterations> <opts>`<br>`<iterations> <stack> <opts>`<br>`<opts>` | 쌓인 눈 층 고르게 다듬기 |
 | `/bp edit splatter` | `<pattern> <density> <opts>` | 선택 영역 안에 패턴을 무작위로 튀기기 |
 | `/bp edit stack` | `<count> <dir> <opts>`<br>`<count> <opts>` | 반복해서 쌓기 |
 | `/bp edit surface` | `<pattern> <opts>` | 기둥마다 땅의 맨 위부터 depth칸(기본 1)을 패턴으로 다시 칠하기 |
-| `/bp edit swap` | `<block1> <block2> <opts>` | 두 블록 종류 교환 |
+| `/bp edit swap` | `<first> <second> <opts>` | 두 블록 종류 교환 |
 | `/bp edit thaw` | `<opts>` | 눈/얼음 제거 |
 | `/bp edit update` | `<opts>` | 선택 영역 블록 갱신 (모양 또는 물리) |
 | `/bp edit update physics` | `<opts>` | 물리 갱신: 모래 낙하·물 흐름 등 |
@@ -145,9 +145,9 @@
 | `/bp generate dome` | `<pattern> <radius> <opts>` | 돔 만들기 |
 | `/bp generate ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
-| `/bp generate heightmap` | `<file> <pattern> <maxHeight> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
+| `/bp generate heightmap` | `<file> <pattern> <height> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
 | `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
-| `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <roomSize> <opts>`<br>`<pattern> <width> <depth> <roomSize> <wallThickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
+| `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <room> <opts>`<br>`<pattern> <width> <depth> <room> <thickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | 점 지우기 |
 | `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
 | `/bp generate path list` |  | 점 목록 |
@@ -157,7 +157,7 @@
 | `/bp generate sphere` | `<pattern> <radius> <opts>` | 구 만들기 |
 | `/bp generate structure` | `<id> <opts>` | 바닐라 구조물 놓기 |
 | `/bp generate text` | `<pattern> <text> <opts>` | 블록 글자 |
-| `/bp generate torus` | `<pattern> <majorRadius> <minorRadius> <opts>` | 토러스 만들기 |
+| `/bp generate torus` | `<pattern> <major_radius> <minor_radius> <opts>` | 토러스 만들기 |
 | `/bp generate tree` | `<type> <opts>` | 나무 한 그루 |
 
 ## help
@@ -202,7 +202,7 @@
 | `/bp history snapshot list` |  | 스냅샷 목록 |
 | `/bp history snapshot restore` | `<name>` | 스냅샷에서 선택 영역 복원 |
 | `/bp history snapshot save` | `<name>` | 선택 영역 스냅샷 찍기 |
-| `/bp history snapshot use` | `<nameOrIndex>` | 이름이나 목록 번호로 스냅샷 고르기 |
+| `/bp history snapshot use` | `<name>` | 이름이나 목록 번호로 스냅샷 고르기 |
 | `/bp history timezone` | `<zone>` | 스냅샷 시각에 쓸 시간대 |
 | `/bp history tool` |  | 도구·브러시 기록 정보 |
 | `/bp history undo` | `<count>` | 실행 취소 |
@@ -255,9 +255,9 @@
 | `/bp near flora` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 풀과 꽃 심기 |
 | `/bp near forest` | `<type> <radius> <density> <opts>`<br>`<type> <radius> <opts>` | 주변에 숲 생성 |
 | `/bp near gravity` | `<radius> <opts>` | 내 둘레 떠 있는 블록을 떨어뜨리기 |
-| `/bp near layer` | `<top> <radius> <opts>` | 내 둘레 표면에 층 깔기 |
+| `/bp near layer` | `<pattern> <radius> <opts>` | 내 둘레 표면에 층 깔기 |
 | `/bp near lower` | `<radius> <amount> <opts>`<br>`<radius> <opts>` | 내 둘레 땅을 내리기 |
-| `/bp near morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> <opts>` | 내 둘레 모양을 깎은 뒤 키우기 |
+| `/bp near morph` | `<radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> <opts>` | 내 둘레 모양을 깎은 뒤 키우기 |
 | `/bp near pull` | `<radius> <opts>` | 내 둘레 지형을 가운데로 당기기 |
 | `/bp near pumpkins` | `<opts>`<br>`<radius> <density> <opts>`<br>`<radius> <opts>` | 주변에 호박 밭 생성 |
 | `/bp near raise` | `<radius> <amount> <opts>`<br>`<radius> <opts>` | 내 둘레 땅을 올리기 |
@@ -338,6 +338,7 @@
 | `/bp selection chunk` | `<opts>` | 현재 청크 선택 |
 | `/bp selection chunks` |  | 선택 영역이 걸친 청크 목록 |
 | `/bp selection clear` |  | 선택 영역 해제 |
+| `/bp selection connected` | `<limit> <opts>`<br>`<opts>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
 | `/bp selection contract` | `<amount> <dir>` | 선택 영역 축소 |
 | `/bp selection count` | `<pattern>` | 블록 세기 |
 | `/bp selection cylinder` | `<radius> <height> <opts>` | 내 위치(또는 at=x,y,z) 기준 원기둥 선택 |
@@ -347,15 +348,14 @@
 | `/bp selection expand max down` |  | 월드 바닥 끝까지 확장 |
 | `/bp selection expand max up` |  | 월드 꼭대기 끝까지 확장 |
 | `/bp selection expand max vertical` |  | 위아래 끝까지 확장 (월드 높이 전체) |
-| `/bp selection face` | `<maxBlocks>` | 바라보는 면에서 이어진 같은 블록 선택 |
-| `/bp selection fuzzy` | `<maxBlocks>` | 바라보는 블록과 이어진 같은 블록만 선택 (매직 선택) |
+| `/bp selection face` | `<limit>` | 바라보는 면에서 이어진 같은 블록 선택 |
 | `/bp selection grow` | `<amount>` | 선택 상자를 맞닿은 블록까지 넓히기 |
 | `/bp selection info` |  | 선택 영역 정보 |
 | `/bp selection inset` | `<amount>` | 모든 면 안쪽으로 줄이기 |
 | `/bp selection intersect` |  | 선택 영역과 저장한 영역이 겹치는 곳만 남기기 |
 | `/bp selection lasso add` | `<point>` | 올가미에 점 추가 (서 있는 곳 또는 x z) |
 | `/bp selection lasso clear` |  | 올가미 점 지우기 |
-| `/bp selection lasso finish` | `<minY> <maxY>` | 올가미를 높이 범위로 닫아 선택 |
+| `/bp selection lasso finish` | `<min_y> <max_y>` | 올가미를 높이 범위로 닫아 선택 |
 | `/bp selection lasso3d add` | `<point>` | 3D 올가미에 점 추가 |
 | `/bp selection lasso3d clear` |  | 3D 올가미 점 지우기 |
 | `/bp selection lasso3d finish` |  | 3D 올가미를 닫아 선택 |
@@ -364,12 +364,12 @@
 | `/bp selection pos2` | `<point>` | 두 번째 모서리 설정: 선 자리, 또는 me, aim(바라보는 블록), pos1, x y z |
 | `/bp selection refine box` |  | 선택을 감싸는 상자로 바꾸기 |
 | `/bp selection refine convex` |  | 선택의 오목한 곳 채우기 (볼록 껍질) |
-| `/bp selection refine distort` | `<size> <strength>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |
+| `/bp selection refine distort` | `<size> <amount>` | 노이즈로 선택 일그러뜨리기 (굴곡 크기, 그다음 세기) |
 | `/bp selection refine grow` | `<amount>` | 선택을 1~8블록 바깥으로 키우기 |
 | `/bp selection refine shrink` | `<amount>` | 선택을 1~8블록 안쪽으로 줄이기 |
-| `/bp selection refine smooth` | `<radius> <thresholdPercent>` | 선택 다듬기 (반경, 그다음 안으로 칠 비율 %) |
+| `/bp selection refine smooth` | `<radius> <threshold>` | 선택 다듬기 (반경, 그다음 안으로 칠 비율 0..1) |
 | `/bp selection region clear` |  | 저장한 영역 모두 지우기 |
-| `/bp selection region delete` | `<nameOrIndex>` | 저장한 영역 하나 지우기 |
+| `/bp selection region delete` | `<name>` | 저장한 영역 하나 지우기 |
 | `/bp selection region list` |  | 저장한 영역 목록 |
 | `/bp selection region save` | `<name>` | 지금 선택 영역에 이름을 붙여 저장 |
 | `/bp selection shift` | `<amount> <dir>` | 선택 영역 이동 |
@@ -425,7 +425,7 @@
 | `/bp tool bind deletetree` |  | 나무 제거 도구 |
 | `/bp tool bind feature` | `<id>` | 우클릭한 면 앞에 바닐라 지형지물을 놓는 도구 |
 | `/bp tool bind flood` | `<pattern> <radius>` | 채우기 도구 (플러드 필) |
-| `/bp tool bind longrangebuild` | `<leftClick> <rightClick>` | 건축 도구 (좌클릭 제거, 우클릭 설치) |
+| `/bp tool bind longrangebuild` | `<left> <right>` | 건축 도구 (좌클릭 제거, 우클릭 설치) |
 | `/bp tool bind navwand` |  | 이동 도구 |
 | `/bp tool bind replace` | `<pattern>` | 블록 교체 도구 |
 | `/bp tool bind selection` |  | 손에 든 아이템에 선택 완드 기능 연결 |
@@ -449,15 +449,15 @@
 | `/bp tool brush feature` | `<id> <radius> <density>` | 바닐라 지형지물을 흩뿌리는 브러시 (나무라면 숲) |
 | `/bp tool brush fill` | `<pattern> <radius> <depth>` | 표면 아래 빈 곳을 메우는 브러시 |
 | `/bp tool brush flatten` | `<radius> <depth>` | 평탄화 브러시 (클릭한 Y로 지형 평탄화) |
-| `/bp tool brush gradient` | `<innerBlock> <outerBlock> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
+| `/bp tool brush gradient` | `<inner> <outer> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
 | `/bp tool brush gravity` | `<radius>` | 중력 브러시 |
 | `/bp tool brush heightmap` | `<image> <radius> <strength> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
 | `/bp tool brush image` | `<file> <radius>` | 땅에 그림 그리기 |
 | `/bp tool brush item` | `<item> <radius> <density> <opts>` | 브러시 아래 블록에 아이템 사용 (뼛가루, 괭이 등) |
-| `/bp tool brush layer` | `<topBlock> <opts>`<br>`<topBlock> <radius> <opts>` | 위·가운데(mid=)·아래(base=) 층을 까는 브러시 |
+| `/bp tool brush layer` | `<pattern> <opts>`<br>`<pattern> <radius> <opts>` | 위·가운데(mid=)·아래(base=) 층을 까는 브러시 |
 | `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |
 | `/bp tool brush lower` | `<radius>` | 지형 낮추기 브러시 |
-| `/bp tool brush morph` | `<radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>` | 침식 후 부풀리기를 정한 횟수만큼 하는 브러시 |
+| `/bp tool brush morph` | `<radius> <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations>` | 침식 후 부풀리기를 정한 횟수만큼 하는 브러시 |
 | `/bp tool brush noise` | `<type> <radius> <scale>` | 노이즈로 울퉁불퉁하게 하는 브러시 |
 | `/bp tool brush paint` | `<pattern> <radius>` | 페인트 브러시 (드러난 표면만 재질 변경) |
 | `/bp tool brush populateschematic` | `<radius> <points> <spacing>` | 클립보드를 땅 위 여러 곳에 붙여넣는 브러시 |
@@ -472,14 +472,14 @@
 | `/bp tool brush snow` | `<radius>` | 눈 브러시 |
 | `/bp tool brush snowsmooth` | `<radius> <iterations>` | 눈 층을 매끄럽게 하는 브러시 |
 | `/bp tool brush sphere` | `<pattern> <radius> <opts>` | 구 브러시 |
-| `/bp tool brush splatter` | `<pattern> <radius> <strength>` | 블록을 튀기듯 칠하는 브러시 |
+| `/bp tool brush splatter` | `<pattern> <radius> <density>` | 블록을 튀기듯 칠하는 브러시 |
 | `/bp tool brush spline` | `<pattern> <size>` | 모양을 클릭하고 마지막 지점을 한 번 더 클릭해 곡선으로 잇기 |
 | `/bp tool brush stencil` | `<pattern> <image> <radius> <opts>` | 회색조 이미지대로 땅을 칠하는 브러시 |
 | `/bp tool brush structure` | `<id>` | 바닐라 구조물을 놓는 브러시 |
 | `/bp tool brush surface` | `<pattern> <radius>` | 드러난 표면 블록만 칠하는 브러시 |
 | `/bp tool brush surfacespline` | `<pattern> <radius> <tension>` | 클릭한 점들을 잇는 지면 위의 길 |
 | `/bp tool brush sweep` | `<count>` | 곡선을 따라 놓이는 클립보드 |
-| `/bp tool brush texture` | `<flatBlock> <steepBlock> <radius> <slope>` | 평지와 비탈을 다른 블록으로 칠하는 브러시 |
+| `/bp tool brush texture` | `<flat> <steep> <radius> <slope>` | 평지와 비탈을 다른 블록으로 칠하는 브러시 |
 | `/bp tool give selection` |  | 선택 완드 받기 |
 | `/bp tool info` |  | 손에 든 아이템의 왼쪽·오른쪽 클릭 동작(도구나 브러시) |
 | `/bp tool list` |  | 도구나 브러시가 묶인 아이템 전부 |

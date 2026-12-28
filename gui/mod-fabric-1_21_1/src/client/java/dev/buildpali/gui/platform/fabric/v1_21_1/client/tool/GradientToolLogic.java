@@ -133,7 +133,7 @@ public final class GradientToolLogic {
         String shape = st.gradientSphere ? "sphere" : "line";
         return String.format(Locale.ROOT, "gradient(%s(%d,%d,%d,%d,%d,%d),%s", shape, a.getX(), a.getY(), a.getZ(),
             b.getX(), b.getY(), b.getZ(), list)
-            + (st.gradientDither ? ",dither=true" : "") + CURVE_FLAGS[Math.max(0, Math.min(3, st.gradientCurve))]
+            + (st.gradientDither ? ",dither=blue" : "") + CURVE_FLAGS[Math.max(0, Math.min(3, st.gradientCurve))]
             + (st.gradientCut ? ",cut=true" : "") + ")";
     }
 

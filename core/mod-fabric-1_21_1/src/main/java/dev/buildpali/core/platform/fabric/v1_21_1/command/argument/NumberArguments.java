@@ -11,7 +11,7 @@ import net.minecraft.server.command.ServerCommandSource;
 
 /**
  * Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world
- * the command runs in, density as one percentage, and semantic radius bounds (brush, search, workload, stroke) checked
+ * the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked
  * against the server's configured {@link EditLimits}.
  *
  * <p>The command tree is built at server start and knows no world, so a height's bound here is the tallest world a

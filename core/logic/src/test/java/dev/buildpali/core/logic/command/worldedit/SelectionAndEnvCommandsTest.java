@@ -139,6 +139,18 @@ class SelectionAndEnvCommandsTest {
     // ---- SEL-04: //count, //distr
 
     @Test
+    void generateRefusesABadExpressionAndPlacesWhereAGoodOneHolds() throws Exception {
+        commands.setSelection(BlockPos3i.of(0, 0, 0), BlockPos3i.of(4, 0, 0));
+        for (String bad : new String[]{"x <", "nosuch(x) > 0", "x = 1"}) {
+            org.junit.jupiter.api.Assertions.assertFalse(run("generate stone " + bad).isSuccess(), bad);
+        }
+        assertTrue(world.blocks.isEmpty());
+        assertTrue(run("generate stone x > 0 && !is('stone', -1, 0, 0)").isSuccess());
+        assertEquals("minecraft:air", world.id(2, 0, 0), "x counts from the middle");
+        assertEquals("minecraft:stone", world.id(3, 0, 0));
+    }
+
+    @Test
     void countAndDistrReportTheSelectionContents() throws Exception {
         world.put(0, 64, 0, "minecraft:stone");
         world.put(1, 64, 0, "minecraft:stone");

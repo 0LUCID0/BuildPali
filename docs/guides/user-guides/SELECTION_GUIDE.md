@@ -241,7 +241,9 @@ pos1 (모서리 1) ────────────┐
 
 ### 연결된 블록, 넓히기, 저장한 영역과 합치기
 ```bash
-/bp selection fuzzy [max]                       # 연결된 같은 블록 전부 선택
+/bp selection connected [limit]                 # 바라보는 블록과 이어진 같은 블록 전부 선택
+/bp selection connected connect=corner          # 모서리·꼭짓점으로 닿은 것도 (face|edge|corner, 기본 face)
+/bp selection connected match=any               # 공기가 아닌 블록이면 모두 (block|state|solid|any, 기본 block)
 /bp selection grow [amount]                     # 인접 블록으로 넓히기
 /bp selection expand max [up|down|vertical]          # 월드 위·아래 끝까지 넓히기 (기본 vertical)
 /bp selection region save [이름]                # 현재 선택 영역을 이름 붙여 저장

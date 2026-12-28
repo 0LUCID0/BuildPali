@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
 import com.mojang.brigadier.StringReader;
+import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -78,6 +79,12 @@ public final class PointArgumentType implements ArgumentType<PointArgumentType.P
             if (WORDS.contains(word)) return new Point(word, null);
             reader.setCursor(start);
             throw UNKNOWN.createWithContext(reader, word);
+        }
+        int place = CommandVariables.takesPlace(reader.getRemaining());
+        // one word of its own is a point's name; before another number it is a coordinate, read as one
+        if (place > 0 && !reader.getRemaining().substring(place).matches("\\s+[-+~^$.0-9].*")) {
+            reader.setCursor(reader.getCursor() + place);
+            return me();
         }
         return new Point(null, BlockPosArgumentType.blockPos().parse(reader));
     }

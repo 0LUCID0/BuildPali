@@ -17,8 +17,11 @@ import java.util.regex.Pattern;
  */
 public final class CommandOptions {
 
-    /** What an option takes. */
-    public enum Kind { BOOLEAN, VALUE }
+    /**
+     * What an option takes: true or false; a text; a number; whole numbers, one or several ({@code x,y,z},
+     * {@code x,y,z..x,y,z}). A number may be written as a calculation, {@link CommandVariables} puts the result in.
+     */
+    public enum Kind { BOOLEAN, VALUE, NUMBER, WHOLE }
 
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
     private static final Pattern FLAGS = Pattern.compile("-[a-z]+");

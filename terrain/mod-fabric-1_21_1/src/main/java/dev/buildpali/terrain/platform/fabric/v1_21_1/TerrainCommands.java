@@ -41,7 +41,7 @@ public class TerrainCommands {
     // 플레이어별 브러시 설정
 
     private static final Map<String, CommandOptions.Kind> AT_OPT =
-        Collections.singletonMap("at", CommandOptions.Kind.VALUE);
+        Collections.singletonMap("at", CommandOptions.Kind.WHOLE);
 
     private static final SuggestionProvider<ServerCommandSource> AT_SUGGESTIONS = (ctx, builder) -> {
         builder.suggest("at=");

@@ -293,7 +293,7 @@ public final class ImGuiRightPanels {
                     String[] times = {"1000", "6000", "13000"};
                     String[] timeKeys = {"gui.panel.world.sunrise", "gui.panel.world.noon", "gui.panel.world.midnight"};
                     clicked = iconTile("##qb_" + i + "_time", GuiIconResources.icon16("sun"), 18f,
-                        tr("gui.quickbar.time") + ": " + tr(timeKeys[quickTimeIdx]), "/bp util time", false);
+                        tr("gui.quickbar.time") + ": " + tr(timeKeys[quickTimeIdx]), "/time set " + times[(quickTimeIdx + 1) % times.length], false);
                     if (clicked) {
                         quickTimeIdx = (quickTimeIdx + 1) % times.length;
                         GuiEditorPackets.world("time", times[quickTimeIdx]);
@@ -303,7 +303,7 @@ public final class ImGuiRightPanels {
                     String[] weathers = {"clear", "rain", "thunder"};
                     String[] weatherKeys = {"gui.panel.world.clear", "gui.panel.world.rain", "gui.panel.world.thunder"};
                     clicked = iconTile("##qb_" + i + "_weather", GuiIconResources.icon16("droplet"), 18f,
-                        tr("gui.quickbar.weather") + ": " + tr(weatherKeys[quickWeatherIdx]), "/bp util weather", false);
+                        tr("gui.quickbar.weather") + ": " + tr(weatherKeys[quickWeatherIdx]), "/weather " + weathers[(quickWeatherIdx + 1) % weathers.length], false);
                     if (clicked) {
                         quickWeatherIdx = (quickWeatherIdx + 1) % weathers.length;
                         GuiEditorPackets.world("weather", weathers[quickWeatherIdx]);
@@ -478,7 +478,7 @@ public final class ImGuiRightPanels {
             ImGui.textDisabled(tr("gui.panel.target.physical", hardness, blast, light));
             ImGui.textDisabled(tr(bs.isOpaque() ? "gui.panel.target.opaque_yes" : "gui.panel.target.opaque_no"));
             if (smallButton(tr("gui.panel.target.count_in_sel") + "##tgt_cnt")) {
-                GuiEditorPackets.bpCommand("/bp edit count " + blockId);
+                GuiEditorPackets.bpCommand("/bp selection count " + blockId);
             }
             NbtViewStore.View nbt = NbtViewStore.last();
             if (nbt != null && nbt.snbt() != null && !nbt.snbt().isBlank()) {
@@ -507,11 +507,11 @@ public final class ImGuiRightPanels {
             SelectionCommandHelper.sendRegionSizeCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp selection center", false)) {
+        if (iconTile("##reg_center", GuiIconResources.icon16("center"), 22f, tr("gui.panel.region.center"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionCenterCommand();
         }
         ImGui.sameLine(0, 4f);
-        if (iconTile("##reg_distr", GuiIconResources.icon16("filter_color"), 22f, tr("gui.panel.region.distr"), "/bp edit distr", false)) {
+        if (iconTile("##reg_distr", GuiIconResources.icon16("filter_color"), 22f, tr("gui.panel.region.distr"), "/bp selection distribution", false)) {
             EditCommandHelper.sendRegionDistrCommand();
         }
         ImGui.sameLine(0, 4f);
@@ -991,17 +991,17 @@ public final class ImGuiRightPanels {
         String clk = mc != null && mc.world != null ? TimeDialMath.clock(mc.world.getTimeOfDay()) : "12:00";
         ImGui.text(txt(clk));
         ImGui.sameLine(0, 6f);
-        if (iconTile("##wi_dawn", GuiIconResources.icon16("sun"), 20f, tr("gui.panel.world.sunrise"), "/bp util time 1000", false)) GuiEditorPackets.world("time", "1000");
+        if (iconTile("##wi_dawn", GuiIconResources.icon16("sun"), 20f, tr("gui.panel.world.sunrise"), "/time set 1000", false)) GuiEditorPackets.world("time", "1000");
         ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_noon", GuiIconResources.icon16("light_bulb"), 20f, tr("gui.panel.world.noon"), "/bp util time 6000", false)) GuiEditorPackets.world("time", "6000");
+        if (iconTile("##wi_noon", GuiIconResources.icon16("light_bulb"), 20f, tr("gui.panel.world.noon"), "/time set 6000", false)) GuiEditorPackets.world("time", "6000");
         ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_night", GuiIconResources.icon16("star"), 20f, tr("gui.panel.world.midnight"), "/bp util time 13000", false)) GuiEditorPackets.world("time", "13000");
+        if (iconTile("##wi_night", GuiIconResources.icon16("star"), 20f, tr("gui.panel.world.midnight"), "/time set 13000", false)) GuiEditorPackets.world("time", "13000");
         ImGui.sameLine(0, 4f);
-        if (iconTile("##wi_clear", GuiIconResources.icon16("globe"), 20f, tr("gui.panel.world.clear"), "/bp util weather clear", false)) GuiEditorPackets.world("weather", "clear");
+        if (iconTile("##wi_clear", GuiIconResources.icon16("globe"), 20f, tr("gui.panel.world.clear"), "/weather clear", false)) GuiEditorPackets.world("weather", "clear");
         ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_rain", GuiIconResources.icon16("droplet"), 20f, tr("gui.panel.world.rain"), "/bp util weather rain", false)) GuiEditorPackets.world("weather", "rain");
+        if (iconTile("##wi_rain", GuiIconResources.icon16("droplet"), 20f, tr("gui.panel.world.rain"), "/weather rain", false)) GuiEditorPackets.world("weather", "rain");
         ImGui.sameLine(0, 2f);
-        if (iconTile("##wi_thun", GuiIconResources.icon16("snowflake"), 20f, tr("gui.panel.world.thunder"), "/bp util weather thunder", false)) GuiEditorPackets.world("weather", "thunder");
+        if (iconTile("##wi_thun", GuiIconResources.icon16("snowflake"), 20f, tr("gui.panel.world.thunder"), "/weather thunder", false)) GuiEditorPackets.world("weather", "thunder");
 
         ImGui.spacing();
         float availW = Math.max(80f, ImGui.getContentRegionAvail().x);

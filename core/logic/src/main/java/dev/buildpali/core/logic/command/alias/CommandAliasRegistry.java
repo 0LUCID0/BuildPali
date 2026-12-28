@@ -4,7 +4,6 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.regex.Matcher;
 
 /**
  * Command alias system for BuildPali.
@@ -24,53 +23,6 @@ public class CommandAliasRegistry {
 
     public CommandAliasRegistry() {}
 
-    public enum ParamType {
-        STRING, INT, DOUBLE, BOOLEAN, PATTERN, PLAYER, WORD,
-        /** The rest of the typed words: a mask written the WorldEdit way, given on in BuildPali's mask syntax. */
-        WEMASK,
-        /** A pattern written the WorldEdit/FAWE way, converted to BuildPali's native pattern syntax. */
-        WEPATTERN,
-        /** A FAWE expression translated before the native command reads it. */
-        WEEXPR,
-        /** Any remaining optional words forwarded verbatim to the target command. */
-        REST
-    }
-
-    public static class ParamInfo {
-        public final String name;
-        public final ParamType type;
-        public final String rawTypeName;
-        public final String defaultValue;
-
-        public ParamInfo(String name, ParamType type) {
-            this(name, type, type.name().toLowerCase(Locale.ROOT), null);
-        }
-
-        public ParamInfo(String name, ParamType type, String defaultValue) {
-            this(name, type, type.name().toLowerCase(Locale.ROOT), defaultValue);
-        }
-
-        public ParamInfo(String name, ParamType type, String rawTypeName, String defaultValue) {
-            this.name = name;
-            this.type = type;
-            this.rawTypeName = rawTypeName;
-            this.defaultValue = defaultValue;
-        }
-
-        public boolean hasDefault() {
-            return defaultValue != null;
-        }
-
-
-        @Override
-        public String toString() {
-            if (defaultValue != null) {
-                return name + ":" + rawTypeName + "=" + defaultValue;
-            }
-            return name + ":" + rawTypeName;
-        }
-    }
-
     public static class AliasWithOwner {
         public final String aliasName;
         public final String command;
@@ -87,47 +39,20 @@ public class CommandAliasRegistry {
         private final String name;
         private final String commandPhrase;
         private final String ownerId;
-        private final boolean hasParameters;
-        private final List<String> parameters;
-
         public AliasInfo(String name, String commandPhrase, String ownerId) {
             this.name = name;
             this.commandPhrase = commandPhrase;
             this.ownerId = ownerId;
-            this.parameters = extractParameterNames(commandPhrase);
-            this.hasParameters = !parameters.isEmpty();
-        }
-
-        private List<String> extractParameterNames(String phrase) {
-            List<String> params = new ArrayList<>();
-            Matcher matcher = AliasParameterParser.PARAM_PATTERN.matcher(phrase);
-            while (matcher.find()) {
-                params.add(matcher.group(1));
-            }
-            return params;
         }
 
         public String getName() { return name; }
         public String getCommandPhrase() { return commandPhrase; }
         public String getOwnerId() { return ownerId; }
-        public boolean hasParameters() { return hasParameters; }
-        public List<String> getParameters() { return parameters; }
 
         @Override
         public String toString() {
-            if (hasParameters) {
-                return name + " → " + commandPhrase + " (params: " + parameters + ")";
-            }
             return name + " → " + commandPhrase;
         }
-    }
-
-    public static List<ParamInfo> extractParameters(String commandPhrase) {
-        return AliasParameterParser.extractParameters(commandPhrase);
-    }
-
-    public static String substitutePositionalArgs(String commandPhrase, String... args) {
-        return AliasParameterParser.substitutePositionalArgs(commandPhrase, args);
     }
 
     public boolean registerAlias(String ownerId, String aliasName, String commandPhrase) {

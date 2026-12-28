@@ -4,7 +4,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
-import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.edit.pattern.WeightedPattern;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class PresetPackManagerTest {
         expected.put("nav", "navigate");
         Map<String, String> bpOnly = m.allEnabledAliases(false);
         for (Map.Entry<String, String> e : expected.entrySet()) {
-            assertEquals("bp " + e.getValue() + " {args:rest=}", bpOnly.get(e.getKey()), e.getKey());
+            assertEquals("bp " + e.getValue(), bpOnly.get(e.getKey()), e.getKey());
         }
         assertTrue(m.allEnabledAliases(true).isEmpty(), "no top-level aliases by default");
         Map<String, String> words = m.allEnabledWords();
@@ -62,12 +62,12 @@ class PresetPackManagerTest {
 
         // a folder file of the same name replaces the built-in one
         Files.write(dir.resolve("short_names.json"),
-            "{\"buildpali_presets\": 1, \"name\": \"short_names\", \"aliases\": {\"g\": \"bp generate {args:rest=}\"}}"
+            "{\"buildpali_presets\": 1, \"name\": \"short_names\", \"aliases\": {\"g\": \"bp generate $...\"}}"
                 .getBytes(StandardCharsets.UTF_8));
         m.setEnabled("short_names", true);
         m.loadDirectory(dir);
         assertFalse(m.isBuiltIn("short_names"));
-        assertEquals("bp generate {args:rest=}", m.allEnabledAliases(true).get("g"));
+        assertEquals("bp generate $...", m.allEnabledAliases(true).get("g"));
         assertTrue(m.removePack("short_names"));
     }
 
@@ -104,7 +104,7 @@ class PresetPackManagerTest {
         wave.put("y", "y + sin(x*0.3)");
         wave.put("z", "z");
         pack.getDeform().put("wave", wave);
-        pack.getAliases().put("fw", "/bp edit fill {pat:pattern=$myWall}");
+        pack.getAliases().put("fw", "'/bp edit fill $pat' pat=pattern(default=$myWall)");
         pack.getMacros().put("stair_prep", Arrays.asList("/bp selection expand 1 y", "/bp edit walls stone"));
 
         String json = PresetPackCodec.encode(pack);
@@ -114,7 +114,7 @@ class PresetPackManagerTest {
         assertEquals("stone:3, dirt:1", decoded.getPatterns().get("myWall"));
         assertEquals("air & above(stone)", decoded.getMasks().get("floorMask"));
         assertEquals("y + sin(x*0.3)", decoded.getDeform().get("wave").get("y"));
-        assertEquals("/bp edit fill {pat:pattern=$myWall}", decoded.getAliases().get("fw"));
+        assertEquals("'/bp edit fill $pat' pat=pattern(default=$myWall)", decoded.getAliases().get("fw"));
         assertEquals(2, decoded.getMacros().get("stair_prep").size());
 
         // Legacy buildpali_aliases: 1 format
@@ -212,18 +212,39 @@ class PresetPackManagerTest {
         assertEquals("we_compat", decoded.getName());
         assertTrue(decoded.getAliases().size() >= 30, "expected >= 30 aliases in we_compat.json");
 
-        assertEquals("bp edit set {pattern:wepattern} {args:rest=}", decoded.getAliases().get("set"));
-        assertEquals("bp edit replace {from:wemask=!air} {to:wepattern}", decoded.getAliases().get("replace"));
-        assertEquals("bp mask set {mask:wemask=none}", decoded.getAliases().get("gmask"));
+        assertEquals("'bp edit set $pattern $...' pattern=wepattern", decoded.getAliases().get("set"));
+        assertEquals("'bp edit replace $from $to' from=wemask(default=!air) to=wepattern", decoded.getAliases().get("replace"));
+        assertEquals("'bp mask set $mask' mask=wemask(default=none)", decoded.getAliases().get("gmask"));
 
-        // Every alias placeholder type in we_compat.json must be a recognized built-in type
         for (Map.Entry<String, String> entry : decoded.getAliases().entrySet()) {
-            for (AliasArgs.Param p : AliasArgs.params(entry.getValue())) {
-                assertTrue(
-                    AliasParameterParser.BUILT_IN_TYPES.contains(p.rawType.toLowerCase(Locale.ROOT)),
-                    "Unknown param type '" + p.rawType + "' in we_compat alias '" + entry.getKey() + "'"
-                );
-            }
+            assertDoesNotThrow(() -> AliasTemplate.parse(entry.getValue()), entry.getKey());
+        }
+        // WorldEdit's order is not always the command's: /replacenear <size> <from> <to>
+        assertEquals("bp near replace stone glass 5",
+            AliasArgs.apply("/replacenear", decoded.getAliases().get("replacenear"), "5 stone glass", AliasArgs.PLAIN).command);
+        assertEquals("/forestgen <size:integer> [type:word=tree] [density:number=5]",
+            AliasArgs.usage("/forestgen", decoded.getAliases().get("forestgen")));
+        assertEquals("bp edit deform", AliasArgs.apply("/deform", decoded.getAliases().get("deform"), "", AliasArgs.PLAIN).command);
+
+        // WorldEdit's percentages and its /forestgen [size] [type] [density] order
+        String[][] nature = {
+            {"forestgen", "10 oak 30", "bp near forest oak 10 0.3"}, {"forestgen", "10", "bp near forest tree 10 0.05"},
+            {"pumpkins", "", "bp near pumpkins 10 0.02"}, {"forest", "oak", "bp edit forest oak 0.05"},
+            {"flora", "20", "bp edit flora 0.2"}};
+        for (String[] n : nature) {
+            assertEquals(n[2], AliasArgs.apply("/" + n[0], decoded.getAliases().get(n[0]), n[1], AliasArgs.PLAIN).command);
+        }
+
+        // optional first arguments (//stack [count] [offset]) and the hollow shapes WorldEdit names apart
+        String[][] forms = {
+            {"stack", "", "bp edit stack 1"}, {"stack", "3", "bp edit stack 3"}, {"stack", "up", "bp edit stack 1 up"},
+            {"stack", "3 up -a", "bp edit stack 3 up -a"}, {"move", "north", "bp edit move 1 north"},
+            {"cyl", "stone 5", "bp generate cylinder stone 5 1"}, {"cyl", "stone 5 -h", "bp generate cylinder stone 5 1 -h"},
+            {"hcyl", "stone 5 8", "bp generate cylinder stone 5 8 hollow=true"},
+            {"hsphere", "stone 5", "bp generate sphere stone 5 hollow=true"},
+            {"hpyramid", "stone 5", "bp generate pyramid stone 5 hollow=true"}};
+        for (String[] f : forms) {
+            assertEquals(f[2], AliasArgs.apply("/" + f[0], decoded.getAliases().get(f[0]), f[1], AliasArgs.PLAIN).command, f[0] + " " + f[1]);
         }
 
         // Verify WorldEdit pattern/mask/rest conversions through AliasArgs.apply

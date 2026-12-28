@@ -71,7 +71,7 @@ class TerrainRaiseTest {
     void theEngineLineTakesNumbersThenAPattern() {
         java.util.regex.Pattern p = java.util.regex.Pattern.compile(new TerrainSelectionCommand().getPatternString());
         assertTrue(p.matcher("terrain raise -2 3").matches());
-        assertTrue(p.matcher("terrain scatter 12.5 0 50%poppy,50%dandelion").matches());
+        assertTrue(p.matcher("terrain scatter 0.125 0 50%poppy,50%dandelion").matches());
         assertTrue(p.matcher("terrain dilate").matches());
         java.util.regex.Matcher m = p.matcher("terrain layer 4 50%stone");
         assertTrue(m.matches());

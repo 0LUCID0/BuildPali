@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandRegi
 import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandContext;
 import dev.buildpali.core.logic.command.worldedit.shape.ShapeCommandRegistry;
 
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.api.history.EditEvents;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
@@ -15,6 +16,7 @@ import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.ReadDistance;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.HeldWritesLimitException;
+import dev.buildpali.core.logic.edit.operation.WholeAreaException;
 import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
@@ -139,7 +141,7 @@ public class WorldEditCommands {
 
         // seed= gives random patterns a seed (the same one repeats a result); without it each command draws its own.
         // A command whose own grammar takes seed= (noise, maze) keeps the word and uses the same number.
-        Matcher seedWord = SEED_WORD.matcher(normalizedCmd);
+        Matcher seedWord = SEED_WORD.matcher(CommandWords.withoutLiterals(normalizedCmd));
         Long given = null;
         if (seedWord.find()) {
             try {
@@ -174,7 +176,7 @@ public class WorldEditCommands {
         }
         try {
             return dispatch(normalizedCmd, reads);
-        } catch (HeldWritesLimitException e) {
+        } catch (HeldWritesLimitException | WholeAreaException e) {
             return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         }
     }
@@ -275,12 +277,14 @@ public class WorldEditCommands {
 
     /**
      * Lower-cases the case-insensitive parts of a command (command words, block ids, keywords) and keeps block-entity
-     * SNBT ({@code {...}}, nested, with the strings in it) and double-quoted text exactly as typed: NBT keys such as
-     * {@code Command} and the text in them are case-sensitive.
+     * SNBT ({@code {...}}, nested, with the strings in it), double-quoted text and quoted literals ({@code sign(...,'Text')})
+     * exactly as typed: NBT keys such as {@code Command} and the text in them are case-sensitive.
+     * Spaces between brackets ({@code weight(3, stone)}) are dropped: they do not end a word.
      */
     static String lowerOutsideLiterals(String text) {
         StringBuilder out = new StringBuilder(text.length());
         int depth = 0;
+        int round = 0;
         char quote = 0;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
@@ -293,7 +297,11 @@ public class WorldEditCommands {
                 }
                 continue;
             }
-            if (c == '"' || (c == '\'' && depth > 0)) {
+            int literalEnd = depth == 0 ? QuotedLiteral.end(text, i) : i;
+            if (literalEnd > i) {
+                out.append(text, i, literalEnd);
+                i = literalEnd - 1;
+            } else if (c == '"' || (c == '\'' && depth > 0)) {
                 // a single quote is a string only inside SNBT; outside it may be an apostrophe
                 quote = c;
                 out.append(c);
@@ -303,8 +311,12 @@ public class WorldEditCommands {
             } else if (c == '}' && depth > 0) {
                 depth--;
                 out.append(c);
+            } else if (depth > 0) {
+                out.append(c);
             } else {
-                out.append(depth > 0 ? c : Character.toLowerCase(c));
+                if (c == '(' || c == '[') round++;
+                else if ((c == ')' || c == ']') && round > 0) round--;
+                if (round == 0 || !Character.isWhitespace(c)) out.append(Character.toLowerCase(c));
             }
         }
         return out.toString();

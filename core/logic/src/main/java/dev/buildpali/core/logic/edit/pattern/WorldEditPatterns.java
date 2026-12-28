@@ -311,7 +311,7 @@ public final class WorldEditPatterns {
         List<String> bounds = new ArrayList<>();
         for (String item : rest) {
             String flag = item.trim().toLowerCase(Locale.ROOT);
-            if ("dither".equals(flag) || "d".equals(flag)) named.add("dither=true");
+            if ("dither".equals(flag) || "d".equals(flag)) named.add("dither=blue");
             else if ("smooth".equals(flag) || "in".equals(flag) || "out".equals(flag)) named.add("curve=" + flag);
             else if ("cut".equals(flag)) named.add("cut=true");
             else bounds.add(item.trim());

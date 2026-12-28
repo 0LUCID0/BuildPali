@@ -11,7 +11,7 @@
 1. **기본은 미니멀, 커스텀 자유도는 최대.** 처음 보이는 것은 적게, 펼치기·설정·키 바꾸기·별칭으로 바꿀 수 있는 것은 최대로 둡니다.
 2. **제작자의 취향이 들어간 결과물은 두지 않고, 편의를 위한 프리셋은 둡니다.** 기준은 "BP 제작자의 자아가 사용자의 작품에 들어가는가"입니다. 제작자가 디자인한 건축물(미리 만든 아치·기둥·성벽 등)은 넣지 않습니다. 게임에 원래 있는 것(바닐라 나무·지물·구조물)은 제작자의 취향이 아니므로 괜찮습니다. 사용자가 만들어 저장하고 다시 부르는 것(패턴 프리셋, 도구 프리셋, 매크로, 별칭)과, 모양이 아니라 동작을 정하는 기능 프리셋(부드럽게·올리기 같은 브러시)은 둡니다.
 3. **명령어와 GUI의 경계가 없습니다.** 서버 편집 동작은 GUI와 명령에서 같은 결과를 제공하도록 설계하며, 명령어로 할 수 있는 일은 GUI에서도 닿습니다(최소한 명령 팔레트로). GUI에서 실행한 동작은 그 명령을 볼 수 있고 복사할 수 있어야 합니다. GUI에서 만든 프리셋은 명령어에서도 이름으로 부를 수 있어야 합니다.
-4. **명령어는 구조적이되, 별칭·매크로 인자·패턴 프리셋을 지원합니다.** 명령은 `/bp <분류> <동작> <인자>` 구조를 지키고, 그 위에 사용자가 별칭(타입 있는 인자 자리 `{radius:int=8}`), 매크로 인자, 이름 붙은 패턴 프리셋을 얹어 짧게 씁니다. GUI의 입력 칸은 이것들을 그대로 받습니다(재료 칸에 패턴 프리셋 이름, 명령 팔레트에 별칭).
+4. **명령어는 구조적이되, 별칭·매크로 인자·패턴 프리셋을 지원합니다.** 명령은 `/bp <분류> <동작> <인자>` 구조를 지키고, 그 위에 사용자가 별칭(타입 있는 인자 자리: 본문 `$radius`, 선언 `radius=integer(default=8)`), 매크로 인자, 이름 붙은 패턴 프리셋을 얹어 짧게 씁니다. GUI의 입력 칸은 이것들을 그대로 받습니다(재료 칸에 패턴 프리셋 이름, 명령 팔레트에 별칭).
 
 ## 읽는 법
 
@@ -64,7 +64,7 @@
 | SEL-05 | 청크 선택 | `//chunk` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
 | SEL-06 | 선택 해제·편집 막대 끄기 | `//desel` `/toggleeditwand` | 완료 | 통합 | `sel.toggleeditwand_report` | `SelCommandExecutor`, `WandEventHandler`, `SelCommands` |
 | SEL-07 | 다중 선택(합집합) | Axiom 다중 선택 | 완료 | 통합 | `selection.union_fills_only_boxes` | `SelectionCombine`, `EditorOpActionDispatcher`, `SelStorageHandler` |
-| SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `FuzzySelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
+| SEL-08 | 마술 선택(같은 블록 이어 고르기) | Axiom Magic Select | 완료 | 통합 | `selection.magic_select_exact` | `ConnectedSelector`, `EditorOpActionDispatcher`, `SelTransformHandler`, `ActiveToolExecutionHandler` |
 | SEL-09 | 올가미·자유 선택 | Axiom Lasso / Freehand | 완료 | 통합 | `selection.freehand_paint`, `selection.lasso_triangle` | `SelLassoHandler`, `SelMaskFilterHandler`, `ScreenLasso`, `EditorOpActionDispatcher` |
 | SEL-10 | 선택 저장·유지 | (BP) 선택 저장 | 완료 | 단위 | `SelectionPersistenceKeepTest`, `SelectionStorageTest` | `SelectionPersistenceService`, `SelectionStorage`, `SelStorageHandler` |
 
@@ -78,7 +78,7 @@
 | REG-04 | 쌓기·옮기기 | `//stack` `//move` | 완료 | 통합 | `selection.stack`, `selection.move` | `StackSelectionCommand`, `MoveSelectionCommand`, `EditCommandExecutors`, `ShapeCommandExecutor` |
 | REG-05 | 매끄럽게·자연스럽게 | `//smooth` `//naturalize` | 완료 | 통합 | `edit.snowsmooth`, `SnowSmootherTest` | `SmoothSelectionCommand`, `NaturalizeSelectionCommand`, `SnowSmoothing`, `SnowSmoother` |
 | REG-06 | 재생성 | `//regen` | 완료 | 통합 | `edit.regen_restores_terrain` | `RegenEngine`, `EditCommandExecutors` |
-| REG-07 | 식으로 변형 | `//deform` | 완료 | 통합 | `edit.deform_moves_blocks`, `DeformExpressionTest` | `DeformSelectionCommand`, `DeformExpression`, `ExpressionParser`, `EditCommandExecutors` |
+| REG-07 | 식으로 변형 | `//deform` | 완료 | 통합 | `edit.deform_moves_blocks`, `DeformExpressionTest` | `DeformSelectionCommand`, `DeformExpression`, `ExpressionParser`, `CompiledExpression`, `EditCommandExecutors` |
 | REG-08 | 속 비우기 | `//hollow` | 완료 | 통합 | `clipboard.apply_hollow` | `HollowSelectionCommand`, `ClipboardEngine`, `BasicClipboardActionHandler` |
 | REG-09 | 선·곡선 | `//line` `//curve` | 완료 | 통합 | `tool.path_curve` | `LineSelectionCommand`, `CurveCommandHandler`, `CurveGenerator`, `GenPathCommandHandler` |
 | REG-10 | 숲·식물 | `//forest` `//flora` | 완료 | 통합 | `gen.flora_and_forest`, `FloraSelectionCommandTest` | `FloraSelectionCommand`, `FeatureScatter`, `EditCommandExecutors` |
@@ -92,7 +92,7 @@
 | GEN-01 | 구·속 빈 구 | `//sphere` `//hsphere` | 완료 | 통합 | `shape.sphere`, `shape.hollow_sphere`, `ShapeBlockResolverTest` | `SphereShape`, `SphereShapeCommand`, `ShapeCommandExecutor` |
 | GEN-02 | 원기둥·속 빈 원기둥 | `//cyl` `//hcyl` | 완료 | 통합 | `shape.cylinder` | `CylinderShape`, `CylinderShapeCommand`, `ShapeCommandExecutor` |
 | GEN-03 | 피라미드 | `//pyramid` `//hpyramid` | 완료 | 단위 | `ShapeBlockResolverTest` | `PyramidShape`, `PyramidShapeCommand`, `ShapeCommandExecutor` |
-| GEN-04 | 식으로 생성 | `//generate` | 완료 | 단위 | `ExpressionParserTest`, `DeformExpressionTest` | `GenerateSelectionCommand`, `ExpressionParser`, `EditCommandExecutors`, `EditCommands` |
+| GEN-04 | 식으로 생성 | `//generate` | 완료 | 단위 | `ExpressionParserTest`, `CompiledExpressionTest`, `SelectionAndEnvCommandsTest` | `GenerateSelectionCommand`, `ExpressionParser`, `CompiledExpression`, `EditCommandExecutors`, `EditCommands` |
 | GEN-05 | 식으로 바이옴 생성 | `//generatebiome` | 완료 | 통합 | `tool.biome_paint_undo` | `ShapeBiomeGhostHelper`, `BiomeEdits`, `GenTerrainCommandHandler`, `ShapeCommandExecutor` |
 | GEN-06 | 도넛 등 BP 추가 모양 | (BP) `torus` 외 | 완료 | 통합 | `shape.torus` | `TorusShape`, `TorusShapeCommand`, `ShapeCommandExecutor` |
 | GEN-07 | 나무 모양 생성 | (BP) 절차적 나무 | 완료 | 단위 | `TreeShapeGeneratorTest` | `TreeShapeGenerator`, `TreeShapeCommand`, `GenMazeAndShapeCommandHandler` |
@@ -270,7 +270,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpCallerContext`, `FabricMcpCoreServices` |
 | MCP-08 | 명령 목록·실행(명세에서 스키마 생성). `/bp` 명령의 `command.run`은 `command.list`가 적은 인자 순서대로 명령 줄을 만들어 부른 사람으로 게임의 명령 해석기에 넘기므로, 채팅에 친 것과 같은 타입·범위·권한 노드 검사를 거친다. 빠진 필수 인자·없는 인자 이름은 게임에 닿기 전에 거절 | `command.list` / `command.run` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `FabricMcpCommandRunner`, `McpSchemaGenerator`, `FabricMcpCoreServices` |
 | MCP-09 | 구조 결과와 편집 ID(반환값 0 이하는 실패, 되돌리기는 되돌린 편집 ID를 가리킴, 기록에도 같은 결과) | (BP) 모든 도구 결과의 `result` | 완료 | 단위 | `McpToolServerTest`, `HistoryAwareBatchQueueEditEventsTest` | `McpToolServer`, `EditIds`, `HistoryService`, `McpTraceRecorder` |
-| MCP-10 | 실행 전 명령·계획 검사(`command.validate`: 월드를 바꾸지 않고 `/bp` 줄과 `$var`/`$calc` 계획을 해석해 오류 위치·허용 토큰·고친 예시를 돌려주며 `AiCommandRunner`도 같은 검사 후 실행) | `command.validate` | 완료 | 단위 | `CommandValidationTest`, `FormReaderValidationTest`, `McpToolServerTest`, `McpSchemaContractTest` | `CommandValidation`, `FormReader`, `McpToolServer`, `FabricMcpCommandRunner`, `AiCommandRunner` |
+| MCP-10 | 실행 전 명령·계획 검사(`command.validate`: 월드를 바꾸지 않고 `/bp` 줄과 `$var`/`$calc` 계획을 해석해 오류 위치·허용 토큰·고친 예시를 돌려주며 `AiCommandRunner`도 같은 검사 후 실행) | `command.validate` | 완료 | 단위 | `CommandValidationTest`, `FormReaderValidationTest`, `McpToolServerTest`, `McpSchemaContractTest` | `CommandValidation`, `ValueTemplate`, `FormReader`, `McpToolServer`, `FabricMcpCommandRunner`, `AiCommandRunner` |
 
 `ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
 

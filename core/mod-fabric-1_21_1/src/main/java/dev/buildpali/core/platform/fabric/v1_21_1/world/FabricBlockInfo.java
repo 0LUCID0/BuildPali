@@ -1,5 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.world;
 
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.block.entity.BlockEntityType;
+import dev.buildpali.core.logic.blockentity.BlockEntityPolicy;
+import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.command.syntax.ClosestName;
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import net.minecraft.block.Block;
@@ -281,6 +286,34 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
             if (entry.isIn(BiomeTags.IS_BEACH)) {
                 return "minecraft:sand";
             }
+        }
+        return null;
+    }
+
+    @Override
+    public void requireDataFits(dev.buildpali.api.world.Block block) {
+        NbtCompound data = FabricBlockStates.blockEntityNbt(block);
+        if (data == null) return;
+        String type = blockEntityType(block(block.getId()));
+        if (type == null) {
+            throw new InputException("msg.parse.pattern.nbt_no_data",
+                block.getId() + " is a block without data", "block", block.getId());
+        }
+        Set<String> known = BlockEntityPolicy.knownKeys(type);
+        if (known.isEmpty()) return;   // a type the policy does not list: its keys are not known here
+        for (String key : data.getKeys()) {
+            if (known.contains(key)) continue;
+            String near = ClosestName.of(key, known);
+            throw new InputException(near == null ? "msg.parse.pattern.nbt_key" : "msg.parse.pattern.nbt_key_near",
+                block.getId() + " has no data named " + key + (near == null ? "" : ": did you mean " + near + "?"),
+                "block", block.getId(), "key", key, "near", String.valueOf(near));
+        }
+    }
+
+    private static String blockEntityType(Block block) {
+        if (block == null) return null;
+        for (BlockEntityType<?> type : Registries.BLOCK_ENTITY_TYPE) {
+            if (type.supports(block.getDefaultState())) return String.valueOf(BlockEntityType.getId(type));
         }
         return null;
     }

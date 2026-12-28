@@ -120,25 +120,19 @@ public final class FunctionValues {
         throw UserFunctions.invalid("Invalid value expression: " + text);
     }
 
-    // names a value slot must not read: the cell position, chance and the world have no meaning in an argument
-    private static final Set<String> POSITIONAL = new HashSet<>(Arrays.asList(
-        "x", "y", "z", "rand", "simplex", "perlin", "ridged", "voronoi", "is"));
-    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z_0-9]*");
     private static final java.util.regex.Pattern LEAF = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z_0-9]*(\\(.*\\))?");
     private static final java.util.regex.Pattern OTHER_OPERATORS = java.util.regex.Pattern.compile("[\\^<>=!&|%?:]");
 
     /**
-     * A number leaf (a constant such as {@code pi}, a function such as {@code sqrt(16)}) read by the formula engine,
-     * {@link ExpressionParser}, so numbers mean the same in an argument as in a formula; null when it is not one or it
-     * reads a position, chance or the world.
+     * A number leaf (a constant such as {@code pi}, a function such as {@code sqrt(16)}) read by the formula layer
+     * ({@link ExpressionParser#value}), so numbers mean the same in an argument as in a formula; null when it is not one or
+     * it reads a position, chance or the world.
      */
     static Double numericLeaf(String text) {
         // a name or a call, without operators an argument does not have (^ is not a power here: one symbol, one meaning)
         if (!LEAF.matcher(text).matches() || OTHER_OPERATORS.matcher(text).find()) return null;
-        java.util.regex.Matcher m = NAME.matcher(text);
-        while (m.find()) if (POSITIONAL.contains(m.group())) return null;
         try {
-            double v = new ExpressionParser(text).evaluate(0, 0, 0);
+            double v = ExpressionParser.value(text);
             return Double.isFinite(v) ? v : null;
         } catch (RuntimeException e) {
             return null;

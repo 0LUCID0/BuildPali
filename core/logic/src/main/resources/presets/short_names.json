@@ -4,12 +4,12 @@
   "description": "Short names under /bp (sel, gen, clip, schem, sys, nav) and short words for keyword arguments (u d n s e w, div, ...)",
   "root_commands": false,
   "aliases": {
-    "sel": "bp selection {args:rest=}",
-    "gen": "bp generate {args:rest=}",
-    "clip": "bp clipboard {args:rest=}",
-    "schem": "bp schematic {args:rest=}",
-    "sys": "bp system {args:rest=}",
-    "nav": "bp navigate {args:rest=}"
+    "sel": "bp selection",
+    "gen": "bp generate",
+    "clip": "bp clipboard",
+    "schem": "bp schematic",
+    "sys": "bp system",
+    "nav": "bp navigate"
   },
   "words": {
     "u": "up",

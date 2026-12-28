@@ -74,8 +74,8 @@ public class TerrainSelectionCommand implements SelectionCommand {
             case "raise": count = TerrainRaise.apply(area, cells, (int) n[0]); break;
             case "flatten": count = TerrainFlatten.apply(area, cells, (int) n[0]); break;
             case "erode": count = TerrainErosion.apply(area, cells, (int) n[0], random); break;
-            case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0] / 100.0, random); break;
-            case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0] / 100.0, random); break;
+            case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0], random); break;
+            case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0], random); break;
             case "layer": count = TerrainLayer.apply(area, cells, paint, paint, paint, 0, (int) n[0], null); break;
             case "morph": count = TerrainMorph.apply(area, cells, (int) n[0], (int) n[1], (int) n[2], (int) n[3]); break;
             default: count = TerrainMorph.apply(area, cells, 5, 1, 2, 1); break;   // dilate, as the dilate brush
@@ -151,6 +151,6 @@ public class TerrainSelectionCommand implements SelectionCommand {
     @Override
     public String getUsageMessage() {
         return "Usage: terrain raise|flatten|erode <n> <edge> | scatter|splatter <percent> <edge> <pattern>"
-            + " | layer <depth> <pattern> | morph <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses> | dilate";
+            + " | layer <depth> <pattern> | morph <erode_faces> <erode_iterations> <dilate_faces> <dilate_iterations> | dilate";
     }
 }

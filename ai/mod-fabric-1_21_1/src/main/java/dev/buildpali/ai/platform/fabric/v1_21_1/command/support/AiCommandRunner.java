@@ -322,7 +322,6 @@ public final class AiCommandRunner {
             LOG.debug("Executing command: /{} (source={})", cleanCmd, source.getName());
 
             final String finalCmd = cleanCmd;
-            var mgr = source.getServer().getCommandManager();
             CapturedOutput captured = new CapturedOutput(source);
             final String pid = source.getPlayer() != null ? source.getPlayer().getUuidAsString() : "console";
             // opened before dispatch so an edit that starts and finishes inside the dispatch is still seen
@@ -335,7 +334,7 @@ public final class AiCommandRunner {
                 int result;
                 BlockEntityWriteScope.enterAi(aiPlayer);
                 try {
-                    result = mgr.getDispatcher().execute(cleanCmd, source.withOutput(captured));
+                    result = CommandValidation.run(source.withOutput(captured), cleanCmd);
                 } finally {
                     BlockEntityWriteScope.exitAi(aiPlayer);
                 }

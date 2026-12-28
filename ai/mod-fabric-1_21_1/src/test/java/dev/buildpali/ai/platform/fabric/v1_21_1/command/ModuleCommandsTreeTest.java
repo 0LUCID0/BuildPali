@@ -65,23 +65,23 @@ class ModuleCommandsTreeTest {
     @Test
     void runUntilReadsMaxCyclesWhenGiven() {
         var a = args("ai module rununtil building 3 make a hut");
-        assertEquals(3, a.get("maxCycles").getResult());
+        assertEquals(3, a.get("cycles").getResult());
         assertEquals("make a hut", a.get("goal").getResult());
 
         var p = args("ai pipeline rununtil house 7 a small farmhouse");
-        assertEquals(7, p.get("maxCycles").getResult());
+        assertEquals(7, p.get("cycles").getResult());
         assertEquals("a small farmhouse", p.get("goal").getResult());
     }
 
     @Test
     void runUntilWithoutMaxCyclesTakesTheWholeGoal() {
         var a = args("ai module rununtil building make a hut");
-        assertNull(a.get("maxCycles"));
+        assertNull(a.get("cycles"));
         assertEquals("make a hut", a.get("goal").getResult());
 
         // a number out of range is not a cycle count: the line is the goal
         var b = args("ai module rununtil building 99 bottles");
-        assertNull(b.get("maxCycles"));
+        assertNull(b.get("cycles"));
         assertEquals("99 bottles", b.get("goal").getResult());
     }
 }

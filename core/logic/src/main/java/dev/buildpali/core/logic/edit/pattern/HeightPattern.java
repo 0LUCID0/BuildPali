@@ -53,6 +53,12 @@ public final class HeightPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        for (Band b : bands) if (b.pattern.needsAllCells()) return true;
+        return false;
+    }
+
+    @Override
     public int readDistance() {
         int d = 0;
         for (Band b : bands) d = ReadDistance.max(d, ReadDistance.of(b.pattern));

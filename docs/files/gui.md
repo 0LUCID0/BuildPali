@@ -173,6 +173,7 @@ The editor's unified chat: routes typed lines, sorts incoming chat into rooms, t
 - `OmniChatPrefixHelper.java` — 옴니채팅 그룹 채널 접두사 감지 및 메시지 발송 헬퍼.
 - `OmniChatReceiver.java` — Handles parsing and classification of incoming chat messages (player chat, system/game notices, whispers, group messages).
 - `OmniChatRoomStorage.java` — Storage and unread state tracker for global, whisper, and group chat rooms.
+- `VariableInput.java` — Reads and completes the /bp line typed in the editor's inputs with $names in it, as the game's chat does.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/config
 
@@ -747,9 +748,10 @@ Core edit, selection, history, pattern/mask, lighting, and block face-table regr
 Command tree, alias, permission, chunk, utility/world panel, mod compatibility, and MCP regression cases.
 
 - `AiRunnerCases.java` — The AI command runner, fed commands without a model, reports a failed command as failed and waits for its edits.
-- `AliasArgCases.java` — Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults, name=value, the errors naming the missing or wrong argument with the usage line, {@pos}, and the suggest...
+- `AliasArgCases.java` — Alias arguments, run as the player types them: the same alias the same both ways (/bp name and /name), defaults, name=value, the errors naming the missing or wrong argument with the usage line, $pos, and the suggestio...
 - `AxiomCompareCases.java` — How Axiom picks blocks by colour, measured from the outside when it is in the run (no region is edited): its public colour map (BlockColourMap.getLab, getNearestLab[N]) is called and only its answers are looked at.
 - `BlockEntityPolicyCases.java` — The block-entity policy on each write path (paste, set with NBT from chat and the GUI, the NBT panel, undo) for each actor (operator, player without the node, AI): a sign's click command and a command block's command...
+- `ChatVariableCases.java` — Variables in the real chat box and the editor's palette: which words are red, what completion offers after a $name, and that the typed line runs with the values.
 - `ChunkLoadCases.java` — Chunks while an edit runs: the player teleported to ground never visited gets its chunk about as soon with a big edit running as with none (the edit's writes took the whole tick, and the server's chunk work between ti...
 - `CommandCases.java` — Editor harness cases: The command tree: every GUI button's command parses, refusals, and help covering every command.
 - `CommandRootCases.java` — The aliases mounted as root commands: each name tried once (each preset is listed under two owners, and was tried twice), and all of them again in the dispatcher a /reload makes (one record of what was ours, shared by...

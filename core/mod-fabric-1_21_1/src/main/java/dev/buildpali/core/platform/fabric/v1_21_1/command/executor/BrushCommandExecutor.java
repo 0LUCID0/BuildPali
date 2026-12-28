@@ -274,7 +274,9 @@ public final class BrushCommandExecutor {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             BrushTool brush = resolveActiveBrush(player);
             if (brush == null) {
-                return BrushLifecycleHandler.executeBrushApply(ctx);
+                PlayerBindingContext binding = resolveBindingContext(source);
+                if (binding != null) source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", binding.itemId()));
+                return 0;
             }
             BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
             if (target == null) {

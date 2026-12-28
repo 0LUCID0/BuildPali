@@ -57,12 +57,12 @@ public final class ModuleCommands {
                                 .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
                                 // maxCycles before goal: Brigadier keeps the first branch that reads the whole line, so a greedy
                                 // goal registered first took "3 build ..." whole and maxCycles was never used
-                                .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
+                                .then(CommandManager.argument("cycles", IntegerArgumentType.integer(1, 20))
                                         .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                                 .executes(ctx -> executeModuleRunUntil(ctx,
                                                         StringArgumentType.getString(ctx, "id"),
                                                         StringArgumentType.getString(ctx, "goal"),
-                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))
+                                                        IntegerArgumentType.getInteger(ctx, "cycles")))))
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executeModuleRunUntil(ctx,
                                                 StringArgumentType.getString(ctx, "id"),

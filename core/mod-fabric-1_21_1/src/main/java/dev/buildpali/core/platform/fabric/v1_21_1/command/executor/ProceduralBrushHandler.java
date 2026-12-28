@@ -221,8 +221,8 @@ public final class ProceduralBrushHandler {
     }
 
     public static int executeBrushGradient(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
-        String innerBlock = PatternArgumentType.getPattern(ctx, "innerBlock");
-        String outerBlock = PatternArgumentType.getPattern(ctx, "outerBlock");
+        String innerBlock = PatternArgumentType.getPattern(ctx, "inner");
+        String outerBlock = PatternArgumentType.getPattern(ctx, "outer");
         int radius = NumberArguments.brushRadius(ctx, "radius");
         ServerCommandSource source = ctx.getSource();
         try {
@@ -279,8 +279,8 @@ public final class ProceduralBrushHandler {
     public static int executeBrushLayer(CommandContext<ServerCommandSource> ctx, String topId, String midId, String baseId, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {
-            if (midId != null) PatternParser.parse(midId, ShapeBlockResolver::resolveBlock);
-            if (baseId != null) PatternParser.parse(baseId, ShapeBlockResolver::resolveBlock);
+            if (midId != null) PatternParser.parsePerCell(midId, ShapeBlockResolver::resolveBlock);
+            if (baseId != null) PatternParser.parsePerCell(baseId, ShapeBlockResolver::resolveBlock);
             BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
             if (binding == null) return 0;
             Block top = new FabricBlockImpl(topId);

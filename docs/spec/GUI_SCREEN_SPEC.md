@@ -43,7 +43,7 @@
 | GS-PRIN-03 | GUI에서 만든 프리셋은 명령어에서 이름으로 부를 수 있다 | 수동 | `PresetPackService`, `ArgsService`, `PalettePresetManager` |
 | GS-PRIN-04 | 재료 칸은 패턴 프리셋 이름을 그대로 받는다 | 수동 | `ArgsService`, `ImGuiWidgets` |
 | GS-PRIN-05 | 명령 팔레트는 사용자 별칭을 받아 실행한다 | 수동 | `CommandAliasRegistry`, `PaletteCatalog` |
-| GS-PRIN-06 | 별칭은 타입 있는 인자 자리(`{radius:int=8}`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | `AliasArgs`, `CommandAliasRegistry` |
+| GS-PRIN-06 | 별칭은 타입 있는 인자 자리(본문의 `$radius`와 선언 `radius=integer(default=8)`)를 받아 채우고, 빠진 인자는 기본값을 쓴다 | `AliasArgsTest` | `AliasTemplate`, `AliasArgs`, `CommandAliasRegistry` |
 | GS-PRESET-01 | BP는 블록 팔레트·변형 스튜디오·갑옷 거치대 자세 프리셋을 기본으로 싣지 않는다(기본으로 싣는 것은 기능 프리셋뿐) | 수동 | `PalettePresetManager`, `DeformPresetStore` |
 | GS-PRESET-02 | 각 프리셋 자리에는 빈 슬롯과 "지금 것 저장하기"가 있고, 비어 있으면 저장하는 법을 빈 상태 안내로 알려 준다 | 수동 | `PalettePresetManager`, `DeformPresetStore`, `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels` |
 | GS-PRESET-03 | 사용자 프리셋과 배포용 프리셋은 같은 JSON 형식(`buildpali_presets`, 종류별 칸 patterns·masks·deform·poses·tools·aliases·macros)이고, 칸을 비워도 읽는다 | `PresetPackManagerTest` | `PresetPackCodec`, `PresetPack` |

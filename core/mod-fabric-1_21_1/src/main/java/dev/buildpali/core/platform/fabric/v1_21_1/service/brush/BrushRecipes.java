@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.LineRuns;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -36,7 +37,7 @@ import java.util.TreeMap;
  * those lines as the loading player, so it binds to the item in their hand with their permissions,
  * and only brush commands run.
  *
- * <p>The binding line is caught as a command runs ({@code BrushRecipeCaptureMixin}): the player's
+ * <p>The binding line is caught as a command runs ({@code CommandLineMixin}): the player's
  * brush bindings before and after it are compared, and a changed binding gets the line.</p>
  */
 public final class BrushRecipes {
@@ -103,9 +104,13 @@ public final class BrushRecipes {
 
     /**
      * Runs {@code command} ("bp ...") through the dispatcher directly, as aliases and the
-     * WorldEdit-style roots do, with its brush binding caught like a typed command's.
+     * WorldEdit-style roots do: its variables are filled and its brush binding caught like a typed command's.
      */
     public static int dispatch(ServerCommandSource source, String command) throws CommandSyntaxException {
+        return LineRuns.fillAndRun(source, command, line -> run(source, line));
+    }
+
+    private static int run(ServerCommandSource source, String command) throws CommandSyntaxException {
         before(source, command);
         try {
             return source.getServer().getCommandManager().getDispatcher().execute(command, source);
@@ -191,7 +196,7 @@ public final class BrushRecipes {
             if (line.isEmpty() || line.startsWith("#")) continue;
             if (!isBrushRecipeLine(line)) continue;   // a saved brush only sets up a brush
             try {
-                dispatch(source, "bp tool " + line);
+                run(source, "bp tool " + line);   // saved filled
                 ran++;
             } catch (CommandSyntaxException e) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", line + ": " + e.getMessage()));

@@ -28,27 +28,27 @@ public final class GenMazeAndShapeCommandHandler {
      * a half or quarter maze), so it is an edit, not a generator at a point.
      */
     public static void registerMaze(LiteralArgumentBuilder<ServerCommandSource> edit) {
-        // /bp edit maze <wallBlock> [roomSize] [wallThickness] [name=value ...] in any order (MAZE_OPTIONS)
+        // /bp edit maze <pattern> [room] [thickness] [name=value ...] in any order (MAZE_OPTIONS)
         edit.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "maze"))
-            .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> GenExecutionHelper.executeMaze(ctx, 5, 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
-                .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
-                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
-                    .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
+                .then(CommandManager.argument("room", IntegerArgumentType.integer(1, 50))
+                    .executes(ctx -> GenExecutionHelper.executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "room"), 1, dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
+                    .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10))
                         .executes(ctx -> GenExecutionHelper.executeMaze(ctx,
-                            IntegerArgumentType.getInteger(ctx, "roomSize"),
-                            IntegerArgumentType.getInteger(ctx, "wallThickness"), dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
+                            IntegerArgumentType.getInteger(ctx, "room"),
+                            IntegerArgumentType.getInteger(ctx, "thickness"), dev.buildpali.core.logic.shape.maze.MazeAlgorithmKind.DFS.word(), null))
                         .then(OptionsArgument.slot(MAZE_DECLARED, MAZE_VALUES,
                                 (ctx, o) -> GenExecutionHelper.executeMazeOptions(ctx,
-                                    IntegerArgumentType.getInteger(ctx, "roomSize"),
-                                    IntegerArgumentType.getInteger(ctx, "wallThickness"), mazeLine(o))))))));
+                                    IntegerArgumentType.getInteger(ctx, "room"),
+                                    IntegerArgumentType.getInteger(ctx, "thickness"), mazeLine(o))))))));
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         // /bp generate text <pattern> "<text>" [at=] [scale=1..6] [depth=1..8] [dir=] [floor] [font=]
-        var textOpts = OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "scale", CommandOptions.Kind.VALUE,
-            "depth", CommandOptions.Kind.VALUE, "dir", CommandOptions.Kind.VALUE, "floor", CommandOptions.Kind.BOOLEAN,
+        var textOpts = OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "scale", CommandOptions.Kind.NUMBER,
+            "depth", CommandOptions.Kind.WHOLE, "dir", CommandOptions.Kind.VALUE, "floor", CommandOptions.Kind.BOOLEAN,
             "font", CommandOptions.Kind.VALUE);
         gen.then(CommandManager.literal("text")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "generate", "text"))
@@ -86,7 +86,7 @@ public final class GenMazeAndShapeCommandHandler {
                         builder.suggest("bamboo");
                         return builder.buildFuture();
                     }),
-                OptionsArgument.declare("at", CommandOptions.Kind.VALUE, "seed", CommandOptions.Kind.VALUE),
+                OptionsArgument.declare("at", CommandOptions.Kind.WHOLE, "seed", CommandOptions.Kind.WHOLE),
                 (ctx, o) -> {
                     int[] pos = OptionsArgument.at(ctx, o);
                     if (pos == OptionsArgument.INVALID_POS) return 0;
@@ -104,14 +104,14 @@ public final class GenMazeAndShapeCommandHandler {
                     return GenExecutionHelper.executeTree(ctx, pos, salt);
                 })));
 
-        // /bp generate maze <pattern> <width> <depth> [roomSize] [wallThickness] [<opts>]
+        // /bp generate maze <pattern> <width> <depth> [room] [thickness] [<opts>]
         var mazeWallThickness = attachGenerateMazeOptions(
-            CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10)),
-            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
-            ctx -> IntegerArgumentType.getInteger(ctx, "wallThickness"));
+            CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10)),
+            ctx -> IntegerArgumentType.getInteger(ctx, "room"),
+            ctx -> IntegerArgumentType.getInteger(ctx, "thickness"));
         var mazeRoomSize = attachGenerateMazeOptions(
-            CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50)).then(mazeWallThickness),
-            ctx -> IntegerArgumentType.getInteger(ctx, "roomSize"),
+            CommandManager.argument("room", IntegerArgumentType.integer(1, 50)).then(mazeWallThickness),
+            ctx -> IntegerArgumentType.getInteger(ctx, "room"),
             ctx -> 1);
         var mazeDepth = attachGenerateMazeOptions(
             CommandManager.argument("depth", IntegerArgumentType.integer(1, 256)).then(mazeRoomSize),
@@ -154,9 +154,14 @@ public final class GenMazeAndShapeCommandHandler {
     private static final java.util.Map<String, String[]> GEN_MAZE_VALUES = new java.util.HashMap<>();
     static {
         for (String[] o : MAZE_OPTIONS) {
-            MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+            CommandOptions.Kind kind = switch (o[0]) {
+                case "levels", "width", "height", "seed", "at" -> CommandOptions.Kind.WHOLE;
+                case "up", "loops" -> CommandOptions.Kind.NUMBER;
+                default -> CommandOptions.Kind.VALUE;
+            };
+            MAZE_DECLARED.put(o[0], kind);
             if (!o[1].isEmpty()) {
-                GEN_MAZE_DECLARED.put(o[0], CommandOptions.Kind.VALUE);
+                GEN_MAZE_DECLARED.put(o[0], kind);
             }
             if (!o[2].isEmpty()) {
                 String[] values = o[2].split("[|]");
@@ -166,7 +171,7 @@ public final class GenMazeAndShapeCommandHandler {
                 }
             }
         }
-        GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.VALUE);
+        GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.WHOLE);
         GEN_MAZE_DECLARED.put("dir", CommandOptions.Kind.VALUE);
         GEN_MAZE_DECLARED.put("mask", CommandOptions.Kind.VALUE);
         var dirWords = new java.util.ArrayList<>(dev.buildpali.core.logic.type.Direction.horizontalWords());

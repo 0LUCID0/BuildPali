@@ -1,5 +1,7 @@
 package dev.buildpali.core.logic.command.syntax;
 
+import dev.buildpali.core.logic.command.alias.AliasTemplate;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -212,7 +214,7 @@ public final class CommandTreeLint {
             }
         }
         for (Map.Entry<String, String> e : new TreeMap<>(aliases).entrySet()) {
-            String target = e.getValue() == null ? "" : e.getValue().trim();
+            String target = AliasTemplate.bodyOf(e.getValue() == null ? "" : e.getValue().trim());
             if (target.startsWith("/")) target = target.substring(1);
             if (!target.startsWith("bp ") && !target.equals("bp")) continue;
             if (!resolves(root, target.split("\\s+"))) out.add("alias: " + e.getKey() + " -> " + e.getValue());
@@ -222,7 +224,7 @@ public final class CommandTreeLint {
     private static boolean resolves(Node root, String[] tokens) {
         Node n = root;
         for (String tok : tokens) {
-            if (tok.contains("{") || tok.startsWith("$")) return true;
+            if (tok.startsWith("$")) return true;
             Node next = n.literals.get(tok);
             if (next != null) {
                 n = next;

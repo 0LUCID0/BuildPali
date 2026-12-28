@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.command.worldedit.selection;
 
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommandsHelper;
+import dev.buildpali.core.logic.expression.CompiledExpression;
 import dev.buildpali.core.logic.expression.DeformExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
@@ -66,19 +67,19 @@ public class DeformSelectionCommand implements SelectionCommand {
         if (DeformExpression.isDeform(expression)) {
             return deform(context, bounds, expression, raw, offset);
         }
-        if (!ExpressionParser.worldMasks(expression).isEmpty()) {
-            // is() has no world here, and the carve below removes every block it can't evaluate
+        CompiledExpression formula;
+        try {
+            formula = ExpressionParser.compile(expression);
+        } catch (RuntimeException e) {
+            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", e));
+        }
+        if (!formula.worldMasks().isEmpty()) {
+            // is() has no world here, and the carve below needs a yes or no for every block
             return CompletableFuture.completedFuture(CommandResult.refused("msg.parse.expr.needs_world", "name", "is"));
         }
         double cx = (bounds.minX() + bounds.maxX()) / 2.0;
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
-
-        RuntimeException exprError = ExpressionParser.validateError(expression);
-        if (exprError != null) {
-            return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.bad_expression", "detail", exprError));
-        }
-        ExpressionParser parser = new ExpressionParser(expression);
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         int affected = 0;
@@ -87,12 +88,7 @@ public class DeformSelectionCommand implements SelectionCommand {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     double rx = x - cx, ry = y - cy, rz = z - cz;
-                    boolean keep;
-                    try {
-                        keep = parser.evaluateBoolean(rx, ry, rz);
-                    } catch (Exception e) {
-                        keep = false;
-                    }
+                    boolean keep = formula.evaluate(rx, ry, rz) > 0;
                     if (!keep && air != null) {
                         Block cur = context.getWorldAccess().getBlock(BlockPos3i.of(x, y, z));
                         if (cur != null && !WorldEditCommandsHelper.isAir(cur)) {

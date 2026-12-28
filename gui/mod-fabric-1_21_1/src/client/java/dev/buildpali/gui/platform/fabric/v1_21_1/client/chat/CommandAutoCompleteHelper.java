@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.chat;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.ParseResults;
+
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import net.minecraft.client.MinecraftClient;
@@ -70,8 +70,7 @@ public final class CommandAutoCompleteHelper {
             }
 
             try {
-                ParseResults<CommandSource> parseResults = dispatcher.parse(cmdText, source);
-                return dispatcher.getCompletionSuggestions(parseResults, brigadierCursor)
+                return VariableInput.complete(dispatcher, cmdText, brigadierCursor, source)
                         .thenApply(suggestions -> {
                             List<SuggestionItem> items = new ArrayList<>();
                             for (Suggestion s : suggestions.getList()) {

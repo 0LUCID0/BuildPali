@@ -14,6 +14,6 @@ public final class ExpressionEvaluator {
         if (expr == null || expr.trim().isEmpty()) {
             throw new IllegalArgumentException("Expression cannot be blank");
         }
-        return new ExpressionParser(expr).evaluate(0.0, 0.0, 0.0);
+        return ExpressionParser.compileWithoutWorld(expr).evaluate(0.0, 0.0, 0.0);
     }
 }

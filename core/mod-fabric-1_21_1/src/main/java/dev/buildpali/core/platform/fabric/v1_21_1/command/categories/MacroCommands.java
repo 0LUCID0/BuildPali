@@ -311,7 +311,7 @@ public final class MacroCommands {
 
         var server = ctx.getSource().getServer();
         var dispatcher = server.getCommandManager().getDispatcher();
-        boolean success = DynamicRootCommandManager.registerRoot(dispatcher, server, name, "bp macro play " + name, playerId, true);
+        boolean success = DynamicRootCommandManager.registerRoot(dispatcher, server, name, "bp custom macro play " + name, playerId, true);
         if (success) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.root.mounted", "name", name), false);
             return 1;

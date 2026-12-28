@@ -87,27 +87,30 @@ class GradientPatternTest {
     }
 
     @Test
-    void ditherBlendsTheEdgesAndAcceptsNumericStrength() {
+    void ditherMixesTheEdgesOverTheBlend() {
         box(0, 0, 0, 63, 99, 63);
-        Pattern p = parse("gradient(y,stone,dirt,dither=true)");
-        // at the middle both entries show up; a quarter of the way in, only the first
-        Set<String> middle = new HashSet<>(), low = new HashSet<>();
-        for (int x = 0; x < 64; x++) {
-            for (int z = 0; z < 64; z++) {
-                middle.add(at(p, x, 50, z));
-                low.add(at(p, x, 10, z));
-                assertEquals(at(p, x, 50, z), at(p, x, 50, z), "the same block always gets the same answer");
+        for (String type : new String[]{"blue", "bayer"}) {
+            Pattern p = parse("gradient(y,stone,dirt,dither=" + type + ")");
+            // at the middle both entries show up; a tenth of the way in, only the first
+            Set<String> middle = new HashSet<>(), low = new HashSet<>();
+            for (int x = 0; x < 64; x++) {
+                for (int z = 0; z < 64; z++) {
+                    middle.add(at(p, x, 50, z));
+                    low.add(at(p, x, 10, z));
+                }
             }
+            assertEquals(new HashSet<>(Arrays.asList("stone", "dirt")), middle, type);
+            assertEquals(new HashSet<>(Arrays.asList("stone")), low, type);
         }
-        assertEquals(new HashSet<>(Arrays.asList("stone", "dirt")), middle);
-        assertEquals(new HashSet<>(Arrays.asList("stone")), low);
-
-        Pattern soft = parse("gradient(y,stone,dirt,dither=0.3)");
-        assertEquals("gradient(y,minecraft:stone,minecraft:dirt,dither=0.3)", soft.toString());
-        Pattern pct = parse("gradient(y,stone,dirt,dither=percent(30))");
-        assertEquals("gradient(y,minecraft:stone,minecraft:dirt,dither=0.3)", pct.toString());
-        Pattern off = parse("gradient(y,stone,dirt,dither=false)");
-        assertEquals("gradient(y,minecraft:stone,minecraft:dirt)", off.toString());
+        String[][] written = {{"dither=blue", ",dither=blue"}, {"dither=BAYER,blend=0.3", ",dither=bayer,blend=0.3"},
+            {"blend=percent(30)", ",dither=blue,blend=0.3"}, {"dither=none", ""}};
+        for (String[] w : written) {
+            assertEquals("gradient(y,minecraft:stone,minecraft:dirt" + w[1] + ")", parse("gradient(y,stone,dirt," + w[0] + ")").toString());
+        }
+        for (String bad : new String[]{"dither=true", "dither=0.3", "dither=white", "blend=0", "blend=1.5", "blend=-0.1"}) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt," + bad + ")"), bad);
+            assertTrue(e.getMessage().contains("dither=none|blue|bayer"), "it says what to write: " + e.getMessage());
+        }
     }
 
     @Test
@@ -126,7 +129,6 @@ class GradientPatternTest {
         assertThrows(IllegalArgumentException.class, () -> parse("gradient(line(0,0,0),stone,dirt)"));
         assertThrows(IllegalArgumentException.class, () -> parse("gradient(line(0,0,9,0,0),stone,dirt)"));
         assertThrows(IllegalArgumentException.class, () -> parse("gradient(sphere(0,0,0,a,0,0),stone,dirt)"));
-        assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt,dither=-0.1)"));
         assertThrows(IllegalArgumentException.class, () -> parse("gradient(y,stone,dirt,unknown=1)"));
         assertEquals("msg.parse.pattern.worldedit_form",
             assertThrows(dev.buildpali.api.msg.InputException.class, () -> parse("#gradient[y][stone,dirt]")).getKey());
@@ -183,9 +185,9 @@ class GradientPatternTest {
         assertEquals("dirt", at(smooth, 6, 0, 0), "the middle stays the middle");
         assertEquals("grass_block", at(smooth, 12, 0, 0));
         // flags in any order, with dither
-        Pattern all = parse("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=true)");
+        Pattern all = parse("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=blue)");
         assertNull(at(all, 13, 0, 0));
-        assertEquals("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=true)",
+        assertEquals("gradient(line(0,0,0,12,0,0),stone,dirt,cut=true,curve=smooth,dither=blue)",
             WorldEditPatterns.convert("#gradient[line:0,0,0:12,0,0][stone,dirt][cut][smooth][dither]"));
     }
 

@@ -136,7 +136,7 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 
 ### 스플래터 브러시 (Splatter)
 ```bash
-/bp tool brush splatter <블록> <반지름> [강도]   # 서버 브러시 한도 이내(기본 64), 강도 0.1~1.0 (기본 0.5)
+/bp tool brush splatter <블록> <반지름> [밀도]   # 서버 브러시 한도 이내(기본 64), 밀도 0..1 (기본 0.5)
 
 # 예시
 /bp tool brush splatter grass_block 8 0.7

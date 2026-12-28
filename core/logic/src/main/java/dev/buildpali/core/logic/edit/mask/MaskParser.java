@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
@@ -24,8 +25,8 @@ import java.util.regex.Pattern;
  *   <tr><td>{@code [facing=north]}, {@code [waterlogged]}</td><td>any block with those properties / that property</td></tr>
  *   <tr><td>{@code #logs}</td><td>block tag, as Minecraft writes it</td></tr>
  *   <tr><td>{@code a&b}, {@code a|b}, {@code a^b}, {@code !a}, {@code (a|b)&!c}</td><td>and, or, xor, not, group; ! before &amp; before ^ before |</td></tr>
- *   <tr><td>{@code y>64}, {@code y=64..128}</td><td>height</td></tr>
- *   <tr><td>{@code =y>64 && x<0}</td><td>expression over the block's x, y, z</td></tr>
+ *   <tr><td>{@code y(65..)}, {@code y(64..128)}</td><td>height</td></tr>
+ *   <tr><td>{@code expr(y>64 && x<0)}</td><td>expression over the block's x, y, z</td></tr>
  *   <tr><td>{@code solid()}, {@code touching(stone,1..3)} ...</td><td>functions ({@link MaskFunctions}); () is required</td></tr>
  *   <tr><td>{@code true}, {@code false}</td><td>everything / nothing</td></tr>
  * </table>
@@ -43,10 +44,8 @@ import java.util.regex.Pattern;
  */
 public final class MaskParser {
 
-    private static final Pattern HEIGHT_ABOVE = Pattern.compile("y\\s*>\\s*([-\\d]+)");
-    private static final Pattern HEIGHT_BELOW = Pattern.compile("y\\s*<\\s*([-\\d]+)");
-    private static final Pattern HEIGHT_RANGE = Pattern.compile("y\\s*=\\s*([-\\d]+)\\.\\.([-\\d]+)");
-    private static final Pattern HEIGHT_EXACT = Pattern.compile("y\\s*=\\s*([-\\d]+)");
+    /** A height written with a comparison sign, only to answer it with the {@code y(...)} it means. */
+    private static final Pattern COMPARED_HEIGHT = Pattern.compile("[yY]\\s*(<=?|>=?|==?)\\s*(-?\\d+)(?:\\.\\.(-?\\d+))?");
 
     /** A block id as the registry spells it, optionally namespaced. */
     private static final Pattern BLOCK_ID = Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+", Pattern.CASE_INSENSITIVE);
@@ -70,10 +69,7 @@ public final class MaskParser {
             return Mask.ALLOW_ALL;
         }
         String expr = expression.trim();
-        // a whole expression mask keeps its own && and || (and spaces)
-        if (expr.startsWith("=")) {
-            return new ExpressionMask(expr.substring(1));
-        }
+        if (expr.startsWith("=")) throw worldEditForm(expr);   // whole: its && and || are the expression's own
         requireClosed(expr);
         List<String> anyOf = splitTop(expr, '|', true);
         if (anyOf.size() > 1) {
@@ -108,7 +104,7 @@ public final class MaskParser {
         char before = 0;   // the last non-space character outside brackets
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            int literalEnd = BlockIdRegexMask.literalEnd(s, i);
+            int literalEnd = QuotedLiteral.end(s, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -135,11 +131,8 @@ public final class MaskParser {
         if (term.isEmpty()) {
             throw new InputException("msg.parse.mask.empty_mask_stray", "Empty mask (a stray | or &?)");
         }
-        if (term.startsWith("=")) {
-            return new ExpressionMask(term.substring(1));
-        }
-        Mask height = heightMask(term);
-        if (height != null) return height;
+        if (term.startsWith("=")) throw worldEditForm(term);
+        requireFunctionHeight(term);
         List<String> tokens = new ArrayList<>();
         for (String t : splitTop(term, ' ', false)) {
             if (!t.trim().isEmpty()) tokens.add(t.trim());
@@ -172,7 +165,7 @@ public final class MaskParser {
         int depth = 0;
         for (int i = 0; i < expr.length(); i++) {
             char ch = expr.charAt(i);
-            int literalEnd = BlockIdRegexMask.literalEnd(expr, i);
+            int literalEnd = QuotedLiteral.end(expr, i);
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -191,17 +184,11 @@ public final class MaskParser {
         if (token.isEmpty()) {
             throw new InputException("msg.parse.mask.empty_mask", "Empty mask");
         }
-        Mask height = heightMask(token);
-        if (height != null) return height;
-
+        requireFunctionHeight(token);
         if (UserFunctions.isParameter(token)) return UserFunctions.parameter(token, Mask.class);
         char c = token.charAt(0);
         String rest = token.substring(1).trim();
-        if (isWorldEditForm(token)) {
-            String fixed = WorldEditMasks.convert(token);
-            throw new InputException("msg.parse.mask.worldedit_form",
-                "That is how WorldEdit writes it; here it is " + fixed, "fixed", fixed);
-        }
+        if (isWorldEditForm(token)) throw worldEditForm(token);
         switch (c) {
             case '(':   // a group: (stone|dirt), !(stone|dirt)
                 if (!token.endsWith(")")) {
@@ -210,8 +197,7 @@ public final class MaskParser {
                 return parse(token.substring(1, token.length() - 1));
             case '!':
                 return CompositeMask.not(parseToken(rest));
-            case '=':
-                return new ExpressionMask(rest);
+
             case '[':   // [facing=north], [waterlogged]: any block with those properties
                 return stateMask(token);
             case '#':   // a block tag, as Minecraft writes it: #logs, #minecraft:leaves
@@ -236,12 +222,19 @@ public final class MaskParser {
      */
     private static boolean isWorldEditForm(String token) {
         char c = token.charAt(0);
-        if ("<>%$/{~^".indexOf(c) >= 0) return true;
+        if ("<>%$/{~^=".indexOf(c) >= 0) return true;
         if (c != '#') return false;
         String rest = token.substring(1);
         if (rest.startsWith("#") || rest.contains("[")) return true;
         String name = rest.trim().toLowerCase(Locale.ROOT);
         return WorldEditMasks.isFunctionName(name) && !PlatformBlockInfo.get().tagExists(PlatformBlockInfo.namespaced(name));
+    }
+
+    /** The refusal of a WorldEdit spelling, with ours. */
+    private static InputException worldEditForm(String text) {
+        String fixed = WorldEditMasks.convert(text);
+        return new InputException("msg.parse.mask.worldedit_form",
+            "That is how WorldEdit writes it; here it is " + fixed, "fixed", fixed);
     }
 
     /** {@code #logs}: the blocks of that tag. */
@@ -310,19 +303,17 @@ public final class MaskParser {
         return " — not a block id or a known mask";
     }
 
-    private static Mask heightMask(String s) {
-        Matcher m = HEIGHT_RANGE.matcher(s);
-        if (m.matches()) return Masks.heightRange(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
-        m = HEIGHT_ABOVE.matcher(s);
-        if (m.matches()) return Masks.aboveY(Integer.parseInt(m.group(1)));
-        m = HEIGHT_BELOW.matcher(s);
-        if (m.matches()) return Masks.belowY(Integer.parseInt(m.group(1)));
-        m = HEIGHT_EXACT.matcher(s);
-        if (m.matches()) {
-            int y = Integer.parseInt(m.group(1));
-            return Masks.heightRange(y, y);
-        }
-        return null;
+    /** Refuses {@code y>64} and {@code y=64..128}, showing the {@code y(65..)} and {@code y(64..128)} they mean. */
+    private static void requireFunctionHeight(String s) {
+        Matcher m = COMPARED_HEIGHT.matcher(s);
+        if (!m.matches()) return;
+        String sign = m.group(1);
+        long y = Long.parseLong(m.group(2));
+        String range = m.group(3) != null ? y + ".." + m.group(3)
+            : sign.equals(">") ? (y + 1) + ".." : sign.equals(">=") ? y + ".."
+            : sign.equals("<") ? ".." + (y - 1) : sign.equals("<=") ? ".." + y : String.valueOf(y);
+        String fixed = "y(" + range + ")";
+        throw new InputException("msg.parse.mask.height_function", "A height is written " + fixed, "fixed", fixed);
     }
 
     /**
@@ -337,7 +328,7 @@ public final class MaskParser {
         char quote = 0;
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            int literalEnd = (braces == 0 && quote == 0) ? BlockIdRegexMask.literalEnd(s, i) : i;
+            int literalEnd = (braces == 0 && quote == 0) ? QuotedLiteral.end(s, i) : i;
             if (literalEnd > i) {
                 i = literalEnd - 1;
                 continue;
@@ -395,8 +386,8 @@ public final class MaskParser {
                "  #logs                      - Block tag\n" +
                "  regex('minecraft:.*_ore')  - Match the whole namespaced block ID\n" +
                "  a&b  a|b  a^b  !a  (..)    - Both, either, exactly one, not, group\n" +
-               "  y>64  y<128  y=64..128     - Height\n" +
-               "  =y>64 && x<0               - Expression over x, y, z\n" +
+               "  y(65..)  y(..127)  y(64..128) - Height, both ends included\n" +
+               "  expr(y>64 && x<0)          - Expression over x, y, z\n" +
                "  existing() solid() air()   - Not air / stops movement / air\n" +
                "  surface() wall() underground() - Exposed to air / sideways / not at all\n" +
                "  region()                   - Inside the selection\n" +

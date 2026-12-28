@@ -91,6 +91,12 @@ public class WeightedPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        for (Pattern p : patterns) if (p.needsAllCells()) return true;
+        return false;
+    }
+
+    @Override
     public int readDistance() {
         int d = 0;
         for (Pattern p : patterns) d = ReadDistance.max(d, ReadDistance.of(p));
@@ -144,6 +150,21 @@ public class WeightedPattern implements Pattern {
                 if (group) sb.append(')');
                 sb.append(')');
             }
+        }
+        return sb.toString();
+    }
+
+    /** The entries as the arguments of a function, a list in brackets: {@code stone,weight(3,dirt),(glass,clay)}. */
+    static String listText(List<WeightedEntry> entries) {
+        StringBuilder sb = new StringBuilder();
+        for (WeightedEntry e : entries) {
+            boolean list = e.pattern instanceof RandomPattern || e.pattern instanceof WeightedPattern;
+            if (sb.length() > 0) sb.append(',');
+            if (e.weight != 1.0) {
+                sb.append("weight(").append(dev.buildpali.core.logic.edit.mask.MaskFunctions.formatNum(e.weight)).append(',');
+            }
+            sb.append(list ? "(" + e.pattern + ")" : e.pattern.toString());
+            if (e.weight != 1.0) sb.append(')');
         }
         return sb.toString();
     }

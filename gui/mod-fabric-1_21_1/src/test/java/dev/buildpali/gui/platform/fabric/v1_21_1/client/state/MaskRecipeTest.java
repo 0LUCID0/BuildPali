@@ -33,7 +33,7 @@ class MaskRecipeTest {
         c = cond(MaskRecipe.Kind.HEIGHT);
         c.a = 100;
         c.b = 60;
-        assertEquals("y=60..100", c.text(), "the range in order");
+        assertEquals("y(60..100)", c.text(), "the range in order");
         assertEquals("angle(0..45)", cond(MaskRecipe.Kind.ANGLE).text());
         assertEquals("surface()", cond(MaskRecipe.Kind.SURFACE).text());
         assertEquals("region()", cond(MaskRecipe.Kind.IN_SELECTION).text());
@@ -72,13 +72,13 @@ class MaskRecipeTest {
         r.groups.add(g1);
         r.groups.add(g2);
         r.groups.add(new ArrayList<MaskRecipe.Cond>());   // an empty group adds nothing
-        assertEquals("surface() & y=0..64 | biome(plains)", r.text());
+        assertEquals("surface() & y(0..64) | biome(plains)", r.text());
         assertEquals("", new MaskRecipe().text());
     }
 
     @Test
     void readsItsOwnTextBack() {
-        String text = "surface() & !y=0..64 & touching(solid(),2..6) | above(grass_block) & biome(forest) | chance(percent(30)) & angle(10..40)";
+        String text = "surface() & !y(0..64) & touching(solid(),2..6) | above(grass_block) & biome(forest) | chance(percent(30)) & angle(10..40)";
         MaskRecipe r = MaskRecipe.parse(text);
         assertEquals(3, r.groups.size());
         assertEquals(MaskRecipe.Kind.HEIGHT, r.groups.get(0).get(1).kind);
@@ -98,12 +98,12 @@ class MaskRecipeTest {
 
     @Test
     void unknownStaysAsText() {
-        MaskRecipe r = MaskRecipe.parse("noise(simplex,0..0.5,size=5) | =y>64 && x<0");
+        MaskRecipe r = MaskRecipe.parse("noise(simplex,0..0.5,size=5) | expr(y>64 && x<0)");
         assertEquals(MaskRecipe.Kind.TEXT, r.groups.get(0).get(0).kind);
         assertEquals("noise(simplex,0..0.5,size=5)", r.groups.get(0).get(0).text());
-        MaskRecipe e = MaskRecipe.parse("=y>64 && x<0");
+        MaskRecipe e = MaskRecipe.parse("expr(y>64 && x<0)");
         assertEquals(1, e.groups.size(), "a whole expression is one condition");
-        assertEquals("=y>64 && x<0", e.text());
+        assertEquals("expr(y>64 && x<0)", e.text());
     }
 
     @Test

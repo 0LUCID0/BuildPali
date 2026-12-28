@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.expression.WorldEditExpressions;
 
 import dev.buildpali.api.msg.InputException;
@@ -65,7 +66,7 @@ public final class WorldEditMasks {
         if (worldEdit == null) return null;
         String text = worldEdit.trim();
         if (text.isEmpty()) return text;
-        if (text.startsWith("=")) return "=" + WorldEditExpressions.convert(text.substring(1));
+        if (text.startsWith("=")) return expression(text);
         text = rewriteIdPatterns(text);
         for (char op : new char[]{'|', '&'}) {   // FAWE also joins with | and &
             List<String> parts = MaskParser.splitTop(text, op, true);
@@ -94,7 +95,7 @@ public final class WorldEditMasks {
         int start = 0, depth = 0;
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
-            int end = BlockIdRegexMask.literalEnd(source, i);
+            int end = QuotedLiteral.end(source, i);
             if (end > i) { i = end - 1; continue; }
             if (c == '\\') { i++; continue; }
             if (c == '(' || c == '[' || c == '{') depth++;
@@ -131,9 +132,14 @@ public final class WorldEditMasks {
         return atom.substring(0, signs) + BlockIdRegexMask.format(javaRegex);
     }
 
+    /** {@code =y>64} as {@code expr(y>64)}. */
+    private static String expression(String mask) {
+        return "expr(" + WorldEditExpressions.convert(mask.substring(1)).trim() + ")";
+    }
+
     /** One space-free WorldEdit term: its signs, then one mask or a comma list of them. */
     private static String term(String t) {
-        if (t.startsWith("=")) return "=" + WorldEditExpressions.convert(t.substring(1));
+        if (t.startsWith("=")) return expression(t);
         int signs = 0;
         while (signs < t.length() && "!<>".indexOf(t.charAt(signs)) >= 0) signs++;
         String body = t.substring(signs);

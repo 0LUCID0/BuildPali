@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -21,7 +22,7 @@ public final class GenPathCommandHandler {
     private GenPathCommandHandler() {}
 
     /** {@code points=x,y,z;x,y,z;...}: the points to use instead of the stored ones. */
-    static final Map<String, CommandOptions.Kind> PATH_OPTIONS = OptionsArgument.declare("points", CommandOptions.Kind.VALUE);
+    static final Map<String, CommandOptions.Kind> PATH_OPTIONS = OptionsArgument.declare("points", CommandOptions.Kind.WHOLE);
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
         LiteralArgumentBuilder<ServerCommandSource> path = CommandManager.literal("path")
@@ -44,12 +45,12 @@ public final class GenPathCommandHandler {
             // each positional child goes in before its node's options slot: the slot reads the rest of the line,
             // and of two children that both parse Brigadier takes the one added first
             .then(OptionsArgument.attach(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                    .then(OptionsArgument.attach(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0.0, 1.0))
+                    .then(OptionsArgument.attach(CommandManager.argument("tension", RatioArgumentType.ratio())
                             .then(OptionsArgument.attach(CommandManager.argument("thickness", IntegerArgumentType.integer(0, 16)),
                                 PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
-                                    DoubleArgumentType.getDouble(ctx, "tension"), IntegerArgumentType.getInteger(ctx, "thickness"), o))),
+                                    RatioArgumentType.getRatio(ctx, "tension"), IntegerArgumentType.getInteger(ctx, "thickness"), o))),
                         PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx,
-                            DoubleArgumentType.getDouble(ctx, "tension"), 0, o))),
+                            RatioArgumentType.getRatio(ctx, "tension"), 0, o))),
                     PATH_OPTIONS, (ctx, o) -> CurveCommandHandler.executeCurveRun(ctx, 0.5, 0, o))));
 
         // /bp generate path surface <smart|flat|bezier|catmull> <pattern> [thickness] [points=...]: a surface over them

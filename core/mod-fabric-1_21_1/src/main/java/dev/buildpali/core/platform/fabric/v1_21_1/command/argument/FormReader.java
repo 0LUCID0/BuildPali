@@ -21,13 +21,16 @@ import dev.buildpali.core.logic.command.form.CommandForm;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.OptionException;
 import dev.buildpali.core.logic.command.syntax.PosOption;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.type.Direction;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.command.argument.BlockPosArgumentType;
 import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.command.argument.Vec3ArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
@@ -58,6 +61,7 @@ public final class FormReader {
             return ranged("number", d.getMinimum(), -Double.MAX_VALUE, d.getMaximum(), Double.MAX_VALUE);
         if (t instanceof FloatArgumentType f)
             return ranged("number", f.getMinimum(), -Float.MAX_VALUE, f.getMaximum(), Float.MAX_VALUE);
+        if (t instanceof RatioArgumentType) return "number(0..1)";
         if (t instanceof BoolArgumentType) return "boolean";
         if (t instanceof StringArgumentType s) return s.getType() == StringArgumentType.StringType.SINGLE_WORD ? "word" : "string";
         if (t instanceof PatternArgumentType) return "pattern";
@@ -68,6 +72,21 @@ public final class FormReader {
         if (t instanceof ExpressionArgumentType) return "expression";
         if (t instanceof IdentifierArgumentType) return "id";
         return null;
+    }
+
+    /** What number {@code word} is when {@code node} reads it, {@code VALUE} when it is read as a text. */
+    public static CommandOptions.Kind numberKind(CommandNode<?> node, String word) {
+        if (!(node instanceof ArgumentCommandNode<?, ?> arg)) return CommandOptions.Kind.VALUE;
+        if (arg.getCustomSuggestions() instanceof OptionsArgument.Completion options) {
+            CommandOptions.Kind kind = options.declared().get(word.substring(0, Math.max(0, word.indexOf('='))));
+            return kind == CommandOptions.Kind.NUMBER || kind == CommandOptions.Kind.WHOLE ? kind : CommandOptions.Kind.VALUE;
+        }
+        ArgumentType<?> t = arg.getType();
+        if (t instanceof IntegerArgumentType || t instanceof LongArgumentType || t instanceof PointArgumentType
+            || t instanceof BlockPosArgumentType) return CommandOptions.Kind.WHOLE;
+        if (t instanceof DoubleArgumentType || t instanceof FloatArgumentType || t instanceof RatioArgumentType
+            || t instanceof Vec3ArgumentType) return CommandOptions.Kind.NUMBER;
+        return CommandOptions.Kind.VALUE;
     }
 
     /**
@@ -318,6 +337,7 @@ public final class FormReader {
             double v = Math.max(d.getMinimum(), Math.min(d.getMaximum(), 5.0));
             return plain(v);
         }
+        if (t instanceof RatioArgumentType) return "0.5";
         if (t instanceof FloatArgumentType f) {
             float v = Math.max(f.getMinimum(), Math.min(f.getMaximum(), 5.0f));
             return plain(v);
@@ -370,6 +390,14 @@ public final class FormReader {
                 } catch (OptionException e) {
                     return "Invalid at=" + at + " (expected: x,y,z, me, aim, pos1, or pos2)";
                 }
+            }
+        }
+        if (opts.has("at") && opts.has("box")) return "at= and box= cannot be used together";
+        if (opts.has("mask")) {
+            try {
+                MaskParser.parse(opts.value("mask", ""));
+            } catch (RuntimeException e) {
+                return "Invalid mask=" + opts.value("mask", "") + ": " + e.getMessage();
             }
         }
         if (opts.has("box")) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.api.shape.BlockSampling;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -114,27 +115,27 @@ final class UtilSubcommandExecutors {
                 : dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType.me());
     }
 
-    /** {@code /bp near dress}: the Clentaminator around the player (or {@code at=}), {@code density=} percent of spots. */
+    /** {@code /bp near dress}: the Clentaminator around the player (or {@code at=}), {@code density=} (0..1) the share of spots. */
     static int dress(CommandContext<ServerCommandSource> ctx, String mode, String option, CommandOptions options)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = ctx.getSource().getPlayerOrThrow();
         int radius = NumberArguments.brushRadius(ctx, "radius");
         BlockPos centre = point(ctx, options, "me");
         if (centre == null) return 0;
-        String d = options.value("density", "100");
-        int density;
+        String d = options.value("density", "1");
+        double density;
         try {
-            density = Integer.parseInt(d);
+            density = Double.parseDouble(d);
         } catch (NumberFormatException e) {
             density = -1;
         }
-        if (density < 1 || density > 100) {
+        if (!(density > 0 && density <= 1)) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.option.bad_value", "word", "density=" + d,
-                "allowed", "1-100"));
+                "allowed", density > 1 && density <= 100 ? "0..1 (" + RatioArgumentType.ofPercent(density) + ")" : "0..1"));
             return 0;
         }
         dev.buildpali.core.platform.fabric.v1_21_1.service.Clentaminator.apply(player, mode, option,
-            radius, density, centre, options.value("mask", null));
+            radius, RatioArgumentType.percent(density), centre, options.value("mask", null));
         return 1;
     }
 

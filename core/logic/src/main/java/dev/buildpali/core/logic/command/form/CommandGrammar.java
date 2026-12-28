@@ -59,7 +59,7 @@ public final class CommandGrammar {
 
     /**
      * A JSON schema for one command call: an object with {@code command} (the words) and one property per argument,
-     * typed and ranged ({@code {"command": "bp edit caves", "density": 50}}).
+     * typed and ranged ({@code {"command": "bp edit caves", "density": 0.5}}).
      */
     public static JsonObject jsonSchema(List<String> typedLines, TypeRegistry registry) {
         JsonArray any = new JsonArray();

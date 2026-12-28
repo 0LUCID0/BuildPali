@@ -1,12 +1,15 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
@@ -104,12 +107,12 @@ public final class BlockEntityPolicyCases {
         GuiEditorPackets.pasteAt(signAt);
     }
 
-    /** Fills the one block {@code p} with an NBT pattern from chat ({@code /bp set}) or the GUI's set op. */
+    /** Fills the one block {@code p} with an NBT pattern from chat ({@code /bp edit set}) or the GUI's set op. */
     private static void setWithNbt(BlockPos p, String pattern, boolean gui, String blockId) {
         step(4, () -> select(p, p));
         step(4, () -> {
             if (gui) GuiEditorPackets.op("set", pattern);
-            else runCommand("set " + pattern);
+            else runCommand("edit set " + pattern);
         });
         stepUntil(10, 400, () -> serverHas(p, blockId));
     }
@@ -259,5 +262,200 @@ public final class BlockEntityPolicyCases {
                 if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
+
+        // exact(sign(...)) as typed in chat: twenty numbered signs on twenty cells, one each; nbt(...) obeys the policy
+        CASES.add(new Case("pattern.exact_numbered_signs", 384,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(384);
+                step(2, () -> {
+                    actor(true);
+                    select(r.add(1, 0, 1), r.add(5, 0, 4));
+                });
+                step(2, () -> runCommand("edit set exact(stone,weight(3,dirt))"));
+                stepUntil(10, 400, () -> countOf(MC, 384, "minecraft:dirt") + countOf(MC, 384, "minecraft:stone") == 20);
+                step(4, () -> {
+                    problemUnless(countOf(MC, 384, "minecraft:stone") == 5, "stone " + countOf(MC, 384, "minecraft:stone") + " of 20 (5)");
+                    select(r.add(1, 1, 1), r.add(5, 1, 4));
+                });
+                step(2, () -> runCommand("edit set exact(sign(oak_sign,'No. $calc(($f-1)*5+$r) of $calc(4*5)', f=1..4, r=1..$calc($f+4), where=$r <= 5))"));
+                stepUntil(10, 400, () -> countOf(MC, 384, "minecraft:oak_sign") == 20);
+                step(10, () -> {
+                    String read = signLines(r.add(1, 1, 1), r.add(5, 1, 4));
+                    for (int i = 1; i <= 20; i++) {
+                        problemUnless(read.contains("|No. " + i + " of 20|"), "no sign " + i + " in " + read);
+                    }
+                });
+                step(2, () -> {
+                    aiRun(true);
+                    select(r.add(8, 1, 8), r.add(8, 1, 8));
+                });
+                step(2, () -> runCommand("edit set nbt(command_block,'{Command:\"say pwned\",auto:1b}')"));
+                stepUntil(10, 400, () -> serverHas(r.add(8, 1, 8), "minecraft:command_block"));
+                step(4, () -> {
+                    aiRun(false);
+                    String data = nbt(r.add(8, 1, 8));
+                    expect("ai_nbt_auto", data, "auto:1b", true);
+                    expect("ai_nbt_command", data, "say pwned", false);
+                    select(r.add(9, 1, 9), r.add(9, 1, 9));
+                });
+                // refused: a name no sign has, and a block without data
+                step(2, () -> runCommand("edit set nbt(oak_sign,'{front_txt:{}}')"));
+                step(2, () -> runCommand("edit set nbt(stone,'{Lock:\"a\"}')"));
+                step(20, () -> {
+                    problemUnless(serverHas(r.add(9, 1, 9), "minecraft:air"), "data that does not fit was placed");
+                    seen.append(" done");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS 5 stone and 15 dirt, signs 1..20 once each" : "FAIL " + problems) + " ||" + seen;
+            }, 3));
+
+        // for=(...): one line per combination, each at its own at=, one undo for the whole line, all or nothing
+        CASES.add(new Case("command.repeat_for", 385,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(385);
+                int x = r.getX(), y = r.getY(), z = r.getZ();
+                step(2, () -> actor(true));
+                step(2, () -> runCommand("edit set sign(oak_sign,'$f-$r') at=" + x + "+$r," + y + "+$f,"
+                    + (z + 1) + " for=(f=1..4, r=1..$f, where=$r != 3)"));
+                stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:oak_sign") == 8);
+                step(4, () -> {
+                    String read = signLines(r.add(1, 1, 1), r.add(4, 4, 1));
+                    problemUnless(read.equals("|1-1|2-1|2-2|3-1|3-2|4-1|4-2|4-4|"), "signs " + read);
+                });
+                // the last of the five is no whole coordinate: the four before it must not be placed either
+                step(2, () -> runCommand("edit set gold_block at=" + x + "+12/$i," + y + "," + z + " for=(i=2..5)"));
+                step(20, () -> problemUnless(countOf(MC, 385, "minecraft:gold_block") == 0, "a refused line placed something"));
+                step(2, () -> runCommand("generate sphere glass 1 at=" + x + "+$i*4," + (y + 9) + "," + (z + 4) + " for=(i=1..2)"));
+                stepUntil(10, 400, () -> serverHas(r.add(4, 9, 4), "minecraft:glass") && serverHas(r.add(8, 9, 4), "minecraft:glass"));
+                // every option a shape takes, in one line: four cones of a mix, each cell only where there was air
+                step(2, () -> runCommand("generate cone weight(3,stone_bricks),mossy_stone_bricks 0+1 1+$f at=" + x
+                    + "+$r*2," + y + "+$f*3," + (z + 7) + " dir=down hollow=false diameter=false scale=1 object=false mask=air()|#leaves"
+                    + " seed=7 for=(f=1..2,r=1..$f+2,where=($f+$r)%2==0)"));
+                stepUntil(10, 400, () -> countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks") >= 8);
+                // cancelled while it runs: the lines still waiting do not run, and what was placed is one undo step
+                int[] placed = new int[1];
+                step(20, () -> runCommand("edit set clay at=" + x + "+$a," + y + "+$c," + z + "+$b for=(c=10..11,a=1..10,b=1..10)"));
+                step(3, () -> runCommand("system job cancel"));
+                step(30, () -> {
+                    placed[0] = countOf(MC, 385, "minecraft:clay");
+                    problemUnless(placed[0] > 0 && placed[0] < 200, "cancelled after " + placed[0] + " of 200");
+                });
+                step(20, () -> {
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == placed[0], "the cancelled line went on");
+                    if (placed[0] > 0) runCommand("history undo block");
+                });
+                step(20, () -> {
+                    problemUnless(countOf(MC, 385, "minecraft:clay") == 0, "one undo left clay of the cancelled line");
+                    problemUnless(countOf(MC, 385, "minecraft:oak_sign") == 8, "the undo went further than the cancelled line");
+                    runCommand("custom macro record harness_for");
+                });
+                long[] from = new long[1];
+                step(20, () -> {
+                    seen.append(" cone cells ").append(countOf(MC, 385, "minecraft:stone_bricks") + countOf(MC, 385, "minecraft:mossy_stone_bricks"));
+                    from[0] = System.currentTimeMillis();
+                    runCommand("edit set dirt at=" + x + "+$a," + y + "," + z + "+$b for=(a=1..10,b=1..10)");
+                });
+                stepUntil(1, 600, () -> countOf(MC, 385, "minecraft:dirt") == 100);
+                step(2, () -> runCommand("custom macro stop"));
+                step(4, () -> {
+                    String chat = ToolSweepCases.chatTail();
+                    problemUnless(chat.matches("(?s).*harness_for.*\\D1( commands|개).*"), "the macro is not one line: " + chat);
+                    runCommand("custom macro delete harness_for");
+                    seen.append(" cancelled after ").append(placed[0]);
+                });
+                step(10, () -> seen.append(" 100 lines in at most ").append(System.currentTimeMillis() - from[0]).append(" ms, done"));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS 8 signs, 2 spheres, 4 cones, 100 cells" : "FAIL " + problems) + " ||" + seen;
+            }, 4));
+
+        // spaced() keeps its distance in a real edit, spaced2d() puts flowers on the ground, a bayer gradient is half and half
+        CASES.add(new Case("pattern.spaced_and_dither", 386,
+            () -> { },
+            () -> {
+                begin();
+                problems.clear();
+                seen.setLength(0);
+                BlockPos r = regionMin(386);
+                String at = " box=" + corner(r, 0, 0, 0) + "..";
+                step(2, () -> actor(true));
+                step(2, () -> runCommand("edit set spaced(4,emerald_block)" + at + corner(r, 9, 5, 9) + " seed=3"));
+                step(20, () -> spacing(r, "minecraft:emerald_block", 4, 5));
+                step(2, () -> runCommand("edit set grass_block" + " box=" + corner(r, 0, 6, 0) + ".." + corner(r, 9, 6, 9)));
+                step(20, () -> runCommand("edit set spaced2d(3,poppy) box=" + corner(r, 0, 7, 0) + ".." + corner(r, 9, 8, 9)
+                    + " mask=air&above(grass_block)"));
+                step(20, () -> spacing(r, "minecraft:poppy", 3, 5));
+                // one flat layer half way along the gradient: the weave gives each block exactly half of an 8x8 tile
+                step(2, () -> runCommand("edit set gradient(y,gold_block,iron_block,from=" + (r.getY() + 9) + ",to=" + (r.getY() + 11)
+                    + ",dither=bayer) box=" + corner(r, 0, 10, 0) + ".." + corner(r, 7, 10, 7)));
+                step(20, () -> {
+                    int gold = countOf(MC, 386, "minecraft:gold_block"), iron = countOf(MC, 386, "minecraft:iron_block");
+                    problemUnless(gold == 32 && iron == 32, "bayer gave " + gold + " gold, " + iron + " iron");
+                    seen.append(" done");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                if (MouseCases.seen.toString().contains("threw")) problems.add("a step threw:" + MouseCases.seen);
+                if (!seen.toString().contains(" done")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS spaced blocks, flowers and an even weave" : "FAIL " + problems) + " ||" + seen;
+            }, 4));
+    }
+
+    private static String corner(BlockPos r, int x, int y, int z) {
+        return (r.getX() + x) + "," + (r.getY() + y) + "," + (r.getZ() + z);
+    }
+
+    /** Asks for at least {@code least} blocks {@code id} in region 386, no two nearer than {@code distance}. */
+    private static void spacing(BlockPos r, String id, int distance, int least) {
+        List<BlockPos> found = onServer(server -> {
+            List<BlockPos> cells = new ArrayList<>();
+            for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) {
+                if (Registries.BLOCK.getId(server.getOverworld().getBlockState(p).getBlock()).toString().equals(id)) cells.add(p.toImmutable());
+            }
+            return cells;
+        }, List.<BlockPos>of());
+        for (BlockPos a : found) {
+            for (BlockPos b : found) {
+                problemUnless(a.equals(b) || a.getSquaredDistance(b) >= distance * distance, id + " at " + a + " and " + b);
+            }
+        }
+        problemUnless(found.size() >= least, found.size() + " " + id);
+        seen.append(' ').append(found.size()).append(' ').append(id);
+    }
+
+    private static void problemUnless(boolean ok, String problem) {
+        if (!ok) problems.add(problem);
+    }
+
+    /** The first line of every sign in the box, each between bars. */
+    private static String signLines(BlockPos from, BlockPos to) {
+        return onServer(server -> {
+            StringBuilder out = new StringBuilder("|");
+            for (BlockPos p : BlockPos.iterate(from, to)) {
+                if (server.getOverworld().getBlockEntity(p) instanceof SignBlockEntity sign) {
+                    out.append(sign.getFrontText().getMessage(0, false).getString()).append('|');
+                }
+            }
+            return out.toString();
+        }, "(query failed)");
     }
 }

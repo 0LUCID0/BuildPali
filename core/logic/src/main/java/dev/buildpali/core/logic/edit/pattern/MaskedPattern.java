@@ -38,6 +38,11 @@ public class MaskedPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        return (yes != null && yes.needsAllCells()) || (no != null && no.needsAllCells());
+    }
+
+    @Override
     public int readDistance() {
         return ReadDistance.max(ReadDistance.of(mask), ReadDistance.max(ReadDistance.of(yes), ReadDistance.of(no)));
     }

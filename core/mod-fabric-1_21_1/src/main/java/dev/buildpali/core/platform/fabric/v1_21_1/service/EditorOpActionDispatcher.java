@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionWarps;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
@@ -10,6 +11,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.history.HistorySummary;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelConnectedHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelMaskFilterHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
@@ -23,7 +25,7 @@ import net.minecraft.util.math.Direction;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.JobEta;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import java.util.ArrayList;
@@ -34,7 +36,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
-import net.minecraft.registry.Registries;
 import net.minecraft.world.GameRules;
 
 /**
@@ -248,24 +249,19 @@ final class EditorOpActionDispatcher {
             if (p.center() == null) return;
             int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
             BlockPos3i at = BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ());
-            // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "edges"
+            // the editor's options in brushType: "any" (every non-air block joined, not only the clicked kind), "connect=corner"
             // (joined at an edge or corner too), and the mode "union" / "subtract" (else a new selection)
             String o = p.brushType() == null ? "" : p.brushType();
             if (o.isEmpty() || "sphere".equals(o)) {
-                SelTransformHandler.fuzzySelectAt(player, at, max);
+                var plain = new ConnectedSelector.Options();
+                plain.maxBlocks = max;
+                SelTransformHandler.connectedSelectAt(player, at, plain);
             } else {
-                // the options as words (FuzzySelector.parse, the one reader the editor's preview uses too)
-                var world = player.getServerWorld();
-                var opts = FuzzySelector.parse(o, new FuzzySelector.Options());
+                // the options as words (ConnectedSelector.parse, the one reader the editor's preview uses too)
+                var opts = SelConnectedHandler.readFrom(player.getServerWorld(),
+                    ConnectedSelector.parse(o, new ConnectedSelector.Options()));
                 opts.maxBlocks = max;
-                opts.id = q -> Registries.BLOCK.getId(world.getBlockState(
-                    new BlockPos(q.getX(), q.getY(), q.getZ())).getBlock()).toString();
-                opts.state = q -> world.getBlockState(new BlockPos(q.getX(), q.getY(), q.getZ())).toString();
-                opts.solid = q -> {
-                    BlockPos bp = new BlockPos(q.getX(), q.getY(), q.getZ());
-                    return !world.getBlockState(bp).getCollisionShape(world, bp).isEmpty();
-                };
-                var r = FuzzySelector.select(at, opts);
+                var r = ConnectedSelector.select(at, opts);
                 if (r.positions.isEmpty()) return;
                 java.util.Set<String> words = new java.util.HashSet<>(java.util.Arrays.asList(o.split("\\|")));
                 SelMaskFilterHandler.combineSelection(player, r.positions,
@@ -505,7 +501,7 @@ final class EditorOpActionDispatcher {
             // the selection as displays turned by any angle, and the selection edits of the edit panel
             case "rotate_display" -> "edit rotate " + angleText(block, amount) + " " + (dir.isEmpty() ? "y" : dir) + " displays=true";
             case "palette_replace" -> replacePairs(block + mask);
-            case "distort"        -> "edit distort " + Math.clamp(amount, 1, 8) + " " + Math.clamp(radius, 2, 64);
+            case "distort"        -> "edit distort " + Math.clamp(radius, 2, 64) + " " + Math.clamp(amount, 1, 8);
             case "shatter"        -> "edit shatter " + Math.clamp(amount, 2, 64) + " " + Math.clamp(radius, 1, 4);
             case "autoshade"      -> block.isEmpty() ? null
                 : "edit autoshade " + noSpaces(block) + " " + (dir.isEmpty() ? "up" : dir);
@@ -549,7 +545,7 @@ final class EditorOpActionDispatcher {
 
     /** The Clentaminator's mode and option (ground, "tall", crop[:grown]) as {@code near dress}. */
     private static String dressCommand(String mode, String option, int radius, int density) {
-        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + Math.clamp(density, 1, 100);
+        String r = " " + Math.clamp(radius, 1, EditLimits.brushRadius()) + " density=" + RatioArgumentType.ofPercent(Math.clamp(density, 1, 100));
         String opt = noSpaces(option).toLowerCase(Locale.ROOT);
         return switch (mode) {
             case "terrain" -> "near dress terrain" + r + (opt.isEmpty() ? "" : " ground=" + opt);

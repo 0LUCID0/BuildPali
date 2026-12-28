@@ -1,20 +1,19 @@
 package dev.buildpali.core.logic.expression;
 
+import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.NoiseFunctions;
-import java.util.ArrayList;
+import dev.buildpali.core.logic.expression.CompiledExpression.Op;
 import java.util.HashMap;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
-import java.util.Locale;
 
 /**
- * Mathematical expression parser and evaluator for 3D generation.
- * Supports variables (x, y, z) and common math functions.
+ * The formula layer's only reader: turns a formula's text into a {@link CompiledExpression} once, and owns its names and grammar.
  *
- * <p>Example expressions:</p>
+ * <p>Example formulas:</p>
  * <ul>
  *   <li>"y < sin(x/5) * 10" - Sine wave terrain</li>
  *   <li>"x**2 + z**2 < 100" - Cylinder</li>
@@ -22,40 +21,37 @@ import java.util.Locale;
  *   <li>"abs(x) + abs(z) < 10" - Diamond</li>
  * </ul>
  *
- * <p>Where the caller gives it a {@link World} (masks, the script brush, //generate), {@code is('mask', dx, dy, dz)}
- * reads the block at that offset from the block being decided; noise functions need no world.</p>
+ * <p>A formula is one expression that gives one number: no statements, assignments, loops, own functions or commands.
+ * Where the caller hands evaluation a {@link CompiledExpression.World} (masks, the script brush, generate),
+ * {@code is('mask', dx, dy, dz)} reads the block at that offset from the block being decided.</p>
  *
- * <p>Parts: functions and constants; evaluation entry points and the world hook; the recursive-descent grammar;
- * the {@code is()} reader; validation and help.</p>
+ * <p>Parts: functions and constants; the entry points ({@link #compile}, {@link #compileWithoutWorld}, {@link #value});
+ * the recursive-descent grammar; the {@code is()} reader; help.</p>
  */
-public class ExpressionParser {
+public final class ExpressionParser {
 
-    private final String expression;
-    private int pos = -1;
-    private int ch;
+    /** How deep brackets, calls, signs and powers may nest: a refusal instead of a stack overflow. */
+    static final int MAX_DEPTH = 256;
 
-    // Variables for current evaluation
-    private double varX, varY, varZ;
-    /** World position of the block being decided: is() offsets count from here. */
-    private int baseX, baseY, baseZ;
-    /** What is() reads through; null where the expression has no world (//calc, //deform). */
-    private World world;
-    /** Validation: world functions answer 0 instead of refusing for want of a world. */
-    private boolean validating;
-    /** Mask texts is() asked for while validating, or null when not collecting. */
-    private List<String> seenMasks;
-
-    /**
-     * The world an expression's {@code is()} reads. Masks hand one over (see the mask package's
-     * {@code MaskExpressionWorld}), so the mask text inside {@code is()} means what it means anywhere else.
-     */
-    public interface World {
-        /** True when the block at world position (x, y, z) matches {@code mask} (mask syntax). */
-        boolean matches(String mask, int x, int y, int z);
+    /** What a formula may read, which depends on where it stands. */
+    private enum Reads {
+        /** A cell: position, chance, noise and the world. */
+        CELL,
+        /** A cell, where no world is at hand. */
+        NO_WORLD,
+        /** A value slot or {@code $calc(...)}: only constants and position-free functions. */
+        VALUE
     }
 
+    private final String expression;
+    private final Reads reads;
+    private final CompiledExpression.Builder out = new CompiledExpression.Builder();
+    private int pos = -1;
+    private int ch;
+    private int depth;
+
     /** Functions of a point: the noises, each 0..1 and the same every time for the same point. */
-    private interface PointFunction {
+    interface PointFunction {
         double apply(double x, double y, double z);
     }
 
@@ -132,57 +128,63 @@ public class ExpressionParser {
         CONSTANTS.put("tau", Math.PI * 2);
     }
 
-    public ExpressionParser(String expression) {
-        this.expression = normalizeExpression(expression);
-    }
+    /** The formula layer as {@code $calc(...)} calls it. */
+    public static final ValueTemplate.Formula VALUES = ExpressionParser::value;
 
-    private static String normalizeExpression(String expression) {
-        return expression.toLowerCase(Locale.ROOT).trim();
+    private ExpressionParser(String expression, Reads reads) {
+        this.expression = expression.toLowerCase(Locale.ROOT).trim();
+        this.reads = reads;
     }
 
     /**
-     * Evaluate the expression with given x, y, z coordinates.
+     * Reads a formula of a cell once; the result can be kept and evaluated by any number of threads.
      *
-     * @param x X coordinate
-     * @param y Y coordinate
-     * @param z Z coordinate
-     * @return The result (for boolean expressions, 1.0 = true, 0.0 = false)
+     * @throws RuntimeException why it cannot be read (an InputException the player's language can show)
      */
-    public double evaluate(double x, double y, double z) {
-        return evaluateAt(x, y, z, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+    public static CompiledExpression compile(String expression) {
+        return new ExpressionParser(expression, Reads.CELL).read();
+    }
+
+    /** {@link #compile} for a place with no world to read: {@code is()} is refused while reading. */
+    public static CompiledExpression compileWithoutWorld(String expression) {
+        return new ExpressionParser(expression, Reads.NO_WORLD).read();
     }
 
     /**
-     * Evaluate with x, y, z as given (an offset, or coordinates centred on a selection) while the block being decided
-     * sits at world position (bx, by, bz), which {@code is()} offsets count from.
+     * The number a formula outside any cell gives. It reads constants and position-free functions; names that read the
+     * position, chance or the world are refused.
      */
-    public double evaluateAt(double x, double y, double z, int bx, int by, int bz) {
-        this.varX = x;
-        this.varY = y;
-        this.varZ = z;
-        this.baseX = bx;
-        this.baseY = by;
-        this.baseZ = bz;
-        this.pos = -1;
-        nextChar();
-        double result = parseExpression();
-        if (pos < expression.length()) {
-            throw new InputException("msg.parse.expr.unexpected_character", "Unexpected character: " + (char) ch, "char", (char) ch);
+    public static double value(String expression) {
+        return new ExpressionParser(expression, Reads.VALUE).read().evaluate(0, 0, 0);
+    }
+
+    /** Null when {@code expression} can be read, else why not (an InputException the player's language can show). */
+    public static RuntimeException validateError(String expression) {
+        try {
+            compile(expression);
+            return null;
+        } catch (RuntimeException e) {
+            return e;
         }
-        return result;
     }
 
-    /**
-     * Evaluate as a boolean (true if result > 0 or result != 0).
-     */
-    public boolean evaluateBoolean(double x, double y, double z) {
-        return evaluate(x, y, z) > 0;
+    /** Names that mean something only for a cell: its position, chance, noise and the world. */
+    private static boolean readsCell(String name) {
+        switch (name) {
+            case "x": case "y": case "z": case "rand": case "is": return true;
+            default: return POINT_FUNCTIONS.containsKey(name);
+        }
     }
 
-    /** Gives {@code is()} the world to read; null takes it away. Returns this parser. */
-    public ExpressionParser withWorld(World world) {
-        this.world = world;
-        return this;
+    private CompiledExpression read() {
+        nextChar();
+        parseExpression();
+        if (pos < expression.length()) throw unexpected();
+        return out.build();
+    }
+
+    private InputException unexpected() {
+        return new InputException("msg.parse.expr.unexpected_character", "Unexpected character: " + (char) ch, "char", (char) ch);
     }
 
     private void nextChar() {
@@ -212,204 +214,215 @@ public class ExpressionParser {
     // && and || bind looser than comparisons: they used to sit at the comparison level, so
     // "y == 0 && x**2+z**2 <= 4" read as "((y == 0 && x**2+z**2) <= 4)" — true everywhere.
 
-    private double parseExpression() {
-        return parseOr();
+    private void parseExpression() {
+        parseOr();
     }
 
-    private double parseOr() {
-        double x = parseAnd();
+    private void parseOr() {
+        parseAnd();
         while (eat('|')) {
-            eat('|');   // || or |
-            double right = parseAnd();
-            x = (x != 0 || right != 0) ? 1.0 : 0.0;
+            second('|', "||");
+            parseAnd();
+            out.add(Op.OR);
         }
-        return x;
     }
 
-    private double parseAnd() {
-        double x = parseComparison();
+    private void parseAnd() {
+        parseComparison();
         while (eat('&')) {
-            eat('&');   // && or &
-            double right = parseComparison();
-            x = (x != 0 && right != 0) ? 1.0 : 0.0;
+            second('&', "&&");
+            parseComparison();
+            out.add(Op.AND);
         }
-        return x;
     }
 
-    private double parseComparison() {
-        double x = parseTerm();
+    private void parseComparison() {
+        parseTerm();
         for (;;) {
             if (eat('<')) {
-                if (eat('=')) {
-                    x = (x <= parseTerm()) ? 1.0 : 0.0;
-                } else {
-                    x = (x < parseTerm()) ? 1.0 : 0.0;
-                }
+                rightSide(eat('=') ? Op.LE : Op.LT);
             } else if (eat('>')) {
-                if (eat('=')) {
-                    x = (x >= parseTerm()) ? 1.0 : 0.0;
-                } else {
-                    x = (x > parseTerm()) ? 1.0 : 0.0;
-                }
+                rightSide(eat('=') ? Op.GE : Op.GT);
             } else if (eat('=')) {
-                if (eat('=')) {
-                    x = (x == parseTerm()) ? 1.0 : 0.0;
-                }
+                second('=', "==");
+                rightSide(Op.EQ);
             } else if (eat('!')) {
-                if (eat('=')) {
-                    x = (x != parseTerm()) ? 1.0 : 0.0;
-                }
+                second('=', "!=");
+                rightSide(Op.NE);
             } else {
-                return x;
+                return;
             }
         }
     }
 
-    private double parseTerm() {
-        double x = parseFactor();
+    /** The second character of an operator, right after the first; without it the refusal shows the whole operator. */
+    private void second(char expected, String operator) {
+        if (ch != expected) {
+            String written = operator.substring(0, 1);
+            throw new InputException("msg.parse.expr.half_operator", "Write " + operator + ", not " + written + " alone",
+                "written", written, "fixed", operator);
+        }
+        nextChar();
+    }
+
+    private void rightSide(Op comparison) {
+        parseTerm();
+        out.add(comparison);
+    }
+
+    private void parseTerm() {
+        parseFactor();
         for (;;) {
-            if (eat('+')) x += parseFactor();
-            else if (eat('-')) x -= parseFactor();
-            else return x;
+            Op op = eat('+') ? Op.ADD : eat('-') ? Op.SUBTRACT : null;
+            if (op == null) return;
+            parseFactor();
+            out.add(op);
         }
     }
 
-    private double parseFactor() {
-        double x = parseUnary();
+    private void parseFactor() {
+        parseUnary();
         for (;;) {
-            if (eat('*')) x *= parseUnary();
-            else if (eat('/')) x /= parseUnary();
-            else if (eat('%')) x %= parseUnary();
-            else return x;
+            Op op = eat('*') ? Op.MULTIPLY : eat('/') ? Op.DIVIDE : eat('%') ? Op.REMAINDER : null;
+            if (op == null) return;
+            parseUnary();
+            out.add(op);
         }
     }
 
-    private double parseUnary() {
-        if (eat('+')) return +parseUnary();
-        if (eat('-')) return -parseUnary();
-        if (eat('!')) return (parseUnary() == 0) ? 1.0 : 0.0;
-        return parsePower();
+    /** Every way to nest (brackets, call arguments, signs, powers) comes back through here, so the depth is bounded here. */
+    private void parseUnary() {
+        if (++depth > MAX_DEPTH) {
+            throw new InputException("msg.parse.expr.too_deep", "The formula nests deeper than " + MAX_DEPTH, "max", MAX_DEPTH);
+        }
+        if (eat('+')) {
+            parseUnary();
+        } else if (eat('-')) {
+            parseUnary();
+            out.add(Op.NEGATE);
+        } else if (eat('!')) {
+            parseUnary();
+            out.add(Op.NOT);
+        } else {
+            parsePower();
+        }
+        depth--;
     }
 
-    private double parsePower() {
-        double x = parsePrimary();
+    private void parsePower() {
+        parsePrimary();
         while (ch == ' ') nextChar();
         if (expression.startsWith("**", pos)) {
             nextChar();
             nextChar();
-            x = Math.pow(x, parseUnary());
+            parseUnary();
+            out.add(Op.POWER);
         }
-        return x;
     }
 
-    private double parsePrimary() {
+    private void parsePrimary() {
         // Skip whitespace
         while (ch == ' ') nextChar();
 
-        // Number
         if ((ch >= '0' && ch <= '9') || ch == '.') {
-            return parseNumber();
-        }
-
-        // Parentheses
-        if (eat('(')) {
-            double x = parseExpression();
+            parseNumber();
+        } else if (eat('(')) {
+            parseExpression();
             if (!eat(')')) {
                 throw new InputException("msg.parse.expr.missing_closing_parenthesis", "Missing closing parenthesis");
             }
-            return x;
+        } else if ((ch >= 'a' && ch <= 'z') || ch == '_') {
+            parseIdentifier();
+        } else {
+            throw unexpected();
         }
-
-        // Identifier (variable, constant, or function)
-        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_') {
-            return parseIdentifier();
-        }
-
-        throw new InputException("msg.parse.expr.unexpected_character", "Unexpected character: " + (char) ch, "char", (char) ch);
     }
 
-    private double parseNumber() {
-        StringBuilder sb = new StringBuilder();
-        while ((ch >= '0' && ch <= '9') || ch == '.') {
-            sb.append((char) ch);
-            nextChar();
-        }
-        return Double.parseDouble(sb.toString());
+    private void parseNumber() {
+        int start = pos;
+        while ((ch >= '0' && ch <= '9') || ch == '.') nextChar();
+        out.number(Double.parseDouble(expression.substring(start, pos)));
     }
 
-    private double parseIdentifier() {
-        StringBuilder sb = new StringBuilder();
-        while ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-               (ch >= '0' && ch <= '9') || ch == '_') {
-            sb.append((char) ch);
-            nextChar();
+    private void parseIdentifier() {
+        int start = pos;
+        while ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_') nextChar();
+        String name = expression.substring(start, pos);
+        if (reads == Reads.VALUE && readsCell(name)) {
+            throw new InputException("msg.parse.expr.not_in_value",
+                name + " reads a cell's position, chance or the world, which a value does not have", "name", name);
         }
-        String name = sb.toString().toLowerCase(Locale.ROOT);
-
-        // Check for function call
-        if (eat('(')) {
-            if (name.equals("is")) return parseIs();
-
-            // Unary function
-            DoubleUnaryOperator fn = FUNCTIONS.get(name);
-            if (fn != null) {
-                double arg = parseExpression();
-                if (!eat(')')) {
-                    throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
-                }
-                return fn.applyAsDouble(arg);
-            }
-
-            // Binary function
-            if (BINARY_FUNCTIONS.containsKey(name)) {
-                double arg1 = parseExpression();
-                if (!eat(',')) {
-                    throw new InputException("msg.parse.expr.expected_comma_function", "Expected comma in function " + name, "name", name);
-                }
-                double arg2 = parseExpression();
-                if (!eat(')')) {
-                    throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
-                }
-                return BINARY_FUNCTIONS.get(name).applyAsDouble(arg1, arg2);
-            }
-
-            // Function of a point (noise)
-            PointFunction pf = POINT_FUNCTIONS.get(name);
-            if (pf != null) {
-                double[] a = parseArguments(name, 3);
-                return pf.apply(a[0], a[1], a[2]);
-            }
-
-            throw new InputException("msg.parse.expr.unknown_function", "Unknown function: " + name, "name", name);
-        }
-
-        // Variable
-        switch (name) {
-            case "x": return varX;
-            case "y": return varY;
-            case "z": return varZ;
-        }
-
-        // Constant
-        if (CONSTANTS.containsKey(name)) {
-            return CONSTANTS.get(name);
-        }
-
-        throw new InputException("msg.parse.expr.unknown_variable_constant", "Unknown variable or constant: " + name, "name", name);
+        if (eat('(')) parseCall(name);
+        else parseName(name);
     }
 
-    /** Reads exactly {@code count} comma-separated arguments and the closing parenthesis of function {@code name}. */
-    private double[] parseArguments(String name, int count) {
-        double[] args = new double[count];
-        for (int i = 0; i < count; i++) {
-            if (i > 0 && !eat(',')) throw wrongArgumentCount(name, String.valueOf(count));
-            args[i] = parseExpression();
+    /** A call, its opening parenthesis already eaten. */
+    private void parseCall(String name) {
+        if (name.equals("is")) {
+            parseIs();
+            return;
         }
+        DoubleUnaryOperator unary = FUNCTIONS.get(name);
+        if (unary != null) {
+            parseExpression();
+            closeCall(name);
+            out.call(Op.CALL1, unary);
+            return;
+        }
+        DoubleBinaryOperator binary = BINARY_FUNCTIONS.get(name);
+        if (binary != null) {
+            parseExpression();
+            if (!eat(',')) {
+                throw new InputException("msg.parse.expr.expected_comma_function", "Expected comma in function " + name, "name", name);
+            }
+            parseExpression();
+            closeCall(name);
+            out.call(Op.CALL2, binary);
+            return;
+        }
+        PointFunction point = POINT_FUNCTIONS.get(name);
+        if (point != null) {
+            parseThree(name, "3");
+            closeCall(name, "3");
+            out.call(Op.CALL3, point);
+            return;
+        }
+        throw new InputException("msg.parse.expr.unknown_function", "Unknown function: " + name, "name", name);
+    }
+
+    /** Three comma-separated arguments; {@code count} is what the function takes, for the refusal. */
+    private void parseThree(String name, String count) {
+        for (int i = 0; i < 3; i++) {
+            if (i > 0 && !eat(',')) throw wrongArgumentCount(name, count);
+            parseExpression();
+        }
+    }
+
+    private void closeCall(String name) {
         if (!eat(')')) {
-            if (ch == ',') throw wrongArgumentCount(name, String.valueOf(count));
-            throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function " + name, "name", name);
+            throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function",
+                "Missing closing parenthesis for function " + name, "name", name);
         }
-        return args;
+    }
+
+    private void closeCall(String name, String count) {
+        while (ch == ' ') nextChar();
+        if (ch == ',') throw wrongArgumentCount(name, count);
+        closeCall(name);
+    }
+
+    private void parseName(String name) {
+        switch (name) {
+            case "x": out.add(Op.X); return;
+            case "y": out.add(Op.Y); return;
+            case "z": out.add(Op.Z); return;
+            default: break;
+        }
+        Double number = CONSTANTS.get(name);
+        if (number == null) {
+            throw new InputException("msg.parse.expr.unknown_variable_constant", "Unknown variable or constant: " + name, "name", name);
+        }
+        out.number(number);
     }
 
     private static InputException wrongArgumentCount(String name, String count) {
@@ -421,80 +434,36 @@ public class ExpressionParser {
      * {@code is('mask')} or {@code is('mask', dx, dy, dz)}: 1 when the block at that offset from the block being decided
      * matches the mask, else 0. The opening parenthesis is already eaten.
      */
-    private double parseIs() {
+    private void parseIs() {
         while (ch == ' ') nextChar();
-        if (ch != '\'' && ch != '"') {
-            throw new InputException("msg.parse.expr.is_needs_mask", "is() needs a mask in quotes first: is('stone', 0, -1, 0)");
-        }
+        if (ch != '\'' && ch != '"') throw needsMask();
         int quote = ch;
-        StringBuilder mask = new StringBuilder();
         nextChar();
+        int start = pos;
         while (ch != quote) {
             if (ch == -1) throw new InputException("msg.parse.expr.unclosed_quote", "A quote is not closed");
-            mask.append((char) ch);
             nextChar();
         }
+        String mask = expression.substring(start, pos).trim();
         nextChar();
-        int dx = 0, dy = 0, dz = 0;
         if (eat(',')) {
-            dx = (int) Math.round(parseExpression());
-            if (!eat(',')) throw wrongArgumentCount("is", "1 or 4");
-            dy = (int) Math.round(parseExpression());
-            if (!eat(',')) throw wrongArgumentCount("is", "1 or 4");
-            dz = (int) Math.round(parseExpression());
+            parseThree("is", "1 or 4");
+        } else {
+            for (int i = 0; i < 3; i++) out.number(0);
         }
-        if (!eat(')')) {
-            if (ch == ',') throw wrongArgumentCount("is", "1 or 4");
-            throw new InputException("msg.parse.expr.missing_closing_parenthesis_for_function", "Missing closing parenthesis for function is", "name", "is");
-        }
-        String text = mask.toString().trim();
-        if (text.isEmpty()) {
-            throw new InputException("msg.parse.expr.is_needs_mask", "is() needs a mask in quotes first: is('stone', 0, -1, 0)");
-        }
-        if (seenMasks != null) seenMasks.add(text);
-        if (world == null) {
-            if (validating) return 0;
-            throw new InputException("msg.parse.expr.needs_world",
-                "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
-        }
-        return world.matches(text, baseX + dx, baseY + dy, baseZ + dz) ? 1.0 : 0.0;
+        closeCall("is", "1 or 4");
+        if (mask.isEmpty()) throw needsMask();
+        if (reads == Reads.NO_WORLD) throw needsWorld();
+        out.is(mask);
     }
 
-    /**
-     * The mask texts the expression's {@code is()} calls read, in order (empty when it reads no world, or doesn't
-     * parse). Callers parse each with the mask parser, so a bad mask is refused before any block is decided.
-     */
-    public static List<String> worldMasks(String expression) {
-        ExpressionParser parser = new ExpressionParser(expression);
-        parser.validating = true;
-        parser.seenMasks = new ArrayList<>();
-        try {
-            parser.evaluate(0, 0, 0);
-        } catch (RuntimeException e) {
-            return new ArrayList<>();
-        }
-        return parser.seenMasks;
+    private static InputException needsMask() {
+        return new InputException("msg.parse.expr.is_needs_mask", "is() needs a mask in quotes first: is('stone', 0, -1, 0)");
     }
 
-    /**
-     * Validate the expression without evaluating.
-     * @return null if valid, error message if invalid
-     */
-    public static String validate(String expression) {
-        RuntimeException e = validateError(expression);
-        return e == null ? null : e.getMessage();
-    }
-
-    /** Null when {@code expression} evaluates, else why not (an InputException the player's language can show). */
-    public static RuntimeException validateError(String expression) {
-        try {
-            ExpressionParser parser = new ExpressionParser(expression);
-            parser.validating = true;
-            parser.evaluate(0, 0, 0);
-            return null;
-        } catch (RuntimeException e) {
-            return e;
-        }
+    static InputException needsWorld() {
+        return new InputException("msg.parse.expr.needs_world",
+            "is() reads the world, so it works only in masks (=...), the script brush and //generate", "name", "is");
     }
 
     /**

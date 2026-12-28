@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
 
 import com.mojang.brigadier.StringReader;
+import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -57,6 +58,11 @@ public final class DirectionArgumentType implements ArgumentType<String> {
     @Override
     public String parse(StringReader reader) throws CommandSyntaxException {
         int start = reader.getCursor();
+        int place = CommandVariables.takesPlace(reader.getRemaining());
+        if (place > 0) {
+            reader.setCursor(start + place);
+            return "me";
+        }
         String word = reader.readUnquotedString();
         String lower = word.toLowerCase(Locale.ROOT);
         if (!dev.buildpali.core.logic.type.Direction.SET.accepts(lower) || (reader.canRead() && !Character.isWhitespace(reader.peek()))) {

@@ -2,10 +2,11 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
+
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
+
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -14,7 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
+ * Runs edit commands: records them for a macro, checks their mask, holds the ones over the player's limit.
  */
 public final class CommandExecutionHelper {
 
@@ -22,27 +23,10 @@ public final class CommandExecutionHelper {
 
     private CommandExecutionHelper() {}
 
-    public static String prepareCommand(ServerCommandSource source, String command) {
-        try {
-            var player = source.getPlayer();
-            if (player != null) {
-                String playerId = player.getUuidAsString();
-                var macroService = MacroService.getInstance();
-                if (macroService.isRecording(playerId)) {
-                    macroService.recordCommand(playerId, command);
-                }
-                var resolved = ArgsService.getInstance().resolve(playerId, command);
-                if (!resolved.unknown().isEmpty()) {
-                    // a typo'd $name went on as written: say so (it failed later as a pattern no one could read)
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("args.unknown",
-                        "names", String.join(", ", resolved.unknown())), false);
-                }
-                return resolved.command();
-            }
-        } catch (Exception failure) {
-            LOG.debug("Macro recording or argument resolving failed", failure);
-        }
-        return command;
+    /** A recording macro gets the line as it was written, so {@code $name}s are read again when it plays. */
+    private static void record(CommandContext<ServerCommandSource> ctx, String commandArgs) {
+        String written = LineVariables.written(ctx.getInput());
+        recordCommand(ctx.getSource(), written != null ? written : commandArgs);
     }
 
     public static void recordCommand(ServerCommandSource source, String command) {
@@ -51,7 +35,7 @@ public final class CommandExecutionHelper {
             if (player != null) {
                 String playerId = player.getUuidAsString();
                 var macroService = MacroService.getInstance();
-                if (macroService.isRecording(playerId)) {
+                if (macroService.isRecording(playerId) && LineRuns.recordsNow()) {
                     macroService.recordCommand(playerId, command);
                 }
             }
@@ -60,26 +44,13 @@ public final class CommandExecutionHelper {
         }
     }
 
-    /** Resolves {@code $var} placeholders in a per-command {@code mask=} option and rejects syntax errors up front. */
+    /** Rejects syntax errors of a per-command {@code mask=} option up front (its variables are filled with the line). */
     public static String prepareMask(ServerCommandSource source, String rawMask) {
         if (rawMask == null || rawMask.trim().isEmpty()) return null;
-        String resolvedMask = rawMask.trim();
+        String mask = rawMask.trim();
         try {
-            var player = source.getPlayer();
-            if (player != null) {
-                var resolved = ArgsService.getInstance().resolve(player.getUuidAsString(), resolvedMask);
-                if (!resolved.unknown().isEmpty()) {
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("args.unknown",
-                        "names", String.join(", ", resolved.unknown())), false);
-                }
-                resolvedMask = resolved.command();
-            }
-        } catch (Exception failure) {
-            LOG.debug("Mask argument resolving failed", failure);
-        }
-        try {
-            MaskParser.parse(resolvedMask);
-            return resolvedMask;
+            MaskParser.parse(mask);
+            return mask;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return null;
@@ -96,7 +67,8 @@ public final class CommandExecutionHelper {
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
                                           String commandMask, BlockPos3i[] boxOverride) {
-        final String command = prepareCommand(ctx.getSource(), withSeed(ctx, commandArgs));
+        record(ctx, commandArgs);
+        final String command = withSeed(ctx, commandArgs);
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
         if (hasMask && mask == null) return 0;
@@ -128,7 +100,7 @@ public final class CommandExecutionHelper {
     private static final java.util.regex.Pattern SEED_OPTION = java.util.regex.Pattern.compile("(?:^|\\s)seed=(\\S+)");
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
-        commandArgs = prepareCommand(ctx.getSource(), withSeed(ctx, commandArgs));
-        return ShapeCommandExecutor.execute(ctx, commandArgs, null, onComplete);
+        record(ctx, commandArgs);
+        return ShapeCommandExecutor.execute(ctx, withSeed(ctx, commandArgs), null, onComplete);
     }
 }

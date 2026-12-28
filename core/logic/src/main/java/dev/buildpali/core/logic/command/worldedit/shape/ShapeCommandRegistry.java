@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit.shape;
 
+import dev.buildpali.core.logic.command.worldedit.CommandWords;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,7 +22,7 @@ public class ShapeCommandRegistry {
      */
     public void register(ShapeCommand command) {
         commands.put(command.getId(), command);
-        patterns.put(command.getId(), Pattern.compile(command.getPatternString()));
+        patterns.put(command.getId(), CommandWords.grammar(command.getPatternString()));
     }
 
     /**

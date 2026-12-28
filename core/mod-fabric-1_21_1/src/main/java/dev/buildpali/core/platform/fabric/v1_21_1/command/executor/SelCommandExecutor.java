@@ -144,8 +144,8 @@ public final class SelCommandExecutor {
         return SelTransformHandler.executeSelGrow(ctx, amount);
     }
 
-    public static int executeSelFuzzy(CommandContext<ServerCommandSource> ctx, int maxBlocks) {
-        return SelTransformHandler.executeSelFuzzy(ctx, maxBlocks);
+    public static int executeSelConnected(CommandContext<ServerCommandSource> ctx, dev.buildpali.core.logic.edit.ConnectedSelector.Options options) {
+        return SelTransformHandler.executeSelConnected(ctx, options);
     }
 
     // ========== Lasso Delegation ==========

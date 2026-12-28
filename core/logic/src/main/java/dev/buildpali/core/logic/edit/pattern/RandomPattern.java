@@ -70,6 +70,12 @@ public class RandomPattern implements Pattern {
     }
 
     @Override
+    public boolean needsAllCells() {
+        for (Pattern p : patternArray) if (p.needsAllCells()) return true;
+        return false;
+    }
+
+    @Override
     public int readDistance() {
         int d = 0;
         for (Pattern p : patternArray) d = ReadDistance.max(d, ReadDistance.of(p));

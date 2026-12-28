@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.command.form;
 import dev.buildpali.api.command.syntax.CommandValidation;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -14,13 +15,18 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies {@link CommandValidation} diagnostic formatting, fallback arithmetic, {@link ExpressionParser} hook, and plan resolution.
+ * Verifies {@link CommandValidation} diagnostic formatting, and plans: their variables, formulas and the places in their steps.
  */
 class CommandValidationTest {
 
+    @BeforeEach
+    void registerFormula() {
+        CommandValidation.setFormula(ExpressionParser.VALUES);
+    }
+
     @AfterEach
-    void clearEvaluator() {
-        CommandValidation.setExprEvaluator(null);
+    void clearFormula() {
+        CommandValidation.setFormula(null);
     }
 
     @Test
@@ -43,22 +49,21 @@ class CommandValidationTest {
     void validatePlanSubstitutesOriginVarsAssignmentsAndInlineCalc() {
         Map<String, String> vars = new LinkedHashMap<String, String>();
         vars.put("wall", "stone_bricks");
-        vars.put("topY", "=oy + 2**3");
+        vars.put("top_y", "$calc($oy + 2**3)");
         List<String> steps = Arrays.asList(
             "/bp generate cuboid $wall 5 4 5 at=$origin",
-            "/bp edit set air box=$ox,$oy,$oz..$calc($ox+4),$topY,$calc($oz+4)"
+            "/bp edit set air box=$ox,$oy,$oz..$calc($ox+4),$top_y,$calc($oz+4)"
         );
 
-        CommandValidation.PlanResult fallbackPlan = CommandValidation.validatePlan(
+        CommandValidation.PlanResult first = CommandValidation.validatePlan(
             new int[]{10, 64, 20}, vars, steps, CommandValidation.Result::ok);
 
-        assertTrue(fallbackPlan.valid);
-        assertTrue(fallbackPlan.errors.isEmpty());
-        assertEquals("/bp generate cuboid stone_bricks 5 4 5 at=10,64,20", fallbackPlan.steps.get(0).resolvedCommand);
-        assertEquals("/bp edit set air box=10,64,20..14,72,24", fallbackPlan.steps.get(1).resolvedCommand);
+        assertTrue(first.valid);
+        assertTrue(first.errors.isEmpty());
+        assertEquals("/bp generate cuboid stone_bricks 5 4 5 at=10,64,20", first.steps.get(0).resolvedCommand);
+        assertEquals("/bp edit set air box=10,64,20..14,72,24", first.steps.get(1).resolvedCommand);
 
-        CommandValidation.setExprEvaluator((expr, x, y, z) -> new ExpressionParser(expr).evaluate(x, y, z));
-        Map<String, String> parserVars = Collections.singletonMap("h", "=floor(max(4, y / 8))");
+        Map<String, String> parserVars = Collections.singletonMap("h", "$calc(floor(max(4, $oy / 8)))");
         CommandValidation.PlanResult parserPlan = CommandValidation.validatePlan(
             new int[]{10, 64, 20}, parserVars,
             Collections.singletonList("/bp generate cylinder stone 5 $h at=$origin"),
@@ -92,5 +97,51 @@ class CommandValidationTest {
 
         assertFalse(plan.steps.get(2).validation.valid);
         assertEquals("Unknown subcommand", plan.steps.get(2).validation.message);
+    }
+
+    private static CommandValidation.PlanResult plan(Map<String, String> vars, String... steps) {
+        return CommandValidation.validatePlan(new int[]{10, 64, 20}, vars, Arrays.asList(steps), CommandValidation.Result::ok);
+    }
+
+    @Test
+    void aPlanVariableHasOneValueAndSeesOnlyTheOnesBefore() {
+        for (String taken : new String[]{"ox", "origin", "calc", "facing", "Wall", "2nd", ""}) {
+            assertFalse(plan(Collections.singletonMap(taken, "1"), "/bp a").valid, taken);
+        }
+        assertFalse(plan(Collections.singletonMap("n", "$calc($n + 1)"), "/bp a").valid, "its own value");
+        Map<String, String> forward = new LinkedHashMap<String, String>();
+        forward.put("a", "$b");
+        forward.put("b", "2");
+        assertFalse(plan(forward, "/bp $a").valid, "a value declared later");
+        Map<String, String> inOrder = new LinkedHashMap<String, String>();
+        inOrder.put("b", "2");
+        inOrder.put("a", "$calc($b * 3)");
+        assertEquals("/bp 6 2", plan(inOrder, "/bp $a $b").steps.get(0).resolvedCommand);
+    }
+
+    @Test
+    void anEqualsSignDoesNotCalculate() {
+        CommandValidation.PlanResult plan = plan(Collections.singletonMap("h", "=oy - 60"), "/bp a");
+        assertFalse(plan.valid);
+        assertTrue(plan.errors.get(0).contains("$calc($oy - 60)"), plan.errors.get(0));
+        assertEquals("/bp mask y(..63)", plan(Collections.singletonMap("m", "y(..63)"), "/bp mask $m").steps.get(0).resolvedCommand);
+    }
+
+    @Test
+    void aStepIsWrittenBackAsACommandLine() {
+        Map<String, String> vars = Collections.singletonMap("text", "costs $$5");
+        CommandValidation.PlanResult plan = plan(vars, "/bp say $text or $$6", "/bp fill $text? $gone?", "/bp mask regex('a$')");
+        assertTrue(plan.valid);
+        assertEquals("/bp say costs $$5 or $$6", plan.steps.get(0).resolvedCommand);
+        assertEquals("/bp fill text=costs $$5", plan.steps.get(1).resolvedCommand);
+        assertEquals("/bp mask regex('a$')", plan.steps.get(2).resolvedCommand);
+    }
+
+    @Test
+    void withoutAFormulaLayerOnlyFormulasAreRefused() {
+        CommandValidation.setFormula(null);
+        assertTrue(plan(Collections.singletonMap("m", "stone"), "/bp set $m").valid);
+        assertFalse(plan(null, "/bp set $calc(1+1)").valid);
+        assertFalse(plan(Collections.singletonMap("m", "$calc(1+1)"), "/bp set $m").valid);
     }
 }

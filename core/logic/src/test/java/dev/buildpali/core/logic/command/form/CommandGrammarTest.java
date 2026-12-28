@@ -14,7 +14,7 @@ class CommandGrammarTest {
 
     private static final List<String> LINES = Arrays.asList(
         "bp edit caves",
-        "bp edit caves <density:number(0..100)> <opts:options>",
+        "bp edit caves <density:number(0..1)> <opts:options>",
         "bp edit stack <count:integer(1..)> <dir:direction>",
         "bp selection pos1 <point:point>",
         "bp history snapshot <index:integer> select");
@@ -52,7 +52,7 @@ class CommandGrammarTest {
         JsonObject density = caves.getAsJsonObject("density");
         assertEquals("number", density.get("type").getAsString());
         assertEquals(0, density.get("minimum").getAsDouble());
-        assertEquals(100, density.get("maximum").getAsDouble());
+        assertEquals(1, density.get("maximum").getAsDouble());
         JsonObject count = any.get(2).getAsJsonObject().getAsJsonObject("properties").getAsJsonObject("count");
         assertEquals("integer", count.get("type").getAsString());
         assertEquals(1, count.get("minimum").getAsDouble());

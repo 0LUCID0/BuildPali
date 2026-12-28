@@ -77,7 +77,7 @@ public final class CommandRootCases {
                 // measured nothing ("0 alias roots ours"); a first /reload mounts it the way a loaded world does
                 step(2, () -> {
                     AliasArgCases.run("/bp custom alias delete " + OWN_ALIAS);
-                    AliasArgCases.run("/bp custom alias add " + OWN_ALIAS + " bp edit set {b:pattern}");
+                    AliasArgCases.run("/bp custom alias add " + OWN_ALIAS + " 'bp edit set $b' b=pattern");
                     before = dispatcher();
                     var server = MC.getServer();
                     server.execute(() -> server.reloadResources(server.getDataPackManager().getEnabledIds()));

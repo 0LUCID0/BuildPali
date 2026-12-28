@@ -43,12 +43,12 @@ public final class PipelineSubCommandHandler {
                         .then(CommandManager.argument("preset", StringArgumentType.word())
                                 .suggests((c, b) -> { for (String n : PipelinePresets.names()) b.suggest(n); return b.buildFuture(); })
                                 // maxCycles before goal (see ModuleCommands.attach)
-                                .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
+                                .then(CommandManager.argument("cycles", IntegerArgumentType.integer(1, 20))
                                         .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                                 .executes(ctx -> executePipelineRunUntil(ctx,
                                                         StringArgumentType.getString(ctx, "preset"),
                                                         StringArgumentType.getString(ctx, "goal"),
-                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))
+                                                        IntegerArgumentType.getInteger(ctx, "cycles")))))
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executePipelineRunUntil(ctx,
                                                 StringArgumentType.getString(ctx, "preset"),

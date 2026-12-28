@@ -117,7 +117,7 @@ public class SchematicCommands {
                                                   String rawOpts) {
         try {
             CommandOptions options = CommandOptions.parse(
-                rawOpts, Map.of("at", CommandOptions.Kind.VALUE), new FlagDictionary(), null);
+                rawOpts, Map.of("at", CommandOptions.Kind.WHOLE), new FlagDictionary(), null);
             String rawAt = options.value("at", null);
             BlockPos anchor = null;
             if (rawAt != null) {

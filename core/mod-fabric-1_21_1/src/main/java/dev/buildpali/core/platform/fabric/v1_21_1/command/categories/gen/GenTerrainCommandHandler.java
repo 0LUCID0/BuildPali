@@ -62,11 +62,11 @@ public final class GenTerrainCommandHandler {
                 })
                 .then(OptionsArgument.attach(
                     CommandManager.argument("pattern", PatternArgumentType.pattern())
-                        .then(OptionsArgument.attach(CommandManager.argument("maxHeight", IntegerArgumentType.integer(1, 256)),
+                        .then(OptionsArgument.attach(CommandManager.argument("height", IntegerArgumentType.integer(1, 256)),
                             OptionsArgument.AT, (ctx, o) -> {
                                 int[] pos = OptionsArgument.at(ctx, o);
                                 return pos == OptionsArgument.INVALID_POS ? 0
-                                    : GenExecutionHelper.executeHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "maxHeight"), pos);
+                                    : GenExecutionHelper.executeHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "height"), pos);
                             })),
                     OptionsArgument.AT, (ctx, o) -> {
                         int[] pos = OptionsArgument.at(ctx, o);

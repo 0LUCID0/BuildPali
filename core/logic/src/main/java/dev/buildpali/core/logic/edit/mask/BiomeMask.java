@@ -34,6 +34,6 @@ public final class BiomeMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "$" + biomeId;
+        return "biome(" + biomeId + ")";
     }
 }

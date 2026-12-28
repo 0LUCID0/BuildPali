@@ -1,17 +1,16 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
+import dev.buildpali.api.msg.InputException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import java.util.HashSet;
 
-/** $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart. */
+/** $variables in a command: inside a word, $$, list items, $calc, unknown names refused, and saved across a restart. */
 class ArgsServiceTest {
 
     static final String P = "uuid-args-test";
@@ -33,42 +32,44 @@ class ArgsServiceTest {
     }
 
     @Test
-    void unknownNamesAreReported() {
-        args.setArg(P, "ta", "stone");
-        var r = args.resolve(P, "set $nosuchvar_xyz,$ta");
-        assertEquals("set $nosuchvar_xyz,stone", r.command());
-        assertEquals(List.of("$nosuchvar_xyz"), r.unknown());
+    void unknownNamesAreRefused() {
+        args.setArg(P, "myroof", "stone");
+        InputException capital = assertThrows(InputException.class, () -> args.resolveArgs(P, "set $myRoof"));
+        assertEquals("myroof", capital.getArgs()[3], "the small name is shown, not taken silently");
+        InputException near = assertThrows(InputException.class, () -> args.resolveArgs(P, "set $myrof"));
+        assertEquals("msg.parse.template.unknown_name_near", near.getKey());
+        assertTrue(near.getMessage().contains("$myroof"), near.getMessage());
+        InputException none = assertThrows(InputException.class, () -> args.resolveArgs(P, "set $qqqqqqqqqqqqqqq"));
+        assertEquals("msg.parse.template.unknown_name", none.getKey());
     }
 
     @Test
-    void nthAndRandom() {
-        args.setArg(P, "tl", "50%grass_block,30%dirt,20%stone");
-        assertEquals("set dirt", args.resolveArgs(P, "set $tl[2]"));
-        // past the end: left and reported
-        var r = args.resolve(P, "set $tl[9]");
-        assertEquals("set $tl[9]", r.command());
-        assertEquals(List.of("$tl[9]"), r.unknown());
-        // one item at random, its weight dropped
-        Set<String> seen = new HashSet<>();
-        for (int i = 0; i < 300; i++) seen.add(args.resolveArgs(P, "$tl?"));
-        assertEquals(Set.of("grass_block", "dirt", "stone"), seen);
+    void aPartIsOneItemWithoutItsWeight() {
+        args.setArg(P, "tl", "weight(5,grass_block),dirt,weight(2,if(solid(),stone,sand))");
+        assertEquals("set grass_block", args.resolveArgs(P, "set $tl.1"));
+        assertEquals("set dirt", args.resolveArgs(P, "set $tl.2"));
+        assertEquals("set if(solid(),stone,sand)", args.resolveArgs(P, "set $tl.3"));
+        for (String gone : List.of("$tl.0", "$tl.4", "$tl.x")) {
+            assertEquals("msg.parse.template.no_part",
+                assertThrows(InputException.class, () -> args.resolveArgs(P, gone), gone).getKey());
+        }
+        assertEquals("dirt", args.resolveArgs(P, "$terrain.2"), "a built-in list");
     }
 
     @Test
-    void weightsDecideTheRandomPick() {
-        int grass = 0;
-        for (int i = 0; i < 4000; i++) if (ArgsService.pick("90%grass_block,10%dirt", "?", null).equals("grass_block")) grass++;
-        assertTrue(grass > 3400 && grass < 3800, "about 90% grass: " + grass);
+    void oneItemAtRandomIsThePatternPick() {
+        args.setArg(P, "tl", "stone,dirt");
+        assertEquals("set pick(stone,dirt)", args.resolveArgs(P, "set pick($tl)"));
+        assertEquals("msg.parse.template.optional_not_here",
+            assertThrows(InputException.class, () -> args.resolveArgs(P, "set $tl?")).getKey());
     }
 
     @Test
-    void builtInWeightedArgsUseNativeWeightSyntax() {
-        String terrain = args.listGlobalArgs().get("terrain");
-        assertTrue(terrain.contains("weight("), terrain);
-        assertEquals("dirt", args.resolveArgs(P, "$terrain[2]"));
-        Set<String> seen = new HashSet<>();
-        for (int i = 0; i < 400; i++) seen.add(args.resolveArgs(P, "$terrain?"));
-        assertTrue(seen.contains("grass_block") && seen.contains("dirt"));
+    void calcReadsVariablesWithTheirDollar() {
+        args.setArg(P, "myr", "7");
+        assertEquals("sphere stone 15", args.resolveArgs(P, "sphere stone $calc($myr * 2 + 1)"));
+        InputException bare = assertThrows(InputException.class, () -> args.resolveArgs(P, "sphere stone $calc(myr * 2 + 1)"));
+        assertEquals("$calc($myr * 2 + 1)", bare.getArgs()[1]);
     }
 
     @Test

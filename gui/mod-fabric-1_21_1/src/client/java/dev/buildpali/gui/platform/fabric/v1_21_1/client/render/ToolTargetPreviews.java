@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -135,8 +135,8 @@ final class ToolTargetPreviews {
         if (!Objects.equals(k, magicKey)) {
             magicKey = k;
             BlockPos.Mutable m = new BlockPos.Mutable();
-            // the same options, read the same way, as the server's (FuzzySelector.parse): the preview is the selection
-            FuzzySelector.Options o = FuzzySelector.parse(words, new FuzzySelector.Options());
+            // the same options, read the same way, as the server's (ConnectedSelector.parse): the preview is the selection
+            ConnectedSelector.Options o = ConnectedSelector.parse(words, new ConnectedSelector.Options());
             o.maxBlocks = limit;
             o.id = p -> Registries.BLOCK.getId(world.getBlockState(m.set(p.getX(), p.getY(), p.getZ())).getBlock()).toString();
             o.state = p -> world.getBlockState(m.set(p.getX(), p.getY(), p.getZ())).toString();
@@ -144,7 +144,7 @@ final class ToolTargetPreviews {
                 BlockPos bp = new BlockPos(p.getX(), p.getY(), p.getZ());
                 return !world.getBlockState(bp).getCollisionShape(world, bp).isEmpty();
             };
-            FuzzySelector.Result r = FuzzySelector.select(BlockPos3i.of(at.getX(), at.getY(), at.getZ()), o);
+            ConnectedSelector.Result r = ConnectedSelector.select(BlockPos3i.of(at.getX(), at.getY(), at.getZ()), o);
             // what the click makes of the selection in the set mode on, by the server's rule, drawn as selections are
             magicRegion = r.positions.isEmpty() ? null : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.combined(
                 new dev.buildpali.api.region.BlockSetRegion(r.positions), op);

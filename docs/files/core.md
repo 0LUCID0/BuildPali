@@ -129,10 +129,10 @@ Registers and dispatches editor commands.
 
 Resolves command aliases and their arguments.
 
-- `AliasArgs.java` — An alias template filled with what the player typed - the one place both ways of running an alias go through (/name ...
+- `AliasArgs.java` — An alias filled with what the player typed: the one place both ways of running an alias go through (/name ...
 - `AliasMemoryStore.java` — Manages the in-memory storage, ownership namespaces, and permission sharing for command aliases.
-- `AliasParameterParser.java` — Handles parsing, validation, and substitution of alias parameter templates.
 - `AliasStorage.java` — Persistent storage for command aliases.
+- `AliasTemplate.java` — An alias as it is written and stored: the command with $name places, and the types declared beside it.
 - `CommandAliasRegistry.java` — Command alias system for BuildPali.
 - `CommandAliasServiceImpl.java` — Default implementation of CommandAliasService.
 - `PresetAliasLoader.java` — Generic data-driven loader for command alias presets.
@@ -150,8 +150,10 @@ The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its pat
 Defines typed arguments and options for editor commands.
 
 - `BoxOption.java` — Parses a bounding box option box=x1,y1,z1..x2,y2,z2 for selection commands so inline box overrides share one format everywhere.
+- `BrushCommandText.java` — The ;-separated commands a command brush runs at each point, in the same notation as every other template: $x $y $z are the point, $size the radius, $$name the player's own variable.
 - `CommandOptions.java` — Reads the options at the end of any /bp command in one way: name=value words, and one-letter flags that the FlagDictionary expands to them, in any order or bundle (-eb = -b -e).
 - `CommandTreeLint.java` — Checks the /bp command paths against the structure rules (one command, one path), so a path that breaks them fails a test instead of reaching players.
+- `CommandVariables.java` — Where $name counts in a /bp line: filled once before the line is read, and shown as valid while typed.
 - `FlagDictionary.java` — The one place a one-letter flag gets its meaning: built-in letters fixed for every command, plus each player's own letters, each expanding to name=value options.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
@@ -163,6 +165,7 @@ Adapts compatible command inputs to editing operations.
 
 - `BlockProvider.java` — Interface for providing block instances by name.
 - `CommandResult.java` — Result of a BuildPali command execution.
+- `CommandWords.java` — Decides what one word of an engine command line is: text in quotes, such as a sign's, keeps its spaces and its case.
 - `WorldEditCommands.java` — BuildPali command parser and executor.
 - `WorldEditCommandsHelper.java` — Helper class containing common logic, noise generation, and utility methods for ShapeCommand and SelectionCommand implementations.
 - `WorldEditLegacyHandler.java` — Handles legacy WorldEdit command execution, including history (undo/redo), masks, and syntax error messages.
@@ -254,10 +257,11 @@ Resolves block and selection data used by edit operations.
 
 - `BlockColorTable.java` — Block colours as the textures draw them: per block id its top, side and bottom face's representative colour (linear-light mean, see Oklab).
 - `BlockColors.java` — Picking a building block by colour, from PlatformBlockInfo#buildingColors(String) (narrowed by the player's //gtexture when it leaves any of them): FastAsyncWorldEdit's #darken, #lighten, #desaturate, #saturate, #aver...
+- `ConnectedSelector.java` — Selects the blocks joined to a clicked one, spreading to neighbours of the same kind: /bp selection connected and the editor's magic select, which show and make the same selection.
 - `CoreEditModule.java` — Main facade for the edit system in core:logic.
 - `FunctionValues.java` — Parses numeric and block-coordinate values for typed calls, keeping positions distinct from displacements.
-- `FuzzySelector.java` — Flood-fill–based selection that expands from a seed position to all 6-connected blocks sharing the same block type.
 - `ImagePalette.java` — The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16 concretes, 16 wools and 17 terracottas, the blocks that tile flat in one colour.
+- `NoiseField.java` — The 3D noise behind noise(...): one kind, size and seed, read by the mask and the pattern alike, so a mask picks out exactly the patches a pattern with the same arguments makes.
 - `NoiseFunctions.java` — The noises FastAsyncWorldEdit's noise patterns pick blocks by (#simplex, #perlin, #rmf, #voronoi), each 0..1 at a point, the same every time for the same point.
 - `NoiseKind.java` — The 2D noise set for height fields (edit noise , the noise brush): each kind's word and other names, and the seeded field it samples, so the command, the brush and their suggestions read one list and one implementation.
 - `Oklab.java` — The one colour model every "nearest block by colour" choice uses (image blocks, colour patterns, the client's gradients and colour filter).
@@ -299,7 +303,7 @@ Decides which positions an edit may affect.
 - `BrightnessMask.java` — A mask that passes blocks whose light level (block light or sky light) falls within [minBrightness, maxBrightness].
 - `CompositeMask.java` — AND, OR, XOR and NOT over other masks.
 - `DynamicTagMask.java` — Mask that dynamically prioritises checking platform tag keys (e.g.
-- `ExpressionMask.java` — WorldEdit's expression mask, =y>64 && x<0: matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
+- `ExpressionMask.java` — The expression mask expr(y>64 && x<0): matches where the expression is above zero, with x, y, z the block's world coordinates; is('mask', dx, dy, dz) reads the bound world.
 - `FaweMaskSyntax.java` — Reads FAWE's bracketed arguments ([stone][1][3]), which only the conversion of FAWE masks and patterns into BuildPali's spelling needs (WorldEditMasks, the pattern syntax); /bp masks call functions instead.
 - `HotbarMask.java` — FastAsyncWorldEdit's #hotbar mask: the blocks in the hotbar of the player whose edit this is (read as the edit runs, from what the platform bound).
 - `Mask.java` — A mask determines which blocks should be affected by an operation.
@@ -310,14 +314,13 @@ Decides which positions an edit may affect.
 - `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
-- `NoiseMask.java` — A mask that passes blocks based on a Perlin-noise value at their position.
+- `NoiseMask.java` — noise(kind,min..max): the cells whose noise lies in a band of 0..1, so the same place always answers the same.
 - `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
 - `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
 - `RadiusMask.java` — FastAsyncWorldEdit's radius mask {[min][max]}: blocks between min and max blocks from where the edit starts — a brush's clicked block, so a sphere brush with {[3][5]} paints a shell.
 - `ReadDistance.java` — Arithmetic on declared read distances of masks and patterns, so a composite or an offset never overflows past #UNBOUNDED and an edit can tell whether it must decide its whole area before writing.
 - `RegionMask.java` — A mask that passes only for blocks inside the player's current selection region (pos1/pos2 bounding box).
 - `SelectionRegionMask.java` — WorldEdit's #region / #selection / #sel (and the #dregion family): inside the current selection's box.
-- `SimplexMask.java` — FastAsyncWorldEdit's #simplex[scale][min][max]: blocks where simplex noise, stretched over scale blocks, is between min and max percent (0 the lowest, 100 the highest) — a band of the noise, so the same place always a...
 - `SlopeMask.java` — FastAsyncWorldEdit's terrain masks, all read from the height of the ground around a block: #angle[min][max] (also /[min][max]): the slope — the steepest rise over the neighbouring columns, along x, z and both diagonal...
 - `SurfaceAngleMask.java` — FastAsyncWorldEdit's #surfaceangle[min][max][size]: surface blocks (not air, touching air) whose face points between min and max degrees from straight up — 0 a flat top, 90 a wall.
 - `SurfaceMask.java` — A mask that passes only for blocks that are exposed to air — i.e.
@@ -373,12 +376,15 @@ Batches block changes and coordinates edit execution.
 - `SectionHaloReader.java` — Read-only world view for chunk-column streaming edits, caching bounded east/south column borders before writes flush.
 - `SimpleBatchOperation.java` — Simple implementation of BatchOperation for grouping block changes.
 - `TickBudgetTracker.java` — Tracks the remaining server-tick time (50 ms minus elapsed tick work, safety margin, and rolling side-effect overhead) within a configured upper bound and minimum floor so edits yield automatically on busy ticks.
+- `WholeAreaCells.java` — The cells of one edit whose pattern must know all of them before it can place any (Pattern#needsAllCells).
+- `WholeAreaException.java` — Refuses an edit whose pattern counts its cells (exact(...)) where the count cannot be kept: too many cells, or writes that go to other places than the cells counted.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/edit/paint
 
 Surface painting: recolours a surface's ground by its shape through opt-in presets, deterministic and physical (SURFACE_PAINT_DESIGN).
 
 - `BlueNoise.java` — The dither thresholds surface painting picks blocks with: one tiling 64x64 blue-noise table, made once from a fixed seed by void-and-cluster, so thresholds scatter evenly with no axis pattern and never depend on the o...
+- `Dither.java` — The ways to mix two blocks where one gives way to the other: a threshold for each cell, from its position alone, so chunks, threads and a repeated edit agree and changing one cell never moves its neighbours.
 - `PaintPhysics.java` — Whether a painted block survives where it is put, and what replaces it when it would not (sand falling off an overhang, grass going to dirt under cover, powder setting in water): the correctness step every preset passes.
 - `PaintPreset.java` — The style half of surface painting as data: which surface measures move the score, by how much, and which blocks the score maps to, layer by layer, so no look is baked into the rule and each preset is opt-in by name.
 - `SurfacePaint.java` — Recolours a surface's ground by its shape (SURFACE_PAINT_DESIGN): one score per cell from the normal, hollowness, depth, noise and a painted light, mapped through a preset's block ramp with blue-noise dither, then kep...
@@ -392,25 +398,29 @@ Selects which block an edit places at a position.
 - `BufferedPattern.java` — FastAsyncWorldEdit's #buffer[pattern] and #buffer2d[pattern]: each block (each column, for 2d) is set once per stroke, so a brush dragged over the same spot doesn't keep re-rolling it.
 - `ClipboardPattern.java` — A spatially-aware pattern that reads blocks from the player's active clipboard.
 - `ColorPattern.java` — FastAsyncWorldEdit's #color pattern: the block nearest a colour — #color:ff0000, #color:255,0,0, #color:red (a dye's colour), or with brackets, #color[ff0000].
-- `GradientPattern.java` — A gradient of blocks, like Axiom's Gradient Painter: #gradient[axis][list].
+- `ExactCells.java` — One edit's cells for its ExactPatterns: collects them, then shares them out by the rank of each cell's hash.
+- `ExactPattern.java` — exact(stone,weight(3,dirt)): a list whose entries get exactly their share of the edit's cells, at random places.
+- `GradientPattern.java` — gradient(axis,pattern,...), like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from one end to the other.
 - `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
 - `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
 - `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
 - `MaskedPattern.java` — FastAsyncWorldEdit's #mask[mask][pattern][else]: where the block matches the mask, the first pattern; elsewhere the second (left out: the block stays as it is).
-- `NoisePattern.java` — A pattern that selects between multiple inner patterns based on a Perlin-noise value at each block's position.
-- `NoisePickPattern.java` — FastAsyncWorldEdit's noise patterns — #simplex[scale][list], #perlin[scale][list], #rmf[scale][list] (ridged multifractal), #voronoi[scale][list]: a weighted list picked by noise instead of at random, so the picks com...
+- `NbtFunctions.java` — Reads the pattern functions that put blocks with data: nbt(block,'SNBT',i=1..20) and sign(block,'text',...).
+- `NoisePickPattern.java` — noise(kind,pattern,...): a weighted list picked by noise instead of at random, so the picks come in smooth patches (cells for voronoi) about size blocks across.
 - `PatternCompletion.java` — Finds where pattern Tab completion is typing and what canonical text to offer for a number, so completion only suggests forms the pattern parser accepts (weight(60,stone), never the refused 60%stone).
 - `PatternFunctions.java` — Built-in pattern functions (name(args)), providing one canonical spelling for every BuildPali pattern beyond plain blocks, block tags, and random comma lists.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
+- `PickPattern.java` — pick(stone,weight(3,dirt)): one entry of the list for the whole edit, chosen by weight from the command's seed.
 - `PositionRandom.java` — Random choices made from a cell's position and the command's seed, so a pattern gives the same block for the same cell whatever thread or order the cells are processed in, and the same seed repeats a result.
 - `RandomPattern.java` — Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
-- `ScatterPattern.java` — A pattern that applies an inner pattern with a given probability per block, rolled from the position and the seed.
+- `ScatterPattern.java` — scatter(chance,pattern): each cell gets the inner pattern with the given chance, rolled from its position and the command's seed; the others keep their block.
 - `SessionPatternContext.java` — The context an edit session hands its patterns: the world (for patterns that look around), the player, by id (for #clipboard and hand, which are bound per player), and the command's seed (random patterns pick from it).
 - `ShadePattern.java` — FastAsyncWorldEdit's colour patterns: each block becomes the building block whose colour is nearest a colour worked out from its own — #darken / #lighten: the nearest one darker / lighter; #desaturate[percent]: that m...
 - `ShiftedPattern.java` — FastAsyncWorldEdit's patterns that evaluate another pattern somewhere else: #offset[pattern][dx][dy][dz]: what the pattern gives that far away (#offset[#existing][0][-1][0] copies the block below up); #!x[pattern] (al...
 - `SingleBlockPattern.java` — Simple single-block pattern implementation.
+- `SpacedPattern.java` — spaced(distance,pattern): scattered cells that are never closer than distance to each other, where scatter rolls every cell alone and leaves clumps and gaps.
 - `SpreadPattern.java` — FastAsyncWorldEdit's spread patterns: another pattern taken from a place nearby, chosen from the position and seed.
 - `SurfaceLayerPattern.java` — A surface-layer pattern that places blocks only at the top-most non-air position in each XZ column — up to depth layers deep.
 - `SurfacePaintPattern.java` — surfacepaint(preset, seed=, depth=, shade=): paints the surface of whatever the edit covers with SurfacePaint, keeping one painter per edit so its tiles are read once and the player's colours apply.
@@ -478,9 +488,10 @@ Supplies diagnostics for editing examples.
 
 Evaluates bounded expressions used in edits.
 
+- `CompiledExpression.java` — A formula read once by ExpressionParser and evaluated per cell; it never changes, so threads can share one.
 - `DeformExpression.java` — WorldEdit's deform expressions: statements separated by ; that move a point — x*=1.5; y-=0.2*sin(x*3) — each an assignment to x, y or z (=, +=, -=, *=, /=) whose right side is an ExpressionParser expression of the cur...
 - `ExpressionBudget.java` — WorldEdit's //timeout for BuildPali: how long an expression-driven edit (generate, deform, the script brush) may keep evaluating before it stops.
-- `ExpressionParser.java` — Mathematical expression parser and evaluator for 3D generation.
+- `ExpressionParser.java` — The formula layer's only reader: turns a formula's text into a CompiledExpression once, and owns its names and grammar.
 - `WorldEditExpressions.java` — Translates FAWE comparison expressions into native function calls while preserving operand boundaries.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/extension
@@ -784,14 +795,17 @@ Regression tests for core logic clipboard transform behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/form
 
 - `CommandGrammarTest.java` — Checks the typed-line reading and the GBNF and JSON schema made from it.
-- `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, fallback arithmetic, ExpressionParser hook, and plan resolution.
+- `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, and plans: their variables, formulas and the places in their steps.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 
 - `BoxOptionTest.java` — Unit tests for BoxOption parsing and syntax rejection.
+- `BrushCommandTextTest.java` — Command brush texts: the point and radius go in with a $, and what cannot be filled is refused when the brush is bound.
 - `CommandOptionsTest.java` — Proves options read the same in any order or bundle, flags mean one thing everywhere, and player flags cannot take a built-in letter.
 - `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
+- `CommandVariablesTest.java` — Variables in a whole /bp line: filled in every word once, one word each, stored texts kept, names completed.
 - `PosOptionTest.java` — Unit tests for PosOption coordinate parsing and syntax rejection.
+- `ValueTemplateTest.java` — Proves the template layer fills names, parts, ranges and $calc as the symbol table says, refuses the rest at its place, and never calculates outside $calc, reads a value again, loops, or runs anything.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
 
@@ -810,7 +824,7 @@ Regression tests for core logic clipboard transform behavior.
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit
 
 - `BlockColorTableTest.java` — Pins the block colour table's text form and that a resource-pack table sent by one player recolours only their picks.
-- `FuzzySelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
+- `ConnectedSelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
 - `ImagePaletteTest.java` — Pictures made of blocks: each pixel's nearest concrete, wool or terracotta.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
 - `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
@@ -843,6 +857,7 @@ Regression tests for core logic edit operation behavior.
 - `ChunkUpdatePacerTest.java` — Verifies ClientUpdateBudget limits and ChunkUpdatePacer closest-first ordering, per-tick chunk/byte caps, light-busy deferral with bounded wait, and unwatched chunk dropping.
 - `ClientUpdateBudgetTest.java` — Checks that edit resends follow the slowest client's reported chunk rate within the floor and the ceiling.
 - `CompressedBatchOperationTest.java` — Pins that compressed batches decode losslessly, keeping block properties and extreme coordinates, at over 20x on a cuboid.
+- `ExactPatternTest.java` — Proves exact(...) gives every entry its exact number of cells, whatever order the cells come in and whatever masks leave out.
 - `HistoryAwareBatchQueueEditEventsTest.java` — An edit's ID is fixed when its job starts writing and kept in history, and the queue says when that edit started and how it ended, so a caller can wait for its own edit by ID and an undo can name what it reverted.
 - `HistoryAwareBatchQueueSplitTest.java` — History has to hear every block of an edit, or its undo leaves the rest standing: the parts of a batch bigger than one of the queue's micro-batches (8192 blocks), and every batch of an edit the session sent in several...
 - `NeighbourReadOrderTest.java` — An edit whose mask or pattern reads neighbouring cells gives the same result in any processing order, even past the session's 50,000-cell flush, and composite masks keep the read distance of their parts.
@@ -854,6 +869,7 @@ Regression tests for core logic edit operation behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
 
+- `DitherTest.java` — Dither thresholds are even on a floor and on both walls, and the chosen cells touch less than random ones do.
 - `SurfacePaintTest.java` — Surface painting is deterministic, seamless across strokes and physical, and its blue-noise dither beats plain rounding on banding, terrace-edge alignment and colour error (SURFACE_PAINT_DESIGN, 검증).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
@@ -864,9 +880,12 @@ Regression tests for core logic edit pattern behavior.
 - `FawePatternSyntaxTest.java` — FastAsyncWorldEdit's extra patterns, on a small made-up world.
 - `GradientPatternTest.java` — #gradient: equal bands of its list across the selection box, an axis range or out from the centre.
 - `HeightPatternTest.java` — height(): each band's pattern at the Y it covers, ends included, first band wins, other heights left alone.
+- `NbtFunctionsTest.java` — Proves nbt(...) and sign(...) fill their quoted template per value, become list entries, and refuse what cannot be data.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
+- `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
+- `SpacedPatternTest.java` — spaced(): no two chosen cells nearer than the distance, no large hole, the same cells from any order.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/remap
 
@@ -884,8 +903,10 @@ Regression tests for core logic edit remap behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/expression
 
+- `CompiledExpressionTest.java` — Proves the compiled formula gives what the per-cell reader (InterpretedExpression) gave, results and refusals, also when threads share it, and that a formula stays one expression: no loops, assignments, recursion or c...
 - `DeformExpressionTest.java` — WorldEdit's deform statements over BuildPali's expression parser.
 - `ExpressionParserTest.java` — Pins expression operator precedence (comparisons bind tighter than &&, && tighter than ||) and the angle units.
+- `InterpretedExpression.java` — The evaluator that read the text again for every cell, kept only as the reference CompiledExpression is compared with.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/generator/tree
 
@@ -1017,6 +1038,12 @@ Connects client-side editing services to the game.
 - `SelectionRenderer.java` — Fallback selection box renderer for the core module.
 - `VisualizerClientInit.java` — Holds the client's copy of the selection corners for SelectionRenderer, plus a render hook used only as an entrypoint.
 
+## core/mod-fabric-1_21_1/src/client/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/client
+
+Client-only game hooks of the core module: how /bp lines look and complete in the game's own command input.
+
+- `ChatVariablesMixin.java` — The chat and command block input: a $name in a /bp line is not marked red where a number, direction or point is due, the arguments after it still complete, and the name itself completes.
+
 ## core/mod-fabric-1_21_1/src/client/resources
 
 - `buildpali-core.client.mixins.json` — Mixin configuration of the module: which mixin classes apply on which side.
@@ -1064,13 +1091,13 @@ Stores copied blocks and their placement bounds.
 
 Registers and dispatches editor commands.
 
-- `AliasContext.java` — What an alias takes from the game: the {@name} values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
-- `AliasSuggestions.java` — Suggestions for an alias's arguments by the placeholder the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument...
+- `AliasContext.java` — What an alias takes from the game: the $name situation values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
+- `AliasSuggestions.java` — Suggestions for an alias's arguments by the place the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument not gi...
 - `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
 - `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
-- `CommandExecutionHelper.java` — Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
+- `CommandExecutionHelper.java` — Runs edit commands: records them for a macro, checks their mask, holds the ones over the player's limit.
 - `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `CommandRegistryState.java` — Shared state for command registry.
 - `CommandServices.java` — Central service locator for command-related services.
@@ -1078,6 +1105,8 @@ Registers and dispatches editor commands.
 - `DynamicRootCommandManager.java` — Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
 - `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
+- `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
+- `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
@@ -1095,10 +1124,11 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
-- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, density as one percentage, and semantic radius bounds (brush, search, workload, s...
+- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked against the...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
 - `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...
+- `RatioArgumentType.java` — A share of something (density, chance, threshold) from 0 to 1 in every command, as in patterns, masks and vanilla's integrity; a percentage out of WorldEdit habit is refused with the number to type instead.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
@@ -1206,7 +1236,7 @@ Executes edit commands against player and world state.
 - `PullBrush.java` — FastAsyncWorldEdit's pull brush: each dab pulls what is under the brush one block toward you — every block of the sphere takes the block one step further away along the line from your eyes — so terrain can be dragged...
 - `SelChunkOperationsHandler.java` — Handles chunk selection, chunk expansion, and chunk inspection commands.
 - `SelCommandExecutor.java` — 영역 선택(Selection) 관련 명령어 실행기.
-- `SelFuzzyHandler.java` — Handles fuzzy connected block selection (Magic Select / FAWE fuzzy selection).
+- `SelConnectedHandler.java` — Selects the blocks joined to the one a player looks at, for the command and for the editor's plain magic select.
 - `SelGeometryHandler.java` — 구형(Sphere), 원통(Cylinder), 타원체(Ellipsoid) 기하 선택 및 인터랙티브 완드 클릭 모드 전담 핸들러.
 - `SelLassoHandler.java` — 2D 다각형 올가미(Lasso), 3D 볼록 껍질(Convex-Hull) 올가미 및 스마트 페이스 탐지 전담 핸들러.
 - `SelMaskFilterHandler.java` — Handles mask-based selection filtering, boundary trimming, and freehand paint selection.
@@ -1320,7 +1350,6 @@ Provides access to block data and lighting for edits.
 Hooks game events and rendering for editor behavior.
 
 - `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
-- `BrushRecipeCaptureMixin.java` — Saved brushes (/bp tool brush save): a /bp tool brush command that binds a brush is remembered as that brush's binding line.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
 - `ChunkDataSenderAccessor.java` — Exposes the chunks-per-tick rate a client last reported to vanilla's chunk batching, so edit resends follow the same per-client flow control instead of a fixed rate.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
@@ -1329,6 +1358,8 @@ Hooks game events and rendering for editor behavior.
 - `ChunkSectionVersionMixin.java` — Increments a per-section version counter whenever ChunkSection.setBlockState mutates a block.
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
+- `CommandCompletionMixin.java` — A completion request for a /bp line that ends in a $name is answered with the player's variables.
+- `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
@@ -1510,7 +1541,7 @@ Provides supporting operations shared across this module.
 - `DeferredLighting.java` — Lighting side effect delayed: a write skips its light check and leaves its cell here; the world rechecks them all at the end of the first tick in which nothing more arrived, i.e.
 - `LegacyNbtFixer.java` — Bridges legacy NBT (pre-1.13, 1.13-1.20.4) into modern 1.21.1 schemas using Mojang's native DataFixerUpper (DFU).
 - `PlacementPhysics.java` — Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow, and block updates (a torch popping off when its wall goes, fences reconnecting).
-- `RaycastHelper.java` — Finds the block a player looks at and sets selection point 1 or 2 there, for the hpos commands.
+- `RaycastHelper.java` — Finds the block a player looks at, for the commands that work on it, and sets selection point 1 or 2 there (hpos).
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
 - `SkyOpenFill.java` — Lights the columns an undo reopens to the sky in one array pass, doing for every column what Vanilla's check does for one: set each stored cell from the sky surface up to the first 15 to 15, and queue Vanilla's increa...
 - `SkyShadowPrezero.java` — Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only instead of first walking every lit cell down with its own decrease.
@@ -1577,12 +1608,16 @@ Checks the availability of localized core messages.
 
 - `FormReaderValidationTest.java` — Verifies FormReader#validate checks syntax, ranges, options, and fix examples without executing commands.
 - `OptionsCompletionTest.java` — Verifies declaration-driven tab completion for options, choices, booleans, masks, patterns, points, directions, axes, and duplicate-option filtering across the live /bp command tree.
+- `RatioArgumentTypeTest.java` — A share is 0..1, and a percentage is refused with the share it stands for.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories
 
+- `CommandMixinsApplyTest.java` — The hooks that fill and complete $names are really in Minecraft's command classes (a missed target would leave them out).
 - `CommandTreeDocTest.java` — Checks that docs/spec/command-tree.txt lists exactly the commands the core registers (ModCommandRegister), so the hand-kept tree the command reference is made from cannot drift from the code.
 - `FormReaderTest.java` — Checks that every argument of the /bp tree has a registry type, and that a parsed command's standard form prints a canonical line that reads back to the same form.
+- `GivenCommandsTest.java` — Checks the commands BuildPali itself hands out (help examples, AI prompt, messages, code) against the live tree and parsers, so a renamed command or an old spelling cannot stay behind in a text.
 - `HelpTreeResolverTest.java` — Pins how help splits command text into words and treats on/off/flags as option words only at depth two or deeper.
+- `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
 - `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the category registrations with every permission check opened, so tests see the shape of the tree, not who may run it.
@@ -1629,7 +1664,7 @@ Checks live-world edit services and wand settings.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 
-- `ArgsServiceTest.java` — $variables in a command: inside a word, $$, unknown names reported, [n] and ?, and saved across a restart.
+- `ArgsServiceTest.java` — $variables in a command: inside a word, $$, list items, $calc, unknown names refused, and saved across a restart.
 - `MacroStorageTest.java` — Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection

@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.PatternMaskCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.ChatVariableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.BlockEntityPolicyCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AiRunnerCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.GoldenRunCases;
@@ -155,7 +156,7 @@ final class HarnessRegistry {
         "camera.editor_cam_moves_view",
         "camera.chunks_follow_camera",
         "viewport.reach_and_zoom",
-        "selection.magic_select_exact",
+        "selection.magic_select_exact", "selection.connected_options",
         "world.properties_panel",
         "world.time_field",
         "world.tick_box_steady",
@@ -268,7 +269,7 @@ final class HarnessRegistry {
         "util.gtexture_color",
         "util.perf_side_effects",
         "history.list_find",
-        "brush.save_load",
+        "brush.save_load", "brush.command_places", "brush.commands_use_looked_at", "commands.macro_root_plays",
         "mask.fawe_adjacent_angle_yaxis",
         "pattern.fawe_linear_offset_typeswap",
         "pattern.fawe_shade_biome_radius",
@@ -390,6 +391,7 @@ final class HarnessRegistry {
         ChunkLoadCases.add(sweep);
         CommandRootCases.add(sweep);
         AliasArgCases.add(sweep);
+        ChatVariableCases.add(sweep);
         PermissionCases.add(sweep);
         BlockEntityPolicyCases.add(sweep);
         AiRunnerCases.add(sweep);

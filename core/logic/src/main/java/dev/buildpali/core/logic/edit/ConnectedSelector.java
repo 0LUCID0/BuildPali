@@ -6,27 +6,10 @@ import java.util.*;
 import java.util.function.Function;
 
 /**
- * Flood-fill–based selection that expands from a seed position to all
- * 6-connected blocks sharing the same block type.
- *
- * <p>Equivalent to WorldEdit's {@code //sel fuzzy} / {@code //expand vert} flow.
- * The result is the set of blocks reachable from the seed that all have the
- * same block ID (ignoring block states / properties by default).</p>
- *
- * <h3>Usage</h3>
- * <pre>
- * Set&lt;BlockPos3i&gt; selected = FuzzySelector.select(
- *     seedPos,
- *     pos -&gt; world.getBlockId(pos),   // world accessor
- *     50_000                           // safety limit
- * );
- * // Build bounding box from selected set
- * </pre>
- *
- * @author BuildPali
- * @since 0.5.0
+ * Selects the blocks joined to a clicked one, spreading to neighbours of the same kind: {@code /bp selection connected}
+ * and the editor's magic select, which show and make the same selection.
  */
-public final class FuzzySelector {
+public final class ConnectedSelector {
 
     // Cardinal neighbours: ±X, ±Y, ±Z
     private static final int[][] FACES = {
@@ -35,53 +18,7 @@ public final class FuzzySelector {
         { 0, 0, 1}, { 0, 0,-1}
     };
 
-    /** Faces, edges and corners: the 26 round a block (blocks touching only at an edge count as joined). */
-    private static final int[][] ALL26 = all26();
-
-    private static int[][] all26() {
-        int[][] out = new int[26][];
-        int n = 0;
-        for (int x = -1; x <= 1; x++)
-            for (int y = -1; y <= 1; y++)
-                for (int z = -1; z <= 1; z++)
-                    if (x != 0 || y != 0 || z != 0) out[n++] = new int[]{x, y, z};
-        return out;
-    }
-
-    private FuzzySelector() {}
-
-    /**
-     * {@link #selectWithResult(BlockPos3i, Function, int)} with the editor's magic select options: {@code anyBlock}
-     * joins any non-air block (a whole build, whatever it is made of) instead of the seed's kind only; {@code edges}
-     * joins blocks touching at an edge or a corner too, not only at a face.
-     */
-    public static Result selectWithResult(BlockPos3i seed, Function<BlockPos3i, String> blockAccessor, int maxBlocks,
-                                          boolean anyBlock, boolean edges) {
-        String targetId = blockAccessor.apply(seed);
-        if (targetId == null || isAir(targetId)) return new Result(Collections.<BlockPos3i>emptySet(), targetId, false);
-        String normTarget = stripNamespace(targetId);
-        int[][] dirs = edges ? ALL26 : FACES;
-        Set<BlockPos3i> visited = new LinkedHashSet<BlockPos3i>();
-        Deque<BlockPos3i> queue = new ArrayDeque<BlockPos3i>();
-        queue.add(seed);
-        visited.add(seed);
-        BlockPos3i.Mutable q = new BlockPos3i.Mutable();
-        while (!queue.isEmpty() && visited.size() < maxBlocks) {
-            BlockPos3i c = queue.poll();
-            for (int[] d : dirs) {
-                q.set(c.getX() + d[0], c.getY() + d[1], c.getZ() + d[2]);
-                if (visited.contains(q)) continue;
-                String id = blockAccessor.apply(q);
-                if (anyBlock ? !isAir(id) : matchesTarget(id, normTarget)) {
-                    BlockPos3i n = new BlockPos3i(q.getX(), q.getY(), q.getZ());
-                    visited.add(n);
-                    queue.add(n);
-                    if (visited.size() >= maxBlocks) break;
-                }
-            }
-        }
-        return new Result(visited, targetId, visited.size() >= maxBlocks);
-    }
+    private ConnectedSelector() {}
 
     /** Which neighbours of the seed's kind join: what the magic select compares. */
     public enum Compare {
@@ -93,6 +30,16 @@ public final class FuzzySelector {
         SOLID,
         /** Any block but air. */
         ANY
+    }
+
+    /** How two blocks must touch to be joined, by how many axes the step between them may use. */
+    public enum Connect {
+        /** At a face: 6 neighbours. */
+        FACE,
+        /** At a face or an edge: 18. */
+        EDGE,
+        /** At a face, an edge or a corner: 26. */
+        CORNER
     }
 
     /** Up only (the seed's height and above), down only, or both ways. */
@@ -108,8 +55,7 @@ public final class FuzzySelector {
         public Function<BlockPos3i, String> state;
         public java.util.function.Predicate<BlockPos3i> solid;
         public Compare compare = Compare.BLOCK;
-        /** Joined at an edge or a corner too, not only at a face. */
-        public boolean edges;
+        public Connect connect = Connect.FACE;
         /** How far a join reaches: 1 is touching; more jumps gaps that many blocks wide less one (air between leaves). */
         public int range = 1;
         /** Only blocks on the surface: one of their six faces touches air. */
@@ -120,7 +66,7 @@ public final class FuzzySelector {
 
     /**
      * The options as the editor sends them, {@code |}-separated words: {@code any}, {@code state}, {@code solid} (the
-     * compare; else the same block), {@code edges}, {@code surface}, {@code up} / {@code down}, {@code range=N}. Other
+     * compare; else the same block), {@code connect=edge} / {@code connect=corner}, {@code surface}, {@code up} / {@code down}, {@code range=N}. Other
      * words (the set mode) are left for the caller. One place for both ends, so the preview is the selection made.
      */
     public static Options parse(String words, Options into) {
@@ -130,7 +76,8 @@ public final class FuzzySelector {
             if (t.equals("any")) into.compare = Compare.ANY;
             else if (t.equals("state")) into.compare = Compare.STATE;
             else if (t.equals("solid")) into.compare = Compare.SOLID;
-            else if (t.equals("edges")) into.edges = true;
+            else if (t.equals("connect=edge")) into.connect = Connect.EDGE;
+            else if (t.equals("connect=corner")) into.connect = Connect.CORNER;
             else if (t.equals("surface")) into.surfaceOnly = true;
             else if (t.equals("up")) into.direction = Direction.UP;
             else if (t.equals("down")) into.direction = Direction.DOWN;
@@ -146,12 +93,12 @@ public final class FuzzySelector {
     }
 
     /** The words {@link #parse} reads, for these options (the compare, joins, reach, surface, direction). */
-    public static String words(Compare compare, boolean edges, int range, boolean surfaceOnly, Direction direction) {
+    public static String words(Compare compare, Connect connect, int range, boolean surfaceOnly, Direction direction) {
         StringBuilder sb = new StringBuilder();
         if (compare == Compare.ANY) sb.append("|any");
         else if (compare == Compare.STATE) sb.append("|state");
         else if (compare == Compare.SOLID) sb.append("|solid");
-        if (edges) sb.append("|edges");
+        if (connect != Connect.FACE) sb.append("|connect=").append(connect.name().toLowerCase(java.util.Locale.ROOT));
         if (range > 1) sb.append("|range=").append(Math.min(MAX_RANGE, range));
         if (surfaceOnly) sb.append("|surface");
         if (direction == Direction.UP) sb.append("|up");
@@ -162,14 +109,14 @@ public final class FuzzySelector {
     /** The largest {@link Options#range}: a reach of 4 looks at 728 blocks round each one. */
     public static final int MAX_RANGE = 4;
 
-    /** The magic select with all its options (the editor's tool). */
+    /** The blocks joined to {@code seed}; none when it is air. */
     public static Result select(BlockPos3i seed, Options o) {
         String targetId = o.id.apply(seed);
         if (targetId == null || isAir(targetId)) return new Result(Collections.<BlockPos3i>emptySet(), targetId, false);
         final String normTarget = stripNamespace(targetId);
         final String targetState = o.compare == Compare.STATE && o.state != null ? o.state.apply(seed) : null;
         int range = Math.max(1, Math.min(MAX_RANGE, o.range));
-        int[][] dirs = range == 1 ? (o.edges ? ALL26 : FACES) : cube(range, o.edges);
+        int[][] dirs = steps(range, o.connect);
         int max = Math.max(1, o.maxBlocks);
         Set<BlockPos3i> visited = new LinkedHashSet<BlockPos3i>();
         Set<BlockPos3i> rejected = new HashSet<BlockPos3i>();
@@ -214,91 +161,16 @@ public final class FuzzySelector {
         return false;
     }
 
-    /** Every offset within {@code r} each way (a cube), or with {@code edges} off only those along one axis or a face's plane. */
-    private static int[][] cube(int r, boolean edges) {
+    /** Every offset within {@code r} each way that uses no more axes than {@code connect} lets a step use. */
+    private static int[][] steps(int r, Connect connect) {
         List<int[]> out = new ArrayList<int[]>();
         for (int x = -r; x <= r; x++)
             for (int y = -r; y <= r; y++)
                 for (int z = -r; z <= r; z++) {
-                    if (x == 0 && y == 0 && z == 0) continue;
-                    // without edges a jump goes straight out from a face: along one axis only
-                    if (!edges && ((x != 0 ? 1 : 0) + (y != 0 ? 1 : 0) + (z != 0 ? 1 : 0)) > 1) continue;
-                    out.add(new int[]{x, y, z});
+                    int axes = (x != 0 ? 1 : 0) + (y != 0 ? 1 : 0) + (z != 0 ? 1 : 0);
+                    if (axes > 0 && axes <= connect.ordinal() + 1) out.add(new int[]{x, y, z});
                 }
         return out.toArray(new int[0][]);
-    }
-
-    /**
-     * Performs a 6-connected flood-fill from {@code seed}, collecting all
-     * positions whose block ID matches {@code targetBlockId}.
-     *
-     * @param seed          starting block position
-     * @param blockAccessor world accessor: position → blockId string
-     * @param maxBlocks     upper limit on positions collected (safety cap)
-     * @return set of positions, or empty set if seed is air
-     */
-    public static Set<BlockPos3i> select(
-            BlockPos3i seed,
-            Function<BlockPos3i, String> blockAccessor,
-            int maxBlocks) {
-
-        String targetId = blockAccessor.apply(seed);
-        if (targetId == null || isAir(targetId)) {
-            return Collections.emptySet();
-        }
-
-        String normTarget = stripNamespace(targetId);
-        Set<BlockPos3i> visited = new LinkedHashSet<>();
-        Deque<BlockPos3i> queue = new ArrayDeque<>();
-        queue.add(seed);
-        visited.add(seed);
-
-        BlockPos3i.Mutable queryPos = new BlockPos3i.Mutable();
-
-        while (!queue.isEmpty() && visited.size() < maxBlocks) {
-            BlockPos3i current = queue.poll();
-            int cx = current.getX();
-            int cy = current.getY();
-            int cz = current.getZ();
-
-            for (int[] d : FACES) {
-                int nx = cx + d[0];
-                int ny = cy + d[1];
-                int nz = cz + d[2];
-
-                queryPos.set(nx, ny, nz);
-                if (visited.contains(queryPos)) continue;
-
-                String id = blockAccessor.apply(queryPos);
-                if (matchesTarget(id, normTarget)) {
-                    BlockPos3i neighbour = new BlockPos3i(nx, ny, nz);
-                    visited.add(neighbour);
-                    queue.add(neighbour);
-                    if (visited.size() >= maxBlocks) break;
-                }
-            }
-        }
-
-        return visited;
-    }
-
-    /**
-     * Overload that uses the seed block's own ID automatically.
-     * Also returns metadata about whether the limit was hit.
-     */
-    public static Result selectWithResult(
-            BlockPos3i seed,
-            Function<BlockPos3i, String> blockAccessor,
-            int maxBlocks) {
-
-        String targetId = blockAccessor.apply(seed);
-        if (targetId == null || isAir(targetId)) {
-            return new Result(Collections.emptySet(), targetId, false);
-        }
-
-        Set<BlockPos3i> positions = select(seed, blockAccessor, maxBlocks);
-        boolean limitHit = positions.size() >= maxBlocks;
-        return new Result(positions, targetId, limitHit);
     }
 
     /**

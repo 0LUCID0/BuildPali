@@ -1,11 +1,13 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.DirectionArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.edit.ConnectedSelector;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -24,6 +26,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
  * Registers /bp selection: selection modes, expanding and reshaping the selection, and stored regions.
  */
 public final class SelCommands {
+
+    private static final java.util.Map<String, CommandOptions.Kind> CONNECTED = OptionsArgument.declare(
+        "connect", CommandOptions.Kind.VALUE, "match", CommandOptions.Kind.VALUE);
+    private static final java.util.Map<String, String[]> CONNECTED_VALUES = java.util.Map.of(
+        "connect", new String[]{"face", "edge", "corner"}, "match", new String[]{"block", "state", "solid", "any"});
     private SelCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -137,9 +144,9 @@ public final class SelCommands {
         // ========== SMART FACE DETECTION ==========
         sel.then(CommandManager.literal("face")
             .executes(ctx -> SelCommandExecutor.executeSmartFace(ctx, 2000))
-            .then(CommandManager.argument("maxBlocks", IntegerArgumentType.integer(1, 50000))
+            .then(CommandManager.argument("limit", IntegerArgumentType.integer(1, 50000))
                 .executes(ctx -> SelCommandExecutor.executeSmartFace(ctx,
-                        IntegerArgumentType.getInteger(ctx, "maxBlocks")))));
+                        IntegerArgumentType.getInteger(ctx, "limit")))));
 
         // ========== MULTI-REGION STORAGE ==========
         sel.then(CommandManager.literal("region")
@@ -153,9 +160,9 @@ public final class SelCommands {
                 .executes(SelCommandExecutor::executeListRegions))
             .then(CommandManager.literal("delete")
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "selection", "region delete"))
-                .then(CommandManager.argument("nameOrIndex", StringArgumentType.word())
+                .then(CommandManager.argument("name", StringArgumentType.word())
                     .executes(ctx -> SelCommandExecutor.executeRemoveRegion(ctx,
-                            StringArgumentType.getString(ctx, "nameOrIndex")))))
+                            StringArgumentType.getString(ctx, "name")))))
             .then(CommandManager.literal("clear")
                 .executes(SelCommandExecutor::executeClearRegions)));
 
@@ -170,11 +177,11 @@ public final class SelCommands {
                         return p == null ? 0 : SelCommandExecutor.executeLassoAdd(ctx, p.getX(), p.getZ());
                     })))
             .then(CommandManager.literal("finish")
-                .then(CommandManager.argument("minY", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("maxY", IntegerArgumentType.integer())
+                .then(CommandManager.argument("min_y", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("max_y", IntegerArgumentType.integer())
                         .executes(ctx -> SelCommandExecutor.executeLassoFinish(ctx,
-                                IntegerArgumentType.getInteger(ctx, "minY"),
-                                IntegerArgumentType.getInteger(ctx, "maxY"))))))
+                                IntegerArgumentType.getInteger(ctx, "min_y"),
+                                IntegerArgumentType.getInteger(ctx, "max_y"))))))
             .then(CommandManager.literal("clear")
                 .executes(SelCommandExecutor::executeLassoClear)));
 
@@ -218,12 +225,12 @@ public final class SelCommands {
                             NumberArguments.height(ctx, "height"));
                     }))));
 
-        // ========== FUZZY SELECTION ==========
-        sel.then(CommandManager.literal("fuzzy")
-            .executes(ctx -> SelCommandExecutor.executeSelFuzzy(ctx, 50_000))
-            .then(CommandManager.argument("maxBlocks", IntegerArgumentType.integer(1, 500_000))
-                .executes(ctx -> SelCommandExecutor.executeSelFuzzy(ctx,
-                    IntegerArgumentType.getInteger(ctx, "maxBlocks")))));
+        // ========== CONNECTED SELECTION ==========
+        sel.then(CommandManager.literal("connected")
+            .executes(ctx -> selectConnected(ctx, 50_000, CommandOptions.none()))
+            .then(OptionsArgument.attach(CommandManager.argument("limit", IntegerArgumentType.integer(1, 500_000)),
+                CONNECTED, CONNECTED_VALUES, (ctx, o) -> selectConnected(ctx, IntegerArgumentType.getInteger(ctx, "limit"), o)))
+            .then(OptionsArgument.slot(CONNECTED, CONNECTED_VALUES, (ctx, o) -> selectConnected(ctx, 50_000, o))));
 
         // ========== ELLIPSOID SELECTION ==========
         sel.then(CommandManager.literal("ellipsoid")
@@ -254,19 +261,19 @@ public final class SelCommands {
                 .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, maxN))
                     .executes(ctx -> refine(ctx, "shrink", IntegerArgumentType.getInteger(ctx, "amount"), 0))))
             .then(CommandManager.literal("smooth")
-                .executes(ctx -> refine(ctx, "smooth", 2, 50))
+                .executes(ctx -> refine(ctx, "smooth", 2, 0.5))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, maxN))
-                    .executes(ctx -> refine(ctx, "smooth", IntegerArgumentType.getInteger(ctx, "radius"), 50))
-                    .then(CommandManager.argument("thresholdPercent", IntegerArgumentType.integer(1, 99))
+                    .executes(ctx -> refine(ctx, "smooth", IntegerArgumentType.getInteger(ctx, "radius"), 0.5))
+                    .then(CommandManager.argument("threshold", RatioArgumentType.ratio())
                         .executes(ctx -> refine(ctx, "smooth", IntegerArgumentType.getInteger(ctx, "radius"),
-                            IntegerArgumentType.getInteger(ctx, "thresholdPercent"))))))
+                            RatioArgumentType.getRatio(ctx, "threshold"))))))
             .then(CommandManager.literal("distort")
                 .executes(ctx -> refine(ctx, "distort", 8, 2))
                 .then(CommandManager.argument("size", IntegerArgumentType.integer(2, 64))
                     .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"), 2))
-                    .then(CommandManager.argument("strength", IntegerArgumentType.integer(1, maxN))
+                    .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, maxN))
                         .executes(ctx -> refine(ctx, "distort", IntegerArgumentType.getInteger(ctx, "size"),
-                            IntegerArgumentType.getInteger(ctx, "strength"))))))
+                            IntegerArgumentType.getInteger(ctx, "amount"))))))
             .then(CommandManager.literal("box").executes(ctx -> refine(ctx, "bbox", 0, 0)))
             .then(CommandManager.literal("convex").executes(ctx -> refine(ctx, "hull", 0, 0))));
 
@@ -298,6 +305,18 @@ public final class SelCommands {
         return 1;
     }
 
+    /** /bp selection connected [limit] [connect=face|edge|corner] [match=block|state|solid|any] */
+    private static int selectConnected(CommandContext<ServerCommandSource> ctx, int limit, CommandOptions options) {
+        String connect = OptionsArgument.choice(ctx, options, "connect", "face", CONNECTED_VALUES.get("connect"));
+        String match = OptionsArgument.choice(ctx, options, "match", "block", CONNECTED_VALUES.get("match"));
+        if (connect == null || match == null) return 0;
+        var how = new ConnectedSelector.Options();
+        how.maxBlocks = limit;
+        how.connect = ConnectedSelector.Connect.valueOf(connect.toUpperCase(java.util.Locale.ROOT));
+        how.compare = ConnectedSelector.Compare.valueOf(match.toUpperCase(java.util.Locale.ROOT));
+        return SelCommandExecutor.executeSelConnected(ctx, how);
+    }
+
     private static int[] resolveSelCenter(CommandContext<ServerCommandSource> ctx, CommandOptions options) {
         int[] pos = OptionsArgument.at(ctx, options);
         if (pos == OptionsArgument.INVALID_POS) return null;
@@ -307,7 +326,7 @@ public final class SelCommands {
         return new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()};
     }
 
-    private static int refine(CommandContext<ServerCommandSource> ctx, String op, int a, int b) {
+    private static int refine(CommandContext<ServerCommandSource> ctx, String op, int a, double b) {
         ServerPlayerEntity player = SelCommandExecutor.requirePlayer(ctx);
         if (player == null) return 0;
         return dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionCombine.refine(player, op, a, b);

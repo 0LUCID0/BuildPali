@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
+import dev.buildpali.api.command.syntax.ClosestName;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.FlagDictionary;
 import dev.buildpali.core.logic.command.syntax.OptionException;
@@ -41,7 +42,7 @@ class OptionsSiblingOrderingTest {
     @Test
     void namedCommandFamiliesResolveToTheirOwnActions() {
         assertEquals(List.of("bp", "history", "undo", "selection"), parsedNodeNames("bp history undo selection"));
-        assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use 2"));
+        assertEquals(List.of("bp", "history", "snapshot", "use", "name"), parsedNodeNames("bp history snapshot use 2"));
         assertEquals(List.of("bp", "near", "remove", "block", "mask", "radius"), parsedNodeNames("bp near remove block stone 4"));
         assertEquals(List.of("bp", "near", "remove", "block", "mask", "radius", "opts"), parsedNodeNames("bp near remove block #leaves,stone 4 mask=!air"));
         assertEquals(List.of("bp", "world", "biome", "list", "page"), parsedNodeNames("bp world biome list 2"));
@@ -67,10 +68,10 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "flatten", "radius", "depth"), parsedNodeNames("bp near flatten 6 4"));
         for (String op : List.of("erode", "dilate", "gravity", "pull"))
             assertEquals(List.of("bp", "near", op, "radius", "opts"), parsedNodeNames("bp near " + op + " 4 at=aim"), op);
-        assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 30"));
-        assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 12.5 mask=grass_block"));
-        assertEquals(List.of("bp", "near", "layer", "top", "radius"), parsedNodeNames("bp near layer grass_block 6"));
-        assertEquals(List.of("bp", "near", "morph", "radius", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
+        assertEquals(List.of("bp", "near", "scatter", "pattern", "radius", "density"), parsedNodeNames("bp near scatter stone 4 0.3"));
+        assertEquals(List.of("bp", "near", "splatter", "pattern", "radius", "density", "opts"), parsedNodeNames("bp near splatter dirt 4 0.125 mask=grass_block"));
+        assertEquals(List.of("bp", "near", "layer", "pattern", "radius"), parsedNodeNames("bp near layer grass_block 6"));
+        assertEquals(List.of("bp", "near", "morph", "radius", "erode_faces", "erode_iterations", "dilate_faces", "dilate_iterations"),
             parsedNodeNames("bp near morph 5 3 1 3 1"));
         assertCannotExecute("bp near scatter stone 4");
         assertEquals(List.of("bp", "edit", "raise", "amount", "opts"), parsedNodeNames("bp edit raise 3 edge=2 mask=grass_block"));
@@ -78,10 +79,10 @@ class OptionsSiblingOrderingTest {
         assertCannotExecute("bp edit raise 0");
         assertEquals(List.of("bp", "edit", "flatten", "y", "opts"), parsedNodeNames("bp edit flatten -12 edge=3"));
         assertEquals(List.of("bp", "edit", "erode", "opts"), parsedNodeNames("bp edit erode edge=2"));
-        assertEquals(List.of("bp", "edit", "erode", "passes"), parsedNodeNames("bp edit erode 3"));
-        assertEquals(List.of("bp", "edit", "scatter", "pattern", "density", "opts"), parsedNodeNames("bp edit scatter poppy 20 edge=4"));
+        assertEquals(List.of("bp", "edit", "erode", "iterations"), parsedNodeNames("bp edit erode 3"));
+        assertEquals(List.of("bp", "edit", "scatter", "pattern", "density", "opts"), parsedNodeNames("bp edit scatter poppy 0.2 edge=4"));
         assertEquals(List.of("bp", "edit", "surface", "pattern", "opts"), parsedNodeNames("bp edit surface sand depth=3 mask=grass_block"));
-        assertEquals(List.of("bp", "edit", "morph", "erodeFaces", "erodePasses", "dilateFaces", "dilatePasses"),
+        assertEquals(List.of("bp", "edit", "morph", "erode_faces", "erode_iterations", "dilate_faces", "dilate_iterations"),
             parsedNodeNames("bp edit morph 4 1 3 1"));
         assertEquals(List.of("bp", "edit", "dilate", "opts"), parsedNodeNames("bp edit dilate mask=stone"));
         assertCannotExecute("bp near raise 0");
@@ -157,9 +158,9 @@ class OptionsSiblingOrderingTest {
 
     @Test
     void editFloraRoutesNumbersToDensityAndMasksToOpts() {
-        assertEquals(List.of("bp", "edit", "flora", "density"), parsedNodeNames("bp edit flora 100"));
+        assertEquals(List.of("bp", "edit", "flora", "density"), parsedNodeNames("bp edit flora 1"));
         assertEquals(List.of("bp", "edit", "flora", "opts"), parsedNodeNames("bp edit flora mask=stone"));
-        assertEquals(List.of("bp", "edit", "flora", "density", "opts"), parsedNodeNames("bp edit flora 100 mask=stone"));
+        assertEquals(List.of("bp", "edit", "flora", "density", "opts"), parsedNodeNames("bp edit flora 1 mask=stone"));
     }
 
     @Test
@@ -189,7 +190,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "ores", "opts"),
             parsedNodeNames("bp edit ores ground=stone|dirt box=0,0,0..9,9,9"));
         assertEquals(List.of("bp", "edit", "caves", "density", "opts"),
-            parsedNodeNames("bp edit caves 70 seed=42 mask=stone"));
+            parsedNodeNames("bp edit caves 0.7 seed=42 mask=stone"));
         assertEquals(List.of("bp", "edit", "caves"), parsedNodeNames("bp edit caves"));
         for (String gone : new String[]{"bp generate generate stone y<0", "bp generate ore coal_ore 4", "bp generate ores", "bp generate caves"}) {
             ParseResults<ServerCommandSource> parsed = dispatcher.parse(gone, null);
@@ -204,7 +205,7 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp generate cylinder stone 3 10 dir=east scale=1,2,1"));
         assertEquals(List.of("bp", "generate", "pyramid", "pattern", "size", "opts"),
             parsedNodeNames("bp generate pyramid stone 9 height=4 dir=down -h"));
-        assertEquals(List.of("bp", "generate", "torus", "pattern", "majorRadius", "minorRadius", "opts"),
+        assertEquals(List.of("bp", "generate", "torus", "pattern", "major_radius", "minor_radius", "opts"),
             parsedNodeNames("bp generate torus stone 8 2 dir=north"));
     }
 
@@ -250,7 +251,7 @@ class OptionsSiblingOrderingTest {
         assertLegacyCoordsRejected("bp near drain 5 0 64 0", OptionsArgument.AT_MASK);
 
         assertEquals(
-            List.of("bp", "generate", "heightmap", "file", "pattern", "maxHeight", "opts"),
+            List.of("bp", "generate", "heightmap", "file", "pattern", "height", "opts"),
             parsedNodeNames("bp generate heightmap test stone 100 at=0,64,0"));
         assertEquals(
             List.of("bp", "generate", "heightmap", "file", "pattern", "opts"),
@@ -291,9 +292,9 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp tool brush deform y-=1 5"));
         assertEquals(List.of("bp", "tool", "brush", "deform", "expression"),
             parsedNodeNames("bp tool brush deform y-=1"));
-        assertEquals(List.of("bp", "tool", "brush", "layer", "topBlock", "radius", "opts"),
+        assertEquals(List.of("bp", "tool", "brush", "layer", "pattern", "radius", "opts"),
             parsedNodeNames("bp tool brush layer grass_block 5 mid=dirt base=stone"));
-        assertEquals(List.of("bp", "tool", "brush", "layer", "topBlock", "opts"),
+        assertEquals(List.of("bp", "tool", "brush", "layer", "pattern", "opts"),
             parsedNodeNames("bp tool brush layer grass_block mid=dirt"));
         assertEquals(List.of("bp", "tool", "size", "radius"), parsedNodeNames("bp tool size 10"));
         assertEquals(List.of("bp", "tool", "mask", "mask"), parsedNodeNames("bp tool mask air"));
@@ -338,7 +339,7 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp system configuration performance.lighting delayed"));
         assertEquals(List.of("bp", "selection", "region", "save", "name"), parsedNodeNames("bp selection region save foo"));
         assertEquals(List.of("bp", "selection", "region", "list"), parsedNodeNames("bp selection region list"));
-        assertEquals(List.of("bp", "selection", "region", "delete", "nameOrIndex"), parsedNodeNames("bp selection region delete foo"));
+        assertEquals(List.of("bp", "selection", "region", "delete", "name"), parsedNodeNames("bp selection region delete foo"));
         assertEquals(List.of("bp", "selection", "region", "clear"), parsedNodeNames("bp selection region clear"));
         assertEquals(List.of("bp", "selection", "chunks"), parsedNodeNames("bp selection chunks"));
         assertEquals(List.of("bp", "selection", "expand", "max"), parsedNodeNames("bp selection expand max"));
@@ -379,7 +380,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "history", "snapshot", "restore", "name"), parsedNodeNames("bp history snapshot restore foo"));
         assertEquals(List.of("bp", "history", "snapshot", "list"), parsedNodeNames("bp history snapshot list"));
         assertEquals(List.of("bp", "history", "snapshot", "delete", "name"), parsedNodeNames("bp history snapshot delete foo"));
-        assertEquals(List.of("bp", "history", "snapshot", "use", "nameOrIndex"), parsedNodeNames("bp history snapshot use foo"));
+        assertEquals(List.of("bp", "history", "snapshot", "use", "name"), parsedNodeNames("bp history snapshot use foo"));
         assertEquals(List.of("bp", "history", "rollback", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rollback steve 60 5 at=0,64,0"));
         assertEquals(List.of("bp", "history", "rollback", "player", "opts"), parsedNodeNames("bp history rollback steve inselection=true"));
         assertEquals(List.of("bp", "history", "rerun", "player", "minutes", "radius", "opts"), parsedNodeNames("bp history rerun steve 60 5 at=0,64,0"));
@@ -394,11 +395,11 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "fix", "liquid", "radius", "opts"), parsedNodeNames("bp near fix liquid 6 mask=existing()"));
         assertEquals(List.of("bp", "near", "drain", "radius", "opts"), parsedNodeNames("bp near drain 8 mask=water"));
         assertEquals(List.of("bp", "near", "extinguish", "radius", "opts"), parsedNodeNames("bp near extinguish 10 at=0,64,0 mask=fire"));
-        assertEquals(List.of("bp", "near", "flora", "radius", "density", "opts"), parsedNodeNames("bp near flora 5 10 at=0,64,0 mask=air"));
-        assertEquals(List.of("bp", "near", "forest", "type", "radius", "density", "opts"), parsedNodeNames("bp near forest oak 5 10 at=0,64,0 mask=air"));
-        assertEquals(List.of("bp", "near", "pumpkins", "radius", "density", "opts"), parsedNodeNames("bp near pumpkins 5 10 at=0,64,0 mask=air"));
+        assertEquals(List.of("bp", "near", "flora", "radius", "density", "opts"), parsedNodeNames("bp near flora 5 0.1 at=0,64,0 mask=air"));
+        assertEquals(List.of("bp", "near", "forest", "type", "radius", "density", "opts"), parsedNodeNames("bp near forest oak 5 0.1 at=0,64,0 mask=air"));
+        assertEquals(List.of("bp", "near", "pumpkins", "radius", "density", "opts"), parsedNodeNames("bp near pumpkins 5 0.1 at=0,64,0 mask=air"));
         assertEquals(List.of("bp", "near", "dress", "terrain", "radius", "opts"), parsedNodeNames("bp near dress terrain 8 mask=grass_block"));
-        assertEquals(List.of("bp", "near", "layer", "top", "radius", "opts"), parsedNodeNames("bp near layer grass_block 6 mid=dirt base=stone at=0,64,0"));
+        assertEquals(List.of("bp", "near", "layer", "pattern", "radius", "opts"), parsedNodeNames("bp near layer grass_block 6 mid=dirt base=stone at=0,64,0"));
         assertEquals(List.of("bp", "near", "remove", "above", "radius", "height", "opts"), parsedNodeNames("bp near remove above 4 12 mask=leaves"));
         assertEquals(List.of("bp", "near", "remove", "below", "radius", "opts"), parsedNodeNames("bp near remove below 4 at=0,64,0"));
         assertEquals(List.of("bp", "near", "remove", "mobs"), parsedNodeNames("bp near remove mobs"));
@@ -421,8 +422,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "move", "amount", "opts"), parsedNodeNames("bp edit move 5 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "stack", "count", "dir", "opts"), parsedNodeNames("bp edit stack 3 east box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "stack", "count", "opts"), parsedNodeNames("bp edit stack 3 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "clone", "count", "dir", "opts"), parsedNodeNames("bp edit clone 2 up box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "clone", "count", "opts"), parsedNodeNames("bp edit clone 2 box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "clone", "amount", "dir", "opts"), parsedNodeNames("bp edit clone 2 up box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "clone", "amount", "opts"), parsedNodeNames("bp edit clone 2 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "extrude", "amount", "dir", "opts"), parsedNodeNames("bp edit extrude 2 north box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "extrude", "amount", "opts"), parsedNodeNames("bp edit extrude 2 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "selection", "expand", "amount", "dir"), parsedNodeNames("bp selection expand 5 north"));
@@ -436,8 +437,8 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "near", "replace", "from", "to", "radius", "opts"),
             parsedNodeNames("bp near replace existing() stone 5 at=1,64,2"));
         assertNull(dispatcher.getRoot().getChild("bp").getChild("near").getChild("replacenear"));
-        assertEquals(List.of("bp", "edit", "forest", "type", "density", "opts"), parsedNodeNames("bp edit forest oak 10 box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "snowsmooth", "iterations", "maxStack", "opts"), parsedNodeNames("bp edit snowsmooth 2 4 box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "forest", "type", "density", "opts"), parsedNodeNames("bp edit forest oak 0.1 box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "snowsmooth", "iterations", "stack", "opts"), parsedNodeNames("bp edit snowsmooth 2 4 box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "update", "physics", "opts"), parsedNodeNames("bp edit update physics box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "light", "relight", "opts"), parsedNodeNames("bp edit light relight box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "light", "block", "level", "opts"), parsedNodeNames("bp edit light block 12 box=0,64,0..4,68,4"));
@@ -446,7 +447,7 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "edit", "regenerate", "opts"), parsedNodeNames("bp edit regenerate box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "from", "to", "opts"), parsedNodeNames("bp edit remap oak spruce box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "remap", "material", "from", "to", "opts"), parsedNodeNames("bp edit remap material oak spruce box=0,64,0..4,68,4"));
-        assertEquals(List.of("bp", "edit", "remap", "form", "fromForm", "toForm", "opts"), parsedNodeNames("bp edit remap form slab full box=0,64,0..4,68,4"));
+        assertEquals(List.of("bp", "edit", "remap", "form", "from", "to", "opts"), parsedNodeNames("bp edit remap form slab full box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "deform", "expression", "opts"),
             parsedNodeNames("bp edit deform y-=2 raw=true origin=true box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "deform", "expression", "opts"),
@@ -605,9 +606,9 @@ class OptionsSiblingOrderingTest {
 
     @Test
     void rootCategoryTypoSuggestsNearestAndSysConfigListsPlayerKeys() {
-        assertEquals("edit", AliasCommands.nearestCandidate("edti", List.of("selection", "edit", "clipboard", "custom", "system")));
-        assertEquals("clipboard", AliasCommands.nearestCandidate("clipboad", List.of("selection", "edit", "clipboard", "custom", "system")));
-        assertNull(AliasCommands.nearestCandidate("zzzzzzzzzz", List.of("selection", "edit", "clipboard", "custom", "system")));
+        assertEquals("edit", ClosestName.of("edti", List.of("selection", "edit", "clipboard", "custom", "system")));
+        assertEquals("clipboard", ClosestName.of("clipboad", List.of("selection", "edit", "clipboard", "custom", "system")));
+        assertNull(ClosestName.of("zzzzzzzzzz", List.of("selection", "edit", "clipboard", "custom", "system")));
         assertTrue(SysConfig.keys().containsAll(List.of(
             "fast", "limit", "output", "output.alias_expand", "output.coalesce",
             "output.error_hints", "output.progress", "output.result",
@@ -620,13 +621,13 @@ class OptionsSiblingOrderingTest {
             parsedNodeNames("bp generate maze stone 25 25"));
         assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "opts"),
             parsedNodeNames("bp generate maze stone 25 25 shape=circle at=10,64,20"));
-        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize"),
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "room"),
             parsedNodeNames("bp generate maze stone 25 25 3"));
-        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "opts"),
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "room", "opts"),
             parsedNodeNames("bp generate maze stone 25 25 3 shape=half dir=east"));
-        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "wallThickness"),
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "room", "thickness"),
             parsedNodeNames("bp generate maze stone 25 25 3 2"));
-        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "roomSize", "wallThickness", "opts"),
+        assertEquals(List.of("bp", "generate", "maze", "pattern", "width", "depth", "room", "thickness", "opts"),
             parsedNodeNames("bp generate maze stone 25 25 3 2 levels=2 height=4 mask=!air"));
     }
 }

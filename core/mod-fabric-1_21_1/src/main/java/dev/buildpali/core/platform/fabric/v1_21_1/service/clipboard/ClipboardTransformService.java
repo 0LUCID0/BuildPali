@@ -455,7 +455,7 @@ public final class ClipboardTransformService {
         if (cb == null) return ClipboardEngine.ERR_NO_SELECTION;
         Pattern pattern;
         try {
-            pattern = PatternParser.parse(patternExpr, ShapeBlockResolver::resolveBlock);
+            pattern = PatternParser.parsePerCell(patternExpr, ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             return ClipboardEngine.ERR_NO_SELECTION;
         }

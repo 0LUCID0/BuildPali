@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit;
 
+import dev.buildpali.api.world.Block;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,13 @@ public interface PlatformBlockInfo {
 
     /** Every state {@code blockId} can take, as property maps; empty when unknown. */
     List<Map<String, String>> allStates(String blockId);
+
+    /**
+     * Refuses a block whose data ({@link Block#getDataKey()}) cannot belong to it: it keeps no data, or none of a name
+     * in it. Lenient default: everything fits.
+     */
+    default void requireDataFits(Block block) {
+    }
 
     /** Whether {@code biomeId} ("minecraft:plains") is a registered biome. */
     boolean biomeExists(String biomeId);
