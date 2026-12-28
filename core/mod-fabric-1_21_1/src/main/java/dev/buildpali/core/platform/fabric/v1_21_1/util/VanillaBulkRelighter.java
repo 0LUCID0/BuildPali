@@ -50,11 +50,12 @@ public final class VanillaBulkRelighter {
 
     /**
      * A chunk's own block checks, run in the flush pass; {@code lightThread} says whether to feed the engines
-     * directly, and {@code skyKeep}, when not null, which sky cells still need a check.
+     * directly, {@code skyKeep}, when not null, which sky cells still need a check, and {@code roofKeep} the same for
+     * cells that got an opaque block.
      */
     @FunctionalInterface
     public interface ChunkChecks {
-        void run(ServerLightingProvider server, boolean lightThread, CellFilter skyKeep);
+        void run(ServerLightingProvider server, boolean lightThread, CellFilter skyKeep, CellFilter roofKeep);
     }
 
     /** Which cells keep their check. */
@@ -430,10 +431,11 @@ public final class VanillaBulkRelighter {
                     entry.getValue().forEachCell(entry.getLongKey(), minY, maxY, boundaryCheck);
                 }
                 // Only new roofs: a zone cell is zeroed with its edge seeded, so its own check changes nothing.
-                CellFilter deferredKeep = lightThread && prezero != null && skySnap.isEmpty() && !deferredNotRoof
+                CellFilter roofKeep = lightThread && prezero != null && skySnap.isEmpty()
                     ? prezero::needsRoofCheck : null;
+                CellFilter deferredKeep = deferredNotRoof ? null : roofKeep;
                 for (List<ChunkChecks> chunkChecks : deferredSnap.values()) {
-                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread, deferredKeep);
+                    for (ChunkChecks checks : chunkChecks) checks.run(serverLight, lightThread, deferredKeep, roofKeep);
                 }
                 CompletableFuture<?> drainBarrier = serverLight.enqueue(
                     ChunkPos.getPackedX(barrierChunk), ChunkPos.getPackedZ(barrierChunk));

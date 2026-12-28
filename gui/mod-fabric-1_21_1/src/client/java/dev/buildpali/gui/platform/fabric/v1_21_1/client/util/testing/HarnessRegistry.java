@@ -282,6 +282,7 @@ final class HarnessRegistry {
         "light.fast_matches_vanilla",
         "edit.section_fill",
         "edit.section_fill_undo",
+        "light.sphere_matches_vanilla",
         "light.place_meets_target",
         "edit.gradient_and_scatter",
         "chat.number_grouping",

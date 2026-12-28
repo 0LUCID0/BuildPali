@@ -32,6 +32,14 @@ import net.minecraft.world.chunk.light.ChunkSkyLight;
  * Editor harness cases: section-aligned fills, their undo, and the light they leave (fast build vs vanilla).
  * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; edit.section_fill_undo must
  * run right after edit.section_fill, which leaves its edits standing for it.</p>
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>readings: sky and block light of a region or a fill box, where two readings differ, heightmap checks</li>
+ *   <li>{@code light.fast_matches_vanilla}: small shapes, fast against the game's own placement</li>
+ *   <li>{@code edit.section_fill}, {@code edit.section_fill_undo}: whole sections replaced and put back</li>
+ *   <li>{@code light.sphere_matches_vanilla}: a sphere large enough for the one-pass shadow</li>
+ * </ul>
  */
 public final class LightFillCases {
 
@@ -187,6 +195,9 @@ public final class LightFillCases {
     public static boolean fillUndoStood = false;
     public static int[] fillMapsBefore = {-1, -1}, fillMapsBeforeB = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
     public static int[] fillBeforeA = new int[0], fillBeforeB = new int[0];
+    /** light.sphere_matches_vanilla: its step, its wait, and the cells whose light differed. */
+    public static int ballStep = 0, ballWait = 0, ballDiff = -1, ballChanged = -1, ballUndoDiffA = -1, ballUndoDiffB = -1;
+    public static String ballWhere = "";
     /** A side of the section-aligned fill box: 2 sections. */
     public static final int FILL = 32;
 
@@ -396,7 +407,7 @@ public final class LightFillCases {
         //     비교하고, 하이트맵 4종과 하늘빛 표면이 블록과 맞는지, A의 섹션이 통째 교체됐는지(팔레트에 돌뿐), 클라이언트가
         //     서버와 같은 블록을 받았는지 본다. 상자 안엔 미리 발광석·돌을 하나씩(바닐라로) 둬 빛이 사라지는 쪽도 본다.
         // both fill boxes are east of the case grid: held with the regions so they are generated before the case
-        for (String name : new String[]{"edit.section_fill", "edit.section_fill_undo"}) {
+        for (String name : new String[]{"edit.section_fill", "edit.section_fill_undo", "light.sphere_matches_vanilla"}) {
             HarnessChunks.alsoHold(name, () -> new BlockPos[]{fillBox(0), fillBox(1).add(FILL - 1, FILL - 1, FILL - 1)});
         }
         CASES.add(new Case("edit.section_fill", 190,
@@ -543,6 +554,81 @@ public final class LightFillCases {
                     + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ")"
                     + "; client blocks differing " + fillUndoClientDiff
                     + (fillCaveKept ? "" : "; the fast site's cave air came back as another block") + fillUndoWhere;
+            }, 0));
+
+        // 큰 구의 조명 = 바닐라 조명: 청크마다 1024칸 넘게 불투명 블록이 놓이면 그늘을 한 번에 지우고 칸별 검사를 생략한다
+        //     (바닐라 조명 엔진에서만: -PnoScalableLux). 햇빛 아래 발광석 옆에 반지름 13 구를 A는 빠른 편집, B는 바닐라
+        //     배치로 짓고 모든 칸의 하늘빛·블록빛을 비교한다. 되돌린 뒤에는 짓기 전 조명으로 돌아와야 한다.
+        CASES.add(new Case("light.sphere_matches_vanilla", 191,
+            () -> { },
+            () -> {
+                ballStep = 0;
+                ballWait = 0;
+                ballWhere = "";
+                runCommand("system configuration fast off");
+                for (int k = 0; k < 2; k++) {
+                    BlockPos lo = fillBox(k), hi = lo.add(FILL - 1, FILL - 1, FILL - 1), lamp = lo.add(8, 8, 8);
+                    runRaw("fill " + lo.getX() + " " + lo.getY() + " " + lo.getZ() + " "
+                        + hi.getX() + " " + hi.getY() + " " + hi.getZ() + " minecraft:air");
+                    runRaw("setblock " + lamp.getX() + " " + lamp.getY() + " " + lamp.getZ() + " minecraft:glowstone");
+                }
+            },
+            () -> { },
+            () -> {
+                BlockPos a = fillBox(0), b = fillBox(1), mid = new BlockPos(16, 16, 16);
+                if (bpJobs() > 0 && ++ballWait < 200) return false;
+                if (ballStep == 0) {
+                    if (!isServerBlock(b.add(8, 8, 8), "minecraft:glowstone") && ++ballWait < 200) return false;
+                    if (!lightSettled()) return false;
+                    int[] la = fillLight(a), lb = fillLight(b);
+                    if (!lightStable(join(la, lb)) && ++ballWait < 400) return false;
+                    fillBeforeA = la;
+                    fillBeforeB = lb;
+                    runCommand("system configuration fast on");
+                    runCommand("generate sphere stone 13 at=" + xyz(a.add(mid)));
+                    ballStep = 1;
+                    ballWait = 0;
+                    return false;
+                }
+                if (ballStep == 1) {
+                    if (!isServerBlock(a.add(mid), "minecraft:stone") && ++ballWait < 200) return false;
+                    runCommand("system configuration fast off");
+                    runCommand("generate sphere stone 13 at=" + xyz(b.add(mid)));
+                    ballStep = 2;
+                    ballWait = 0;
+                    return false;
+                }
+                if (ballStep == 2) {
+                    if (!isServerBlock(b.add(mid), "minecraft:stone") && ++ballWait < 200) return false;
+                    if (!lightSettled()) return false;
+                    int[] la = fillLight(a), lb = fillLight(b);
+                    if (!lightStable(join(la, lb)) && ++ballWait < 400) return false;
+                    ballDiff = diffCount(la, lb);
+                    ballChanged = diffCount(la, fillBeforeA);
+                    if (ballDiff > 0) ballWhere = " fast vs vanilla:" + lightDiffWhere(la, lb, a, 6);
+                    runCommand("system configuration fast on");
+                    runCommand("history undo block 2");
+                    ballStep = 3;
+                    ballWait = 0;
+                    return false;
+                }
+                if ((isServerBlock(a.add(mid), "minecraft:stone") || isServerBlock(b.add(mid), "minecraft:stone")) && ++ballWait < 200) return false;
+                if (!lightSettled()) return false;
+                int[] la = fillLight(a), lb = fillLight(b);
+                if (!lightStable(join(la, lb)) && ++ballWait < 400) return false;
+                ballUndoDiffA = diffCount(la, fillBeforeA);
+                ballUndoDiffB = diffCount(lb, fillBeforeB);
+                return true;
+            },
+            () -> {
+                for (int k = 0; k < 2; k++) {
+                    BlockPos lamp = fillBox(k).add(8, 8, 8);
+                    runRaw("setblock " + lamp.getX() + " " + lamp.getY() + " " + lamp.getZ() + " minecraft:air");
+                }
+                boolean ok = ballChanged > 5000 && ballDiff == 0 && ballUndoDiffA == 0 && ballUndoDiffB == 0;
+                return (ok ? "PASS " : "FAIL ") + "stone sphere r13 beside a lamp: cells whose light differs from the vanilla build "
+                    + ballDiff + " (" + ballChanged + " changed); after undo, differing from before: fast site " + ballUndoDiffA
+                    + ", vanilla site " + ballUndoDiffB + ballWhere;
             }, 0));
     }
 }
