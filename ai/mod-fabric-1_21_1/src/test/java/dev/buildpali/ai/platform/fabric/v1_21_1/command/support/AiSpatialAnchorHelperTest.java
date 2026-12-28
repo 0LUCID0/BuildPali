@@ -35,6 +35,13 @@ class AiSpatialAnchorHelperTest {
     }
 
     @Test
+    @DisplayName("A command that names its own at= keeps it (a second at= is refused)")
+    void aCommandsOwnAtIsKept() {
+        assertEquals("bp generate sphere stone 10 at=100,64,200 hollow=true", AiSpatialAnchorHelper.applyOffsetCommand(
+            "@offset 0 0 0 bp generate sphere stone 10 at=100,64,200 hollow=true", playerId, SHAPES_TAKE_AT));
+    }
+
+    @Test
     @DisplayName("Non-offset commands pass through without dropping or returning null")
     void testNonOffsetPassthrough() {
         String cmd1 = "setblock 100 64 200 stone";

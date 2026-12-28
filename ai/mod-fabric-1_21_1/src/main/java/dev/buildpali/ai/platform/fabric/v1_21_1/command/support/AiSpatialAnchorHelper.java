@@ -89,7 +89,8 @@ public final class AiSpatialAnchorHelper {
     /**
      * Turns an {@code @offset dx dy dz <command>} line into the command to run, placed relative to the player's anchor:
      * vanilla {@code setblock} gets the coordinates, a {@code /bp} command that declares {@code at} (see
-     * {@code declaresAt}) gets {@code at=x,y,z}, and any other command runs as written.
+     * {@code declaresAt}) gets {@code at=x,y,z}, and any other command runs as written. A command that names its own
+     * {@code at=} keeps it: a second one would be refused.
      */
     public static String applyOffsetCommand(String cmd, String playerId, Predicate<String> declaresAt) {
         if (cmd == null) return null;
@@ -194,6 +195,7 @@ public final class AiSpatialAnchorHelper {
         }
 
         String outStr = out.toString();
+        if (outStr.contains(" at=")) return "bp " + outStr;
         if (!declaresAt.test("bp " + outStr)) return "bp " + outStr;   // no at option: the anchor would only make it fail
         String atOpt = " at=" + x + "," + y + "," + z;
         if ("generate".equals(verb)) {

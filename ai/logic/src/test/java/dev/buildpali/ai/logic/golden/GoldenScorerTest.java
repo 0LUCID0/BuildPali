@@ -59,6 +59,14 @@ class GoldenScorerTest {
     }
 
     @Test
+    void aBareCategoryLineDoesNotMakeItsUnknownSubcommandsValid() {
+        GoldenScorer s = new GoldenScorer(GoldenScorer.pathsFromReference(Arrays.asList("/bp edit", "/bp edit set [<pattern>]")));
+        assertTrue(s.isInvalid(GoldenScorer.normalize("bp edit clear")));
+        assertFalse(s.isInvalid(GoldenScorer.normalize("bp edit")));
+        assertFalse(s.isInvalid(GoldenScorer.normalize("bp edit set stone")));
+    }
+
+    @Test
     void caseIsAcceptedByAnyCommandAndInvalidOnesAreListed() {
         GoldenCase c = new GoldenCase("set-01", "set", "fill with stone", "ctx",
                 Collections.singletonList(GoldenSet.parseForm("set-01", "bp edit set : stone")));
