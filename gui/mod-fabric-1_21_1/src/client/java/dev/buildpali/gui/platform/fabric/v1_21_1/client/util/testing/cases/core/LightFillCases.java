@@ -402,21 +402,36 @@ public final class LightFillCases {
         CASES.add(new Case("edit.section_fill", 190,
             () -> { },
             () -> {
-                fillStep = 0;
+                fillStep = -1;
                 fillWait = 0;
                 runCommand("system configuration fast off");
                 for (int k = 0; k < 2; k++) {
+                    // a run that stopped halfway leaves its stone in the world: nothing would be left to fill
+                    BlockPos lo = fillBox(k), hi = lo.add(FILL - 1, FILL - 1, FILL - 1);
+                    runRaw("fill " + lo.getX() + " " + lo.getY() + " " + lo.getZ() + " "
+                        + hi.getX() + " " + hi.getY() + " " + hi.getZ() + " minecraft:air");
                     setOneBlock(fillBox(k).add(8, 8, 8), "glowstone");
                     setOneBlock(fillBox(k).add(20, 20, 20), "stone");
-                    // cave air beside it (outside history): the fast undo rebuilds this mixed section and must bring
-                    // the cave air back as cave air, not plain air
-                    BlockPos cave = fillBox(k).add(FILL_CAVE, FILL_CAVE - 1, FILL_CAVE - 1);
-                    runRaw("setblock " + cave.getX() + " " + cave.getY() + " " + cave.getZ() + " minecraft:cave_air");
                 }
             },
             () -> { },
             () -> {
                 BlockPos a = fillBox(0), b = fillBox(1);
+                if (fillStep == -1) {
+                    // cave air beside the stone (outside history): the fast undo rebuilds this mixed section and must bring
+                    // the cave air back as cave air. Only once the stone stands: the game ignores cave air set into a
+                    // section that holds nothing but air
+                    for (BlockPos box : new BlockPos[]{a, b}) {
+                        if (!isServerBlock(box.add(20, 20, 20), "minecraft:stone") && ++fillWait < 100) return false;
+                    }
+                    for (BlockPos box : new BlockPos[]{a, b}) {
+                        BlockPos cave = box.add(FILL_CAVE, FILL_CAVE - 1, FILL_CAVE - 1);
+                        runRaw("setblock " + cave.getX() + " " + cave.getY() + " " + cave.getZ() + " minecraft:cave_air");
+                    }
+                    fillStep = 0;
+                    fillWait = 0;
+                    return false;
+                }
                 if (fillStep == 0) {   // the glowstone and stone in both: light settled, then A filled fast
                     if ((!isServerBlock(b.add(20, 20, 20), "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
                     if (!lightSettled()) return false;

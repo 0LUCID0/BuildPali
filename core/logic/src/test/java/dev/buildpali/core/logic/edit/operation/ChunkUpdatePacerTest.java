@@ -116,7 +116,7 @@ class ChunkUpdatePacerTest {
         List<String> flushedOrder = new ArrayList<>();
         // Cap 2 chunks per tick
         ChunkUpdatePacer.DrainResult r1 = pacer.drainTick(
-            2L, false, 2, ClientUpdateBudget.MAX_BYTES_PER_TICK, 6, query,
+            2L, (cx, cz) -> false, 2, ClientUpdateBudget.MAX_BYTES_PER_TICK, 6, query,
             c -> flushedOrder.add(c.cx() + "," + c.cz()));
         assertEquals(2, r1.chunksFlushed());
         assertEquals(2, r1.chunksRemaining()); // unwatched (99,99) was dropped!
@@ -124,7 +124,7 @@ class ChunkUpdatePacerTest {
         assertEquals(Arrays.asList("3,0", "1,0"), flushedOrder);
 
         ChunkUpdatePacer.DrainResult r2 = pacer.drainTick(
-            3L, false, 16, ClientUpdateBudget.MAX_BYTES_PER_TICK, 6, query,
+            3L, (cx, cz) -> false, 16, ClientUpdateBudget.MAX_BYTES_PER_TICK, 6, query,
             c -> flushedOrder.add(c.cx() + "," + c.cz()));
         assertEquals(2, r2.chunksFlushed());
         assertEquals(0, r2.chunksRemaining());
@@ -135,22 +135,22 @@ class ChunkUpdatePacerTest {
     @Test
     void enforcesByteCapAndAllowsSingleOversizedChunkThrough() {
         ChunkUpdatePacer pacer = new ChunkUpdatePacer();
-        // Each chunk has 3 full sections -> 3 * (12 + 12288) = 36,900 bytes (~36 KB)
-        // With MIN_BYTES_PER_TICK = 16,384, first chunk is always flushed, second waits for next tick!
+        // One whole-chunk packet fills MIN_BYTES_PER_TICK, so two watchers make every chunk larger than the cap:
+        // the first chunk is always flushed, the second waits for the next tick.
         for (int cx = 0; cx < 3; cx++) {
             for (int si = 2; si <= 4; si++) {
                 pacer.markSectionFull(cx, 0, si, 10L);
             }
         }
         ChunkUpdatePacer.WatcherQuery query = new ChunkUpdatePacer.WatcherQuery() {
-            @Override public int watcherCount(int cx, int cz) { return 1; }
+            @Override public int watcherCount(int cx, int cz) { return 2; }
             @Override public long minSquaredChunkDistance(int cx, int cz) { return cx; }
         };
 
         List<Integer> ticks = new ArrayList<>();
         for (int t = 0; t < 3; t++) {
             ChunkUpdatePacer.DrainResult r = pacer.drainTick(
-                10L + t, false, 16, ClientUpdateBudget.MIN_BYTES_PER_TICK, 6, query,
+                10L + t, (cx, cz) -> false, 16, ClientUpdateBudget.MIN_BYTES_PER_TICK, 6, query,
                 c -> ticks.add(c.cx()));
             assertEquals(1, r.chunksFlushed());
             assertEquals(3, r.sectionsFlushed());
@@ -174,7 +174,7 @@ class ChunkUpdatePacerTest {
         // Ticks 101..105 while light is busy: held back
         for (long t = 101L; t <= 105L; t++) {
             ChunkUpdatePacer.DrainResult r = pacer.drainTick(
-                t, true, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query,
+                t, (cx, cz) -> true, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query,
                 c -> flushed.add(c.cx()));
             assertEquals(0, r.chunksFlushed());
             assertEquals(1, r.chunksRemaining());
@@ -182,11 +182,42 @@ class ChunkUpdatePacerTest {
 
         // Tick 106: reaches maxLightWaitTicks (6), so released even if light is still busy
         ChunkUpdatePacer.DrainResult released = pacer.drainTick(
-            106L, true, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query,
+            106L, (cx, cz) -> true, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query,
             c -> flushed.add(c.cx()));
         assertEquals(1, released.chunksFlushed());
         assertEquals(0, released.chunksRemaining());
         assertEquals(1, flushed.size());
+    }
+
+    @Test
+    void sendsLitChunksWhileOthersStillWaitForTheirLight() {
+        ChunkUpdatePacer pacer = new ChunkUpdatePacer();
+        for (int cx = 0; cx < 4; cx++) pacer.markSectionFull(cx, 0, 1, 1L);
+        ChunkUpdatePacer.WatcherQuery query = new ChunkUpdatePacer.WatcherQuery() {
+            @Override public int watcherCount(int cx, int cz) { return 1; }
+            @Override public long minSquaredChunkDistance(int cx, int cz) { return cx; }
+        };
+        List<Integer> flushed = new ArrayList<>();
+
+        pacer.drainTick(2L, (cx, cz) -> cx < 2, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query,
+            c -> flushed.add(c.cx()));
+        assertEquals(Arrays.asList(2, 3), flushed);
+        assertEquals(2, pacer.pendingChunkCount());
+    }
+
+    @Test
+    void theDefaultByteCapLetsTheFullChunkRateThrough() {
+        ChunkUpdatePacer pacer = new ChunkUpdatePacer();
+        for (int cx = 0; cx < ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK; cx++) {
+            pacer.markSectionRangeFull(cx, 0, 0, 9, 1L);
+        }
+        ChunkUpdatePacer.WatcherQuery query = new ChunkUpdatePacer.WatcherQuery() {
+            @Override public int watcherCount(int cx, int cz) { return 1; }
+            @Override public long minSquaredChunkDistance(int cx, int cz) { return cx; }
+        };
+        ChunkUpdatePacer.DrainResult r = pacer.drainTick(2L, (cx, cz) -> false, ClientUpdateBudget.DEFAULT_CHUNKS_PER_TICK,
+            ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query, c -> {});
+        assertEquals(0, r.chunksRemaining());
     }
 
     @Test
@@ -201,7 +232,7 @@ class ChunkUpdatePacerTest {
         };
 
         ChunkUpdatePacer.DrainResult r = pacer.drainTick(
-            1L, false, 16, 30_000, 6, query, c -> {});
+            1L, (cx, cz) -> false, 16, 30_000, 6, query, c -> {});
         // Second chunk would reach 49,200 > 30,000, so only chunk (0,0) fits in tick 1
         assertEquals(1, r.chunksFlushed());
         assertEquals(24_600L, r.bytesEstimated());
@@ -233,13 +264,13 @@ class ChunkUpdatePacerTest {
         };
 
         ChunkUpdatePacer.DrainResult r = pacer.drainTick(
-            2L, false, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query, flushed::add);
+            2L, (cx, cz) -> false, 16, ClientUpdateBudget.DEFAULT_BYTES_PER_TICK, 6, query, flushed::add);
         assertFalse(flushed.get(0).shouldSendFullChunk());
         assertEquals(ClientUpdateBudget.estimateSectionBytes(4096, true), flushed.get(0).estimatedBytes());
         assertFalse(flushed.get(1).shouldSendFullChunk());
         assertTrue(flushed.get(2).shouldSendFullChunk());
         assertEquals(ClientUpdateBudget.FULL_CHUNK_PACKET_BYTES, flushed.get(2).estimatedBytes());
-        // With 24,576 B/chunk instead of 123,000 B/chunk, >= 10 multi-section chunks fit in 262,144 B/tick
+        // With the whole-chunk estimate instead of 123,000 B/chunk, >= 10 multi-section chunks fit in 262,144 B/tick
         assertTrue(r.chunksFlushed() >= 10);
     }
 

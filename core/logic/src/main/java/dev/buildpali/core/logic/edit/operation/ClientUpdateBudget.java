@@ -17,7 +17,11 @@ public final class ClientUpdateBudget {
     public static final int MAX_BYTES_PER_TICK = 16_777_216;
 
     public static final int DEFAULT_LIGHT_WAIT_TICKS = 6;
-    public static final long FULL_CHUNK_PACKET_BYTES = 18_432L;
+    /**
+     * A whole-chunk packet as sent (compressed): the benchmark's edits measured 5-15.5 KB, the most for mixed blocks. The
+     * default byte cap holds exactly {@link #DEFAULT_CHUNKS_PER_TICK} of them, so it does not lower the chunk cap.
+     */
+    public static final long FULL_CHUNK_PACKET_BYTES = 16_384L;
 
     private ClientUpdateBudget() {}
 

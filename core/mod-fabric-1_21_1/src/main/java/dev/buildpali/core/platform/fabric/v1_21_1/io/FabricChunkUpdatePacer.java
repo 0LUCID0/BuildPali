@@ -95,8 +95,11 @@ public final class FabricChunkUpdatePacer {
         int maxBytes = ClientUpdateBudget.effectiveBytes(ceilingBytes, ceilingChunks, maxChunks);
         boolean lightBusy = world.getChunkManager().getLightingProvider().hasUpdates()
             || DeferredLighting.pending(world) > 0
-            || StarlightChunkRelighter.hasPending(world)
             || VanillaBulkRelighter.hasPending(world);
+        // A bulk relight finishes chunk by chunk: the ones already lit go out while the rest are computed.
+        ChunkUpdatePacer.LightQuery light = lightBusy ? (cx, cz) -> true
+            : StarlightChunkRelighter.hasPending(world) ? (cx, cz) -> StarlightChunkRelighter.isChunkPending(world, cx, cz)
+            : (cx, cz) -> false;
         long tick = currentTick(world);
         var clm = world.getChunkManager().chunkLoadingManager;
         Map<Long, List<ServerPlayerEntity>> watcherCache = new HashMap<>();
@@ -128,7 +131,7 @@ public final class FabricChunkUpdatePacer {
             }
         };
 
-        pacer.drainTick(tick, lightBusy, maxChunks, maxBytes, ClientUpdateBudget.DEFAULT_LIGHT_WAIT_TICKS,
+        pacer.drainTick(tick, light, maxChunks, maxBytes, ClientUpdateBudget.DEFAULT_LIGHT_WAIT_TICKS,
             query, pending -> flushChunk(world, pending,
                 watcherCache.get(ChunkPos.toLong(pending.cx(), pending.cz()))));
     }

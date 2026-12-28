@@ -2,6 +2,9 @@ package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -9,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ChunkTicketType;
+import net.minecraft.server.world.ServerLightingProvider;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.ChunkStatus;
@@ -50,6 +54,9 @@ public final class StarlightChunkRelighter {
      */
     static final int TILE_EDGE = 5;
 
+    /** Furthest a changed cell alters light: level 15 at the cell leaves 1 at 14 blocks and none at 15. */
+    private static final int LIGHT_REACH = 14;
+
     /** Keeps a batch's chunks loaded until ScalableLux has relit them ({@code relightChunks} requires it); per batch. */
     private static final ChunkTicketType<Long> RELIGHT_TICKET =
         ChunkTicketType.create("buildpali_relight", Long::compare);
@@ -80,9 +87,12 @@ public final class StarlightChunkRelighter {
     }
 
     private static final class WorldState {
-        final LongOpenHashSet dirtyChunks = new LongOpenHashSet();
+        /** Edited chunks with the columns changed in each ({@link #columns}). */
+        final Long2IntOpenHashMap dirtyChunks = new Long2IntOpenHashMap();
         long lastWriteTick;
         final AtomicInteger inFlight = new AtomicInteger();
+        /** Chunks handed to the engine whose new light is not visible yet. */
+        final LongOpenHashSet relighting = new LongOpenHashSet();
     }
 
     private static final Map<Class<?>, Backend> BACKENDS = new ConcurrentHashMap<>();
@@ -138,13 +148,15 @@ public final class StarlightChunkRelighter {
         return provider == null ? Kind.NONE : resolveBackend(provider).kind;
     }
 
-    /** Queues chunk {@code (cx, cz)} for coalesced bulk relighting. */
-    public static synchronized void markChunkDirty(ServerWorld world, int cx, int cz) {
+    /** Queues chunk {@code (cx, cz)}, changed in the given columns (0-15 in the chunk), for coalesced bulk relighting. */
+    public static synchronized void markChunkDirty(ServerWorld world, int cx, int cz,
+                                                   int minX, int minZ, int maxX, int maxZ) {
         if (world == null) {
             return;
         }
         WorldState state = STATES.computeIfAbsent(world, ignored -> new WorldState());
-        state.dirtyChunks.add(ChunkPos.toLong(cx, cz));
+        state.dirtyChunks.mergeInt(ChunkPos.toLong(cx, cz), columns(minX, minZ, maxX, maxZ),
+            StarlightChunkRelighter::unionColumns);
         state.lastWriteTick = currentTick(world);
     }
 
@@ -156,6 +168,28 @@ public final class StarlightChunkRelighter {
         WorldState state = STATES.get(world);
         return state != null
             && (!state.dirtyChunks.isEmpty() || state.inFlight.get() > 0);
+    }
+
+    /** Returns whether chunk {@code (cx, cz)} still gets new light from a queued or running batch. */
+    public static synchronized boolean isChunkPending(ServerWorld world, int cx, int cz) {
+        WorldState state = world == null ? null : STATES.get(world);
+        if (state == null) return false;
+        if (state.relighting.contains(ChunkPos.toLong(cx, cz))) return true;
+        if (state.dirtyChunks.isEmpty()) return false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (state.dirtyChunks.containsKey(ChunkPos.toLong(cx + dx, cz + dz))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static synchronized void startRelight(WorldState state, Collection<ChunkPos> batch) {
+        for (ChunkPos pos : batch) state.relighting.add(pos.toLong());
+    }
+
+    private static synchronized void endRelight(WorldState state, Collection<ChunkPos> batch) {
+        for (ChunkPos pos : batch) state.relighting.remove(pos.toLong());
     }
 
     /** Names what keeps {@link #hasPending} true ("dirty", "inflight"), or null; for the bench probe. */
@@ -171,24 +205,40 @@ public final class StarlightChunkRelighter {
         STATES.clear();
     }
 
-    /** Expands each packed chunk key by its 3x3 chunk neighborhood, deduplicated. */
-    static LongSet expandWithHalo(LongSet dirtyChunks) {
-        LongOpenHashSet expanded = new LongOpenHashSet();
-        if (dirtyChunks == null || dirtyChunks.isEmpty()) {
-            return expanded;
-        }
-        LongIterator it = dirtyChunks.iterator();
-        while (it.hasNext()) {
-            long key = it.nextLong();
-            int cx = ChunkPos.getPackedX(key);
-            int cz = ChunkPos.getPackedZ(key);
+    /** Packs the rectangle of columns changed in a chunk, 4 bits a side. */
+    static int columns(int minX, int minZ, int maxX, int maxZ) {
+        return minX | minZ << 4 | maxX << 8 | maxZ << 12;
+    }
+
+    private static int unionColumns(int a, int b) {
+        return columns(Math.min(a & 15, b & 15), Math.min(a >> 4 & 15, b >> 4 & 15),
+            Math.max(a >> 8 & 15, b >> 8 & 15), Math.max(a >> 12 & 15, b >> 12 & 15));
+    }
+
+    /**
+     * The edited chunks and the neighbours their light can reach. Light loses at least 1 a block from at most 15, so a
+     * changed column alters light at most {@link #LIGHT_REACH} blocks away, counted along x plus z; sky light changed
+     * further down the same column spreads from there alike.
+     */
+    static LongSet affectedChunks(Long2IntMap dirtyChunks) {
+        LongOpenHashSet affected = new LongOpenHashSet();
+        for (Long2IntMap.Entry e : dirtyChunks.long2IntEntrySet()) {
+            int cx = ChunkPos.getPackedX(e.getLongKey());
+            int cz = ChunkPos.getPackedZ(e.getLongKey());
+            int columns = e.getIntValue();
             for (int dx = -1; dx <= 1; dx++) {
+                int alongX = blocksToNeighbour(dx, columns & 15, columns >> 8 & 15);
                 for (int dz = -1; dz <= 1; dz++) {
-                    expanded.add(ChunkPos.toLong(cx + dx, cz + dz));
+                    int alongZ = blocksToNeighbour(dz, columns >> 4 & 15, columns >> 12 & 15);
+                    if (alongX + alongZ <= LIGHT_REACH) affected.add(ChunkPos.toLong(cx + dx, cz + dz));
                 }
             }
         }
-        return expanded;
+        return affected;
+    }
+
+    private static int blocksToNeighbour(int side, int min, int max) {
+        return side < 0 ? min + 1 : side > 0 ? 16 - max : 0;
     }
 
     /** Chunks one ScalableLux task relights, and the chunk whose 5x5 surroundings that task holds. */
@@ -239,7 +289,7 @@ public final class StarlightChunkRelighter {
             }
             boolean writesPending = FabricWorldAccess.hasPendingWritesFor(world);
 
-            LongOpenHashSet dirtySnapshot = null;
+            Long2IntOpenHashMap dirtySnapshot = null;
             WorldState state;
             synchronized (StarlightChunkRelighter.class) {
                 state = STATES.get(world);
@@ -249,32 +299,55 @@ public final class StarlightChunkRelighter {
                 if (!state.dirtyChunks.isEmpty() && state.inFlight.get() == 0 && !writesPending) {
                     int activeJobs = PlayerWorkQueue.getServerActiveJobs().get();
                     if (activeJobs == 0 || (now > state.lastWriteTick && now - state.lastWriteTick >= 2)) {
-                        dirtySnapshot = new LongOpenHashSet(state.dirtyChunks);
+                        dirtySnapshot = new Long2IntOpenHashMap(state.dirtyChunks);
                         state.dirtyChunks.clear();
                     }
                 }
             }
 
             if (dirtySnapshot != null) {
-                LongSet halo = expandWithHalo(dirtySnapshot);
+                LongSet affected = affectedChunks(dirtySnapshot);
                 if (backend.kind == Kind.MOONRISE) {
-                    Set<ChunkPos> batch = filterLightReadyChunks(world, halo);
+                    Set<ChunkPos> batch = filterLightReadyChunks(world, affected);
                     if (!batch.isEmpty()) {
                         dispatchMoonrise(world, state, backend, batch);
                     }
                 } else {
-                    dispatchScalableLux(world, state, backend, halo);
+                    dispatchScalableLux(world, state, backend, affected);
                 }
             }
         }
     }
 
+    /** {@code chunkKeys} from the middle outwards: the order Starlight's {@code relightChunks} asks for to run fastest. */
+    static long[] fromTheMiddle(LongSet chunkKeys) {
+        long[] keys = chunkKeys.toLongArray();
+        long sumX = 0;
+        long sumZ = 0;
+        for (long key : keys) {
+            sumX += ChunkPos.getPackedX(key);
+            sumZ += ChunkPos.getPackedZ(key);
+        }
+        int n = Math.max(1, keys.length);
+        int midX = Math.round((float) sumX / n);
+        int midZ = Math.round((float) sumZ / n);
+        LongArrays.quickSort(keys, (a, b) -> {
+            int c = Long.compare(squaredDistance(a, midX, midZ), squaredDistance(b, midX, midZ));
+            return c != 0 ? c : Long.compare(a, b);
+        });
+        return keys;
+    }
+
+    private static long squaredDistance(long key, int x, int z) {
+        long dx = ChunkPos.getPackedX(key) - x;
+        long dz = ChunkPos.getPackedZ(key) - z;
+        return dx * dx + dz * dz;
+    }
+
     private static Set<ChunkPos> filterLightReadyChunks(ServerWorld world, LongSet chunkKeys) {
         Set<ChunkPos> batch = new LinkedHashSet<>(chunkKeys.size());
         var cm = world.getChunkManager();
-        LongIterator it = chunkKeys.iterator();
-        while (it.hasNext()) {
-            long key = it.nextLong();
+        for (long key : fromTheMiddle(chunkKeys)) {
             int cx = ChunkPos.getPackedX(key);
             int cz = ChunkPos.getPackedZ(key);
             WorldChunk chunk = cm.getWorldChunk(cx, cz);
@@ -301,22 +374,25 @@ public final class StarlightChunkRelighter {
     private static void dispatchMoonrise(ServerWorld world, WorldState state, Backend backend, Set<ChunkPos> batch) {
         LightingProvider provider = world.getChunkManager().getLightingProvider();
         state.inFlight.incrementAndGet();
+        startRelight(state, batch);
         AtomicBoolean completed = new AtomicBoolean(false);
-        IntConsumer onAllDone = count -> {
+        Runnable finish = () -> {
             if (completed.compareAndSet(false, true)) {
+                endRelight(state, batch);
                 releaseInFlight(world, state);
             }
         };
+        IntConsumer onAllDone = count -> finish.run();
+        // Called on the light thread once a chunk's sky and block light are both stored and visible.
+        Consumer<ChunkPos> onChunkLit = pos -> endRelight(state, List.of(pos));
         try {
-            Object scheduled = backend.moonriseServerRelightChunks.invoke(provider, batch, null, onAllDone);
-            if (scheduled instanceof Integer count && count <= 0 && completed.compareAndSet(false, true)) {
-                releaseInFlight(world, state);
+            Object scheduled = backend.moonriseServerRelightChunks.invoke(provider, batch, onChunkLit, onAllDone);
+            if (scheduled instanceof Integer count && count <= 0) {
+                finish.run();
             }
         } catch (Throwable t) {
             LOGGER.warn("Moonrise bulk chunk relight failed for {} chunks; clearing in-flight guard", batch.size(), t);
-            if (completed.compareAndSet(false, true)) {
-                releaseInFlight(world, state);
-            }
+            finish.run();
         }
     }
 
@@ -325,7 +401,7 @@ public final class StarlightChunkRelighter {
      * writes ({@link #TILE_EDGE}), with the tile's chunks ticketed until it is done. Neighbouring tiles hold areas that do
      * not overlap, so they relight in parallel. On the server thread (tickets).
      */
-    private static void dispatchScalableLux(ServerWorld world, WorldState state, Backend backend, LongSet halo) {
+    private static void dispatchScalableLux(ServerWorld world, WorldState state, Backend backend, LongSet affected) {
         Object lightEngine;
         try {
             lightEngine = backend.slGetLightEngine.invoke(world.getChunkManager().getLightingProvider());
@@ -334,13 +410,15 @@ public final class StarlightChunkRelighter {
             return;
         }
         if (lightEngine == null) return;
-        for (Tile tile : planTiles(halo)) {
+        for (Tile tile : planTiles(affected)) {
             Set<ChunkPos> batch = filterLightReadyChunks(world, tile.chunks());
             if (batch.isEmpty()) continue;
             Long ticketId = NEXT_TICKET_ID.incrementAndGet();
             for (ChunkPos pos : batch) world.getChunkManager().addTicket(RELIGHT_TICKET, pos, 0, ticketId);
             state.inFlight.incrementAndGet();
+            startRelight(state, batch);
             Runnable done = () -> {
+                endRelight(state, batch);
                 world.getServer().execute(() -> {
                     for (ChunkPos pos : batch) world.getChunkManager().removeTicket(RELIGHT_TICKET, pos, 0, ticketId);
                 });
@@ -361,6 +439,10 @@ public final class StarlightChunkRelighter {
                 LOGGER.warn("ScalableLux scheduleChunkLight failed; {} chunks keep their old light", batch.size(), t);
                 done.run();
             }
+        }
+        // scheduleChunkLight only queues: without this (as ScalableLux's own lightChunk does) the tiles wait for the next tick.
+        if (world.getChunkManager().getLightingProvider() instanceof ServerLightingProvider serverLight) {
+            serverLight.tick();
         }
     }
 

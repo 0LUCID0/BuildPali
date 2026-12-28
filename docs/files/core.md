@@ -350,7 +350,7 @@ Batches block changes and coordinates edit execution.
 - `BoxFillBatchOperation.java` — Zero-allocation batch representing an inclusive single-block axis-aligned box (min..max), sliced along chunk columns and two-section Y bands so interior 16x16x16 sections stay aligned and whole for bulk placement.
 - `BulkBlockWriter.java` — A world that takes blocks by the run instead of one call per block: FastAsyncWorldEdit's way, the blocks going straight into their chunk sections (the platform's world access with fast edits on).
 - `ChunkBatcher.java` — Groups block changes by chunk for optimal batch processing.
-- `ChunkUpdatePacer.java` — Queues edited chunk section deltas and dispatches watched chunks closest-first after lighting settles within per-tick chunk and byte caps.
+- `ChunkUpdatePacer.java` — Queues edited chunk section deltas and dispatches watched chunks closest-first, each once its light is done, within per-tick chunk and byte caps.
 - `ChunkedBatchOperation.java` — Sub-slice representation of a larger BatchOperation.
 - `ClientUpdateBudget.java` — Single source of truth for per-tick client chunk/byte update caps and packet size estimation during large edits.
 - `CompressedBatchOperation.java` — Compresses batch operations to reduce memory usage.
@@ -1690,7 +1690,7 @@ Checks live-world edit services and wand settings.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
 - `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
-- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter halo expansion, tiles that fit the area a ScalableLux task holds, and null-world guards.
+- `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter which neighbours light reaches, tiles that fit the area a ScalableLux task holds, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
 
 ## core/mod-fabric-1_21_1/src/test/java/net/minecraft/server/command

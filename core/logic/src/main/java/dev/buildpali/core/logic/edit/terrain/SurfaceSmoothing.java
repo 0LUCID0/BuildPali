@@ -289,17 +289,51 @@ public final class SurfaceSmoothing {
         VOLUME_SCRATCH.set(new SoftReference<VolumeScratch>(sc));
     }
 
+    /**
+     * Rows above and below the surface the 3D mode computes, and how many of them must stay between a changed cell and
+     * the cut. A cell's result depends on the field within {@link #BAND} of the surface, on normals one cell further
+     * (built from two more) and on runs of up to five cells, so {@code CUT_GUARD} rows make the cut invisible; the rest
+     * is room for the surface to move.
+     */
+    static final int CUT_MARGIN = 10, CUT_GUARD = 7;
+    /** Off only in tests, to compare with the whole height. */
+    static volatile boolean cutToSurface = true;
+
+    /** The 3D mode over the rows around the surface: farther rows are all ground or all open, at the field's clamp. */
     private static Map<Integer, Block> volume(Grid g, int maxPasses) {
+        int[] rows = cutToSurface ? g.surfaceRows() : null;
+        if (rows != null) {
+            int lo = Math.max(0, rows[0] - CUT_MARGIN), hi = Math.min(g.ny - 1, rows[1] + CUT_MARGIN);
+            if (lo > 0 || hi < g.ny - 1) {
+                Grid part = g.rows(lo, hi);
+                Map<Integer, Block> cut = volumeOf(part, maxPasses, lo > 0 ? CUT_GUARD : 0,
+                    hi < g.ny - 1 ? part.ny - 1 - CUT_GUARD : part.ny - 1);
+                if (cut != null) {
+                    Map<Integer, Block> writes = new TreeMap<Integer, Block>();
+                    for (Map.Entry<Integer, Block> e : cut.entrySet()) {
+                        int i = e.getKey();
+                        writes.put(g.index(part.x(i), part.y(i) + lo, part.z(i)), e.getValue());
+                    }
+                    return writes;
+                }
+            }
+        }
+        return volumeOf(g, maxPasses, 0, g.ny - 1);
+    }
+
+    /** Null when a changed cell leaves rows {@code [minRow, maxRow]}. */
+    private static Map<Integer, Block> volumeOf(Grid g, int maxPasses, int minRow, int maxRow) {
         int n = g.size();
         VolumeScratch sc = borrowVolumeScratch(n, maxPasses > 0);
         try {
-            return volumeWithScratch(g, maxPasses, n, sc);
+            return volumeWithScratch(g, maxPasses, n, sc, minRow, maxRow);
         } finally {
             returnVolumeScratch(sc);
         }
     }
 
-    private static Map<Integer, Block> volumeWithScratch(Grid g, int maxPasses, int n, VolumeScratch sc) {
+    private static Map<Integer, Block> volumeWithScratch(Grid g, int maxPasses, int n, VolumeScratch sc,
+                                                         int minRow, int maxRow) {
         boolean[] occ = sc.occ;
         boolean[] movable = sc.movable;
         for (int i = 0; i < n; i++) {
@@ -357,6 +391,7 @@ public final class SurfaceSmoothing {
                 if (y < minY) minY = y; if (y > maxY) maxY = y;
                 if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
             }
+            if (maxX >= 0 && (minY < minRow || maxY > maxRow)) return null;
             int padPhi = (int) Math.ceil(clamp);
             int padCopy = padPhi + 2; // phi changes within padPhi; blurredNormals (blur 1 + diff 1) within padPhi + 2
             int padAll = padCopy + padPhi + 2; // extra margin so subOcc has exact boundaries for subPhi and subNrm
@@ -433,6 +468,7 @@ public final class SurfaceSmoothing {
         for (int i = 0; i < n; i++) {
             boolean was = g.kind[i] == GROUND;
             if (occ[i] == was) continue;
+            if (g.y(i) < minRow || g.y(i) > maxRow) return null;
             writes.put(i, occ[i] ? fillWith(g, i) : null);
         }
         return writes;
@@ -651,6 +687,44 @@ public final class SurfaceSmoothing {
     }
 
     /** The snapshot: the area plus a halo, each cell's block, kind, strength and whether it may change. */
+    /** The block last met and what it is: blocks repeat (one instance per state), mostly in runs. */
+    private static final class Classifier {
+        /** Kind in the low 3 bits, 1 + index in {@link #grounds} above. */
+        private final Map<Block, Integer> known = new IdentityHashMap<Block, Integer>();
+        /** The distinct spreadable ground blocks. */
+        final List<Block> grounds = new ArrayList<Block>();
+        Block last;
+        byte kind = (byte) kind(null);
+        short mat = -1;
+        byte flags;
+        boolean anyFluid;
+
+        void enter(Block block) {
+            last = block;
+            mat = -1;
+            flags = 0;
+            if (block == null) {
+                kind = (byte) kind(null);
+                return;
+            }
+            if (block.getDataKey() != null) flags = Grid.FLAG_BE;
+            Integer code = known.get(block);
+            if (code == null) {
+                int k = kind(block);
+                int ground = 0;
+                if (k == GROUND && spreadable(block)) {
+                    grounds.add(block);
+                    ground = grounds.size();
+                }
+                code = k | ground << 3;
+                known.put(block, code);
+            }
+            kind = (byte) (code & 7);
+            mat = (short) ((code >> 3) - 1);
+            anyFluid |= kind == FLUID;
+        }
+    }
+
     private static final class Grid {
         final int x0, y0, z0, nx, ny, nz;
         static final byte FLAG_BE = 1;
@@ -726,40 +800,13 @@ public final class SurfaceSmoothing {
                     g.strength[g.index(x - g.x0, y - g.y0, z - g.z0)] = (float) Math.min(1.0, 2.0 * w);
                 });
             }
-            // blocks repeat (one instance per state), so each distinct one is classified once
-            Map<Block, Integer> kinds = new IdentityHashMap<Block, Integer>();
-            Map<Block, String> keys = new IdentityHashMap<Block, String>();
             cells.readBox(g.x0, g.y0, g.z0, g.nx, g.ny, g.nz, g.snap);
-            int idx = 0;
+            Classifier classifier = new Classifier();
             for (int x = 0; x < g.nx; x++) {
-                int wx = g.x0 + x;
-                for (int y = 0; y < g.ny; y++) {
-                    int wy = g.y0 + y;
-                    for (int z = 0; z < g.nz; z++, idx++) {
-                        int wz = g.z0 + z;
-                        Block block = g.snap[idx];
-                        int k;
-                        if (block == null) {
-                            k = kind(null);
-                        } else {
-                            Integer known = kinds.get(block);
-                            if (known == null) {
-                                known = kind(block);
-                                kinds.put(block, known);
-                                if (known == GROUND && spreadable(block)) keys.put(block, block.getId() + block.getProperties());
-                            }
-                            k = known;
-                        }
-                        g.kind[idx] = (byte) k;
-                        byte fl = 0;
-                        if (block != null && block.getDataKey() != null) fl |= FLAG_BE;
-                        if (cells.inBounds(wx, wy, wz)) fl |= FLAG_IN_BOUNDS;
-                        g.flags[idx] = fl;
-                    }
-                }
+                for (int y = 0; y < g.ny; y++) g.classifyRow(x, y, cells, classifier);
             }
-            g.rankMaterials(keys);
-            for (int i = 0; i < g.size(); i++) {
+            g.rankMaterials(classifier.grounds);
+            for (int i = 0; classifier.anyFluid && i < g.size(); i++) {
                 if (g.kind[i] != FLUID) continue;
                 int x = g.x(i), y = g.y(i), z = g.z(i);
                 for (int[] f : TerrainFaces.FACES) {
@@ -769,23 +816,71 @@ public final class SurfaceSmoothing {
             return g;
         }
 
-        /** Ranks the spreadable materials by key and marks each cell with its material's rank. */
-        void rankMaterials(Map<Block, String> keys) {
-            List<String> sorted = new ArrayList<String>(new java.util.TreeSet<String>(keys.values()));
-            Map<String, Integer> rank = new HashMap<String, Integer>();
-            for (int r = 0; r < sorted.size(); r++) rank.put(sorted.get(r), r);
+        /** Sets kind, material and flags along z: a method of its own so it is compiled early in a one-off edit. */
+        private void classifyRow(int x, int y, TerrainCells cells, Classifier c) {
+            int wx = x0 + x, wy = y0 + y;
+            int idx = index(x, y, 0);
+            for (int z = 0; z < nz; z++, idx++) {
+                Block block = snap[idx];
+                if (block != c.last) c.enter(block);
+                kind[idx] = c.kind;
+                mat[idx] = c.mat;
+                flags[idx] = cells.inBounds(wx, wy, z0 + z) ? (byte) (c.flags | FLAG_IN_BOUNDS) : c.flags;
+            }
+        }
+
+        /** Ranks the spreadable materials by id and properties and turns each cell's index in {@code grounds} into its rank. */
+        void rankMaterials(List<Block> grounds) {
+            String[] keys = new String[grounds.size()];
+            for (int b = 0; b < keys.length; b++) keys[b] = grounds.get(b).getId() + grounds.get(b).getProperties();
+            List<String> sorted = new ArrayList<String>(new java.util.TreeSet<String>(java.util.Arrays.asList(keys)));
             materials = new Block[sorted.size()];
             materialFalls = new boolean[sorted.size()];
-            Map<Block, Integer> byBlock = new IdentityHashMap<Block, Integer>();
-            for (Map.Entry<Block, String> e : keys.entrySet()) {
-                int r = rank.get(e.getValue());
-                byBlock.put(e.getKey(), r);
-                if (materials[r] == null) { materials[r] = e.getKey(); materialFalls[r] = falls(e.getKey()); }
+            short[] rankOf = new short[keys.length];
+            for (int b = 0; b < keys.length; b++) {
+                int r = java.util.Collections.binarySearch(sorted, keys[b]);
+                rankOf[b] = (short) r;
+                if (materials[r] == null) { materials[r] = grounds.get(b); materialFalls[r] = falls(grounds.get(b)); }
             }
-            for (int i = 0; i < snap.length; i++) {
-                Integer r = snap[i] == null || kind[i] != GROUND ? null : byBlock.get(snap[i]);
-                mat[i] = r == null ? -1 : r.shortValue();
+            for (int i = 0; i < mat.length; i++) if (mat[i] >= 0) mat[i] = rankOf[mat[i]];
+        }
+
+        /** The lowest and highest row next to a change between ground and the rest; null when there is none. */
+        int[] surfaceRows() {
+            int[] ground = new int[ny];
+            for (int i = 0, x = 0; x < nx; x++) {
+                for (int y = 0; y < ny; y++) {
+                    int c = 0;
+                    for (int z = 0; z < nz; z++, i++) if (kind[i] == GROUND) c++;
+                    ground[y] += c;
+                }
             }
+            int full = nx * nz, lo = -1, hi = -1;
+            for (int y = 0; y < ny; y++) {
+                boolean mixed = ground[y] != 0 && ground[y] != full;
+                boolean step = y + 1 < ny && ground[y] != ground[y + 1];
+                if (!mixed && !step) continue;
+                if (lo < 0) lo = y;
+                hi = step ? y + 1 : y;
+            }
+            return lo < 0 ? null : new int[] {lo, hi};
+        }
+
+        /** Rows {@code [lo, hi]} as a grid of their own. */
+        Grid rows(int lo, int hi) {
+            Grid part = new Grid(x0, y0 + lo, z0, nx, hi - lo + 1, nz);
+            int len = part.ny * nz;
+            for (int x = 0; x < nx; x++) {
+                int from = index(x, lo, 0), to = x * len;
+                System.arraycopy(snap, from, part.snap, to, len);
+                System.arraycopy(kind, from, part.kind, to, len);
+                System.arraycopy(strength, from, part.strength, to, len);
+                System.arraycopy(flags, from, part.flags, to, len);
+                System.arraycopy(mat, from, part.mat, to, len);
+            }
+            part.materials = materials;
+            part.materialFalls = materialFalls;
+            return part;
         }
 
         /** Whether the 3D mode must leave this cell as it is. */

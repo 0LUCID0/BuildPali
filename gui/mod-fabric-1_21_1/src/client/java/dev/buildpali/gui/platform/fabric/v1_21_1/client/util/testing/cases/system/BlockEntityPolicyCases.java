@@ -444,14 +444,17 @@ public final class BlockEntityPolicyCases {
                 String at = " box=" + corner(r, 0, 0, 0) + "..";
                 step(2, () -> actor(true));
                 step(2, () -> runCommand("edit set spaced(4,emerald_block)" + at + corner(r, 9, 5, 9) + " seed=3"));
-                step(20, () -> spacing(r, "minecraft:emerald_block", 4, 5));
+                // how many fit follows from the seed and the place, and each run stands somewhere else (4 to 8 seen)
+                step(20, () -> spacing(r, "minecraft:emerald_block", 4, 2));
                 step(2, () -> runCommand("edit set grass_block" + " box=" + corner(r, 0, 6, 0) + ".." + corner(r, 9, 6, 9)));
                 step(20, () -> runCommand("edit set spaced2d(3,poppy) box=" + corner(r, 0, 7, 0) + ".." + corner(r, 9, 8, 9)
                     + " mask=air&above(grass_block)"));
-                step(20, () -> spacing(r, "minecraft:poppy", 3, 5));
+                step(20, () -> spacing(r, "minecraft:poppy", 3, 2));
                 // one flat layer half way along the gradient: the weave gives each block exactly half of an 8x8 tile
                 step(2, () -> runCommand("edit set gradient(y,gold_block,iron_block,from=" + (r.getY() + 9) + ",to=" + (r.getY() + 11)
                     + ",dither=bayer) box=" + corner(r, 0, 10, 0) + ".." + corner(r, 7, 10, 7)));
+                // counted on the client, which hears of the edit a moment later
+                stepUntil(5, 60, () -> countOf(MC, 386, "minecraft:gold_block") + countOf(MC, 386, "minecraft:iron_block") >= 64);
                 step(20, () -> {
                     int gold = countOf(MC, 386, "minecraft:gold_block"), iron = countOf(MC, 386, "minecraft:iron_block");
                     problemUnless(gold == 32 && iron == 32, "bayer gave " + gold + " gold, " + iron + " iron");

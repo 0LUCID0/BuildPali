@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.util.math.ChunkPos;
@@ -8,36 +9,42 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies {@link StarlightChunkRelighter} halo expansion, tiles that fit the area a ScalableLux task holds, and null-world guards.
+ * Verifies {@link StarlightChunkRelighter} which neighbours light reaches, tiles that fit the area a ScalableLux task holds, and null-world guards.
  */
 class StarlightChunkRelighterTest {
 
     @Test
-    void expandsDirtyChunksWithDeduplicatedOneChunkHalo() {
-        assertTrue(StarlightChunkRelighter.expandWithHalo(new LongOpenHashSet()).isEmpty());
+    void wholeChunksReachEveryNeighbourOnce() {
+        assertTrue(StarlightChunkRelighter.affectedChunks(new Long2IntOpenHashMap()).isEmpty());
+        assertEquals(square(4, -4, 3), StarlightChunkRelighter.affectedChunks(whole(square(5, -3, 1))));
+        assertEquals(square(-1, -1, 4), StarlightChunkRelighter.affectedChunks(whole(square(0, 0, 2))));
+    }
 
-        LongOpenHashSet single = new LongOpenHashSet();
-        single.add(ChunkPos.toLong(5, -3));
-        LongSet singleHalo = StarlightChunkRelighter.expandWithHalo(single);
-        assertEquals(9, singleHalo.size());
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                assertTrue(singleHalo.contains(ChunkPos.toLong(5 + dx, -3 + dz)));
+    /** Every changed rectangle in a chunk: a neighbour is relit exactly when some cell of it is within 14 blocks. */
+    @Test
+    void aNeighbourIsRelitExactlyWhenLightCanReachIt() {
+        for (int minX = 0; minX < 16; minX++) for (int maxX = minX; maxX < 16; maxX++) {
+            for (int minZ = 0; minZ < 16; minZ++) for (int maxZ = minZ; maxZ < 16; maxZ++) {
+                Long2IntOpenHashMap dirty = new Long2IntOpenHashMap();
+                dirty.put(ChunkPos.toLong(0, 0), StarlightChunkRelighter.columns(minX, minZ, maxX, maxZ));
+                LongSet affected = StarlightChunkRelighter.affectedChunks(dirty);
+                for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
+                    int nearest = Integer.MAX_VALUE;
+                    for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = cz * 16; z < cz * 16 + 16; z++) {
+                        int d = Math.max(0, Math.max(minX - x, x - maxX)) + Math.max(0, Math.max(minZ - z, z - maxZ));
+                        nearest = Math.min(nearest, d);
+                    }
+                    assertEquals(nearest <= 14, affected.contains(ChunkPos.toLong(cx, cz)),
+                        "columns " + minX + ".." + maxX + ", " + minZ + ".." + maxZ + ", neighbour " + cx + ", " + cz);
+                }
             }
         }
+    }
 
-        LongOpenHashSet block = new LongOpenHashSet();
-        block.add(ChunkPos.toLong(0, 0));
-        block.add(ChunkPos.toLong(1, 0));
-        block.add(ChunkPos.toLong(0, 1));
-        block.add(ChunkPos.toLong(1, 1));
-        LongSet blockHalo = StarlightChunkRelighter.expandWithHalo(block);
-        assertEquals(16, blockHalo.size());
-        for (int cx = -1; cx <= 2; cx++) {
-            for (int cz = -1; cz <= 2; cz++) {
-                assertTrue(blockHalo.contains(ChunkPos.toLong(cx, cz)));
-            }
-        }
+    private static Long2IntOpenHashMap whole(LongSet chunks) {
+        Long2IntOpenHashMap dirty = new Long2IntOpenHashMap();
+        for (long key : chunks) dirty.put(key, StarlightChunkRelighter.columns(0, 0, 15, 15));
+        return dirty;
     }
 
     /**
@@ -47,7 +54,7 @@ class StarlightChunkRelighterTest {
     @Test
     void everyTileStaysInsideAnAreaOnlyItsTaskHolds() {
         for (int dirty = 1; dirty <= 13; dirty++) {
-            LongSet halo = StarlightChunkRelighter.expandWithHalo(square(-7, 4, dirty));
+            LongSet halo = StarlightChunkRelighter.affectedChunks(whole(square(-7, 4, dirty)));
             LongOpenHashSet covered = new LongOpenHashSet();
             LongOpenHashSet held = new LongOpenHashSet();
             for (StarlightChunkRelighter.Tile tile : StarlightChunkRelighter.planTiles(halo)) {
@@ -72,10 +79,24 @@ class StarlightChunkRelighterTest {
     @Test
     void anEditUpToThreeChunksWideIsOneTile() {
         for (int dirty = 1; dirty <= 3; dirty++) {
-            LongSet halo = StarlightChunkRelighter.expandWithHalo(square(-1, -1, dirty));
+            LongSet halo = StarlightChunkRelighter.affectedChunks(whole(square(-1, -1, dirty)));
             assertEquals(1, StarlightChunkRelighter.planTiles(halo).size());
         }
         assertTrue(StarlightChunkRelighter.planTiles(new LongOpenHashSet()).isEmpty());
+    }
+
+    @Test
+    void chunksAreHandedOverFromTheMiddleOutwards() {
+        LongSet halo = square(-7, 4, 5);
+        long[] order = StarlightChunkRelighter.fromTheMiddle(halo);
+        assertEquals(halo, new LongOpenHashSet(order));
+        int last = 0;
+        for (long key : order) {
+            ChunkPos pos = new ChunkPos(key);
+            int d = (pos.x + 5) * (pos.x + 5) + (pos.z - 6) * (pos.z - 6);
+            assertTrue(d >= last, "a nearer chunk comes after a farther one");
+            last = d;
+        }
     }
 
     private static LongSet square(int cx, int cz, int edge) {
@@ -91,7 +112,8 @@ class StarlightChunkRelighterTest {
         assertFalse(StarlightChunkRelighter.isAvailable(null));
         assertFalse(StarlightChunkRelighter.isStarlightEngine(null));
         assertFalse(StarlightChunkRelighter.hasPending(null));
-        StarlightChunkRelighter.markChunkDirty(null, 0, 0);
+        assertFalse(StarlightChunkRelighter.isChunkPending(null, 0, 0));
+        StarlightChunkRelighter.markChunkDirty(null, 0, 0, 0, 0, 15, 15);
         StarlightChunkRelighter.clearAll();
     }
 }

@@ -726,9 +726,10 @@ class FabricBulkPlacementHelper {
     }
 
     private void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
-        if (checks.starlightDirty) {
-            checks.starlightDirty = false;
-            StarlightChunkRelighter.markChunkDirty(world, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey));
+        if (checks.relitMaxX >= 0) {
+            StarlightChunkRelighter.markChunkDirty(world, ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey),
+                checks.relitMinX, checks.relitMinZ, checks.relitMaxX, checks.relitMaxZ);
+            checks.clearRelit();
         }
         if (checks.boxSize == 0 && checks.skySize == 0 && checks.blockSize == 0 && checks.emptiedCount == 0) return;
         final long[] skyBoxes = checks.skyBoxes;
@@ -899,12 +900,52 @@ class FabricBulkPlacementHelper {
         long[] blockPositions = EMPTY;
         int blockSize;
         boolean sharedSkyBlock = true;
-        boolean starlightDirty;
+        /** Columns (0-15 in the chunk) whose change needs a bulk relight; none while the maximums are negative. */
+        int relitMinX = 16;
+        int relitMinZ = 16;
+        int relitMaxX = -1;
+        int relitMaxZ = -1;
         /** Sections that became empty, sent with the checks (see sectionStatus). */
         WorldChunk[] emptiedChunks = new WorldChunk[8];
         int[] emptiedIndex = new int[8];
         long[] emptiedKey = new long[8];
         int emptiedCount;
+
+        void clearRelit() {
+            relitMinX = 16;
+            relitMinZ = 16;
+            relitMaxX = -1;
+            relitMaxZ = -1;
+        }
+
+        void relight(int minX, int minZ, int maxX, int maxZ) {
+            relitMinX = Math.min(relitMinX, minX);
+            relitMinZ = Math.min(relitMinZ, minZ);
+            relitMaxX = Math.max(relitMaxX, maxX);
+            relitMaxZ = Math.max(relitMaxZ, maxZ);
+        }
+
+        void relightAll() {
+            relight(0, 0, 15, 15);
+        }
+
+        /** Adds the columns of a section's changed cells. Reads only columns that would widen the area known so far. */
+        void relightChanged(ChangedCell changed) {
+            for (int x = 0; x < relitMinX; x++) if (anyInX(changed, x)) relitMinX = x;
+            for (int x = 15; x > relitMaxX; x--) if (anyInX(changed, x)) relitMaxX = x;
+            for (int z = 0; z < relitMinZ; z++) if (anyInZ(changed, z)) relitMinZ = z;
+            for (int z = 15; z > relitMaxZ; z--) if (anyInZ(changed, z)) relitMaxZ = z;
+        }
+
+        private static boolean anyInX(ChangedCell changed, int x) {
+            for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) if (changed.test(x, y, z)) return true;
+            return false;
+        }
+
+        private static boolean anyInZ(ChangedCell changed, int z) {
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (changed.test(x, y, z)) return true;
+            return false;
+        }
 
         void add(long pos) {
             if (sharedSkyBlock) {
@@ -954,6 +995,12 @@ class FabricBulkPlacementHelper {
         }
     }
 
+    /** Whether a section's cell (0-15 each way) gets another block. */
+    @FunctionalInterface
+    interface ChangedCell {
+        boolean test(int x, int y, int z);
+    }
+
     private static boolean fillsSection(long[] positions, int[] ids, int from, long[] cells) {
         long section = positions[from] & PackedPos.SECTION_MASK;
         int id = ids[from];
@@ -990,7 +1037,7 @@ class FabricBulkPlacementHelper {
                 bp.set(baseX, baseY, baseZ);
                 boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, first, st);
                 if (useStarlightRelight(lighting)) {
-                    if (anyLightDiff) lightChecks.starlightDirty = true;
+                    if (anyLightDiff) lightChecks.relightAll();
                 } else {
                     LightingProvider lp = chunks.getLightingProvider();
                     boolean internalLight = anyLightDiff && sectionHasInternalLight(lp, baseX, baseY, baseZ);
@@ -1034,7 +1081,7 @@ class FabricBulkPlacementHelper {
                 if (useStarlightRelight(lighting)) {
                     for (int k = 0; k < palSize; k++) {
                         if (ChunkLightProvider.needsLightUpdate(chunk, bp, localPaletteScratch[k], st)) {
-                            lightChecks.starlightDirty = true;
+                            lightChecks.relightChanged((x, y, z) -> old.getBlockState(x, y, z) != st);
                             break;
                         }
                     }
@@ -1241,7 +1288,10 @@ class FabricBulkPlacementHelper {
             SectionLightPlan.LightKind targetCommon = commonLightKind(chunk, bp, prep.afterStates, prep.afterStates.length);
             boolean anyLightDiff = !(targetCommon == oldCommon && targetCommon != SectionLightPlan.LightKind.OTHER);
             if (useStarlightRelight(lighting)) {
-                if (anyLightDiff) lightChecks.starlightDirty = true;
+                if (anyLightDiff) {
+                    lightChecks.relightChanged((x, y, z) -> live.getBlockState(x, y, z)
+                        != prep.afterStates[prep.afterIndices == null ? 0 : prep.afterIndices[y << 8 | z << 4 | x] & 0xFFFF]);
+                }
             } else {
                 boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
                 lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
@@ -1402,7 +1452,7 @@ class FabricBulkPlacementHelper {
                         bp.set(bx, by, bz);
                         boolean anyLightDiff = ChunkLightProvider.needsLightUpdate(chunk, bp, was, target);
                         if (useStarlightRelight(lighting)) {
-                            if (anyLightDiff) lightChecks.starlightDirty = true;
+                            if (anyLightDiff) lightChecks.relightAll();
                         } else {
                             boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
                             SectionLightPlan.LightKind targetKind = lightKindOf(chunk, bp, target);
@@ -1428,7 +1478,8 @@ class FabricBulkPlacementHelper {
                         if (useStarlightRelight(lighting)) {
                             for (int k = 0; k < fromStates.length; k++) {
                                 if (ChunkLightProvider.needsLightUpdate(chunk, bp, fromStates[k], target)) {
-                                    lightChecks.starlightDirty = true;
+                                    lightChecks.relightChanged(
+                                        (x, y, z) -> fromStates[fromIndices[y << 8 | z << 4 | x] & 0xFFFF] != target);
                                     break;
                                 }
                             }
@@ -1530,7 +1581,13 @@ class FabricBulkPlacementHelper {
                         }
                     }
                     if (useStarlightRelight(lighting)) {
-                        if (anyLightDiff) lightChecks.starlightDirty = true;
+                        if (anyLightDiff) {
+                            lightChecks.relightChanged((x, y, z) -> {
+                                int cell = y << 8 | z << 4 | x;
+                                return fromStates[uniformFrom ? 0 : fromIndices[cell] & 0xFFFF]
+                                    != toStates[toIndices[cell] & 0xFFFF];
+                            });
+                        }
                     } else {
                         boolean internalLight = anyLightDiff && sectionHasInternalLight(light, bx, by, bz);
                         lightMode = SectionLightPlan.planSection(targetCommon, oldCommon, anyLightDiff, internalLight);
@@ -1747,7 +1804,9 @@ class FabricBulkPlacementHelper {
     private void queueLightCheck(long packedBlockPos, LightChecks lightChecks, SideEffects.State lighting,
                                  boolean skyOnly) {
         if (useStarlightRelight(lighting)) {
-            lightChecks.starlightDirty = true;
+            int x = BlockPos.unpackLongX(packedBlockPos) & 15;
+            int z = BlockPos.unpackLongZ(packedBlockPos) & 15;
+            lightChecks.relight(x, z, x, z);
             return;
         }
         if (lighting == SideEffects.State.ON) {
@@ -2037,7 +2096,7 @@ class FabricBulkPlacementHelper {
                 && lightKindOf(chunk, bp, first) != SectionLightPlan.LightKind.OTHER
                 && lightKindOf(chunk, bp, st) != SectionLightPlan.LightKind.OTHER
                 && sectionAndNeighborsBlockLightZero(light, cx, sy, cz);
-            if (bulkLight) lightChecks.starlightDirty = true;
+            if (bulkLight) lightChecks.relight(cxLo & 15, czLo & 15, cxHi & 15, czHi & 15);
             boolean vanillaSky = skyOnly && VanillaBulkRelighter.isEligible(world, lighting);
             if ((vanillaSky || bulkLight) && subVolume >= 512) {
                 section = copyPartialSection(section, first, st, cxLo & 15, syLo & 15, czLo & 15,

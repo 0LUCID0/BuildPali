@@ -892,7 +892,7 @@ public final class BrushCases {
                     runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
                     runCommand("tool brush sphere gold_block 1");
                     runCommand("tool scroll size");
-                    teleportLooking(r.add(5, 6, 5), 0f, 90f);
+                    teleportLooking(r.add(5, 9, 5), 0f, 90f);
                 }
                 if (step < 12) return false;
                 if (step == 12) {
@@ -1044,6 +1044,8 @@ public final class BrushCases {
                         return false;
                     }
                     runCommand("selection clear");
+                    // a brush set up in the editor window must not stand in for the one in the hand
+                    GuiEditorPackets.configureBrush("sphere", "glass", 3, 1, "");
                     teleportLooking(r.add(5, 8, 5), 0f, 90f);
                 }
                 if (step == 10) { runCommand("selection face"); runCommand("edit set gold_block"); }
@@ -1065,7 +1067,9 @@ public final class BrushCases {
                 extraStep = 0;
                 return face && applied && !feet
                     ? "PASS selection face took the 5x5 face looked at; tool apply painted there, not at the feet"
-                    : "FAIL face " + face + ", brush at the block looked at " + applied + ", at the feet " + feet;
+                    : "FAIL face " + face + ", brush at the block looked at " + applied + ", at the feet " + feet + "; on the server "
+                        + onServer(sv -> sv.getOverworld().getBlockState(r.add(3, 1, 3)) + " " + sv.getOverworld().getBlockState(r.add(7, 1, 7))
+                            + " " + sv.getOverworld().getBlockState(r.add(5, 1, 5)), "no answer");
             }, 3));
 
         // A macro given its own root command: /name plays it

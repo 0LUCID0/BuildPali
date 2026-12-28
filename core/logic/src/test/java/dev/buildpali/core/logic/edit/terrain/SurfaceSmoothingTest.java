@@ -337,6 +337,50 @@ class SurfaceSmoothingTest {
         assertTrue(second <= Math.max(2, first / 20), "first " + first + ", second " + second);
     }
 
+    /** The 3D mode computes only the rows around the surface; hills, caves and tall columns must come out the same. */
+    @Test
+    void rowsAroundTheSurfaceGiveTheSameResultAsTheWholeHeight() {
+        int cut = 0;
+        for (int seed = 0; seed < 12; seed++) {
+            world.clear();
+            Random r = new Random(seed);
+            int size = 20;
+            int relief = seed % 4 == 3 ? 14 : seed % 4 == 2 ? 2 : 0;   // 0: rough flat ground, all of it at the outermost rows
+            for (int x = -4; x < size + 4; x++) {
+                for (int z = -4; z < size + 4; z++) {
+                    int top = 30 + (int) Math.round(relief * Math.sin(x * 0.4 + seed) * Math.cos(z * 0.3)) + r.nextInt(3) - 1;
+                    for (int y = -4; y <= top; y++) {
+                        double cave = Math.hypot(Math.hypot(x - 10, z - 10), y - (24 - seed));
+                        if (cave < 4.3 && seed % 3 == 1) continue;
+                        put(x, y, z, y == top ? "grass_block" : r.nextInt(9) == 0 ? "gravel" : "stone");
+                    }
+                    if (r.nextInt(25) == 0) put(x, top + 1, z, "poppy");
+                }
+            }
+            Map<BlockPos3i, Block> before = new HashMap<BlockPos3i, Block>(world);
+            TerrainArea area = TerrainArea.box(0, 0, 0, size - 1, 60, size - 1, 0);
+            for (int passes : new int[] {1, 4, 10}) {
+                Map<Boolean, Map<BlockPos3i, Block>> results = new HashMap<Boolean, Map<BlockPos3i, Block>>();
+                int[] changed = new int[2];
+                for (boolean on : new boolean[] {false, true}) {
+                    world.clear();
+                    world.putAll(before);
+                    SurfaceSmoothing.cutToSurface = on;
+                    try {
+                        changed[on ? 1 : 0] = SurfaceSmoothing.apply(area, cells(), Mode.VOLUME, passes);
+                    } finally {
+                        SurfaceSmoothing.cutToSurface = true;
+                    }
+                    results.put(on, new HashMap<BlockPos3i, Block>(world));
+                }
+                assertEquals(changed[0], changed[1], "seed " + seed + " passes " + passes);
+                assertEquals(results.get(false), results.get(true), "seed " + seed + " passes " + passes);
+                cut += changed[1];
+            }
+        }
+        assertTrue(cut > 1000, "the terrain gave the smoothing nothing to do");
+    }
+
     @Test
     void aTooLargeAreaIsRefused() {
         assertEquals(-1, run(TerrainArea.box(0, 0, 0, 400, 100, 400, 0), Mode.HEIGHT, 1));

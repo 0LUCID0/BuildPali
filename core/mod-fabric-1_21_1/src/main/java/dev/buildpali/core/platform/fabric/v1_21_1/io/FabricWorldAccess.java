@@ -19,6 +19,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -351,7 +352,6 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                 ChunkCopy copy = chunkHelper.chunkCopy(cx << 4, cz << 4);
                 int bottomSec = copy.bottomSection();
                 var sections = copy.sections();
-                boolean hasBe = !copy.blockEntities().isEmpty();
                 var beMap = copy.blockEntities();
                 for (int sy = y0 >> 4; sy <= maxSy; sy++) {
                     int wy0 = Math.max(y0, sy << 4);
@@ -359,6 +359,23 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                     int si = sy - bottomSec;
                     var sec = (si >= 0 && si < sections.size()) ? sections.get(si) : null;
                     boolean outOfWorld = si < 0 || si >= sections.size();
+                    // per section: one chest in a cave must not cost a lookup for every cell of the chunk
+                    boolean hasBe = false;
+                    for (BlockPos be : beMap.keySet()) hasBe |= be.getY() >> 4 == sy;
+                    if (!hasBe && (outOfWorld || sec != null)) {
+                        // one state throughout (air above the ground, mostly): the palette answers for all 4096 cells
+                        BlockState first = outOfWorld ? airState : sec.get(0, 0, 0);
+                        if (outOfWorld || !sec.hasAny(s -> s != first)) {
+                            PlatformBlock block = cachedPlatformBlock(first);
+                            for (int wx = wx0; wx <= wx1; wx++) {
+                                for (int wy = wy0; wy <= wy1; wy++) {
+                                    int row = (wx - x0) * nyNz + (wy - y0) * nz - z0;
+                                    Arrays.fill(out, row + wz0, row + wz1 + 1, block);
+                                }
+                            }
+                            continue;
+                        }
+                    }
                     for (int wx = wx0; wx <= wx1; wx++) {
                         int lx = wx & 15;
                         int xOff = (wx - x0) * nyNz;
