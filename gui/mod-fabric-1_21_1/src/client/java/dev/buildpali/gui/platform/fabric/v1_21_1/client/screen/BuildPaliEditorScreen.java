@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiEntityPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiLayoutBoard;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiSceneFramebuffer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiSettingsPanel;
@@ -985,15 +986,25 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACTIVITY_BAR)));
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 2f, 3f);
         if (ImGui.begin("##BPLeftRail", flags)) {
-            boolean leftOpen = !isLeftCollapsed();
+            EditorState st = EditorState.get();
+            // a block tool taken up from anywhere (a key, the palette, the bar) leaves the entity workspace
+            if (st.entityWorkspace && st.activeTool != null && !st.activeTool.isBlank()) st.setEntityWorkspace(false);
+            boolean entities = st.entityWorkspace;
             if (iconTileWithEdge("##lr_tools", GuiIconResources.icon16("tools"), 18f,
-                tr("gui.activity.tools"), null, leftOpen, 1)) {
-                setLeftCollapsed(leftOpen);
-            }
+                tr("gui.activity.tools"), null, !isLeftCollapsed() && !entities, 1)) toggleWorkspace(false);
+            if (iconTileWithEdge("##lr_entities", GuiIconResources.icon16("armor_stand"), 18f,
+                tr("gui.panel.entity.title"), null, !isLeftCollapsed() && entities, 1)) toggleWorkspace(true);
         }
         ImGuiFit.end();
         ImGui.popStyleVar();
         ImGui.popStyleColor();
+    }
+
+    /** A left bar icon: opens its workspace, or puts the dock away when that one is open. */
+    private void toggleWorkspace(boolean entities) {
+        boolean showing = !isLeftCollapsed() && EditorState.get().entityWorkspace == entities;
+        if (!showing) EditorState.get().setEntityWorkspace(entities);
+        setLeftCollapsed(showing);
     }
 
     private void drawRightActivityRail(ImGuiLayoutState.Rect r) {
@@ -1031,9 +1042,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin("##BPLeftDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
-            panelHeaderBar(tr("gui.activity.tools"),
+            panelHeaderBar(tr(st.entityWorkspace ? "gui.panel.entity.title" : "gui.activity.tools"),
                 null,
                 () -> setLeftCollapsed(true));
+            if (st.entityWorkspace) {
+                visibleControlIds.add("workspace.entities");
+                rightPanels.entities.drawWorkspace(st);
+                ImGuiFit.end();
+                return;
+            }
             if (dockSection != null) {
                 visibleControlIds.add("section." + dockSection.id);
                 panelHeaderBar(tr(dockSection.langKey), null, () -> dockSection = null);
@@ -1489,7 +1506,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             float curX = r.x() + 5f;
 
             // Left: what is being done. The tool and its radius, the selection, then the last command
-            if (st != null && st.activeTool != null && !st.activeTool.isBlank()) {
+            if (st != null && st.entityWorkspace) {
+                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("armor_stand"), curX, iy, STATUS_ICON, STATUS_ICON,
+                    EditorStyle.get(EditorStyle.Token.TEXT));
+                curX += STATUS_ICON + 2f;
+                String doing = txt(st.entityPlacing ? tr("gui.entity.workspace.status_place", ImGuiEntityPanels.kindName(st.displayKind))
+                    : tr("gui.entity.workspace.status_pick"));
+                dl.addText(curX, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), doing);
+                curX += ImGui.calcTextSize(doing).x + 8f;
+            } else if (st != null && st.activeTool != null && !st.activeTool.isBlank()) {
                 String toolIcon = "left_brush".equals(st.activeTool) ? "brush"
                     : ("shape".equals(st.activeTool) ? "shapes" : "tools");
                 ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(toolIcon), curX, iy, STATUS_ICON, STATUS_ICON,
@@ -1865,6 +1890,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             activeSectionPopupTarget = sectionId;
             windowManager.openPopup(EditorScreenId.SECTION_POPUP);
         } else {
+            EditorState.get().setEntityWorkspace(false);
             if (sectionId == EditorScreenId.OPERATIONS) dockSection = sectionId;
             layoutState.setLeftCollapsed(false, this.width);
         }
@@ -2216,6 +2242,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             overlayPanels.editingWorkspace = true;
             return true;
         }
+        if ("workspace.entities".equals(screenId)) {
+            EditorState.get().setEntityWorkspace(true);
+            setLeftCollapsed(false);
+            return true;
+        }
         if ("tutorial".equalsIgnoreCase(screenId)) {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.openPartList();
             return true;
@@ -2270,9 +2301,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         return false;
     }
 
+    public ImGuiEntityPanels entityPanels() { return rightPanels.entities; }
+
+    /** Picks {@code entity} and shows its values in the right dock. */
     public void openEntityEditorFor(net.minecraft.entity.Entity entity) {
-        overlayPanels.syncEntityForEditor(entity);
-        openScreen(EditorScreenId.ENTITY_EDITOR.id);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.select(entity);
+        openScreen(EditorScreenId.ENTITY_MANAGER.id);
     }
 
     private void openPaletteWithCommand(String cmd) {
@@ -2380,6 +2414,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         EditorState st = EditorState.get();
         if ("setup.axiom".equals(actionId)) {
             applyAxiomProfile();
+            return true;
+        }
+        if (actionId.startsWith("entity.kind.")) {
+            ImGuiEntityPanels.toggleKind(st, actionId.substring("entity.kind.".length()));
             return true;
         }
         if ("section.close".equals(actionId)) {
@@ -2632,6 +2670,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if ("palette.error".equals(controlId)) return lastCommandError;
         if ("palette.hint".equals(controlId)) return lastCommandHint;
         if ("settings.active_category".equals(controlId)) return settingsCategory;
+        if (controlId != null && controlId.startsWith("entity.")) return rightPanels.entities.shown(controlId.substring("entity.".length()));
         String window = overlayPanels.valueShown(controlId);
         if (window != null) return window;
         return controlTexts.getOrDefault(controlId, "");
@@ -2716,11 +2755,19 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.tutorial.EditorTutorialManager.close();
                 return true;
             }
+            EditorState st = EditorState.get();
+            if (st.entityPlacing) {
+                st.entityPlacing = false;
+                return true;
+            }
             if (dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.hasSelection()) {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deselect();
                 return true;
             }
-            EditorState st = EditorState.get();
+            if (st.entityWorkspace) {
+                st.setEntityWorkspace(false);
+                return true;
+            }
             if (st.activeTool != null && !st.activeTool.isBlank()) {
                 st.deactivateActiveTool();
                 return true;

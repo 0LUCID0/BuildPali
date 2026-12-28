@@ -14,6 +14,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.MarkerEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -32,6 +34,9 @@ public final class EntityGizmoController {
 
     private static Vec3d grabLineOrigin = null;
     private static Vec3d grabLineDir = null;
+    private static BlockPos placedAt;
+    private static long placedMs;
+
     private static double grabT0 = Double.NaN;
     private static double ringStartAngle = Double.NaN;
 
@@ -114,12 +119,6 @@ public final class EntityGizmoController {
     public static void select(Entity e) {
         if (e == null || !isManageable(e)) return;
         selectedEntityId = e.getUuid();
-        EditorState st = EditorState.get();
-        if (e instanceof DisplayEntity) {
-            st.displaySelected = e.getUuid();
-        } else {
-            st.displaySelected = null;
-        }
     }
 
     public static void deselect() {
@@ -131,7 +130,6 @@ public final class EntityGizmoController {
         hoveredEntity = null;
         hoveredHit = null;
         resetDrag();
-        EditorState.get().displaySelected = null;
     }
 
     private static void resetDrag() {
@@ -153,6 +151,7 @@ public final class EntityGizmoController {
         hoveredEntity = null;
         hoveredHit = null;
         if (mc == null || mc.world == null || !(mc.currentScreen instanceof EditorUiSurface)) return;
+        pickPlaced();
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
         if (ray == null) return;
         double reach = ViewportRaycastManager.isCursorInViewport()
@@ -219,7 +218,7 @@ public final class EntityGizmoController {
         String tool = EditorState.get().activeTool;
         boolean noTool = tool == null || tool.isBlank();
         if (noTool && hoveredEntity != null) {
-            select(hoveredEntity);
+            show(hoveredEntity, false);
             EditorState.get().showToast(
                 GuiText.tr("gui.entity.gizmo.selected", hoveredEntity.getName().getString()).getString(), false);
             return true;
@@ -227,7 +226,56 @@ public final class EntityGizmoController {
         if (noTool && selected != null && !SelectionGrabHandler.onHandle()) {
             deselect();
         }
-        return false;
+        if (!noTool || !EditorState.get().entityWorkspace) return false;
+        placeAtPointer();
+        return true;   // in the entity workspace a click is about entities only
+    }
+
+    private static void placeAtPointer() {
+        EditorState st = EditorState.get();
+        var hit = ViewportRaycastManager.getCurrentHit();
+        if (!st.entityPlacing || hit == null || hit.getType() != HitResult.Type.BLOCK) return;
+        if (!ClientPermissionStore.has("buildpali.edit")) {
+            ClientPermissionStore.notifyDenied("buildpali.edit");
+            return;
+        }
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor)) return;
+        placedAt = hit.getBlockPos().offset(hit.getSide());
+        placedMs = System.currentTimeMillis();
+        editor.entityPanels().place(st, placedAt);
+    }
+
+    /** The entity just placed is picked when the server has sent it. */
+    private static void pickPlaced() {
+        if (placedAt == null) return;
+        if (System.currentTimeMillis() - placedMs > 3000) {
+            placedAt = null;
+            return;
+        }
+        for (Entity e : MinecraftClient.getInstance().world.getEntities()) {
+            if (isManageable(e) && e.age < 60 && e.getBlockPos().equals(placedAt) && !e.getUuid().equals(selectedEntityId)) {
+                placedAt = null;
+                show(e, false);
+                return;
+            }
+        }
+    }
+
+    /** Picks {@code e} and turns the right dock to its values; {@code open}: also when that dock is closed. */
+    public static void show(Entity e, boolean open) {
+        select(e);
+        if (MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor
+            && (open || EditorState.get().entityWorkspace || !editor.isRightCollapsed())) editor.openEntityEditorFor(e);
+    }
+
+    /** Picks an entity from the list. */
+    public static void pick(UUID id) {
+        for (Entity e : MinecraftClient.getInstance().world.getEntities()) {
+            if (e.getUuid().equals(id)) {
+                show(e, false);
+                return;
+            }
+        }
     }
 
     public static boolean onMouseDrag() {
@@ -300,12 +348,8 @@ public final class EntityGizmoController {
         tick();
         Entity target = hoveredEntity != null ? hoveredEntity : (hoveredHit != null ? getSelectedEntity() : null);
         if (target == null) return false;
-        select(target);
-        if (surface instanceof BuildPaliEditorScreen editor) {
-            editor.openEntityEditorFor(target);
-            return true;
-        }
-        return false;
+        show(target, true);
+        return surface instanceof BuildPaliEditorScreen;
     }
 
     public static boolean onScroll(double vertical) {

@@ -127,6 +127,7 @@ public final class WindowValueCases {
                     st.brushMask = brushMaskWas;
                     st.deformExpression = deformWas;
                     CurrentMaterial.set(materialWas);
+                    AliasArgCases.run(String.format("/fill %d %d %d %d %d %d air", r.getX(), r.getY(), r.getZ(), r.getX() + 11, r.getY() + 11, r.getZ() + 11));
                 });
             },
             () -> { },

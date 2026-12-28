@@ -6,7 +6,6 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 
@@ -248,11 +247,22 @@ public class EditorToolState extends EditorToolInteractionState {
     }
 
     /** Display entities (the block panel): what the next one is, and which one is picked. */
+    /** The left dock shows the entity workspace: no block tool is in the hand and clicks pick entities. */
+    public boolean entityWorkspace = false;
+    /** In it, clicks place the chosen kind ({@link #displayKind}) instead. */
+    public boolean entityPlacing = false;
+
+    /** Into the entity workspace (the block tool is put down) or back to the block tools. */
+    public void setEntityWorkspace(boolean on) {
+        entityWorkspace = on;
+        if (on) deactivateActiveTool();
+        else entityPlacing = false;
+    }
+
     public String displayKind = "block";
     public String displayContent = "stone";
     public int displayScaleTenths = 10;
     public int displayYaw = 0;
-    public UUID displaySelected = null;
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;

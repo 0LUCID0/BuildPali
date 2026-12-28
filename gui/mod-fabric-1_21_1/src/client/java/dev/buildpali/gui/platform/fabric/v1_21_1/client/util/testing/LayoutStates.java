@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.project.AiProjectManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightPanels.WorldViewMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
@@ -52,6 +53,11 @@ final class LayoutStates {
         right(out, "region-none", EditorScreenId.REGION_INFO, scr -> { });
         right(out, "region-selected", EditorScreenId.REGION_INFO, scr -> select());
         right(out, "entities", EditorScreenId.ENTITY_MANAGER, scr -> { });
+        right(out, "entity-display", EditorScreenId.ENTITY_MANAGER, scr -> pick(true));
+        right(out, "entity-display-all", EditorScreenId.ENTITY_MANAGER, scr -> { pick(true); EditorState.get().alwaysShowAllOptions = true; });
+        right(out, "entity-stand", EditorScreenId.ENTITY_MANAGER, scr -> pick(false));
+        left(out, "workspace-entities", scr -> { pick(true); scr.openScreen("workspace.entities"); });
+        left(out, "workspace-entities-stand", scr -> { pick(false); scr.openScreen("workspace.entities"); scr.invokeAction("entity.kind.armor_stand"); });
         right(out, "io-empty", EditorScreenId.IO, scr -> { });
         right(out, "io-list", EditorScreenId.IO, scr -> {
             SchematicListStore.setEntries(blueprints());
@@ -117,7 +123,7 @@ final class LayoutStates {
             int theme = preset;
             both(out, "theme-" + EditorStyle.PRESET_KEYS[preset], scr -> theme(theme));
         }
-        for (String window : new String[]{"mask_builder.brush", "OPERATIONS", "deform", "scatter_studio", "entity_pose", "block_entity_editor"}) {
+        for (String window : new String[]{"mask_builder.brush", "OPERATIONS", "deform", "scatter_studio", "entity_editor", "block_entity_editor"}) {
             both(out, "window-" + window, scr -> scr.openScreen(window));
         }
         both(out, "docks-narrow", scr -> { scr.setLeftDockWidth(130); scr.setRightDockWidth(130); });
@@ -228,7 +234,25 @@ final class LayoutStates {
         right(out, name, EditorScreenId.AI, scr -> say(messages));
     }
 
+    /** Two entities only this client has, one of them picked. */
+    private static void pick(boolean display) {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.world.getEntityById(-901) == null) {
+            place(net.minecraft.entity.EntityType.BLOCK_DISPLAY.create(mc.world), -901, 2);
+            place(net.minecraft.entity.EntityType.ARMOR_STAND.create(mc.world), -902, 5);
+        }
+        EntityGizmoController.select(mc.world.getEntityById(display ? -901 : -902));
+    }
+
+    private static void place(net.minecraft.entity.Entity e, int id, int away) {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        e.setId(id);
+        e.refreshPositionAndAngles(mc.player.getX() + away, mc.player.getY(), mc.player.getZ(), 0f, 0f);
+        mc.world.addEntity(e);
+    }
+
     private static void reset(EditorUiSurface scr) {
+        EntityGizmoController.clear();
         ClientPermissionStore.restore(PERMISSIONS_WERE);
         scr.invokeAction("toolset.close_folder");
         scr.invokeAction("section.close");

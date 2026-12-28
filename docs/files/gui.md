@@ -294,6 +294,7 @@ Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font a
 
 The editor's Dear ImGui panels: toolset launcher, tool options, right dock, overlay windows and their shared widgets.
 
+- `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
 - `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Pattern, Mask Builder, schematic browser, studios, entity editors) and Settings.
 - `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.

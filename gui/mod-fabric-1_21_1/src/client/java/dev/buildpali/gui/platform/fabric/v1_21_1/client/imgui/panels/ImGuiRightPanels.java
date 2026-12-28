@@ -17,7 +17,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
@@ -61,9 +60,7 @@ import java.util.function.Predicate;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.actionTile;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconTile;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderInt;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.toggleSwitchRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
@@ -74,6 +71,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
  * view modes (slice canvas, icon grid, list) · monitoring and AI panels
  */
 public final class ImGuiRightPanels {
+
+    /** The entity screens: this panel and the left dock's entity workspace. */
+    public final ImGuiEntityPanels entities = new ImGuiEntityPanels();
 
     public enum WorldViewMode {
         INTERACTIVE,
@@ -411,7 +411,7 @@ public final class ImGuiRightPanels {
         switch (panel) {
             case TARGET -> drawTargetPanel(st, openScreen);
             case REGION_INFO -> drawRegionInfoPanel(st, openScreen);
-            case ENTITY_MANAGER -> drawEntityManagerPanel(st, openScreen);
+            case ENTITY_MANAGER -> entities.drawSelected(st, openScreen);
             case IO -> drawIoPanel(openScreen);
             case CLIPBOARD -> drawClipboardPanel(st, openScreen);
             case HISTORY -> drawHistoryPanel(st, openScreen, openPaletteWithCommand);
@@ -513,42 +513,6 @@ public final class ImGuiRightPanels {
         ImGui.sameLine(0, 4f);
         if (actionTile("##reg_ent_cnt", GuiIconResources.icon16("armor_stand"), tr("gui.sel.entities_count"), null, false)) {
             GuiEditorPackets.entityCount("all", 0, BlockPos.ORIGIN, true);
-        }
-    }
-
-    private void drawEntityManagerPanel(EditorState st, Consumer<String> openScreen) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int count = 0;
-        if (mc != null && mc.world != null) {
-            for (var ignored : mc.world.getEntities()) count++;
-        }
-        ImGui.textUnformatted(tr("gui.panel.entity.nearby_count", count));
-        if (actionTile("##ent_edit", GuiIconResources.icon16("armor_stand"),
-            tr("gui.panel.entity.open_editor"), null, false)) {
-            openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
-        }
-        ImGui.sameLine(0, 4f);
-        if (actionTile("##ent_butcher", GuiIconResources.icon16("butcher"),
-            tr("gui.entity.butcher_items"), "/bp near remove entity items", false)) {
-            GuiEditorPackets.bpCommand("near remove entity items");
-        }
-
-        ImGui.spacing();
-        ImGuiWidgets.note(tr("gui.panel.entity.create_display"));
-        BlockPos aim = CommandContextHelper.getCrosshairTarget();
-        BlockPos spawnAt = aim != null ? aim.up() : (mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
-        String[] kinds = {"block", "item", "text"};
-        String[] kindKeys = {"gui.panel.display.block", "gui.panel.display.item", "gui.panel.display.text"};
-        float scale = st != null ? Math.max(0.1f, st.displayScaleTenths / 10.0f) : 1.0f;
-        int yaw = st != null ? st.displayYaw : 0;
-        for (int i = 0; i < kinds.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 4f);
-            if (smallButton(tr(kindKeys[i]) + "##ent_disp_" + kinds[i])) {
-                String content = "text".equals(kinds[i]) ? "Text" : CurrentMaterial.get();
-                GuiEditorPackets.displaySpawn(spawnAt, kinds[i], content, scale, yaw);
-                if (st != null) st.displayKind = kinds[i];
-                openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
-            }
         }
     }
 

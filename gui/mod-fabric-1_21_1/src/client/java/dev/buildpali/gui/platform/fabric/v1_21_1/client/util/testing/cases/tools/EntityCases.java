@@ -1,9 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import net.minecraft.entity.Entity;
@@ -23,6 +26,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -46,6 +50,8 @@ public final class EntityCases {
     private static UUID display;
     private static Set<BlockPos> clicked = Set.of();
     private static Difficulty difficultyWas;
+
+    private static EditorUiSurface screen() { return (EditorUiSurface) MC.currentScreen; }
 
     public static void add(List<Case> cases) {
         // An armor stand, a block display, an item frame and a two-wide painting copied with the wall behind them.
@@ -185,6 +191,78 @@ public final class EntityCases {
             MouseCases::run,
             () -> result("a display keeps the gizmo's turn and size about its centre, a content change keeps them, and each"
                 + " step undoes"), 0));
+
+        // The left dock's entity workspace by real clicks: the block tool goes down, a click places the chosen kind and
+        // the right dock shows it; Escape stops placing, then lets go, then returns to the block tools.
+        cases.add(new Case("entities.workspace_places_and_picks", 398,
+            () -> MouseCases.scene(398, MouseCases.STAND),
+            () -> {
+                begin();
+                BlockPos r = regionMin(398);
+                EditorState st = EditorState.get();
+                MouseCases.step(20, () -> {
+                    clearEntities(398);
+                    SelectionCommandHelper.sendClearSelectionCommand();
+                    st.activeTool = "shape";
+                    screen().openScreen("workspace.entities");
+                    st.displayKind = "text";
+                    st.displayContent = "gold_block";
+                    st.displayScaleTenths = 10;
+                    screen().invokeAction("entity.kind.block");
+                });
+                MouseCases.step(10, MouseCases::aimAtViewport);
+                MouseCases.step(4, () -> {
+                    if (!st.activeTool.isBlank()) problems.add("still holding " + st.activeTool);
+                    if (!screen().isControlVisible("workspace.entities")) problems.add("the left dock shows no entities");
+                });
+                MouseCases.click(0, MouseCases.floorTop(398, 4, 5));
+                MouseCases.stepUntil(4, 60, () -> !screen().controlText("entity.selected").isEmpty());
+                MouseCases.step(4, () -> {
+                    List<String> there = regionList(398);
+                    if (there.size() != 1) problems.add("one click placed " + there);
+                    String id = onServer(sv -> {
+                        List<Entity> all = entities(sv, 398);
+                        return all.isEmpty() ? "" : all.get(0).getUuidAsString() + " " + all.get(0).getBlockPos().toShortString();
+                    }, "");
+                    String want = screen().controlText("entity.selected") + " " + r.add(4, 2, 5).toShortString();
+                    if (!id.equals(want)) problems.add("placed " + id + ", the right dock has " + want);
+                    if (!"gold_block".equals(screen().controlText("entity.content"))) problems.add("content " + screen().controlText("entity.content"));
+                    screen().dispatchKey(GLFW.GLFW_KEY_ESCAPE, 0);
+                });
+                MouseCases.step(4, () -> {
+                    if (st.entityPlacing || !st.entityWorkspace || !EntityGizmoController.hasSelection()) problems.add("the first Escape");
+                    screen().dispatchKey(GLFW.GLFW_KEY_ESCAPE, 0);
+                });
+                MouseCases.click(0, MouseCases.floorTop(398, 9, 9));
+                MouseCases.step(10, () -> {
+                    if (EntityGizmoController.hasSelection()) problems.add("the second Escape left it picked");
+                    if (regionList(398).size() != 1) problems.add("a click after placing ended placed one");
+                });
+                MouseCases.step(4, () -> MouseCases.cursorAt(MouseCases.floorTop(398, 4, 5).add(0, 0.5, 0)));
+                MouseCases.step(4, () -> {
+                    if (EntityGizmoController.getHoveredEntity() == null) problems.add("nothing marked under the cursor");
+                });
+                MouseCases.click(0, MouseCases.floorTop(398, 4, 5).add(0, 0.5, 0));
+                MouseCases.step(6, () -> {
+                    if (!EntityGizmoController.hasSelection()) problems.add("a click on it did not pick it");
+                    st.activeTool = "shape";
+                });
+                MouseCases.step(6, () -> {
+                    if (st.entityWorkspace) problems.add("a block tool left the entity workspace open");
+                    st.deactivateActiveTool();
+                    EntityGizmoController.clear();
+                    screen().openScreen("workspace.entities");
+                });
+                MouseCases.step(4, () -> screen().dispatchKey(GLFW.GLFW_KEY_ESCAPE, 0));
+                MouseCases.step(4, () -> {
+                    if (st.entityWorkspace) problems.add("the last Escape stayed in the entity workspace");
+                    clearEntities(398);
+                });
+            },
+            () -> EditorState.get().setEntityWorkspace(false),
+            MouseCases::run,
+            () -> result("a click in the entity workspace places the chosen kind and picks it, clicks pick, Escape goes back a step"
+                + " at a time, and a block tool leaves it"), 1));
 
         // The line the status bar shows, typed in chat, builds the same blocks as the click it is shown for.
         cases.add(new Case("tool.shape_shows_the_command_it_is", 397,

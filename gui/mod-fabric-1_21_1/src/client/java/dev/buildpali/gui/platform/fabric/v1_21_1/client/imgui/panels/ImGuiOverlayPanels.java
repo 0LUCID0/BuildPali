@@ -8,16 +8,12 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.block.entity.SignBlockEntity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityValues;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
-import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
@@ -66,15 +62,11 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.argbFloats;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableFloat3;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.editableIntBox;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButton;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconButtonSized;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.iconCardButton;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.sectionAccentHeader;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.smallButton;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderFloat;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.stepperSliderInt;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.toggleSwitchRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.tr;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
@@ -170,30 +162,8 @@ public final class ImGuiOverlayPanels {
     private ImString actionSeqNameInput = new ImString("", 48);
     private ImString actionCardCmdInput = new ImString("", 128);
 
-    private int entityTabIdx = 0; // 0: Display, 1: Armor Stand, 2: SNBT
-    private UUID syncedEntityUuid = null;
-    private float[] selectedEntityPos = new float[3];
-    private float[] selectedEntityTurn = new float[3];
-    private float[] selectedEntitySize = {1f, 1f, 1f};
-    /** What the entity window last read from the selected entity. */
-    private EntityValues shownEntity;
-    private int displayBillboardIdx = 3; // fixed, vertical, horizontal, center
-    private float displayViewRange = 1.0f;
-    private int displayInterp = 0;
-    private boolean displayAdvOpen = false;
-    private ImString displayContentInput = new ImString("stone", 128);
-    private int displayTextWidth = 200;
-    private boolean displayTextShadow = false;
-    private boolean displayTextSeeThrough = false;
 
-    private boolean standShowArms = true;
-    private boolean standNoBasePlate = false;
-    private boolean standSmall = false;
-    private boolean standInvisible = false;
-    private boolean standNoGravity = true;
     // 6 joints * 3 Euler axes (Head, Body, LeftArm, RightArm, LeftLeg, RightLeg)
-    private float[] standPose = new float[18];
-    private ImString standSaveName = new ImString("", 48);
     /** The block the block entity window was opened on, and the sign text it last read there. */
     private BlockPos blockEntityPos;
     private String signShown;
@@ -211,83 +181,7 @@ public final class ImGuiOverlayPanels {
         pendingDecision = req;
     }
 
-    /** Syncs live entity state into the unified Entity Editor window when opened from the viewport (§9.12). */
-    public void syncEntityForEditor(net.minecraft.entity.Entity entity) {
-        if (entity == null) return;
-        ensureStudioFields();
-        syncedEntityUuid = entity.getUuid();
-        shownEntity = null;
-        showEntityValues(entity);
-
-        EditorState st = EditorState.get();
-        if (entity instanceof net.minecraft.entity.decoration.DisplayEntity d) {
-            entityTabIdx = 0;
-            st.displaySelected = d.getUuid();
-            if (d instanceof net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity) {
-                st.displayKind = "block";
-            } else if (d instanceof net.minecraft.entity.decoration.DisplayEntity.ItemDisplayEntity) {
-                st.displayKind = "item";
-            } else {
-                st.displayKind = "text";
-            }
-            displayViewRange = d.getViewRange();
-            displayBillboardIdx = switch (d.getBillboardMode()) {
-                case FIXED -> 0;
-                case VERTICAL -> 1;
-                case HORIZONTAL -> 2;
-                case CENTER -> 3;
-            };
-        } else if (entity instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
-            entityTabIdx = 1;
-            st.displaySelected = null;
-        } else {
-            entityTabIdx = 2;
-            st.displaySelected = null;
-            GuiEditorPackets.nbtEdit("entity:" + entity.getUuid(), "");
-        }
-    }
-
-    /** Reads the entity's values again when they changed in the world (the gizmo, an undo, another player). */
-    private void showEntityValues(net.minecraft.entity.Entity entity) {
-        EntityValues now = EntityValues.of(entity);
-        if (now.equals(shownEntity)) return;
-        EntityValues was = shownEntity;
-        shownEntity = now;
-        selectedEntityPos = new float[]{(float) now.pos().x, (float) now.pos().y, (float) now.pos().z};
-        selectedEntityTurn = new float[]{now.turn().x, now.turn().y, now.turn().z};
-        if (now.size() != null) {
-            selectedEntitySize = new float[]{now.size().x, now.size().y, now.size().z};
-            EditorState st = EditorState.get();
-            st.displayYaw = Math.floorMod(Math.round(entity.getYaw()), 360);
-            // content typed but not applied yet stays while only the place changes
-            if (was == null || !was.content().equals(now.content())) st.displayContent = now.content();
-        }
-        // so does a pose not applied yet
-        if (entity instanceof net.minecraft.entity.decoration.ArmorStandEntity stand
-                && (was == null || !was.stand().equals(now.stand()))) {
-            standShowArms = stand.shouldShowArms();
-            standNoBasePlate = stand.shouldHideBasePlate();
-            standSmall = stand.isSmall();
-            standInvisible = stand.isInvisible();
-            standNoGravity = stand.hasNoGravity();
-            copyEuler(stand.getHeadRotation(), 0);
-            copyEuler(stand.getBodyRotation(), 3);
-            copyEuler(stand.getLeftArmRotation(), 6);
-            copyEuler(stand.getRightArmRotation(), 9);
-            copyEuler(stand.getLeftLegRotation(), 12);
-            copyEuler(stand.getRightLegRotation(), 15);
-        }
-    }
-
-    private void copyEuler(net.minecraft.util.math.EulerAngle angle, int offset) {
-        if (angle == null || standPose == null || offset + 2 >= standPose.length) return;
-        standPose[offset] = angle.getPitch();
-        standPose[offset + 1] = angle.getYaw();
-        standPose[offset + 2] = angle.getRoll();
-    }
-
     private void ensureStudioFields() {
-        if (selectedEntityPos == null || selectedEntityPos.length != 3) selectedEntityPos = new float[3];
         if (deformXInput == null) deformXInput = new ImString("x", 96);
         if (deformYInput == null) deformYInput = new ImString("y", 96);
         if (deformZInput == null) deformZInput = new ImString("z", 96);
@@ -297,9 +191,6 @@ public final class ImGuiOverlayPanels {
         if (scatterSurfaceInput == null) scatterSurfaceInput = new ImString("", 64);
         if (actionSeqNameInput == null) actionSeqNameInput = new ImString("", 48);
         if (actionCardCmdInput == null) actionCardCmdInput = new ImString("", 128);
-        if (displayContentInput == null) displayContentInput = new ImString("stone", 128);
-        if (standPose == null || standPose.length != 18) standPose = new float[18];
-        if (standSaveName == null) standSaveName = new ImString("", 48);
         if (signLine1 == null) signLine1 = new ImString("", 60);
         if (signLine2 == null) signLine2 = new ImString("", 60);
         if (signLine3 == null) signLine3 = new ImString("", 60);
@@ -329,7 +220,7 @@ public final class ImGuiOverlayPanels {
             case SECTION_POPUP -> drawSectionPopup(st, activeSectionPopupTarget, closePopup);
             case PICKER -> drawPickerPopup(st, closePopup);
             case BLOCK_ENTITY_EDITOR -> drawBlockEntityEditorWindow(st);
-            case ENTITY_EDITOR -> drawEntityEditorWindow(st);
+            case ENTITY_EDITOR -> drawEntityEditorWindow();
             case DEFORM_STUDIO -> drawDeformStudioWindow(st);
             case SCATTER_STUDIO -> drawScatterStudioWindow(st);
             case MULTI_GRADIENT -> drawMultiGradientWindow(st);
@@ -1796,7 +1687,7 @@ public final class ImGuiOverlayPanels {
     }
 
     /** {@code typed}, or the first free numbered name. */
-    private static String slotName(String typed, String numberedKey, Set<String> taken) {
+    static String slotName(String typed, String numberedKey, Set<String> taken) {
         if (!typed.isEmpty()) return typed;
         int n = 1;
         while (taken.contains(tr(numberedKey, n))) n++;
@@ -1804,7 +1695,7 @@ public final class ImGuiOverlayPanels {
     }
 
     /** The saved slots, each with its x; the name of the one pressed, or null. */
-    private static String drawSlots(String id, Map<String, ?> slots) {
+    static String drawSlots(String id, Map<String, ?> slots) {
         String picked = null;
         int i = 0;
         for (String name : new ArrayList<>(slots.keySet())) {
@@ -2098,238 +1989,10 @@ public final class ImGuiOverlayPanels {
         }
     }
 
-    private void drawEntityEditorWindow(EditorState st) {
-        ensureStudioFields();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        net.minecraft.entity.Entity selected = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.getSelectedEntity();
-        if (selected != null) {
-            if (!selected.getUuid().equals(syncedEntityUuid)) {
-                syncEntityForEditor(selected);
-            } else {
-                showEntityValues(selected);
-            }
-            ImGui.textUnformatted(txt(selected.getName().getString()));
-            if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
-                GuiEditorPackets.entityDuplicate(selected.getUuid());
-                if (st != null) st.showToast(tr("gui.entity.gizmo.duplicated"), false);
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.common.delete") + "##ent_del")) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deleteSelected();
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.entity.gizmo.copy_summon") + "##ent_sum") && mc != null && mc.keyboard != null) {
-                var id = net.minecraft.registry.Registries.ENTITY_TYPE.getId(selected.getType());
-                mc.keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
-                    id, selected.getX(), selected.getY(), selected.getZ()));
-                if (st != null) st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.entity.gizmo.deselect") + "##ent_desel")) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.deselect();
-            }
-            ImGuiWidgets.note(tr("gui.entity.gizmo.position"));
-            if (editableFloat3("ent_pos", selectedEntityPos, -30_000_000f, 30_000_000f, "%.2f")) {
-                GuiEditorPackets.entityTransform(selected.getUuid(),
-                    String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f",
-                        selectedEntityPos[0], selectedEntityPos[1], selectedEntityPos[2]));
-            }
-            if (shownEntity.size() != null) {
-                ImGuiWidgets.note(tr("gui.entity.gizmo.rotation"));
-                if (editableFloat3("ent_rot", selectedEntityTurn, -360f, 360f, "%.1f")) {
-                    GuiEditorPackets.entityTransform(selected.getUuid(), EntityGizmoMath.formatTurnSpec(selectedEntityTurn));
-                }
-                ImGuiWidgets.note(tr("gui.entity.gizmo.size"));
-                if (editableFloat3("ent_size", selectedEntitySize, 0.05f, 16f, "%.2f")) {
-                    GuiEditorPackets.entityTransform(selected.getUuid(), EntityGizmoMath.formatSizeSpec(selectedEntitySize));
-                }
-            }
-            ImGui.separator();
-        }
-
-        String[] tabKeys = {"gui.entity.tab.display", "gui.entity.tab.armor_stand", "gui.entity.tab.snbt"};
-        for (int i = 0; i < tabKeys.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean act = i == entityTabIdx;
-            if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(tr(tabKeys[i]) + "##ent_tab_" + i)) entityTabIdx = i;
-            if (act) ImGui.popStyleColor();
-        }
-        ImGui.separator();
-
-        BlockPos aim = CommandContextHelper.getCrosshairTarget();
-        BlockPos spawnAt = aim != null ? aim.up() : (mc != null && mc.player != null ? mc.player.getBlockPos() : BlockPos.ORIGIN);
-
-        if (entityTabIdx == 0 && st != null) {
-            String[] kinds = {"block", "item", "text"};
-            String[] kindKeys = {"gui.panel.display.block", "gui.panel.display.item", "gui.panel.display.text"};
-            for (int i = 0; i < kinds.length; i++) {
-                if (i > 0) ImGui.sameLine(0, 4f);
-                boolean act = kinds[i].equals(st.displayKind);
-                if (act) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(tr(kindKeys[i]) + "##dk_" + kinds[i])) st.displayKind = kinds[i];
-                if (act) ImGui.popStyleColor();
-            }
-            if (!displayContentInput.get().equals(st.displayContent)) {
-                displayContentInput.set(st.displayContent == null ? "" : st.displayContent);
-            }
-            float materialW = ImGui.calcTextSize(tr("gui.entity.display.material_btn")).x + 2f * ImGui.getStyle().getFramePaddingX();
-            ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - materialW - 4f));
-            String hintKey = "item".equals(st.displayKind) ? "gui.panel.display.content.item"
-                : ("text".equals(st.displayKind) ? "gui.panel.display.content.text" : "gui.panel.display.content.block");
-            if (ImGui.inputTextWithHint("##dc_in", tr(hintKey), displayContentInput)) {
-                st.displayContent = displayContentInput.get();
-            }
-            ImGui.sameLine(0, 4f);
-            if (smallButton(tr("gui.entity.display.material_btn") + "##dc_mat")) {
-                st.displayContent = CurrentMaterial.get();
-                displayContentInput.set(st.displayContent);
-            }
-            // for the next one placed; a selected display has its own turn and size above
-            if (st.displaySelected == null) {
-                ImInt scaleT = new ImInt(Math.max(1, Math.min(50, st.displayScaleTenths)));
-                if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scaleT, 1, 50)) {
-                    st.displayScaleTenths = scaleT.get();
-                }
-                ImInt yaw = new ImInt(st.displayYaw);
-                if (stepperSliderInt("disp_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360)) {
-                    st.displayYaw = yaw.get();
-                }
-            }
-            if ("text".equals(st.displayKind)) {
-                ImInt lw = new ImInt(displayTextWidth);
-                if (stepperSliderInt("disp_lw", tr("gui.entity.display.line_width"), lw, 40, 400)) displayTextWidth = lw.get();
-                if (toggleSwitchRow("##dt_shd", tr("gui.entity.display.shadow"), displayTextShadow)) displayTextShadow = !displayTextShadow;
-                if (toggleSwitchRow("##dt_see", tr("gui.entity.display.see_through"), displayTextSeeThrough)) displayTextSeeThrough = !displayTextSeeThrough;
-            }
-            if (ImGuiWidgets.primaryButton(tr("gui.panel.display.place") + "##disp_sp")) {
-                GuiEditorPackets.displaySpawn(spawnAt, st.displayKind, st.displayContent, st.displayScaleTenths / 10.0f, st.displayYaw);
-            }
-            if (st.displaySelected != null) {
-                ImGui.sameLine(0, 4f);
-                if (ImGuiWidgets.actionTile("##disp_ed", GuiIconResources.icon16("check"), tr("gui.panel.display.apply"), null, false)) {
-                    GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent,
-                        Math.max(selectedEntitySize[0], Math.max(selectedEntitySize[1], selectedEntitySize[2])), st.displayYaw);
-                }
-                ImGui.sameLine(0, 4f);
-                if (smallButton(tr("gui.entity.gizmo.reset_transform") + "##disp_rst")) {
-                    GuiEditorPackets.entityTransform(st.displaySelected, "reset=1");
-                }
-                ImGui.sameLine(0, 4f);
-                if (ImGuiWidgets.actionTile("##disp_rm", GuiIconResources.icon16("trash"), tr("gui.panel.display.delete"), null, false)) {
-                    GuiEditorPackets.displayDelete(st.displaySelected);
-                }
-
-                boolean showDispAdv = st.alwaysShowAllOptions || displayAdvOpen;
-                if (!st.alwaysShowAllOptions) {
-                    if (ImGuiWidgets.disclosure("##disp_adv_tog", tr("gui.entity.gizmo.advanced"), displayAdvOpen)) {
-                        displayAdvOpen = !displayAdvOpen;
-                        showDispAdv = displayAdvOpen;
-                    }
-                }
-                if (showDispAdv) {
-                    String[] bbModes = {"fixed", "vertical", "horizontal", "center"};
-                    ImGuiWidgets.note(tr("gui.entity.gizmo.billboard"));
-                    for (int bi = 0; bi < bbModes.length; bi++) {
-                        if (bi > 0) ImGui.sameLine(0, 4f);
-                        boolean bact = displayBillboardIdx == bi;
-                        if (bact) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                        if (smallButton(txt(bbModes[bi]) + "##dbb_" + bi)) displayBillboardIdx = bi;
-                        if (bact) ImGui.popStyleColor();
-                    }
-                    ImFloat vr = new ImFloat(displayViewRange);
-                    if (stepperSliderFloat("disp_vr", tr("gui.entity.gizmo.view_range"), vr, 0.1f, 8.0f, "%.1f")) {
-                        displayViewRange = vr.get();
-                    }
-                    ImInt ip = new ImInt(displayInterp);
-                    if (stepperSliderInt("disp_ip", tr("gui.entity.gizmo.interpolation"), ip, 0, 40)) {
-                        displayInterp = ip.get();
-                    }
-                    if (smallButton(tr("gui.entity.gizmo.apply_adv") + "##disp_adv_apply")) {
-                        StringBuilder spec = new StringBuilder();
-                        spec.append("billboard=").append(bbModes[Math.max(0, Math.min(3, displayBillboardIdx))]);
-                        spec.append(";view_range=").append(String.format(Locale.ROOT, "%.2f", displayViewRange));
-                        spec.append(";interp=").append(displayInterp);
-                        if ("text".equals(st.displayKind)) {
-                            spec.append(";line_width=").append(displayTextWidth);
-                            spec.append(";shadow=").append(displayTextShadow ? 1 : 0);
-                            spec.append(";see_through=").append(displayTextSeeThrough ? 1 : 0);
-                        }
-                        GuiEditorPackets.displayEditAdvanced(st.displaySelected, st.displayKind, spec.toString());
-                    }
-                }
-            }
-        } else if (entityTabIdx == 1) {
-            if (toggleSwitchRow("##as_arms", tr("gui.entity_pose_modal.toggle.arms"), standShowArms)) standShowArms = !standShowArms;
-            if (toggleSwitchRow("##as_nbp", tr("gui.entity_pose_modal.toggle.no_plate"), standNoBasePlate)) standNoBasePlate = !standNoBasePlate;
-            if (toggleSwitchRow("##as_sml", tr("gui.entity_pose_modal.toggle.small"), standSmall)) standSmall = !standSmall;
-            if (toggleSwitchRow("##as_inv", tr("gui.entity_pose_modal.toggle.invisible"), standInvisible)) standInvisible = !standInvisible;
-            if (toggleSwitchRow("##as_ngr", tr("gui.entity_pose_modal.toggle.no_gravity"), standNoGravity)) standNoGravity = !standNoGravity;
-
-            String[] jointKeys = {
-                "gui.panel.entity.joint.head", "gui.panel.entity.joint.body",
-                "gui.panel.entity.joint.left_arm", "gui.panel.entity.joint.right_arm",
-                "gui.panel.entity.joint.left_leg", "gui.panel.entity.joint.right_leg"
-            };
-            for (int j = 0; j < 6; j++) {
-                ImGuiWidgets.note(tr("gui.entity.pose.joint_axes", tr(jointKeys[j])));
-                float[] triplet = {standPose[j * 3], standPose[j * 3 + 1], standPose[j * 3 + 2]};
-                if (editableFloat3("jp_" + j, triplet, -180f, 180f, "%.0f")) {
-                    standPose[j * 3] = triplet[0];
-                    standPose[j * 3 + 1] = triplet[1];
-                    standPose[j * 3 + 2] = triplet[2];
-                }
-            }
-            if (ImGuiWidgets.primaryButton(tr("gui.panel.entity.summon_pose") + "##as_summon")) {
-                GuiEditorPackets.entitySummon("minecraft:armor_stand", spawnAt, buildArmorStandSnbt());
-            }
-            if (selected instanceof net.minecraft.entity.decoration.ArmorStandEntity) {
-                ImGui.sameLine(0, 8f);
-                if (smallButton(tr("gui.entity.gizmo.apply_pose") + "##as_apply_sel")) {
-                    GuiEditorPackets.entityPose(selected.getUuid(), buildArmorStandSnbt());
-                }
-            }
-            ImGui.sameLine(0, 8f);
-            if (smallButton(tr("gui.entity.pose.reset") + "##as_reset")) {
-                standPose = new float[18];
-            }
-
-            ImGui.separator();
-            ImGuiWidgets.note(tr("gui.slots.user_saved"));
-            ImGui.setNextItemWidth(130f);
-            ImGui.inputTextWithHint("##ps_name", tr("gui.slots.save_name_hint"), standSaveName);
-            ImGui.sameLine(0, 4f);
-            if (iconButtonSized("##ps_save", GuiIconResources.icon16("plus"), 14f, tr("gui.common.save"), null, false)) {
-                String n = standSaveName.get().trim();
-                EditorState shared = EditorState.get();
-                shared.poseSlots.put(slotName(n, "gui.entity.pose.default_slot_name", shared.poseSlots.keySet()), standPose.clone());
-                EditorConfigPersistenceManager.saveSettings();
-                standSaveName.set("");
-            }
-            Map<String, float[]> poses = EditorState.get().poseSlots;
-            if (poses.isEmpty()) ImGuiWidgets.note(tr("gui.entity.pose.empty_slots"));
-            String picked = drawSlots("psl", poses);
-            if (picked != null && poses.get(picked).length == 18) standPose = poses.get(picked).clone();
-        } else {
-            drawNbtEditor(selected == null ? null : "entity:" + selected.getUuid());
-        }
-    }
-
-    private String buildArmorStandSnbt() {
-        return String.format(Locale.ROOT,
-            "{ShowArms:%db,NoBasePlate:%db,Small:%db,Invisible:%db,NoGravity:%db,"
-                + "Pose:{Head:[%.0ff,%.0ff,%.0ff],Body:[%.0ff,%.0ff,%.0ff],"
-                + "LeftArm:[%.0ff,%.0ff,%.0ff],RightArm:[%.0ff,%.0ff,%.0ff],"
-                + "LeftLeg:[%.0ff,%.0ff,%.0ff],RightLeg:[%.0ff,%.0ff,%.0ff]}}",
-            standShowArms ? 1 : 0, standNoBasePlate ? 1 : 0, standSmall ? 1 : 0,
-            standInvisible ? 1 : 0, standNoGravity ? 1 : 0,
-            standPose[0], standPose[1], standPose[2],
-            standPose[3], standPose[4], standPose[5],
-            standPose[6], standPose[7], standPose[8],
-            standPose[9], standPose[10], standPose[11],
-            standPose[12], standPose[13], standPose[14],
-            standPose[15], standPose[16], standPose[17]
-        );
+    /** The picked entity's data as text; everything with a box of its own is in the entity panel. */
+    private void drawEntityEditorWindow() {
+        var selected = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.getSelectedEntity();
+        drawNbtEditor(selected == null ? null : "entity:" + selected.getUuid());
     }
 
     /** The window edits the block it was opened on, wherever the pointer goes after that. */

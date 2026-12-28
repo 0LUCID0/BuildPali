@@ -248,6 +248,8 @@ public class GuiEventHandler {
         CameraChunkSync.tick(client);
         // keep BuildPali speed state synchronized with external PlayerAbilities changes
         FirstPersonToolMode.syncFromPlayerAbilities(client);
+        // the entity under the cursor, and one just placed: these exist only while the editor is open
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.tick();
         // precision zoom: held, the view narrows toward the cursor
         PrecisionZoom.tick(client);
 
@@ -289,9 +291,8 @@ public class GuiEventHandler {
                 }
             }
 
-            // SelectionGizmo & EntityGizmo 매 틱 업데이트
+            // SelectionGizmo 매 틱 업데이트
             SelectionGrabHandler.tick();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.tick();
 
             boolean ctrl  = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_CONTROL)
                          || InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_CONTROL);

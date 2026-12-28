@@ -259,7 +259,7 @@
 | | `BLOCK_STATE_INSPECTOR` | 블록 상태 값 | | |
 | | `REGION_INFO` | 선택 영역 크기·블록 수 | | `palette.count_sphere` |
 | | `BLOCK_HISTORY` | 조준한 블록·주변·선택 영역의 변경 기록 찾기와 시간 되돌리기(롤백) | | |
-| | `ENTITY_MANAGER` | 주변 엔티티 목록, 디스플레이 엔티티 | `entity_pose` | `display.place_remove_undo` |
+| | `ENTITY_MANAGER` | 고른 엔티티의 값과 자세 | `entity_editor` | `display.place_remove_undo` |
 | 라이브러리 | `IO` | 스키매틱 불러오기·저장, 3D 내보내기 | `export`, `schematic_browser` | |
 | | `CLIPBOARD` | 클립보드 슬롯, 회전·반전 | `clipboard_history` | `keys.ctrl_c_ctrl_v` |
 | | `HISTORY` | 실행 취소 기록, 스냅샷 | | `keys.ctrl_z_undoes` |
@@ -300,7 +300,7 @@
 | `clipboard_history` | 클립보드 기록 | 최근 복사본 보기·되살리기 | 클립보드 패널 | |
 | `export` | 내보내기 | 3D·스키매틱 여러 형식으로 | 라이브러리 | |
 | `nbt_editor` | NBT 편집기 | NBT와 블록 상태 깊이 보기·고치기 | 속성 패널 | |
-| `entity_pose` | 자세 | 갑옷 거치대 관절 자세 | 엔티티 패널 | |
+| `entity_editor` | 엔티티 NBT | 고른 엔티티의 NBT 직접 입력 | 엔티티 패널 | |
 | `action_studio` | 매크로 | 동작 순서 기록·재생 | 작업 패널 | |
 
 설정 모달 위에는 하위 모달(색 고르기, 단축키 입력 대기, 기본값 되돌리기 확인)이 한 겹 더 뜹니다.
@@ -438,8 +438,8 @@
     | 흩뿌리기 스튜디오 | 모달 | 창 | 블록 목록과 비율을 고치며 결과를 봄 |
     | 다중 그라데이션 | 모달 | 창 | 색 구간을 고치며 미리보기 막대와 월드를 봄 |
     | 매크로 | 모달 | 창 | 동작을 기록하는 동안 다른 작업을 함 |
-    | 자세 | 모달 | 창('엔티티 편집'으로 합침) | 12번에서 정함 |
-    | NBT 편집기 | 모달 | 창('엔티티 편집'·'블록 엔티티 편집'으로 나눠 합침) | 12번에서 정함 |
+    | 자세 | 모달 | 엔티티 패널(살펴보기) | 12번에서 정함 |
+    | NBT 편집기 | 모달 | 창('엔티티 NBT'·'블록 엔티티 편집'으로 나눔) | 12번에서 정함 |
     | 단축키 표 | 모달 | 창 | 작업하면서 옆에 두고 봄 |
     | 선택기 | 모달 | 팝업 | 하나 고르면 끝 |
     | 클립보드 기록 | 모달 | 팝업 | 하나 골라 되살리면 끝 |
@@ -683,23 +683,25 @@
 
     정한 내용:
     - **뷰포트에서 바로 잡기**: 디스플레이·마커·갑옷 거치대는 월드에서 클릭하면 선택 기즈모(7절)로 옮기고 돌리고 크기를 바꿉니다. 새 조작 방식을 만들지 않고 선택 영역 기즈모를 그대로 씁니다.
-    - **엔티티 편집 창 하나**: 엔티티를 우클릭하거나 살펴보기에서 고르면 '엔티티 편집' 창(9절 3번의 창) 하나가 열리고, 내용은 대상 유형에 따라 바뀝니다. 디스플레이는 속성과 변형 값, 갑옷 거치대는 자세(새로 소환뿐 아니라 있는 거치대도), 마커는 NBT. 일반 NBT 직접 입력은 이 창의 고급 펼치기입니다. 자세 모달과 NBT 편집기 모달은 이 창으로 합칩니다.
+    - **왼쪽은 만들고 고르기, 오른쪽은 고른 것의 값**: 왼쪽 세로 아이콘 줄의 '엔티티'가 엔티티 작업 공간입니다. 월드나 목록에서 고르면 살펴보기의 엔티티 패널이 대상 유형에 맞는 칸을 보입니다. 디스플레이는 내용과 변형 값, 갑옷 거치대는 자세, 마커는 위치입니다. 떠 있는 창에는 NBT 직접 입력만 남깁니다. 창이 월드를 가리지 않고, 다음에 놓을 것의 설정과 고른 것의 값이 섞이지 않게 하려는 것입니다.
     - **블록 엔티티 편집 창**: 바라보는 블록이 블록 엔티티(표지판, 상자, 명령 블록 등)면 살펴보기 속성 패널에 요약과 '편집'이 나오고, 누르면 같은 방식의 창이 열립니다. 표지판 글처럼 유형별 칸이 기본, SNBT 직접 입력이 고급입니다.
-    - **디스플레이 만들기**: 글자 디스플레이와 유형별 속성을 더하고, 공통 고급 속성은 고급 펼치기에 둡니다. 만드는 곳은 엔티티 패널(살펴보기)입니다.
+    - **만들기**: 엔티티 작업 공간에서 블록·아이템·글자 디스플레이나 갑옷 거치대를 고르고 월드를 클릭해 놓습니다. 놓은 것은 바로 골라집니다.
     - **엔티티 세기·지우기**: 세기는 살펴보는 일이라 우측 영역 정보 패널에, 지우기는 선택 영역에 하는 일이라 뷰포트 선택 바의 더 보기에 둡니다(0절 영역별 책임).
     - 복사에 엔티티를 포함할지는 클립보드 패널에서 고릅니다. 블록 보기 보조는 이번 범위에 넣지 않습니다.
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
     | GS-ENT-01 | 디스플레이·마커·갑옷 거치대는 월드에서 클릭해 고르고, 선택 영역 기즈모와 같은 조작으로 옮기고 돌리고 크기를 바꾼다 | 수동 | `EntityGizmoController`, `EntityGizmoRenderer`, `EntityGizmoMath` |
-    | GS-ENT-02 | 월드에서 엔티티를 고르면 '엔티티 편집' 창 하나가 열려 그 엔티티와 맞춰지고, Esc로 차례로 풀린다 | `gizmo.entity_editor_sync` | `EntityGizmoController`, `ImGuiOverlayPanels`, `ImGuiWindowManager` |
-    | GS-ENT-03 | 엔티티를 우클릭하거나 살펴보기에서 골라도 같은 '엔티티 편집' 창이 열린다 | 수동 | `ImGuiOverlayPanels`, `ImGuiRightPanels`, `EditorScreenId` |
-    | GS-ENT-04 | '엔티티 편집' 창의 내용은 대상 유형에 따라 바뀐다: 디스플레이는 속성과 변형 값, 갑옷 거치대는 자세(있는 거치대도), 마커는 NBT | 수동 | `ImGuiOverlayPanels` |
-    | GS-ENT-05 | 일반 NBT 직접 입력은 '엔티티 편집' 창의 고급 펼치기에 있다 | 수동 | `ImGuiOverlayPanels` |
-    | GS-ENT-06 | 자세 모달과 NBT 편집기 모달은 따로 없고 엔티티 편집·블록 엔티티 편집 창으로 합쳐져 있다 | 수동 | `EditorScreenId`, `ImGuiOverlayPanels` |
+    | GS-ENT-02 | 월드나 목록에서 엔티티를 고르면 살펴보기의 엔티티 패널이 그 엔티티를 보이고, Esc로 차례로 풀린다 | `gizmo.entity_editor_sync` | `EntityGizmoController`, `ImGuiEntityPanels`, `BuildPaliEditorScreen` |
+    | GS-ENT-03 | 도구를 들고 있어도 엔티티를 우클릭하면 골라지고 같은 엔티티 패널이 열린다. 접힌 오른쪽 도크는 이때와 엔티티 작업 공간에서 고를 때만 펼쳐진다 | 수동 | `EntityGizmoController`, `ImGuiEntityPanels` |
+    | GS-ENT-04 | 엔티티 패널의 칸은 대상 유형에 따라 바뀐다: 모두 위치와 복제·지우기, 디스플레이는 회전·크기·내용과 고급 속성, 갑옷 거치대는 회전·스위치·자세 | 수동 | `ImGuiEntityPanels`, `EntityValues` |
+    | GS-ENT-05 | 떠 있는 엔티티 창에는 고른 엔티티의 NBT 직접 입력만 있고, 엔티티 패널의 단추로 연다 | 수동 | `ImGuiOverlayPanels`, `ImGuiEntityPanels` |
+    | GS-ENT-06 | 자세 모달과 NBT 편집기 모달은 따로 없다. 자세는 엔티티 패널, NBT는 엔티티 창과 블록 엔티티 편집 창에 있다 | 수동 | `EditorScreenId`, `ImGuiEntityPanels`, `ImGuiOverlayPanels` |
     | GS-ENT-07 | 바라보는 블록이 블록 엔티티면 속성 패널에 요약과 '편집'이 나오고, 누르면 '블록 엔티티 편집' 창이 열린다 | 수동 | `ImGuiRightPanels`, `ImGuiOverlayPanels`, `EditorScreenId` |
     | GS-ENT-08 | '블록 엔티티 편집' 창은 표지판 글처럼 유형별 칸이 기본이고, SNBT 직접 입력이 고급이다 | 수동 | `ImGuiOverlayPanels` |
-    | GS-ENT-09 | 디스플레이 만들기는 살펴보기의 엔티티 패널에서 하고, 글자 디스플레이와 유형별 속성이 있으며 공통 고급 속성은 고급 펼치기에 있다 | 수동 | `ImGuiRightPanels` |
+    | GS-ENT-09 | 왼쪽 아이콘 줄의 '엔티티'를 누르면 블록 도구를 내려놓고 왼쪽 도크가 엔티티 작업 공간이 된다. 종류를 고르고 월드를 클릭하면 놓이고 바로 골라지며, 종류를 고르지 않으면 클릭은 고르기만 한다 | `entities.workspace_places_and_picks` | `EntityGizmoController`, `ImGuiEntityPanels`, `EditorToolState` |
+    | GS-ENT-12 | 엔티티 작업 공간에서 Esc는 놓기, 고른 것, 작업 공간 순서로 한 단계씩 끝내고, 블록 도구를 집으면 도구로 돌아간다. 도크를 접어도 상태는 남고 하단 상태바에 보인다 | `entities.workspace_places_and_picks` | `BuildPaliEditorScreen`, `EditorToolState` |
+    | GS-ENT-13 | 다음에 놓을 것의 종류·내용·크기는 왼쪽 도크에만 있고, 엔티티를 골라도 바뀌지 않는다. 주변 목록은 가까운 순서로 40개까지 보이고, 누르면 그 엔티티를 고른다 | 수동 | `ImGuiEntityPanels` |
     | GS-ENT-11 | 디스플레이를 기즈모로 돌리거나 키우면 모양이 그 엔티티 자리를 중심으로 바뀌어 저장되고, 단계마다 되돌릴 수 있으며, 내용만 바꾸면 회전과 크기는 그대로다 | `entities.display_gizmo_transform`, `DisplayPoseTest` | `DisplayPose`, `DisplayEdits`, `EntityGizmoController` |
     | GS-ENT-10 | 선택 영역 엔티티 세기는 우측 영역 정보 패널에, 지우기(모두·아이템)는 뷰포트 선택 바의 더 보기에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel`, `BuildPaliEditorScreen` |
 
@@ -776,7 +778,7 @@
 
 ## 10. 검증 공백
 
-- (해결) 통합된 17개 오버레이(팝업 4 · 모달 5 · 창 8) 전부에 대해 `ui.every_panel_and_modal_opens`와 `ui.window_stack_and_escape`가 실제 ImGui 렌더링 프레임, 화면 내 `RegionSnapshot` 경계, 다중 창 스택 및 `Esc` 우선순위를 `EditorUiSurface` 기준으로 검증합니다. 또한 `ui.permission_lock_gate`가 권한 잠금 표현을, `gizmo.entity_editor_sync`가 뷰포트 엔티티 선택과 통합 엔티티 편집 창 연동을 검증합니다.
+- (해결) 통합된 17개 오버레이(팝업 4 · 모달 5 · 창 8) 전부에 대해 `ui.every_panel_and_modal_opens`와 `ui.window_stack_and_escape`가 실제 ImGui 렌더링 프레임, 화면 내 `RegionSnapshot` 경계, 다중 창 스택 및 `Esc` 우선순위를 `EditorUiSurface` 기준으로 검증합니다. 또한 `ui.permission_lock_gate`가 권한 잠금 표현을, `gizmo.entity_editor_sync`가 뷰포트 엔티티 선택과 엔티티 패널 연동을 검증합니다.
 - (해결) 하네스 전체(`HarnessUi`, `LayoutAudit`, `MouseCases` 등)는 `EditorUiSurface`와 화면 ID(`EditorScreenId`) 기준으로 동작하며 `owo` 컴포넌트 직접 참조를 제거했습니다. 헤드리스 JUnit(`ImGuiWindowManagerTest`, `EditorScreenIdTest`, `ClientPermissionStoreTest`, `EntityGizmoMathTest`)도 함께 검증합니다.
 - (해결) 각 화면의 세부 컨트롤(입력 칸·범위·기본값·서버 한도)은 11절 표에 정리했습니다.
 
@@ -823,5 +825,5 @@
 |---|---|---|
 | 팝업 | `command_palette`, `picker`, `clipboard_history`, `section_popup` | 통합 검색 칸(초성·화면 ID·`/bp` 자동완성), 브러시 37종·모드 격자, 클립보드 슬롯 목록, 섹션 치환 `from`/`to` |
 | 모달 | `settings`, `mask_builder`, `schematic_browser`, `export`, `decision` | 설정 8카테고리(`keys`/`theme`/`camera`/`build`/`ai`/`perf`/`layout`/`about`), 마스크 조건 행(`!`·종류·인자), 스키매틱 검색·저장 이름, 내보내기 형식(`schematic`/`litematic`/`obj`/`gltf`)·파일명 |
-| 창 | `pattern`, `keybind_sheet`, `deform_studio`, `scatter_studio`, `multi_gradient`, `action_studio`, `entity_editor`, `block_entity_editor` | 가중치 비율(`0–100%`/`정수`), 단축키 필터, `x`/`y`/`z` 수식 + 사용자 슬롯, 재료 가중치(`1–100`), 다중 정지점(최대 6), 매크로 녹화/단계 실행, 엔티티 좌표·회전·크기·빌보드·관절 6축·SNBT, 표지판 4줄 + SNBT |
+| 창 | `pattern`, `keybind_sheet`, `deform_studio`, `scatter_studio`, `multi_gradient`, `action_studio`, `entity_editor`, `block_entity_editor` | 가중치 비율(`0–100%`/`정수`), 단축키 필터, `x`/`y`/`z` 수식 + 사용자 슬롯, 재료 가중치(`1–100`), 다중 정지점(최대 6), 매크로 녹화/단계 실행, 엔티티 SNBT, 표지판 4줄 + SNBT |
 | 설정 범위 | `CAT_THEME` · `CAT_CAMERA` · `CAT_BUILD` · `CAT_PERF` | 배율(`auto`/`1.0–4.0`), 유리 투명도(`0–100%`), 카메라 속도·가속배율, 고스트 단순화 한계(`500–50,000`), 틱 예산(`5–45ms`), 기록 수(`5–200`), 레이아웃 JSON 공유 |

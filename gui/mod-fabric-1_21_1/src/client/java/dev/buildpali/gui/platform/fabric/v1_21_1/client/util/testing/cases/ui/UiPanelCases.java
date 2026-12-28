@@ -411,10 +411,10 @@ public final class UiPanelCases {
                         if (!EntityGizmoController.hasSelection()) {
                             entProblems.add("entity gizmo did not hold selection");
                         }
-                        if (!scr.isScreenOpen(EditorScreenId.ENTITY_EDITOR.id)
-                                || findVisibleSnapshot(scr, "window.entity_editor") == null) {
-                            entProblems.add("entity_editor window did not open/render");
+                        if (!entityUuid.toString().equals(scr.controlText("entity.selected"))) {
+                            entProblems.add("the entity panel shows " + scr.controlText("entity.selected"));
                         }
+                        scr.openScreen(EditorScreenId.ENTITY_EDITOR.id);
                         scr.dispatchKey(GLFW.GLFW_KEY_ESCAPE, 0);
                         entStep = 2;
                         entTicks = 0;
@@ -460,7 +460,7 @@ public final class UiPanelCases {
                     scr.closeOverlay(null);
                 }
                 return entProblems.isEmpty()
-                    ? "PASS entity gizmo selected BlockDisplay, synced entity_editor window, and two Escapes unwound cleanly"
+                    ? "PASS entity gizmo selected BlockDisplay, the right dock shows it, and two Escapes (its NBT window, then it) unwound cleanly"
                     : "FAIL " + String.join("; ", entProblems);
             }, 0));
 
