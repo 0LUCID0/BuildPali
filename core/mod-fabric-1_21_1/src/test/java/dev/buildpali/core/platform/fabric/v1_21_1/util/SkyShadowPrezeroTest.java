@@ -1,13 +1,18 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.chunk.ChunkNibbleArray;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.LongFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,9 +52,19 @@ class SkyShadowPrezeroTest {
     private record Seed(long pos, int old) {}
 
     private static List<Seed> run(Long2ObjectOpenHashMap<ChunkNibbleArray> sections, int[] zeroed) {
+        // The ring around the roofed chunk has stored light everywhere.
+        return run(sections, zeroed, new LongOpenHashSet(), sec -> new ChunkNibbleArray(15));
+    }
+
+    private static List<Seed> run(Long2ObjectOpenHashMap<ChunkNibbleArray> sections, int[] zeroed, LongSet opaque,
+                                  LongFunction<ChunkNibbleArray> ring) {
         List<Seed> seeds = new ArrayList<>();
-        zeroed[0] = SkyShadowPrezero.zeroChunk(1, 1, 16, 16, W, surfaces(), zone(), 4, 7,
-            sections::get, sections::get, sec -> { }, (pos, old) -> seeds.add(new Seed(pos, old)));
+        boolean[] known = new boolean[W * W];
+        Arrays.fill(known, true);
+        LongFunction<ChunkNibbleArray> working = sec ->
+            ChunkSectionPos.unpackX(sec) == 1 && ChunkSectionPos.unpackZ(sec) == 1 ? sections.get(sec) : ring.apply(sec);
+        zeroed[0] = SkyShadowPrezero.zeroChunk(1, 1, 16, 16, W, surfaces(), zone(), known, opaque, 4, 7,
+            working, sections::get, sec -> { }, (pos, old, directions) -> seeds.add(new Seed(pos, old)));
         return seeds;
     }
 
@@ -104,6 +119,45 @@ class SkyShadowPrezeroTest {
         assertEquals(256 * 16, zeroed[0]);
         assertTrue(seeds.stream().allMatch(s -> BlockPos.unpackLongY(s.pos()) < 80));
         assertEquals(60 * 16, seeds.size());
+    }
+
+    @Test
+    void opaqueSectionBesideDirectSkyGetsNoSeeds() {
+        Long2ObjectOpenHashMap<ChunkNibbleArray> sections = new Long2ObjectOpenHashMap<>();
+        for (int sy = 4; sy <= 6; sy++) sections.put(sec(sy), new ChunkNibbleArray(15));
+        int[] zeroed = new int[1];
+        List<Seed> seeds = run(sections, zeroed, LongSet.of(sec(5), sec(6)), sec -> new ChunkNibbleArray(15));
+
+        assertEquals(256 * (ROOF - GROUND), zeroed[0], "its cells are zeroed all the same");
+        assertEquals(60 * 16, seeds.size());
+        assertTrue(seeds.stream().allMatch(s -> BlockPos.unpackLongY(s.pos()) < 80));
+    }
+
+    @Test
+    void neighbourSectionsWithoutStoredLightGetNoSeeds() {
+        Long2ObjectOpenHashMap<ChunkNibbleArray> sections = new Long2ObjectOpenHashMap<>();
+        for (int sy = 4; sy <= 6; sy++) sections.put(sec(sy), new ChunkNibbleArray(15));
+        List<Seed> seeds = run(sections, new int[1], new LongOpenHashSet(), sec -> null);
+
+        assertEquals(256, seeds.size(), "only the top layer, whose neighbour above is stored in the same section");
+        assertTrue(seeds.stream().allMatch(s -> BlockPos.unpackLongY(s.pos()) == ROOF - 1));
+    }
+
+    @Test
+    void opaqueCellKeepsItsSeedTowardsAShadowedOrUnknownNeighbour() {
+        int[] surface = surfaces();
+        boolean[] zone = zone();
+        boolean[] known = new boolean[W * W];
+        Arrays.fill(known, true);
+        int west = 20 * W + 16;
+        int toWest = 1 << Direction.WEST.ordinal();
+        assertEquals(0, SkyShadowPrezero.seedDirections(surface, zone, known, W, west, 90, true, 63));
+        assertEquals(toWest, SkyShadowPrezero.seedDirections(surface, zone, known, W, west, 90, false, 63));
+        surface[west - 1] = 95;
+        assertEquals(toWest, SkyShadowPrezero.seedDirections(surface, zone, known, W, west, 90, true, 63));
+        surface[west - 1] = GROUND;
+        known[west - 1] = false;
+        assertEquals(toWest, SkyShadowPrezero.seedDirections(surface, zone, known, W, west, 90, true, 63));
     }
 
     @Test

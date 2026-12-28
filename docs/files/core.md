@@ -1544,6 +1544,7 @@ Provides supporting operations shared across this module.
 - `RaycastHelper.java` — Finds the block a player looks at, for the commands that work on it, and sets selection point 1 or 2 there (hpos).
 - `SideEffects.java` — What a player's edits set off in the world: WorldEdit's //perf side effects, the five WorldEdit supports on Fabric.
 - `SkyOpenFill.java` — Lights the columns an undo reopens to the sky in one array pass, doing for every column what Vanilla's check does for one: set each stored cell from the sky surface up to the first 15 to 15, and queue Vanilla's increa...
+- `SkyShadowFill.java` — Spreads direct sky light sideways into the air of a zeroed shadow with plain arrays, because Vanilla's queue looks up the light section and the block of every cell it enters.
 - `SkyShadowPrezero.java` — Zeroes the sky light below a new opaque roof in one array pass, so Vanilla relights the shadow with increases only instead of first walking every lit cell down with its own decrease.
 - `StarlightChunkRelighter.java` — Coalesces bulk-edited chunks and asks a Starlight engine (ScalableLux, Moonrise) to relight them in bulk.
 - `VanillaBulkRelighter.java` — Batches sky checks at exposed faces and vertical run ends so Vanilla propagates changes beyond the edit.
@@ -1686,6 +1687,7 @@ Checks live-world edit services and wand settings.
 - `PlacementPhysicsBlockEntityTest.java` — Pins that clearing a container removes its loot table before its items, and that non-containers and null are ignored.
 - `SideEffectsTest.java` — WorldEdit's //perf side effects as BuildPali keeps them per player.
 - `SkyOpenFillTest.java` — Verifies SkyOpenFill#fillChunk follows Vanilla's sky column fill: 15 from the surface up to the first 15, sections without stored light passed over, and increases seeded at the surface and below higher neighbours.
+- `SkyShadowFillTest.java` — Verifies SkyShadowFill: in a shadow of air and opaque cells it gives every cell the level a plain relaxation gives, and it leaves other blocks and sections beside a gap in the stored light to Vanilla.
 - `SkyShadowPrezeroTest.java` — Verifies SkyShadowPrezero#zeroChunk: the whole zone below a roof is zeroed, decreases start only at its edge, and sections without stored light count with the bottom layer of the stored section above them.
 - `StarlightChunkRelighterTest.java` — Verifies StarlightChunkRelighter which neighbours light reaches, tiles that fit the area a ScalableLux task holds, and null-world guards.
 - `VanillaBulkRelighterTest.java` — Verifies VanillaBulkRelighter outside-face boundary collection, Y-bound clamping, and null-world guards.
