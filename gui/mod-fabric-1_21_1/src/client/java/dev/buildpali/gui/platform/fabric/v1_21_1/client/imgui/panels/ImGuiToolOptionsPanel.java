@@ -166,11 +166,11 @@ public final class ImGuiToolOptionsPanel {
         if (horizontal) {
             if (!isRuler) {
                 drawCombineButtons(st, true);
-                ImGui.sameLine(0, 4f);
+                ImGuiWidgets.barDivider();
             }
             if ("region_select".equals(active)) {
                 drawSelectionShapes(st, true);
-                ImGui.sameLine(0, 4f);
+                ImGuiWidgets.barDivider();
             }
             if (isRuler) {
                 if (smallButton(tr("gui.panel.ruler.reset") + "##rul_clr_h")) {
@@ -187,9 +187,13 @@ public final class ImGuiToolOptionsPanel {
         }
 
         if (!isRuler) {
+            ImGuiWidgets.note(tr("gui.sel.combine.title"));
             drawCombineButtons(st, false);
         }
-        if ("region_select".equals(active)) drawSelectionShapes(st, false);
+        if ("region_select".equals(active)) {
+            ImGuiWidgets.note(tr("gui.sel.shape.title"));
+            drawSelectionShapes(st, false);
+        }
 
         if ("magic_select".equals(active)) {
             ImInt range = new ImInt(Math.max(1, st.magicRange));
@@ -222,6 +226,7 @@ public final class ImGuiToolOptionsPanel {
             }
         }
 
+        ImGui.separator();
         if (actionTile("##sel_clr_v", GuiIconResources.icon16("deselect"),
             tr("gui.panel.actions.clear"), "/bp selection clear", false)) {
             SelectionCommandHelper.sendClearSelectionCommand();

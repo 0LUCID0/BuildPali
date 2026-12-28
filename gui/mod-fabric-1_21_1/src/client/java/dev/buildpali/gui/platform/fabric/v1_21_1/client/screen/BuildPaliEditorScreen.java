@@ -77,6 +77,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -158,6 +160,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     private EditorScreenId.RightGroup activeRightGroup = EditorScreenId.RightGroup.WORLD_JOBS;
     private EditorScreenId activeRightPanel = EditorScreenId.WORLD;
+    /** The selection the inspector turned to last, and the block clicked last. */
+    private BlockPos followed1, followed2, clickedBlock;
     private EditorScreenId activeSectionPopupTarget = EditorScreenId.OPERATIONS;
     /** The section shown at the top of the left dock; null when none is. */
     private EditorScreenId dockSection;
@@ -989,6 +993,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             EditorState st = EditorState.get();
             // a block tool taken up from anywhere (a key, the palette, the bar) leaves the entity workspace
             if (st.entityWorkspace && st.activeTool != null && !st.activeTool.isBlank()) st.setEntityWorkspace(false);
+            if (st.hasSelection && st.selectionPos1 != null && st.selectionPos2 != null
+                && !(st.selectionPos1.equals(followed1) && st.selectionPos2.equals(followed2))) {
+                followed1 = st.selectionPos1;
+                followed2 = st.selectionPos2;
+                followPick(EditorScreenId.REGION_INFO);
+            }
             boolean entities = st.entityWorkspace;
             if (iconTileWithEdge("##lr_tools", GuiIconResources.icon16("tools"), 18f,
                 tr("gui.activity.tools"), null, !isLeftCollapsed() && !entities, 1)) toggleWorkspace(false);
@@ -1077,8 +1087,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin("##BPRightDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
+            boolean inspector = activeRightGroup == EditorScreenId.RightGroup.INSPECTOR;
             panelHeaderBar(rightDockTitle(r.width()),
-                null,
+                inspector ? st.inspectorPinned : null,
+                inspector ? () -> togglePin(st) : null,
                 () -> setRightCollapsed(true));
 
             List<BlockPlacement> rightBlocks = workspaceLayout.blocksIn(Slot.RIGHT_DOCK);
@@ -1116,6 +1128,31 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             if (first == null) first = panel;
         }
         return first == null ? panels.get(0) : first;
+    }
+
+    /**
+     * Something was picked in the world: the inspector turns to its panel. It opens no closed dock and leaves another
+     * activity alone (the panel then waits there), and it stays put while pinned or while a value is being typed.
+     */
+    public void followPick(EditorScreenId panel) {
+        if (EditorState.get().inspectorPinned || isTextInputActive()
+            || !ClientPermissionStore.has(ClientPermissionStore.requiredNodeForScreen(panel))) return;
+        if (activeRightGroup == EditorScreenId.RightGroup.INSPECTOR) activeRightPanel = panel;
+        rememberPanel(panel);
+    }
+
+    private void togglePin(EditorState st) {
+        st.inspectorPinned = !st.inspectorPinned;
+        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
+        st.inspectorBlock = !st.inspectorPinned || activeRightPanel != EditorScreenId.TARGET ? null
+            : clickedBlock != null ? clickedBlock
+            : hit != null && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : null;
+    }
+
+    /** A block clicked with no tool in the hand. */
+    public void pickBlock(BlockPos at) {
+        clickedBlock = at;
+        followPick(EditorScreenId.TARGET);
     }
 
     private void rememberPanel(EditorScreenId panel) {
@@ -2418,6 +2455,10 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
         if (actionId.startsWith("entity.kind.")) {
             ImGuiEntityPanels.toggleKind(st, actionId.substring("entity.kind.".length()));
+            return true;
+        }
+        if ("inspector.pin".equals(actionId)) {
+            togglePin(st);
             return true;
         }
         if ("section.close".equals(actionId)) {

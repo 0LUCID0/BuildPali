@@ -374,8 +374,13 @@ public final class GuiEditorPackets {
 
     /** Places a block, item or text display at {@code at}; undoable. */
     public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw) {
+        displaySpawn(at, kind, content, scale, yaw, "");
+    }
+
+    /** {@code options}: a text display's look, as {@link #displayEditAdvanced} takes it ({@code align=left}). */
+    public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw, String options) {
         String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
-        send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, "");
+        send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, options);
     }
 
     /** Changes a display's content (blank keeps it), size and turn; undoable. */

@@ -18,14 +18,15 @@ import org.joml.Vector3f;
  * @param turn    degrees about x, y and z in the gizmo rings' sense (an entity without a model: pitch, yaw, 0)
  * @param size    of a display's model along its own axes; null for any other entity
  * @param content a display's block id, item id or text; empty for any other entity
- * @param stand   an armor stand's switches and pose; empty for any other entity
+ * @param options an armor stand's switches and pose, or how a display is drawn; empty for any other entity
  */
-public record EntityValues(Vec3d pos, Vector3f turn, Vector3f size, String content, NbtCompound stand) {
+public record EntityValues(Vec3d pos, Vector3f turn, Vector3f size, String content, NbtCompound options) {
 
     private static final String[] STAND_KEYS = {"ShowArms", "NoBasePlate", "Small", "Invisible", "NoGravity", "Pose"};
+    private static final String[] DISPLAY_KEYS = {"billboard", "view_range", "interpolation_duration", "brightness", "alignment",
+        "line_width", "shadow", "see_through", "background", "default_background"};
 
     public static EntityValues of(Entity e) {
-        NbtCompound stand = new NbtCompound();
         if (e instanceof DisplayEntity) {
             NbtCompound nbt = e.writeNbt(new NbtCompound());
             NbtCompound t = nbt.getCompound("transformation");
@@ -33,15 +34,21 @@ public record EntityValues(Vec3d pos, Vector3f turn, Vector3f size, String conte
             return new EntityValues(e.getPos(),
                 EntityGizmoMath.turnDegrees(e.getYaw(), e.getPitch(),
                     new Quaternionf(left.getFloat(0), left.getFloat(1), left.getFloat(2), left.getFloat(3))),
-                new Vector3f(size.getFloat(0), size.getFloat(1), size.getFloat(2)), content(e, nbt), stand);
+                new Vector3f(size.getFloat(0), size.getFloat(1), size.getFloat(2)), content(e, nbt), only(nbt, DISPLAY_KEYS));
         }
         if (e instanceof ArmorStandEntity) {
-            NbtCompound nbt = e.writeNbt(new NbtCompound());
-            for (String key : STAND_KEYS) {
-                if (nbt.contains(key)) stand.put(key, nbt.get(key));
-            }
+            return new EntityValues(e.getPos(), new Vector3f(e.getPitch(), e.getYaw(), 0f), null, "",
+                only(e.writeNbt(new NbtCompound()), STAND_KEYS));
         }
-        return new EntityValues(e.getPos(), new Vector3f(e.getPitch(), e.getYaw(), 0f), null, "", stand);
+        return new EntityValues(e.getPos(), new Vector3f(e.getPitch(), e.getYaw(), 0f), null, "", new NbtCompound());
+    }
+
+    private static NbtCompound only(NbtCompound nbt, String[] keys) {
+        NbtCompound out = new NbtCompound();
+        for (String key : keys) {
+            if (nbt.contains(key)) out.put(key, nbt.get(key));
+        }
+        return out;
     }
 
     private static String content(Entity e, NbtCompound nbt) {

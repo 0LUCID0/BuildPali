@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
@@ -264,6 +265,82 @@ public final class EntityCases {
             () -> result("a click in the entity workspace places the chosen kind and picks it, clicks pick, Escape goes back a step"
                 + " at a time, and a block tool leaves it"), 1));
 
+        // A text display's look: placed with its alignment, changed from the panel's options, read back and undone.
+        cases.add(new Case("entities.text_display_look", 399,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(399);
+                clearEntities(399);
+                GuiEditorPackets.displaySpawn(r.add(5, 2, 5), "text", "first line\nsecond", 1.0f, 0, "align=left");
+                MouseCases.stepUntil(2, 60, () -> !regionList(399).isEmpty());
+                MouseCases.step(6, () -> {
+                    display = onServer(sv -> entities(sv, 399).get(0).getUuid(), null);
+                    expectLook("placed", "left", "text", "\\n");
+                    EntityGizmoController.pick(display);
+                    screen().openScreen("ENTITY_MANAGER");
+                });
+                MouseCases.stepUntil(4, 30, () -> "left".equals(screen().controlText("entity.align")));
+                MouseCases.step(2, () -> {
+                    if (!"left".equals(screen().controlText("entity.align"))) problems.add("the panel shows " + screen().controlText("entity.align"));
+                    if (!"first line\nsecond".equals(screen().controlText("entity.content"))) problems.add("content " + screen().controlText("entity.content"));
+                    GuiEditorPackets.displayEditAdvanced(display, "text", "align=right;background=80ff0000;bright_b=15;bright_s=15");
+                });
+                MouseCases.step(6, () -> {
+                    expectLook("changed", "right", "background", "-2130771968");
+                    expectLook("changed", "right", "brightness", "15");
+                    if (!"right".equals(screen().controlText("entity.align"))) problems.add("after the change the panel shows " + screen().controlText("entity.align"));
+                    GuiEditorPackets.displayEditAdvanced(display, "text", "background=standard");
+                });
+                MouseCases.step(6, () -> {
+                    expectLook("back to the game's background", "right", "default_background", "1b");
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(6, () -> GuiEditorPackets.op("undo"));
+                MouseCases.step(6, () -> {
+                    expectLook("undone", "left", "default_background", "0b");
+                    EntityGizmoController.clear();
+                    clearEntities(399);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("a text display takes several lines, alignment, background and brightness, the panel shows them, and undo"
+                + " puts them back"), 0));
+
+        // The inspector turns to what is picked, waits while another activity is open, and stays put while pinned.
+        cases.add(new Case("ui.inspector_follows_pick", 400,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(400);
+                clearEntities(400);
+                EditorState st = EditorState.get();
+                st.inspectorPinned = false;
+                screen().openScreen("TARGET");
+                MouseCases.step(4, () -> select(r.add(1, 1, 1), r.add(3, 3, 3)));
+                MouseCases.step(10, () -> {
+                    expectPanel("a selection", "REGION_INFO");
+                    ((BuildPaliEditorScreen) screen()).pickBlock(r);
+                });
+                MouseCases.step(4, () -> {
+                    expectPanel("a clicked block", "TARGET");
+                    screen().invokeAction("inspector.pin");
+                    select(r.add(1, 1, 1), r.add(4, 4, 4));
+                });
+                MouseCases.step(10, () -> {
+                    expectPanel("pinned", "TARGET");
+                    if (!r.equals(st.inspectorBlock)) problems.add("pinned on " + st.inspectorBlock);
+                    screen().invokeAction("inspector.pin");
+                    screen().openScreen("HISTORY");
+                    select(r.add(1, 1, 1), r.add(5, 5, 5));
+                });
+                MouseCases.step(10, () -> expectPanel("another activity open", "HISTORY"));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("the inspector turns to the picked selection or block, not while pinned and not over another activity"), 0));
+
         // The line the status bar shows, typed in chat, builds the same blocks as the click it is shown for.
         cases.add(new Case("tool.shape_shows_the_command_it_is", 397,
             () -> { },
@@ -363,6 +440,18 @@ public final class EntityCases {
             }
             return out;
         }, Set.<BlockPos>of());
+    }
+
+    /** The display's alignment, and that {@code key} of its data holds {@code part}. */
+    private static void expectLook(String when, String align, String key, String part) {
+        NbtCompound nbt = onServer(sv -> sv.getOverworld().getEntity(display).writeNbt(new NbtCompound()), new NbtCompound());
+        if (!align.equals(nbt.getString("alignment"))) problems.add(when + ": aligned " + nbt.getString("alignment"));
+        if (!String.valueOf(nbt.get(key)).contains(part)) problems.add(when + ": " + key + " is " + nbt.get(key));
+    }
+
+    private static void expectPanel(String when, String panel) {
+        String now = ((BuildPaliEditorScreen) screen()).activeRightPanelId();
+        if (!panel.equals(now)) problems.add(when + ": the panel is " + now);
     }
 
     private static void fillAir(BlockPos r) {

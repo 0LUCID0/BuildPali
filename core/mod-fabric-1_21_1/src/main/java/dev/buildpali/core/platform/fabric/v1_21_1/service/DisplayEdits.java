@@ -46,11 +46,13 @@ public final class DisplayEdits {
     /**
      * @param kind    block, item or text
      * @param content a block id, an item id, or the text
+     * @param options a text display's look, as {@link #editDisplayAdvanced} takes it; may be empty
      */
-    public static void spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw) {
+    public static void spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw, String options) {
         ServerWorld world = player.getServerWorld();
         NbtCompound nbt = new NbtCompound();
         if (!fill(player, world, nbt, kind, content)) return;
+        if ("text".equals(kind) && options != null) textLook(nbt, parseKv(options));
         DisplayPose.upright(scale, kind).writeTo(nbt);
         NbtList rot = new NbtList();
         rot.add(NbtFloat.of(yaw));
@@ -344,17 +346,31 @@ public final class DisplayEdits {
                 }
             } catch (NumberFormatException ignored) {}
         }
-        if (d instanceof DisplayEntity.TextDisplayEntity) {
-            if (kv.containsKey("line_width")) {
-                try {
-                    after.putInt("line_width", MathHelper.clamp(Integer.parseInt(kv.get("line_width")), 20, 600));
-                } catch (NumberFormatException ignored) {}
-            }
-            if (kv.containsKey("shadow")) after.putBoolean("shadow", "1".equals(kv.get("shadow")));
-            if (kv.containsKey("see_through")) after.putBoolean("see_through", "1".equals(kv.get("see_through")));
-        }
+        if (d instanceof DisplayEntity.TextDisplayEntity) textLook(after, kv);
         d.readNbt(after);
         record(player, "Edit display options", id, before, EntityHistory.snapshot(d));
+    }
+
+    /** Writes the given ones of a text display's options; {@code background} is "standard" or ARGB in hex (0: none). */
+    private static void textLook(NbtCompound after, Map<String, String> kv) {
+        if (kv.containsKey("line_width")) {
+            try {
+                after.putInt("line_width", MathHelper.clamp(Integer.parseInt(kv.get("line_width")), 20, 600));
+            } catch (NumberFormatException ignored) {}
+        }
+        if (kv.containsKey("shadow")) after.putBoolean("shadow", "1".equals(kv.get("shadow")));
+        if (kv.containsKey("see_through")) after.putBoolean("see_through", "1".equals(kv.get("see_through")));
+        String align = kv.get("align");
+        if ("left".equals(align) || "center".equals(align) || "right".equals(align)) after.putString("alignment", align);
+        String background = kv.get("background");
+        if ("standard".equals(background)) {
+            after.putBoolean("default_background", true);
+        } else if (background != null) {
+            try {
+                after.putInt("background", Integer.parseUnsignedInt(background, 16));
+                after.putBoolean("default_background", false);
+            } catch (NumberFormatException ignored) {}
+        }
     }
 
     private static String displayKindOf(DisplayEntity d) {

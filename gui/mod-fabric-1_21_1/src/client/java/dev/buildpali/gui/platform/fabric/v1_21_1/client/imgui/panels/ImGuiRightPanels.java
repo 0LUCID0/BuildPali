@@ -438,11 +438,12 @@ public final class ImGuiRightPanels {
     private void drawTargetPanel(EditorState st, Consumer<String> openScreen) {
         MinecraftClient mc = MinecraftClient.getInstance();
         BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
-        if (hit == null || hit.getType() != HitResult.Type.BLOCK || mc == null || mc.world == null) {
+        BlockPos held = st == null ? null : st.inspectorBlock;
+        if (held == null && (hit == null || hit.getType() != HitResult.Type.BLOCK) || mc == null || mc.world == null) {
             ImGuiWidgets.note(tr("gui.panel.properties.none"));
             return;
         }
-        BlockPos pos = hit.getBlockPos();
+        BlockPos pos = held != null ? held : hit.getBlockPos();
         BlockState bs = mc.world.getBlockState(pos);
         String blockId = Registries.BLOCK.getId(bs.getBlock()).toString();
         ImVec2 bp = ImGui.getCursorScreenPos();
@@ -452,7 +453,8 @@ public final class ImGuiRightPanels {
         ImGuiWidgets.paragraph(txt(blockId.replace("minecraft:", "")));
         ImGuiWidgets.note(txt(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()));
         for (var prop : bs.getProperties()) {
-            ImGuiWidgets.note(txt(prop.getName() + "=" + bs.get(prop)));
+            float flipW = ImGui.calcTextSize("~").x + 2f * ImGui.getStyle().getFramePaddingX();
+            ImGuiWidgets.valueRow(prop.getName(), String.valueOf(bs.get(prop)), flipW + 4f);
             ImGui.sameLine(0, 4f);
             if (smallButton("~" + "##flip_" + prop.getName())) {
                 GuiEditorPackets.stateFlip(pos, prop.getName());
@@ -495,9 +497,10 @@ public final class ImGuiRightPanels {
         int h = Math.abs(p2.getY() - p1.getY()) + 1;
         int d = Math.abs(p2.getZ() - p1.getZ()) + 1;
         long vol = (long) w * h * d;
-        ImGui.textUnformatted(txt("Pos1: " + p1.getX() + ", " + p1.getY() + ", " + p1.getZ()));
-        ImGui.textUnformatted(txt("Pos2: " + p2.getX() + ", " + p2.getY() + ", " + p2.getZ()));
-        ImGui.textUnformatted(tr("gui.panel.region_info.dims", w, h, d, vol));
+        ImGuiWidgets.valueRow("Pos1", p1.getX() + ", " + p1.getY() + ", " + p1.getZ(), 0f);
+        ImGuiWidgets.valueRow("Pos2", p2.getX() + ", " + p2.getY() + ", " + p2.getZ(), 0f);
+        ImGuiWidgets.valueRow(tr("gui.panel.region.size"), w + " x " + h + " x " + d, 0f);
+        ImGuiWidgets.valueRow(tr("gui.panel.region.blocks"), LargeNumberFormatter.format(vol), 0f);
         ImGui.spacing();
         if (actionTile("##reg_size", GuiIconResources.icon16("info"), tr("gui.panel.region.size"), "/bp selection info", false)) {
             SelectionCommandHelper.sendRegionSizeCommand();
@@ -540,7 +543,7 @@ public final class ImGuiRightPanels {
         for (SchematicListStore.Entry e : SchematicListStore.getEntries()) {
             if (!q.isEmpty() && !e.name().toLowerCase(Locale.ROOT).contains(q)) continue;
             shown++;
-            if (ImGuiWidgets.listRow(e.name() + " (" + e.size() + ")", "##io_" + e.name(), e.name().equals(SchematicListStore.getSelected()))) {
+            if (ImGuiWidgets.listRow(e.name(), e.size(), "##io_" + e.name(), e.name().equals(SchematicListStore.getSelected()))) {
                 SchematicListStore.setSelected(e.name());
                 GuiEditorPackets.schemLoad(e.name());
             }
@@ -590,9 +593,8 @@ public final class ImGuiRightPanels {
             }
         } else {
             for (var ce : entries) {
-                String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth()
-                    + " (" + LargeNumberFormatter.format(ce.blockCount()) + ")";
-                if (ImGuiWidgets.listRow(lbl, "##ce_" + ce.slot(), ce.current())) {
+                String lbl = "#" + ce.slot() + " " + ce.width() + "x" + ce.height() + "x" + ce.depth();
+                if (ImGuiWidgets.listRow(lbl, LargeNumberFormatter.format(ce.blockCount()), "##ce_" + ce.slot(), ce.current())) {
                     GuiEditorPackets.bpCommand("history clipboard use " + ce.slot());
                 }
             }

@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -226,7 +227,13 @@ public final class EntityGizmoController {
         if (noTool && selected != null && !SelectionGrabHandler.onHandle()) {
             deselect();
         }
-        if (!noTool || !EditorState.get().entityWorkspace) return false;
+        if (!noTool) return false;
+        if (!EditorState.get().entityWorkspace) {
+            var hit = ViewportRaycastManager.getCurrentHit();
+            if (hit != null && hit.getType() == HitResult.Type.BLOCK
+                && MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor) editor.pickBlock(hit.getBlockPos());
+            return false;
+        }
         placeAtPointer();
         return true;   // in the entity workspace a click is about entities only
     }
@@ -264,8 +271,9 @@ public final class EntityGizmoController {
     /** Picks {@code e} and turns the right dock to its values; {@code open}: also when that dock is closed. */
     public static void show(Entity e, boolean open) {
         select(e);
-        if (MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor
-            && (open || EditorState.get().entityWorkspace || !editor.isRightCollapsed())) editor.openEntityEditorFor(e);
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor)) return;
+        if (open || EditorState.get().entityWorkspace) editor.openEntityEditorFor(e);
+        else editor.followPick(EditorScreenId.ENTITY_MANAGER);
     }
 
     /** Picks an entity from the list. */

@@ -263,6 +263,13 @@ public class EditorToolState extends EditorToolInteractionState {
     public String displayContent = "stone";
     public int displayScaleTenths = 10;
     public int displayYaw = 0;
+    /** The next text display's lines: left, center or right. */
+    public String displayAlign = "center";
+
+    /** The inspector stays on its panel (and on {@link #inspectorBlock}) whatever is picked next. */
+    public boolean inspectorPinned = false;
+    /** The block the inspector is held on; null: the one looked at. */
+    public BlockPos inspectorBlock = null;
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;

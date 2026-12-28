@@ -17,6 +17,7 @@ import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiInputTextFlags;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
@@ -198,11 +199,16 @@ public final class ImGuiWidgets {
 
     /** Dock header strip matching {@code PANEL_HEADER_BG} with localized title and right-aligned gear/close icons. */
     public static void panelHeaderBar(String title, Runnable onSettings, Runnable onClose) {
+        panelHeaderBar(title, null, onSettings, onClose);
+    }
+
+    /** {@code pinned}: whether the panel is held (its pin button runs {@code onAction}); null: the button is the settings gear. */
+    public static void panelHeaderBar(String title, Boolean pinned, Runnable onAction, Runnable onClose) {
         float w = Math.max(80f, ImGui.getContentRegionAvail().x);
         float h = 17f;
         float textH = ImGui.getTextLineHeight();
         float btnSize = 14f;
-        int btnCount = (onSettings != null ? 1 : 0) + (onClose != null ? 1 : 0);
+        int btnCount = (onAction != null ? 1 : 0) + (onClose != null ? 1 : 0);
         float btnsW = btnCount > 0 ? btnCount * btnSize + (btnCount - 1) * 2f + 4f : 0f;
 
         ImVec2 pos = ImGui.getCursorScreenPos();
@@ -220,10 +226,10 @@ public final class ImGuiWidgets {
         float rightX = pos.x + w - (btnCount * btnSize + Math.max(0, btnCount - 1) * 2f);
         float btnY = pos.y + (float) Math.floor((h - 3f - btnSize) * 0.5f);
         ImGui.setCursorScreenPos(Math.max(pos.x, rightX), btnY);
-        if (onSettings != null) {
-            if (iconTile("##ph_set_" + title, GuiIconResources.icon16("settings"), btnSize,
-                tr("gui.menu.settings", "Settings"), null, false)) {
-                onSettings.run();
+        if (onAction != null) {
+            if (iconTile(pinned == null ? "##ph_set_" + title : "##ph_pin", GuiIconResources.icon16(pinned == null ? "settings" : "pin"), btnSize,
+                tr(pinned == null ? "gui.menu.settings" : "gui.inspector.pin"), null, pinned != null && pinned)) {
+                onAction.run();
             }
             if (onClose != null) ImGui.sameLine(0, 2f);
         }
@@ -536,7 +542,7 @@ public final class ImGuiWidgets {
             if (k > 0) ImGui.sameLine(0, 4f);
             ImGui.setNextItemWidth(eachW);
             ImString committed = new ImString("", 64);
-            if (editableNumberText("##ef3_" + k + "_" + id, String.format(Locale.ROOT, fmt, values[k]), committed)) {
+            if (editableNumberText("##ef3_" + k + "_" + id, decimal(fmt, values[k]), committed)) {
                 Float parsed = parseFiniteFloat(committed.get());
                 if (parsed != null) {
                     values[k] = Math.max(min, Math.min(max, parsed));
@@ -551,7 +557,7 @@ public final class ImGuiWidgets {
     public static boolean editableFloatBox(String id, ImFloat value, float min, float max, String fmt, float width) {
         ImGui.setNextItemWidth(width);
         ImString committed = new ImString("", 64);
-        if (!editableNumberText("##num_" + id, String.format(Locale.ROOT, fmt, value.get()), committed)) return false;
+        if (!editableNumberText("##num_" + id, decimal(fmt, value.get()), committed)) return false;
         Float parsed = parseFiniteFloat(committed.get());
         if (parsed == null) return false;
         value.set(Math.max(min, Math.min(max, parsed)));
@@ -606,7 +612,12 @@ public final class ImGuiWidgets {
         int flags = ImGuiInputTextFlags.CharsDecimal
             | ImGuiInputTextFlags.EnterReturnsTrue
             | ImGuiInputTextFlags.AutoSelectAll;
+        // digits end at the box's right edge, so sizes compare at a glance; while typing they start at the left as any text
+        float padX = ImGui.getStyle().getFramePaddingX();
+        if (!editing) padX = Math.max(padX, ImGui.calcItemWidth() - ImGui.calcTextSize(currentFormatted).x - padX);
+        ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, padX, ImGui.getStyle().getFramePaddingY());
         boolean enter = ImGui.inputText(id, buf, flags);
+        ImGui.popStyleVar();
         if (ImGui.isItemActivated()) {
             activeNumEditId = id;
             numEditBuf.set(buf.get());
@@ -620,6 +631,12 @@ public final class ImGuiWidgets {
             activeNumEditId = null;
         }
         return false;
+    }
+
+    /** {@code value} as {@code fmt} writes it, without the sign of a zero. */
+    static String decimal(String fmt, float value) {
+        String s = String.format(Locale.ROOT, fmt, value);
+        return s.matches("-0(\\.0*)?") ? s.substring(1) : s;
     }
 
     private static Float parseFiniteFloat(String text) {
@@ -916,7 +933,36 @@ public final class ImGuiWidgets {
 
     /** An entry of a list to click: one line of it, and all of it once it is the selected one. */
     public static boolean listRow(String text, String id, boolean selected) {
-        String whole = wrapped(txt(text), ImGui.getContentRegionAvailX());
-        return ImGui.selectable((selected ? whole : firstLine(txt(text), ImGui.getContentRegionAvailX())) + id, selected);
+        return listRow(text, "", id, selected);
+    }
+
+    /** The same with what to compare it by (a size, a distance) dimmed at the right end. */
+    public static boolean listRow(String text, String value, String id, boolean selected) {
+        float avail = ImGui.getContentRegionAvailX(), valueW = value.isEmpty() ? 0f : ImGui.calcTextSize(txt(value)).x;
+        float room = value.isEmpty() ? avail : Math.max(40f, avail - valueW - 8f);
+        ImVec2 at = ImGui.getCursorScreenPos();
+        boolean clicked = ImGui.selectable((selected ? wrapped(txt(text), room) : firstLine(txt(text), room)) + id, selected);
+        if (!value.isEmpty()) ImGui.getWindowDrawList().addText(at.x + avail - valueW, at.y, ImGui.getColorU32(ImGuiCol.TextDisabled), txt(value));
+        return clicked;
+    }
+
+    /** A name at the left and its value ending {@code after} short of the right end (room for a button there). */
+    public static void valueRow(String name, String value, float after) {
+        float x = ImGui.getCursorPosX(), avail = ImGui.getContentRegionAvailX(), valueW = ImGui.calcTextSize(txt(value)).x;
+        boolean beside = ImGui.calcTextSize(txt(name)).x + 8f + valueW + after <= avail;
+        note(txt(name));
+        if (beside) ImGui.sameLine();
+        ImGui.setCursorPosX(Math.max(x, x + avail - after - valueW));
+        ImGui.textUnformatted(txt(value));
+    }
+
+    /** A thin upright line between two groups of a one-line bar. */
+    public static void barDivider() {
+        ImGui.sameLine(0, 5f);
+        ImVec2 at = ImGui.getCursorScreenPos();
+        ImGui.getWindowDrawList().addRectFilled(at.x, at.y + 3f, at.x + 1f, at.y + 17f,
+            ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.SEPARATOR)));
+        ImGui.dummy(1f, 20f);
+        ImGui.sameLine(0, 5f);
     }
 }

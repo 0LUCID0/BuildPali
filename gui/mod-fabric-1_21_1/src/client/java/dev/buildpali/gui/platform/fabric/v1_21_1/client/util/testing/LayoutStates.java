@@ -56,6 +56,8 @@ final class LayoutStates {
         right(out, "entity-display", EditorScreenId.ENTITY_MANAGER, scr -> pick(true));
         right(out, "entity-display-all", EditorScreenId.ENTITY_MANAGER, scr -> { pick(true); EditorState.get().alwaysShowAllOptions = true; });
         right(out, "entity-stand", EditorScreenId.ENTITY_MANAGER, scr -> pick(false));
+        right(out, "entity-text-all", EditorScreenId.ENTITY_MANAGER, scr -> { pickText(); EditorState.get().alwaysShowAllOptions = true; });
+        left(out, "workspace-entities-text", scr -> { scr.openScreen("workspace.entities"); EditorState.get().displayContent = "BuildPali"; scr.invokeAction("entity.kind.text"); });
         left(out, "workspace-entities", scr -> { pick(true); scr.openScreen("workspace.entities"); });
         left(out, "workspace-entities-stand", scr -> { pick(false); scr.openScreen("workspace.entities"); scr.invokeAction("entity.kind.armor_stand"); });
         right(out, "io-empty", EditorScreenId.IO, scr -> { });
@@ -242,6 +244,12 @@ final class LayoutStates {
             place(net.minecraft.entity.EntityType.ARMOR_STAND.create(mc.world), -902, 5);
         }
         EntityGizmoController.select(mc.world.getEntityById(display ? -901 : -902));
+    }
+
+    private static void pickText() {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.world.getEntityById(-903) == null) place(net.minecraft.entity.EntityType.TEXT_DISPLAY.create(mc.world), -903, 8);
+        EntityGizmoController.select(mc.world.getEntityById(-903));
     }
 
     private static void place(net.minecraft.entity.Entity e, int id, int away) {

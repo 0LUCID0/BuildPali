@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import imgui.ImGui;
+import imgui.flag.ImGuiColorEditFlags;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
@@ -17,6 +18,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.EulerAngle;
@@ -50,17 +52,19 @@ public final class ImGuiEntityPanels {
     public static final List<String> KINDS = List.of("block", "item", "text", "armor_stand");
 
     private static final String[] JOINTS = {"head", "body", "left_arm", "right_arm", "left_leg", "right_leg"};
-    private static final String[] BILLBOARDS = {"fixed", "vertical", "horizontal", "center"};
+    private static final List<String> BILLBOARDS = List.of("fixed", "vertical", "horizontal", "center");
+    private static final List<String> ALIGNMENTS = List.of("left", "center", "right");
+    private static final int CONTENT_MAX = 256;
     private static final double NEAR = 48;
     private static final int MOST_ROWS = 40;
 
-    private record Near(UUID id, String label) {}
+    private record Near(UUID id, String label, String away) {}
 
     private List<Near> near = List.of();
     private long nearAt = -1;
 
     // the next one
-    private final ImString newContent = new ImString("stone", 128);
+    private final ImString newContent = new ImString("stone", CONTENT_MAX);
     private String newPose = "";
 
     // the picked one
@@ -69,7 +73,7 @@ public final class ImGuiEntityPanels {
     private float[] pos = new float[3];
     private float[] turn = new float[3];
     private float[] size = {1f, 1f, 1f};
-    private final ImString content = new ImString("", 128);
+    private final ImString content = new ImString("", CONTENT_MAX);
     private boolean advancedOpen;
     private int billboard = 3;
     private float viewRange = 1f;
@@ -77,6 +81,10 @@ public final class ImGuiEntityPanels {
     private int lineWidth = 200;
     private boolean textShadow;
     private boolean seeThrough;
+    /** A text display's backdrop: 0 the game's, 1 none, 2 {@link #backdropColor}. */
+    private int backdrop;
+    private int backdropColor = 0xFF1E1E1E;
+    private boolean fullBright;
     private boolean arms = true;
     private boolean noPlate;
     private boolean small;
@@ -104,7 +112,7 @@ public final class ImGuiEntityPanels {
         Entity picked = EntityGizmoController.getSelectedEntity();
         for (int i = 0; i < near.size(); i++) {
             Near n = near.get(i);
-            if (listRow(n.label(), "##near_" + i, picked != null && n.id().equals(picked.getUuid()))) {
+            if (listRow(n.label(), n.away(), "##near_" + i, picked != null && n.id().equals(picked.getUuid()))) {
                 EntityGizmoController.pick(n.id());
             }
         }
@@ -142,6 +150,10 @@ public final class ImGuiEntityPanels {
     private void drawNewDisplay(EditorState st) {
         if (!newContent.get().equals(st.displayContent)) newContent.set(st.displayContent == null ? "" : st.displayContent);
         if (contentBox("new", st.displayKind, newContent)) st.displayContent = newContent.get();
+        if ("text".equals(st.displayKind)) {
+            int picked = choice("new_al", tr("gui.entity.display.align"), "gui.entity.align.", ALIGNMENTS, ALIGNMENTS.indexOf(st.displayAlign));
+            st.displayAlign = ALIGNMENTS.get(Math.max(0, picked));
+        }
         ImInt scale = new ImInt(Math.max(1, Math.min(50, st.displayScaleTenths)));
         if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scale, 1, 50)) st.displayScaleTenths = scale.get();
         ImInt yaw = new ImInt(st.displayYaw);
@@ -168,20 +180,36 @@ public final class ImGuiEntityPanels {
     /** What the block, item or text is; true when it was changed. */
     private static boolean contentBox(String id, String kind, ImString input) {
         boolean text = "text".equals(kind);
+        if (text) {
+            note(tr("gui.panel.display.content.text"));
+            return ImGui.inputTextMultiline("##content_" + id, input, Math.max(80f, ImGui.getContentRegionAvail().x),
+                3f * ImGui.getTextLineHeight() + 2f * ImGui.getStyle().getFramePaddingY());
+        }
         float materialW = ImGui.calcTextSize(tr("gui.entity.display.material_btn")).x + 2f * ImGui.getStyle().getFramePaddingX();
-        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - (text ? 0f : materialW + 4f)));
+        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - materialW - 4f));
         boolean changed = ImGui.inputTextWithHint("##content_" + id, tr("gui.panel.display.content." + kind), input);
-        if (text) return changed;
         ImGui.sameLine(0, 4f);
         if (!smallButton(tr("gui.entity.display.material_btn") + "##material_" + id)) return changed;
         input.set(CurrentMaterial.get());
         return true;
     }
 
+    /** A row of names under {@code title}, one of them chosen; the index chosen now. */
+    private static int choice(String id, String title, String keys, List<String> values, int now) {
+        note(title);
+        int picked = now;
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) ImGui.sameLine(0, 4f);
+            if (textTab(tr(keys + values.get(i)) + "##" + id + i, i == now, false, null)) picked = i;
+        }
+        return picked;
+    }
+
     /** Places the chosen kind in the cell {@code at}; the controller picks it when it arrives. */
     public void place(EditorState st, BlockPos at) {
         if (!"armor_stand".equals(st.displayKind)) {
-            GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
+            GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw,
+                "text".equals(st.displayKind) ? "align=" + st.displayAlign : "");
             return;
         }
         float[] saved = st.poseSlots.get(newPose);
@@ -207,7 +235,7 @@ public final class ImGuiEntityPanels {
         near = found.stream().limit(MOST_ROWS).map(e -> {
             String what = e instanceof DisplayEntity ? EntityValues.of(e).content() : "";
             String name = what.isEmpty() ? e.getName().getString() : kindName(kindOf(e)) + " " + what;
-            return new Near(e.getUuid(), String.format(Locale.ROOT, "%s  %.0f", name, e.distanceTo(mc.player)));
+            return new Near(e.getUuid(), name, tr("gui.entity.workspace.away", Math.round(e.distanceTo(mc.player))));
         }).toList();
     }
 
@@ -227,6 +255,12 @@ public final class ImGuiEntityPanels {
         note(tr("gui.entity.gizmo.position"));
         if (editableFloat3("ent_pos", pos, -30_000_000f, 30_000_000f, "%.2f")) {
             GuiEditorPackets.entityTransform(e.getUuid(), String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f", pos[0], pos[1], pos[2]));
+        }
+        if (e instanceof ArmorStandEntity) {
+            ImInt yaw = new ImInt(Math.floorMod(Math.round(turn[1]), 360));
+            if (numberRow("ent_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360)) {
+                GuiEditorPackets.entityTransform(e.getUuid(), EntityGizmoMath.formatTurnSpec(new float[]{turn[0], yaw.get(), 0f}));
+            }
         }
         if (shown.size() != null) {
             note(tr("gui.entity.gizmo.rotation"));
@@ -275,29 +309,42 @@ public final class ImGuiEntityPanels {
         }
         ImGui.sameLine(0, 4f);
         if (smallButton(tr("gui.entity.gizmo.reset_transform") + "##disp_rst")) GuiEditorPackets.entityTransform(e.getUuid(), "reset=1");
+        boolean text = "text".equals(kind);
+        if (text) {
+            int was = Math.max(0, ALIGNMENTS.indexOf(shown.options().getString("alignment")));
+            int now = choice("sel_al", tr("gui.entity.display.align"), "gui.entity.align.", ALIGNMENTS, was);
+            if (now != was) GuiEditorPackets.displayEditAdvanced(e.getUuid(), kind, "align=" + ALIGNMENTS.get(now));
+        }
 
         if (!st.alwaysShowAllOptions && disclosure("##disp_adv_tog", tr("gui.entity.gizmo.advanced"), advancedOpen)) advancedOpen = !advancedOpen;
         if (!st.alwaysShowAllOptions && !advancedOpen) return;
-        boolean text = "text".equals(kind);
         if (text) {
             ImInt width = new ImInt(lineWidth);
             if (stepperSliderInt("disp_lw", tr("gui.entity.display.line_width"), width, 40, 400)) lineWidth = width.get();
             if (toggleSwitchRow("##dt_shd", tr("gui.entity.display.shadow"), textShadow)) textShadow = !textShadow;
             if (toggleSwitchRow("##dt_see", tr("gui.entity.display.see_through"), seeThrough)) seeThrough = !seeThrough;
+            backdrop = choice("dt_bg", tr("gui.entity.display.backdrop"), "gui.entity.backdrop.", List.of("standard", "none", "color"), backdrop);
+            if (backdrop == 2) drawBackdropColor();
         }
-        note(tr("gui.entity.gizmo.billboard"));
-        for (int i = 0; i < BILLBOARDS.length; i++) {
-            if (i > 0) ImGui.sameLine(0, 4f);
-            if (textTab(tr("gui.entity.billboard." + BILLBOARDS[i]) + "##dbb_" + i, billboard == i, false, null)) billboard = i;
-        }
+        if (toggleSwitchRow("##d_br", tr("gui.entity.display.full_bright"), fullBright)) fullBright = !fullBright;
+        billboard = choice("dbb", tr("gui.entity.gizmo.billboard"), "gui.entity.billboard.", BILLBOARDS, billboard);
         ImFloat range = new ImFloat(viewRange);
         if (stepperSliderFloat("disp_vr", tr("gui.entity.gizmo.view_range"), range, 0.1f, 8.0f, "%.1f")) viewRange = range.get();
         ImInt ticks = new ImInt(interpolation);
         if (stepperSliderInt("disp_ip", tr("gui.entity.gizmo.interpolation"), ticks, 0, 40)) interpolation = ticks.get();
         if (secondaryButton(tr("gui.entity.gizmo.apply_adv") + "##disp_adv_apply")) {
-            String spec = String.format(Locale.ROOT, "billboard=%s;view_range=%.2f;interp=%d", BILLBOARDS[billboard], viewRange, interpolation)
-                + (text ? ";line_width=" + lineWidth + ";shadow=" + (textShadow ? 1 : 0) + ";see_through=" + (seeThrough ? 1 : 0) : "");
+            String spec = String.format(Locale.ROOT, "billboard=%s;view_range=%.2f;interp=%d", BILLBOARDS.get(Math.max(0, billboard)), viewRange, interpolation)
+                + (fullBright ? ";bright_b=15;bright_s=15" : ";bright_b=-1;bright_s=-1")
+                + (text ? ";line_width=" + lineWidth + ";shadow=" + (textShadow ? 1 : 0) + ";see_through=" + (seeThrough ? 1 : 0)
+                    + ";background=" + (backdrop == 0 ? "standard" : Integer.toHexString(backdrop == 1 ? 0 : backdropColor)) : "");
             GuiEditorPackets.displayEditAdvanced(e.getUuid(), kind, spec);
+        }
+    }
+
+    private void drawBackdropColor() {
+        float[] rgba = argbFloats(backdropColor);
+        if (ImGui.colorEdit4("##dt_bgc", rgba, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.AlphaPreview)) {
+            backdropColor = Math.round(rgba[3] * 255f) << 24 | Math.round(rgba[0] * 255f) << 16 | Math.round(rgba[1] * 255f) << 8 | Math.round(rgba[2] * 255f);
         }
     }
 
@@ -346,11 +393,22 @@ public final class ImGuiEntityPanels {
         if (now.size() != null) size = new float[]{now.size().x, now.size().y, now.size().z};
         // content typed but not applied yet stays while only the place changes; so does a pose
         if (was == null || !was.content().equals(now.content())) content.set(now.content());
-        if (other && e instanceof DisplayEntity d) {
-            viewRange = d.getViewRange();
-            billboard = d.getBillboardMode().ordinal();
-        }
-        if (e instanceof ArmorStandEntity stand && (was == null || !was.stand().equals(now.stand()))) readStand(stand);
+        if (was != null && was.options().equals(now.options())) return;
+        if (e instanceof DisplayEntity) readDisplay(now.options());
+        if (e instanceof ArmorStandEntity stand) readStand(stand);
+    }
+
+    private void readDisplay(NbtCompound now) {
+        billboard = Math.max(0, BILLBOARDS.indexOf(now.getString("billboard")));
+        viewRange = now.getFloat("view_range");
+        interpolation = now.getInt("interpolation_duration");
+        fullBright = now.contains("brightness") && now.getCompound("brightness").getInt("block") == 15;
+        lineWidth = now.contains("line_width") ? now.getInt("line_width") : 200;
+        textShadow = now.getBoolean("shadow");
+        seeThrough = now.getBoolean("see_through");
+        int color = now.getInt("background");
+        backdrop = now.getBoolean("default_background") || color == 0x40000000 ? 0 : color >>> 24 == 0 ? 1 : 2;
+        if (backdrop == 2) backdropColor = color;
     }
 
     private void readStand(ArmorStandEntity stand) {
@@ -375,6 +433,7 @@ public final class ImGuiEntityPanels {
         return switch (field) {
             case "selected" -> shownId.toString();
             case "content" -> content.get();
+            case "align" -> shown.options().getString("alignment");
             case "size" -> String.format(Locale.ROOT, "%.2f", size[0]);
             default -> "";
         };

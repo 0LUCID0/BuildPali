@@ -185,7 +185,9 @@
 | GS-LAYOUT-16 | 도구 옵션에서 바로 실행하는 단추(미로 만들기, 경로 짓기)는 이름이 적힌 주 단추다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-LAYOUT-17 | 권한이 없어 쓸 수 없는 패널은 필요한 권한 이름과 요청할 곳을 알려 준다 | 수동 | `BuildPaliEditorScreen`, `ClientPermissionStore` |
 | GS-LAYOUT-18 | 입력을 받는 창(변형, 흩뿌리기, 그라데이션, 동작 순서, 엔티티, 표지판, 확인)은 내용만큼만 높고, 주로 하는 일은 이름이 적힌 주 단추다. 목록을 보는 창(설정, 파일, 패턴, 브러시, 단축키)은 자기 크기가 있다 | 수동 | `ImGuiWindowManager`, `ImGuiOverlayPanels` |
-| GS-LAYOUT-19 | 패널의 이름과 글은 한 왼쪽 선에서 시작하고, 숫자 칸·스위치·`+` 단추·진행률은 한 오른쪽 선에서 끝난다. 가운데 맞춤은 단추 안의 글자와 창 자체(대화상자, 검색 칸, 마우스 안내, 선택 바)에만 쓴다. 대화상자를 끝내는 단추는 오른쪽 아래, 패널과 도구 창의 단추는 왼쪽에 있다 | 수동 | `ImGuiWidgets`, `ImGuiOverlayPanels`, `ImGuiRightPanels` |
+| GS-LAYOUT-19 | 패널의 이름과 글은 한 왼쪽 선에서 시작하고, 비교하는 값(칸 안의 숫자, 목록의 크기·거리·개수, 블록 상태)과 숫자 칸·스위치·`+` 단추·진행률은 한 오른쪽 선에서 끝난다. 가운데 맞춤은 단추 안의 글자와 창 자체(대화상자, 검색 칸, 마우스 안내, 선택 바)에만 쓴다. 대화상자를 끝내는 단추는 오른쪽 아래, 패널과 도구 창의 단추는 왼쪽에 있다 | 수동 | `ImGuiWidgets`, `ImGuiOverlayPanels`, `ImGuiRightPanels` |
+| GS-LAYOUT-20 | 선택 도구의 옵션은 기존 선택과 합치는 방식과 끄는 모양을 제목으로 나누고, 바로 실행되는 선택 해제는 선으로 가른다. 한 줄 막대에서는 묶음 사이에 세로선이 있다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
+| GS-LAYOUT-21 | 살펴보기는 고른 것의 패널로 바뀐다: 영역을 고르면 영역 정보, 도구 없이 블록을 누르면 바라보는 블록, 엔티티를 고르면 엔티티. 다른 활동을 보고 있거나 도크가 접혀 있으면 그대로 두고, 값을 입력하는 중이거나 제목의 핀으로 고정했으면 바꾸지 않는다 | `ui.inspector_follows_pick` | `BuildPaliEditorScreen`, `EntityGizmoController` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
@@ -702,6 +704,7 @@
     | GS-ENT-09 | 왼쪽 아이콘 줄의 '엔티티'를 누르면 블록 도구를 내려놓고 왼쪽 도크가 엔티티 작업 공간이 된다. 종류를 고르고 월드를 클릭하면 놓이고 바로 골라지며, 종류를 고르지 않으면 클릭은 고르기만 한다 | `entities.workspace_places_and_picks` | `EntityGizmoController`, `ImGuiEntityPanels`, `EditorToolState` |
     | GS-ENT-12 | 엔티티 작업 공간에서 Esc는 놓기, 고른 것, 작업 공간 순서로 한 단계씩 끝내고, 블록 도구를 집으면 도구로 돌아간다. 도크를 접어도 상태는 남고 하단 상태바에 보인다 | `entities.workspace_places_and_picks` | `BuildPaliEditorScreen`, `EditorToolState` |
     | GS-ENT-13 | 다음에 놓을 것의 종류·내용·크기는 왼쪽 도크에만 있고, 엔티티를 골라도 바뀌지 않는다. 주변 목록은 가까운 순서로 40개까지 보이고, 누르면 그 엔티티를 고른다 | 수동 | `ImGuiEntityPanels` |
+    | GS-ENT-14 | 글자 디스플레이는 여러 줄을 받고 줄 맞춤(왼쪽·가운데·오른쪽)과 배경(기본·없음·색)을 고를 수 있으며, 모든 디스플레이는 항상 밝게 할 수 있다. 패널은 그 엔티티의 지금 값을 보이고, 바꾼 것은 되돌릴 수 있다 | `entities.text_display_look` | `DisplayEdits`, `ImGuiEntityPanels`, `EntityValues` |
     | GS-ENT-11 | 디스플레이를 기즈모로 돌리거나 키우면 모양이 그 엔티티 자리를 중심으로 바뀌어 저장되고, 단계마다 되돌릴 수 있으며, 내용만 바꾸면 회전과 크기는 그대로다 | `entities.display_gizmo_transform`, `DisplayPoseTest` | `DisplayPose`, `DisplayEdits`, `EntityGizmoController` |
     | GS-ENT-10 | 선택 영역 엔티티 세기는 우측 영역 정보 패널에, 지우기(모두·아이템)는 뷰포트 선택 바의 더 보기에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel`, `BuildPaliEditorScreen` |
 

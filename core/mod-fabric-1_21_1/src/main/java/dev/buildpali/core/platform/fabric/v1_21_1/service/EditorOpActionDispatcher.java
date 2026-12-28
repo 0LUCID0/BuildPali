@@ -170,7 +170,7 @@ final class EditorOpActionDispatcher {
         }
         if ("display_spawn".equals(action)) {
             if (p.center() != null) DisplayEdits.spawn(player, p.center(), p.brushType(), p.block(),
-                Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+                Math.clamp(p.radius(), 5, 1600) / 100f, p.amount(), p.mask());
             return;
         }
         if ("display_edit".equals(action) || "display_delete".equals(action)
