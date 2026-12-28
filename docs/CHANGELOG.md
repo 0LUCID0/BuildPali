@@ -69,6 +69,7 @@
 ### Fixed
 - 옛 명령 이름을 보내던 곳을 고쳤습니다. 1인칭 도구의 복제, 대상 정보의 "선택 영역에서 세기", 매크로 루트 명령(`/bp custom macro root add`로 만든 `/이름`)이 다시 동작합니다. 채팅 안내, 툴팁, 명령 기록에 없는 명령이 나오던 것도 바로잡았습니다.
 - `/bp selection connected`(예전 `selection fuzzy`), `/bp selection face`, `/bp tool apply`가 바라보는 블록에서 동작합니다. 예전에는 플레이어가 선 칸을 읽었습니다.
+- `/bp tool apply`가 손에 든 브러시를 씁니다. 예전에는 편집기에서 브러시를 한 번이라도 설정했으면 그 브러시가 대신 실행되었습니다.
 - 블록 상태를 적은 마스크(`/bp edit replace oak_stairs[facing=north] gold_block`, `mask set [facing=north]`)가 맞는 블록을 건너뛰지 않습니다.
 - ScalableLux를 함께 쓰는 서버에서 큰 편집의 빛을 다시 계산할 때, 다른 빛 계산과 같은 청크를 동시에 고치지 않습니다. 설치된 ScalableLux나 Moonrise 버전에 필요한 기능이 없으면 로그에 한 번 알리고 블록 단위로 빛을 계산합니다.
 - 여러 사람이 같은 칸을 고친 뒤 먼저 고친 사람이 `undo`하면 뒤 사람이 놓은 블록까지 지우던 문제를 고쳤습니다. 이제 `undo`는 자기 편집만 없던 일로 하고, `redo`는 지금 하는 새 편집처럼 동작합니다. 다른 사람이 바꾼 칸을 남겨 두거나 덮어쓰면 그 수를 알려 줍니다. `history rollback`도 같은 방식으로, 대상 플레이어 뒤에 다른 사람이 바꾼 칸을 남겨 둡니다.

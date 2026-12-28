@@ -454,7 +454,7 @@ public final class SelectionViewportCases {
                 int gold = 0, want = 0, air = 0;
                 for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
                     int d1 = (x - 3) * (x - 3) + (z - 3) * (z - 3), d2 = (x - 8) * (x - 8) + (z - 8) * (z - 8);
-                    boolean inside = d1 <= 4 || d2 <= 4;
+                    boolean inside = d1 <= 6 || d2 <= 6;   // radius 2 reaches 2.5 (BlockSampling.reachSquared)
                     if (inside) want++;
                     if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) {
                         if (inside) gold++; else gold -= 1000;          // a stray gold block fails it

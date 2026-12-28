@@ -259,12 +259,12 @@ public final class BrushCommandExecutor {
      */
     public static final String GUI_BRUSH_ITEM = "buildpali:gui_brush";
 
+    /** The brush on the held item, as a click with it uses; without one, the brush set up in the editor GUI. */
     private static BrushTool resolveActiveBrush(ServerPlayerEntity player) {
         BrushManager mgr = getBrushManager();
         String playerId = player.getUuidAsString();
-        BrushTool brush = mgr.getPlayerBrush(playerId, GUI_BRUSH_ITEM);
-        if (brush == null) brush = mgr.getPlayerBrush(playerId, getHeldItemId(player));
-        return brush;
+        BrushTool brush = mgr.getPlayerBrush(playerId, getHeldItemId(player));
+        return brush != null ? brush : mgr.getPlayerBrush(playerId, GUI_BRUSH_ITEM);
     }
 
     /** {@code /bp tool brush apply} — trigger the active brush at the looked-at block (WorldEdit-style). */

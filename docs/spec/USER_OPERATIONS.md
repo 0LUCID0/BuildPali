@@ -81,7 +81,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-SELECTION-09 | `selection connected [limit]`는 바라보는 블록과 이어진 같은 블록을 선택한다(기본 50,000, 최대 500,000). `connect=face/edge/corner`는 닿는 방식(기본 `face`), `match=block/state/solid/any`는 같은 블록으로 보는 기준(기본 `block`)이다 | `ConnectedSelectorOptionsTest`, `selection.connected_options` | `ConnectedSelector`, `SelConnectedHandler`, `SelCommands` |
-| CMD-SELECTION-14 | 바라보는 블록에 하는 명령(`selection connected`, `selection face`, `tool apply`)은 설정한 거리 안에서 조준한 블록을 쓴다. 엔티티는 지나치고, 조준한 블록이 없으면 이유를 말하고 아무것도 바꾸지 않는다 | `brush.commands_use_looked_at`, `selection.connected_options` | `RaycastHelper`, `SelLassoHandler`, `BrushCommandExecutor`, `SelConnectedHandler` |
+| CMD-SELECTION-14 | 바라보는 블록에 하는 명령(`selection connected`, `selection face`, `tool apply`)은 설정한 거리 안에서 조준한 블록을 쓴다. 엔티티는 지나치고, 조준한 블록이 없으면 이유를 말하고 아무것도 바꾸지 않는다. `tool apply`는 손에 든 아이템의 브러시를 쓰고, 없을 때만 편집기에서 설정한 브러시를 쓴다 | `brush.commands_use_looked_at`, `selection.connected_options` | `RaycastHelper`, `SelLassoHandler`, `BrushCommandExecutor`, `SelConnectedHandler` |
 | CMD-SELECTION-10 | `selection ellipsoid <rx ry rz> [at=x,y,z]`는 서버 작업량 한도 이내(기본 256, 최대 512)의 반지름으로 타원체를 선택한다 | `schem.nbt_keeps_copy_shape` | `SelGeometryHandler`, `SelCommands` |
 | CMD-SELECTION-11 | `selection grow [1~64]`는 선택 영역을 이웃 블록으로 넓힌다 | 수동 | `SelTransformHandler`, `SelCommands` |
 | CMD-SELECTION-12 | `selection union`/`intersect`/`subtract`는 지금 선택 영역과 저장된 영역(`selection region save`)을 합치고 겹치고 뺀다 | `selection.union_fills_only_boxes` | `SelStorageHandler`, `SelCommands` |
