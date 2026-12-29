@@ -70,7 +70,7 @@ final class BlockRoles {
         "tripwire", "tripwire_hook", "daylight_detector", "note_block", "slime_block", "honey_block", "tnt");
     private static final Set<String> LOOSE_IDS = ids("gravel", "coarse_dirt", "rooted_dirt", "packed_mud");
     private static final Set<String> WILD_IDS = ids("glowstone", "bone_block", "pumpkin", "melon", "sponge", "wet_sponge",
-        "chorus_plant", "chorus_flower", "sculk_shrieker", "sculk_sensor", "sculk_catalyst", "bee_nest", "ochre_froglight");
+        "chorus_plant", "chorus_flower", "sculk_shrieker", "sculk_sensor", "sculk_catalyst", "bee_nest", "mossy_cobblestone", "vine", "cave_vines", "cave_vines_plant", "moss_carpet", "ochre_froglight");
     private static final Set<String> NOT_MASONRY = ids("bedrock", "clay", "magma_block", "soul_sand", "soul_soil", "water", "lava",
         "dirt_path", "farmland", "pointed_dripstone", "bubble_column", "kelp", "kelp_plant", "seagrass", "tall_seagrass",
         "gravel", "sand", "red_sand", "suspicious_sand", "suspicious_gravel", "powder_snow", "sculk", "budding_amethyst", "ice");

@@ -25,6 +25,8 @@ import java.util.Map;
 final class BuiltSplitter {
 
     private static final int MIN_CELLS = 3;
+    /** A boulder or a curtain of vines may hold a stray block; a wall with moss in it holds more. */
+    private static final double WILD_SHARE = 0.9;
     /** Placed leaves and what holds them are a tree from this size on. */
     private static final int MIN_CROWN = 20;
     private static final int BUILDING = 150, SMALL_BUILDING = 40, LONG = 12, TENT = 28, MIN_ROOM = 6;
@@ -217,7 +219,7 @@ final class BuiltSplitter {
         int[] cells = t.cells.toIntArray();
         int n = t.size();
         if (t.land == n) return new ClassifiedObject(VoxelObjectType.TERRAIN_FEATURE, ObjectOrigin.UNKNOWN, "", 0.5, cells, null);
-        if (t.wild + t.land == n) {
+        if (t.wild + t.land >= WILD_SHARE * n && t.home + t.circuit + t.machine + t.fence == 0) {
             return new ClassifiedObject(VoxelObjectType.TERRAIN_FEATURE, ObjectOrigin.NATURAL, mainMaterial(scene, roles, cells), 0.4, cells, null);
         }
         String kind = mainMaterial(scene, roles, cells);

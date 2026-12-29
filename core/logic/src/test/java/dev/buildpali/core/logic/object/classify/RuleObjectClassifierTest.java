@@ -171,4 +171,43 @@ class RuleObjectClassifierTest {
         assertEquals(48, only(scan, VoxelObjectType.ROAD_PATH).cellCount());
         assertEquals(11, only(scan, VoxelObjectType.REDSTONE_CIRCUIT).cellCount());
     }
+
+    @Test
+    void aJungleBushKeepsItsOakLeavesBesideAnOak() {
+        ground();
+        tree(10, 10, LEAVES);
+        put(13, 3, 10, "minecraft:jungle_log[axis=y]");
+        fill(12, 4, 9, 14, 5, 11, LEAVES);
+        List<ClassifiedObject> trees = trees(scan());
+        assertEquals(2, trees.size());
+        ClassifiedObject bush = trees.stream().filter(t -> t.cellCount() < 40).findFirst().get();
+        assertTrue(bush.cellCount() >= 16, "its log and the leaves on it, less a few right under the oak: " + bush.cellCount());
+    }
+
+    @Test
+    void aMushroomKeepsTheCapThatHangsRoundItsStemUnderAnOak() {
+        ground();
+        tree(13, 10, LEAVES);
+        fill(8, 3, 10, 8, 6, 10, "minecraft:mushroom_stem");
+        fill(7, 7, 9, 9, 7, 11, "minecraft:red_mushroom_block");
+        for (int d = -1; d <= 1; d++) {
+            fill(6, 5, 10 + d, 6, 6, 10 + d, "minecraft:red_mushroom_block");
+            fill(10, 5, 10 + d, 10, 6, 10 + d, "minecraft:red_mushroom_block");
+            fill(8 + d, 5, 8, 8 + d, 6, 8, "minecraft:red_mushroom_block");
+            fill(8 + d, 5, 12, 8 + d, 6, 12, "minecraft:red_mushroom_block");
+        }
+        List<ClassifiedObject> trees = trees(scan());
+        assertEquals(2, trees.size());
+        assertEquals(4 + 9 + 24, trees.stream().filter(t -> t.kind().endsWith("mushroom")).findFirst().get().cellCount());
+    }
+
+    @Test
+    void aBoulderAndVinesAreLandNotSomethingBuilt() {
+        ground();
+        fill(5, 3, 5, 7, 4, 7, "minecraft:mossy_cobblestone");
+        fill(15, 6, 15, 17, 9, 15, "minecraft:cave_vines_plant[berries=false]");
+        ObjectScan scan = scan();
+        assertEquals(2, scan.objects().size());
+        for (ClassifiedObject o : scan.objects()) assertEquals(VoxelObjectType.TERRAIN_FEATURE, o.type());
+    }
 }

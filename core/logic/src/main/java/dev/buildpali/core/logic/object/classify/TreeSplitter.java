@@ -8,6 +8,7 @@ import dev.buildpali.core.logic.object.VoxelInstanceSegmenter;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,8 @@ final class TreeSplitter {
         final boolean onSoil;
         final IntArrayList cells = new IntArrayList();
         final Map<String, Integer> crownKinds = new HashMap<>();
+        /** The kind of leaves that are its own: a jungle bush has oak leaves, an azalea stands on oak. */
+        String leaves;
         int grown, placed;
 
         Tree(String wood, boolean standing, boolean onSoil) {
@@ -237,16 +240,39 @@ final class TreeSplitter {
     }
 
     /**
-     * Gives the crown blocks of {@code role} to the trees, nearest first: to a trunk of their own species when one
-     * reaches them, else to any (an azalea's trunk is oak), and last those that only touch at a corner.
+     * Gives the crown blocks of {@code role} to the trees, nearest first: to a tree with such leaves when one reaches
+     * them, by the sides or else by a corner (the cap of a mushroom), and what is left to any.
      */
     private void spreadCrown(byte role) {
         boolean[] from = new boolean[trees.size()];
-        for (int i = 0; i < from.length; i++) from[i] = trees.get(i).crown() == 0;
+        for (int i = 0; i < from.length; i++) {
+            from[i] = trees.get(i).crown() == 0;
+            if (from[i]) trees.get(i).leaves = leavesOf(trees.get(i), role);
+        }
         int[] steps = new int[owner.length];
         spread(role, from, steps, SIDES, true);
+        boolean[] crowned = from.clone();   // a post with a leaf at its corner is no tree
+        for (int i = 0; i < from.length; i++) crowned[i] &= trees.get(i).crown() > 0;
+        spread(role, crowned, steps, ROUND, true);
         spread(role, from, steps, SIDES, false);
         spread(role, from, steps, ROUND, false);
+    }
+
+    /**
+     * The kind of leaves a tree has: its own species when such leaves touch its logs, else the kind that lies on top of
+     * them. Leaves of another species at its side only are a neighbour's, and may well touch a house.
+     */
+    private String leavesOf(Tree tree, byte role) {
+        Map<String, Integer> above = new HashMap<>();
+        for (int c = 0; c < tree.cells.size(); c++) {
+            for (int[] d : SIDES) {
+                int n = scene.neighbour(tree.cells.getInt(c), d[0], d[1], d[2]);
+                if (n < 0 || role(n) != role) continue;
+                if (kind(n).equals(tree.wood)) return tree.wood;
+                if (d[1] > 0) above.merge(kind(n), 1, Integer::sum);
+            }
+        }
+        return above.isEmpty() ? tree.wood : Collections.max(above.entrySet(), Map.Entry.comparingByValue()).getKey();
     }
 
     private void spread(byte role, boolean[] from, int[] steps, int[][] around, boolean ownSpecies) {
@@ -265,7 +291,8 @@ final class TreeSplitter {
                     int n = scene.neighbour(cell, d[0], d[1], d[2]);
                     if (n < 0 || owner[n] != 0) continue;
                     boolean log = role(n) == BlockRoles.TRUNK && inAir[n];
-                    if (!log && role(n) != role || (ownSpecies || log) && !kind(n).equals(tree.wood)) continue;
+                    if (!log && role(n) != role || log && !kind(n).equals(tree.wood)
+                        || !log && ownSpecies && !kind(n).equals(tree.leaves)) continue;
                     take(n, owner[cell] - 1);
                     steps[n] = s + 1;
                     if (log) { wave(waves, s + 1).add(n); continue; }
