@@ -69,6 +69,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         toEditor(SelectionCustomPayloads.SELECTION_SHAPE_ID, (editor, p) -> editor.selectionShape(p.packed(), p.part(), p.parts()));
         toEditor(SelectionCustomPayloads.REGISTRY_IDS_ID, (editor, p) -> editor.registryIds(p.kind(), p.ids()));
         toEditor(SelectionCustomPayloads.ALIAS_LIST_ID, (editor, p) -> editor.aliases(p.rows()));
+        toEditor(SelectionCustomPayloads.MACRO_LIST_ID, (editor, p) -> editor.macros(p.rows()));
+        toEditor(SelectionCustomPayloads.MACRO_STEPS_ID, (editor, p) -> editor.macroSteps(p.name(), p.steps()));
         toEditor(SelectionCustomPayloads.SCHEM_LIST_ID, (editor, p) -> editor.schematics(p.entries()));
         toEditor(SelectionCustomPayloads.SCHEM_THUMB_ID,
             (editor, p) -> editor.schematicThumbnail(p.name(), p.size(), p.pixels(), p.previewComplete()));

@@ -237,10 +237,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     // ========== Command Utility Methods ==========
 
 
-    public static void recordCommand(ServerCommandSource source, String command) {
-        CommandExecutionHelper.recordCommand(source, command);
-    }
-
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
         return CommandExecutionHelper.executeShapeCommand(ctx, commandArgs);
     }

@@ -9,7 +9,6 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
 
-import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
 import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -17,34 +16,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Runs edit commands: records them for a macro, checks their mask, holds the ones over the player's limit.
+ * Runs edit commands: checks their mask, holds the ones over the player's limit.
  */
 public final class CommandExecutionHelper {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-command");
 
     private CommandExecutionHelper() {}
-
-    /** A recording macro gets the line as it was written, so {@code $name}s are read again when it plays. */
-    private static void record(CommandContext<ServerCommandSource> ctx, String commandArgs) {
-        String written = LineVariables.written(ctx.getInput());
-        recordCommand(ctx.getSource(), written != null ? written : commandArgs);
-    }
-
-    public static void recordCommand(ServerCommandSource source, String command) {
-        try {
-            var player = source.getPlayer();
-            if (player != null) {
-                String playerId = player.getUuidAsString();
-                var macroService = MacroService.getInstance();
-                if (macroService.isRecording(playerId) && LineRuns.recordsNow()) {
-                    macroService.recordCommand(playerId, command);
-                }
-            }
-        } catch (Exception failure) {
-            LOG.debug("Macro recording failed", failure);
-        }
-    }
 
     /** Rejects syntax errors of a per-command {@code mask=} option up front (its variables are filled with the line). */
     public static String prepareMask(ServerCommandSource source, String rawMask) {
@@ -75,7 +53,6 @@ public final class CommandExecutionHelper {
     /** With {@code around} running the edit it is given among steps of its own, also when the edit waits for a confirm. */
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
                                           String commandMask, BlockPos3i[] boxOverride, ToIntFunction<IntSupplier> around) {
-        record(ctx, commandArgs);
         final String command = withSeed(ctx, commandArgs);
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
@@ -108,7 +85,6 @@ public final class CommandExecutionHelper {
     private static final java.util.regex.Pattern SEED_OPTION = java.util.regex.Pattern.compile("(?:^|\\s)seed=(\\S+)");
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
-        record(ctx, commandArgs);
         return ShapeCommandExecutor.execute(ctx, withSeed(ctx, commandArgs), null, onComplete);
     }
 }

@@ -85,7 +85,7 @@ public final class HelpRegistry {
     static {
         // Register default main categories (core only)
         MAIN_CATEGORIES.addAll(List.of(
-            "selection", "edit", "clipboard", "generate", "tool", "near", "world", "mask", "navigate", "history", "custom", "system"
+            "selection", "edit", "clipboard", "generate", "tool", "near", "world", "mask", "navigate", "history", "run", "custom", "system"
         ));
 
         // Populate registry with core categories

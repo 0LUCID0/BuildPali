@@ -1,63 +1,70 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
+import dev.buildpali.core.logic.command.macro.MacroStep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
-import java.io.IOException;
 
-/**
- * Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
- */
+/** Pins that macros are saved with every change and come back in their order after a restart, steps that are off included. */
 class MacroStorageTest {
 
-    @Test
-    void testMacroSaveAndLoadRoundtrip(@TempDir Path tmpDir) {
-        Path file = tmpDir.resolve("buildpali_macros.json");
-        MacroService service = MacroService.getInstance();
+    private static final String PLAYER = "test-player";
+
+    private static MacroService reopened(Path file) {
+        MacroService service = new MacroService();
         service.initStorage(file);
+        return service;
+    }
 
-        String playerId = "test-player-uuid";
-        String macroName = "build_tower";
-
-        service.startRecording(playerId, macroName);
-        service.recordCommand(playerId, "//pos1");
-        service.recordCommand(playerId, "//pos2");
-        service.recordCommand(playerId, "//set stone");
-        int count = service.stopRecording(playerId);
-
-        assertEquals(3, count);
-        assertTrue(Files.exists(file), "Macros file should exist on disk after recording");
-
-        List<String> commands = service.getMacro(playerId, macroName);
-        assertNotNull(commands);
-        assertEquals(3, commands.size());
-        assertEquals("//pos1", commands.get(0));
-        assertEquals("//pos2", commands.get(1));
-        assertEquals("//set stone", commands.get(2));
-
-        // Test global macro
-        service.setGlobal("global_spawn", List.of("//pos1", "//set air"));
-        assertTrue(service.listMacros(playerId).contains("[G] global_spawn"));
-
-        // Reload from disk: what was saved comes back. A delete is saved too, so the file as it was
-        // before the delete is what gets loaded.
-        Path saved = tmpDir.resolve("saved.json");
-        try {
-            Files.copy(file, saved);
-        } catch (IOException e) {
-            throw new AssertionError(e);
+    @Test
+    void whatIsRecordedAndReorderedComesBack(@TempDir Path dir) {
+        Path file = dir.resolve("config/buildpali_macros.json");
+        MacroService service = reopened(file);
+        service.startRecording(PLAYER, "탑 쌓기");
+        for (String line : List.of("/bp edit set stone", "/fill 1 2 3 4 5 6 stone", "edit walls <b>")) {
+            assertTrue(service.record(PLAYER, MacroStep.of(line)));
         }
-        service.deleteMacro(playerId, macroName);
-        assertNull(service.getMacro(playerId, macroName));
+        MacroService.Recording done = service.endRecording(PLAYER);
+        assertNull(service.recording(PLAYER));
+        assertNull(service.steps(PLAYER, "탑 쌓기"), "ending a recording does not save it by itself");
+        assertTrue(service.set(PLAYER, done.name(), done.steps()));
+        List<MacroStep> steps = MacroStep.moved(service.steps(PLAYER, "탑 쌓기"), 2, 0);
+        steps.set(1, steps.get(1).on(false));
+        assertTrue(service.set(PLAYER, "탑 쌓기", steps));
 
-        MacroStorage.load(saved, service);
-        // After load, macro is restored
-        assertNotNull(service.getMacro(playerId, macroName));
-        assertEquals(3, service.getMacro(playerId, macroName).size());
+        MacroService later = reopened(file);
+        assertEquals(steps, later.steps(PLAYER, "탑 쌓기"));
+        assertEquals(List.of("edit walls <b>", "#edit set stone", "run fill 1 2 3 4 5 6 stone"), later.writtenOf(PLAYER).get("탑 쌓기"));
+        assertTrue(later.rename(PLAYER, "탑 쌓기", "tower"));
+        assertTrue(later.delete(PLAYER, "tower"));
+        assertTrue(reopened(file).own(PLAYER).isEmpty(), "a delete is saved too");
+    }
+
+    @Test
+    void aPlayersOwnMacroStandsBeforeASharedOne(@TempDir Path dir) {
+        MacroService service = reopened(dir.resolve("m.json"));
+        service.setShared(Map.of("wall", List.of("edit walls stone"), "roof", List.of("edit set oak_slab")));
+        assertEquals(Set.of("roof", "wall"), service.shared(PLAYER).keySet());
+        service.set(PLAYER, "wall", MacroStep.all(List.of("edit walls dirt")));
+        assertEquals("edit walls dirt", service.steps(PLAYER, "wall").get(0).command());
+        assertEquals(Set.of("roof"), service.shared(PLAYER).keySet());
+        assertFalse(service.rename(PLAYER, "roof", "attic"), "a shared one is not the player's to rename");
+        assertFalse(service.delete(PLAYER, "roof"));
+    }
+
+    @Test
+    void aMacroHasAnEnd(@TempDir Path dir) {
+        MacroService service = reopened(dir.resolve("m.json"));
+        MacroStep step = MacroStep.of("edit set stone");
+        assertTrue(service.set(PLAYER, "full", Collections.nCopies(MacroService.MAX_STEPS, step)));
+        assertFalse(service.set(PLAYER, "full", Collections.nCopies(MacroService.MAX_STEPS + 1, step)));
+        assertEquals(MacroService.MAX_STEPS, service.steps(PLAYER, "full").size());
     }
 }

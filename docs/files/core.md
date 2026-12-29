@@ -146,6 +146,12 @@ The standard form of one command (docs/guides/COMMAND_FORM_DESIGN.md 1): its pat
 - `CommandForm.java` — One command in the standard form: the path of words, the slots each with a registry type, and the options, with one canonical line, so the same edit typed, clicked or sent by an AI compares and prints the same.
 - `CommandGrammar.java` — Grammars for constrained decoding made from the typed command list: GBNF for llama.cpp and a JSON schema for Ollama's format, so a local model can only write commands and argument kinds that exist.
 
+## core/logic/src/main/java/dev/buildpali/core/logic/command/macro
+
+Macros without the game: what one step is, how it is written, and how steps change places.
+
+- `MacroStep.java` — One line of a macro: the command without /bp, and whether playing the macro runs it.
+
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/syntax
 
 Defines typed arguments and options for editor commands.
@@ -802,6 +808,10 @@ Regression tests for core logic clipboard transform behavior.
 - `CommandGrammarTest.java` — Checks the typed-line reading and the GBNF and JSON schema made from it.
 - `CommandValidationTest.java` — Verifies CommandValidation diagnostic formatting, and plans: their variables, formulas and the places in their steps.
 
+## core/logic/src/test/java/dev/buildpali/core/logic/command/macro
+
+- `MacroStepTest.java` — Pins how a macro's line is read and written, and that moving one keeps the others in order.
+
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/syntax
 
 - `BoxOptionTest.java` — Unit tests for BoxOption parsing and syntax rejection.
@@ -1107,22 +1117,27 @@ Registers and dispatches editor commands.
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
 - `CommandConstants.java` — Fixed search radii used when freeing a stuck player and when looking for a nearby safe spot.
-- `CommandExecutionHelper.java` — Runs edit commands: records them for a macro, checks their mask, holds the ones over the player's limit.
+- `CommandExecutionHelper.java` — Runs edit commands: checks their mask, holds the ones over the player's limit.
 - `CommandRecursionGuard.java` — Thread-local recursion guard to prevent infinite command/alias/macro execution loops.
 - `CommandRegistryState.java` — Shared state for command registry.
 - `CommandServices.java` — Central service locator for command-related services.
 - `CommandUtils.java` — Common utility methods for command execution.
 - `DynamicRootCommandManager.java` — Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
+- `HeldResult.java` — A command's result for /execute store, given when its edit has ended: an edit takes a tick or more, and the game asks for the result at once, before any block has changed.
 - `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
 - `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
 - `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
+- `MacroRecorder.java` — Decides which lines a player gives go into the macro they record: every one that does something, once and as it was written.
+- `MacroSync.java` — Shows a player's editor the macros they can play: all on join, then each change.
 - `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
+- `NestedCommands.java` — Runs a command from inside another one at once.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
 - `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 - `SchematicManagerState.java` — Manages schematic storage state.
+- `ServerBuilder.java` — Who builds when no player does: a command block, a function or the console gets a stand-in, which has a selection, a clipboard and an undo of its own (one for the whole server).
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/argument
 
@@ -1165,7 +1180,7 @@ Registers editor command families with the game dispatcher.
 - `HelpTreeResolver.java` — Maps a help address to its place in the live command tree, so help pages list the commands and usages that really exist.
 - `HistoryCommands.java` — History commands - unified history management for all operations.
 - `JobControlCommands.java` — Job control commands - manage async block editing jobs.
-- `MacroCommands.java` — 매크로 명령어 카테고리 명령어 시퀀스를 녹화하고 재생할 수 있습니다.
+- `MacroCommands.java` — /bp custom macro: records the commands a player gives, plays them as one edit, and changes a macro's steps one by one (their order too).
 - `ModCommandRegister.java` — Builds the whole /bp command tree by asking each category (selection, edit, clipboard, tool, system, ...) to register under it.
 - `NavCommands.java` — Navigation commands - player movement utilities.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
@@ -1180,6 +1195,7 @@ Registers editor command families with the game dispatcher.
 - `ToolCommands.java` — Tool commands — bind click tools to the held item (/bp tool bind ...), manage tool/brush bindings, and configure held-item tool and brush settings (size, mask, source, transform, scroll, primary, secondary, apply, ran...
 - `UtilCommands.java` — Registers the commands that act around the player (/bp near), on the world (/bp world) and on global masks (/bp mask), plus the player settings and selection counts they share code with (/bp system, /bp selection).
 - `UtilSubcommandExecutors.java` — Execution handlers for utility and light commands (gtexture, gsmask, gtransform, dress, state, sign, extinguish, light).
+- `VanillaRun.java` — /bp run : a command of the game or another mod, in the player's edit order, with the player's own permissions for it and one undo step for the blocks and entities it changes.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/clip
 
@@ -1360,8 +1376,10 @@ Provides access to block data and lighting for edits.
 
 Hooks game events and rendering for editor behavior.
 
+- `BlockDataRecordMixin.java` — /data on a block changes its data without writing the block: /bp run notes the data before.
 - `BlockGravityRuleMixin.java` — With buildpaliDoBlockGravity off, a falling block's tick does nothing: sand and gravel stay where they are put.
 - `BuildPaliMixinPlugin.java` — Which of BuildPali's mixins apply beside other mods that replace the same game code.
+- `BuilderSourceMixin.java` — The one place where the game runs a command, typed, in a command block or in a function: a command of ours gets who builds when no player does, and a result that can wait for its edit.
 - `ChunkDataSenderAccessor.java` — Exposes the chunks-per-tick rate a client last reported to vanilla's chunk batching, so edit resends follow the same per-client flow control instead of a fixed rate.
 - `ChunkHolderLookupInvoker.java` — ServerChunkManager.getChunkHolder is private, so telling the clients about a block goes through markForUpdate, which looks the chunk's holder up again for every block — a million times in a big edit.
 - `ChunkHolderUpdatesAccessor.java` — Exposes ChunkHolder.blockUpdatesBySection and pendingBlockUpdates so whole-section writes can register one full-section delta packet directly without 4,096 per-block hash inserts.
@@ -1369,11 +1387,15 @@ Hooks game events and rendering for editor behavior.
 - `ChunkSectionVersionMixin.java` — Increments a per-section version counter whenever ChunkSection.setBlockState mutates a block.
 - `ChunkTicketManagerInvoker.java` — Reads what keeps a chunk loaded, as text, for the stalled-unload log (ChunkUnloadStallDebugMixin).
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
+- `ChunkWriteRecordMixin.java` — Every block the game itself writes passes here: /bp run notes what stood there before.
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
 - `CommandCompletionMixin.java` — A completion request for a /bp line that ends in a $name is answered with the player's variables.
+- `CommandContextAccessor.java` — The command run in progress: a command issued inside another one only runs after it, unless this is set aside.
 - `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
 - `CommandNodeAccessor.java` — The child maps of a command node: Brigadier can add a command but has no call that removes one (dropped aliases).
+- `ContainerClearRecordMixin.java` — /fill and others empty a container before they replace it: /bp run notes it while it is still full.
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
+- `EntitySpawnRecordMixin.java` — An entity put into the world, unlike one that comes with a loading chunk: /bp run undoes only the first.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
 - `LightStorageAccess.java` — Section-level light storage access on the light thread, so a shadow zone is written once per section, not per cell.
@@ -1464,6 +1486,7 @@ Applies editing services to the live game world.
 - `SymmetryState.java` — Per-player symmetry (Axiom's mirror planes): brush dabs and shape placements from the editor are repeated mirrored across the enabled axes.
 - `ToolTrace.java` — WorldEdit's /range and /tracemask for BuildPali's long-range clicks — a tool or brush used on nothing within arm's reach.
 - `UtilEditEngine.java` — Player-centred utility edits: drain, fluid fixing, bulk removal and recursive fill.
+- `VanillaChanges.java` — What a command of the game's own changes while it runs, as one step to undo: blocks are noted as the game writes them, entities (players excepted) are compared before and after.
 - `VanillaGeneration.java` — /bp generate feature and /bp generate structure — WorldEdit's /feature and /structure: any vanilla configured feature (the trees, huge mushrooms, flower patches, geodes, fossils the world generator uses) or structure...
 - `WandItems.java` — Single source of truth for resolving configured selection wand (wandItemId) and navigation wand (navWandItemId) items, plus per-player /bp tool bindings.
 - `WorldRelight.java` — Rechecks light in a snapshot of a dimension's loaded chunks without loading chunks or blocking the server tick.
@@ -1504,8 +1527,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 Package dev.buildpali.core.platform.fabric.v1_21_1.service.macro .
 
 - `ArgsService.java` — 커스텀 인자/플래그 관리 서비스 플레이어가 자주 사용하는 값을 변수로 저장하고 명령어에서 사용할 수 있습니다.
-- `MacroService.java` — 매크로 녹화/재생 서비스 플레이어가 입력한 명령어를 녹화하고 재생할 수 있습니다.
-- `MacroStorage.java` — File-based persistence for player and global macros.
+- `MacroService.java` — Every macro there is: each player's own, saved with every change, those the enabled preset packs share, and the recordings going on.
+- `MacroStorage.java` — The players' macros in config/buildpali_macros.json, written whole beside the old file and then put in its place.
 - `PresetPackService.java` — Server runtime service managing unified PresetPack bundles under config/buildpali/presets/*.json and bridging their patterns/masks into ArgsService, aliases into CommandAliasRegistry, and macros into MacroService.
 - `ScrollActions.java` — FastAsyncWorldEdit's /scroll: with a brush tool in hand, the mouse wheel changes the tool instead of the hotbar slot — the brush's size, the tool range, the target mode or its offset.
 
@@ -1685,7 +1708,7 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/macro
 
 - `ArgsServiceTest.java` — $variables in a command: inside a word, $$, list items, $calc, unknown names refused, and saved across a restart.
-- `MacroStorageTest.java` — Pins that recorded and global macros are saved to disk when they change and come back the same after a reload.
+- `MacroStorageTest.java` — Pins that macros are saved with every change and come back in their order after a restart, steps that are off included.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/selection
 

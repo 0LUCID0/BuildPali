@@ -8,7 +8,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.EditorOpLine;
-import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -197,7 +196,6 @@ public final class GuiEditorPackets {
             c = c.substring(0, MAX_BLOCK);
         }
         recordExecutedCommand(c);
-        ActionSequenceStore.recordBpCommand(c);
         send("op", "bp_command", "", c, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -574,9 +572,6 @@ public final class GuiEditorPackets {
         // direction/axis/mode field ({@code ServerEditorActionHandler.runOp}
         // reads {@code p.brushType()} as {@code dir}). It must carry {@code dir},
         // not a hardcoded placeholder, or stack/move/flip/expand lose their axis.
-        if (auditTap == null) {
-            ActionSequenceStore.recordEditorOp(opId, arg, amount, dir, mask);
-        }
         send("op", opId, dir == null ? "" : dir, arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
     }
 

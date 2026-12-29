@@ -28,6 +28,12 @@ public interface EditorView {
 
     void aliases(List<String> rows);
 
+    /** The macros there are: "own", "shared" or "recording", a tab, the name. */
+    void macros(List<String> rows);
+
+    /** The steps of macro {@code name} as written; of the one being recorded for "". */
+    void macroSteps(String name, List<String> steps);
+
     void schematics(List<String> entries);
 
     void schematicThumbnail(String name, int size, int[] pixels, boolean previewComplete);
