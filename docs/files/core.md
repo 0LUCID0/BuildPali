@@ -411,7 +411,7 @@ Selects which block an edit places at a position.
 - `ExactCells.java` — One edit's cells for its ExactPatterns: collects them, then shares them out by the rank of each cell's hash.
 - `ExactPattern.java` — exact(stone,weight(3,dirt)): a list whose entries get exactly their share of the edit's cells, at random places.
 - `GradientPattern.java` — gradient(axis,pattern,...), like Axiom's Gradient Painter: the entries (blocks or patterns) take equal bands from one end to the other.
-- `HandPattern.java` — A pattern that uses the block currently held in the player's main hand.
+- `HandPattern.java` — One block the player already has: hand(), offhand() or pos1() (the block at the first corner, with its state and data), with states written over it (hand([facing=east])).
 - `HeightPattern.java` — Picks a pattern by height: height(-64..-1,deepslate,0..10,stone) puts each band's pattern at the Y it covers (ends included, the first listed band wins) and leaves blocks outside every band alone.
 - `HotbarPattern.java` — FastAsyncWorldEdit's #hotbar: one of the blocks in the player's hotbar, picked from position and seed.
 - `LinearPattern.java` — FastAsyncWorldEdit's linear patterns: a list's patterns in turn by position instead of at random.
@@ -849,6 +849,7 @@ Regression tests for core logic clipboard transform behavior.
 - `SelectionRefineTest.java` — Reshaping a selection: grow, shrink, smooth, distort, bounding box, convex hull.
 - `SnowSmootherTest.java` — Snowsmooth on a small fake world: a stone floor, snow layers on it.
 - `UserFunctionsTest.java` — Exercises user function signatures, lexical binding and failed reloads through both parsers.
+- `WorldEditNotationTest.java` — The pattern and mask forms the public WorldEdit and FastAsyncWorldEdit guides list, as BuildPali's aliases take them: each gives the native form next to it, and that form is one the native parser reads.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/light
 
@@ -1512,6 +1513,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
 - `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
+- `FileEntities.java` — Entities between schematic files and clipboards: every format reads and writes them through here, whatever its layout.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history

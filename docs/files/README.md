@@ -8,10 +8,10 @@
 | [.codex](.codex.md) | 4 |
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
-| [3dio](3dio.md) | 35 |
-| [ai](ai.md) | 326 |
+| [3dio](3dio.md) | 36 |
+| [ai](ai.md) | 329 |
 | [api](api.md) | 195 |
-| [core](core.md) | 1182 |
+| [core](core.md) | 1184 |
 | [docs](docs.md) | 41 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |

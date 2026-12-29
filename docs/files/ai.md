@@ -452,6 +452,7 @@ Manages AI requests, replies and configuration.
 - `AiReplySanitizer.java` — Separates human-readable LLM prose/summaries from executable commands and tool-call JSON so the AI chat panel shows natural replies instead of raw command or JSON dumps.
 - `AiResponse.java` — One AI reply as returned by the AI service: the model's raw text plus the commands pulled out of it.
 - `AiRuntime.java` — Holds AI config, sessions, and pending executions.
+- `AiServerException.java` — The AI server answered with an HTTP error: its status and what it said, for the message shown to the player.
 - `AiService.java` — Minimal OpenAI/local LLM chat client for generating BuildPali commands.
 - `AiSession.java` — Per-player AI chat history kept by the AI runtime, with optional images, so follow-up requests carry earlier turns.
 - `AiSessionMessage.java` — One turn in an AI session: its role, its text, and an optional base64 image for vision models.
@@ -506,6 +507,7 @@ Prepares build requests and execution context for AI commands.
 - `AiBuildingRequestFactory.java` — Builds structured generation requests and catalogs block registry snapshots for AI building pipelines.
 - `AiCommandRunner.java` — AI 에이전트가 생성한 명령 시퀀스의 실행 파이프라인.
 - `AiContextSupport.java` — Context gathering, localization, and response execution support for AI commands.
+- `AiErrorText.java` — Says in the player's language why an AI request or command failed, instead of the exception's own English text.
 - `AiLocaleSupport.java` — AI 프롬프트용 locale i18n 해석 유틸.
 - `AiObjectInference.java` — Model-based (LLM) reasoning layer on top of the geometric WorldObjectScanner.
 - `AiPromptSupport.java` — Plan/멀티스텝 LLM 프롬프트 빌더 및 텍스트 파서.
@@ -583,6 +585,7 @@ Starts the development game client with the module classpath.
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/support
 
 - `AiCommandResultNoteTest.java` — Checks the note that tells the model which of its commands failed, with each command's own message.
+- `AiErrorTextTest.java` — Checks that AI failures and progress lines reach the player as language keys both language files have.
 - `AiSpatialAnchorHelperTest.java` — Pins @offset translation: plain commands pass through, setblock and /bp commands get absolute coordinates from the anchor.
 
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp
