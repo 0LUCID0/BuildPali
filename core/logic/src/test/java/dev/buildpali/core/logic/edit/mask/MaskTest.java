@@ -675,7 +675,7 @@ class MaskTest {
     void everyMaskPrintsWhatItReads() {
         for (String text : new String[]{"true", "false", "air()", "existing()", "stone", "dirt|stone", "solid()",
             "fullcube()", "liquid()", "above(stone)", "below(stone)", "offset(1,-2,3,stone)", "above(dirt|stone)", "y(60..70)",
-            "y(..70)", "y(60..)", "axis(x)", "within(1,2,3,4)", "touching(stone,1..3)", "beside(stone,2)", "biome(desert)", "radius(2..5)", "surface()", "wall()", "underground()", "region()", "angle(30..45)",
+            "y(..70)", "y(60..)", "axis(x)", "within(position(1,2,3),4)", "touching(stone,1..3)", "beside(stone,2)", "biome(desert)", "radius(2..5)", "surface()", "wall()", "underground()", "region()", "angle(30..45)",
             "!stone", "!(dirt|stone)", "dirt|stone&y(60..)", "(y(1..2)|surface())&stone", "stone^surface()", "chance(0.5)",
             "existing()&!above(air())", "hotbar()", "brightness(0..7)", "natural()", "ores()", "logs()", "leaves()"}) {
             String printed = MaskParser.parse(text).toString();

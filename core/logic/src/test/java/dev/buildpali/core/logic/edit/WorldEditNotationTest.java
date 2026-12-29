@@ -84,7 +84,7 @@ class WorldEditNotationTest {
     void game() {
         PlatformBlockInfo.install(new PlatformBlockInfo() {
             @Override public boolean blockExists(String id) { return true; }
-            @Override public boolean tagExists(String id) { return true; }
+            @Override public boolean tagExists(String id) { return "minecraft:wool".equals(id); }
             @Override public boolean inTag(String id, String tag) { return id.endsWith("_wool"); }
             @Override public List<String> tagBlocks(String tag) { return Arrays.asList("minecraft:white_wool", "minecraft:red_wool"); }
             @Override public boolean isSolid(String id) { return true; }
