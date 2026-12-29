@@ -30,11 +30,8 @@ LLM이 하드코딩 없이 도구를 호출하며 주도적으로 건축을 완�
 
 Analyzes blocks, structural integrity and building style.
 
-- `BlockHierarchyClassifier.java` — Classifies blocks into architectural role, family, and subtype hierarchies.
 - `BlockVariantDeriver.java` — 블록 ID 명명 규칙(Minecraft naming convention)만으로 동일 재질의 형태 변형을 유도하는 순수 유틸리티.
 - `BuildingStyleAnalyzer.java` — Analyzes architectural styles and suggests block palettes based on material composition.
-- `MaterialClassifier.java` — 블록을 재료 타입별로 분류합니다.
-- `MaterialTypeRuleEngine.java` — Engine for classifying block identifiers into primary material types.
 - `PaletteHarmonyAnalyzer.java` — Analyzes architectural block palettes for color temperature, luminance contrast, visual noise / texture entropy, and detects discordant or clashing blocks.
 - `PatternRecognition.java` — Selection 영역의 반복 패턴을 인식합니다.
 - `StructuralIntegrityValidator.java` — Evaluates the physical/structural integrity of voxel architecture.
@@ -67,8 +64,6 @@ Assesses generated builds against evaluation criteria.
 
 Models redstone circuits for offline analysis.
 
-- `RedstoneCircuitAnalyzer.java` — Counts redstone parts in a clipboard or block list and scores how compact the circuit is, with hints to shrink it.
-- `RedstoneCircuitProfile.java` — Immutable result of a redstone scan: part counts by kind, size and density, a 0-100 compactness score, and hints.
 - `VirtualRedstoneSimulator.java` — Simulates a small redstone circuit tick by tick with vanilla Java rules, to check that a source powers its target.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/bridge
@@ -333,7 +328,6 @@ Provides Vision-Language Model (VLM) image deconstruction and visual critique cl
 - `BlockVariantDeriverAndInspectorTest.java` — Pins block variant names derived from naming rules, and tools that refuse empty context instead of defaulting to oak/stone.
 - `CivilEngineeringAndArchitectureTests.java` — Pins splitting a hollow footprint into four wings and a corridor, and the floorplan-partition tool's output schema.
 - `GrandMasterpieceFrontierTests.java` — Pins palette harmony analysis (temperature, contrast, noise, clashes) and the analyze-palette-harmony tool.
-- `MaterialClassifierHierarchyTest.java` — Pins the role, family and subtype the material classifier gives known blocks, and its per-layer block counts.
 - `ParametricFormSynthesizerTests.java` — Pins the parametric shapes: catenary arch, flared eaves, spiral stair, hyperboloid tower, dome, torus and extruded polygon.
 - `StructuralAutoRepairTests.java` — Pins auto-repair adding support columns under floating blocks in a matching material, inside the pipeline and as a tool.
 - `StructuralIntegrityValidatorTest.java` — Pins the structural validator passing a grounded pillar and failing a floating island and an overlong cantilever.
@@ -351,7 +345,6 @@ Regression tests for ai logic analysis evaluation behavior.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/analysis/redstone
 
-- `RedstoneCircuitAnalyzerTest.java` — Pins the redstone analyzer's counts, compactness score, summary and hints for a small circuit.
 - `RedstonePhysicsOneToOneTests.java` — Pins vanilla redstone rules in the simulator: quasi-connectivity, weak/strong power, slopes, repeater lock, comparators, torches.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/command

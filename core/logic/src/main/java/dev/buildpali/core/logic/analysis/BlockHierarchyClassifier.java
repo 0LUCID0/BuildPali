@@ -1,9 +1,9 @@
-package dev.buildpali.ai.logic.analysis;
+package dev.buildpali.core.logic.analysis;
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.BlockHierarchy;
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.BlockRole;
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.BlockSubtype;
-import dev.buildpali.ai.logic.analysis.MaterialClassifier.MaterialType;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.BlockHierarchy;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.BlockRole;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.BlockSubtype;
+import dev.buildpali.core.logic.analysis.MaterialClassifier.MaterialType;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;

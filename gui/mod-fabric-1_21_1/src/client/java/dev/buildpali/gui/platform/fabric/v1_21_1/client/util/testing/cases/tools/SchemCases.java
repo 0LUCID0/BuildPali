@@ -459,6 +459,72 @@ public final class SchemCases {
                     : "FAIL eastStairsAtNewPlace=" + movedEast + " (want 9) stairsLeftBehind=" + oldLeft;
             }, 2));
 
+        // 나무 나누기(CMD-OBJECT-01, 22, 23) — 잔디 위에 잎이 맞닿은 참나무 두 그루를 게임이 키우게 하고 선택을 스캔하면
+        //     두 그루로 나뉘고 땅은 빠진다. 가까운 나무를 지우면 다른 나무와 땅은 그대로이고, 줄기 밑 흙은 잔디가 되며,
+        //     되돌리기 한 번이면 처음과 같다. (시험 바닥은 공중에 떠 있어 지형 오브젝트가 된다.)
+        CASES.add(new Case("object.scan_splits_a_wood", 420,
+            () -> {
+                woodPhase = 0;
+                woodResult = "nothing happened";
+                BlockPos r = regionMin(420);
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    for (BlockPos p : BlockPos.iterate(r, r.add(11, 1, 11))) {
+                        w.setBlockState(p, (p.getY() == r.getY() ? Blocks.DIRT : Blocks.GRASS_BLOCK).getDefaultState());
+                    }
+                    for (int x : new int[] {3, 7}) {
+                        sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "place feature minecraft:oak " + xyz(r.add(x, 2, 5)).replace(',', ' '));
+                    }
+                    return true;
+                }, false);
+                teleportLooking(r.add(0, 2, 5), 0f, 0f);
+                GuiEditorPackets.selectPos(1, r);
+                GuiEditorPackets.selectPos(2, r.add(11, 11, 11));
+            },
+            () -> { },
+            () -> { },
+            () -> {
+                if (woodPhase == 0) {
+                    woodBefore = woodStates();
+                    runCommand("object scan");
+                    woodPhase = 1;
+                    woodWait = 20;
+                    return false;
+                }
+                if (bpJobs() != 0 || --woodWait > 0) return false;
+                if (woodPhase == 1) {   // nearest first, so the first tree is the one at x=3
+                    String id = onServer(sv -> dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance()
+                        .getObjects(MC.player.getUuidAsString()).entrySet().stream()
+                        .filter(e -> e.getValue().objectType() == dev.buildpali.api.object.VoxelObjectType.TREE)
+                        .map(java.util.Map.Entry::getKey).findFirst().orElse("none"), "none");
+                    runCommand("object use " + id);
+                    runCommand("object delete");
+                    woodPhase = 2;
+                    woodWait = 20;
+                    return false;
+                }
+                if (woodPhase == 2) {
+                    woodResult = woodAfterDelete();
+                    GuiEditorPackets.op("undo");
+                    woodPhase = 3;
+                    woodWait = 20;
+                    return false;
+                }
+                return true;
+            },
+            () -> {
+                boolean back = woodStates().equals(woodBefore);
+                int trees = onServer(sv -> woodTrees().size(), -1);
+                BlockPos r = regionMin(420);
+                onServer(sv -> {
+                    for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
+                    return true;
+                }, false);
+                return woodResult == null && back && trees == 2
+                    ? "PASS two touching oaks were two objects; one was deleted alone, its dirt became grass, undo brought all back"
+                    : "FAIL " + woodResult + "; undo restored the blocks=" + back + ", trees after undo=" + trees + " (want 2)";
+            }, 0));
+
         // 도형 오브젝트(CMD-OBJECT-19, 20) — object=true 로 남긴 원기둥(반지름 4, 길이 3)을 X로 90도, Y로 37도 돌리면
         //     블록을 옮기지 않고 도형을 다시 그려, 기울어진 축의 원기둥과 칸 하나까지 같다. 옵션이 없으면 아무것도
         //     안 놓이고, 전단 회전으로 블록을 옮기면 테두리 칸이 다르다. 되돌리기 세 번(놓기, 두 회전)이면 처음대로.
@@ -1097,5 +1163,48 @@ public final class SchemCases {
                     : "FAIL sawDiamonds=" + nbtSawDiamonds + " name=" + got[0] + " items=" + got[1] + " invisible=" + got[2]);
             }, 0));
     }
-}
 
+    private static int woodPhase, woodWait;
+    private static String woodResult;
+    private static List<net.minecraft.block.BlockState> woodBefore = List.of();
+
+    private static List<net.minecraft.block.BlockState> woodStates() {
+        BlockPos r = regionMin(420);
+        return onServer(sv -> {
+            List<net.minecraft.block.BlockState> all = new ArrayList<>();
+            for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) all.add(sv.getOverworld().getBlockState(p));
+            return all;
+        }, List.of());
+    }
+
+    /** The player's objects that are trees (the case's floor hangs in the air, so it is an object too). */
+    private static List<dev.buildpali.api.object.VoxelObject> woodTrees() {
+        return dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance()
+            .getObjectList(MC.player.getUuidAsString()).stream()
+            .filter(o -> o.objectType() == dev.buildpali.api.object.VoxelObjectType.TREE).toList();
+    }
+
+    /** What is wrong once the tree at x=3 was deleted, or null: it is gone, the other stands, its foot is grass. */
+    private static String woodAfterDelete() {
+        BlockPos r = regionMin(420);
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            var left = woodTrees();
+            if (left.size() != 1) return "trees left=" + left.size() + " (want 1 of 2)";
+            if (!left.get(0).name().startsWith("oak_tree")) return "the one left is " + left.get(0).name();
+            int logs = 0, blocks = 0;
+            for (BlockPos p : BlockPos.iterate(r.add(0, 2, 0), r.add(11, 11, 11))) {   // over the floor
+                if (w.getBlockState(p).isAir()) continue;
+                blocks++;
+                if (w.getBlockState(p).isOf(Blocks.OAK_LOG)) {
+                    logs++;
+                    if (p.getX() != r.getX() + 7) return "a log of the deleted tree is left at " + p;
+                }
+            }
+            if (logs < 4) return "the other tree has " + logs + " logs";
+            if (blocks != left.get(0).blockCount()) return "blocks left=" + blocks + ", the other tree has " + left.get(0).blockCount();
+            if (!w.getBlockState(r.add(3, 1, 5)).isOf(Blocks.GRASS_BLOCK)) return "under the deleted tree is " + w.getBlockState(r.add(3, 1, 5));
+            return null;
+        }, "the server did not answer");
+    }
+}

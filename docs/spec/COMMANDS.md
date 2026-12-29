@@ -331,7 +331,7 @@
 | `/bp object reset` |  | 선택한 오브젝트를 스캔하거나 불러온 처음 모습으로 되돌리기 |
 | `/bp object rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택한 오브젝트를 아무 각도로 회전 (축 x, y, z와 mode=shear\|smooth 생략 가능) |
 | `/bp object scale` | `<x> <y> <z>` | 선택한 오브젝트 크기 바꾸기 (0.25~4, 축별 y z 생략 가능) |
-| `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
+| `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 선택(반경을 주거나 선택이 없으면 주변)을 나무 한 그루씩과 나머지 오브젝트로 나누기 |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
 | `/bp object use` | `<id>` | ID로 오브젝트 선택 |
 

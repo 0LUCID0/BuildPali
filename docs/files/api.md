@@ -227,6 +227,15 @@ Represents voxel objects, metadata and spatial transformations.
 - `VoxelObjectMetadata.java` — Metadata properties for a VoxelObject (Layer name, visibility, lock status, creation time).
 - `VoxelObjectType.java` — Defines the semantic category of an objectified voxel assembly.
 
+## api/src/main/java/dev/buildpali/api/object/classify
+
+What an object classifier is given and what it answers: a box of blocks in, the objects found in it out.
+
+- `ClassifiedObject.java` — One object a classifier found: its cells in the scene, what it is, and how sure the classifier is.
+- `ObjectClassifier.java` — Divides a scanned box of blocks into objects: trees one by one, and what else stands there.
+- `ObjectScan.java` — What a classifier found in a scene: its objects, largest first, and how many cells it set aside as ground.
+- `ObjectScene.java` — A box of blocks to classify: for every cell the number of its block state, and for every state its block and tags.
+
 ## api/src/main/java/dev/buildpali/api/platform
 
 Adapts platform permissions to editor callers.

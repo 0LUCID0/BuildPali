@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.object;
 
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.object.VoxelObjectType;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -47,18 +48,25 @@ public final class VoxelObjectSessionManager {
         return INSTANCE;
     }
 
+    /** An object found in the world where it stands, with its bake; {@link #standing} makes one on any thread. */
+    record Standing(VoxelObject object, VoxelObjectPlacement placement) {}
+
+    /** {@code object} as it stands: its blocks are in the world, what lay beneath them is unknown (air). */
+    static Standing standing(VoxelObject object) {
+        return new Standing(object, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(object, bakeOptions())));
+    }
+
     /**
-     * Registers a list of segmented objects for a player session.
+     * Makes a scan's objects the player's, in place of those they had, and selects the first.
      */
-    public void registerObjects(String playerUuid, List<VoxelObject> objects) {
+    void registerObjects(String playerUuid, List<Standing> objects) {
         Map<String, VoxelObject> map = new LinkedHashMap<>();
         int index = 1;
         Map<String, VoxelObjectPlacement> placed = new ConcurrentHashMap<>();
-        for (VoxelObject obj : objects) {
+        for (Standing found : objects) {
             String key = "obj-" + index++;
-            map.put(key, obj);
-            // found where it stands: its blocks are in the world, what lay beneath is unknown (air)
-            placed.put(key, VoxelObjectPlacement.scanned(VoxelObjectBaker.bake(obj, bakeOptions())));
+            map.put(key, found.object());
+            placed.put(key, found.placement());
         }
         playerObjects.put(playerUuid, map);
         placements.put(playerUuid, placed);
@@ -371,6 +379,9 @@ public final class VoxelObjectSessionManager {
         VoxelObjectPlacement.Plan plan = placement.replan(bake, reader);
         AsyncEditSession session = SessionEditRunner.newSession(player);
         plan.writes().forEach(session::setBlock);
+        if (!copy && current.objectType() == VoxelObjectType.TREE) {
+            TreeFooting.regrown((ServerWorld) player.getWorld(), plan.writes()).forEach(session::setBlock);
+        }
 
         if (copy) {
             String newKey = "obj-" + (map.size() + 1);
@@ -443,6 +454,9 @@ public final class VoxelObjectSessionManager {
             Map<BlockPos3i, Block> writes = placementOf(playerUuid, selectedKey, obj).removal();
             AsyncEditSession session = SessionEditRunner.newSession(player);
             writes.forEach(session::setBlock);
+            if (obj.objectType() == VoxelObjectType.TREE) {
+                TreeFooting.regrown((ServerWorld) player.getWorld(), writes).forEach(session::setBlock);
+            }
             map.remove(selectedKey);
             Map<String, VoxelObjectPlacement> pm = placements.get(playerUuid);
             if (pm != null) pm.remove(selectedKey);

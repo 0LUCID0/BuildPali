@@ -5,7 +5,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 
 
-import dev.buildpali.ai.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.analysis.PatternRecognition;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
 import net.minecraft.server.network.ServerPlayerEntity;

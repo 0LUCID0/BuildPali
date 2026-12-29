@@ -1,16 +1,11 @@
-package dev.buildpali.ai.logic.analysis;
+package dev.buildpali.core.logic.analysis;
 
 import java.util.*;
 
 /**
- * 블록을 재료 타입별로 분류합니다.
- * AI가 건축 스타일과 재료를 이해하기 위한 분류 시스템.
+ * What a block is made of and used for: its material, and its role, family and shape.
  *
- * 단일 책임 원칙(SRP)에 따라 구체적 분류 및 스타일 추정은
- * {@link MaterialTypeRuleEngine}, {@link BlockHierarchyClassifier}, {@link BuildingStyleAnalyzer}로 위임합니다.
- *
- * @author BuildPali Team
- * @since 0.3.0
+ * <p>The entry to the block rules; {@link MaterialTypeRuleEngine} and {@link BlockHierarchyClassifier} hold them.
  */
 public class MaterialClassifier {
 
@@ -123,34 +118,6 @@ public class MaterialClassifier {
     }
 
     /**
-     * 건축 스타일 분류
-     */
-    public enum BuildingStyle {
-        MEDIEVAL("medieval", "Medieval", MaterialType.STONE, MaterialType.WOOD),
-        MODERN("modern", "Modern", MaterialType.CONCRETE, MaterialType.GLASS),
-        RUSTIC("rustic", "Rustic", MaterialType.WOOD, MaterialType.NATURAL),
-        INDUSTRIAL("industrial", "Industrial", MaterialType.METAL, MaterialType.STONE),
-        JAPANESE("japanese", "Japanese", MaterialType.WOOD, MaterialType.NATURAL),
-        FANTASY("fantasy", "Fantasy", MaterialType.DECORATIVE, MaterialType.STONE),
-        NATURAL("natural", "Nature", MaterialType.NATURAL, MaterialType.WOOD),
-        MIXED("mixed", "Mixed", MaterialType.UNKNOWN);
-
-        private final String id;
-        private final String displayName;
-        private final MaterialType[] primaryMaterials;
-
-        BuildingStyle(String id, String displayName, MaterialType... primaryMaterials) {
-            this.id = id;
-            this.displayName = displayName;
-            this.primaryMaterials = primaryMaterials;
-        }
-
-        public String getId() { return id; }
-        public String getDisplayName() { return displayName; }
-        public MaterialType[] getPrimaryMaterials() { return primaryMaterials; }
-    }
-
-    /**
      * 블록 ID를 MaterialType으로 분류합니다.
      */
     public static MaterialType classify(String blockId) {
@@ -162,28 +129,6 @@ public class MaterialClassifier {
      */
     public static Map<MaterialType, Integer> analyzeMaterials(Map<String, Integer> blockCounts) {
         return MaterialTypeRuleEngine.analyzeMaterials(blockCounts);
-    }
-
-    /**
-     * 재료 구성을 기반으로 건축 스타일을 추정합니다.
-     */
-    public static BuildingStyle estimateStyle(Map<MaterialType, Integer> materialCounts) {
-        return BuildingStyleAnalyzer.estimateStyle(materialCounts);
-    }
-
-    /**
-     * 재료 구성을 포맷팅된 문자열로 반환합니다.
-     * 예: "stone(60%) wood(30%) decorative(10%)"
-     */
-    public static String formatMaterialSummary(Map<MaterialType, Integer> materialCounts) {
-        return BuildingStyleAnalyzer.formatMaterialSummary(materialCounts);
-    }
-
-    /**
-     * 스타일에 맞는 추천 블록을 제안합니다.
-     */
-    public static List<String> suggestBlocks(BuildingStyle style) {
-        return BuildingStyleAnalyzer.suggestBlocks(style);
     }
 
     /**

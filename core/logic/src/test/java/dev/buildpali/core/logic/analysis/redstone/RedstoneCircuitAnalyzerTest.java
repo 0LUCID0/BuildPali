@@ -1,6 +1,6 @@
-package dev.buildpali.ai.logic.analysis.redstone;
+package dev.buildpali.core.logic.analysis.redstone;
 
-import dev.buildpali.ai.logic.analysis.redstone.RedstoneCircuitProfile.ComponentType;
+import dev.buildpali.core.logic.analysis.redstone.RedstoneCircuitProfile.ComponentType;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

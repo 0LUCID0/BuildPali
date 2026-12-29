@@ -34,6 +34,8 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `skills-lock.json` — Pins the agent skills installed by `npx skills` (source and version), so updates are reproducible.
 - `sodium-dev-mappings.tiny` — Extra mappings that let the dev client remap the Sodium jar it runs with.
 - `examples/presets/*.json` — Example preset packs a user can import with `/bp custom preset import`.
+- `core/logic/src/test/resources/object-scenes/block-tags.txt` — The vanilla block tags the object classifier reads, one tag a line with its blocks; written by TreeSceneExporter.
+- `core/logic/src/test/resources/object-scenes/vanilla-trees.txt` — Trees the game grew (24 kinds, 4 of each) as block lists, for the classifier's evaluation scenes; written by TreeSceneExporter.
 - `core/logic/src/main/resources/presets/*.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
 - `docs/guides/gui-development/images/*.png` — Screenshots the GUI development guides compare against.
 - `docs/external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.

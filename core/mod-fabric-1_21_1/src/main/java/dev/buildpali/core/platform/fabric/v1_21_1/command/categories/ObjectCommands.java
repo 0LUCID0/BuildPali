@@ -31,9 +31,9 @@ public final class ObjectCommands {
             .requires(PermissionService::modeAllowsTools)
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
-        // /bp object scan [radius] [at=x,y,z]: round the player, or round the block given (the editor's scan clicks one)
+        // /bp object scan [radius] [at=x,y,z]: the selection; with a radius round the player, or round the block given (the editor's scan clicks one)
         obj.then(CommandManager.literal("scan")
-            .executes(ctx -> ObjectScanCommandHandler.executeScan(ctx, Math.min(15, EditLimits.searchRadius())))
+            .executes(ObjectScanCommandHandler::executeScan)
             .then(OptionsArgument.attach(CommandManager.argument("radius", NumberArguments.searchRadius()),
                 OptionsArgument.AT, (ctx, o) -> {
                     int radius = NumberArguments.searchRadius(ctx, "radius");
