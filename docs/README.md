@@ -30,11 +30,11 @@
 | [`docs/guides/ARCHITECTURE_RUNTIME.md`](guides/ARCHITECTURE_RUNTIME.md) | 런타임 편집 파이프라인, 스레드 모델, 비동기 배치 처리 흐름 |
 | [멀티버전·멀티로더 도구 선택 가이드](guides/MULTIPLATFORM_TOOLING.md) | 대상별 빌드·검증·배포 도구의 필요성, 선택 기준과 권장 적용 순서 |
 | [`docs/guides/dev-environment.md`](guides/dev-environment.md) | JDK 21 / UTF-8 / Windows 클래스패스 설정, 멀티모드 실행 태스크, `-P`/`-D` 실행 옵션 및 GUI 하네스 플래그 |
-| [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | owo-lib, Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
-| [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, Iris, WorldEdit, Axiom 등) 호환성 및 충돌 방지 지침 |
+| [`docs/guides/DEVELOPER_PITFALLS.md`](guides/DEVELOPER_PITFALLS.md) | Mixin, Fabric 런타임에서 실제 발생했던 함정과 재발 방지 규칙 |
+| [`docs/guides/MOD_COMPATIBILITY.md`](guides/MOD_COMPATIBILITY.md) | 외부 모드(Sodium, ScalableLux, Moonrise, WorldEdit 등) 호환성 및 충돌 방지 지침 |
 | [`docs/CHANGELOG.md`](CHANGELOG.md) | 사용자에게 보이는 주요 변경 사항 |
 | [`docs/spec/FEATURES.md`](spec/FEATURES.md) | 기능 명세와 진행도(기준 제품 대비 구현·검증 상태와 증거). `staticAudit`이 증거를 확인 |
-| [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(평가 세트 확장·파인튜닝, 에디터 마무리, 오브젝트 분류기, 다버전, 헤드리스 하네스 CI). 완료 현황은 FEATURES.md·CHANGELOG.md |
+| [`docs/ROADMAP.md`](ROADMAP.md) | 목표와 아직 남은 장기 방향(매크로, 결함, 에디터 화면, 오브젝트 분류기, 공개 전 검사, 학습, 코드 나누기, 다버전). 완료 현황은 FEATURES.md·CHANGELOG.md |
 | [최신 벤치마크](BENCHMARK.md) | 측정 기준, 완료 시각과 승리 규칙, 최신 기록(46개 작업) |
 | [벤치마크 일지 아카이브](BENCHMARK_ARCHIVE.md) | 변경별 전후 비교와 지난 벤치마크·기각 실험의 날짜별 1줄 요약 일지 (상세 원문은 git 이력 보존) |
 | [`docs/AUDITS.md`](AUDITS.md) | 판단이 필요한 점검의 이력(범위, 발견, 보지 않은 것). 기계적 검사는 `./gradlew staticAudit` |
@@ -44,7 +44,7 @@
 | 문서 | 책임 범위 (Responsibility) |
 |------|---------------------------|
 | [`docs/spec/GUI_SCREEN_SPEC.md`](spec/GUI_SCREEN_SPEC.md) | (1차 검토 끝) 에디터 GUI 화면 명세: 화면 골격, 도구·패널·모달·설정·단축키, 사용자 관점 검토 항목. UI 라이브러리와 무관한 이전·포팅 기준 |
-| [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | owo-lib UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
+| [`docs/guides/gui-development/RENDERING_CLIPPING_GUIDE.md`](guides/gui-development/RENDERING_CLIPPING_GUIDE.md) | UI 시저 클리핑(Scissor), HUD 도킹 오버레이, 커스텀 렌더링 규약 |
 | [`docs/guides/TEXTURE_FEATURES.md`](guides/TEXTURE_FEATURES.md) | 절차적 텍스처, 팔레트 그라디언트, 표면 페인팅 명세 |
 | [`docs/guides/OBJECT_CLASSIFIER_DESIGN.md`](guides/OBJECT_CLASSIFIER_DESIGN.md) | (계획 제안) 오브젝트 분류기: 땅 분리, 나무 나누기, 규칙 분류, AI 확장의 경계와 단계 |
 | [`docs/guides/BUILD_PHYSICS_DESIGN.md`](guides/BUILD_PHYSICS_DESIGN.md) | (설계, 1단계 만듦) 건축물 물리 검사: 게임 규칙(거리 모양, 이동 수치, 떨어지는 블록), 검사 기준의 이유, 몹 경로와 다음 단계 |

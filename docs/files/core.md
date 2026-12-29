@@ -891,7 +891,7 @@ Regression tests for core logic edit pattern behavior.
 - `HeightPatternTest.java` — height(): each band's pattern at the Y it covers, ends included, first band wins, other heights left alone.
 - `NbtFunctionsTest.java` — Proves nbt(...) and sign(...) fill their quoted template per value, become list entries, and refuse what cannot be data.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
-- `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
+- `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it.
 - `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 - `SpacedPatternTest.java` — spaced(): no two chosen cells nearer than the distance, no large hole, the same cells from any order.
@@ -1135,10 +1135,10 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
-- `NumberArguments.java` — Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked against the...
+- `NumberArguments.java` — Number arguments that mean one thing in every command: a height checked against the world the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked against the server's configured EditL...
 - `OptionsArgument.java` — Gives a /bp command its options slot ( ): the one way every command reads name=value words and one-letter flags, so options parse, complete and fail the same everywhere.
 - `PatternArgumentType.java` — Pattern argument: reads one pattern up to the next space (stone,dirt, weight(80,minecraft:oak_log),glass) and completes it through dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.
-- `PointArgumentType.java` — The one way to name a block position in a command (docs/ROADMAP.md item 3): me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y...
+- `PointArgumentType.java` — The one way to name a block position in a command: me where the player stands, aim the block the player looks at, pos1/pos2 the selection corners, or coordinates as Minecraft writes them (x y z, ~ ~1 ~, ^ ^ ^2), all r...
 - `RatioArgumentType.java` — A share of something (density, chance, threshold) from 0 to 1 in every command, as in patterns, masks and vanilla's integrity; a percentage out of WorldEdit habit is refused with the number to type instead.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories

@@ -28,7 +28,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * The one way to name a block position in a command (docs/ROADMAP.md item 3): {@code me} where the player stands,
+ * The one way to name a block position in a command: {@code me} where the player stands,
  * {@code aim} the block the player looks at, {@code pos1}/{@code pos2} the selection corners, or coordinates as
  * Minecraft writes them ({@code x y z}, {@code ~ ~1 ~}, {@code ^ ^ ^2}), all resolved when the command runs.
  */

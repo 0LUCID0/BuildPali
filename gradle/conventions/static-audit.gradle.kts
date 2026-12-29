@@ -863,7 +863,7 @@ tasks.register("staticAudit") {
         }
 
 
-        // 16. one word per kind of action (docs/ROADMAP.md item 1): stores use add/save, list/info, set/rename, delete, clear;
+        // 16. one word per kind of action: stores use add/save, list/info, set/rename, delete, clear;
         //     picking by name or number is use, turning on and off is on/off
         run {
             val lines = commandTreeLines(root) ?: return@run
@@ -895,7 +895,7 @@ tasks.register("staticAudit") {
         }
 
         // 18. patterns and masks pick from the cell's position and the command's seed (PositionRandom), never from shared or unseeded
-        //     random state, so a result does not depend on threads or processing order (docs/ROADMAP.md item 1, 결정성)
+        //     random state, so a result does not depend on threads or processing order
         run {
             val unseeded = Regex("""\bThreadLocalRandom\b|\bMath\.random\s*\(|\bnew\s+(java\.util\.)?Random\s*\(\s*\)""")
             listOf("pattern", "mask").flatMap { pkg -> fileTree(File(root, "core/logic/src/main/java/dev/buildpali/core/logic/edit/$pkg")) { include("**/*.java") } }.forEach { f ->
@@ -906,7 +906,7 @@ tasks.register("staticAudit") {
             }
         }
 
-        // 19. direction and axis words come from Direction and Axis (docs/ROADMAP.md item 3): command arguments named
+        // 19. direction and axis words come from Direction and Axis: command arguments named
         //     dir/axis use the shared argument types, and no command, GUI, AI or terrain code lists direction words by hand
         run {
             val argName = Regex("""argument\("(dir|axis|direction|facing|face)",\s*([A-Za-z]+)""")

@@ -10,7 +10,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Number arguments that mean one thing in every command (docs/ROADMAP.md item 3): a height checked against the world
+ * Number arguments that mean one thing in every command: a height checked against the world
  * the command runs in, and semantic radius bounds (brush, search, workload, stroke) checked
  * against the server's configured {@link EditLimits}.
  *

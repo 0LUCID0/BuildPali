@@ -224,7 +224,7 @@ class ValueTemplateTest {
         for (String text : new String[]{"a", "$", "$a.1", "$a b", "$(a", "$$a"}) assertNull(ValueTemplate.soleName(text), text);
     }
 
-    // What templates will not become (ROADMAP item 2).
+    // What templates will not become (COMMAND_FORM_DESIGN section 4).
 
     @Test
     void noLoops() {

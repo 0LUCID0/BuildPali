@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the
- * order cells are processed in do not change it (docs/ROADMAP.md item 1, 결정성).
+ * order cells are processed in do not change it.
  */
 class PatternDeterminismTest {
 

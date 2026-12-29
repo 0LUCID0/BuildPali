@@ -169,7 +169,7 @@ BP의 인자 변수(`/bp custom arguments add`, `$name`)는 이름 붙인 값을
 
 ISO EBNF 표기입니다: `=` 정의, `,` 이어짐, `|` 고르기, `[ ]` 있어도 되고 없어도 됨, `{ }` 0번 이상 반복, `" "` 글자 그대로, `(* *)` 설명. 연산자 앞뒤 공백은 무시합니다. 다만 한 단어를 받는 명령 인자는 괄호 밖 공백에서 끝납니다(`PatternArgumentType`).
 
-**마스크 [정함, 구현과 같음: `MaskParser`]** (높이와 `=` 식 줄은 [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 2.1에 맞춰 ROADMAP 2에서 `y(...)`, `expr(...)`로 바뀝니다)
+**마스크 [정함, 구현과 같음: `MaskParser`]** (높이와 `=` 식 줄은 [`COMMAND_FORM_DESIGN.md`](COMMAND_FORM_DESIGN.md) 2.1의 `y(...)`, `expr(...)`가 표준)
 
 ```ebnf
 mask       = "=" , expression          (* 맨 앞의 = : 뒤 전체가 식, && || 공백 그대로 *)

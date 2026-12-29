@@ -233,7 +233,7 @@ WorldEdit 선택 모양(직육면체, 다각형, 타원체, 구, 원기둥, 볼�
 | CraftScripts | 없음. 반복 작업은 매크로(`/bp custom macro record`·`play`)와 별칭(`/bp custom alias`)으로 |
 | FAWE 기록 가져오기, 웹 업로드·내려받기 | 웹 서비스 없음 |
 | FAWE `=expr` 패턴, `#fullcopy` | 블록 하나씩 정하는 패턴 구조 밖 |
-| Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 4단계 |
+| Forge, 다른 Minecraft 버전 | [ROADMAP](../../ROADMAP.md) 9번 |
 
 ### 4.3 다른 점 한눈에
 

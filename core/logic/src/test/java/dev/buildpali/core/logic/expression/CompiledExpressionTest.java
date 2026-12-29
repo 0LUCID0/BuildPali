@@ -198,7 +198,7 @@ class CompiledExpressionTest {
         }
     }
 
-    // What formulas will not become (ROADMAP item 2): each is refused by the reader, in a cell and in a value.
+    // What formulas will not become (COMMAND_FORM_DESIGN section 4): each is refused by the reader, in a cell and in a value.
 
     private static void refused(String... texts) {
         for (String text : texts) {
