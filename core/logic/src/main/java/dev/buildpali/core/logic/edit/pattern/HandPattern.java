@@ -22,6 +22,7 @@ public final class HandPattern implements Pattern {
     public enum Source { HAND, OFFHAND, POS1 }
 
     private static final Map<String, Map<Source, Block>> BOUND = new ConcurrentHashMap<>();
+    private static final Map<String, BlockPos3i> CORNERS = new ConcurrentHashMap<>();
 
     private final Source source;
     private final Map<String, String> states;
@@ -37,6 +38,18 @@ public final class HandPattern implements Pattern {
         else BOUND.put(playerId, blocks);
     }
 
+    /** Where {@code playerId}'s {@code pos1()} reads its block (null: no corner, the blocks stay). */
+    public static void bindCorner(String playerId, BlockPos3i corner) {
+        if (corner == null) CORNERS.remove(playerId);
+        else CORNERS.put(playerId, corner);
+    }
+
+    /** {@code pos1()} reads the first corner as it was before the edit, however far from the cell it fills. */
+    @Override
+    public int readDistance() {
+        return source == Source.POS1 ? UNBOUNDED_READS : 0;
+    }
+
     @Override
     public String getId() {
         return source.name().toLowerCase(java.util.Locale.ROOT);
@@ -45,8 +58,15 @@ public final class HandPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         if (ctx == null || ctx.getPlayer() == null) return currentBlock;
-        Map<Source, Block> bound = BOUND.get(ctx.getPlayer().getUniqueId().toString());
-        Block block = bound == null ? null : bound.get(source);
+        String player = ctx.getPlayer().getUniqueId().toString();
+        Block block;
+        if (source == Source.POS1) {
+            BlockPos3i corner = CORNERS.get(player);
+            block = corner == null || ctx.getWorld() == null ? null : ctx.getWorld().getBlock(corner);
+        } else {
+            Map<Source, Block> bound = BOUND.get(player);
+            block = bound == null ? null : bound.get(source);
+        }
         if (block == null) return currentBlock;
         for (Map.Entry<String, String> state : states.entrySet()) block = block.withProperty(state.getKey(), state.getValue());
         return block;

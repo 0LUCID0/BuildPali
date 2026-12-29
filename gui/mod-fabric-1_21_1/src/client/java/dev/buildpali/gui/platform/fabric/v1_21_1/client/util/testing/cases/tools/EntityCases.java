@@ -16,6 +16,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.client.texture.NativeImage;
@@ -769,6 +770,7 @@ public final class EntityCases {
                     AliasArgCases.run("/bp schematic delete harness_entities.nbt");
                     AliasArgCases.run("/bp schematic delete harness_picked.nbt");
                     clearEntities(409);
+                    clearBlocks(409);
                 });
             },
             () -> { },
@@ -827,7 +829,10 @@ public final class EntityCases {
                         select(r.add(1, 1, 1), r.add(2, 3, 2));
                     });
                 }
-                MouseCases.step(2, () -> clearEntities(410));
+                MouseCases.step(2, () -> {
+                    clearEntities(410);
+                    clearBlocks(410);
+                });
             },
             () -> { },
             MouseCases::run,
@@ -1100,6 +1105,17 @@ public final class EntityCases {
 
     private static void clearEntities(int region) {
         onServer(sv -> { entities(sv, region).forEach(Entity::discard); return true; }, false);
+    }
+
+    /** Takes away the build a case put up itself; {@link HarnessWorld} regions are air. */
+    private static void clearBlocks(int region) {
+        BlockPos r = regionMin(region);
+        onServer(sv -> {
+            for (BlockPos p : BlockPos.iterate(r, r.add(15, 6, 15))) {
+                if (!sv.getOverworld().isAir(p)) sv.getOverworld().setBlockState(p.toImmutable(), Blocks.AIR.getDefaultState(), 2);
+            }
+            return true;
+        }, false);
     }
 
     /** Which entities a region holds, by identity. */

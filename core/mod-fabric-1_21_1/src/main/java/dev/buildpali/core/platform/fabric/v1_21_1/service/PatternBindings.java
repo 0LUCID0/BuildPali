@@ -8,12 +8,10 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
 import dev.buildpali.core.logic.edit.pattern.HandPattern;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import net.minecraft.item.BlockItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 
 import java.util.Collections;
 import java.util.EnumMap;
@@ -59,9 +57,8 @@ public final class PatternBindings {
         Map<HandPattern.Source, Block> held = new EnumMap<>(HandPattern.Source.class);
         if (player.getMainHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.HAND, blockOf(b));
         if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
-        Block corner = blockAt(player.getServerWorld(), pos1);
-        if (corner != null) held.put(HandPattern.Source.POS1, corner);
         HandPattern.bind(id, held);
+        HandPattern.bindCorner(id, pos1);
         // FAWE's #hotbar: the blocks in the nine hotbar slots
         List<String> hotbar = new ArrayList<>();
         for (int slot = 0; slot < 9; slot++) {
@@ -90,12 +87,6 @@ public final class PatternBindings {
 
     private static Block blockOf(BlockItem item) {
         return new PlatformBlock(Registries.BLOCK.getId(item.getBlock()).toString());
-    }
-
-    /** The block at {@code pos} with its state and data; null for no corner, or one in a chunk that is not loaded. */
-    private static Block blockAt(ServerWorld world, BlockPos3i pos) {
-        if (pos == null || !world.getServer().isOnThread() || !world.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) return null;
-        return new FabricWorldAccess(world).getBlock(pos);
     }
 
     /**
