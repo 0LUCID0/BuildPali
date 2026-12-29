@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
@@ -26,7 +27,7 @@ public final class CapabilityClient {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (!world.isClient || hand != Hand.MAIN_HAND) return ActionResult.PASS;
             ItemStack held = player.getStackInHand(hand);
-            if (CapabilityState.tinker && held.isEmpty()) {
+            if (CapabilityState.tinker && held.isEmpty() && !ClientPermissionStore.modeLocked()) {
                 GuiEditorPackets.capTinker(hit.getBlockPos(), player.isSneaking());
                 player.swingHand(hand);
                 return ActionResult.FAIL;

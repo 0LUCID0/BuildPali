@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.IconSize;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiContextManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
@@ -188,8 +189,7 @@ public final class ImGuiWidgets {
                 ImGuiThemeBridge.abgr(lockColor));
         }
         if (hovered) {
-            String lockNote = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
-                "gui.permission.locked_hint", requiredNode == null ? "" : requiredNode).getString();
+            String lockNote = ClientPermissionStore.lockedText("gui.permission.locked_hint", requiredNode);
             String combined = tooltipDetail == null || tooltipDetail.isBlank()
                 ? lockNote : tooltipDetail + "\n" + lockNote;
             tooltip(tooltipTitle, combined);
@@ -925,8 +925,7 @@ public final class ImGuiWidgets {
                 ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)));
         }
         if (locked && ImGui.isItemHovered()) {
-            tooltip(dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
-                "gui.permission.locked_hint", requiredNode == null ? "" : requiredNode).getString(), null);
+            tooltip(ClientPermissionStore.lockedText("gui.permission.locked_hint", requiredNode), null);
         }
         return clicked;
     }

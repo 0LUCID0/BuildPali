@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FirstPersonToolMode;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -25,6 +26,7 @@ public final class ToolClickGuard {
 
     /** Whether a tool that takes the clicks is on. */
     public static boolean clickToolOn() {
+        if (ClientPermissionStore.modeLocked()) return false;
         EditorState f = EditorState.get();
         return SculptModeHandler.isActive() || f.eyedropperActive || f.clickReplaceActive
             || f.biomeToolActive || f.treePlantToolActive

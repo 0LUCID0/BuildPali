@@ -1,5 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import com.mojang.brigadier.tree.CommandNode;
+import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 
@@ -13,6 +20,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 import java.util.Locale;
 
@@ -20,7 +29,8 @@ import java.util.Locale;
  * BuildPali's permission checks as a permission mod answers them (this case plays the mod, through the Fabric
  * Permissions API's check event): a node denied is denied to an operator too and its command refused; a node granted
  * passes above the operator's level; nothing set falls back to the operator level; a node renamed in permissions.csv
- * is asked by its new name.
+ * is asked by its new name. In survival mode an operator has no tool and the wooden axe is an axe, until the mod gives
+ * buildpali.survival.
  */
 public final class PermissionCases {
 
@@ -121,6 +131,102 @@ public final class PermissionCases {
                 if (!seen.toString().contains("restored=")) problems.add("the checks did not all run");
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
+
+        CASES.add(new Case("permissions.survival_tools", 406,
+            () -> { },
+            () -> {
+                BlockPos soft = regionMin(406).add(4, 1, 4);
+                begin();
+                step(2, () -> {
+                    hook();
+                    problems.clear();
+                    seen.setLength(0);
+                    ANSWERS.clear();
+                    BlockPos r = regionMin(406);
+                    runRaw("fill " + xyz(r).replace(',', ' ') + " " + xyz(r.add(8, 0, 8)).replace(',', ' ') + " minecraft:stone");
+                    runRaw("setblock " + xyz(soft).replace(',', ' ') + " minecraft:slime_block");
+                    runRaw("tp @s " + (soft.getX() + 0.5) + " " + soft.getY() + " " + (soft.getZ() - 1.5) + " 0 40");
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:wooden_axe");
+                    runCommand("selection pos1 1 70 1");
+                });
+                stepUntil(3, 60, () -> MC.player.getMainHandStack().isOf(Items.WOODEN_AXE)
+                    && isBlock(soft, "minecraft:slime_block") && "1 70 1".equals(AliasArgCases.pos1()));
+                // creative: the axe is the wand, and the block stays
+                step(10, () -> HarnessPlayer.leftClickBlock(soft));
+                stepUntil(3, 40, () -> at(soft).equals(AliasArgCases.pos1()));
+                step(2, () -> {
+                    check("creative_wand", at(soft).equals(AliasArgCases.pos1()) && isBlock(soft, "minecraft:slime_block"));
+                    runCommand("selection pos1 1 70 1");
+                    gameMode(GameMode.SURVIVAL);
+                });
+                stepUntil(3, 60, () -> ClientPermissionStore.modeLocked() && "1 70 1".equals(AliasArgCases.pos1()));
+                step(2, () -> {
+                    check("editor_locked", ClientPermissionStore.modeLocked() && !GuiManager.canOpenOnCurrentServer(MC));
+                    expect("survival_edit", "buildpali.edit", 2, false);
+                    expect("survival_custom", "buildpali.custom", 2, true);
+                    for (String line : List.of("/bp edit set stone", "/bp navigate up 1", "/bp entity list")) {
+                        List<String> chat = AliasArgCases.run(line);
+                        check(line, chat.size() == 1 && chat.get(0).contains("buildpali.survival"));
+                    }
+                    check("no_completion", !offered("edit") && !offered("navigate") && offered("custom"));
+                    HarnessPlayer.leftClickBlock(soft);
+                });
+                // survival: the axe breaks the block (slime breaks at once) and marks nothing
+                stepUntil(3, 40, () -> isBlock(soft, "minecraft:air"));
+                step(5, () -> {
+                    check("survival_axe", isBlock(soft, "minecraft:air") && "1 70 1".equals(AliasArgCases.pos1()));
+                    ANSWERS.put("buildpali.survival", TriState.TRUE);
+                    expect("granted_edit", "buildpali.edit", 2, true);
+                });
+                stepUntil(3, 60, () -> !ClientPermissionStore.modeLocked());
+                step(2, () -> {
+                    check("editor_open", GuiManager.canOpenOnCurrentServer(MC));
+                    check("completion", offered("edit"));
+                    // a node the mod denies stays denied, whatever the mode
+                    ANSWERS.put("buildpali.edit", TriState.FALSE);
+                    expect("denied_edit", "buildpali.edit", 2, false);
+                });
+                step(2, () -> {
+                    ANSWERS.clear();
+                    gameMode(GameMode.CREATIVE);
+                    BlockPos r = regionMin(406);
+                    runRaw("fill " + xyz(r).replace(',', ' ') + " " + xyz(r.add(8, 1, 8)).replace(',', ' ') + " minecraft:air");
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                });
+                stepUntil(3, 60, () -> MC.player.isCreative());
+                step(2, () -> expect("creative_again", "buildpali.edit", 2, true));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                ANSWERS.clear();
+                if (!MC.player.isCreative()) gameMode(GameMode.CREATIVE);   // a step that threw must not leave the next cases in survival
+                String steps = MouseCases.seen.toString();
+                if (steps.contains("threw")) problems.add("a step threw:" + steps);
+                if (!seen.toString().contains("creative_again=")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
+            }, 0));
+    }
+
+    private static String at(BlockPos p) {
+        return p.getX() + " " + p.getY() + " " + p.getZ();
+    }
+
+    private static void check(String label, boolean ok) {
+        seen.append(' ').append(label).append('=').append(ok);
+        if (!ok) problems.add(label);
+    }
+
+    /** Whether the commands this player was sent (what Tab offers) hold /bp and these words after it. */
+    private static boolean offered(String... words) {
+        CommandNode<?> node = MC.getNetworkHandler().getCommandDispatcher().getRoot().getChild("bp");
+        for (String word : words) node = node == null ? null : node.getChild(word);
+        return node != null;
+    }
+
+    private static void gameMode(GameMode mode) {
+        MC.getServer().submitAndJoin(() ->
+            MC.getServer().getPlayerManager().getPlayer(MC.player.getUuid()).changeGameMode(mode));
     }
 }
 

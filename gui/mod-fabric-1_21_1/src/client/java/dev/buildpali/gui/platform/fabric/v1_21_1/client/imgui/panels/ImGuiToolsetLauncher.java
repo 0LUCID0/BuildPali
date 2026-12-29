@@ -1316,8 +1316,7 @@ public final class ImGuiToolsetLauncher {
             sb.append(pinHint);
         }
         if (locked) {
-            String lockNote = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
-                "gui.permission.locked_hint", reqNode == null ? "" : reqNode).getString();
+            String lockNote = ClientPermissionStore.lockedText("gui.permission.locked_hint", reqNode);
             if (!sb.isEmpty()) sb.append('\n');
             sb.append(lockNote);
         }

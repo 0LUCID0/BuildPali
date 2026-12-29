@@ -1241,7 +1241,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         if (ClientPermissionStore.has(permission)) {
             rightPanels.drawPanelBody(panel, st, visibleControlIds, this::openScreen, this::invokeAction, this::openPaletteWithCommand);
         } else {
-            ImGuiWidgets.note(tr("gui.permission.locked_panel", permission));
+            ImGuiWidgets.note(ClientPermissionStore.lockedText("gui.permission.locked_panel", permission));
         }
     }
 

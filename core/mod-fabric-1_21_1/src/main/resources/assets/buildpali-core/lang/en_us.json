@@ -989,6 +989,7 @@
   "msg.entity.none": "{prefix} §cNo display, armor stand or marker in this dimension among the targets",
   "msg.entity.not_for_these": "{prefix} §cNone of the targets takes this change",
   "msg.entity.too_many": "{prefix} §c{count} entities: at most {max} at once",
+  "msg.permission.survival": "{prefix} §cBuildPali's tools work in creative mode. In survival they need the permission {node}",
   "msg.error": "{prefix} §cError: §f{message}",
   "msg.fixfluid.lava": "lava",
   "msg.fixfluid.liquid": "fluid",

@@ -16,10 +16,20 @@ BuildPali는 Fabric Permissions API(`me.lucko:fabric-permissions-api` 0.3.1)로 
 1. **권한 모드의 답:** 허용(true)이나 거부(false)를 답하면 그대로 따릅니다. 거부한 노드는 OP에게도 거부됩니다.
 2. **설정 없음:** 아무 값이 없거나 권한 모드가 없으면, 아래 표의 OP 레벨로 판단합니다.
 
+**서바이벌에서는 도구가 꺼집니다**
+
+BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 플레이어는 OP나 싱글플레이 월드 주인이어도 명령, 도구 아이템, 에디터를 쓸 수 없습니다.
+- 나무 도끼와 나침반, 브러시를 묶은 아이템은 평범한 아이템으로 돌아갑니다. OP가 야생에서 만든 나무 도끼로도 나무를 캘 수 있습니다.
+- `/bp`를 치면 크리에이티브 모드나 `buildpali.survival` 권한이 필요하다고 알려 줍니다.
+- 서바이벌에서도 쓰게 하려면 권한 모드에서 `buildpali.survival`을 허용합니다. OP 레벨로는 열리지 않습니다. 이 권한은 게임 모드 제한만 풀며, `buildpali.edit` 같은 각 노드는 그대로 따로 확인합니다.
+- `buildpali.*`를 허용한 그룹에는 `buildpali.survival`도 포함될 수 있습니다. 그 그룹의 서바이벌 사용을 막으려면 이 노드만 거부합니다.
+- 크리에이티브와 관전 모드, 콘솔에는 이 제한이 없습니다. 별칭·변수·프리셋·설정 관리도 게임 모드와 상관없습니다.
+
 > 2026-10-06 이전에는 존재하지 않는 API 메서드를 불러 권한 모드의 답이 무시됐고, 거부도 OP 레벨로 다시 허용됐습니다.
 
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
+| `buildpali.survival` | 없음 (권한 모드로만 허용) | 서바이벌·모험 모드에서도 도구 쓰기 |
 | `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`) |
 | `buildpali.generate` | 2 | 도형·생성 (`/bp generate`) |
@@ -46,6 +56,7 @@ LuckPerms 예:
 /lp group builder permission set buildpali.edit true
 /lp group builder permission set buildpali.history true
 /lp user Steve permission set buildpali.edit false     # OP여도 편집 금지
+/lp group builder permission set buildpali.survival true   # 서바이벌에서도 사용
 ```
 
 ### 노드 이름 바꾸기 (`config/buildpali/permissions.csv`)
@@ -63,7 +74,7 @@ buildpali.history,server.region.undo
 
 권한 판정은 2초 동안 캐시합니다(`-Dbp.perm.cache.ttl_ms=<밀리초>`로 변경, 최소 100). 권한 모드에서 바꾼 값은 늦어도 그 시간 안에 적용되며, 접속 중인 클라이언트 에디터의 잠금 표시(`permissions_summary` 패킷)도 2초마다 확인해 함께 갱신됩니다. AI·3D I/O·지형 모듈이 하는 검사(`buildpali.ai`, 3D I/O 모듈 명령의 `buildpali.schematic`, 지형 모듈의 `generate terrain`이 거는 `buildpali.generate`)는 모듈 쪽에서 한 번 더 같은 시간만큼 캐시하므로 최대 두 배까지 걸릴 수 있습니다.
 
-- **싱글플레이:** 치트 허용을 꺼도 월드 주인은 에디터 열기와 모든 기능을 사용할 수 있습니다(권한 모드가 명시적으로 거부한 노드는 예외). LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
+- **싱글플레이:** 치트 허용을 꺼도 월드 주인은 크리에이티브 모드에서 에디터 열기와 모든 기능을 사용할 수 있습니다(권한 모드가 명시적으로 거부한 노드는 예외). LAN으로 접속한 다른 플레이어는 위 표의 OP 레벨·권한 모드 규칙을 따릅니다.
 
 ### 땅 보호 연동 (`landProtection`)
 

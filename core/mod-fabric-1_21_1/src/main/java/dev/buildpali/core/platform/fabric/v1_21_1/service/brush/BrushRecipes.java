@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ModeRefusal;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -107,6 +108,7 @@ public final class BrushRecipes {
      * WorldEdit-style roots do: its variables are filled and its brush binding caught like a typed command's.
      */
     public static int dispatch(ServerCommandSource source, String command) throws CommandSyntaxException {
+        if (ModeRefusal.refused(source, command)) return 0;
         return LineRuns.fillAndRun(source, command, line -> run(source, line));
     }
 

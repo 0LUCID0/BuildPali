@@ -820,7 +820,10 @@
 | ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | `PermissionMapper`, `CoreLifecycleBootstrap` |
 | ADM-PERM-06 | 권한 판정은 `bp.perm.cache.ttl_ms`(기본 2000, 최소 100) 동안 캐시되어, 권한 모드에서 바꾼 값이 그 시간 안에 적용된다 | 수동 | `PermissionService`, `PermissionUtil` |
 | ADM-PERM-07 | 클라이언트 에디터는 서버가 보낸 권한 요약에 따라 허용되지 않은 기능을 잠그고, 서버는 접속 중 2초마다 요약을 다시 계산해 바뀌었을 때 보낸다 | `ui.permission_lock_gate` | `PermissionSyncService`, `ClientPermissionStore` |
-| ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다 | 수동 | `PermissionService` |
+| ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다(서바이벌·모험 모드의 도구 노드는 ADM-PERM-09를 따른다) | 수동 | `PermissionService` |
+| ADM-PERM-09 | 서바이벌·모험 모드에서는 `buildpali.survival` 권한이 있어야 도구 노드(편집·선택·브러시·에디터 등)가 허용된다. OP 레벨이나 월드 주인 여부로는 열리지 않고, 막힌 명령은 필요한 권한을 알려 준다. 별칭·변수·프리셋 같은 관리 노드와 크리에이티브·관전 모드·콘솔은 제한이 없다 | `permissions.survival_tools`, `PermissionServiceTest` | `PermissionService`, `ModeRefusal`, `ClientPermissionStore` |
+| ADM-PERM-10 | 도구가 막힌 게임 모드에서는 선택 완드(나무 도끼)·나침반과 도구나 브러시를 묶은 아이템이 평범한 아이템으로 동작한다(나무 도끼로 블록을 캐고 선택 지점은 바뀌지 않음) | `permissions.survival_tools` | `PermissionService`, `WandEventHandler`, `ToolEventHandler`, `BrushEventHandler`, `BuildPaliCoreFabricModClient` |
+| ADM-PERM-11 | 게임 모드가 바뀌면 탭 자동완성, 에디터 잠금, 플레이어 능력(먼 거리 닿기 등)이 바로 따라 바뀐다 | `permissions.survival_tools` | `PermissionSyncService`, `Capabilities` |
 
 ### 땅 보호 연동 (`landProtection`)
 

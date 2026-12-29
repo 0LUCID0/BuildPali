@@ -79,6 +79,8 @@ public final class ServerEditorActionHandler {
                     new SelectionCustomPayloads.ProtectionPreviewPayload(origin, sx, sy, sz, bits));
                 return;
             }
+            // the lists are read-only, and the permission summary among them says why the rest is locked
+            if (!"registry".equals(p.tool()) && !PermissionService.modeAllowsTools(player)) return;
             if ("op".equals(p.tool())) {
                 EditorOpActionDispatcher.handleOp(player, p);
                 return;

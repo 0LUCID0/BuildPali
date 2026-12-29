@@ -2144,6 +2144,7 @@
   "gui.pattern.type.simplex": "Simplex",
   "gui.pattern.type.surface": "Surface",
   "gui.pattern.type.voronoi": "Voronoi",
+  "gui.permission.survival": "BuildPali's tools work in creative mode. In survival they need the permission %s.",
   "gui.permission.denied_editor": "No permission to open the editor (%s)",
   "gui.permission.denied_feature": "Permission required: %s",
   "gui.permission.locked_hint": "Locked — requires %s",

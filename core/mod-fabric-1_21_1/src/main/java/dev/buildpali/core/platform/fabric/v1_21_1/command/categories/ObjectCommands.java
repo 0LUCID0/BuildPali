@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.AxisArgumentType;
@@ -27,6 +28,7 @@ public final class ObjectCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> obj = CommandManager.literal("object")
+            .requires(PermissionService::modeAllowsTools)
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
         // /bp object scan [radius] [at=x,y,z]: round the player, or round the block given (the editor's scan clicks one)

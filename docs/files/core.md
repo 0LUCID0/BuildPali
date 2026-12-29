@@ -1116,6 +1116,7 @@ Registers and dispatches editor commands.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
 - `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
 - `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
+- `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
@@ -1692,6 +1693,7 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
 
 - `LocalizationServiceTest.java` — How many of something: grouped, 1,000,000.
+- `PermissionServiceTest.java` — Which nodes survival mode takes away: those that build, a new one included, not those that manage the server.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/util
 

@@ -6,8 +6,9 @@ import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +19,8 @@ import org.slf4j.LoggerFactory;
  *   <li>a permission mod's TRUE or FALSE is the answer - a node denied stays denied for an operator too;</li>
  *   <li>no value set (or no permission mod): the operator level given ({@code fallbackLevel}).</li>
  * </ul>
+ * BuildPali is a creative tool: a player in survival or adventure mode has none of its tool nodes, operator or world
+ * host or not, without {@link #SURVIVAL_NODE}, which only a permission mod gives (no operator level does).
  * A server can rename BuildPali's nodes to its own (config/buildpali/permissions.csv, "buildpali.node,their.node" a
  * line), e.g. to the nodes it already gives for another editor.
  *
@@ -27,6 +30,14 @@ import org.slf4j.LoggerFactory;
 public final class PermissionService {
 
     private static final Logger LOG = LoggerFactory.getLogger("buildpali-permissions");
+
+    /** Lets a player use BuildPali's tools in survival and adventure mode too. */
+    public static final String SURVIVAL_NODE = "buildpali.survival";
+    /** Above every operator level (and the world host's): only a permission mod's answer grants it. */
+    public static final int NO_LEVEL = 5;
+    /** What a node is named that manages the server or names things rather than building: the game mode doesn't matter. */
+    private static final List<String> ANY_MODE = List.of(SURVIVAL_NODE, "buildpali.custom", "buildpali.alias.",
+        "buildpali.args.", "buildpali.preset.", "buildpali.blockentity.", "buildpali.bypass.", "buildpali.tutorial.");
 
     private record Cached(boolean allowed, long expiresAt) {}
 
@@ -55,8 +66,30 @@ public final class PermissionService {
             && player.getServer().isHost(player.getGameProfile());
     }
 
+    /**
+     * Whether the source's game mode lets it use BuildPali's tools: always for the console and in creative and
+     * spectator mode, in survival and adventure mode with {@link #SURVIVAL_NODE}. Without it an item bound to a tool
+     * (the wand's wooden axe too) is the plain item.
+     */
+    public static boolean modeAllowsTools(ServerCommandSource source) {
+        if (source == null) return false;
+        var player = source.getPlayer();
+        if (player == null || player.interactionManager == null) return true;
+        return !player.interactionManager.getGameMode().isSurvivalLike() || hasPermission(source, SURVIVAL_NODE, NO_LEVEL);
+    }
+
+    public static boolean modeAllowsTools(ServerPlayerEntity player) {
+        return player != null && modeAllowsTools(player.getCommandSource());
+    }
+
+    /** Whether {@code node} is for building (refused in survival), not for managing the server. */
+    static boolean isToolNode(String node) {
+        return node.startsWith("buildpali.") && ANY_MODE.stream().noneMatch(node::startsWith);
+    }
+
     public static boolean hasPermission(ServerCommandSource source, String node, int fallbackLevel) {
         if (source == null) return false;
+        if (node != null && isToolNode(node) && !modeAllowsTools(source)) return false;
         var player = source.getPlayer();
         if (node == null || node.isBlank()) {
             try {

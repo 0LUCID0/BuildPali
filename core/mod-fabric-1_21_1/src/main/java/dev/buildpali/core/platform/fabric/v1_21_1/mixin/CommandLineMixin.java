@@ -7,6 +7,7 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.LineRuns;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.LineVariables;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ModeRefusal;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import java.util.List;
 import net.minecraft.server.command.CommandManager;
@@ -34,6 +35,10 @@ public abstract class CommandLineMixin {
     @Inject(method = "execute", at = @At("HEAD"), cancellable = true, require = 1)
     private void buildpali$beforeCommand(ParseResults<ServerCommandSource> parse, String command, CallbackInfo ci) {
         ServerCommandSource source = parse.getContext().getSource();
+        if (ModeRefusal.refused(source, command)) {
+            ci.cancel();
+            return;
+        }
         if (!LineVariables.takeFilled(command)) {
             List<String> lines;
             try {

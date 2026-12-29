@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -47,6 +48,7 @@ public class BrushEventHandler {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer) || hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         ItemStack heldItem = serverPlayer.getStackInHand(hand);
         BrushManager brushManager = BuildPaliCoreFabricMod.getBrushManager();
         if (heldItem.isEmpty() || brushManager == null) return ActionResult.PASS;
@@ -62,6 +64,7 @@ public class BrushEventHandler {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
             return ActionResult.PASS;
         }
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }

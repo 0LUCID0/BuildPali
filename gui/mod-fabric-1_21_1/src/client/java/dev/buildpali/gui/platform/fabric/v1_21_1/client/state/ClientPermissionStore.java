@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
+import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteEntry;
@@ -16,6 +17,9 @@ import java.util.Map;
  * {@code permissions_summary} S2C packets on join, handshake, and live permission/config changes.
  */
 public final class ClientPermissionStore {
+
+    /** The server's node for using the tools in survival mode (core's PermissionService). */
+    private static final String SURVIVAL_NODE = "buildpali.survival";
 
     private static volatile Map<String, Boolean> permissions = Collections.emptyMap();
     private static volatile boolean received = false;
@@ -67,6 +71,22 @@ public final class ClientPermissionStore {
         return Boolean.TRUE.equals(permissions.get(node));
     }
 
+    /**
+     * Whether the game mode is what locks the tools: survival or adventure mode on a server that doesn't give this
+     * player {@link #SURVIVAL_NODE}.
+     */
+    public static boolean modeLocked() {
+        if (!received || has(SURVIVAL_NODE)) return false;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc != null && mc.interactionManager != null && mc.interactionManager.getCurrentGameMode().isSurvivalLike();
+    }
+
+    /** What {@code key} (a gui.permission text naming the node) says, or that creative mode is what is missing. */
+    public static String lockedText(String key, String node) {
+        return (modeLocked() ? GuiText.tr("gui.permission.survival", SURVIVAL_NODE)
+            : GuiText.tr(key, node == null ? "" : node)).getString();
+    }
+
     public static boolean canOpenEditor() {
         return has("buildpali.editor");
     }
@@ -82,7 +102,7 @@ public final class ClientPermissionStore {
     public static void notifyDenied(String node) {
         String n = node == null || node.isBlank() ? "buildpali.edit" : node;
         ToastNotificationManager.getInstance().showToast(
-            GuiText.tr("gui.permission.denied_feature", n).getString(),
+            lockedText("gui.permission.denied_feature", n),
             ToastNotificationManager.ToastType.WARNING);
     }
 

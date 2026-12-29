@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.MinecraftClient;
@@ -94,7 +95,7 @@ public final class SculptModeHandler {
     }
 
     public static void onClientTick(MinecraftClient mc) {
-        if (!active) return;
+        if (!active || ClientPermissionStore.modeLocked()) return;
         if (mc.player == null || mc.world == null) return;
         if (mc.currentScreen != null) return; // GUI open — no sculpting
 
