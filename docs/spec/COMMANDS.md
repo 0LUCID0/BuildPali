@@ -319,9 +319,10 @@
 | `/bp object bake` |  | 선택한 오브젝트의 지금 배치를 원본 블록에 굳히기 (reset으로 되돌릴 수 없음) |
 | `/bp object clear` |  | 선택한 오브젝트 해제 |
 | `/bp object clone` | `<dx> <dy> <dz>` | 선택한 오브젝트 복제 |
-| `/bp object delete` |  | 선택한 오브젝트 지우기 |
+| `/bp object delete` | `<type> <opts>` | 고른 오브젝트 지우기. 종류를 쓰면(tree, building 등) 스캔한 것 가운데 그 종류를 모두 지움 |
 | `/bp object flip` | `<axis>` | 선택한 오브젝트 뒤집기 (축 또는 me, 생략 가능) |
 | `/bp object info` |  | 선택한 오브젝트 정보 |
+| `/bp object keep` | `<type> <opts>` | 스캔한 것 가운데 이 종류만 남기고 나머지 지우기 (지형과 불확실한 것은 남김) |
 | `/bp object list` |  | 스캔한 오브젝트 목록 |
 | `/bp object move` | `<dx> <dy> <dz> <opts>` | 선택한 오브젝트 옮기기 (copy=true / -c: 복사해서) |
 | `/bp object next` |  | 다음 오브젝트 선택 |
@@ -332,8 +333,9 @@
 | `/bp object rotate` | `<angle> <axis> <opts>`<br>`<angle> <opts>` | 선택한 오브젝트를 아무 각도로 회전 (축 x, y, z와 mode=shear\|smooth 생략 가능) |
 | `/bp object scale` | `<x> <y> <z>` | 선택한 오브젝트 크기 바꾸기 (0.25~4, 축별 y z 생략 가능) |
 | `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 선택(반경을 주거나 선택이 없으면 주변)을 나무 한 그루씩과 나머지 오브젝트로 나누기 |
+| `/bp object species` | `<species>` | 고른 나무의 수종 바꾸기 (모양은 그대로) |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
-| `/bp object use` | `<id>` | ID로 오브젝트 선택 |
+| `/bp object use` | `<id> <opts>` | ID나 번호로 고르기. 종류를 쓰면(tree kind=oak) 그 종류를 모두 고름 |
 
 ## run
 

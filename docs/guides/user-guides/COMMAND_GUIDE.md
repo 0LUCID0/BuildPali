@@ -822,6 +822,7 @@ execute store result score #changed build run bp edit replace dirt stone
 /bp object scan <radius> [at=x,y,z] # 주변 또는 좌표 둘레 스캔 (반경 1~maxSearchRadius)
 /bp object list                # 감지된 객체 목록 표시
 /bp object use <id>            # 특정 ID의 객체 선택
+/bp object use tree kind=oak   # 스캔한 자란 참나무를 모두 선택
 /bp object target              # 시선(Raycast)이 향하는 객체 즉시 선택
 /bp object next                # 다음 객체 순차 선택
 /bp object prev                # 이전 객체 순차 선택
@@ -845,6 +846,15 @@ execute store result score #changed build run bp edit replace dirt stone
 
 # 객체 삭제 (공기 블록으로 치환)
 /bp object delete
+
+# 스캔한 것 가운데 자란 나무를 모두 지우기 (사람이 만든 나무는 남음)
+/bp object delete tree
+# 사람이 만든 나무까지 모두 지우기
+/bp object delete tree made=all
+# 나무만 남기고 건물·길·레드스톤·장식 지우기 (땅은 남음)
+/bp object keep tree
+# 고른 나무를 모양 그대로 가문비나무로 바꾸기
+/bp object species spruce
 
 # 객체 내 특정 블록 치환
 /bp object replace <from> <to>

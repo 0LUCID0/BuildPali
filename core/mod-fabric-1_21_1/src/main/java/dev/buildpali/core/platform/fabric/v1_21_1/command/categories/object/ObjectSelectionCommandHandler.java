@@ -53,14 +53,14 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
-        String selectedId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
+        java.util.Set<String> selected = java.util.Set.copyOf(VoxelObjectSessionManager.getInstance().getSelectedIds(player.getUuidAsString()));
         say(ctx.getSource(), "msg.object.list_header", "count", objects.size());
 
         for (Map.Entry<String, VoxelObject> entry : objects.entrySet()) {
             String key = entry.getKey();
             VoxelObject obj = entry.getValue();
-            boolean isSel = key.equals(selectedId);
-            say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name(),
+            boolean isSel = selected.contains(key);
+            say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name() + note(obj),
                 "blocks", formatCount(obj.blockCount()), "type", typeName(obj.objectType()), "pivot", obj.pivot());
         }
 
@@ -155,6 +155,8 @@ public final class ObjectSelectionCommandHandler {
             return 0;
         }
 
+        int others = VoxelObjectSessionManager.getInstance().getSelectedIds(player.getUuidAsString()).size() - 1;
+        if (others > 0) say(ctx.getSource(), "msg.object.info_several", "count", formatCount(others));
         String selId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
         // where it stands now (the source baked with its transform), not the box it was scanned in
         int[] box = VoxelObjectSessionManager.getInstance().placedBounds(player.getUuidAsString(), selId, obj);

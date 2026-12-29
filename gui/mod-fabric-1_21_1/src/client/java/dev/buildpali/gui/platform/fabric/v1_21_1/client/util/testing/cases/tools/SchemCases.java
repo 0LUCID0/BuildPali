@@ -528,6 +528,70 @@ public final class SchemCases {
                     : "FAIL " + woodResult + "; object use sent with the scan chose " + woodUsed + " (want obj-2); undo restored the blocks=" + back + ", trees after undo=" + trees + " (want 2)";
             }, 0));
 
+        // 종류로 고르고 지우기(CMD-OBJECT-26, 27, 28) — 자란 참나무 하나, 놓은 잎으로 만든 참나무 하나, 판자 집 한 채.
+        //     나무를 고르면 자란 것만 골라지고 수종을 바꾸면 그 나무만 가문비가 된다. 나무를 지우면 만든 나무와 집은 남고,
+        //     나무만 남기면 집만 없어진다. 명령마다 되돌리기 한 번이면 그 앞과 같다.
+        CASES.add(new Case("object.acts_on_all_trees", 420,
+            () -> {
+                groupStep = 0;
+                groupWait = 0;
+                groupSeen.clear();
+                BlockPos r = regionMin(420);
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    for (BlockPos p : BlockPos.iterate(r, r.add(11, 1, 11))) {
+                        w.setBlockState(p, (p.getY() == r.getY() ? Blocks.DIRT : Blocks.GRASS_BLOCK).getDefaultState());
+                    }
+                    sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "place feature minecraft:oak " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                    var leaves = Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true)
+                        .with(net.minecraft.block.LeavesBlock.DISTANCE, 1);
+                    for (BlockPos p : BlockPos.iterate(r.add(1, 5, 7), r.add(3, 7, 9))) w.setBlockState(p, leaves);
+                    for (int y = 2; y < 7; y++) w.setBlockState(r.add(2, y, 8), Blocks.OAK_LOG.getDefaultState());
+                    for (BlockPos p : BlockPos.iterate(r.add(7, 2, 5), r.add(11, 5, 10))) {
+                        boolean inside = p.getX() > r.getX() + 7 && p.getX() < r.getX() + 11 && p.getZ() > r.getZ() + 5 && p.getZ() < r.getZ() + 10
+                            && p.getY() < r.getY() + 5;
+                        if (!inside) w.setBlockState(p, Blocks.BRICKS.getDefaultState());
+                    }
+                    w.setBlockState(r.add(9, 3, 5), Blocks.GLASS.getDefaultState());
+                    return true;
+                }, false);
+                teleportLooking(r.add(0, 2, 5), 0f, 0f);
+                GuiEditorPackets.selectPos(1, r);
+                GuiEditorPackets.selectPos(2, r.add(11, 11, 11));
+            },
+            () -> { },
+            () -> { },
+            () -> {
+                if (bpJobs() != 0 || --groupWait > 0) return false;
+                groupSeen.add(groupCounts());
+                String[][] steps = {{"object scan", "object use tree", "object species spruce"}, {"UNDO"}, {"object delete tree"}, {"UNDO"},
+                    {"object keep tree"}, {"UNDO"}, {"object delete tree made=all"}, {"UNDO"}};
+                if (groupStep == steps.length) return true;
+                for (String c : steps[groupStep]) {
+                    if (c.equals("UNDO")) GuiEditorPackets.op("undo");
+                    else runCommand(c);
+                }
+                groupStep++;
+                groupWait = 20;
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(420);
+                onServer(sv -> {
+                    for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
+                    return true;
+                }, false);
+                // {grown oak logs, grown spruce logs, built tree's logs, house blocks}
+                String start = groupSeen.get(0);
+                int grown = Integer.parseInt(start.split(" ")[0]);
+                String house = start.split(" ")[3];
+                List<String> want = List.of(start, "0 " + grown + " 5 " + house, start, "0 0 5 " + house, start, grown + " 0 5 0", start,
+                    "0 0 0 " + house, start);
+                return grown >= 4 && want.equals(groupSeen)
+                    ? "PASS species, delete and keep took the grown tree, the built one only when asked, and one undo each brought all back"
+                    : "FAIL seen " + groupSeen + " want " + want;
+            }, 0));
+
         // 도형 오브젝트(CMD-OBJECT-19, 20) — object=true 로 남긴 원기둥(반지름 4, 길이 3)을 X로 90도, Y로 37도 돌리면
         //     블록을 옮기지 않고 도형을 다시 그려, 기울어진 축의 원기둥과 칸 하나까지 같다. 옵션이 없으면 아무것도
         //     안 놓이고, 전단 회전으로 블록을 옮기면 테두리 칸이 다르다. 되돌리기 세 번(놓기, 두 회전)이면 처음대로.
@@ -1165,6 +1229,25 @@ public final class SchemCases {
                         + " merged Invisible:1b made the armor stand invisible"
                     : "FAIL sawDiamonds=" + nbtSawDiamonds + " name=" + got[0] + " items=" + got[1] + " invisible=" + got[2]);
             }, 0));
+    }
+
+    private static int groupStep, groupWait;
+    private static final List<String> groupSeen = new ArrayList<>();
+
+    /** Logs of the grown tree as oak and as spruce, logs of the built tree, and blocks of the house. */
+    private static String groupCounts() {
+        BlockPos r = regionMin(420);
+        return onServer(sv -> {
+            int[] n = new int[4];
+            for (BlockPos p : BlockPos.iterate(r.add(0, 2, 0), r.add(11, 11, 11))) {
+                var s = sv.getOverworld().getBlockState(p);
+                boolean built = p.getZ() == r.getZ() + 8;
+                if (s.isOf(Blocks.OAK_LOG)) n[built ? 2 : 0]++;
+                else if (s.isOf(Blocks.SPRUCE_LOG)) n[1]++;
+                else if (s.isOf(Blocks.BRICKS) || s.isOf(Blocks.GLASS)) n[3]++;
+            }
+            return n[0] + " " + n[1] + " " + n[2] + " " + n[3];
+        }, "no answer");
     }
 
     private static int woodPhase, woodWait;

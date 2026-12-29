@@ -11,7 +11,7 @@
 | [3dio](3dio.md) | 35 |
 | [ai](ai.md) | 319 |
 | [api](api.md) | 201 |
-| [core](core.md) | 1213 |
+| [core](core.md) | 1220 |
 | [docs](docs.md) | 41 |
 | [examples](examples.md) | 1 |
 | [gradle](gradle.md) | 8 |

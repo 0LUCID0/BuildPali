@@ -152,10 +152,12 @@ final class HelpFlowRegistry {
         flow("object scan").next("object list", "object use").related("object analyze");
         flow("object list").next("object use");
         flow("object use").next("object info", "object move", "object rotate", "object flip", "object clone", "object delete",
-            "object replace").related("object target", "object clear");
+            "object species", "object replace").related("object target", "object clear");
         flow("object next").related("object prev", "object use");
         flow("object target").related("object next");
         flow("object repeat").related("object analyze", "history undo");
+        flow("object keep").next("history undo").related("object delete", "object list");
+        flow("object species").next("history undo").related("object use", "object replace");
 
         // ---- entity: place a display, then change it
         flow("entity place").next("entity edit", "entity move", "entity rotate", "entity scale").related("history undo");

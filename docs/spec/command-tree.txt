@@ -798,9 +798,14 @@ bp object clear
 bp object clone
 bp object clone <dx> <dy> <dz>
 bp object delete
+bp object delete <type>
+bp object delete <type> <opts>
 bp object flip
 bp object flip <axis>
 bp object info
+bp object keep
+bp object keep <type>
+bp object keep <type> <opts>
 bp object list
 bp object move <dx> <dy> <dz>
 bp object move <dx> <dy> <dz> <opts>
@@ -822,8 +827,11 @@ bp object scan
 bp object scan <opts>
 bp object scan <radius>
 bp object scan <radius> <opts>
+bp object species
+bp object species <species>
 bp object target
 bp object use <id>
+bp object use <id> <opts>
 bp run
 bp run <command>
 bp schematic

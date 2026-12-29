@@ -12,17 +12,19 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectGroupCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectModificationCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectSelectionCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
+import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectSelectionCommandHandler.inTurn;
 
 /**
- * World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, replace, repeat, analyze, info).
+ * World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, keep, species, replace, repeat, analyze, info).
  * Registers command structure and delegates to specialized subcategory handlers.
  */
 public final class ObjectCommands {
@@ -55,10 +57,11 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("list")
             .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeList(ctx))));
 
-        // /bp object use <id>
+        // /bp object use <id>, or /bp object use <type> [kind=] [made=] [unsure=]: every object of that type
         obj.then(CommandManager.literal("use")
-            .then(CommandManager.argument("id", StringArgumentType.string())
-                .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeSelect(ctx, StringArgumentType.getString(ctx, "id"))))));
+            .then(OptionsArgument.attach(CommandManager.argument("id", StringArgumentType.string()).suggests(ObjectGroupCommandHandler::suggestTypes),
+                ObjectGroupCommandHandler.WHICH, ObjectGroupCommandHandler.VALUES,
+                (ctx, o) -> ObjectGroupCommandHandler.use(ctx, StringArgumentType.getString(ctx, "id"), o))));
 
         // /bp object target
         obj.then(CommandManager.literal("target")
@@ -150,9 +153,26 @@ public final class ObjectCommands {
                                 IntegerArgumentType.getInteger(ctx, "dy"),
                                 IntegerArgumentType.getInteger(ctx, "dz"), true))))));
 
-        // /bp object delete
+        // /bp object delete: the selected; /bp object delete <type> [kind=] [made=] [unsure=]: every object of that type
         obj.then(CommandManager.literal("delete")
-            .executes(ObjectModificationCommandHandler::executeDelete));
+            .executes(ObjectModificationCommandHandler::executeDelete)
+            .then(OptionsArgument.attach(CommandManager.argument("type", StringArgumentType.word()).suggests(ObjectGroupCommandHandler::suggestTypes),
+                ObjectGroupCommandHandler.WHICH, ObjectGroupCommandHandler.VALUES,
+                (ctx, o) -> ObjectGroupCommandHandler.delete(ctx, StringArgumentType.getString(ctx, "type"), o))));
+
+        // /bp object keep <type> [kind=] [made=] [unsure=]: takes the other objects away
+        obj.then(CommandManager.literal("keep")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "keep"))
+            .then(OptionsArgument.attach(CommandManager.argument("type", StringArgumentType.word()).suggests(ObjectGroupCommandHandler::suggestTypes),
+                ObjectGroupCommandHandler.WHICH, ObjectGroupCommandHandler.VALUES,
+                (ctx, o) -> ObjectGroupCommandHandler.keep(ctx, StringArgumentType.getString(ctx, "type"), o))));
+
+        // /bp object species <name>: the selected trees as another species
+        obj.then(CommandManager.literal("species")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "object", "species"))
+            .then(CommandManager.argument("species", IdentifierArgumentType.identifier())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(ObjectModificationCommandHandler.species().keySet(), b))
+                .executes(ctx -> ObjectModificationCommandHandler.executeSpecies(ctx, IdentifierArgumentType.getIdentifier(ctx, "species").toString()))));
 
         // /bp object replace <from> <to>
         obj.then(CommandManager.literal("replace")
