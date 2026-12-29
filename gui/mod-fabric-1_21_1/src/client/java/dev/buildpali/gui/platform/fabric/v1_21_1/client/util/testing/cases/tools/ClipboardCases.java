@@ -151,14 +151,16 @@ public final class ClipboardCases {
             () -> {
                 BlockPos r = regionMin(434);
                 MouseCases.begin();
-                MouseCases.step(4, () -> { selRegion(434, 1, 0); runCommand("edit set diamond_block"); runCommand("clipboard copy"); });
+                // a selection goes by packet and a command straight to the server: a step apart, or the command is first
+                MouseCases.step(4, () -> selRegion(434, 1, 0));
+                MouseCases.step(4, () -> { runCommand("edit set diamond_block"); runCommand("clipboard copy"); });
                 MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(4, () -> selRegion(434, 1, 4));
                 MouseCases.step(10, () -> {
                     onServer(sv -> {
                         PlayerWorkQueue.getOrCreate(MC.player.getUuidAsString()).startJob(slot -> slowEdit = slot);
                         return true;
                     }, false);
-                    selRegion(434, 1, 4);
                     runCommand("edit set gold_block");                              // 125
                     runCommand("clipboard copy");
                     runCommand("clipboard apply hollow 1");
