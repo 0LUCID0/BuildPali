@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.logic.permission.PermissionMapper;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.fabricmc.fabric.api.util.TriState;
@@ -76,7 +77,7 @@ public final class PermissionService {
     public static boolean modeAllowsTools(ServerCommandSource source) {
         if (source == null) return false;
         var player = source.getPlayer();
-        if (player == null || player.interactionManager == null) return true;
+        if (player == null || player.interactionManager == null || ServerBuilder.is(player)) return true;
         return !player.interactionManager.getGameMode().isSurvivalLike() || hasPermission(source, SURVIVAL_NODE, NO_LEVEL);
     }
 
@@ -105,7 +106,9 @@ public final class PermissionService {
                 return false;
             }
         }
-        String actor = player != null ? player.getUuidAsString() : "console";
+        // a command block or the console: a permission mod knows no such player, and each has a level of its own
+        if (ServerBuilder.is(player)) return source.hasPermissionLevel(fallbackLevel);
+        String actor = player != null ? player.getUuidAsString() : "console " + source.hasPermissionLevel(fallbackLevel);
         String key = node + "|" + fallbackLevel + "|" + actor;
 
         long ttlMs = 2000L;

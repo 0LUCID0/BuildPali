@@ -46,7 +46,7 @@ public class WorldEditCommands {
         java.util.regex.Pattern.compile("\\s+seed=(\\S*)(?=\\s|$)", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     /** The seed the last {@link #execute} ran with; a result or record keeps it so {@code seed=} can repeat it. */
-    private long seed;
+    private PositionRandom.CommandSeed commandSeed;
 
     // Per-command mask state (set by platform layer before execute())
     private Mask activeMask = null;
@@ -86,7 +86,12 @@ public class WorldEditCommands {
      * for it. Passing it back as {@code seed=} gives the same blocks for the same cells.
      */
     public long seed() {
-        return seed;
+        return commandSeed == null ? 0L : commandSeed.value();
+    }
+
+    /** The seed to show in a successful job's result when a random operation used an automatically assigned seed. */
+    public Long generatedSeedUsed() {
+        return commandSeed == null ? null : commandSeed.generatedAndUsed();
     }
 
     /** Set per-operation mask (applied after each setBlockIfWithin call). */
@@ -154,20 +159,20 @@ public class WorldEditCommands {
                 normalizedCmd = (normalizedCmd.substring(0, seedWord.start()) + normalizedCmd.substring(seedWord.end())).trim();
             }
         }
-        seed = given != null ? given : PositionRandom.freshSeed();
-        EditEvents.seeded(sourceId, seed);
+        commandSeed = new PositionRandom.CommandSeed(given);
+        EditEvents.seeded(sourceId, commandSeed.value());
         // masks and patterns read the world as it was before this edit, even past the session's hold limit
         WorldAccess reads = session != null && worldAccess != null ? session.preEditView(worldAccess) : worldAccess;
         if (session != null && worldAccess != null) {
-            session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, sourceId, seed));
+            session.setPatternEnvironment(reads::getBlock, SessionPatternContext.of(reads, sourceId, commandSeed));
         }
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the binding
         BlockPos3i maskOrigin = selectionPos1 != null ? selectionPos1 : currentPosition;
         MaskBinding.bind(activeMask, reads, selectionPos1, selectionPos2, maskOrigin,
-            session != null ? session.getSourceId() : null, seed);
+            session != null ? session.getSourceId() : null, commandSeed);
         MaskBinding.bind(globalMask, reads, selectionPos1, selectionPos2, maskOrigin,
-            session != null ? session.getSourceId() : null, seed);
+            session != null ? session.getSourceId() : null, commandSeed);
 
         // a mask that reads neighbours must see the world as it was: the session then holds writes until commit
         if (session != null) {

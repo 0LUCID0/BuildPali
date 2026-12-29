@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -105,6 +106,21 @@ class CommandSeedTest {
         assertNotEquals(a, b, "so two sets in a row do not repeat one pattern");
         fresh();
         assertEquals(a, set("set stone,dirt,gold_block seed=" + seedA), "the reported seed replays the first");
+    }
+
+    /** The result message tells a drawn seed, and only when something random read it. */
+    @Test
+    void aDrawnSeedIsToldOnlyWhenItWasUsed() throws Exception {
+        fresh();
+        set("set stone");
+        assertNull(commands.generatedSeedUsed(), "nothing random in a set of one block");
+        set("set stone,dirt seed=7");
+        assertNull(commands.generatedSeedUsed(), "the player wrote it");
+        Map<String, String> mixed = set("set stone,dirt");
+        Long told = commands.generatedSeedUsed();
+        assertEquals(commands.seed(), told);
+        fresh();
+        assertEquals(mixed, set("set stone,dirt seed=" + told), "the told seed repeats the result");
     }
 
     @Test

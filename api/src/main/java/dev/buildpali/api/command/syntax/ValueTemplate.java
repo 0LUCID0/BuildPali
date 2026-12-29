@@ -660,7 +660,7 @@ public final class ValueTemplate {
     }
 
     /** {@code outer} with one more name, which hides an outer one of the same name. */
-    private static Scope inside(Scope outer, String name, String value) {
+    public static Scope inside(Scope outer, String name, String value) {
         return new Scope() {
             @Override
             public String value(String asked) {

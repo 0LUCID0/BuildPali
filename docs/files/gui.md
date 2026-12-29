@@ -16,12 +16,6 @@ Platform-free layout maths: modal and panel widths and fill percents from the sc
 
 - `ResponsiveLayoutMath.java` — 플랫폼 비종속 반응형 레이아웃 연산 유틸리티 (Responsive Layout Math).
 
-## gui/common/src/main/java/dev/buildpali/gui/common/macro
-
-Action sequences (macros) kept as readable action cards that the player can record, reorder and replay step by step.
-
-- `ActionSequenceStore.java` — GUI 액션 시퀀스 및 매크로 공통 저장소 (ActionSequenceStore) CLI 텍스트 명령어의 단순 나열을 지양하고, 사용자가 읽기 쉽고 제어하기 쉬운 '시각적 액션 카드(Action Card)' 블록 단위로 건축 시퀀스를 보관하고 순차 재생합니다.
-
 ## gui/common/src/main/java/dev/buildpali/gui/common/math
 
 Renderer-free maths for editor panels: RGB/HSV colour conversion, and checking and pretty-printing deform formulas.
@@ -56,10 +50,6 @@ Pure-logic plan for the in-game editor harness: which cases belong to which suit
 ## gui/common/src/test/java/dev/buildpali/gui/common/layout
 
 - `ResponsiveLayoutBoundsTest.java` — Checks that responsive widths and fill, column and weighted percentages stay inside the screen at every size.
-
-## gui/common/src/test/java/dev/buildpali/gui/common/macro
-
-- `ActionSequenceStoreTest.java` — Checks macro sequences: creating, editing and reordering cards, recording, and replay that does not record itself.
 
 ## gui/common/src/test/java/dev/buildpali/gui/common/math
 
@@ -308,6 +298,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
+- `MacroWindow.java` — The window for the player's macros: record, play, and change the steps, dragging one to another place.
 - `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
 - `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
@@ -635,6 +626,7 @@ Maintains editor selections, tools and synchronized client state.
 - `GuiStateManager.java` — GUI 상태 관리 - 모든 GUI 상태를 중앙에서 관리
 - `HistoryListStore.java` — The history view's rows as the server last sent them (core's history-list receiver calls #set): "time\twhat it did", the undo side first — most recent first — then the redo side, next first.
 - `JobListStore.java` — The player's edit jobs and the server's tick time as the server last sent them (core's jobs receiver calls #set); the job monitor and the monitoring panel ask again with #requestIfStale while they are drawn.
+- `MacroListStore.java` — The macros the server says this player can play, for the macro window: which there are, whose, and their steps.
 - `MaskRecipe.java` — A mask put together from conditions instead of typed: groups of conditions, where a block matches when every condition of any one group holds (the mask text's | between groups, & inside one, !
 - `NbtViewStore.java` — The NBT editor's target as the server last sent it (core's nbt-view receiver calls #set, on the client thread).
 - `RecentBlocks.java` — The blocks used last (up to 24, newest first), kept with the settings: the first row of every block list.
@@ -716,7 +708,6 @@ Resolves key combinations and editor input preferences.
 - `KeyComboParser.java` — Parses human-readable keybind combo strings (e.g.
 - `KeymapPresetManager.java` — The control schemes, each with its keys and its mouse buttons, and the user's own saved key set.
 - `LargeNumberFormatter.java` — Formats counts, volumes, and large numbers according to configurable notation preferences.
-- `MacroManager.java` — 명령 매크로 시스템.
 - `MirrorModeManager.java` — X/Y/Z 미러(대칭) 빌딩 모드 관리자.
 - `ModuleAvailabilityRegistry.java` — 런타임에 어떤 BuildPali 선택적 모듈이 로드되어 있는지 확인하는 레지스트리.
 - `ServerResponseParser.java` — BuildPali 서버 응답 메시지 파싱.
@@ -779,12 +770,15 @@ Command tree, alias, permission, chunk, utility/world panel, mod compatibility, 
 - `CommandRootCases.java` — The aliases mounted as root commands: each name tried once (each preset is listed under two owners, and was tried twice), and all of them again in the dispatcher a /reload makes (one record of what was ours, shared by...
 - `DocTreeCases.java` — Every /bp command path the server really has, written to command-tree.txt in the run dir ("bp edit set " a line): what the docs' commands and the tree's structure rules are checked against (a literal registered from a...
 - `GoldenRunCases.java` — Scores the golden set by running each saved model reply in the world its case describes and reading the AI runner's result: a reply counts when every command it ran succeeded, not when its text matches a form.
+- `MacroCases.java` — Editor harness cases: a macro keeps what is typed, plays it in order as one edit, and its steps change places by command and by dragging.
 - `McpCases.java` — End-to-end in-game MCP v1 server harness case: starts /bp ai mcp start, stages an edit.propose via authenticated HTTP JSON-RPC, verifies the S2C ghost preview arrives in ClipboardGhostStore#getDragBlocks(), applies it...
 - `ModBlockCases.java` — Editor harness cases: block picking with another mod's blocks loaded, plus UI font and icon checks and text benchmarks.
 - `PermissionCases.java` — BuildPali's permission checks as a permission mod answers them (this case plays the mod, through the Fabric Permissions API's check event): a node denied is denied to an operator too and its command refused; a node gr...
 - `ResourcePackCases.java` — The face table and the player's colour table under a resource pack: a small pack written for the run (stone a flat red 16px, dirt a flat blue 32px, oak planks 64px stripes, red wool painted blue) is turned on, and the...
+- `ServerBuildCases.java` — Editor harness cases: a command block's and a function's /bp builds without a player, and its count reaches a score.
 - `UtilCases.java` — Editor harness cases: Util and sys commands, jobs, world rules and sync.
 - `UtilWorldPanelCases.java` — World properties panel, sky clock, bed/farm/mob detail, and block rule cases (migrated off owo-lib).
+- `VanillaRunCases.java` — Editor harness cases: /bp run undoes what the game's own commands change, blocks, chests and entities.
 - `WorldRelightCase.java` — Exercises a full lighting pass on a loaded End chunk from a command source with no player selection.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/cases/tools

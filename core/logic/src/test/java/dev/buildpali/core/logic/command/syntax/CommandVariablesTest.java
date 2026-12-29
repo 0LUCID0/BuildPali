@@ -76,6 +76,8 @@ class CommandVariablesTest {
         for (String[] c : same) assertEquals(c[1], fill(c[0]), c[0]);
         assertEquals("bp edit set sign(oak_sign,'3-5')", fill("bp edit set sign(oak_sign,'$r-$rim')"), "a text stays a text");
         assertEquals("bp near sign 3-5", fill("bp near sign $r-$rim"));
+        assertEquals("bp generate sphere stone 3 scale=pick(0.5,3) seed=7", fill("bp generate sphere stone 3 scale=pick(0.5,$r) seed=7"),
+            "the command draws a pick itself");
         assertEquals("bp generate sphere stone 3 mask=3-5", fill("bp generate sphere stone 3 mask=$r-$rim"));
         assertEquals(Arrays.asList("bp generate sphere stone 2 at=110,64,0", "bp generate sphere stone 4 at=120,64,0"),
             lines("bp generate sphere stone $i*2 at=100+$i*10,64,0 for=(i=1..$r-1)"), "a range is a number place too");

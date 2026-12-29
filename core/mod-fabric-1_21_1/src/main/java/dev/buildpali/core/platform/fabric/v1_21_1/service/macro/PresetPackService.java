@@ -69,7 +69,7 @@ public final class PresetPackService {
                 }
             }
         }
-        MacroService.getInstance().setPresetMacros(manager.allEnabledMacros());
+        MacroService.getInstance().setShared(manager.allEnabledMacros());
         dev.buildpali.core.logic.type.KeywordSet.setWordAliases(manager.allEnabledWords());
     }
 
@@ -147,10 +147,7 @@ public final class PresetPackService {
             }
         }
         if (all || types.contains("macros")) {
-            Map<String, List<String>> playerMacros = MacroService.getInstance().getAllPlayerMacros().get(playerId);
-            if (playerMacros != null) {
-                pack.setMacros(playerMacros);
-            }
+            pack.setMacros(MacroService.getInstance().writtenOf(playerId));
         }
         PresetPackManager.ImportResult res = manager.importPack(pack, true);
         if (res.imported) syncRuntimeBindings();

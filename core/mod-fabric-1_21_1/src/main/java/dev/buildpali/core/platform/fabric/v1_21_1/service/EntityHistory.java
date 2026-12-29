@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
@@ -53,11 +54,57 @@ public final class EntityHistory {
         return !(e instanceof EnderDragonPart) && e.saveSelfNbt(nbt) ? nbt : null;
     }
 
+    /** An entity as it stands: its own data without its riders, with them, and what it rides (null: nothing). */
+    public record State(NbtCompound own, NbtCompound whole, UUID vehicle) {}
+
+    /** {@code e} as it stands; null for one the game doesn't save. */
+    public static State state(Entity e) {
+        NbtCompound whole = snapshot(e);
+        if (whole == null) return null;
+        NbtCompound own = whole;
+        if (whole.contains("Passengers")) {
+            own = whole.copy();
+            own.remove("Passengers");
+        }
+        return new State(own, whole, e.getVehicle() == null ? null : e.getVehicle().getUuid());
+    }
+
+    /** The edits that lead from {@code before} to {@code after}. A rider that came or went with its mount is in the mount's data. */
+    public static List<Change> between(Map<UUID, State> before, Map<UUID, State> after) {
+        List<Change> changes = new ArrayList<>();
+        Set<UUID> gone = new HashSet<>(before.keySet());
+        gone.removeAll(after.keySet());
+        Set<UUID> come = new HashSet<>(after.keySet());
+        come.removeAll(before.keySet());
+        before.forEach((id, was) -> {
+            State now = after.get(id);
+            if (now == null) {
+                if (!gone.contains(was.vehicle())) changes.add(new Change(id, with(was, gone), null));
+            } else if (!was.own().equals(now.own())) {
+                changes.add(new Change(id, was.own(), now.own()));
+            }
+        });
+        after.forEach((id, now) -> {
+            if (come.contains(id) && !come.contains(now.vehicle())) changes.add(new Change(id, null, with(now, come)));
+        });
+        return changes;
+    }
+
+    private static NbtCompound with(State state, Set<UUID> riders) {
+        NbtCompound nbt = state.whole().copy();
+        keepRiders(nbt, riders);
+        return nbt;
+    }
+
+    /** {@code changes} as one step of {@code player}'s history, not recorded yet. */
+    public static ChangeSet changeSet(ServerPlayerEntity player, ServerWorld world, String description, List<Change> changes) {
+        return new EntityChangeSet(world, List.copyOf(changes), player.getUuidAsString(), description);
+    }
+
     public static void record(ServerPlayerEntity player, String description, List<Change> changes) {
         var history = CommandServices.getHistoryService();
         if (history == null || changes.isEmpty()) return;
-        String id = player.getUuidAsString();
-        history.record(id, new EntityChangeSet(player.getServerWorld(), List.copyOf(changes), id, description));
+        history.record(player.getUuidAsString(), changeSet(player, player.getServerWorld(), description, changes));
     }
 
     /** Removes {@code found} (players excepted) without drops, as one step to undo; how many went. */
@@ -143,8 +190,15 @@ public final class EntityHistory {
             }
             Entity e = world.getEntity(id);
             if (e != null) {
+                // reading data leaves what it does not name (a name, effects) as it is
+                if (!to.contains("CustomName")) e.setCustomName(null);
                 e.readNbt(to);
-                return;
+                NbtCompound whole = to.copy();
+                whole.remove("Passengers");
+                State now = state(e);
+                if (e.hasVehicle() || e.hasPassengers() || now == null || now.own().equals(whole)) return;
+                e.discard();
+                to = whole;
             }
             Entity back = EntityType.loadEntityWithPassengers(to, world, ent -> ent);
             if (back != null) world.spawnNewEntityAndPassengers(back);

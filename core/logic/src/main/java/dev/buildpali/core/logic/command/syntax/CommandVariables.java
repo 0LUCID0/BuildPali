@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.command.syntax;
 
 import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.logic.edit.pattern.PositionChoices;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -121,7 +122,8 @@ public final class CommandVariables {
             first = false;
             Matcher option = OPTION.matcher(word);
             int value = option.matches() ? option.end(1) : 0;
-            if (ValueTemplate.hasCalculation(word.substring(value))) {
+            // pick(...) is drawn by the command itself, at the place and with the seed it then knows
+            if (ValueTemplate.hasCalculation(word.substring(value)) && !PositionChoices.isChoice(word.substring(value))) {
                 String head = word.substring(0, value);
                 String text = word.substring(value);
                 if (kinds[i] == null) kinds[i] = kind("bp " + out.substring(from) + head, "bp ".length() + out.length() - from, text, scope, formula, places);

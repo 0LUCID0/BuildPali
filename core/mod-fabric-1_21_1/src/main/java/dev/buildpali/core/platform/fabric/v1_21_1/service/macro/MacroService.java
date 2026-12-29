@@ -1,219 +1,146 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.core.logic.command.macro.MacroStep;
+
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 
 /**
- * 매크로 녹화/재생 서비스
- * 플레이어가 입력한 명령어를 녹화하고 재생할 수 있습니다.
+ * Every macro there is: each player's own, saved with every change, those the enabled preset packs share, and the
+ * recordings going on. Commands and the editor both change them here.
  */
-public class MacroService {
+public final class MacroService {
+
+    /** The steps a macro can have, and the macros a player can have. */
+    public static final int MAX_STEPS = 256;
+    public static final int MAX_MACROS = 256;
+    /** The letters of all its steps together: a macro goes to the editor in one packet. */
+    private static final int MAX_LETTERS = 200_000;
+
     private static final MacroService INSTANCE = new MacroService();
 
-    // playerId -> macroName -> List<command>
-    private final Map<String, Map<String, List<String>>> playerMacros = new ConcurrentHashMap<>();
+    /** A recording going on: what it will be called and what it holds so far. */
+    public record Recording(String name, List<MacroStep> steps) {}
 
-    // 현재 녹화 중인 플레이어 (playerId -> macroName)
-    private final Map<String, String> recordingSessions = new ConcurrentHashMap<>();
+    private final Map<String, SortedMap<String, List<MacroStep>>> own = new ConcurrentHashMap<>();
+    private final Map<String, Recording> recordings = new ConcurrentHashMap<>();
+    private volatile SortedMap<String, List<MacroStep>> shared = new TreeMap<>();
+    private Path file;
 
-    // 녹화 중인 명령어 버퍼 (playerId -> commands)
-    private final Map<String, List<String>> recordingBuffers = new ConcurrentHashMap<>();
-
-    // 전역 매크로 (admin 전용)
-    private final Map<String, List<String>> globalMacros = new ConcurrentHashMap<>();
-    private volatile Map<String, List<String>> presetMacros = Map.of();
-
-    void setPresetMacros(Map<String, List<String>> macros) {
-        presetMacros = Map.copyOf(macros);
-    }
-
-    private Path storagePath = null;
-
-    private MacroService() {}
+    MacroService() {}
 
     public static MacroService getInstance() {
         return INSTANCE;
     }
 
-    public void initStorage(Path file) {
-        this.storagePath = file;
-        MacroStorage.load(this.storagePath, this);
+    /** The macros saved in {@code from}, which every change goes to from now on. */
+    public void initStorage(Path from) {
+        file = from;
+        own.clear();
+        MacroStorage.load(from).forEach((player, macros) -> macros.forEach((name, steps) -> ownOf(player).put(name, MacroStep.all(steps))));
     }
 
-    public void save() {
-        if (this.storagePath != null) {
-            MacroStorage.save(this.storagePath, this);
-        }
+    private void save() {
+        if (file == null) return;
+        Map<String, Map<String, List<String>>> all = new TreeMap<>();
+        own.keySet().forEach(player -> all.put(player, writtenOf(player)));
+        MacroStorage.save(file, all);
     }
 
-    /**
-     * 매크로 녹화 시작
-     */
-    public boolean startRecording(String playerId, String macroName) {
-        if (recordingSessions.containsKey(playerId)) {
-            return false; // 이미 녹화 중
-        }
-        recordingSessions.put(playerId, macroName);
-        recordingBuffers.put(playerId, new ArrayList<>());
+    void setShared(Map<String, List<String>> macros) {
+        SortedMap<String, List<MacroStep>> now = new TreeMap<>();
+        macros.forEach((name, steps) -> now.put(name, MacroStep.all(steps)));
+        shared = now;
+    }
+
+    private SortedMap<String, List<MacroStep>> ownOf(String player) {
+        return own.computeIfAbsent(player, id -> new ConcurrentSkipListMap<>());
+    }
+
+    /** The player's own macros by name. */
+    public SortedMap<String, List<MacroStep>> own(String player) {
+        return new TreeMap<>(ownOf(player));
+    }
+
+    /** The macros of the enabled preset packs that the player has none of the same name of. */
+    public SortedMap<String, List<MacroStep>> shared(String player) {
+        SortedMap<String, List<MacroStep>> out = new TreeMap<>(shared);
+        out.keySet().removeAll(ownOf(player).keySet());
+        return out;
+    }
+
+    /** The player's own macros as a file writes them. */
+    Map<String, List<String>> writtenOf(String player) {
+        Map<String, List<String>> out = new TreeMap<>();
+        ownOf(player).forEach((name, steps) -> out.put(name, MacroStep.written(steps)));
+        return out;
+    }
+
+    /** The steps of the player's macro of that name, or of a shared one; null without either. */
+    public List<MacroStep> steps(String player, String name) {
+        List<MacroStep> steps = ownOf(player).get(name);
+        return steps != null ? steps : shared.get(name);
+    }
+
+    public boolean isOwn(String player, String name) {
+        return ownOf(player).containsKey(name);
+    }
+
+    /** Gives the player's macro {@code name} these steps, new or not; false when there is no room. */
+    public boolean set(String player, String name, List<MacroStep> steps) {
+        SortedMap<String, List<MacroStep>> macros = ownOf(player);
+        if (steps.size() > MAX_STEPS || letters(steps) > MAX_LETTERS || !macros.containsKey(name) && macros.size() >= MAX_MACROS) return false;
+        macros.put(name, List.copyOf(steps));
+        save();
         return true;
     }
 
-    /**
-     * 녹화 중인지 확인
-     */
-    public boolean isRecording(String playerId) {
-        return recordingSessions.containsKey(playerId);
+    private static int letters(List<MacroStep> steps) {
+        return steps.stream().mapToInt(s -> s.command().length()).sum();
     }
 
-    /**
-     * 현재 녹화 중인 매크로 이름
-     */
-    public String getRecordingName(String playerId) {
-        return recordingSessions.get(playerId);
-    }
-
-    /**
-     * 명령어를 녹화 버퍼에 추가
-     */
-    public void recordCommand(String playerId, String command) {
-        List<String> buffer = recordingBuffers.get(playerId);
-        if (buffer != null) {
-            String lower = command.toLowerCase(Locale.ROOT).trim();
-            // Do not record macro management commands
-            if (!lower.contains("macro stop") && !lower.contains("macro cancel") &&
-                !lower.contains("macro record") && !lower.contains("macro play")) {
-                buffer.add(command);
-            }
-        }
-    }
-
-    /**
-     * 녹화 중지 및 저장
-     * @return 저장된 명령어 수
-     */
-    public int stopRecording(String playerId) {
-        String macroName = recordingSessions.remove(playerId);
-        List<String> commands = recordingBuffers.remove(playerId);
-
-        if (macroName == null || commands == null) {
-            return -1;
-        }
-
-        playerMacros.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
-            .put(macroName, new ArrayList<>(commands));
-
+    public boolean delete(String player, String name) {
+        if (ownOf(player).remove(name) == null) return false;
         save();
-        return commands.size();
+        return true;
     }
 
-    /**
-     * 녹화 취소
-     */
-    public void cancelRecording(String playerId) {
-        recordingSessions.remove(playerId);
-        recordingBuffers.remove(playerId);
-    }
-
-    /**
-     * 매크로 가져오기
-     */
-    public List<String> getMacro(String playerId, String macroName) {
-        // 플레이어 매크로 먼저 확인
-        Map<String, List<String>> playerMacro = playerMacros.get(playerId);
-        if (playerMacro != null && playerMacro.containsKey(macroName)) {
-            return new ArrayList<>(playerMacro.get(macroName));
-        }
-        // 전역 매크로 확인
-        List<String> global = globalMacros.get(macroName);
-        if (global == null) global = presetMacros.get(macroName);
-        if (global != null) {
-            return new ArrayList<>(global);
-        }
-        return null;
-    }
-
-    /**
-     * 매크로 목록 가져오기
-     */
-    public Set<String> listMacros(String playerId) {
-        Set<String> result = new LinkedHashSet<>();
-        Map<String, List<String>> playerMacro = playerMacros.get(playerId);
-        if (playerMacro != null) {
-            result.addAll(playerMacro.keySet());
-        }
-        // 전역 매크로도 표시 (접두사로 구분)
-        for (String name : globalMacros.keySet()) {
-            result.add("[G] " + name);
-        }
-        for (String name : presetMacros.keySet()) {
-            result.add("[G] " + name);
-        }
-        return result;
-    }
-
-    /**
-     * 매크로 삭제
-     */
-    public boolean deleteMacro(String playerId, String macroName) {
-        Map<String, List<String>> playerMacro = playerMacros.get(playerId);
-        if (playerMacro != null) {
-            boolean removed = playerMacro.remove(macroName) != null;
-            if (removed) save();
-            return removed;
-        }
-        return false;
-    }
-
-    /**
-     * 매크로 정보
-     */
-    public MacroInfo getMacroInfo(String playerId, String macroName) {
-        List<String> commands = getMacro(playerId, macroName);
-        if (commands == null) return null;
-
-        boolean isGlobal = globalMacros.containsKey(macroName) || presetMacros.containsKey(macroName);
-        return new MacroInfo(macroName, commands.size(), isGlobal, commands);
-    }
-
-    /**
-     * 전역 매크로로 등록 (admin)
-     */
-    public void setGlobal(String macroName, List<String> commands) {
-        globalMacros.put(macroName, new ArrayList<>(commands));
+    /** False when {@code from} is not the player's or {@code to} is taken. */
+    public boolean rename(String player, String from, String to) {
+        SortedMap<String, List<MacroStep>> macros = ownOf(player);
+        if (!macros.containsKey(from) || macros.containsKey(to)) return false;
+        macros.put(to, macros.remove(from));
         save();
+        return true;
     }
 
-    /**
-     * 전역 매크로 해제
-     */
-    public boolean removeGlobal(String macroName) {
-        boolean removed = globalMacros.remove(macroName) != null;
-        if (removed) save();
-        return removed;
+    // ---- recording ----
+
+    /** The recording the player has going on; null without one. */
+    public Recording recording(String player) {
+        return recordings.get(player);
     }
 
-    public Map<String, Map<String, List<String>>> getAllPlayerMacros() {
-        return Collections.unmodifiableMap(playerMacros);
+    public void startRecording(String player, String name) {
+        recordings.put(player, new Recording(name, new ArrayList<>()));
     }
 
-    public Map<String, List<String>> getAllGlobalMacros() {
-        return Collections.unmodifiableMap(globalMacros);
+    /** Puts {@code step} behind the recording going on; false without one or when it is full. */
+    public boolean record(String player, MacroStep step) {
+        Recording now = recordings.get(player);
+        if (now == null || now.steps().size() >= MAX_STEPS || letters(now.steps()) + step.command().length() > MAX_LETTERS) return false;
+        now.steps().add(step);
+        return true;
     }
 
-    public void loadPlayerMacros(Map<String, Map<String, List<String>>> loaded) {
-        if (loaded == null) return;
-        loaded.forEach((pid, map) -> {
-            var inner = playerMacros.computeIfAbsent(pid, k -> new ConcurrentHashMap<>());
-            map.forEach((name, cmds) -> inner.put(name, new ArrayList<>(cmds)));
-        });
+    /** Ends the recording and returns it, not saved yet; null without one. */
+    public Recording endRecording(String player) {
+        return recordings.remove(player);
     }
-
-    public void loadGlobalMacros(Map<String, List<String>> loaded) {
-        if (loaded == null) return;
-        loaded.forEach((name, cmds) -> globalMacros.put(name, new ArrayList<>(cmds)));
-    }
-
-    public record MacroInfo(String name, int commandCount, boolean isGlobal, List<String> commands) {}
 }
-

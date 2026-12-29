@@ -54,7 +54,7 @@
 /bp edit set stone,dirt,gold_block seed=42           # 같은 seed면 같은 무늬를 다시 만듦
 ```
 
-섞기 목록·`weight`·`scatter`·`spread`처럼 무작위로 고르는 패턴은 칸의 위치와 명령의 시드로 고릅니다. `seed=<정수>`를 주면 같은 영역에 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 써서 이어서 실행한 두 명령도 무늬가 다릅니다. `seed=`는 편집 명령(`mask=`를 받는 명령)과 도형 명령에서 받습니다.
+섞기 목록·`weight`·`scatter`·`spread`처럼 무작위로 고르는 패턴은 칸의 위치와 명령의 시드로 고릅니다. `seed=<정수>`를 주면 같은 영역에 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 써서 이어서 실행한 두 명령도 무늬가 다릅니다. 이때 쓴 시드가 결과 메시지 끝에 `seed=수`로 나오니, 마음에 든 무늬는 그 값을 붙여 다시 만드세요. `seed=`는 편집 명령(`mask=`를 받는 명령)과 도형 명령에서 받습니다.
 
 ---
 
@@ -560,10 +560,66 @@ WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_com
 
 #### 매크로
 
-`/bp custom macro record <이름>` → 실행 → `/bp custom macro stop`  
-재생: `/bp custom macro play <이름>` | 목록: `/bp custom macro list`
+하던 작업을 녹화해 두었다가 다시 재생합니다. 재생 전체가 되돌리기 한 번입니다.
+
+```bash
+/bp custom macro record tower           # 녹화 시작
+/bp selection pos1                      # 이제부터 실행한 명령이 차례로 쌓임
+/bp edit walls stone_bricks
+/setblock ~ ~3 ~ lantern                # 바닐라 명령도 함께 (run setblock ... 으로 저장)
+/bp custom macro stop                   # 저장 (버리려면 cancel)
+
+/bp custom macro play tower             # 켜진 단계를 순서대로 재생
+/bp custom macro play tower 2           # 2단계만
+/bp custom macro list                   # 목록
+/bp custom macro info tower             # 단계와 번호
+/bp custom macro rename tower keep
+/bp custom macro delete keep
+```
+
+단계는 번호로 고칩니다. 에디터의 `매크로` 창에서는 단계를 끌어서 옮기고, 눌러서 명령을 고칩니다.
+
+```bash
+/bp custom macro step move tower 3 1            # 3단계를 맨 앞으로
+/bp custom macro step insert tower 2 edit smooth 2
+/bp custom macro step set tower 2 edit smooth 4
+/bp custom macro step add tower edit set stone  # 맨 뒤에 추가. 없는 이름이면 새 매크로
+/bp custom macro step off tower 2               # 재생할 때 건너뜀 (다시 켜기: on)
+/bp custom macro step delete tower 2
+```
+
+- `$이름` 변수와 `for=(...)`는 쓴 그대로 저장되고 재생할 때 값이 채워집니다.
+- 목록·정보·도움말·되돌리기처럼 보기만 하거나 기록을 다루는 명령은 녹화되지 않습니다. 마우스로 한 선택과 붓질도 명령이 아니라서 녹화되지 않습니다.
+- 이름에 한글이나 띄어쓰기를 쓰려면 따옴표로 감쌉니다: `/bp custom macro play "탑 쌓기"`.
+- 매크로 하나에 256단계까지, 한 사람이 256개까지 저장합니다.
+
+#### 바닐라 명령을 되돌릴 수 있게 실행
+
+```bash
+/bp run fill $pos1 $pos2 dirt replace stone
+/bp run summon armor_stand ~ ~ ~ {ShowArms:1b}
+/bp run kill @e[type=item,distance=..20]
+```
+
+`/bp run` 뒤에 게임이나 다른 모드의 명령을 쓰면 앞선 편집이 끝난 뒤 실행하고, 바뀐 블록·상자 속 내용·엔티티를 되돌리기 한 번으로 되돌립니다. 그 명령을 쓸 권한은 따로 있어야 합니다. `$pos1` `$pos2` `$pos` `$facing` `$hand` `$player`를 쓸 수 있습니다.
+
+되돌리지 않는 것: 날씨·시간·점수판·플레이어의 상태와 소지품, `/item`·`/loot`로 상자에 넣은 아이템, 실행한 뒤에 번지는 물·불과 자라는 식물, 다른 차원에서 바뀐 것. `/ride`로 태우고 내린 관계도 그대로 남습니다.
 
 ---
+
+#### 명령 블록과 데이터팩에서 쓰기
+
+```mcfunction
+bp selection pos1 100 64 100
+bp selection pos2 120 70 120
+execute store result score #changed build run bp edit replace dirt stone
+```
+
+- 플레이어 없이 실행한 명령(명령 블록, 함수, 콘솔)은 서버에 하나뿐인 선택·클립보드·되돌리기를 함께 씁니다. 여러 곳에서 동시에 쓰면 선택이 섞이므로, 함수마다 선택부터 다시 정하세요.
+- `~ ~ ~`와 `~`는 명령 블록의 자리나 `execute positioned`로 정한 자리입니다.
+- 바뀐 블록 수는 편집이 끝난 뒤에 점수로 들어옵니다. 바로 다음 줄에서는 아직 이전 값이므로, 결과가 필요하면 `schedule function`으로 조금 뒤에 확인하세요.
+- 땅 보호 모드는 플레이어의 권한을 보고 막으므로, 명령 블록의 편집은 막지 않습니다. 바닐라 `/fill`과 같습니다.
+- `/execute as <몬스터> run bp entity …`처럼 플레이어가 아닌 엔티티로는 엔티티 명령과 `/bp run`을 실행할 수 없습니다.
 
 ### 실행 취소 / 다시 실행
 
@@ -805,6 +861,7 @@ WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_com
 ```bash
 /bp entity place block oak_stairs[facing=east] scale=0.5   # 블록 디스플레이 (at= 생략 시 배치 기준점)
 /bp entity place item diamond_sword yaw=45                 # 아이템 디스플레이
+/bp entity place block stone scale=pick(0.5,1,2) yaw=pick(0..359) seed=7 # 크기와 방향을 무작위로. 같은 자리·시드면 같은 결과
 /bp entity place text "첫 줄" "둘째 줄" alignment=left     # 글자 디스플레이 (최대 네 줄)
 /bp entity place armorstand arms=true head=0,30,0          # 자세를 준 갑옷 거치대
 /bp entity list 16                                         # 가까운 순서. 줄을 누르면 편집 명령이 채워짐
@@ -932,6 +989,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `linear(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
 | 일부 조합만 | `sign(oak_sign,'$f-$r',f=1..4,r=1..$f)` | 계단처럼 1개, 2개, 3개, 4개. 조건은 `where=$r!=3`처럼 |
 | 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
+| 칸마다 다른 데이터 | `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))` | `pick(1..9)`, `pick(a,b)`: 칸마다 하나를 무작위로. 범위(`k=1..9`)와 달리 목록 원소를 늘리지 않습니다 |
+| 일부 상태만 무작위 | `anystate(oak_stairs[half=bottom])` | 적은 상태는 그대로, 나머지는 칸마다 무작위 |
 
 ### 패턴 함수
 ```bash

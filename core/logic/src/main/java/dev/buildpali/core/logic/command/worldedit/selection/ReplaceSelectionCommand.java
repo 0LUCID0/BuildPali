@@ -125,7 +125,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                 ? context.getSession().preEditView(context.getWorldAccess()) : context.getWorldAccess(),
             context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
             context.getSession() != null ? context.getSession().getSourceId() : null,
-            context.getSession() != null ? context.getSession().seed() : 0L);
+            () -> context.getSession() != null ? context.getSession().seed() : 0L);
         // a from-mask that reads neighbours (#surface, >stone) must see the world as it was before this replace
         if (context.getSession() != null) context.getSession().declareReads(ReadDistance.of(from));
 

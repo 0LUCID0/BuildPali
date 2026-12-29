@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -81,7 +83,7 @@ class NbtFunctionsTest {
     /** The data of every block the call gives, in order. */
     private static List<String> all(String call) {
         List<String> out = new ArrayList<>();
-        for (Block b : NbtFunctions.blocks("nbt", call, call, NbtFunctionsTest::block)) out.add(b.getDataKey());
+        for (Pattern p : NbtFunctions.patterns("nbt", call, call, NbtFunctionsTest::block)) out.add(at(p, 0).getDataKey());
         return out;
     }
 
@@ -107,6 +109,31 @@ class NbtFunctionsTest {
         InputException e = assertThrows(InputException.class, () -> parse("nbt(chest,'{n:$i}',i=1..5,where=i>2)"));
         assertEquals("msg.parse.template.write_as", e.getKey());
         assertTrue(e.getMessage().contains("where=$i>2"), e.getMessage());
+    }
+
+    /** pick(...) is drawn in each cell from the seed: the call stays one list entry, unlike a range. */
+    @Test
+    void aPickIsDrawnPerCellFromTheSeed() {
+        Pattern p = parse("nbt(chest,'{n:$n,k:\"$k\"}',n=pick(1..3),k=pick(red,blue))");
+        List<String> first = new ArrayList<>();
+        List<String> again = new ArrayList<>();
+        List<String> other = new ArrayList<>();
+        for (int x = 0; x < 300; x++) {
+            BlockPos3i cell = BlockPos3i.of(x, 0, 0);
+            first.add(p.apply(SessionPatternContext.of(null, null, 3), cell, null).getDataKey());
+            again.add(p.apply(SessionPatternContext.of(null, null, 3), cell, null).getDataKey());
+            other.add(p.apply(SessionPatternContext.of(null, null, 4), cell, null).getDataKey());
+        }
+        assertEquals(first, again, "the same seed gives the same data");
+        assertNotEquals(first, other, "another seed gives other data");
+        assertEquals(6, new HashSet<>(first).size(), "three numbers with two words");
+
+        Pattern inTurn = parse("linear(nbt(chest,'{i:$i,n:$n}',i=1..2,n=pick(5..6)),stone)");
+        assertTrue(at(inTurn, 0).getDataKey().startsWith("{i:1,") && at(inTurn, 1).getDataKey().startsWith("{i:2,"));
+        assertNull(at(inTurn, 2).getDataKey(), "a range is an entry per value, a pick adds none");
+        assertEquals("msg.parse.template.taken_name", refusal("nbt(chest,'{n:$i}',i=1..2,i=pick(1,2))"));
+        assertEquals("msg.parse.template.bad_range", refusal("nbt(chest,'{n:$i}',i=pick(1))"));
+        assertEquals("msg.parse.template.range_too_long", refusal("nbt(chest,'{n:$i}',i=pick(1..5000))"));
     }
 
     @Test

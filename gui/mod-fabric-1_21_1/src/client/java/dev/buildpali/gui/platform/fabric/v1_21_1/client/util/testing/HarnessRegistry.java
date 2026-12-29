@@ -8,6 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.PatternMaskCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.MacroCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.ServerBuildCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.VanillaRunCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.ChatVariableCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.BlockEntityPolicyCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AiRunnerCases;
@@ -394,6 +397,9 @@ final class HarnessRegistry {
         List<Case> sweep = new ArrayList<>();
         ToolSweepCases.add(sweep);
         EntityCases.add(sweep);
+        VanillaRunCases.add(sweep);
+        MacroCases.add(sweep);
+        ServerBuildCases.add(sweep);
         WindowValueCases.add(sweep);
         KeyCases.add(sweep);
         ChunkLoadCases.add(sweep);

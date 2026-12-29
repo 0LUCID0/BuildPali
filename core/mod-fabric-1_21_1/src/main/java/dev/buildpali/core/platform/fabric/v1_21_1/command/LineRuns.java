@@ -34,9 +34,6 @@ public final class LineRuns {
         }
     };
 
-    /** Set while the lines of one repeated line run: whether that line still has to go into a macro being recorded. */
-    private static final ThreadLocal<Boolean> TO_RECORD = new ThreadLocal<>();
-
     private LineRuns() {}
 
     /** Runs {@code lines}, the ones {@code written} stands for; the sum of their results, 0 when one is refused and none ran. */
@@ -50,23 +47,12 @@ public final class LineRuns {
             return 0;
         }
         ServerPlayerEntity player = source.getPlayer();
-        Boolean outer = TO_RECORD.get();
-        if (outer == null) TO_RECORD.set(Boolean.TRUE);
         int sum = 0;
         try (var group = player == null ? null : PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit(written)) {
             for (String line : lines) sum += one.run(line);
-        } finally {
-            if (outer == null) TO_RECORD.remove();
         }
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.repeat.ran", "count", String.valueOf(lines.size())), false);
         return sum;
-    }
-
-    /** Whether a command that runs now goes into a macro being recorded: of a repeated line only the first, which stands for all. */
-    static boolean recordsNow() {
-        Boolean first = TO_RECORD.get();
-        if (Boolean.TRUE.equals(first)) TO_RECORD.set(Boolean.FALSE);
-        return !Boolean.FALSE.equals(first);
     }
 
     /** {@link #run} for a line that is not filled yet; a refusal is told to {@code source}. */

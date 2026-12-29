@@ -40,6 +40,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.region.Region;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.HeldResult;
 import dev.buildpali.core.logic.expression.ExpressionBudget;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
@@ -147,10 +148,11 @@ public final class ShapeCommandExecutor {
             String word = sp >= 0 ? finalCmd.substring(0, sp) : finalCmd;
             JobFootprint footprint = footprint(word, finalCoords, issued, world, playerId);
             long volume = footprint.known() ? issued.volume() : -1;
+            HeldResult held = HeldResult.startOf(source);   // /execute store gets the blocks changed, once they are
             workQueue.startJob(footprint, word, volume, slot -> {
                 UnifiedHistoryService.jobStarting(playerId, selectionBefore);
                 executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
-                    issued, issuedPos, workQueue, onComplete);
+                    issued, issuedPos, workQueue, onComplete, held);
             });
 
             return Command.SINGLE_SUCCESS;
@@ -172,7 +174,8 @@ public final class ShapeCommandExecutor {
             IssuedSelection issued,
             BlockPos3i issuedPos,
             PlayerWorkQueue workQueue,
-            Runnable onComplete) {
+            Runnable onComplete,
+            HeldResult held) {
 
         CompletableFuture.runAsync(() -> {
             final long startTime = System.currentTimeMillis();
@@ -349,7 +352,7 @@ public final class ShapeCommandExecutor {
                             long skipped = worldAccess instanceof FabricWorldAccess fwa ? fwa.getProtectionSkippedCount() : 0L;
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                                totalBlocksRef, startTime, skipped);
+                                totalBlocksRef, startTime, skipped, commands.generatedSeedUsed());
                             // a note on what the command did (an undo that left other players' blocks)
                             if (result.getKey() != null && player != null) {
                                 player.sendMessage(BuildPaliCoreFabricMod.msg(result.getKey(), result.getArgs()), false);
@@ -364,6 +367,7 @@ public final class ShapeCommandExecutor {
                                     : String.valueOf(result.getMessage()));
                         }
 
+                        give(source, held, result.isSuccess(), result.isSuccess() ? placed.getAsLong() : 0);
                         runQuietly(onComplete);   // the job has ended: nothing here may end it again
                     })
                     .exceptionally(ex -> {
@@ -371,6 +375,7 @@ public final class ShapeCommandExecutor {
                         ShapeProgressCoordinator.handleError(source, player, workQueue, slot::release, sessionId, isRunning,
                             isCancelled, speedFutureRef, scheduler, ex);
 
+                        give(source, held, false, 0);
                         runQuietly(onComplete);
                         return null;
                     });
@@ -381,9 +386,14 @@ public final class ShapeCommandExecutor {
                 workQueue.unregisterCancellationFlag(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
                 slot.release();
+                give(source, held, false, 0);
                 runQuietly(onComplete);
             }
         });
+    }
+
+    private static void give(ServerCommandSource source, HeldResult held, boolean ok, long count) {
+        if (held != null) source.getServer().execute(() -> held.ended(ok, count));
     }
 
     /** The blocks an "undo [n]" or "redo [n]" goes over, from the player's history; -1 for any other command. */

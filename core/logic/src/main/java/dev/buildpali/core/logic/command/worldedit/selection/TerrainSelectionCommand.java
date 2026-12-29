@@ -67,15 +67,13 @@ public class TerrainSelectionCommand implements SelectionCommand {
         int edge = hasEdge(op) ? (int) n[1] : 0;
         TerrainArea area = TerrainArea.box(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ(), edge);
         TerrainCells cells = cells(context);
-        long seed = context.getSession() != null ? context.getSession().seed() : 0L;
-        Random random = seed != 0L ? new Random(seed) : new Random();
         int count;
         switch (op) {
             case "raise": count = TerrainRaise.apply(area, cells, (int) n[0]); break;
             case "flatten": count = TerrainFlatten.apply(area, cells, (int) n[0]); break;
-            case "erode": count = TerrainErosion.apply(area, cells, (int) n[0], random); break;
-            case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0], random); break;
-            case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0], random); break;
+            case "erode": count = TerrainErosion.apply(area, cells, (int) n[0], new Random(context.getSession().seed())); break;
+            case "scatter": count = TerrainScatter.apply(area, cells, paint, n[0], new Random(context.getSession().seed())); break;
+            case "splatter": count = TerrainSplatter.apply(area, cells, paint, n[0], new Random(context.getSession().seed())); break;
             case "layer": count = TerrainLayer.apply(area, cells, paint, paint, paint, 0, (int) n[0], null); break;
             case "morph": count = TerrainMorph.apply(area, cells, (int) n[0], (int) n[1], (int) n[2], (int) n[3]); break;
             default: count = TerrainMorph.apply(area, cells, 5, 1, 2, 1); break;   // dilate, as the dilate brush
