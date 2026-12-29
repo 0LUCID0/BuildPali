@@ -1053,7 +1053,9 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin("##BPRightDock", flags | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
             boolean inspector = activeRightGroup == EditorScreenId.RightGroup.INSPECTOR;
-            panelHeaderBar(rightDockTitle(r.width()),
+            String title = rightDockTitle(r.width());
+            controlTexts.put("dock.right.title", title);
+            panelHeaderBar(title,
                 inspector ? st.inspectorPinned : null,
                 inspector ? () -> togglePin(st) : null,
                 () -> setRightCollapsed(true));

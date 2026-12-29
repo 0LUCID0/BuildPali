@@ -180,9 +180,9 @@
 | GS-LAYOUT-09 | 우측 활동은 넷(살펴보기, 라이브러리, 월드와 작업, AI)이고, 모든 우측 패널은 정확히 한 활동에 속한다 | `EditorScreenIdTest`, `ui.activities_cover_panels` | `EditorScreenId`, `ImGuiRightPanels` |
 | GS-LAYOUT-10 | 작업 모니터는 월드와 작업의 패널 하나이고 작업 모니터 모달은 없다 | 수동 | `EditorScreenId`, `ImGuiRightPanels` |
 | GS-LAYOUT-11 | 우측 활동 패널은 배치 편집에서 하나씩 떼어 다른 슬롯(좌측 도크, 상단 컨텍스트 바, 플로팅 창)에 놓을 수 있다. 평소에는 도크 폭과 접기/펼치기만 바뀐다 | `ui.side_buttons_follow_docks`, `ui.activities_cover_panels`, `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard`, `ImGuiLayoutState` |
-| GS-LAYOUT-12 | 열려 있는 활동의 세로 아이콘을 다시 누르면 그 패널이 있는 도크가 접힌다 | 수동 | `BuildPaliEditorScreen` |
-| GS-LAYOUT-13 | 활동을 열면 그 활동에서 마지막에 보던 패널이 나오고, 재시작 뒤에도 같다. 권한이 없는 패널이면 열 수 있는 첫 패널이 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
-| GS-LAYOUT-14 | 오른쪽 도크의 제목은 활동과 패널 이름을 함께 보이고, 둘이 안 들어가면 패널 이름만 보인다 | 수동 | `BuildPaliEditorScreen` |
+| GS-LAYOUT-12 | 열려 있는 활동의 세로 아이콘을 다시 누르면 그 패널이 있는 도크가 접힌다 | `ui.side_icons_open_and_fold` | `BuildPaliEditorScreen` |
+| GS-LAYOUT-13 | 활동을 열면 그 활동에서 마지막에 보던 패널이 나오고, 재시작 뒤에도 같다. 권한이 없는 패널이면 열 수 있는 첫 패널이 나온다 | `ui.side_icons_open_and_fold` | `BuildPaliEditorScreen`, `EditorSettingsState` |
+| GS-LAYOUT-14 | 오른쪽 도크의 제목은 활동과 패널 이름을 함께 보이고, 둘이 안 들어가면 패널 이름만 보인다 | `ui.side_icons_open_and_fold` | `BuildPaliEditorScreen` |
 | GS-LAYOUT-15 | 활동 안의 패널은 이름으로 된 탭 한 줄에서 고르고, 열린 탭은 강조색 밑줄로 보인다. 패널이 하나뿐인 활동에는 탭이 없다 | 수동 | `BuildPaliEditorScreen`, `ImGuiWidgets` |
 | GS-LAYOUT-16 | 도구 옵션에서 바로 실행하는 단추(미로 만들기, 경로 짓기)는 이름이 적힌 주 단추다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-LAYOUT-17 | 권한이 없어 쓸 수 없는 패널은 필요한 권한 이름과 요청할 곳을 알려 준다 | 수동 | `BuildPaliEditorScreen`, `ClientPermissionStore` |

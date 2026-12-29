@@ -3,9 +3,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockField;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockStateRows;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
@@ -20,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.screenshot;
@@ -37,6 +40,7 @@ public final class WindowValueCases {
 
     public static void add(List<Case> cases) {
         cases.add(materialWindow());
+        cases.add(sideIcons());
         cases.add(new Case("ui.windows_show_current_values", 396,
             () -> { },
             () -> {
@@ -244,6 +248,108 @@ public final class WindowValueCases {
             MouseCases::run,
             () -> problems.isEmpty() ? "PASS a click takes a block, a state changes it, Shift+click mixes, and the same list fills a mask field"
                 : "FAIL " + problems, 0);
+    }
+
+    private static int rightWidthWas;
+    private static boolean rightFoldedWas;
+    private static ClientPermissionStore.Snapshot permissionsWere;
+
+    /** The right bar's icons with real clicks: fold and open the dock, the panel left last, the names in the title. */
+    private static Case sideIcons() {
+        return new Case("ui.side_icons_open_and_fold", 210,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                problems.clear();
+                EditorScreenId.RightGroup library = EditorScreenId.RightGroup.LIBRARY;
+                rightWidthWas = scr().rightDockWidth();
+                rightFoldedWas = scr().isRightCollapsed();
+                permissionsWere = ClientPermissionStore.snapshot();
+                MouseCases.step(4, () -> {
+                    scr().openScreen(EditorScreenId.HISTORY.id);
+                    scr().setRightDockWidth(300);
+                });
+                MouseCases.step(4, () -> title("History in a wide dock", name(library.langKey) + " / " + name(EditorScreenId.HISTORY.langKey)));
+                press(() -> railIcon(library));
+                MouseCases.step(3, () -> folded("the open activity's icon", true));
+                press(() -> railIcon(library));
+                MouseCases.step(3, () -> {
+                    folded("the same icon again", false);
+                    panel("the same icon again", EditorScreenId.HISTORY);
+                });
+                press(() -> railIcon(EditorScreenId.RightGroup.WORLD_JOBS));
+                MouseCases.step(3, () -> {
+                    folded("another activity's icon", false);
+                    if (EditorScreenId.find(scr().activeRightPanelId()).rightGroup != EditorScreenId.RightGroup.WORLD_JOBS)
+                        problems.add("another activity's icon left " + scr().activeRightPanelId());
+                });
+                // as a restart does: written to the file, forgotten, read back
+                MouseCases.step(3, () -> {
+                    EditorConfigPersistenceManager.saveSettings();
+                    EditorState.get().lastRightPanels = "";
+                    EditorConfigPersistenceManager.loadSettings();
+                });
+                press(() -> railIcon(library));
+                MouseCases.step(3, () -> panel("back after reading the settings file", EditorScreenId.HISTORY));
+                press(() -> railIcon(EditorScreenId.RightGroup.WORLD_JOBS));
+                MouseCases.step(3, () -> ClientPermissionStore.set(
+                    Map.of(ClientPermissionStore.requiredNodeForScreen(EditorScreenId.HISTORY), false,
+                        ClientPermissionStore.requiredNodeForScreen(EditorScreenId.CLIPBOARD), true), false, false));
+                press(() -> railIcon(library));
+                MouseCases.step(3, () -> {
+                    EditorScreenId first = EditorScreenId.byRightGroup(library).stream()
+                        .filter(p -> ClientPermissionStore.has(ClientPermissionStore.requiredNodeForScreen(p))).findFirst().orElse(null);
+                    if (first == null || first == EditorScreenId.HISTORY) problems.add("History was not closed off: first is " + first);
+                    else panel("without the right to History", first);
+                    ClientPermissionStore.restore(permissionsWere);
+                    scr().setRightDockWidth(130);
+                });
+                for (EditorScreenId p : EditorScreenId.byPresentation(EditorScreenId.Presentation.RIGHT_PANEL)) {
+                    MouseCases.step(3, () -> scr().openScreen(p.id));
+                    MouseCases.step(2, () -> {
+                        String shown = scr().controlText("dock.right.title"), alone = name(p.langKey);
+                        float room = scr().rightDockWidth() - 24f;
+                        if (!shown.equals(alone) && (!shown.endsWith(" / " + alone) || imgui.ImGui.calcTextSize(shown).x > room))
+                            problems.add("in a narrow dock " + p.id + " is titled " + shown);
+                    });
+                }
+                MouseCases.step(3, () -> {
+                    scr().setRightDockWidth(rightWidthWas > 0 ? rightWidthWas : 170);
+                    scr().setRightCollapsed(rightFoldedWas);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> problems.isEmpty() ? "PASS an open activity's icon folds the dock and opens it again on the panel left last, also after the "
+                + "settings file is read back; the first allowed panel without the right; both names in the title, one when narrow"
+                : "FAIL " + problems, 0);
+    }
+
+    /** The middle of an activity's icon in the right bar. */
+    private static float[] railIcon(EditorScreenId.RightGroup group) {
+        for (EditorUiSurface.RegionSnapshot r : scr().captureLayoutSnapshot()) {
+            if (r.id().equals("rightRail")) {
+                return new float[]{r.x() + 11, r.y() + 12 + group.ordinal() * (18 + imgui.ImGui.getStyle().getItemSpacingY())};
+            }
+        }
+        return null;
+    }
+
+    private static String name(String key) {
+        return Text.translatable(key).getString();
+    }
+
+    private static void title(String when, String want) {
+        String now = scr().controlText("dock.right.title");
+        if (!want.equals(now)) problems.add(when + " is titled " + now + ", want " + want);
+    }
+
+    private static void folded(String when, boolean want) {
+        if (scr().isRightCollapsed() != want) problems.add(when + (want ? " did not fold" : " folded") + " the dock");
+    }
+
+    private static void panel(String when, EditorScreenId want) {
+        if (!want.id.equals(scr().activeRightPanelId())) problems.add(when + ": the panel is " + scr().activeRightPanelId() + ", want " + want.id);
     }
 
     /** Blocks turned to gold in the 6x4x6 box. */
