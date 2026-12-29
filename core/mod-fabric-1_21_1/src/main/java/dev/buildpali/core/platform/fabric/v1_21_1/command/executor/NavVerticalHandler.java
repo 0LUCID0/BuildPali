@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.NavConfig;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -82,6 +83,11 @@ public final class NavVerticalHandler {
             BlockPos blockBelow = dest.down();
             try {
                 if (world.isAir(blockBelow) || !world.getFluidState(blockBelow).isEmpty()) {
+                    if (!FabricLandProtectionService.mayChange(world, player, blockBelow)) {
+                        // without the glass the player would fall
+                        src.sendError(BuildPaliCoreFabricMod.msg("msg.protection.no_foothold"));
+                        return 0;
+                    }
                     world.setBlockState(blockBelow, Blocks.GLASS.getDefaultState());
                 }
             } catch (Throwable ignored) {}
@@ -133,6 +139,11 @@ public final class NavVerticalHandler {
             BlockPos blockBelow = foot.down();
             try {
                 if (!NavSafetyHelper.isFullBlock(world, blockBelow)) {
+                    if (!FabricLandProtectionService.mayChange(world, player, blockBelow)) {
+                        // without the glass the player would fall
+                        src.sendError(BuildPaliCoreFabricMod.msg("msg.protection.no_foothold"));
+                        return 0;
+                    }
                     world.setBlockState(blockBelow, Blocks.GLASS.getDefaultState());
                 }
             } catch (Throwable ignored) {}

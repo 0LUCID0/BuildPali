@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
@@ -107,14 +108,19 @@ public final class EntityHistory {
         history.record(player.getUuidAsString(), changeSet(player, player.getServerWorld(), description, changes));
     }
 
-    /** Removes {@code found} (players excepted) without drops, as one step to undo; how many went. */
+    /** Removes {@code found} (players and what stands on others' land excepted) without drops, as one step to undo; how many went. */
     public static int remove(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
-        take(player, found, description);
-        return (int) found.stream().filter(e -> !(e instanceof PlayerEntity)).count();
+        List<? extends Entity> open = FabricLandProtectionService.open(player, found);
+        takeOpen(player, open, description);
+        return (int) open.stream().filter(e -> !(e instanceof PlayerEntity)).count();
     }
 
     /** {@link #remove}, with the data of what went (a rider that went too is in its mount's). */
     public static List<Change> take(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
+        return takeOpen(player, FabricLandProtectionService.open(player, found), description);
+    }
+
+    private static List<Change> takeOpen(ServerPlayerEntity player, List<? extends Entity> found, String description) {
         settle();
         Set<UUID> going = new HashSet<>();
         for (Entity e : found) {

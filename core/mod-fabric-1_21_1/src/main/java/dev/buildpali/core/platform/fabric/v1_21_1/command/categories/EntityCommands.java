@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -336,6 +337,7 @@ public final class EntityCommands {
             Double yaw = number(ctx, values.options(), "yaw", 0, -360, 360);
             NbtCompound nbt = yaw == null ? null : stand(ctx, values.options());
             if (nbt == null) return 0;
+            if (!FabricLandProtectionService.mayPlace(player, at)) return 0;
             nbt.putString("id", "minecraft:armor_stand");
             Entity e = EntityType.loadEntityWithPassengers(nbt, player.getServerWorld(), made -> {
                 made.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw.floatValue(), 0f);
@@ -403,8 +405,7 @@ public final class EntityCommands {
         return inTurn(ctx, () -> {
             List<Entity> found = found(ctx);
             if (found.isEmpty()) return 0;
-            DisplayEdits.delete(ctx.getSource().getPlayerOrThrow(), found);
-            return said(ctx, "msg.entity.deleted", found.size());
+            return said(ctx, "msg.entity.deleted", DisplayEdits.delete(ctx.getSource().getPlayerOrThrow(), found));
         });
     }
 

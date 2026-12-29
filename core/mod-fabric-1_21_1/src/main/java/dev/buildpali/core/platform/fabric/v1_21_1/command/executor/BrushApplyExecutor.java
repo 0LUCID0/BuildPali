@@ -50,10 +50,10 @@ public final class BrushApplyExecutor {
         double r = Math.max(1, radius);
         var mobs = world.getEntitiesByClass(MobEntity.class, new Box(c, c).expand(r),
             e -> e instanceof HostileEntity && e.getPos().squaredDistanceTo(c) <= r * r);
-        EntityHistory.remove(player, mobs, "Butcher brush");
+        int gone = EntityHistory.remove(player, mobs, "Butcher brush");
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.butcher.complete",
-            "count", String.valueOf(mobs.size())), true);
-        return mobs.size();
+            "count", String.valueOf(gone)), true);
+        return gone;
     }
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */

@@ -26,6 +26,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
 import net.minecraft.util.Identifier;
 import org.slf4j.LoggerFactory;
@@ -66,6 +67,7 @@ final class CoreLifecycleBootstrap {
                 AliasSync.sendTo(handler.getPlayer());
                 MacroSync.sendAll(handler.getPlayer());
                 PermissionSyncService.sendTo(handler.getPlayer(), true);
+                FabricLandProtectionService.warnManager(handler.getPlayer());
             }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));
         DeferredLighting.register();

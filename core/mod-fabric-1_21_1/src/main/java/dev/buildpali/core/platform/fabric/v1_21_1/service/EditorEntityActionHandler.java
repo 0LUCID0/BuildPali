@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 
@@ -68,6 +69,7 @@ final class EditorEntityActionHandler {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_permission"), false);
                 return;
             }
+            if (!FabricLandProtectionService.mayPlace(player, center)) return;
             String nbt = p.block() == null ? "" : p.block().trim();
             try {
                 Entity e = SummonCommand.summon(player.getCommandSource(), Registries.ENTITY_TYPE.getEntry(typeId).orElseThrow(),
@@ -105,8 +107,8 @@ final class EditorEntityActionHandler {
         String where = inSelection ? BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.sel")
             : BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.radius", "radius", String.valueOf(radius));
         if ("entity_remove".equals(action)) {
-            EntityHistory.remove(player, found, "Remove entities");
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.removed", "count", String.valueOf(found.size()),
+            int removed = EntityHistory.remove(player, found, "Remove entities");
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.removed", "count", String.valueOf(removed),
                 "filter", filterName, "where", where), false);
             return;
         }

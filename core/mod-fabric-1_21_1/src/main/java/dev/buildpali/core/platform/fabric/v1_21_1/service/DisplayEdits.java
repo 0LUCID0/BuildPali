@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -61,6 +63,7 @@ public final class DisplayEdits {
      * @return whether it was placed (the player is told why not)
      */
     public static boolean spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw, String options) {
+        if (!FabricLandProtectionService.mayPlace(player, at)) return false;
         ServerWorld world = player.getServerWorld();
         NbtCompound nbt = new NbtCompound();
         if (!fill(player, world, nbt, kind, content)) return false;
@@ -104,9 +107,11 @@ public final class DisplayEdits {
         var max = sel.getMax();
         List<BlockPos> cells = new ArrayList<>();
         List<BlockState> states = new ArrayList<>();
+        var land = FabricLandProtectionService.checkerFor(world, player);
         for (BlockPos p : BlockPos.iterate(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ())) {
             BlockState s = world.getBlockState(p);
-            if (s.isAir()) continue;
+            // a block that stays (others' land) must not come a second time as a display
+            if (s.isAir() || !land.canModify(p.getX(), p.getY(), p.getZ())) continue;
             if (cells.size() >= MAX_ROTATED_DISPLAYS) {
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.too_many", "max", MAX_ROTATED_DISPLAYS), false);
                 return;
@@ -167,6 +172,7 @@ public final class DisplayEdits {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.gone"), false);
             return;
         }
+        if (FabricLandProtectionService.open(player, List.of(d)).isEmpty()) return;
         NbtCompound before = EntityHistory.snapshot(d);
         NbtCompound after = before.copy();
         String kind = displayKindOf(d);
@@ -215,14 +221,16 @@ public final class DisplayEdits {
         delete(player, picked(player, id, spec));
     }
 
-    /** Removes {@code found} as one step to undo. */
-    public static void delete(ServerPlayerEntity player, List<Entity> found) {
+    /** Removes {@code found} as one step to undo; how many went. */
+    public static int delete(ServerPlayerEntity player, List<Entity> found) {
+        found = FabricLandProtectionService.open(player, found);
         List<EntityHistory.Change> changes = new ArrayList<>();
         for (Entity e : found) {
             changes.add(new EntityHistory.Change(e.getUuid(), EntityHistory.snapshot(e), null));
             e.discard();
         }
         EntityHistory.record(player, "Remove entity", changes);
+        return changes.size();
     }
 
     /** Copies the entity and those {@code also=} names in {@code spec} half a block along x, as one step to undo (§9.12). */
@@ -233,10 +241,18 @@ public final class DisplayEdits {
     /** Places a copy of each of {@code found} that far away, as one step to undo; how many were placed. */
     public static int copy(ServerPlayerEntity player, List<Entity> found, double dx, double dy, double dz) {
         List<EntityHistory.Change> changes = new ArrayList<>();
+        var land = FabricLandProtectionService.checkerFor(player.getServerWorld(), player);
+        int skipped = 0;
         for (Entity src : found) {
+            BlockPos to = BlockPos.ofFloored(src.getX() + dx, src.getY() + dy, src.getZ() + dz);
+            if (!land.canModify(to.getX(), to.getY(), to.getZ())) {
+                skipped++;
+                continue;
+            }
             Entity copy = copied(player.getServerWorld(), src, dx, dy, dz);
             if (copy != null) changes.add(new EntityHistory.Change(copy.getUuid(), null, EntityHistory.snapshot(copy)));
         }
+        FabricLandProtectionService.tellSkipped(player, skipped);
         EntityHistory.record(player, "Duplicate entity", changes);
         return changes.size();
     }
@@ -264,18 +280,27 @@ public final class DisplayEdits {
 
     /** {@link #transform(ServerPlayerEntity, UUID, String)} on {@code found}; how many it reached. */
     public static int transform(ServerPlayerEntity player, List<Entity> found, String spec) {
+        found = FabricLandProtectionService.open(player, found);
         Map<String, String> kv = parseKv(spec);
         List<EntityHistory.Change> changes = new ArrayList<>();
+        var land = FabricLandProtectionService.checkerFor(player.getServerWorld(), player);
+        int[] skipped = {0};
         for (Entity e : found) {
-            EntityHistory.Change change = transformed(e, kv);
+            EntityHistory.Change change = transformed(e, kv, to -> {
+                boolean may = land.canModify(to.getX(), to.getY(), to.getZ());
+                if (!may) skipped[0]++;
+                return may;
+            });
             if (change != null) changes.add(change);
         }
+        FabricLandProtectionService.tellSkipped(player, skipped[0]);
         EntityHistory.record(player, "Transform entity", changes);
         return changes.size();
     }
 
     /** Gives the displays of {@code kind} among {@code found} new content, as one step to undo; how many, -1 if refused. */
     public static int fill(ServerPlayerEntity player, List<Entity> found, String kind, String content) {
+        found = FabricLandProtectionService.open(player, found);
         List<EntityHistory.Change> changes = new ArrayList<>();
         for (Entity e : found) {
             if (!(e instanceof DisplayEntity d) || !kind.equals(displayKindOf(d))) continue;
@@ -295,6 +320,7 @@ public final class DisplayEdits {
      * How many it reached.
      */
     public static int options(ServerPlayerEntity player, List<Entity> found, String display, NbtCompound stand) {
+        found = FabricLandProtectionService.open(player, found);
         Map<String, String> kv = parseKv(display);
         boolean textOnly = !kv.isEmpty() && TEXT_OPTIONS.containsAll(kv.keySet());
         List<EntityHistory.Change> changes = new ArrayList<>();
@@ -321,7 +347,8 @@ public final class DisplayEdits {
         return changes.size();
     }
 
-    private static EntityHistory.Change transformed(Entity e, Map<String, String> kv) {
+    /** Null when it cannot go there ({@code open} is asked about the block it would stand in). */
+    private static EntityHistory.Change transformed(Entity e, Map<String, String> kv, Predicate<BlockPos> open) {
         NbtCompound before = EntityHistory.snapshot(e);
         NbtCompound after = before.copy();
 
@@ -390,6 +417,7 @@ public final class DisplayEdits {
             pose.sized((float) scaleMul[0] / per.x, (float) scaleMul[1] / per.y, (float) scaleMul[2] / per.z).writeTo(after);
         }
 
+        if (!open.test(BlockPos.ofFloored(nx, ny, nz))) return null;
         NbtList posList = new NbtList();
         posList.add(net.minecraft.nbt.NbtDouble.of(nx));
         posList.add(net.minecraft.nbt.NbtDouble.of(ny));
@@ -417,6 +445,7 @@ public final class DisplayEdits {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
             return;
         }
+        if (FabricLandProtectionService.open(player, List.of(stand)).isEmpty()) return;
         NbtCompound before = EntityHistory.snapshot(stand);
         NbtCompound after = before.copy();
         stand(after, patch);
@@ -437,6 +466,7 @@ public final class DisplayEdits {
     public static void editDisplayAdvanced(ServerPlayerEntity player, UUID id, String kindHint, String spec) {
         ServerWorld world = player.getServerWorld();
         if (!(world.getEntity(id) instanceof DisplayEntity d) || spec == null || spec.isBlank()) return;
+        if (FabricLandProtectionService.open(player, List.of(d)).isEmpty()) return;
         Map<String, String> kv = parseKv(spec);
         NbtCompound before = EntityHistory.snapshot(d);
         NbtCompound after = before.copy();

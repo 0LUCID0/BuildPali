@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Block;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -18,7 +21,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilBiom
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilEntityCleanupHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -308,9 +310,29 @@ public final class UtilCommandExecutor {
         }
 
         ServerWorld world = player.getServerWorld();
-        final int updated = EditOperations.fixLighting(world, min, max);
+        final int updated = fixLighting(world, min, max);
 
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.relight.done", "count", String.valueOf(updated)), false);
         return 1;
+    }
+
+    /** Writes each cell again as it is, so the client gets it and its light is checked; how many cells. */
+    private static int fixLighting(ServerWorld world, BlockPos3i min, BlockPos3i max) {
+        int updated = 0;
+        var lightProvider = world.getChunkManager().getLightingProvider();
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    p.set(x, y, z);
+                    BlockState state = world.getBlockState(p);
+                    world.setBlockState(p, state,
+                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                    lightProvider.checkBlock(p);
+                    updated++;
+                }
+            }
+        }
+        return updated;
     }
 }

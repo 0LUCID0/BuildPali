@@ -163,7 +163,7 @@
 |----|------|------|-----------|
 | CMD-EDIT-22 | `edit fall`은 선택 영역에서 떠 있는 블록을 기둥마다 아래로 떨어뜨린다 | 수동 | `FallSelectionCommand`, `EditCommands` |
 | CMD-EDIT-23 | `edit update`(=`shapes`, `we_compat`의 `fixblocks`)는 블록 연결 모양을, `update physics`는 물리까지 갱신한다 | `edit.update_shapes` | `EditCommandExecutors`, `EditCommands` |
-| CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `EditOperations`, `LightEdits` |
+| CMD-EDIT-24 | `edit light relight/block/sky/clear [box=]`은 선택 영역이나 상자의 빛을 재계산하거나 블록·하늘 빛(0~15, clear는 0)을 설정하고 되돌릴 수 있다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `util.setlight_undo`, `OptionsSiblingOrderingTest` | `EditCommands`, `UtilSubcommandExecutors`, `UtilCommandExecutor`, `LightEdits` |
 | CMD-EDIT-LIGHT-PLACE-01 | `edit light place <광원> [side=] [target=] [mount=] [cells=] [box=]`은 선택 영역(또는 상자)에서 목표 블록 빛보다 어두운 칸을 실제 빛 퍼짐으로 덮는 가장 적은 광원을 골라 놓는다. 빛이 다 계산된 뒤 게임의 빛 값으로 목표 미만 칸 수를 보고한다 | `LightCoverTest`, `light.place_meets_target` | `LightCover`, `LightGrid`, `LightFlood`, `LightPlacement`, `EditCommandExecutors` |
 | CMD-EDIT-LIGHT-PLACE-02 | 어떤 후보 자리로도 빛이 닿지 않는 칸은 빼놓지 않고 세어 알리고 표시한다 | `LightCoverTest` | `LightCover`, `LightPlacement` |
 | CMD-EDIT-LIGHT-PLACE-03 | `preview=true`는 월드를 바꾸지 않고 광원 수·하한·밝힐 수 없는 칸만 보여 준다. 빛을 내지 않는 블록, `mount=on`에 빛을 막는 블록, `mount=flush`에 꽉 찬 불투명 블록이 아닌 블록은 거절한다 | 수동 | `LightPlacement`, `EditCommandExecutors` |
@@ -866,9 +866,12 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
-| ADM-LAND-01 | `landProtection`은 기본 꺼져 있고, `buildpali-core.json`이나 `/bp system configuration landProtection true`로 켠다 | 수동 | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
-| ADM-LAND-02 | 켜져 있으면 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
-| ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionService` |
+| ADM-LAND-01 | `landProtection`은 기본 켜져 있어, 땅 보호 모드가 있으면 설정하지 않아도 남의 땅을 지키고 없으면 아무 일도 하지 않는다. `/bp system configuration landProtection false`로 끈다 | `FabricLandProtectionServiceTest`, `protection.on_by_itself` | `BuildPaliConfig`, `SysConfig`, `FabricLandProtectionService` |
+| ADM-LAND-02 | 편집이 플레이어가 수정할 수 없는 블록을 건너뛰고 그 개수를 세며, 건너뛴 블록은 되돌리기 기록에 넣지 않는다 | `LandProtectionGuardTest`, `protection.on_by_itself` | `LandProtectionGuard`, `FabricLandProtectionService`, `FabricWorldAccess` |
+| ADM-LAND-03 | `buildpali.bypass.protection`이 있는 플레이어의 편집은 땅 보호로 건너뛰지 않는다 | `protection.on_by_itself` | `FabricLandProtectionService`, `PermissionService` |
+| ADM-LAND-04 | 땅 보호 모드가 있는데 남의 땅이 지켜지지 않으면(보호를 껐거나 Open Parties and Claims가 연결되지 않음) 서버 시작 로그와, 서버를 관리하는 플레이어가 들어올 때의 채팅으로 알린다 | `FabricLandProtectionServiceTest` | `FabricLandProtectionService`, `CoreLifecycleBootstrap` |
+| ADM-LAND-05 | `navigate up`·`ceil`은 발밑 유리를 남의 땅에 놓지 않고, 놓을 수 없으면 옮기지 않고 이유를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `NavVerticalHandler` |
+| ADM-LAND-06 | 엔티티는 서 있는 칸으로 판단해, 남의 땅에 있는 엔티티는 옮기거나 고치거나 지우지 않고 남의 땅으로 옮기거나 복사하거나 붙여 넣지도 않으며, 건너뛴 개수를 알린다 | `protection.on_by_itself` | `FabricLandProtectionService`, `DisplayEdits`, `EntityHistory`, `EntityCopies` |
 
 ### 함께 쓰는 모드
 

@@ -78,10 +78,13 @@ buildpali.history,server.region.undo
 
 ### 땅 보호 연동 (`landProtection`)
 
-개인 땅·클레임 모드(Common Protection API 지원 모드: Flan, FTB Chunks, ItsOurs 등)가 설치된 멀티플레이 서버에서 남의 땅을 수정하지 않도록 편집 범위를 자동으로 잘라 낼 수 있습니다.
+개인 땅·클레임 모드가 설치된 멀티플레이 서버에서는 편집이 남의 땅을 저절로 건너뜁니다. Common Protection API로 자기 땅을 알려 주는 모드여야 합니다. 서버 시작 로그의 `Land protection check` 줄에 연결된 모드가 나옵니다.
 
-- `config/buildpali-core.json` 또는 `/bp system configuration landProtection true`로 켭니다(기본값 `false`).
-- 켜면 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
+- **Open Parties and Claims**는 이 API로 땅을 알려 주지 않아 아직 지켜지지 않습니다. 이 모드가 있으면 서버 로그와 관리자의 채팅에 알립니다.
+- **FTB Chunks, ItsOurs**는 확인하지 않았습니다.
+- 엔티티 편집도 남의 땅을 건너뜁니다. `/bp run`으로 실행한 바닐라 명령은 채팅에 직접 친 것과 같아 땅 보호를 보지 않습니다.
+- `config/buildpali-core.json` 또는 `/bp system configuration landProtection false`로 끕니다(기본값 `true`).
+- 편집 대상 블록마다 권한을 검사해 남의 땅은 건너뛰고, 완료 시 건너뛴 개수를 알립니다. 건너뛴 블록은 실행 취소(`/bp history undo`) 기록에 남지 않습니다.
 - `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 건너뛰지 않고 모두 수정합니다.
 
 ---

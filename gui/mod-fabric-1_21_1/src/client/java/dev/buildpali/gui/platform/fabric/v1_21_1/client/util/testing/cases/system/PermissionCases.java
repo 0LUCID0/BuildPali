@@ -149,7 +149,7 @@ public final class PermissionCases {
                     ANSWERS.put("buildpali.config", TriState.FALSE);
                     expect("denied", "buildpali.config", 4, false);
                     String was = String.join("", AliasArgCases.run("/bp system configuration landProtection"));
-                    List<String> chat = AliasArgCases.run("/bp system configuration landProtection true");
+                    List<String> chat = AliasArgCases.run("/bp system configuration landProtection false");
                     check("refused", chat.size() == 1 && chat.get(0).contains("buildpali.config"));
                     check("unchanged", was.equals(String.join("", AliasArgCases.run("/bp system configuration landProtection"))));
                     // a player's own setting is theirs

@@ -542,14 +542,14 @@
     | GS-PERM-10 | BuildPali가 없는 서버에서는 에디터 단축키를 눌러도 에디터가 열리지 않고 "이 서버에서는 BuildPali를 쓸 수 없습니다" 토스트만 보인다 | 수동 | `GuiManager`, `GuiEditorPackets` |
     | GS-PERM-11 | 슬라이더는 서버 한도에서 멈추고 끝에 한도를 표시한다 | 수동 | `ServerLimits`, `ImGuiWidgets` |
     | GS-PERM-12 | 입력 칸에 서버 한도를 넘는 값을 치면 한도로 맞추고 칸 아래에 "서버 한도 64" 같은 한 줄을 보여 준다 | 수동 | `ServerLimits`, `ImGuiWidgets` |
-    | GS-PROT-01 | 땅 보호 연동은 서버 설정으로 켜고 기본은 꺼져 있다 | 수동 | `BuildPaliConfig`, `FabricLandProtectionService` |
+    | GS-PROT-01 | 땅 보호 연동은 땅 보호 모드가 있으면 저절로 켜지고, 서버 설정으로 끌 수 있다 | `FabricLandProtectionServiceTest`, `protection.on_by_itself` | `BuildPaliConfig`, `FabricLandProtectionService` |
     | GS-PROT-02 | 땅 보호가 켜지면 편집은 그 플레이어가 지을 수 없는 블록만 건너뛰고, 작업 전체를 거절하지 않는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricWorldAccess`, `FabricLandProtectionService` |
     | GS-PROT-03 | 실행 취소 기록에는 실제로 바뀐 블록만 남는다 | `LandProtectionGuardTest` | `LandProtectionGuard`, `FabricWorldAccess` |
-    | GS-PROT-04 | 보호 검사는 Logic의 계약 하나와 플랫폼별 어댑터로 묻고, Fabric은 Common Protection API를 지원하는 땅 보호 모드에 묻는다 | 수동 | `LandProtectionChecker`, `FabricLandProtectionService` |
+    | GS-PROT-04 | 보호 검사는 Logic의 계약 하나와 플랫폼별 어댑터로 묻고, Fabric은 Common Protection API를 지원하는 땅 보호 모드에 묻는다 | `protection.on_by_itself` | `LandProtectionChecker`, `FabricLandProtectionService` |
     | GS-PROT-05 | 어댑터가 없거나 보호 모드가 답하지 않으면 편집을 잘라 내지 않는다 | `LandProtectionGuardTest` | `FabricLandProtectionService`, `LandProtectionGuard` |
-    | GS-PROT-06 | 땅 보호를 켰는데 연결된 보호 모드가 없으면 서버 시작 로그에 "땅 보호 검사: 연결된 곳 없음"을 남긴다 | 수동 | `FabricLandProtectionService` |
+    | GS-PROT-06 | 연결된 보호 모드가 없으면 서버 시작 로그에 "땅 보호 검사: 연결된 곳 없음"을 남긴다 | 수동 | `FabricLandProtectionService` |
     | GS-PROT-07 | 편집 결과에 "남의 땅이라 N개 블록을 건너뜀"을 보여 준다 | 수동 | `SessionEditRunner`, `ShapeCommandExecutor`, `FabricWorldAccess` |
-    | GS-PROT-08 | 관리자 우회 권한 `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 땅 보호를 건너뛰지 않는다 | 수동 | `FabricLandProtectionService`, `PermissionSyncService` |
+    | GS-PROT-08 | 관리자 우회 권한 `buildpali.bypass.protection`(기본 OP 레벨 4)이 있으면 땅 보호를 건너뛰지 않는다 | `protection.on_by_itself` | `FabricLandProtectionService`, `PermissionSyncService` |
     | GS-PROT-09 | 땅 보호가 켜진 서버에서는 `buildpali.tutorial.apply` 없이도 튜토리얼이 실제로 쓰고, 쓰기는 평소 편집처럼 잘려 들어간다 | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
     | GS-PROT-10 | 미리보기에서 땅 보호로 건너뛸 블록과 편집할 수 있는 범위를 보여 준다(7절 고스트 규칙) | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `SelectionCustomPayloads` |
 

@@ -134,30 +134,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         ServerClipboardHandler.setPlayerClipboard(playerId, clipboard);
     }
 
-    public static int copyToClipboard(ServerPlayerEntity player) {
-        return ServerClipboardHandler.copyToClipboard(player);
-    }
-
-    public static int cutToClipboard(ServerPlayerEntity player) {
-        return ServerClipboardHandler.cutToClipboard(player);
-    }
-
-    public static int pasteFromClipboard(ServerPlayerEntity player, BlockPos3i target) {
-        return ServerClipboardHandler.pasteFromClipboard(player, target);
-    }
-
-    public static boolean rotateClipboard(ServerPlayerEntity player, int angle) {
-        return ServerClipboardHandler.rotateClipboard(player, angle);
-    }
-
-    public static boolean flipClipboard(ServerPlayerEntity player, String axis) {
-        return ServerClipboardHandler.flipClipboard(player, axis);
-    }
-
-    public static int getClipboardSize(String playerId) {
-        return ServerClipboardHandler.getClipboardSize(playerId);
-    }
-
     // ========== Preflight & Limit Delegation ==========
 
     public static boolean queuePreflightAction(ServerPlayerEntity player, String description, int blocks, Runnable action) {
@@ -207,7 +183,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     // ========== Command Utility Methods ==========
-
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
         return CommandExecutionHelper.executeShapeCommand(ctx, commandArgs);

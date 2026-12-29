@@ -1400,7 +1400,6 @@ Applies editing services to the live game world.
 - `DisplayEdits.java` — The edits of displays, armor stands and markers, for the editor's packets and /bp entity alike; each is one undo.
 - `DisplayPose.java` — A display entity's transformation: turns, sizes and mirrors its model about the entity's own point.
 - `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
-- `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).
 - `EditorBrushActionDispatcher.java` — Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
 - `EditorCameraChunks.java` — Where a player's editor camera is, for the chunks the server sends them.
 - `EditorEntityActionHandler.java` — Handles editor entity operations (summon, count, remove).
@@ -1449,7 +1448,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
 - `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
-- `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
+- `ServerClipboardHandler.java` — Holds each player's current clipboard on the server, by player id.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
 
@@ -1651,6 +1650,7 @@ Checks live-world edit services and wand settings.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
 
+- `FabricLandProtectionServiceTest.java` — Land protection is on without being asked for, and whoever manages the server hears when claims are open to edits.
 - `LocalizationServiceTest.java` — How many of something: grouped, 1,000,000.
 - `PermissionServiceTest.java` — Which nodes survival mode takes away: those that build, a new one included, not those that manage the server.
 
