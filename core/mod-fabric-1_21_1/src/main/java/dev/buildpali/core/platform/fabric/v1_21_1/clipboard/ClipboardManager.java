@@ -74,8 +74,7 @@ public class ClipboardManager {
             i++;
         }
 
-        if (blockData.size() > diskThreshold) {
-            diskSwap.swapToDisk(playerId, data);
+        if (blockData.size() > diskThreshold && diskSwap.swapToDisk(playerId, data)) {
             data.swappedToDisk = true;
             data.positions = null;
             data.paletteIndices = null;
@@ -143,33 +142,8 @@ public class ClipboardManager {
 
     // ========== Named Clipboard Slots Delegations ==========
 
-    public int saveNamedClipboard(String playerId, String slotName) {
-        PlayerClipboardRecord src = clipboards.get(playerId);
-        if (src == null) return -1;
-
-        if (src.swappedToDisk) diskSwap.loadFromDisk(playerId, src);
-        return namedSlotManager.saveSlot(playerId, slotName, src);
-    }
-
-    public int loadNamedClipboard(String playerId, String slotName) {
-        PlayerClipboardRecord copy = namedSlotManager.loadSlot(playerId, slotName);
-        if (copy == null) return -1;
-
-        clear(playerId);
-        clipboards.put(playerId, copy);
-        return copy.positions != null ? copy.positions.length : copy.blockCount;
-    }
-
     public List<String> listNamedClipboards(String playerId) {
         return namedSlotManager.listSlots(playerId);
-    }
-
-    public boolean deleteNamedClipboard(String playerId, String slotName) {
-        return namedSlotManager.deleteSlot(playerId, slotName);
-    }
-
-    public int getNamedClipboardSize(String playerId, String slotName) {
-        return namedSlotManager.getSlotSize(playerId, slotName);
     }
 
     /**

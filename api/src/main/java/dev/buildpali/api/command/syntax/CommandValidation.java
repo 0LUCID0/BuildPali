@@ -130,6 +130,12 @@ public final class CommandValidation {
         return r.run(source, line);
     }
 
+    /** The lines {@code line} becomes once its variables are filled; itself without a runner. */
+    public static List<String> lines(Object source, String line) {
+        LineRunner r = lineRunner;
+        return r == null ? Collections.singletonList(line) : r.lines(source, line);
+    }
+
     public static boolean isAvailable() {
         return validator != null;
     }

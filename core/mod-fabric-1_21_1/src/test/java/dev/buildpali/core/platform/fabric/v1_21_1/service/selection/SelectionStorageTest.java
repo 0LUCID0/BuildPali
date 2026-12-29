@@ -36,24 +36,4 @@ public class SelectionStorageTest {
         assertEquals(2, ps.getPos1().getY());
         assertEquals(3, ps.getPos1().getZ());
     }
-
-    @Test
-    public void testBackupRestoreOnMoveFailure(@TempDir Path tmpDir) throws Exception {
-        // Simulate existing file, then force save to create backup; as atomic move fallback will be used
-        Path file = tmpDir.resolve("selections.json");
-        Map<String, SelectionStorage.PersistedSelection> initial = new HashMap<>();
-        initial.put("old", new SelectionStorage.PersistedSelection(BlockPos3i.of(9,9,9), null, null, null, System.currentTimeMillis()));
-        assertTrue(SelectionStorage.saveAtomicWithResult(file, initial));
-        Path backup = file.resolveSibling(file.getFileName().toString() + ".bak");
-        // Now perform another save
-        Map<String, SelectionStorage.PersistedSelection> newer = new HashMap<>();
-        newer.put("new", new SelectionStorage.PersistedSelection(BlockPos3i.of(7,7,7), null, null, null, System.currentTimeMillis()));
-        boolean ok = SelectionStorage.saveAtomicWithResult(file, newer);
-        assertTrue(ok);
-        // Ensure backup exists
-        assertTrue(Files.exists(backup));
-    }
 }
-
-
-

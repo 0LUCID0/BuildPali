@@ -1,5 +1,4 @@
 package dev.buildpali.core.logic.edit.mask;
-import java.util.Collections;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -133,15 +132,6 @@ public class BlockMask implements Mask {
 
     private static String normalizeToken(String token) {
         return token == null ? null : token.toLowerCase(Locale.ROOT).trim();
-    }
-
-    /**
-     * Gets the set of allowed block IDs.
-     *
-     * @return unmodifiable set of block IDs
-     */
-    public Set<String> getAllowedBlocks() {
-        return Collections.unmodifiableSet(allowedBlocks);
     }
 
     /**

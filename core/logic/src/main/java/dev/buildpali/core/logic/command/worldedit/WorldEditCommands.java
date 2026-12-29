@@ -133,14 +133,9 @@ public class WorldEditCommands {
     /**
      * Executes a BuildPali command.
      *
-     * This is the legacy method kept for backward compatibility.
-     * New implementations should use the Command Pattern registries directly.
-     *
      * @param command command string (e.g., "/bp sphere stone 10")
      * @return future that completes when command finishes
-     * @deprecated This method delegates to Command Pattern registries and legacy commands.
      */
-    @Deprecated
     public CompletableFuture<CommandResult> execute(String command) {
         String normalizedCmd = normalizeCommand(command);
 

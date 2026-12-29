@@ -22,10 +22,6 @@ public class EditResult {
         return failureCount;
     }
 
-    public long getTotalTimeMs() {
-        return totalTimeMs;
-    }
-
     public int getTotalCount() {
         return successCount + failureCount;
     }

@@ -6,11 +6,9 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
-import dev.buildpali.core.logic.command.alias.PresetAliasLoader;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.MacroService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
 
@@ -107,14 +105,6 @@ public final class CommandRegistryState {
 
     public static void loadAliases() {
         if (aliasStoragePath != null) {
-            AliasStorage.load(aliasStoragePath, aliasRegistry);
-        }
-    }
-
-    public static void reloadAliases() {
-        if (aliasStoragePath != null) {
-            aliasRegistry.clearAllAliases();
-            loadPresets();
             AliasStorage.load(aliasStoragePath, aliasRegistry);
         }
     }

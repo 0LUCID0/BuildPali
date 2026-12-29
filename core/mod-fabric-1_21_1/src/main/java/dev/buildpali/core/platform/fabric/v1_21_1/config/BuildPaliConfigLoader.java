@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.config;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
@@ -32,13 +33,14 @@ public final class BuildPaliConfigLoader {
             }
             try (var reader = Files.newBufferedReader(configPath)) {
                 BuildPaliConfig loaded = GSON.fromJson(reader, BuildPaliConfig.class);
+                if (loaded == null) throw new IOException("The file is empty");
                 if (loaded.getHistoryMaxInMemory() <= 0) {
                     loaded.setHistoryMaxInMemory(loaded.getHistoryMaxSize());
                 }
                 return loaded;
             }
-        } catch (IOException ex) {
-            LOGGER.error("Failed to load BuildPali config. Falling back to defaults.", ex);
+        } catch (IOException | RuntimeException ex) {
+            LOGGER.error("Could not read {}: using the default settings; the file is kept as {}", configPath, SafeFiles.keepBroken(configPath), ex);
             return new BuildPaliConfig();
         }
     }
@@ -46,7 +48,7 @@ public final class BuildPaliConfigLoader {
     public void save(BuildPaliConfig config) {
         try {
             Files.createDirectories(configPath.getParent());
-            Files.writeString(configPath, GSON.toJson(config));
+            SafeFiles.write(configPath, GSON.toJson(config));
         } catch (IOException ex) {
             LOGGER.error("Failed to save BuildPali config.", ex);
         }

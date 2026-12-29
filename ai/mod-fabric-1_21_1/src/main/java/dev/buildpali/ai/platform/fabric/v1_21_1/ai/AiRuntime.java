@@ -169,24 +169,10 @@ public final class AiRuntime {
     }
 
     /**
-     * Get the next command to undo
-     */
-    public AiCommandHistory.HistoryEntry peekAiUndo(String playerId) {
-        return commandHistory.peekUndo(playerId);
-    }
-
-    /**
      * Undo the last AI command
      */
     public AiCommandHistory.HistoryEntry undoAiCommand(String playerId) {
         return commandHistory.popUndo(playerId);
-    }
-
-    /**
-     * Get the next command to redo
-     */
-    public AiCommandHistory.HistoryEntry peekAiRedo(String playerId) {
-        return commandHistory.peekRedo(playerId);
     }
 
     /**

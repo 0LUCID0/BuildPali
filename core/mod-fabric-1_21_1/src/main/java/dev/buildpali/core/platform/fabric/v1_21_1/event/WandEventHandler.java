@@ -78,7 +78,7 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.selection")) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }
@@ -126,7 +126,7 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.selection")) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }

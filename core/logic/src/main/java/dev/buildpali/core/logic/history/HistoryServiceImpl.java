@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.history;
 
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.annotations.SPI;
 import dev.buildpali.api.history.BranchHistoryService;
 import dev.buildpali.api.history.ChangeSet;
@@ -278,7 +279,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
         synchronized (crossLock) { synchronized (h.lock) {
             h.lastAcrossOthers = 0;
             while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
-                h.lastAcrossOthers += undoKeepingOthers(sourceId, h.cursor, world);
+                try {
+                    h.lastAcrossOthers += undoKeepingOthers(sourceId, h.cursor, world);
+                } catch (InputException unreadable) {
+                    if (done == 0) throw unreadable;
+                    break;   // those before it are undone; the next undo says why this one is not
+                }
                 h.cursor = h.cursor.parent;
                 h.redoBranchIndex = -1;
                 done++;
@@ -311,18 +317,19 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Block air = SimpleBlock.of("minecraft:air");
         BlockEntityWriteScope.restoring(() -> {
             for (int i = leaves.size() - 1; i >= 0; i--) {
+                WorldAccess there = leaves.get(i).worldOf(world);
                 leaves.get(i).getBlockChangesInternal().forEach((p, ch) -> {
                     if (newer.containsKey(p)) return;
                     Block b = n.beforeAt != null ? n.beforeAt.get(p) : null;
                     if (b == null) b = ch.getBefore();
-                    world.setBlock(p, b != null ? b : air);
+                    there.setBlock(p, b != null ? b : air);
                 });
             }
             return null;
         });
         for (int i = leaves.size() - 1; i >= 0; i--) {
             List<ChangeSetImpl.EntityChange> ents = leaves.get(i).getEntityChangesInternal();
-            for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(world);
+            for (int k = ents.size() - 1; k >= 0; k--) ents.get(k).revert(leaves.get(i).worldOf(world));
         }
         return newer.size();
     }
@@ -339,7 +346,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
             Map<BlockPos3i, Node> newer = newerByOthers(later, leaves);
             if (!newer.isEmpty()) {
                 if (n.beforeAt == null) n.beforeAt = new HashMap<>();
-                for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, world.getBlock(p));
+                WorldAccess there = leaves.get(0).worldOf(world);
+                for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, there.getBlock(p));
                 over = newer.size();
             }
         }
@@ -371,9 +379,10 @@ public class HistoryServiceImpl implements BranchHistoryService {
      * Takes back {@code sourceId}'s edits still in the world, made from {@code since} to before {@code until} (ms),
      * as if they had never been made, on the cells {@code where} takes ({@code mayTouch} may skip a whole edit). A
      * cell another source changed after the last of them keeps that change; one another source changed between them
-     * gets that change back; any other gets what it held before the first of them. Nothing is written here.
+     * gets that change back; any other gets what it held before the first of them. Nothing is written here. Only edits
+     * made in {@code worldName} (null: any) count, the world the caller writes the plan into.
      */
-    public RollbackPlan rollbackPlan(String sourceId, long since, long until,
+    public RollbackPlan rollbackPlan(String worldName, String sourceId, long since, long until,
                                      java.util.function.Predicate<BlockPos3i> where,
                                      java.util.function.Predicate<ChangeSet> mayTouch) {
         RollbackPlan plan = new RollbackPlan();
@@ -399,6 +408,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 if (leaves == null) continue;
                 boolean[] touched = {false};
                 for (ChangeSetImpl leaf : leaves) {
+                    if (!leaf.isIn(worldName)) continue;
                     leaf.getBlockChangesInternal().forEach((p, ch) -> {
                         if (!where.test(p)) return;
                         touched[0] = true;
@@ -434,6 +444,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
                 if (xs == null) continue;
                 for (ChangeSetImpl leaf : xs) {
+                    if (!leaf.isIn(worldName)) continue;
                     leaf.getBlockChangesInternal().forEach((p, ch) -> {
                         long[] sp = span.get(p);
                         if (sp == null || x.order < sp[0]) return;
@@ -478,7 +489,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
             List<ChangeSetImpl> xs = leavesOrNull(x.changeSet);
             if (xs == null) continue;
             for (ChangeSetImpl leaf : xs) {
-                if (!overlaps(box, leaf)) continue;
+                if (!overlaps(box, leaf) || !leaf.isIn(leaves.get(0).getWorldName())) continue;
                 leaf.getBlockChangesInternal().forEach((p, ch) -> {
                     if (found.containsKey(p)) return;
                     for (ChangeSetImpl mine : leaves) {
@@ -517,7 +528,13 @@ public class HistoryServiceImpl implements BranchHistoryService {
         todo.push(cs);
         while (!todo.isEmpty()) {
             ChangeSet c = todo.pop();
-            if (c instanceof DiskBackedChangeSet) c = ((DiskBackedChangeSet) c).materialize();
+            if (c instanceof DiskBackedChangeSet) {
+                try {
+                    c = ((DiskBackedChangeSet) c).materialize();
+                } catch (InputException unreadable) {
+                    return null;   // another player's broken file must not stop this undo; one's own throws at the revert
+                }
+            }
             if (c instanceof CompoundChangeSet) {
                 List<ChangeSet> kids = ((CompoundChangeSet) c).getChildren();
                 for (int i = kids.size() - 1; i >= 0; i--) todo.push(kids.get(i));
@@ -564,7 +581,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
             while (done < times) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
-                h.lastAcrossOthers += redoAsNewest(sourceId, next, world);
+                try {
+                    h.lastAcrossOthers += redoAsNewest(sourceId, next, world);
+                } catch (InputException unreadable) {
+                    if (done == 0) throw unreadable;
+                    break;
+                }
                 h.cursor = next;
                 h.redoBranchIndex = -1;
                 done++;

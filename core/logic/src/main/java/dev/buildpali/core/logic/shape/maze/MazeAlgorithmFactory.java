@@ -60,13 +60,6 @@ public class MazeAlgorithmFactory {
         }
     }
 
-    /**
-     * Gets default algorithm for the spec type.
-     */
-    public static MazeAlgorithm getDefault(RoomSizeSpec spec) {
-        return autoSelect(spec);
-    }
-
     private static String normalize(String name) {
         if (name == null || name.isEmpty()) {
             return null;

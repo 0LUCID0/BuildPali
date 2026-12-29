@@ -2,6 +2,7 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
 import dev.buildpali.ai.logic.mcp.McpCallerContext;
 import dev.buildpali.ai.logic.mcp.McpCommandLineRunner;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiCommandPolicy;
 import dev.buildpali.api.command.syntax.CommandValidation;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -95,6 +96,8 @@ public final class FabricMcpCommandRunner implements McpCommandLineRunner {
         };
         ServerCommandSource source = player.getCommandSource().withOutput(capture);
         try {
+            String refused = AiCommandPolicy.refused(server.getCommandManager().getDispatcher(), source, line);
+            if (refused != null) return refused("the AI may not run " + refused);
             return new Result(CommandValidation.run(source, line), said);
         } catch (Exception e) {
             said.add(e.getMessage());

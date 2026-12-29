@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.ModeRefusal;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ScrollActions;
 
@@ -27,7 +28,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.TreeMap;
 
@@ -152,14 +152,11 @@ public final class BrushRecipes {
     }
 
     public static void save(String name, String description, List<String> lines) throws IOException {
-        Files.createDirectories(dir());
         List<String> out = new ArrayList<>();
         out.add("# " + description.replace('\n', ' ') + " (saved "
             + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + ")");
         out.addAll(lines);
-        Path tmp = dir().resolve(name + EXT + ".tmp");
-        Files.write(tmp, out, StandardCharsets.UTF_8);
-        Files.move(tmp, dir().resolve(name + EXT), StandardCopyOption.REPLACE_EXISTING);
+        SafeFiles.write(dir().resolve(name + EXT), String.join("\n", out) + "\n");
     }
 
     /** The saved brushes, by name, each with its description line. */

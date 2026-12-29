@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -28,14 +29,6 @@ public class PatternParser {
         java.util.regex.Pattern.compile("\\d+(?:\\.\\d+)?%(.+)");
 
     /**
-     * Splits on commas outside {@code []} and {@code ()}, keeping block-state properties and
-     * function argument lists intact.
-     */
-    static String[] splitTopLevel(String s) {
-        return MaskParser.splitTop(s, ',', false).toArray(new String[0]);
-    }
-
-    /**
      * Parses a pattern string using BuildPali's native pattern syntax.
      *
      * @param patternString the pattern expression
@@ -49,7 +42,7 @@ public class PatternParser {
                 "Pattern string cannot be null or empty");
         }
 
-        String trimmed = patternString.trim();
+        String trimmed = InputDepth.check(patternString.trim());
         checkBalanced(trimmed);
 
         // Strip redundant outer grouping parentheses ((a, b)) -> a, b

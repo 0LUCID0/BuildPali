@@ -176,6 +176,7 @@ public final class SelMaskFilterHandler {
         while (buf.remaining() >= 8) {
             int dx = buf.getShort(), dy = buf.getShort(), dz = buf.getShort(), len = buf.getShort();
             if (len <= 0 || len > 4096) continue;
+            if (blocks.size() + len > MAX_PAINTED) break;   // more than a selection of blocks may hold
             for (int i = 0; i < len; i++) blocks.add(BlockPos3i.of(origin.getX() + dx + i, origin.getY() + dy, origin.getZ() + dz));
         }
         combineSelection(player, blocks, mode, first);

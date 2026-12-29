@@ -20,6 +20,9 @@ import org.gradle.api.GradleException
  *  13. /bp commands in docs that the tracked command tree (docs/spec/command-tree.txt) does not have
  *  14. Hand-written last-updated lines in docs
  *  15. Version labels and notes on older forms in the user guides (one version before release)
+ *  24. Packets clients send are registered in ClientPackets only, which takes a permission and a rate limit for each
+ *  25. Saved files are written through SafeFiles only (a crash or a full disk leaves the old file whole)
+ *  26. Classes nobody names, language keys nobody uses, @Deprecated code (core, api, terrain, 3dio, ai)
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -995,6 +998,74 @@ tasks.register("staticAudit") {
                     if (lookup.containsMatchIn(line))
                         problems += "${rel(f)}:${i + 1}: looks a class or member up by name (call it directly; core to GUI: EditorView; Minecraft internals: a mixin accessor)"
                 }
+            }
+        }
+
+        // 24. a packet registered past ClientPackets would have neither a permission check nor a rate limit
+        // 25. a file written in place is lost when the server dies or the disk fills up half way
+        run {
+            val packet = Regex("""\bplayC2S\(\)|\bServerPlayNetworking\s*\.\s*registerGlobalReceiver\(""")
+            val write = Regex("""\bFiles\.(write|writeString|newBufferedWriter|newOutputStream)\(|\bnew (FileOutputStream|FileWriter|RandomAccessFile)\(""")
+            // each with what makes it safe
+            val writes = mapOf(
+                "SafeFiles.java" to "the safe writer itself",
+                "BinaryChangeSetCodec.java" to "writes a temporary file and moves it; history files are not read after a restart",
+                "LegacySchematicIO.java" to "a temporary file it reads back at once",
+                "AiStrategySnapshotWriter.java" to "a log: only appends",
+                "McpTraceRecorder.java" to "a log: only appends",
+            )
+            fileTree(root) {
+                include("*/src/main/java/**/*.java", "*/*/src/main/java/**/*.java", "*/*/src/client/java/**/*.java")
+                exclude("**/build/**", "**/util/testing/**")
+            }.forEach { f ->
+                val gui = rel(f).startsWith("gui/")   // its own files are not converted yet (docs/ROADMAP.md, checks before release)
+                f.readLines().forEachIndexed { i, line ->
+                    if (f.name != "ClientPackets.java" && packet.containsMatchIn(line))
+                        problems += "${rel(f)}:${i + 1}: registers a packet from clients (use ClientPackets.register: a permission and a rate limit)"
+                    // an edit without its world is undone in whatever world the player is in then
+                    if (f.name != "ChangeSetImpl.java" && "new ChangeSetImpl(" in line && "madeIn(" !in line)
+                        problems += "${rel(f)}:${i + 1}: an edit that does not say its world (add .madeIn(...) on this line)"
+                    if (!gui && f.name !in writes && write.containsMatchIn(line))
+                        problems += "${rel(f)}:${i + 1}: writes a file in place (use SafeFiles.write)"
+                }
+            }
+        }
+
+        // 26. code nobody calls: a class no other file names, a language key no string leads to, @Deprecated left behind.
+        // Entry points are named in json, services, Gradle files or string literals, so what is called by name counts as
+        // used; a class only tests name counts as used too (a judgement call: docs/AUDITS.md).
+        run {
+            val word = Regex("""[A-Za-z_]\w*""")
+            val keyWord = Regex("""[A-Za-z_][\w.\-]*""")
+            val comments = Regex("""/\*[\s\S]*?\*/|(?m)//[^\n"]*$|^import [^\n]*$""", RegexOption.MULTILINE)
+            val sources = fileTree(root) {
+                include("*/src/**/*.java", "*/*/src/**/*.java", "*/src/**/*.json", "*/*/src/**/*.json", "*/*/src/**/META-INF/**", "*/*/src/**/*.toml", "**/*.gradle.kts", "tools/**/*.py", "tools/**/*.ps1")
+                exclude("**/build/**", "**/lang/*.json", "**/node_modules/**", "**/.claude/**")
+            }.files.filter { it.length() < 3_000_000 }
+            val usedBy = HashMap<String, MutableSet<String>>()   // a word to (at most two of) the files that hold it
+            val keys = HashSet<String>()
+            sources.forEach { f ->
+                val text = f.readText()
+                keyWord.findAll(text).forEach { keys += it.value }
+                val code = if (f.name.endsWith(".java")) comments.replace(text, "") else text
+                word.findAll(code).forEach { m -> usedBy.getOrPut(m.value) { HashSet() }.let { if (it.size < 2) it += f.path } }
+            }
+            val gui = { f: File -> rel(f).startsWith("gui/") }
+            sources.filter { it.name.endsWith(".java") && "/src/main/java/" in rel(it) && !gui(it) }.forEach { f ->
+                val name = f.name.removeSuffix(".java")
+                if (name != "package-info" && usedBy[name].orEmpty().none { it != f.path })
+                    problems += "${rel(f)}: no other file names this class (delete it, or name where it is called from)"
+                f.readLines().forEachIndexed { i, line ->
+                    if (line.trim().startsWith("@Deprecated")) problems += "${rel(f)}:${i + 1}: @Deprecated code (one version before release: delete it)"
+                }
+            }
+            // "msg.tool." + name: a key under a literal that ends in a dot or underscore counts as used
+            val literal = Regex(""""([\w.\-]{4,120}[._])"""")
+            val prefixes = sources.filter { it.name.endsWith(".java") }.flatMapTo(HashSet()) { f -> literal.findAll(f.readText()).map { it.groupValues[1] } }
+            fileTree(root) { include("*/*/src/main/resources/assets/*/lang/en_us.json"); exclude("**/build/**") }.filter { !gui(it) }.forEach { f ->
+                Regex("""(?m)^\s*"([^"]+)"\s*:""").findAll(f.readText()).map { it.groupValues[1] }
+                    .filter { k -> !k.startsWith("_") && k !in keys && prefixes.none { k.startsWith(it) } }
+                    .forEach { problems += "${rel(f)}: nothing uses the key $it" }
             }
         }
 

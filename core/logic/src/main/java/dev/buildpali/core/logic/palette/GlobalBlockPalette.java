@@ -131,11 +131,6 @@ public final class GlobalBlockPalette {
         return fresh;
     }
 
-    public static String getCanonical(int id) {
-        Block b = toBlock.get(id);
-        return b == null ? null : b.getId();
-    }
-
     public static void clear() {
         toId.clear();
         toBlock.clear();

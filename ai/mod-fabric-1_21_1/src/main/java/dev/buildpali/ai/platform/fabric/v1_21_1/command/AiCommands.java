@@ -17,7 +17,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
-import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.network.AiChatEventBridge;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
@@ -65,6 +64,7 @@ public final class AiCommands {
                         .executes(AiAgentHandler::objectList)));
 
         ai.then(CommandManager.literal("reload")
+                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                 .executes(ctx -> {
                     getRuntime().reload();
                     ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.reloaded"), false);
@@ -149,6 +149,7 @@ public final class AiCommands {
 
         // Configuration command
         ai.then(CommandManager.literal("configuration")
+                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))   // one key, model and mode for the whole server
                 .executes(AiConfigHandler::help)
                 .then(CommandManager.literal("uselocal")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
@@ -257,6 +258,7 @@ public final class AiCommands {
                 .then(CommandManager.literal("weights")
                         .executes(AiStrategyHandler::executeStrategyWeights))
                 .then(CommandManager.literal("preset")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
                                     builder.suggest("conservative");
@@ -272,6 +274,7 @@ public final class AiCommands {
                 .then(CommandManager.literal("circuit")
                         .executes(AiStrategyHandler::executeStrategyCircuit)
                         .then(CommandManager.literal("reset")
+                                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                                 .executes(AiStrategyHandler::executeStrategyCircuitReset)))
                 .then(CommandManager.literal("reset")
                         .executes(AiStrategyHandler::executeStrategyReset)));
@@ -292,20 +295,6 @@ public final class AiCommands {
 
     private static AiRuntime getRuntime() {
         return BuildPaliAiFabricMod.getRuntime();
-    }
-
-    public static void sendJoinGuide(ServerCommandSource src) {
-        AiRuntime rt = getRuntime();
-        AiConfig cfg = rt.getConfig();
-
-        src.sendFeedback(() -> Text.translatable("ai.cmd.guide"), false);
-        src.sendFeedback(() -> Text.translatable("ai.cmd.config_guide"), false);
-
-        if (cfg.isUseLocalLlm()) {
-            AiConfigHandler.listLocalModelsAsync(src, true);
-        } else if (!cfg.hasApiKey()) {
-            src.sendFeedback(() -> Text.translatable("ai.cmd.apikey_missing_guide"), false);
-        }
     }
 
 

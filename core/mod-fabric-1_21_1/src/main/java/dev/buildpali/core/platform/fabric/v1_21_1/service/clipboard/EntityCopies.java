@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import dev.buildpali.core.logic.blockentity.BlockEntityActor;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.blockentity.BlockEntityActor;
@@ -77,10 +79,19 @@ final class EntityCopies {
         return out;
     }
 
-    /** Removes {@link #find}'s entities from the world, as one step to undo, and gives their data; they stay the same ones. */
+    /**
+     * Removes {@link #find}'s entities from the world, as one step to undo, and gives their data; they stay the same ones.
+     * Those {@code player} may not place stay where they are: taken, they could not be put down again.
+     */
     static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description) {
+        List<Entity> found = find(player.getServerWorld(), min, max, shape);
+        BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
+        List<Entity> may = found.stream().filter(e -> BlockEntityWriteGate.mayWrite(e.getRootVehicle(), actor)).toList();
+        if (may.size() < found.size()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.blocked", "count", found.size() - may.size()));
+        }
         List<ClipboardEntity> out = new ArrayList<>();
-        for (EntityHistory.Change went : EntityHistory.take(player, find(player.getServerWorld(), min, max, shape), description)) {
+        for (EntityHistory.Change went : EntityHistory.take(player, may, description)) {
             NbtList pos = went.before().getList("Pos", NbtElement.DOUBLE_TYPE);
             out.add(new ClipboardEntity(pos.getDouble(0) - min.getX(), pos.getDouble(1) - min.getY(), pos.getDouble(2) - min.getZ(),
                 went.before()));
@@ -182,9 +193,10 @@ final class EntityCopies {
     static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
+        BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
         for (BlockPos3i target : targets) for (ClipboardEntity c : entities) {
             Entity e = load(world, (NbtCompound) c.data, new Vec3d(target.getX() + c.x, target.getY() + c.y, target.getZ() + c.z));
-            if (e == null || !world.spawnNewEntityAndPassengers(e)) continue;
+            if (e == null || !BlockEntityWriteGate.mayWrite(e, actor) || !world.spawnNewEntityAndPassengers(e)) continue;
             placed.add(new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e)));
         }
         EntityHistory.record(player, description, placed);

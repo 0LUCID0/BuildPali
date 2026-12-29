@@ -30,10 +30,6 @@ public final class ResourcePackColorVarianceDetector {
             return averageDistance;
         }
 
-        public int getSampleCount() {
-            return sampleCount;
-        }
-
         public boolean isHighVariance() {
             return averageDistance >= 30.0;
         }

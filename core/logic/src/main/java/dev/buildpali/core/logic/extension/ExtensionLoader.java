@@ -112,23 +112,6 @@ public final class ExtensionLoader {
     }
 
     /**
-     * 모든 확장 모듈을 언로드한다.
-     */
-    public void unloadExtensions() {
-        synchronized (this) {
-            for (BuildPaliExtension extension : loadedExtensions) {
-                try {
-                    extension.onDisable();
-                } catch (Exception e) {
-                    LOG.warn("Failed to unload extension {}", extension.getModuleId(), e);
-                }
-            }
-            loadedExtensions.clear();
-            initialized = false;
-        }
-    }
-
-    /**
      * 로드된 확장 목록을 반환한다.
      *
      * @return 로드된 확장의 불변 목록
@@ -163,30 +146,12 @@ public final class ExtensionLoader {
     }
 
     /**
-     * 확장 로드 리스너를 등록한다.
-     *
-     * @param listener 새 확장이 로드될 때 호출될 리스너
-     */
-    public void addLoadListener(Consumer<BuildPaliExtension> listener) {
-        loadListeners.add(listener);
-    }
-
-    /**
      * 초기화 여부를 반환한다.
      *
      * @return 초기화되었으면 true
      */
     public boolean isInitialized() {
         return initialized;
-    }
-
-    /**
-     * 로드된 확장 수를 반환한다.
-     *
-     * @return 확장 수
-     */
-    public int getExtensionCount() {
-        return loadedExtensions.size();
     }
 }
 

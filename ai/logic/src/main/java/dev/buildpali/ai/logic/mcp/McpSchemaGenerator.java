@@ -1,7 +1,5 @@
 package dev.buildpali.ai.logic.mcp;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.buildpali.api.command.model.ArgumentSpec;
@@ -18,7 +16,6 @@ import java.util.List;
 public final class McpSchemaGenerator {
 
     public static final String SCHEMA_VERSION = "v1";
-    private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private McpSchemaGenerator() {}
 
@@ -244,10 +241,6 @@ public final class McpSchemaGenerator {
         }
         out.add("inputSchema", inputSchema);
         return out;
-    }
-
-    public static String toCanonicalJson(JsonObject schemaRoot) {
-        return PRETTY_GSON.toJson(schemaRoot);
     }
 
     private static String mapArgType(ArgType type) {

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.alias;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -98,8 +99,7 @@ public final class AliasTransfer {
         String json = encode(picked);
         String file = "aliases-" + player.getName().getString() + "-" + System.currentTimeMillis() / 1000 + ".json";
         try {
-            Files.createDirectories(dir());
-            Files.writeString(dir().resolve(file), json, StandardCharsets.UTF_8);
+            SafeFiles.write(dir().resolve(file), json);
         } catch (Exception e) {
             LOG.warn("Could not save the alias export {}", file, e);
             file = "-";

@@ -43,7 +43,13 @@
 | CMD-PERM-03 | 허용된 키의 값도 검사한다: 텍스트 컴포넌트(표지판 글자, 이름, 책 쪽; JSON 문자열과 컴파운드 둘 다)의 클릭 동작 `run_command`·`open_file`은 빠지고 글자는 남는다(`suggest_command`·`open_url`·`change_page`·`copy_to_clipboard`는 둔다). 상자 같은 보관함 안 아이템은 명령 블록·구조물 블록류 아이템이 빠지고 `block_entity_data`·`entity_data` 컴포넌트(옛 `BlockEntityTag`·`EntityTag`)가 빠진다. 스포너는 허용된 몹 종류만, 종류 말고 다른 엔티티 데이터 없이 남는다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityPolicy`, `BlockEntityWriteGate` |
 | CMD-PERM-04 | 정책은 행위자 단위다: 노드가 있는 플레이어는 그대로 쓰고, 노드가 없는 플레이어와 AI는 CMD-PERM-02·03을 거친다. AI가 플레이어 대신 명령을 실행하는 동안(명령의 편집이 끝날 때까지) 그 플레이어의 쓰기는 플레이어 권한과 상관없이 AI로 본다. 되돌리기는 월드에 있던 데이터를 그대로 되돌린다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityWriteScope`, `BlockEntityWriteGate`, `AiCommandRunner`, `ChangeSetImpl` |
 | CMD-PERM-05 | 같은 정책이 블록 엔티티를 쓰는 모든 경로에 걸린다: NBT가 붙은 패턴으로 채우기·바꾸기(채팅과 GUI 둘 다, NBT는 대소문자·공백·쉼표까지 쓴 그대로 읽힘), 클립보드 붙여넣기·설계도 불러오기, 다시 하기·기록 되감기·다시 실행, AI 명령, 에디터 NBT 패널(막은 곳은 채팅으로 알림) | `blockentity.policy_paths_actors`, `CommandCaseTest`, `AliasArgsTest` | `FabricBulkPlacementHelper`, `FabricWorldAccess`, `NbtEdit`, `WorldEditCommands`, `SetSelectionCommand`, `ReplaceSelectionCommand`, `MaskParser`, `AliasArgs` |
-| CMD-PERM-10 | 클립보드의 엔티티도 권한에 따라 걸러 놓는다. 명령 블록 수레는 어디서 왔든 `buildpali.blockentity.privileged`가 있어야 놓인다. 그 권한이 없으면 파일이나 공유 코드에서 온 엔티티는 디스플레이·갑옷 거치대·액자·그림·수레·보트 같은 장식과 평범한 몹만 놓이고, 몹은 모습·자세·장비·이름만 남는다(폭발 크기, 능력치, 효과 같은 값은 빠짐). 빠진 엔티티 수는 채팅으로 알린다 | `BlockEntityPolicyTest` | `BlockEntityPolicy`, `BlockEntityWriteGate`, `EntityCopies` |
+| CMD-PERM-06 | `/bp`의 모든 명령은 권한 노드를 검사한다. 권한도 OP 레벨도 없는 사람이 실행할 수 있는 것은 도움말·조회와 자기 설정·자기 작업뿐이고, 그 목록은 이유와 함께 테스트에 있다. 목록에 없는 명령이 검사 없이 생기면 테스트가 실패한다 | `CommandPermissionTest`, `permissions.every_way_in` | `ModCommandRegister`, `PermissionService` |
+| CMD-PERM-07 | 명령 대신 아이템·키·패킷으로 도구를 써도 같은 노드를 검사한다: 묶은 도구·브러시·스크롤은 `buildpali.brush`, 완드는 `buildpali.selection`, 나침반과 순간 이동은 `buildpali.navigate`, 에디터의 각 동작은 그 명령의 노드다. 모르는 동작은 아무 일도 하지 않는다 | `PacketActionNodesTest`, `permissions.every_way_in` | `EditorOpActionDispatcher`, `ServerWandActionHandler`, `ToolEventHandler`, `BrushEventHandler`, `LongRangeClickHandler` |
+| CMD-PERM-08 | AI의 답과 MCP가 실행하는 줄은 건축 명령만 된다: `/bp`의 편집·조회 명령과 `setblock`·`fill`·`clone`·`execute`·`summon`·`particle`·`playsound`·`say`·`tellraw`. 플레이어가 OP여도 `/op` 같은 서버 명령, 서버 설정, 별칭·매크로, `/bp ai`는 `execute … run` 뒤에 있어도 거절하고 무엇을 거절했는지 알린다. 나중에 명령을 실행하는 블록·엔티티·클릭 글(`command_block`, `run_command`)도 거절한다 | `AiCommandPolicyTest` | `AiCommandPolicy`, `AiCommandRunner`, `AiContextSupport`, `FabricMcpCommandRunner` |
+| CMD-PERM-09 | 명령을 실행하거나 아무 블록의 데이터를 담을 수 있는 엔티티(명령 블록 광산 수레, 스포너 광산 수레, 떨어지는 블록)는 `buildpali.blockentity.privileged`가 있어야 NBT 패널로 고치거나 클립보드·스키매틱에서 놓을 수 있다. 탄 엔티티도 본다. NBT 패널은 보호된 땅의 블록과 엔티티를 고치지 않는다 | 수동 | `BlockEntityWriteGate`, `EntityCopies`, `NbtEdit` |
+| CMD-LIMIT-01 | 괄호·부호가 64겹보다 깊은 마스크·패턴, 128겹보다 깊은 NBT는 이유를 알리며 거절한다(서버 스레드의 스택이 넘쳐 서버가 꺼지지 않게) | `InputDepthTest` | `InputDepth`, `MaskParser`, `PatternParser` |
+| CMD-LIMIT-02 | 클라이언트가 보내는 패킷마다 플레이어별 초당 횟수 제한이 있고, 넘은 것은 버리며 로그에 1분에 한 번 남긴다. 무거운 동작은 여러 번으로 센다. 길이 제한을 넘거나 잘린 패킷은 다른 동작으로 읽지 않고 거절한다. 월드 밖 좌표와 불러오지 않은 땅은 읽지 않는다 | `ClientPacketsTest`, `RateLimiterTest`, `PacketActionNodesTest`, `staticAudit` | `ClientPackets`, `RateLimiter`, `BuildPaliNetworking` |
+| CMD-PERM-10 | 클립보드의 엔티티도 권한에 따라 걸러 놓는다. 명령 블록 수레는 어디서 왔든 `buildpali.blockentity.privileged`가 있어야 놓인다. 그 권한이 없으면 파일이나 공유 코드에서 온 엔티티는 디스플레이·갑옷 거치대·액자·그림·수레·보트 같은 장식과 평범한 몹만 놓이고, 몹은 모습·자세·장비·이름만 남는다(폭발 크기, 능력치, 효과 같은 값은 빠짐). `edit move -e`와 `clipboard cut -e`는 놓을 권한이 없는 엔티티를 집지 않고 제자리에 둔다. 빠진 엔티티 수는 채팅으로 알린다 | `BlockEntityPolicyTest`, `entities.refused_ones_stay` | `BlockEntityPolicy`, `BlockEntityWriteGate`, `EntityCopies` |
 
 #### 도움말
 
@@ -439,6 +445,9 @@
 | CMD-HISTORY-03 | 여러 사람이 같은 칸을 고쳤을 때 `undo`는 자기 편집만 없던 일로 한다: 뒤에 다른 사람이 바꾼 칸은 그대로 두고, 그 사람이 나중에 되돌리면 두 편집 전 블록이 돌아온다. `redo`는 지금 하는 새 편집처럼 그 칸을 덮어쓰고, 다시 `undo`하면 덮어쓴 칸이 다른 사람의 블록으로 돌아온다. 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알린다 | `CrossSourceUndoTest` | `HistoryServiceImpl`, `HistoryCommandHandler`, `ShapeCommandExecutor` |
 | CMD-HISTORY-15 | 되돌릴 수 있는 편집 수(`historyMaxUndoCount`, 기본 20)를 넘으면 가장 오래된 편집 하나만 잊는다. 남은 편집은 디스크로 옮겨진 것도 모두 되돌릴 수 있고, 한도를 바꾸고 설정을 다시 읽으면 바로 적용된다 | `HistoryStorageModeTest` | `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | CMD-HISTORY-04 | `history rollback <플레이어>`는 그 플레이어의 편집만 없던 일로 한다: 그 뒤에 다른 사람이 바꾼 칸은 남기고 그 수를 알리며, 그 편집들 사이에 다른 사람이 바꾼 칸은 그 사람의 블록으로 돌린다 | `CrossSourceUndoTest`, `history.rollback_radius` | `HistoryServiceImpl`, `HistoryRollback` |
+| CMD-HISTORY-16 | 편집은 한 차원에 속한다: 다른 차원에서 `undo`·`redo`해도 편집한 차원의 블록이 돌아오고 지금 차원은 그대로다. 같은 좌표라도 다른 차원에서 한 남의 편집은 겹친 것으로 보지 않는다. `history rollback`·`find`·`rerun`은 지금 차원의 편집만 다룬다 | `HistoryDimensionTest`, `history.other_dimension` | `ChangeSetImpl`, `HistoryServiceImpl`, `FabricWorldAccess`, `HistoryRollback` |
+| CMD-HISTORY-17 | 편집 중에 차원을 옮기면 편집은 시작한 차원에서 끝까지 간다. 편집 중에 나가면 편집은 끝까지 가고, 서버가 켜져 있는 동안 다시 들어오면 되돌릴 수 있다. 조형 붓질은 나가거나 차원을 옮기는 순간 거기까지가 한 번의 편집이 된다 | `history.other_dimension` | `ShapeCommandExecutor`, `HistoryAwareBatchQueue`, `ServerSculptHandler` |
+| CMD-HISTORY-18 | 디스크로 옮긴 되돌리기 기록을 읽을 수 없으면 그 편집은 되돌리지 않았다고 알리고 목록에 남긴다. 다른 사람의 깨진 기록은 내 되돌리기를 막지 않는다 | `HistoryDimensionTest` | `DiskBackedChangeSet`, `HistoryServiceImpl`, `HistoryCommandHandler` |
 
 #### 스냅샷
 
@@ -464,7 +473,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-SPEED-01 | `system speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다 | 수동 | `UtilPlayerConfigHandler`, `UtilCommands` |
+| CMD-SYS-SPEED-01 | `system speed`는 현재 속도를 보여 주고, `<0.1~10>`은 걷기·비행 속도를 정하며, `reset`은 1.0으로 되돌린다. `buildpali.navigate` 권한이 있어야 한다 | `CommandPermissionTest`, `permissions.every_way_in` | `UtilPlayerConfigHandler`, `UtilCommands` |
 
 ### 별칭과 서버 작업
 
@@ -529,7 +538,7 @@
 |----|------|------|-----------|
 | CMD-SYS-01 | `system info`는 버전, Java, 메모리, 실행 중인 편집 작업을 보여 준다 | `cmd.refusals_and_sys_answers` | `SysConfig`, `SysCommands` |
 | CMD-SYS-02 | `system threads`는 스레드 수와 내 대기열을 보기만 하고, 스레드 수를 바꾸는 명령은 없다 | 수동 | `SysCommands` |
-| CMD-SYS-03 | `system report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다 | `sel.toggleeditwand_report` | `SysReport`, `SysCommands` |
+| CMD-SYS-03 | `system report`는 게임 폴더 `buildpali/reports/report-<날짜시각>.txt`에 진단 보고서를 쓴다. 서버에 파일을 쓰므로 `buildpali.config`가 있어야 한다 | `sel.toggleeditwand_report`, `CommandPermissionTest` | `SysReport`, `SysCommands` |
 
 #### 고속 모드 및 부작용 설정
 
@@ -844,13 +853,20 @@
 |---|---|---|---|
 | ADM-PERM-04 | `permissions.csv`에서 바꾼 노드는 권한 모드에게 새 이름으로 묻고, 그 답이 허용/거부를 정한다 | `permissions.mod_answers_decide` | `PermissionService`, `PermissionMapper` |
 | ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | `PermissionMapper`, `CoreLifecycleBootstrap` |
-| ADM-PERM-06 | 권한 판정은 `bp.perm.cache.ttl_ms`(기본 2000, 최소 100) 동안 캐시되어, 권한 모드에서 바꾼 값이 그 시간 안에 적용된다 | 수동 | `PermissionService`, `PermissionUtil` |
+| ADM-PERM-06 | 권한 판정은 `bp.perm.cache.ttl_ms`(기본 2000, 최소 100) 동안 캐시되어, 권한 모드에서 바꾼 값이 그 시간 안에 적용된다. 답은 물은 쪽의 OP 레벨마다 따로 두어, 함수나 명령 블록이 플레이어로 실행하며 받은 허용이 그 플레이어에게 남지 않는다. 나간 플레이어의 답은 지운다 | `PermissionServiceTest` | `PermissionService`, `PermissionUtil` |
 | ADM-PERM-07 | 클라이언트 에디터는 서버가 보낸 권한 요약에 따라 허용되지 않은 기능을 잠그고, 서버는 접속 중 2초마다 요약을 다시 계산해 바뀌었을 때 보낸다 | `ui.permission_lock_gate` | `PermissionSyncService`, `ClientPermissionStore` |
 | ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다(서바이벌·모험 모드의 도구 노드는 ADM-PERM-09를 따른다) | 수동 | `PermissionService` |
 | ADM-PERM-09 | 서바이벌·모험 모드에서는 `buildpali.survival` 권한이 있어야 도구 노드(편집·선택·브러시·에디터 등)가 허용된다. OP 레벨이나 월드 주인 여부로는 열리지 않고, 막힌 명령은 필요한 권한을 알려 준다. 별칭·변수·프리셋 같은 관리 노드와 크리에이티브·관전 모드·콘솔은 제한이 없다 | `permissions.survival_tools`, `PermissionServiceTest` | `PermissionService`, `ModeRefusal`, `ClientPermissionStore` |
 | ADM-PERM-10 | 도구가 막힌 게임 모드에서는 선택 완드(나무 도끼)·나침반과 도구나 브러시를 묶은 아이템이 평범한 아이템으로 동작한다(나무 도끼로 블록을 캐고 선택 지점은 바뀌지 않음) | `permissions.survival_tools` | `PermissionService`, `WandEventHandler`, `ToolEventHandler`, `BrushEventHandler`, `BuildPaliCoreFabricModClient` |
 | ADM-PERM-11 | 게임 모드가 바뀌면 탭 자동완성, 에디터 잠금, 플레이어 능력(먼 거리 닿기 등)이 바로 따라 바뀐다 | `permissions.survival_tools` | `PermissionSyncService`, `Capabilities` |
-| ADM-PERM-12 | 서버 설정 값을 바꾸는 명령, `system reload`, 브리지 연결·끊기는 `buildpali.config`(권한 모드가 답하지 않으면 OP 레벨 4)가 있어야 한다. 설정 보기와 자기 편집 설정은 누구나 쓴다 | `permissions.server_settings`, `PermissionServiceTest` | `PermissionService`, `SysConfig`, `SysCommands` |
+| ADM-PERM-12 | 서버 설정 값을 바꾸는 명령, `system reload`, `system report`, 브리지 연결·끊기, AI 설정(`ai configuration`·`reload`·`strategy preset`·`circuit reset`)과 MCP 서버 켜기·끄기·기록은 `buildpali.config`(권한 모드가 답하지 않으면 OP 레벨 4)가 있어야 한다. 설정 보기와 자기 편집 설정은 누구나 쓴다 | `permissions.server_settings`, `PermissionServiceTest`, `CommandPermissionTest` | `PermissionService`, `SysConfig`, `SysCommands`, `AiCommands`, `AiMcpHandler` |
+
+### 저장 파일
+
+| ID | 서술 | 증거 | 관련 코드 |
+|---|---|---|---|
+| ADM-FILE-01 | 설정·별칭·플래그·변수·프리셋·브러시·선택·스키매틱·오브젝트 파일은 임시 파일에 다 쓴 뒤 바꿔 넣는다. 쓰는 도중 서버가 꺼지거나 디스크가 꽉 차면 전에 저장한 파일이 그대로 남는다 | `SafeFilesTest`, `staticAudit` | `SafeFiles` |
+| ADM-FILE-02 | 읽을 수 없는 설정·별칭·플래그·변수·프리셋 상태·선택 파일은 `<이름>.broken`으로 옮겨 두고 기본값이나 빈 목록으로 시작하며, 옮긴 이름을 로그에 남긴다. 다음 저장이 원래 내용을 지우지 않는다 | `BrokenFilesTest`, `SafeFilesTest` | `SafeFiles`, `BuildPaliConfigLoader`, `AliasStorage`, `FlagStorage`, `SelectionStorage` |
 
 ### 땅 보호 연동 (`landProtection`)
 

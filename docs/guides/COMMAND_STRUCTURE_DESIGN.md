@@ -93,7 +93,7 @@
 - `//count` → `bp selection count`, `//distr` → `bp selection distr` (실제로는 `util count`, `util distr`)
 - `//hsphere`, `//hcyl`, `//hcylinder`, `//hpyramid` → `bp generate h…` (트리에는 `shape sphere … h`만 있음)
 
-`WorldEditLegacyHandler`와 `ShapeCommandHandler`가 `hsphere` 같은 문자열을 따로 읽긴 합니다. 하지만 `/bp generate` 아래에는 아무 낱말이나 받는 인자 자리가 없어서, Brigadier가 먼저 거절할 가능성이 큽니다. 1단계에서 게임 안에서 확인합니다.
+`WorldEditLegacyHandler`가 `hsphere` 같은 문자열을 따로 읽긴 합니다. 하지만 `/bp generate` 아래에는 아무 낱말이나 받는 인자 자리가 없어서, Brigadier가 먼저 거절할 가능성이 큽니다. 1단계에서 게임 안에서 확인합니다.
 
 ### 1.7 묶기가 두 저장소로 갈림 (확인 필요)
 

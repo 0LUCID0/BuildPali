@@ -1,5 +1,6 @@
 package dev.buildpali.io.platform.fabric.v1_21_1.format;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.clipboard.StoredBlock;
 import net.minecraft.block.BlockState;
@@ -51,7 +52,7 @@ final class NbtBlocks {
         String snbt = block == null ? null : block.getDataKey();
         if (snbt == null || snbt.isEmpty()) return null;
         try {
-            return StringNbtReader.parse(snbt);
+            return StringNbtReader.parse(InputDepth.checkNbt(snbt));
         } catch (Exception e) {
             return null;
         }

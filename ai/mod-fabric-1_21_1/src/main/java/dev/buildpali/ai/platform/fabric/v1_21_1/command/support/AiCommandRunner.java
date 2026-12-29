@@ -315,6 +315,13 @@ public final class AiCommandRunner {
                 }
             }
 
+            String refused = AiCommandPolicy.refused(source.getServer().getCommandManager().getDispatcher(), source, cleanCmd);
+            if (refused != null) {
+                source.sendError(Text.translatable("ai.cmd.not_allowed", refused));
+                executor.markFailed(new SecurityException("the AI may not run " + refused));
+                return;
+            }
+
             LOG.debug("Executing command: /{} (source={})", cleanCmd, source.getName());
 
             final String finalCmd = cleanCmd;

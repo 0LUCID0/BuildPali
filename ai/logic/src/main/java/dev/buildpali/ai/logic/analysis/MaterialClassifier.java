@@ -147,7 +147,6 @@ public class MaterialClassifier {
 
         public String getId() { return id; }
         public String getDisplayName() { return displayName; }
-        public MaterialType[] getPrimaryMaterials() { return primaryMaterials; }
     }
 
     /**

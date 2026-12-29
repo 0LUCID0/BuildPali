@@ -50,6 +50,8 @@ public final class HandPattern implements Pattern {
         return source == Source.POS1 ? UNBOUNDED_READS : 0;
     }
 
+    // -------------------------------------------------------------------------
+
     @Override
     public String getId() {
         return source.name().toLowerCase(java.util.Locale.ROOT);

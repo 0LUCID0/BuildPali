@@ -80,10 +80,6 @@ public final class SelectionPersistenceService {
         return persistenceScheduler;
     }
 
-    public static Map<String, SelectionStorage.PersistedSelection> getPersistedSelectionsCache() {
-        return persistedSelectionsCache;
-    }
-
     public static void registerPersistenceHooks() {
         try {
             // On player join, attempt to restore persisted selection for that player

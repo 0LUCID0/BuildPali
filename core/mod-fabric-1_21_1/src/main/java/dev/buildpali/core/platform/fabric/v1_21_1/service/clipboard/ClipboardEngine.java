@@ -247,13 +247,6 @@ public final class ClipboardEngine {
         return readRegion((ServerWorld) player.getWorld(), min, max, shape, globalSourceMask(player));
     }
 
-    /** Captures an explicit cuboid box without touching the player's clipboard or history. */
-    static Clipboard captureBox(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
-        if (player == null) return null;
-        if (volumeOf(min, max) > maxVolume()) return null;
-        return readRegion((ServerWorld) player.getWorld(), min, max, null, globalSourceMask(player));
-    }
-
     /**
      * FastAsyncWorldEdit's //gsmask on a copy: only the blocks it matches are copied, so a paste
      * leaves the rest of its box alone. Null without one (or with one that won't parse).

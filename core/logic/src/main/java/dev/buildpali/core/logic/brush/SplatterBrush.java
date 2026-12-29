@@ -68,10 +68,6 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
         return intensity;
     }
 
-    public void setIntensity(double intensity) {
-        this.intensity = MathUtil.clamp(intensity, 0.1, 1.0);
-    }
-
     @Override
     public BrushTool copy() {
         return new SplatterBrush(size, material, intensity);
@@ -89,6 +85,5 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
     private java.util.Random rnd() {
         return random != null ? random : ThreadLocalRandom.current();
     }
-
 }
 

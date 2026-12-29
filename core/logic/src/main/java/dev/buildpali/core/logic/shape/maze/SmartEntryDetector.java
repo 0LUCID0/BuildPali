@@ -93,8 +93,6 @@ public class SmartEntryDetector {
             this.dz = dz;
         }
 
-        public int getDx() { return dx; }
-        public int getDz() { return dz; }
     }
 
     /**
@@ -394,15 +392,6 @@ public class SmartEntryDetector {
             (worldX - worldOriginX) / cellSize,
             (worldZ - worldOriginZ) / cellSize
         };
-    }
-
-    /**
-     * Gets grid dimensions.
-     *
-     * @return array of [width, height]
-     */
-    public int[] getGridDimensions() {
-        return new int[] { gridWidth, gridHeight };
     }
 
     @Override

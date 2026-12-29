@@ -30,7 +30,7 @@ public final class NavCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("navigate")
-            .requires(PermissionService::modeAllowsTools)
+            .requires(source -> PermissionService.hasPermission(source, PermissionService.NAVIGATE_NODE, 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "navigate"));
 
         // /bp navigate jumpto [<point>] (default: the block you look at)

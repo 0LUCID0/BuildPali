@@ -28,7 +28,6 @@ public final class SynthesisResult {
 
     public boolean isSuccess() { return success; }
     public List<String> getCommands() { return commands; }
-    public String getSchemaJson() { return schemaJson; }
     public List<String> getLogs() { return logs; }
     public Map<String, String> getWorldRegistry() { return worldRegistry; }
     public boolean isSelfHealed() { return selfHealed; }

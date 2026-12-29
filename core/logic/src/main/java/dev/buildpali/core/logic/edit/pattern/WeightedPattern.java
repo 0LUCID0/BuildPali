@@ -117,10 +117,6 @@ public class WeightedPattern implements Pattern {
         return patterns[count - 1].apply(ctx, pos, currentBlock);
     }
 
-    public List<WeightedBlock> getWeightedBlocks() {
-        return Collections.unmodifiableList(weightedBlocks);
-    }
-
     public List<WeightedEntry> getEntries() {
         return Collections.unmodifiableList(entries);
     }

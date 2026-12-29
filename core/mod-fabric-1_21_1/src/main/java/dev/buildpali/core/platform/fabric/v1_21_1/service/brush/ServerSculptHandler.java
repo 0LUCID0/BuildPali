@@ -2,7 +2,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.brush;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
-import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
@@ -58,24 +57,23 @@ public final class ServerSculptHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-sculpt");
     private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
-    /** Per-player sculpt rate limiter (ms timestamp of last handled packet). */
-    private static final Map<UUID, Long> SCULPT_LAST_MS = new ConcurrentHashMap<>();
-    /** Minimum ms between sculpt packets per player (server-side rate limiting: 100ms = 2 ticks). */
-    private static final long SCULPT_MIN_INTERVAL_MS = 100L;
-
     /** Single-stroke undo session per player. */
     private static class StrokeSession {
         final String playerId;
         final String opName;
         final ChangeSetImpl changeSet;
         final MinecraftServer server;
+        final ServerWorld world;
         ScheduledFuture<?> commitFuture;
+        /** Server thread only. */
+        boolean committed;
 
-        StrokeSession(String playerId, String opName, MinecraftServer server) {
+        StrokeSession(String playerId, String opName, ServerWorld world) {
             this.playerId = playerId;
             this.opName = opName;
-            this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId);
-            this.server = server;
+            this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId).madeIn(world.getRegistryKey().getValue().toString());
+            this.server = world.getServer();
+            this.world = world;
         }
     }
 
@@ -191,15 +189,10 @@ public final class ServerSculptHandler {
     public static void handleSculptAction(ServerPlayerEntity player, SculptActionPayload payload) {
         if (player == null || payload == null) return;
         try {
-            // ── 1. Server-side rate limit ─────────────────────────────────────
-            long now = System.currentTimeMillis();
-            Long last = SCULPT_LAST_MS.put(player.getUuid(), now);
-            if (last != null && (now - last) < SCULPT_MIN_INTERVAL_MS) return;
-
-            // ── 2. Permission check ───────────────────────────────────────────
-            if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.sculpt", 2)) return;
-
+            // (ClientPackets has checked the permission and the rate)
             // ── 3. Parse & validate params ────────────────────────────────────
+            // only where the land is there: a packet naming far-off coordinates made the server load or generate it at once
+            if (!Float.isFinite(payload.strength()) || !player.getServerWorld().isChunkLoaded(payload.center())) return;
             int radius = Math.clamp(payload.radius(), 1, 64);
             double strength = Math.clamp(payload.strength(), 0.1, 50.0);
 
@@ -247,8 +240,8 @@ public final class ServerSculptHandler {
 
             // ── 5. World accessor (Zero-Allocation via MutableBlockPos) ──────
             BlockPos.Mutable mutablePos = new BlockPos.Mutable();
-            MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> Registries.BLOCK
-                .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
+            MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> world.isChunkLoaded(mutablePos.set(x, y, z))
+                ? Registries.BLOCK.getId(world.getBlockState(mutablePos).getBlock()).toString() : "minecraft:air";
 
             MeshDeformEngine.BrushShape shape;
             try {
@@ -271,13 +264,13 @@ public final class ServerSculptHandler {
             UUID playerUuid = player.getUuid();
             String playerId = player.getUuidAsString();
             MeshDeformEngine.Op finalOp = op;
+            StrokeSession before = ACTIVE_SESSIONS.get(playerUuid);
             StrokeSession session = ACTIVE_SESSIONS.compute(playerUuid, (uid, existing) -> {
-                if (existing != null && !existing.opName.equalsIgnoreCase(finalOp.name())) {
-                    commitStroke(uid, existing);
-                    return new StrokeSession(playerId, finalOp.name(), player.getServer());
-                }
-                return existing != null ? existing : new StrokeSession(playerId, finalOp.name(), player.getServer());
+                // another world is another edit too: one undo cannot put back both
+                if (existing != null && existing.opName.equalsIgnoreCase(finalOp.name()) && existing.world == world) return existing;
+                return new StrokeSession(playerId, finalOp.name(), world);
             });
+            if (before != null && before != session) commitStroke(playerUuid, before);
 
             // ── 8. Apply changes (fast mode aware with state caching & batch flags) ──
             boolean fastMode = UtilCommands.isFastMode(playerId);
@@ -296,7 +289,7 @@ public final class ServerSculptHandler {
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
                 mcPos.set(p.getX(), p.getY(), p.getZ());
-                if (!world.isInBuildLimit(mcPos)) continue;
+                if (!world.isInBuildLimit(mcPos) || !world.isChunkLoaded(mcPos)) continue;
                 if (guard.isActive() && !guard.canModifyAndCount(p.getX(), p.getY(), p.getZ())) continue;
                 try {
                     String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
@@ -329,7 +322,7 @@ public final class ServerSculptHandler {
                     session.commitFuture.cancel(false);
                 }
                 session.commitFuture = STROKE_SCHEDULER.schedule(
-                    () -> commitStroke(playerUuid, session),
+                    () -> session.server.execute(() -> commitStroke(playerUuid, session)),
                     800L,
                     TimeUnit.MILLISECONDS
                 );
@@ -361,6 +354,8 @@ public final class ServerSculptHandler {
      */
     private static void commitStroke(UUID uuid, StrokeSession session) {
         ACTIVE_SESSIONS.remove(uuid, session);
+        if (session.committed) return;   // flushed as its player left, with this already on its way
+        session.committed = true;
         if (!session.changeSet.isEmpty()) {
             HistoryService historyService = CommandServices.getHistoryService();
             if (historyService != null) {

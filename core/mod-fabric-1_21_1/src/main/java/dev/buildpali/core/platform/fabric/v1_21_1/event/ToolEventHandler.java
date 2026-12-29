@@ -285,7 +285,7 @@ public class ToolEventHandler {
             return ActionResult.PASS;
         }
 
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.brush")) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
 
         ItemStack heldItem = serverPlayer.getStackInHand(hand);
@@ -316,7 +316,7 @@ public class ToolEventHandler {
             return ActionResult.PASS;
         }
 
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.brush")) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
 
         ItemStack heldItem = serverPlayer.getStackInHand(hand);

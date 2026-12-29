@@ -181,10 +181,6 @@ public class WorldEditCommandsHelper {
         return kind.field(fieldSeed);
     }
 
-    public static double sampleNoise(String type, double x, double z, long seed) {
-        return noiseField(type, seed, "java").applyAsDouble(x, z);
-    }
-
     public static double sampleNoise3D(double x, double y, double z, long seed) {
         double total = 0, amp = 1, freq = 1, maxAmp = 0;
         for (int i = 0; i < 3; i++) {

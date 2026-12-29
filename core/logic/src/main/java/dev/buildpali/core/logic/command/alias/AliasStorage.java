@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.command.alias;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -56,9 +57,6 @@ public class AliasStorage {
      */
     public static void save(Path file, CommandAliasRegistry registry) {
         try {
-            // Create parent directories if they don't exist
-            Files.createDirectories(file.getParent());
-
             // every player's alias, keyed owner:name (the same name may be two players'); the presets come from their
             // files each start. The key was the bare map key "owner:name" looked up as an alias name: no owner was
             // found, and the loader skipped every entry without one - aliases were gone after a restart.
@@ -73,9 +71,7 @@ public class AliasStorage {
             }
 
             // Write to file
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(aliasDataMap, writer);
-            }
+            SafeFiles.write(file, GSON.toJson(aliasDataMap));
 
             LOGGER.debug("Saved {} aliases to {}", aliasDataMap.size(), file);
 
@@ -117,8 +113,9 @@ public class AliasStorage {
 
             LOGGER.info("Loaded {} aliases from {}", loaded, file);
 
-        } catch (IOException e) {
-            LOGGER.error("Failed to load aliases from {}", file, e);
+        } catch (IOException | RuntimeException e) {
+            // the next save writes the aliases there are now: without the copy a typing mistake cost everybody theirs
+            LOGGER.error("Could not read the aliases from {}; the file is kept as {}", file, SafeFiles.keepBroken(file), e);
         }
     }
 

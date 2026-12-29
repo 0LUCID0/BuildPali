@@ -5,20 +5,13 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -260,29 +253,6 @@ public final class EditOperations {
         }
         return moved;
     }
-
-    public static int butcher(ServerWorld world, Vec3d centerPos, int radius,
-                               boolean killPeaceful, boolean killNpcs, boolean killAll) {
-        Box box = Box.of(centerPos, radius * 2.0, radius * 2.0, radius * 2.0);
-        List<MobEntity> mobs = world.getEntitiesByClass(
-            MobEntity.class, box,
-            e -> {
-                double d = e.squaredDistanceTo(centerPos.x, centerPos.y, centerPos.z);
-                if (d > (double)radius*radius) return false;
-                if (killAll) return true;
-                if (e instanceof HostileEntity) return true;
-                if (killPeaceful && e instanceof PassiveEntity) return true;
-                if (killNpcs && e instanceof VillagerEntity) return true;
-                return false;
-            });
-
-        int killed = mobs.size();
-        for (MobEntity mob : mobs) {
-            mob.discard();
-        }
-        return killed;
-    }
-
 
     public static int fixLighting(ServerWorld world, BlockPos3i min, BlockPos3i max) {
         int updated = 0;

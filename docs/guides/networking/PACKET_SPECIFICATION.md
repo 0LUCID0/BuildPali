@@ -71,11 +71,13 @@ External mods operating custom payload channels (e.g. `owo:*`, `axiom:*`, `world
 
 ## 4. BuildPali Project Custom Packets
 
-BuildPali uses standard Fabric `RegistryByteBuf` encodings with VarInt length prefixes:
+Every packet a client sends is registered in one place, `ClientPackets.register`, called from `BuildPaliNetworking`. A registration names who may send the packet and how often:
 
-* **`buildpali:selection_sync`**: Synchronizes 3D selection bounding boxes and region points between client and server.
-* **`buildpali:operation_request`**: Dispatches terrain generation, shape creation, and edit commands.
-* **`buildpali:gui_action`**: Synchronizes dockable panel layouts and editor workspace state.
+* **Permission**: one node for the whole packet, or the class that asks for a node per action (the editor and the wand send several actions in one packet). A packet that needs no permission changes nothing but what the server keeps for the sender, and says so.
+* **Rate**: a burst and a rate per second for each player. What comes faster is dropped and logged once a minute. A heavy action counts as several.
+* **Size**: each text field is read with its own limit. A packet that is too long or cut short disconnects its sender; it is never read as another action.
+
+The numbers are in the registrations. `ClientPacketsTest` checks that every packet has them, and staticAudit refuses a receiver registered anywhere else.
 
 ---
 

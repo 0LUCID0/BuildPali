@@ -20,6 +20,10 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 
 - `BpBenchProbe.java` — Paper counterpart to DedicatedBenchProbe exposing `/bpbench` for identical-clock A/B benchmarks against FAWE.
 
+## tools/checks
+
+- `server_safety.py` — Real dedicated-server checks no JUnit test can make: two players at once, a player without permission, a flood, and a server killed during an edit.
+
 ## tools/mcp-bridge
 
 - `README.md` — BuildPali MCP stdio-to-HTTP Bridge

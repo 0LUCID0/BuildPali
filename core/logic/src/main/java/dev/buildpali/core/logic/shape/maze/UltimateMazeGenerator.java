@@ -128,21 +128,5 @@ public class UltimateMazeGenerator {
 
         return generate(minX, minY, minZ, maxX, maxY, maxZ, sizeSpec, 1, null, 0);
     }
-
-    /**
-     * Gets information about what algorithm would be used for a given spec.
-     */
-    public static String getAlgorithmInfo(String sizeSpec) {
-        try {
-            RoomSizeSpec spec = RoomSizeSpec.parse(sizeSpec);
-            MazeAlgorithm algo = MazeAlgorithmFactory.getAlgorithm(spec, null);
-
-            String type = spec.isRandom() ? "Dungeon (Random Rooms)" : "Classic Grid (Fixed Rooms)";
-            return String.format("Spec: %s | Type: %s | Algorithm: %s",
-                spec, type, algo.getAlgorithmId());
-        } catch (IllegalArgumentException e) {
-            return "Invalid spec: " + e.getMessage();
-        }
-    }
 }
 

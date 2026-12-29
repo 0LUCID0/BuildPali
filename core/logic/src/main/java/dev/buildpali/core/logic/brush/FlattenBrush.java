@@ -69,8 +69,4 @@ public class FlattenBrush extends AbstractBrush implements BrushTool {
     public int getDepth() {
         return depth;
     }
-
-    public void setDepth(int depth) {
-        this.depth = Math.max(1, depth);
-    }
 }

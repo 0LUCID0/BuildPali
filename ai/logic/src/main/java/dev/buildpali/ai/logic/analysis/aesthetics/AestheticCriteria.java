@@ -1,6 +1,5 @@
 package dev.buildpali.ai.logic.analysis.aesthetics;
 
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Locale;
@@ -23,16 +22,6 @@ public final class AestheticCriteria {
 
     public static AestheticCriteria defaults() {
         return new AestheticCriteria();
-    }
-
-    public AestheticCriteria withBand(AestheticMetric metric, double low, double high) {
-        if (metric != null) bands.put(metric, new double[]{Math.min(low, high), Math.max(low, high)});
-        return this;
-    }
-
-    public AestheticCriteria withWeight(AestheticMetric metric, double weight) {
-        if (metric != null) weights.put(metric, Math.max(0.0, weight));
-        return this;
     }
 
     public AestheticCriteria ignore(AestheticMetric metric) {
@@ -77,10 +66,6 @@ public final class AestheticCriteria {
 
     public boolean isIgnored(AestheticMetric m) {
         return ignored.contains(m);
-    }
-
-    public Set<AestheticMetric> ignoredMetrics() {
-        return Collections.unmodifiableSet(ignored);
     }
 
     public int targetScore() {

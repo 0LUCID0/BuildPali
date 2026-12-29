@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayDeque;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -218,16 +217,10 @@ public final class McpStructureIntegrityValidator {
             this.airClearOnly = airClearOnly;
         }
 
-        public int getTotalSolidBlocks() { return totalSolidBlocks; }
         public int getGroundedBlockCount() { return groundedBlockCount; }
         public int getFloatingBlockCount() { return floatingBlockCount; }
         public int getConnectedComponents() { return connectedComponents; }
-        public int getSpanX() { return spanX; }
-        public int getSpanY() { return spanY; }
-        public int getSpanZ() { return spanZ; }
         public boolean hasPassableOpening() { return hasPassableOpening; }
-        public boolean isAirClearOnly() { return airClearOnly; }
-
         public double getConnectivityRatio() {
             if (totalSolidBlocks <= 0) return 1.0;
             return (double) (totalSolidBlocks - floatingBlockCount) / (double) totalSolidBlocks;

@@ -48,7 +48,7 @@ public class BrushEventHandler {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer) || hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.brush")) return ActionResult.PASS;   // survival, or no permission: the plain item
         ItemStack heldItem = serverPlayer.getStackInHand(hand);
         BrushManager brushManager = BuildPaliCoreFabricMod.getBrushManager();
         if (heldItem.isEmpty() || brushManager == null) return ActionResult.PASS;
@@ -64,7 +64,7 @@ public class BrushEventHandler {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
             return ActionResult.PASS;
         }
-        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
+        if (!PermissionService.mayUse(serverPlayer, "buildpali.brush")) return ActionResult.PASS;   // survival, or no permission: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }

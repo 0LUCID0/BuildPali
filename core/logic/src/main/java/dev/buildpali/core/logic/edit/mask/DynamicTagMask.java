@@ -54,14 +54,6 @@ public final class DynamicTagMask implements Mask {
         return fallback.test(pos, currentBlockId);
     }
 
-    public List<String> getCandidateTags() {
-        return candidateTags;
-    }
-
-    public BlockMask getFallback() {
-        return fallback;
-    }
-
     @Override
     public String toString() {
         return name + "()";

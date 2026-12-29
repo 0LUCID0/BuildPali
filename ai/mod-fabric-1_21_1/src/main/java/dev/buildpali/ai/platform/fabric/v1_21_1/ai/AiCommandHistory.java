@@ -116,17 +116,6 @@ public final class AiCommandHistory {
     }
 
     /**
-     * Get the next command to redo
-     */
-    public synchronized HistoryEntry peekRedo(String playerId) {
-        PlayerHistory history = playerHistories.get(playerId);
-        if (history == null || history.redoStack.isEmpty()) {
-            return null;
-        }
-        return history.redoStack.peek();
-    }
-
-    /**
      * Pop and move back to undo stack
      */
     public synchronized HistoryEntry popRedo(String playerId) {
@@ -151,25 +140,6 @@ public final class AiCommandHistory {
         List<HistoryEntry> result = new ArrayList<>();
         int count = 0;
         for (HistoryEntry entry : history.undoStack) {
-            if (count >= limit) break;
-            result.add(entry);
-            count++;
-        }
-        return result;
-    }
-
-    /**
-     * Get list of all redo entries for display
-     */
-    public synchronized List<HistoryEntry> getRedoHistory(String playerId, int limit) {
-        PlayerHistory history = playerHistories.get(playerId);
-        if (history == null) {
-            return List.of();
-        }
-
-        List<HistoryEntry> result = new ArrayList<>();
-        int count = 0;
-        for (HistoryEntry entry : history.redoStack) {
             if (count >= limit) break;
             result.add(entry);
             count++;

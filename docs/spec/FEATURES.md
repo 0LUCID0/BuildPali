@@ -248,7 +248,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-02 | 로컬·원격 모델 설정과 키 저장 | (BP) `/bp ai configuration`, 설정 화면 | 완료 | 통합 | `settings.ai_provider_key`, `gen.ai_llm_watchtower` | `AiConfig`, `AiConfigLoader`, `AiConfigHandler`, `EditorBackendSyncManager` |
 | AI-03 | 건축 평가기(편향 완화) | (BP) `/bp ai evaluate` | 완료 | 단위 | `AntiBiasBuildEvaluatorTest`, `AestheticEvaluatorTest` | `AntiBiasBuildEvaluator`, `AestheticEvaluator`, `BuildEvaluationHandler` |
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
-| AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
+| AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine` |
 | AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 작업 안의 거절·취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위·하네스 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest`, `ai.runner_reports_failures` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue`, `ShapeProgressCoordinator` |
 | AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고(명령이 `at=`을 직접 썼으면 그 값을 그대로 둠), 나머지(`clipboard`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
 | AI-08 | 골든 세트를 모델 답의 실제 실행 결과로 채점(사례의 맥락대로 월드를 꾸미고 모든 명령이 성공하면 통과, `-PgoldenReplies`) | (BP) | 완료 | 하네스 | `ai.golden_runs` | `GoldenRunCases`, `AiCommandRunner`, `GoldenBaselineRunner` |

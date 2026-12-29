@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
@@ -65,6 +66,14 @@ public final class BlockEntityWriteGate {
         if (!r.changed()) return new Admitted(nbt, List.of());
         LOG.info("Entity data blocked ({}): {}", actor, r.blocked());
         return new Admitted(r.data() == null ? null : (NbtCompound) fromTree(r.data()), r.blocked());
+    }
+
+    /**
+     * Whether {@code actor} may write data into {@code e} or place it: an entity that can run commands or hold any block's
+     * data (a command block minecart, a spawner minecart, a falling block), itself or riding on it, takes a trusted actor.
+     */
+    public static boolean mayWrite(Entity e, BlockEntityActor actor) {
+        return (actor != null && actor.trusted()) || e.streamSelfAndPassengers().noneMatch(Entity::entityDataRequiresOperator);
     }
 
     static Object toTree(NbtElement e) {

@@ -174,53 +174,12 @@ public class SelectionService implements SelectionAccess {
     }
     public List<StoredRegion> getStoredRegions() { return Collections.unmodifiableList(storedRegions); }
     public void clearStoredRegions() { storedRegions.clear(); }
-    /** Returns true if the given point is inside the main selection OR any stored region. */
-    public boolean isInAnyRegion(BlockPos3i pos) {
-        if (isInMain(pos)) return true;
-        for (StoredRegion r : storedRegions) {
-            if (isInRegion(pos, r.p1, r.p2)) return true;
-        }
-        return false;
-    }
-    private boolean isInMain(BlockPos3i pos) {
-        if (pos1 == null || pos2 == null) return false;
-        return isInRegion(pos, pos1, pos2);
-    }
-    private static boolean isInRegion(BlockPos3i pos, BlockPos3i a, BlockPos3i b) {
-        int minX = Math.min(a.getX(), b.getX()), maxX = Math.max(a.getX(), b.getX());
-        int minY = Math.min(a.getY(), b.getY()), maxY = Math.max(a.getY(), b.getY());
-        int minZ = Math.min(a.getZ(), b.getZ()), maxZ = Math.max(a.getZ(), b.getZ());
-        return pos.getX() >= minX && pos.getX() <= maxX
-            && pos.getY() >= minY && pos.getY() <= maxY
-            && pos.getZ() >= minZ && pos.getZ() <= maxZ;
-    }
-
     // ── Polygon (Lasso) selection ──
     public void addLassoPoint(int x, int z) { lassoPoints.add(new int[]{x, z}); }
     public void setLassoYRange(int minY, int maxY) { lassoMinY = minY; lassoMaxY = maxY; }
     public List<int[]> getLassoPoints() { return Collections.unmodifiableList(lassoPoints); }
     public void clearLasso() { lassoPoints.clear(); lassoMinY = Integer.MIN_VALUE; lassoMaxY = Integer.MAX_VALUE; }
     public boolean hasLasso() { return lassoPoints.size() >= 3; }
-    /** Point-in-polygon test (ray casting, XZ plane). */
-    public boolean isInLasso(BlockPos3i pos) {
-        if (!hasLasso()) return false;
-        if (pos.getY() < lassoMinY || pos.getY() > lassoMaxY) return false;
-        return isXZInsidePolygon(pos.getX(), pos.getZ());
-    }
-    private boolean isXZInsidePolygon(int px, int pz) {
-        boolean inside = false;
-        int n = lassoPoints.size();
-        for (int i = 0, j = n - 1; i < n; j = i++) {
-            int xi = lassoPoints.get(i)[0], zi = lassoPoints.get(i)[1];
-            int xj = lassoPoints.get(j)[0], zj = lassoPoints.get(j)[1];
-            if (((zi > pz) != (zj > pz)) &&
-                (px < (xj - xi) * (pz - zi) / (double)(zj - zi) + xi)) {
-                inside = !inside;
-            }
-        }
-        return inside;
-    }
-
     // ── 3D Convex-Hull Lasso ──────────────────────────────
     public void addLasso3dPoint(int x, int y, int z) { lasso3dPoints.add(new int[]{x, y, z}); }
     public List<int[]> getLasso3dPoints() { return Collections.unmodifiableList(lasso3dPoints); }
@@ -298,34 +257,6 @@ public class SelectionService implements SelectionAccess {
         int[] result = new int[hull.size()];
         for (int i = 0; i < result.length; i++) result[i] = hull.get(i);
         return result;
-    }
-
-    /**
-     * 선택 영역 정보 출력
-     */
-    public String getInfo() {
-        StringBuilder builder = new StringBuilder();
-        builder.append("pos1: ").append(pos1 == null ? "unset" : pos1)
-               .append(", pos2: ").append(pos2 == null ? "unset" : pos2);
-
-        if (isComplete()) {
-            BlockPos3i min = getMin();
-            BlockPos3i max = getMax();
-            long volume = (long)(max.getX() - min.getX() + 1) *
-                          (max.getY() - min.getY() + 1) *
-                          (max.getZ() - min.getZ() + 1);
-            builder.append(" | Selection: ").append(min).append(" to ").append(max)
-                   .append(" (Volume: ").append(volume).append(")");
-        }
-
-        if (hPos1 != null || hPos2 != null) {
-            builder.append(" | hPos1: ")
-                   .append(hPos1 == null ? "unset" : hPos1)
-                   .append(", hPos2: ")
-                   .append(hPos2 == null ? "unset" : hPos2);
-        }
-
-        return builder.toString();
     }
 
     // Listener API

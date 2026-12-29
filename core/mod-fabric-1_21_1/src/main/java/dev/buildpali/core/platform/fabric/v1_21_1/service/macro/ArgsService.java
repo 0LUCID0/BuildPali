@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.syntax.CommandVariables;
@@ -15,7 +16,6 @@ import com.google.gson.GsonBuilder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -104,7 +104,8 @@ public class ArgsService {
             if (saved.removedBuiltIn != null) saved.removedBuiltIn.forEach(globalArgs::remove);
             LOG.debug("Loaded variables from {}: {} players, {} globals", path, playerArgs.size(), globalArgs.size());
         } catch (Exception e) {
-            LOG.warn("Could not read the variables from {}; starting with the built-in ones", path, e);
+            LOG.warn("Could not read the variables from {}; starting with the built-in ones, the file is kept as {}",
+                path, SafeFiles.keepBroken(path), e);
         }
     }
 
@@ -117,10 +118,7 @@ public class ArgsService {
         }
         for (String k : builtIn.keySet()) if (!globalArgs.containsKey(k)) saved.removedBuiltIn.add(k);
         try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, GSON.toJson(saved), StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            SafeFiles.write(file, GSON.toJson(saved));
         } catch (Exception e) {
             LOG.warn("Could not save the variables to {}", file, e);
         }

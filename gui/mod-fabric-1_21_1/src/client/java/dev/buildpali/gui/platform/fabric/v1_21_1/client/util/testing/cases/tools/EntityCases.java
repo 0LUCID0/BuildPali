@@ -14,6 +14,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.PermissionCases;
+import net.fabricmc.fabric.api.util.TriState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 import net.minecraft.block.Blocks;
@@ -721,6 +723,57 @@ public final class EntityCases {
             MouseCases::run,
             () -> result("move, stack, clone and cut take the selection's entities along with -e and leave them without it;"
                 + " a moved entity stays the same one, and one undo puts blocks and entities back"), 0));
+
+        // What the player may not place is not picked up either: moved or cut, it would be gone.
+        cases.add(new Case("entities.refused_ones_stay", 435,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(435);
+                clearEntities(435);
+                Runnable idle = () -> MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(4, () -> {
+                    PermissionCases.hook();
+                    spawn("command_block_minecart", r, 1.5, 1, 1.5, "{NoGravity:1b}");
+                    spawn("armor_stand", r, 2.5, 1, 1.5, "{NoGravity:1b}");
+                });
+                MouseCases.stepUntil(4, 100, () -> near(r, 0, 4).size() == 2);   // its chunk can come in after them
+                MouseCases.step(4, () -> {
+                    select(r.add(1, 1, 1), r.add(2, 3, 2));
+                    PermissionCases.ANSWERS.put("buildpali.blockentity.privileged", TriState.FALSE);
+                    if (PermissionCases.allowed("buildpali.blockentity.privileged", 2)) problems.add("the node was not refused");
+                    AliasArgCases.run("/bp edit move 5 east -e");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (near(r, 1, 1.9).size() != 1 || near(r, 7, 7.9).size() != 1) {
+                        problems.add("move -e: left " + near(r, 0, 4) + ", there " + near(r, 5, 12));
+                    }
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (near(r, 0, 4).size() != 2) problems.add("undo of move -e: " + near(r, 0, 4) + near(r, 5, 12));
+                    AliasArgCases.run("/bp clipboard cut -e");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (regionList(435).size() != 1 || near(r, 1, 1.9).size() != 1) problems.add("cut -e left " + regionList(435));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    PermissionCases.ANSWERS.clear();
+                    PermissionCases.allowed("buildpali.blockentity.privileged", 2);   // forgets the refusal
+                    clearEntities(435);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                PermissionCases.ANSWERS.clear();
+                return result("without the privileged node a move or a cut leaves the command block minecart where it is and takes the armor stand");
+            }, 0));
 
         // Saved as .nbt and as .schem and loaded again, the entities stand where they stood in the build.
         cases.add(new Case("entities.files_keep_entities", 409,

@@ -25,18 +25,17 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 - `buildpali.*`를 허용한 그룹에는 `buildpali.survival`도 포함될 수 있습니다. 그 그룹의 서바이벌 사용을 막으려면 이 노드만 거부합니다.
 - 크리에이티브와 관전 모드, 콘솔에는 이 제한이 없습니다. 별칭·변수·프리셋·서버 설정 관리도 게임 모드와 상관없습니다.
 
-> 2026-10-06 이전에는 존재하지 않는 API 메서드를 불러 권한 모드의 답이 무시됐고, 거부도 OP 레벨로 다시 허용됐습니다.
-
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
 | `buildpali.survival` | 없음 (권한 모드로만 허용) | 서바이벌·모험 모드에서도 도구 쓰기 |
-| `buildpali.config` | 4 | 서버 설정 바꾸기(`/bp system configuration`의 서버 항목, `/bp system reload`)와 외부 편집기 브리지 연결·끊기. 자기 편집 설정(`fast`, `output` 등)과 보기에는 필요 없음 |
+| `buildpali.config` | 4 | 서버 설정 바꾸기(`/bp system configuration`의 서버 항목, `/bp system reload`), 진단 보고서(`/bp system report`), 외부 편집기 브리지 연결·끊기, AI 설정과 MCP 서버 켜기·끄기. 자기 편집 설정(`fast`, `output` 등)과 보기에는 필요 없음 |
 | `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
-| `buildpali.edit` | 2 | 편집 (`/bp edit`) |
+| `buildpali.edit` | 2 | 편집 (`/bp edit`)과 오브젝트 (`/bp object`) |
+| `buildpali.navigate` | 2 | 이동 (`/bp navigate`), 나침반, 걷기·비행 속도 (`/bp system speed`) |
 | `buildpali.generate` | 2 | 도형·생성 (`/bp generate`) |
 | `buildpali.clipboard` | 2 | 클립보드 (`/bp clipboard`) |
 | `buildpali.schematic` | 2 | 스키매틱 (`/bp schematic`) |
-| `buildpali.brush` | 2 | 브러시 |
+| `buildpali.brush` | 2 | 브러시와 묶은 도구 (`/bp tool`) |
 | `buildpali.sculpt` | 2 | 조형 도구 |
 | `buildpali.history` | 2 | 되돌리기 기록 (`/bp history`) |
 | `buildpali.history.list.others` / `find.others` / `rollback.others` | 3 | 다른 플레이어의 기록 보기/찾기/되돌리기 |
@@ -48,7 +47,7 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
-| `buildpali.ai` | 2 | AI 명령 |
+| `buildpali.ai` | 2 | AI 명령. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
 | `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
 | `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 

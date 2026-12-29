@@ -11,7 +11,6 @@ import java.util.Map;
 public final class ScaleTransform implements ITransform {
     private final int factor;
     public ScaleTransform(int factor) { this.factor = Math.max(1, factor); }
-    public int getFactor() { return factor; }
     @Override public String id() { return "scale"; }
     @Override public String toString() { return "#scale[" + factor + "]"; }
 

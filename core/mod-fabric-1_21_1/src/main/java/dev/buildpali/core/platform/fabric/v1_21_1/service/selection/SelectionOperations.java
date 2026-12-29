@@ -244,10 +244,6 @@ public final class SelectionOperations {
         return new BlockPos3i[]{p1, p2};
     }
 
-    public static BlockPos3i[] expandVert(ServerWorld world, BlockPos3i p1, BlockPos3i p2) {
-        return expandMax(world, p1, p2, "vertical");
-    }
-
     /** Expands the vertical bounds to the world top ({@code up}), bottom ({@code down}), or both ({@code vertical}). */
     public static BlockPos3i[] expandMax(ServerWorld world, BlockPos3i p1, BlockPos3i p2, String mode) {
         int bottom = world.getBottomY();
