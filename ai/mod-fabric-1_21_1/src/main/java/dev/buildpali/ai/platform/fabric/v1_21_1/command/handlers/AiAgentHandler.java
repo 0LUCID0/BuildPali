@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
@@ -144,7 +145,7 @@ public final class AiAgentHandler {
                     }
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
         return Command.SINGLE_SUCCESS;
@@ -346,7 +347,7 @@ public final class AiAgentHandler {
                 });
             } catch (Exception e) {
                 server.execute(() -> {
-                    Text errText = Text.translatable("ai.common.failed", e.getMessage());
+                    Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
@@ -474,7 +475,7 @@ public final class AiAgentHandler {
                         source, player, playerId, r, cfg, turnId, jobId, cmds, replyMessage, structured));
             } catch (Exception e) {
                 server.execute(() -> {
-                    Text errText = Text.translatable("ai.common.failed", e.getMessage());
+                    Text errText = Text.translatable("ai.common.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });
@@ -553,7 +554,7 @@ public final class AiAgentHandler {
             } catch (Exception e) {
                 LOG.error("Master orchestration failed", e);
                 server.execute(() -> {
-                    Text errText = Text.translatable("ai.orchestrate.failed", e.getMessage());
+                    Text errText = Text.translatable("ai.orchestrate.failed", AiErrorText.of(e));
                     AiChatEventBridge.sendError(player, turnId, errText.getString());
                     source.sendError(errText);
                 });

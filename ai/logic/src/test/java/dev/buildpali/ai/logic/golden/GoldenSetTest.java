@@ -51,6 +51,23 @@ class GoldenSetTest {
         }
     }
 
+    /** A model that writes the same edit the other way round is right too: this is what failed replace-05. */
+    @Test
+    void replaceCasesAlsoAcceptTheSameEditAsSetWithAMask() throws Exception {
+        int checked = 0;
+        for (GoldenCase c : GoldenSet.loadDefault().cases()) {
+            for (GoldenCase.Form f : c.accept()) {
+                if (!f.path().equals(Arrays.asList("bp", "edit", "replace")) || f.args().size() != 2 || f.args().get(0).equals("*")) continue;
+                String to = f.args().get(1);
+                List<String> same = Arrays.asList("bp", "edit", "set", to.startsWith("~") ? "stone," + to.substring(1) : to,
+                        "mask=" + f.args().get(0));
+                assertTrue(c.accept().stream().anyMatch(form -> GoldenScorer.matches(form, same)), c.id() + " refuses " + same);
+                checked++;
+            }
+        }
+        assertTrue(checked >= 10, "replace forms checked: " + checked);
+    }
+
     @Test
     void acceptStringSplitsPathFromArgSpecs() {
         GoldenCase.Form f = GoldenSet.parseForm("x", "/BP Generate Sphere : minecraft:Glass 15 -h|hollow=true");

@@ -2,6 +2,7 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
 import java.util.Locale;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -20,18 +21,18 @@ public final class AiTextSupport {
     private static final String TIME_DUSK = "dusk";
     private static final String TIME_NIGHT = "night";
 
-    private static final String ACTION_IN_PROGRESS = "In progress";
-    private static final String ACTION_MAKING_FOUNDATION = "Building foundation";
-    private static final String ACTION_BUILDING_STRUCTURE = "Building structure";
-    private static final String ACTION_BUILDING_ROOF = "Building roof";
-    private static final String ACTION_BUILDING_DOME_ROOF = "Building dome roof";
-    private static final String ACTION_BUILDING_STAIRS_STYLE = "Building stairs-style structure";
-    private static final String ACTION_ADDING_DECOR = "Adding decorative shape";
-    private static final String ACTION_HOLLOWING = "Hollowing structure";
-    private static final String ACTION_FILLING = "Filling region";
-    private static final String ACTION_APPLYING_FINISH = "Applying surface finish";
-    private static final String ACTION_GENERATING_MAZE = "Generating maze";
-    private static final String ACTION_GENERATING_TERRAIN = "Generating terrain";
+    private static final String ACTION_IN_PROGRESS = "ai.action.in_progress";
+    private static final String ACTION_MAKING_FOUNDATION = "ai.action.making_foundation";
+    private static final String ACTION_BUILDING_STRUCTURE = "ai.action.building_structure";
+    private static final String ACTION_BUILDING_ROOF = "ai.action.building_roof";
+    private static final String ACTION_BUILDING_DOME_ROOF = "ai.action.building_dome_roof";
+    private static final String ACTION_BUILDING_STAIRS_STYLE = "ai.action.building_stairs_style";
+    private static final String ACTION_ADDING_DECOR = "ai.action.adding_decor";
+    private static final String ACTION_HOLLOWING = "ai.action.hollowing";
+    private static final String ACTION_FILLING = "ai.action.filling";
+    private static final String ACTION_APPLYING_FINISH = "ai.action.applying_finish";
+    private static final String ACTION_GENERATING_MAZE = "ai.action.generating_maze";
+    private static final String ACTION_GENERATING_TERRAIN = "ai.action.generating_terrain";
 
     private static final String TOKEN_SHAPE = "generate ";
     private static final String TOKEN_SPHERE = "sphere";
@@ -56,7 +57,8 @@ public final class AiTextSupport {
     }
 
     /** Returns a concise human-readable action label for a single command step. */
-    public static String getActionLabel(String cmd) {
+    /** The language key naming what {@code cmd} is doing, for the progress line. */
+    public static String actionKey(String cmd) {
         String action = ACTION_IN_PROGRESS;
         String n = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
 
@@ -76,7 +78,7 @@ public final class AiTextSupport {
 
     /** 진행 단계 메시지: "[AI] (n/m) <설명>... /bp <cmd>". */
     public static String getProgressMessage(String cmd, int stepNum, int totalSteps) {
-        String action = getActionLabel(cmd);
+        String action = actionKey(cmd);
         String n = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
         if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE) && stepNum != 1) {
             action = ACTION_ADDING_DECOR;
@@ -87,7 +89,7 @@ public final class AiTextSupport {
         String displayCmd = cmd == null ? "" : cmd.trim();
         if (displayCmd.startsWith("/")) displayCmd = displayCmd.substring(1).trim();
         if (displayCmd.startsWith("bp ")) displayCmd = displayCmd.substring(3).trim();
-        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, displayCmd);
+        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, Text.translatable(action).getString(), displayCmd);
     }
 
     public static int findGroundLevel(ServerWorld world, BlockPos pos) {

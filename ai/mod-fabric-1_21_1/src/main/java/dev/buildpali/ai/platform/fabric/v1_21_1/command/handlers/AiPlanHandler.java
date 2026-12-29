@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -74,7 +75,7 @@ public final class AiPlanHandler {
                     AiPlanPresentationHelper.sendPlanSummary(source, current, Text.translatable("ai.plan.created"));
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
 
@@ -129,7 +130,7 @@ public final class AiPlanHandler {
                     AiPlanPresentationHelper.sendPlanSummary(source, current, Text.translatable("ai.plan.refined"));
                 });
             } catch (Exception e) {
-                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", e.getMessage())));
+                server.execute(() -> source.sendError(Text.translatable("ai.common.failed", AiErrorText.of(e))));
             }
         });
 

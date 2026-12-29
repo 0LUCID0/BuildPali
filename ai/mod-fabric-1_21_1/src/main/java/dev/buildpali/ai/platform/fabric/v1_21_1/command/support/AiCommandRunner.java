@@ -192,7 +192,7 @@ public final class AiCommandRunner {
         LOG.debug("{}", progressMsg);
 
         if (autoExecute) {
-            AiChatEventBridge.sendProgress(player, turnId, nextIndex, totalCmds, AiTextSupport.getActionLabel(cmd));
+            AiChatEventBridge.sendProgress(player, turnId, nextIndex, totalCmds, Text.translatable(AiTextSupport.actionKey(cmd)).getString());
             // a fresh executor per command: a late scheduled completion can only touch this command's latch, never the next one's
             final AiCommandExecutor executor = new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS);
             commandExecutors.put(playerId, executor);
@@ -205,7 +205,7 @@ public final class AiCommandRunner {
             } catch (Exception e) {
                 LOG.error("Error executing command: {}", cmd, e);
                 executor.markFailed(e);   // preserves the failure; do not markCompleted() after (it would clear the error)
-                Text execErr = Text.translatable("ai.run.exec_error", cmd, e.getMessage());
+                Text execErr = Text.translatable("ai.run.exec_error", cmd, AiErrorText.of(e));
                 AiChatEventBridge.sendStatus(player, turnId, execErr.getString());
                 if (!AiChatEventBridge.supportsStructured(player)) {
                     source.sendError(execErr);
@@ -309,7 +309,7 @@ public final class AiCommandRunner {
                     source.getServer().getCommandManager().getDispatcher(), source, cleanCmd);
                 if (!vr.valid) {
                     String formatted = vr.formatError();
-                    source.sendError(Text.literal(formatted));
+                    source.sendError(AiErrorText.of(vr));
                     executor.markFailed(new IllegalArgumentException(formatted));
                     return;
                 }
@@ -381,7 +381,7 @@ public final class AiCommandRunner {
         } catch (Exception e) {
             LOG.error("Command execution failed: {} ({})", cmd, e.getClass().getName(), e);
             executor.markFailed(e);
-            source.sendError(Text.translatable("ai.run.exec_failed", e.getMessage()));
+            source.sendError(Text.translatable("ai.run.exec_failed", AiErrorText.of(e)));
         }
     }
 
