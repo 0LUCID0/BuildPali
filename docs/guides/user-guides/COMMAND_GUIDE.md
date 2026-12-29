@@ -956,7 +956,6 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai evaluate [scores]               # 선택 영역 건축물 품질 평가 감사
 /bp ai colorvariance                   # 블록 색상 대비 및 분산도 분석
 /bp ai analyzetree                     # 구조물/나무 프랙탈 분석
-/bp ai strategy status                 # 전략별 성능 및 성공률 모니터링
 ```
 
 #### 7. MCP 도구 서버 (`/bp ai mcp`)

@@ -170,13 +170,6 @@ Handles compatible access to block metadata.
 
 - `NbtCompat.java` — 공용 NBT 유틸리티: 간단한 NBT 값 읽기/쓰기 및 helper 메서드 이 클래스는 경량화된 내부 구현을 제공하며 프로젝트 전반에서 중복 제거용으로 사용됩니다.
 
-## api/src/main/java/dev/buildpali/api/network
-
-Exchanges editor messages across the platform boundary.
-
-- `BridgeClientRegistry.java` — 플랫폼 독립적으로 웹소켓 브리지 연결 인스턴스를 보관하고, 연결 수립 전이라도 메시지 수신 핸들러를 등록할 수 있게 하는 범용 레지스트리.
-- `BridgeConnection.java` — 외부 에디터 브리지와의 웹소켓 연결을 추상화하는 API 인터페이스.
-
 ## api/src/main/java/dev/buildpali/api/object
 
 Represents voxel objects, metadata and spatial transformations.

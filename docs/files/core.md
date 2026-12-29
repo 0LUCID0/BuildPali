@@ -493,7 +493,6 @@ Maps historical material identifiers to current block states.
 
 Exchanges editor messages across the platform boundary.
 
-- `CommonBridgeClient.java` — 플랫폼 독립적인 외부 웹소켓 서버 연동용 브리지 클라이언트 구현체 (Java 8 기준).
 - `RateLimiter.java` — How many requests a sender may make: a burst at once, then so many a second.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/object
@@ -1032,7 +1031,7 @@ Initializes the module and connects it to the game.
 
 - `BuildPaliCoreFabricMod.java` — BuildPali Core Fabric Mod Initializer Lightweight mod entry point and system orchestrator.
 - `BuildPaliNetworking.java` — Handles C2S and S2C networking packet registration for BuildPali Core.
-- `BuildPaliServerLifecycle.java` — Handles MinecraftServer lifecycle events and external WebSocket bridge.
+- `BuildPaliServerLifecycle.java` — What the mod does when the server starts and stops, and the server it runs in.
 - `CoreLifecycleBootstrap.java` — Encapsulates mod lifecycle registration (event handlers, commands, server callbacks).
 - `LogLevels.java` — BuildPali's log levels by area, set at launch: -Dbuildpali.log=history:trace,edit:debug (*:debug for every BuildPali logger).
 
@@ -1363,7 +1362,6 @@ Exchanges editor messages across the platform boundary.
 - `AiChatPackets.java` — Server-side S2C sender for AiChatEventPayload.
 - `BlockColorsPayload.java` — C2S: one piece of the block colours the player's pack draws (BlockColorTable's text form), so the colour patterns and pictures they run pick from what they see.
 - `BlueprintInstallPayload.java` — C2S: install a blueprint from a share code (Axiom's Clipboard Installation) — the editor found a bpstruct1: code on the OS clipboard and the player chose to install it.
-- `BuildPaliBridge.java` — Fabric 플랫폼 환경의 마인크래프트 서버와 공통 웹소켓 클라이언트(CommonBridgeClient) 간 가교 역할을 수행하는 클래스.
 - `ClientPackets.java` — The one way in for what clients send: each packet is registered with who may send it and how many, so a handler never runs for a player without permission or for a flood.
 - `EditorActionPayload.java` — C2S payload for the editor GUI's interactive tools (AXIOM-style: no chat commands).
 - `NbtEditPayload.java` — C2S: the NBT editor.

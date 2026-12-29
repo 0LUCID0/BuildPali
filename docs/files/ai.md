@@ -59,8 +59,6 @@ Assesses generated builds against evaluation criteria.
 - `BuildEvaluationRequest.java` — 편향 방지형 건축 평가 입력 모델.
 - `BuildEvaluationResult.java` — 건축 평가 결과 모델.
 - `EvaluationDimension.java` — 건축 품질 평가의 핵심 축입니다.
-- `PlatformBuildScorer.java` — 플랫폼 독립적으로 마인크래프트 빌드의 점수를 계산하기 위한 SPI 인터페이스.
-- `PlatformScorerRegistry.java` — 플랫폼 빌드 스코어러 구현체를 등록하고 조회하는 글로벌 레지스트리.
 - `ResourcePackColorVarianceDetector.java` — 리소스팩별 블록 색 변동 폭을 계산합니다.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/analysis/redstone
@@ -70,12 +68,6 @@ Models redstone circuits for offline analysis.
 - `RedstoneCircuitAnalyzer.java` — Counts redstone parts in a clipboard or block list and scores how compact the circuit is, with hints to shrink it.
 - `RedstoneCircuitProfile.java` — Immutable result of a redstone scan: part counts by kind, size and density, a 0-100 compactness score, and hints.
 - `VirtualRedstoneSimulator.java` — Simulates a small redstone circuit tick by tick with vanilla Java rules, to check that a source powers its target.
-
-## ai/logic/src/main/java/dev/buildpali/ai/logic/bridge
-
-외부 클라이언트/에디터 WebSocket 브리지 요청을 구독하고 AI 분석 결과를 응답으로 송신하는 플랫폼 독립 브리지 계층입니다.
-
-- `AiAuditBridgeHandler.java` — AI 감사 리포트 요청(BUILDPALI_AUDIT_REQ)을 구독하고 처리하는 플랫폼 독립적인 브리지 핸들러.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/command
 
@@ -217,13 +209,8 @@ Replays generated edits in an in-memory world for preview and evaluation.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/strategy
 
-Adapts build strategies using outcomes and performance signals.
+Updates a player's build profile from their feedback and checks each change before it is kept.
 
-- `AiOutcomeEvent.java` — Immutable event describing one AI generation outcome.
-- `AiPerformanceAnomalyDetector.java` — Detects performance anomalies between a baseline snapshot and a current snapshot.
-- `AiStrategyCircuitBreaker.java` — Per-strategy circuit breaker used to isolate repeated failures.
-- `AiStrategyLearningOrchestrator.java` — Phase 10 orchestrator: online learning loop over strategy outcomes.
-- `PolicyBanditOptimizer.java` — Epsilon-greedy bandit optimizer used to choose a prompt/model strategy.
 - `PredictiveAnalyzer.java` — 예측 분석기 마르코프 체인과 패턴 매칭을 이용한 다음 사용자 행동 예측
 - `RealtimeRetrainingEngine.java` — 실시간 재학습 엔진 사용자 피드백을 5초 이내에 반영하여 즉시 개선합니다.
 - `UserProfile.java` — 사용자 프로필 플레이어의 선호도, 패턴, 성향을 저장합니다.
@@ -397,14 +384,6 @@ Regression tests for ai logic simulation behavior.
 
 - `GoldenDatasetBenchmarkTest.java` — Pins golden cases: a watchtower meets structure and grounding criteria, placement batches round-trip, a tool loop is stable.
 
-## ai/logic/src/test/java/dev/buildpali/ai/logic/strategy
-
-Regression tests for ai logic strategy behavior.
-
-- `AiPerformanceAnomalyDetectorTest.java` — Unit tests for anomaly detector behavior.
-- `AiStrategyCircuitBreakerTest.java` — Unit tests for strategy circuit breaker behavior.
-- `PolicyBanditOptimizerTest.java` — Pins strategy scoring rewarding good fast results, the bandit learning the better strategy, and the capped event window.
-
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/synthesis
 
 - `SynthesisEngineTest.java` — Pins synthesis: schema to commands, design-first refusals, asking on vague prompts, isolating missing mods, idempotent output.
@@ -449,8 +428,6 @@ Manages AI requests, replies and configuration.
 - `AiService.java` — Minimal OpenAI/local LLM chat client for generating BuildPali commands.
 - `AiSession.java` — Per-player AI chat history kept by the AI runtime, with optional images, so follow-up requests carry earlier turns.
 - `AiSessionMessage.java` — One turn in an AI session: its role, its text, and an optional base64 image for vision models.
-- `AiStrategySnapshotReader.java` — Reads strategy snapshot JSONL data and computes recent trend metrics.
-- `AiStrategySnapshotWriter.java` — Appends strategy runtime snapshots to a JSONL file.
 - `BpCommandReference.java` — A compact one-line-per-command reference of the build commands, read from the live command tree so the model is told the commands and argument forms that actually exist instead of a hand-written list that drifts.
 - `BpCommandSet.java` — The live set of top-level bp subcommand names, learned from the command dispatcher at runtime (server start and after /reload) rather than hard-coded, so it never drifts from the real command set.
 - `PlanState.java` — Per-world saved AI build plan (goal, text, status, revisions, edit log) so plans survive restarts and can run in steps.
@@ -480,7 +457,6 @@ Dispatches player requests to AI planning and analysis services.
 - `AiMcpHandler.java` — /bp ai mcp ...
 - `AiPlanHandler.java` — /bp ai plan ...
 - `AiStatusHandler.java` — /bp ai status 명령 핸들러.
-- `AiStrategyHandler.java` — Strategy performance monitoring command handlers (i18n).
 - `BuildEvaluationHandler.java` — 건축물 평가(Build Evaluation) 및 리소스팩 색상 편차(Color Variance) 분석 핸들러.
 - `ModulePipelineExecutor.java` — Handles asynchronous pipeline and module execution via BuildPipeline.
 - `PipelineSubCommandHandler.java` — Command registrations and handlers for /bp ai pipeline subcommands.
@@ -535,7 +511,6 @@ Mixins the AI module needs inside Minecraft itself; registered in the AI module'
 Exchanges editor messages across the platform boundary.
 
 - `AiChatEventBridge.java` — Sends the steps of an AI turn (status, reply, progress, done, error) to a player's editor as structured events, so that it need not read them out of the chat.
-- `FabricBuildScorer.java` — Fabric 환경에서 플레이어 데이터 및 블록 데이터를 수집하여 점수를 계산하는 PlatformBuildScorer의 Fabric 전용 구현체.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
 
