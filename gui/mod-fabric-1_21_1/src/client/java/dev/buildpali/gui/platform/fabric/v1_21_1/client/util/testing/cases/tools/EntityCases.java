@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoPreview;
@@ -15,6 +16,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.ScreenshotRecorder;
@@ -851,25 +853,24 @@ public final class EntityCases {
                     if (entityDataLoaded(chunk)) problems.add("entity chunk stayed loaded before undo");
                     if (placed[0] != null) AliasArgCases.run("/bp history undo");
                 });
-                boolean[] removed = {false};
-                MouseCases.stepUntil(2, 300, () -> removed[0] = onServer(sv -> sv.getOverworld().isChunkLoaded(chunk.toLong())
-                    && placed[0] != null && sv.getOverworld().getEntity(placed[0]) == null, false));
+                // the restore holds the chunk for a tick only, so what it left is read by going there
+                MouseCases.stepUntil(20, 700, EntityCases::entitiesSettled);
+                MouseCases.step(2, () -> teleportLooking(far.add(0, 2, 0), 0f, 0f));
+                MouseCases.stepUntil(20, 300, () -> entityDataLoaded(chunk));
                 MouseCases.step(2, () -> {
-                    if (!removed[0]) problems.add("remote undo did not remove the display");
+                    if (!entityDataLoaded(chunk) || entityPresent(placed[0])) problems.add("remote undo did not remove the display");
+                    teleportLooking(home, 0f, 0f);
                 });
                 MouseCases.stepUntil(4, 450, () -> !entityDataLoaded(chunk));
                 MouseCases.step(2, () -> {
                     if (entityDataLoaded(chunk)) problems.add("undo kept its chunk ticket");
                     if (placed[0] != null) AliasArgCases.run("/bp history redo");
                 });
-                boolean[] restored = {false};
-                MouseCases.stepUntil(2, 300, () -> restored[0] = entityPresent(placed[0]));
+                MouseCases.stepUntil(20, 700, EntityCases::entitiesSettled);
+                MouseCases.step(2, () -> teleportLooking(far.add(0, 2, 0), 0f, 0f));
+                MouseCases.stepUntil(20, 300, () -> entityDataLoaded(chunk));
                 MouseCases.step(2, () -> {
-                    if (!restored[0]) problems.add("remote redo did not restore the same UUID");
-                    teleportLooking(far.add(0, 2, 0), 0f, 0f);
-                });
-                MouseCases.stepUntil(3, 300, () -> entityDataLoaded(chunk));
-                MouseCases.step(2, () -> {
+                    if (!entityPresent(placed[0])) problems.add("remote redo did not restore the same UUID");
                     onServer(sv -> {
                         Entity display = placed[0] == null ? null : sv.getOverworld().getEntity(placed[0]);
                         if (display != null) display.discard();
@@ -923,6 +924,12 @@ public final class EntityCases {
 
     private static boolean entityDataLoaded(ChunkPos chunk) {
         return onServer(sv -> sv.getOverworld().isChunkLoaded(chunk.toLong()), false);
+    }
+
+    /** Whether the player's undone and redone entity steps are all carried out. */
+    private static boolean entitiesSettled() {
+        String me = MinecraftClient.getInstance().player.getUuidAsString();
+        return bpJobs() == 0 && onServer(sv -> EntityHistory.whenSettled(me).isDone(), false);
     }
 
     private static boolean entityPresent(UUID id) {

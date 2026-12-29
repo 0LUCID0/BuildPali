@@ -234,7 +234,7 @@ public final class ShapeCommandExecutor {
                 }
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
                 // hand / #clipboard read these (WorldEditCommands gives the session the rest)
-                PatternBindings.bindFor(player);
+                PatternBindings.bindFor(player, issued.pos1());
                 // #gradient runs across the selection the command was issued with, not whatever is
                 // selected by the time this queued job starts
                 if (issued.pos1() != null && issued.pos2() != null) {

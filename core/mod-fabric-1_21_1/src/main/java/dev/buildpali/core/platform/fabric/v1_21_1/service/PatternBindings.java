@@ -42,13 +42,24 @@ public final class PatternBindings {
     private PatternBindings() {}
 
     public static void bindFor(ServerPlayerEntity player) {
+        bindFor(player, firstCorner(player));
+    }
+
+    /** The first corner {@code player}'s selection has now: an edit takes it when it is issued, as it may start later. */
+    public static BlockPos3i firstCorner(ServerPlayerEntity player) {
+        SelectionService sel = player == null ? null : BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        return sel == null ? null : sel.getPos1();
+    }
+
+    /** {@link #bindFor(ServerPlayerEntity)} for an edit issued when the selection's first corner was {@code pos1}. */
+    public static void bindFor(ServerPlayerEntity player, BlockPos3i pos1) {
         if (player == null) return;
         String id = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         Map<HandPattern.Source, Block> held = new EnumMap<>(HandPattern.Source.class);
         if (player.getMainHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.HAND, blockOf(b));
         if (player.getOffHandStack().getItem() instanceof BlockItem b) held.put(HandPattern.Source.OFFHAND, blockOf(b));
-        Block corner = sel == null ? null : blockAt(player.getServerWorld(), sel.getPos1());
+        Block corner = blockAt(player.getServerWorld(), pos1);
         if (corner != null) held.put(HandPattern.Source.POS1, corner);
         HandPattern.bind(id, held);
         // FAWE's #hotbar: the blocks in the nine hotbar slots

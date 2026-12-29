@@ -212,7 +212,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
+| CMD-PAT-03 | 패턴은 `clipboard()`(오프셋 인자 가능), `existing()`(지금 블록 유지), `hand()`, `offhand()`, `pos1()`(명령을 내린 때의 첫 점의 블록, 상태와 데이터까지), `biomesurface()`, `surfacelayer(겹,패턴)`, `noise(종류,목록,size=,seed=)` 등 함수 문법을 받는다. `hand([facing=east])`처럼 상태를 덧씌울 수 있고, 들거나 정한 블록이 없으면 있던 블록을 그대로 둔다. `keep(#태그)`는 태그의 블록으로 바꾸되 있던 상태를 지킨다 | `MaskPatternSyntaxTest`, `pattern.fawe_shade_biome_radius`, `pattern.offhand_and_pos1` | `PatternParser`, `PatternFunctions`, `HandPattern`, `PatternBindings` |
 | CMD-PAT-04 | 사용자 함수는 `mask`, `pattern`, `number`, `position`, `offset`을 인자와 반환 타입으로 사용하고 뒤쪽 선택 인자에는 기본값을 적용한다. 중복 이름, 내장 이름 재정의, 잘못된 인자 수·타입과 재귀 호출은 거절한다 | `UserFunctionsTest` | `UserFunctions`, `FunctionValues`, `PatternParser`, `MaskParser` |
 | CMD-PAT-05 | 숫자 식은 사칙연산과 괄호, 오프셋은 합·차·부호 반전·정수 배율을 지원한다. x/y/z는 위치·오프셋의 성분을 숫자로 돌려준다. 숫자 자리에는 수식과 같은 상수·함수(`pi`, `sqrt(16)`, `max(2,3)`)를 쓸 수 있다(수식 엔진이 읽음). 정의되지 않은 타입 조합, 0 나누기, 유한 범위를 벗어난 결과, 위치·우연·월드를 읽는 이름(`x`, `rand`, 노이즈, `is`)과 산술에 없는 연산자(`^` 등)는 거절한다 | `UserFunctionsTest` | `ValueArithmetic`, `FunctionValues`, `ExpressionParser`, `MaskFunctions` |
 | CMD-PAT-06 | WorldEdit/FAWE 패턴 표기(`50%stone`, `#simplex[...]`, `$desert` 등)는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wepattern` 인자만 그 표기를 변환한다. 바꿀 때 뜻이 달라지는 표기는 바꾸지 않고 거절한다(목록과 이유: [WorldEdit에서 오신 분께](../guides/user-guides/FROM_WORLDEDIT.md) 1.3) | `WorldEditNotationTest`, `FawePatternSyntaxTest`, `AliasArgsTest` | `WorldEditPatterns`, `PatternParser`, `AliasArgs` |
@@ -243,7 +243,7 @@
 | CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `WorldEditNotationTest`, `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |
 | CMD-MASK-06 | `regex('…')`는 네임스페이스를 포함한 블록 ID 전체를 Java 정규식으로 검사한다. 식 속 연산자는 정규식 뜻으로 읽고 잘못된 식은 거절한다. FAWE의 블록 ID 정규식 마스크는 호환 입력에서 표준 함수로 변환한다 | `MaskTest`, `AliasArgsTest` | `BlockIdRegexMask`, `MaskFunctions`, `WorldEditMasks` |
 | CMD-MASK-07 | 이웃을 세는 마스크는 `beside`(옆 4칸), `touching`(면이 닿는 6칸), `around`(모서리와 꼭짓점까지 26칸)이고 뒤에 개수 범위를 붙인다(생략하면 하나 이상). `near(마스크,거리)`는 맞는 블록이 거리(1~10블록, 직선) 안에 있는 칸이며 맞는 칸 자신도 든다. 편집이 쓰기 전의 블록으로 판단한다 | `MaskTest`, `NeighbourReadOrderTest`, `command.list_file` | `AdjacentMask`, `NearMask`, `MaskFunctions` |
-| CMD-MASK-08 | 화면과 기록에 보이는 마스크 글은 문법의 표준형이다: 그대로 다시 읽으면 같은 마스크가 된다(`above(stone)`, `y(60..70)`, `!(dirt\|stone)`) | `MaskTest` | `Mask`, `CompositeMask`, `MaskParser` |
+| CMD-MASK-08 | 화면과 기록에 보이는 마스크 글은 문법의 표준형이다: 그대로 다시 읽으면 같은 마스크가 된다(`above(stone)`, `y(60..70)`, `offset(1,-2,3,stone)`) | `MaskTest` | `Mask`, `CompositeMask`, `MaskParser` |
 
 ### 도형과 지형 생성
 

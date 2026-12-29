@@ -151,11 +151,12 @@ public final class SessionEditRunner {
      */
     public static int apply(ServerPlayerEntity player, List<Change> changes) {
         if (player == null || changes == null || changes.isEmpty()) return 0;
+        BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
-            PatternBindings.bindFor(player);
+            PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
             for (Change c : changes) {
@@ -201,11 +202,12 @@ public final class SessionEditRunner {
         IntConsumer late = LATE_REPORT.get();
         int[] now = {QUEUED};
         boolean[] issuing = {true};
+        BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
-            PatternBindings.bindFor(player);
+            PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
             int count = plan.applyAsInt(session);
@@ -228,6 +230,7 @@ public final class SessionEditRunner {
                                     Supplier<CompletableFuture<Consumer<AsyncEditSession>>> decide, Runnable committed) {
         if (player == null || decide == null) return;
         var server = player.getServer();
+        BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             CompletableFuture<Object> done = new CompletableFuture<>();
             decide.get().whenComplete((writes, err) -> {
@@ -241,7 +244,7 @@ public final class SessionEditRunner {
                         String playerId = player.getUuidAsString();
                         FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
                         BatchQueue batchQueue = newBatchQueue(player, worldAccess);
-                        PatternBindings.bindFor(player);
+                        PatternBindings.bindFor(player, pos1);
                         AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess,
                             playerId, seedFor(playerId));
                         writes.accept(session);
@@ -273,11 +276,12 @@ public final class SessionEditRunner {
     /** As {@link #apply(ServerPlayerEntity, Consumer)}, running {@code committed} (when not null) once the commit is done. */
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler, Runnable committed) {
         if (player == null || filler == null) return -1;
+        BlockPos3i pos1 = PatternBindings.firstCorner(player);   // the selection may move before the job starts
         inOrder(player, () -> {
             String playerId = player.getUuidAsString();
             FabricWorldAccess worldAccess = FabricWorldAccess.forPlayer((ServerWorld) player.getWorld(), playerId);
             BatchQueue batchQueue = newBatchQueue(player, worldAccess);
-            PatternBindings.bindFor(player);
+            PatternBindings.bindFor(player, pos1);
             AsyncEditSession session = withPreEditReads(new AsyncEditSession(playerId, batchQueue), worldAccess, playerId,
                 seedFor(playerId));
             filler.accept(session);

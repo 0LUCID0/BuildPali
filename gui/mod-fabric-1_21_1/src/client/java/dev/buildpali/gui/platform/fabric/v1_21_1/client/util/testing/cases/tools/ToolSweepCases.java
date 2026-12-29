@@ -1023,7 +1023,9 @@ public final class ToolSweepCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 Set<String> before = cellColours(imagePreview), textured = cellColours(imagePreviewTextured);
-                return before.size() > 1 && textured.size() == 1 && imagePreviewLeft == 1
+                before.remove("------");     // cells the picture leaves empty
+                textured.remove("------");
+                return !before.isEmpty() && textured.size() == 1 && !before.containsAll(textured) && imagePreviewLeft == 1
                     ? "PASS one colour with one block, and the picture before it back without"
                     : "FAIL colours before " + before + ", with red wool only " + textured + ", back " + imagePreviewLeft;
             }, 0));
