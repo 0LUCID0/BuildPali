@@ -80,22 +80,22 @@ public final class ToolsetGridModel {
         recentToolIds.add("brush:replace");
         nextCustomFolderId = 1;
 
-        addStandalone("panel.sel.mode.box");
         addStandalone("panel.sel.mode.magic");
+        addStandalone("panel.sel.mode.box");
         addFolder("folder:select", "gui.toolset.folder.select",
             List.of("panel.sel.mode.free", "panel.sel.mode.lasso", "panel.sel.mode.ruler"));
         addStandalone("brush:paint");
         addStandalone("brush:replace");
         addFolder("folder:sculpt", "gui.toolset.folder.sculpt",
             List.of("brush:smooth", "brush:raise", "brush:lower", "brush:flatten", "brush:erode"));
-        addFolder("folder:terrain", "gui.toolset.folder.terrain",
-            List.of("brush:noise", "brush:heightmap", "brush:surface", "picker:brush"));
-        addFolder("folder:scatter", "gui.toolset.folder.scatter",
-            List.of("brush:scatter", "brush:splatter"));
         addFolder("folder:shape", "gui.toolset.folder.shape",
             List.of("shape:sphere", "shape:dome", "shape:cylinder", "shape:cuboid", "shape:torus", "picker:shape"));
         addFolder("folder:line", "gui.toolset.folder.line",
             List.of("panel.line.mode.line", "panel.line.mode.path", "panel.line.mode.catenary", "panel.line.mode.gradient", "panel.line.mode.sweep"));
+        addFolder("folder:terrain", "gui.toolset.folder.terrain",
+            List.of("brush:noise", "brush:heightmap", "brush:surface", "picker:brush"));
+        addFolder("folder:scatter", "gui.toolset.folder.scatter",
+            List.of("brush:scatter", "brush:splatter"));
         addFolder("folder:biome", "gui.toolset.folder.biome",
             List.of("quick.tool.biome", "panel.world.mode.clent"));
         addStandalone("quick.tool.text");

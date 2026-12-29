@@ -9,7 +9,7 @@ import dev.buildpali.core.logic.edit.operation.EditTickBudget;
 public class EditorSettingsState {
 
     public enum CloseKeyMode { ESCAPE, OPEN, CUSTOM }
-    public CloseKeyMode closeKeyMode = CloseKeyMode.ESCAPE;
+    public CloseKeyMode closeKeyMode = CloseKeyMode.OPEN;
     public int customCloseKey = -1;
 
     public enum GizmoRenderStyle {
@@ -55,9 +55,10 @@ public class EditorSettingsState {
     // Camera: the editor camera's sprint (Ctrl) multiplier
     public double shiftSpeedMultiplier = 2.5; // 2.0 ~ 8.0
 
-    // Mouse: the viewport drags' scheme (camera.MouseScheme) and their directions
+    // Mouse: the buttons changed from the control scheme's (camera.ViewportBindings; null: none)
     public int[] viewportBindings;
-    public boolean compactWorkspace;
+    /** Whether each dock was folded last. */
+    public boolean leftDockFolded = false, rightDockFolded = true;
     public boolean classicMenuBar;
     public float uiAnimationSpeed = 1f;
 
@@ -69,8 +70,8 @@ public class EditorSettingsState {
         float speed = validAnimationSpeed(uiAnimationSpeed);
         return speed == 0f ? 1f : (float) -Math.expm1(-rate * seconds * speed);
     }
-    public String keymapBase;
-    public String mouseScheme = "minecraft";
+    /** The scheme the keys and the mouse follow (util.KeymapPresetManager). */
+    public String controlScheme = "standard";
     public boolean mouseInvertX = false, mouseInvertY = false;
     /** Middle-drag pan reversed: off, the view moves the way the mouse goes; on, the world follows the cursor. */
     public boolean mousePanInvert = false;
@@ -107,7 +108,7 @@ public class EditorSettingsState {
     public boolean showFps = false;
     /** The right dock's panels last looked at, one per activity, by id. */
     public String lastRightPanels = "";
-    /** Whether the first-run 4-item onboarding wizard has been completed or skipped (null in old files -> treated true). */
+    /** Whether the first-run question has been completed or skipped (null in old files -> treated true). */
     public Boolean onboardingCompleted = Boolean.FALSE;
     /** Comma-separated completed tutorial part IDs (spec §9.6). */
     public String completedTutorialParts = "";
@@ -161,7 +162,7 @@ public class EditorSettingsState {
 
     /** 모든 모달 설정 카테고리 상태를 표준 디폴트로 초기화 */
     public void resetDefaults() {
-        closeKeyMode = CloseKeyMode.ESCAPE;
+        closeKeyMode = CloseKeyMode.OPEN;
         customCloseKey = -1;
         flightSpeed = 1.0;
 
@@ -188,12 +189,12 @@ public class EditorSettingsState {
         localModelsCacheTtlSeconds = 300;
 
         shiftSpeedMultiplier = 2.5;
-        mouseScheme = "minecraft";
+        controlScheme = "standard";
         viewportBindings = null;
-        compactWorkspace = false;
+        leftDockFolded = false;
+        rightDockFolded = true;
         classicMenuBar = false;
         uiAnimationSpeed = 1f;
-        keymapBase = null;
         mouseInvertX = false;
         mouseInvertY = false;
         mousePanInvert = false;

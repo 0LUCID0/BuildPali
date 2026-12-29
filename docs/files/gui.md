@@ -159,10 +159,9 @@ Controls the editor camera and synchronizes its position.
 - `EditorBackdrop.java` — Decides when the space round the loaded chunks is one plain colour, without distance fog or the sky's round edges: with the editor open or its camera on, so that far builds are seen clearly.
 - `EditorCameraManager.java` — BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진) 플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
 - `FlightSpeedSteps.java` — The values one mouse-wheel notch moves the editor camera's flight speed between.
-- `MouseScheme.java` — What the viewport's drags and wheel do with the editor camera, one place for the viewport (BuildPaliEditorScreen viewport input) and the guide that names them (the status bar, the settings page).
 - `OptimalShotDirector.java` — OptimalShotDirector: 생성된 건축물의 크기(Bounding Box)를 동적으로 스캔하고, 주변 지형 및 장애물과의 충돌/시야 차단을 레이캐스팅으로 분석하여 다각도(정면, 3/4 쿼터뷰, 로우앵글 웅장샷, 하이앵글 조감샷) 최적 카메라를 자동 산출합니다.
 - `PrecisionZoom.java` — Precision zoom: while its key is held in the editor (C), the view narrows to #ZOOM times, toward the cursor - the editor camera turns so the spot under the cursor stays under it - and letting go goes back.
-- `ViewportBindings.java` — Viewport chords encode the button (wheel = 3) and Shift/Ctrl/Alt modifier bits.
+- `ViewportBindings.java` — Which button, wheel and modifier keys do what in the viewport, for each control scheme and as the user changed it.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/chat
 
@@ -715,7 +714,7 @@ Resolves key combinations and editor input preferences.
 - `BuildPaliKeybindingManager.java` — Editor shortcuts, each with a primary and a secondary key (Ctrl/Shift/Alt chords) and a scope that limits conflict checks.
 - `GuiText.java` — GUI text whose translation formats numbers: %d, %,d (1,000,000 or configured notation), %.1f.
 - `KeyComboParser.java` — Parses human-readable keybind combo strings (e.g.
-- `KeymapPresetManager.java` — Keymap Preset Manager for BuildPali / Blender / WorldEdit & Axiom / VS Code and a custom user slot.
+- `KeymapPresetManager.java` — The control schemes, each with its keys and its mouse buttons, and the user's own saved key set.
 - `LargeNumberFormatter.java` — Formats counts, volumes, and large numbers according to configurable notation preferences.
 - `MacroManager.java` — 명령 매크로 시스템.
 - `MirrorModeManager.java` — X/Y/Z 미러(대칭) 빌딩 모드 관리자.
@@ -1166,6 +1165,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/integration
 
+- `CoreEditorViewTest.java` — What the server sends about the selection, against a box being dragged in the editor.
 - `EditCommandHelperTest.java` — Pins that patterns the editor writes from a list of blocks are in the form /bp takes, not WorldEdit's percent form.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client
@@ -1188,7 +1188,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/camera
 
 - `FlightSpeedStepsTest.java` — Checks the editor camera's flight speed steps: reachable by scrolling both ways, off-step snapping, and the label.
-- `MouseSchemeTest.java` — Checks which mouse buttons orbit, pan and use tools in each mouse scheme, inversion, and that overrides never take tool gestures.
+- `ViewportBindingsTest.java` — Checks what each button, wheel and modifier does in the two control schemes, changed one by one, and swapped.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/creative
 

@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager.Preset;
 import dev.buildpali.core.logic.edit.operation.EditTickBudget;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
@@ -49,7 +50,7 @@ public final class ImGuiSettingsPanel {
 
     /** What the window that shows the settings lends them. */
     public record Host(boolean sectionOpenAsPopup, Consumer<Boolean> setSectionOpenAsPopup, EditorWorkspaceLayout layout,
-                       Consumer<EditorWorkspaceLayout> setLayout, Runnable saveLayout, Runnable applyCompactLayout, Runnable close) {}
+                       Consumer<EditorWorkspaceLayout> setLayout, Runnable saveLayout, Runnable close) {}
 
     private final ImGuiOverlayPanels overlays;
     private final SettingRows rows = new SettingRows();
@@ -158,9 +159,13 @@ public final class ImGuiSettingsPanel {
         rows.decimal("sprint", tr("gui.settings.cam.sprint"), tr("gui.settings.help.sprint"),
             st.shiftSpeedMultiplier, STANDARD.shiftSpeedMultiplier, 1.5f, 8f, "%.1f", v -> st.shiftSpeedMultiplier = v);
         rows.group(tr("gui.settings.mouse.header"));
-        rows.choice("scheme", tr("gui.settings.mouse.header_scheme"), tr("gui.settings.mouse.scheme." + st.mouseScheme + ".tip"),
-            MouseScheme.SCHEMES, st.mouseScheme, STANDARD.mouseScheme, v -> tr("gui.settings.mouse.scheme." + v),
-            v -> { st.mouseScheme = v; st.viewportBindings = null; });
+        Preset scheme = Preset.of(st.controlScheme);
+        rows.choice("scheme", tr("gui.controls.header"), tr(scheme.descKey) + " " + tr("gui.controls.replaces"),
+            java.util.Arrays.stream(Preset.values()).map(v -> v.id).toArray(String[]::new), scheme.id, STANDARD.controlScheme,
+            v -> tr(Preset.of(v).titleKey), v -> KeymapPresetManager.applyControls(st, Preset.of(v)));
+        rows.toggle("swap", tr("gui.controls.swap"), tr("gui.controls.swap.tip"),
+            ViewportBindings.swapped(st.controlScheme, st.viewportBindings), false,
+            v -> st.viewportBindings = ViewportBindings.swap(st.controlScheme, st.viewportBindings));
         for (ViewportBindings.Action action : ViewportBindings.Action.values()) drawMouseAction(st, action);
         rows.toggle("invert_x", tr("gui.settings.cam.invert_x"), null, st.mouseInvertX, STANDARD.mouseInvertX, v -> st.mouseInvertX = v);
         rows.toggle("invert_y", tr("gui.settings.cam.invert_y"), null, st.mouseInvertY, STANDARD.mouseInvertY, v -> st.mouseInvertY = v);
@@ -168,18 +173,18 @@ public final class ImGuiSettingsPanel {
 
     /** The button and keys of one viewport drag or wheel turn; only the ones no other action has are offered. */
     private void drawMouseAction(EditorState st, ViewportBindings.Action action) {
-        int chord = ViewportBindings.get(st.mouseScheme, st.viewportBindings, action);
-        int usual = ViewportBindings.get(st.mouseScheme, null, action);
+        int chord = ViewportBindings.get(st.controlScheme, st.viewportBindings, action);
+        int usual = ViewportBindings.get(st.controlScheme, null, action);
         String[] free = java.util.stream.IntStream.range(0, 32)
             .filter(c -> ((c & 3) == 3) == ViewportBindings.isWheelAction(action))
-            .filter(c -> c == chord || ViewportBindings.available(st.mouseScheme, st.viewportBindings, action, c))
+            .filter(c -> c == chord || ViewportBindings.available(st.controlScheme, st.viewportBindings, action, c))
             .mapToObj(Integer::toString).toArray(String[]::new);
         rows.list("mouse_" + action.name(), tr(action.langKey), null, free, Integer.toString(chord), Integer.toString(usual),
             v -> ImGuiOverlayPanels.mouseChordLabel(Integer.parseInt(v)), v -> {
                 int next = Integer.parseInt(v);
                 // the usual one may have gone to another action meanwhile; then all go back to the usual
-                st.viewportBindings = ViewportBindings.available(st.mouseScheme, st.viewportBindings, action, next)
-                    ? ViewportBindings.bind(st.mouseScheme, st.viewportBindings, action, next) : null;
+                st.viewportBindings = ViewportBindings.available(st.controlScheme, st.viewportBindings, action, next)
+                    ? ViewportBindings.bind(st.controlScheme, st.viewportBindings, action, next) : null;
             });
     }
 
@@ -271,7 +276,6 @@ public final class ImGuiSettingsPanel {
         rows.group(tr("gui.settings.group.workspace"));
         rows.actions("arrange", tr("gui.layout.edit_workspace"), tr("gui.settings.help.arrange"),
             new Act(tr("gui.settings.open"), () -> overlays.editingWorkspace = true));
-        rows.actions("compact", tr("gui.setup.layout"), tr("gui.settings.help.compact"), new Act(tr("gui.settings.apply"), host.applyCompactLayout()));
         var keyboard = MinecraftClient.getInstance().keyboard;
         rows.actions("layout", tr("gui.settings.share_layout"), tr("gui.settings.help.share"),
             new Act(tr("gui.settings.copy"), () -> keyboard.setClipboard(host.layout().toJson())),

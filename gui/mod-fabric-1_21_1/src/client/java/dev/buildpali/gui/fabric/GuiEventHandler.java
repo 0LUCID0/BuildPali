@@ -89,15 +89,8 @@ public class GuiEventHandler {
         return openGuiBinding != null && openGuiBinding.matchesMouse(button);
     }
 
-    public static void useRightShiftToOpen() {
-        if (openGuiBinding == null) return;
-        openGuiBinding.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_SHIFT));
-        KeyBinding.updateKeysByCode();
-        MinecraftClient.getInstance().options.write();
-    }
-
     public static String getOpenGuiKeyName() {
-        return keyName(openGuiBinding, "B");
+        return keyName(openGuiBinding, "Right Shift");
     }
 
     public static String getEditorCameraKeyName() {
@@ -168,7 +161,8 @@ public class GuiEventHandler {
         openGuiBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.buildpali.open_gui",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_B,
+                // Axiom opens its own editor with right Shift: next to it, ours starts on B
+                net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("axiom") ? GLFW.GLFW_KEY_B : GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KEY_CATEGORY
         ));
 

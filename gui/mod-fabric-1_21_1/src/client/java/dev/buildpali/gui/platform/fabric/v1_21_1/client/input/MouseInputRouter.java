@@ -295,6 +295,8 @@ public final class MouseInputRouter {
         // the box ends where the button was let go
         if (button == 0 && "region_select".equals(EditorState.get().activeTool)) {
             activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewportHandler.getViewportBounds());
+            EditorState held = EditorState.get();
+            if (held.boxDragging && held.selectionPos2 != null) dev.buildpali.gui.integration.GuiEditorPackets.selectPos(2, held.selectionPos2);
         }
         if (button == 1 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.cancelGrab();

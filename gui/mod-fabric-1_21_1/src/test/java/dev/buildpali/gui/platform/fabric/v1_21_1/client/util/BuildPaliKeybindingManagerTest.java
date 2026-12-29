@@ -59,7 +59,7 @@ class BuildPaliKeybindingManagerTest {
     }
 
     @Test
-    void allFourPresetsAreMutuallyDistinctAndResetNonPresetCustomKeys() {
+    void bothPresetsAreMutuallyDistinctAndResetNonPresetCustomKeys() {
         BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
         Map<String, KeymapPresetManager.Preset> seenFingerprints = new HashMap<>();
 
@@ -82,19 +82,37 @@ class BuildPaliKeybindingManagerTest {
             assertNull(prev, "Presets " + prev + " and " + preset + " must not be identical");
         }
 
-        // Verify WorldEdit & Axiom uses Ctrl+R / Ctrl+Shift+R / Ctrl+F
-        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM);
+        // the standard scheme turns with Ctrl+R / Ctrl+Shift+R and mirrors with Ctrl+F, as Axiom does; R alone still turns
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.STANDARD);
         var rotate = km.getEntry("rotate");
         var rotateRev = km.getEntry("rotate_rev");
         var flip = km.getEntry("flip");
         assertTrue(rotate.useCtrl && !rotate.useShift && rotate.keyCode == GLFW.GLFW_KEY_R);
+        assertEquals(new BuildPaliKeybindingManager.KeyChord(false, false, false, GLFW.GLFW_KEY_R), rotate.secondaryChord());
+        assertEquals(new BuildPaliKeybindingManager.KeyChord(true, true, false, GLFW.GLFW_KEY_P), km.getEntry("command_palette").secondaryChord());
         assertTrue(rotateRev.useCtrl && rotateRev.useShift && rotateRev.keyCode == GLFW.GLFW_KEY_R);
         assertTrue(flip.useCtrl && !flip.useShift && flip.keyCode == GLFW.GLFW_KEY_F);
 
         // Modifying any non-preset key must clear detectActivePreset()
         km.rebind("copy", false, false, true, GLFW.GLFW_KEY_K);
-        assertFalse(KeymapPresetManager.matchesPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM));
+        assertFalse(KeymapPresetManager.matchesPreset(KeymapPresetManager.Preset.STANDARD));
         assertNull(KeymapPresetManager.detectActivePreset());
+    }
+
+    @Test
+    void choosingASchemeSetsKeysAndMouseTogetherAndAChangeIsTold() {
+        var st = new dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState();
+        for (KeymapPresetManager.Preset preset : KeymapPresetManager.Preset.values()) {
+            st.viewportBindings = new int[] {5};
+            KeymapPresetManager.applyControls(st, preset);
+            assertEquals(preset.id, st.controlScheme);
+            assertNull(st.viewportBindings);
+            assertTrue(KeymapPresetManager.matchesPreset(preset));
+            assertFalse(KeymapPresetManager.controlsModified(st));
+            BuildPaliKeybindingManager.get().rebind("copy", true, true, true, GLFW.GLFW_KEY_F9);
+            assertTrue(KeymapPresetManager.controlsModified(st));
+        }
+        assertEquals(KeymapPresetManager.Preset.STANDARD, KeymapPresetManager.Preset.of("maya"));
     }
 
     @Test
@@ -102,7 +120,7 @@ class BuildPaliKeybindingManagerTest {
         BuildPaliKeybindingManager km = BuildPaliKeybindingManager.get();
 
         // Unbound key renders as "-" in both full and compact display
-        km.rebind("command_palette", false, false, false, GLFW.GLFW_KEY_UNKNOWN);
+        km.unbind("command_palette");
         assertEquals("-", km.getDisplay("command_palette"));
         assertEquals("-", km.getCompactDisplay("command_palette"));
 
@@ -173,8 +191,8 @@ class BuildPaliKeybindingManagerTest {
         KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BLENDER);
         assertEquals(KeymapPresetManager.Preset.BLENDER, KeymapPresetManager.detectActivePreset());
 
-        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.WORLDEDIT_AXIOM);
-        assertEquals(KeymapPresetManager.Preset.WORLDEDIT_AXIOM, KeymapPresetManager.detectActivePreset());
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.STANDARD);
+        assertEquals(KeymapPresetManager.Preset.STANDARD, KeymapPresetManager.detectActivePreset());
 
         km.rebind("flip", false, false, true, GLFW.GLFW_KEY_M);
         assertNull(KeymapPresetManager.detectActivePreset());
@@ -196,13 +214,13 @@ class BuildPaliKeybindingManagerTest {
 
         // Any entry supports two keys simultaneously without duplicating itself
         km.rebindSecondary("rotate", false, false, true, GLFW.GLFW_KEY_R); // Alt+R
-        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, 0));
+        assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_CONTROL));
         assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_ALT));
         assertTrue(km.getDisplay("rotate").contains(" / "));
         assertEquals(km.getEntry("rotate").primaryChord().getCompactDisplay(), km.getCompactDisplay("rotate"));
         assertFalse(km.getCompactDisplay("rotate").startsWith("Alt+"));
 
-        km.rebindSecondary("rotate", false, false, false, GLFW.GLFW_KEY_R); // same as primary -> ignored
+        km.rebindSecondary("rotate", true, false, false, GLFW.GLFW_KEY_R); // same as primary -> ignored
         assertTrue(km.getEntry("rotate").secondaryChord().useAlt());
 
         // Conflict checks catch primary-vs-secondary on exact slot
@@ -217,7 +235,7 @@ class BuildPaliKeybindingManagerTest {
         assertTrue(km.matches("copy", GLFW.GLFW_KEY_C, GLFW.GLFW_MOD_CONTROL));
 
         km.unbindSlot("rotate", 0);
-        assertFalse(km.matches("rotate", GLFW.GLFW_KEY_R, 0));
+        assertFalse(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_CONTROL));
         assertTrue(km.matches("rotate", GLFW.GLFW_KEY_R, GLFW.GLFW_MOD_ALT));
 
         // DTO serialization + legacy redo_alt JSON migration round-trip

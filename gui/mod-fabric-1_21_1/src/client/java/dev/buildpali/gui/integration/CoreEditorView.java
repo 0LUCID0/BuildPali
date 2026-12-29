@@ -34,6 +34,9 @@ public final class CoreEditorView implements EditorView {
     @Override
     public void selection(BlockPos pos1, BlockPos pos2) {
         EditorState state = EditorState.get();
+        // a corner held in the hand is the hand's: the server is sent only some steps of the drag, and its answer to one
+        // of them would pull the box back
+        if (state.boxDragging) return;
         state.updatePos1(pos1);
         state.updatePos2(pos2);
     }

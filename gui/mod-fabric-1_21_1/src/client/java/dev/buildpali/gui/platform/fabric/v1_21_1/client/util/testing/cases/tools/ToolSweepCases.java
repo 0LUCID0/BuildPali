@@ -218,7 +218,7 @@ public final class ToolSweepCases {
                 seen.append(String.format(Locale.ROOT, " off(%d,%d,%d@%.0f,%.0f in %d,%d %dx%d)", x, y, z, g[0], g[1],
                     vb.x, vb.y, vb.width, vb.height));
         });
-        click(0, at);
+        click(MouseCases.tool(), at);
     }
 
     // ── the regions' blocks ──
@@ -421,7 +421,7 @@ public final class ToolSweepCases {
         }
         path.add(path.get(0));
         step(3, () -> cursorAt(path.get(0)));
-        step(2, () -> button(0, true));
+        step(2, () -> button(MouseCases.tool(), true));
         for (int i = 1; i < path.size(); i++) {
             final Vec3d p = path.get(i);
             step(1, () -> cursorAt(p));
@@ -434,7 +434,7 @@ public final class ToolSweepCases {
             seen.append(" loop ").append(ScreenLasso.points().size())
                 .append(" tool ").append(EditorState.get().activeTool).append(" preview ").append(shown);
         });
-        step(2, () -> button(0, false));
+        step(2, () -> button(MouseCases.tool(), false));
         step(2, () -> seen.append(" -> ").append(EditorState.get().toastMessage));
     }
     public static final Map<String, String> notes = new TreeMap<>();
@@ -650,18 +650,19 @@ public final class ToolSweepCases {
                 // held: the box follows the cursor while dragged (its size shows in the bottom bar; the options' own
                 // size line is gone)
                 step(3, () -> cursorAt(floorTop(C, 2, 2)));
-                step(2, () -> button(0, true));
+                step(2, () -> button(MouseCases.tool(), true));
                 for (int i = 1; i <= 4; i++) {
                     final double t = i / 4.0;
-                    step(2, () -> cursorAt(floorTop(C, 2, 2).add(floorTop(C, 4, 6).subtract(floorTop(C, 2, 2)).multiply(t))));
+                    // a frame apart: quicker than the server is told, and the box still ends at the cursor
+                    step(1, () -> cursorAt(floorTop(C, 2, 2).add(floorTop(C, 4, 6).subtract(floorTop(C, 2, 2)).multiply(t))));
                 }
                 step(6, () -> {
                     boolean zOk = EditorState.get().selectionPos2 != null && EditorState.get().selectionPos2.getZ() - regionMin(C).getZ() == 6;
                     seen.append(" held ").append(zOk);
                     if (!zOk) seen.append(" [pos2=").append(EditorState.get().selectionPos2).append("]");
                 });
-                step(4, () -> button(0, false));
-                drag(0, floorTop(C, 2, 2), floorTop(C, 7, 9), 4);
+                step(4, () -> button(MouseCases.tool(), false));
+                drag(MouseCases.tool(), floorTop(C, 2, 2), floorTop(C, 7, 9), 4);
                 step(4, () -> { });
                 // let go, the cursor moved on: no second box following it
                 step(3, () -> cursorAt(floorTop(C, 10, 4)));
@@ -745,7 +746,7 @@ public final class ToolSweepCases {
                 step(25, ToolSweepCases::openToolDock);
                 step(10, () -> aimAtViewport());
                 pickTool("quick.tool.free");
-                drag(0, floorTop(C, 2, 9), floorTop(C, 9, 9), 8);
+                drag(MouseCases.tool(), floorTop(C, 2, 9), floorTop(C, 9, 9), 8);
                 waitMs(1500);
             },
             () -> { }, MouseCases::run,

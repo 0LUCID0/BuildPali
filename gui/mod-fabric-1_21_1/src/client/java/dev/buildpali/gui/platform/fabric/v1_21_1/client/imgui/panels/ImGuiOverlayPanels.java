@@ -259,125 +259,48 @@ public final class ImGuiOverlayPanels {
         return true;
     }
 
-    /** Renders the §9.6 first-run 4-item setup wizard centered over a dim backdrop. Returns true if dismissed. */
-    public boolean drawOnboardingCard(EditorState st, int screenWidth, int screenHeight, Runnable applyAxiomProfile) {
-        if (st == null) return false;
+    /** Set by a harness case that looks at the first-run question, which otherwise stays away from tests. */
+    public static boolean onboardingInTests;
+
+    /** The first run's one question, how to hold the editor, over the dimmed screen; the choice applies at once. */
+    public void drawOnboardingCard(EditorState st, int screenWidth, int screenHeight) {
         ImGui.setNextWindowPos(0, 0, ImGuiCond.Always);
         ImGui.setNextWindowSize(Math.max(1f, screenWidth), Math.max(1f, screenHeight), ImGuiCond.Always);
         int bgFlags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBringToFrontOnFocus;
         ImGui.pushStyleColor(ImGuiCol.WindowBg, 0, 0, 0, 145);
-        if (ImGui.begin("##BPOnboardingDim", bgFlags)) {
-        }
+        ImGui.begin("##BPOnboardingDim", bgFlags);
         ImGuiFit.end();
         ImGui.popStyleColor();
 
-        float cw = Math.min(540f, Math.max(280f, screenWidth - 32f));
-        float ch = Math.min(390f, Math.max(230f, screenHeight - 40f));
-        ImGui.setNextWindowPos((screenWidth - cw) * 0.5f, (screenHeight - ch) * 0.5f, ImGuiCond.Always);
-        ImGui.setNextWindowSize(cw, ch, ImGuiCond.Always);
+        ImGui.setNextWindowPos(screenWidth * 0.5f, screenHeight * 0.5f, ImGuiCond.Always, 0.5f, 0.5f);
+        ImGui.setNextWindowSize(Math.min(380f, Math.max(240f, screenWidth - 32f)), 0f, ImGuiCond.Always);
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowRounding, 6.0f);
-        boolean dismissed = false;
         int cardFlags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoMove
             | ImGuiWindowFlags.NoSavedSettings;
         if (ImGui.begin(tr("gui.onboarding.title") + "##BPOnboarding", cardFlags)) {
-            ImGuiWidgets.paragraph(tr("gui.onboarding.subtitle"));
-            ImGui.separator();
-
-            if (smallButton(tr("gui.setup.axiom"))) {
-                applyAxiomProfile.run();
-            }
-            ImGuiWidgets.paragraph(tr("gui.setup.axiom_hint"));
-            // 1. Keymap Preset (live applied)
-            sectionAccentHeader(tr("gui.onboarding.step1.title"));
-            KeymapPresetManager.Preset activePreset = KeymapPresetManager.detectActivePreset();
-            KeymapPresetManager.Preset[] presets = KeymapPresetManager.Preset.values();
-            for (int i = 0; i < presets.length; i++) {
-                KeymapPresetManager.Preset p = presets[i];
-                if (i > 0) ImGui.sameLine(0, 4f);
-                boolean active = p == activePreset;
-                if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(txt(p.getTitleText().getString()) + "##ob_km_" + p.name())) {
-                    KeymapPresetManager.applyPreset(p);
-                    EditorState.get().keymapBase = p.name();
+            for (KeymapPresetManager.Preset p : KeymapPresetManager.Preset.values()) {
+                if (ImGuiWidgets.radioButton(tr(p.titleKey) + "##ob_" + p.id, p.id.equals(st.controlScheme))) {
+                    KeymapPresetManager.applyControls(st, p);
                     EditorConfigPersistenceManager.autoSaveSettings();
                 }
-                if (active) ImGui.popStyleColor();
+                ImGuiWidgets.note(tr(p.descKey));
+                ImGui.spacing();
             }
-            if (activePreset != null) {
-                ImGuiWidgets.note(txt(activePreset.getDescText().getString()));
-            }
-            ImGui.spacing();
-
-            // 2. Camera Mouse Scheme (live applied)
-            sectionAccentHeader(tr("gui.onboarding.step2.title"));
-            drawMouseScheme(st);
-            ImGui.spacing();
-
-            // 3. Editor UI Scale (live applied via EditorGuiScale.apply())
-            sectionAccentHeader(tr("gui.onboarding.step3.title"));
-            double[] scales = {0.0, 1.0, 1.5, 2.0, 3.0, 4.0};
-            for (int i = 0; i < scales.length; i++) {
-                double sc = scales[i];
-                if (i > 0) ImGui.sameLine(0, 4f);
-                boolean active = Math.abs(st.editorGuiScale - sc) < 0.01;
-                if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                String lbl = sc == 0.0 ? tr("gui.onboarding.scale.auto") : EditorGuiScale.formatScale(sc);
-                if (smallButton(txt(lbl) + "##ob_sc_" + i)) {
-                    st.editorGuiScale = sc;
-                    EditorGuiScale.apply();
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                if (active) ImGui.popStyleColor();
-            }
-            ImGui.spacing();
-
-            // 4. Always Show All Options (live applied)
-            sectionAccentHeader(tr("gui.onboarding.step4.title"));
-            ImBoolean showAll = new ImBoolean(st.alwaysShowAllOptions);
-            if (ImGuiWidgets.checkbox(tr("gui.settings.build.always_show_all") + "##ob_show_all", showAll)) {
-                st.alwaysShowAllOptions = showAll.get();
-                EditorConfigPersistenceManager.autoSaveSettings();
-            }
-
             ImGui.separator();
-            if (smallButton(tr("gui.onboarding.skip") + "##ob_skip")) {
-                st.onboardingCompleted = Boolean.TRUE;
-                EditorConfigPersistenceManager.autoSaveSettings();
-                dismissed = true;
-            }
+            ImGuiWidgets.note(tr("gui.onboarding.later"));
+            ImGui.spacing();
+            boolean start = ImGuiWidgets.primaryButton(tr("gui.onboarding.start") + "##ob_fin");
             ImGui.sameLine(0, 8f);
-            if (smallButton(tr("gui.onboarding.defaults") + "##ob_def")) {
-                KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BUILDPALI);
-                st.mouseScheme = "minecraft";
-                st.viewportBindings = null;
-                st.keymapBase = "BUILDPALI";
-                st.editorGuiScale = 0.0;
-                st.alwaysShowAllOptions = false;
-                st.onboardingCompleted = Boolean.TRUE;
-                EditorGuiScale.apply();
-                EditorConfigPersistenceManager.autoSaveSettings();
-                dismissed = true;
-            }
-            ImGui.sameLine(0, 8f);
-            if (smallButton(tr("gui.tutorial.try_basic") + "##ob_tut")) {
+            boolean tour = smallButton(tr("gui.tutorial.try_basic") + "##ob_tut");
+            if (start || tour) {
                 st.onboardingCompleted = Boolean.TRUE;
                 EditorConfigPersistenceManager.autoSaveSettings();
-                EditorTutorialManager.startPart(st.compactWorkspace ? "axiom" : "select");
-                dismissed = true;
+                if (tour) EditorTutorialManager.startPart("tour");
             }
-            ImGui.sameLine(0, 8f);
-            ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(tr("gui.onboarding.finish") + "##ob_fin")) {
-                st.onboardingCompleted = Boolean.TRUE;
-                EditorConfigPersistenceManager.autoSaveSettings();
-                dismissed = true;
-            }
-            ImGui.popStyleColor();
         }
         ImGuiFit.end();
         ImGui.popStyleVar();
-        return dismissed;
     }
 
     public static String mouseChordLabel(int chord) {
@@ -389,29 +312,6 @@ public final class ImGuiOverlayPanels {
         };
         return ((chord & 8) != 0 ? "Ctrl+" : "") + ((chord & 16) != 0 ? "Alt+" : "")
             + ((chord & 4) != 0 ? "Shift+" : "") + name;
-    }
-
-    /** The mouse scheme to pick and what its main drags do; each drag is set in the settings window. */
-    private void drawMouseScheme(EditorState st) {
-        String current = tr("gui.settings.mouse.scheme." + st.mouseScheme);
-        if (st.viewportBindings != null) current = tr("gui.setup.modified", current);
-        if (ImGui.beginCombo(tr("gui.settings.mouse.header"), current)) {
-            for (String scheme : dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.MouseScheme.SCHEMES) {
-                if (ImGui.selectable(tr("gui.settings.mouse.scheme." + scheme))) {
-                    st.mouseScheme = scheme;
-                    st.viewportBindings = null;
-                    EditorConfigPersistenceManager.autoSaveSettings();
-                }
-                if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tr("gui.settings.mouse.scheme." + scheme + ".tip"), null);
-            }
-            ImGui.endCombo();
-        }
-        for (var action : ViewportBindings.Action.values()) {
-            int selected = ViewportBindings.get(st.mouseScheme, st.viewportBindings, action);
-            if (action == ViewportBindings.Action.LOOK || action == ViewportBindings.Action.PAN || action == ViewportBindings.Action.ZOOM) {
-                ImGuiWidgets.note(txt(tr(action.langKey) + "  " + mouseChordLabel(selected)));
-            }
-        }
     }
 
     private static String keySection(String id) {
@@ -445,9 +345,9 @@ public final class ImGuiOverlayPanels {
         if (editable) {
             var settings = EditorState.get();
             ImGui.textUnformatted(tr("gui.setup.open_key", GuiEventHandler.getOpenGuiKeyName()));
-            if (KeymapPresetManager.detectActivePreset() == null && settings.keymapBase != null) {
-                for (var preset : KeymapPresetManager.Preset.values()) if (preset.name().equals(settings.keymapBase))
-                    ImGuiWidgets.note(tr("gui.setup.modified", preset.getTitleText().getString()));
+            KeymapPresetManager.Preset scheme = KeymapPresetManager.Preset.of(settings.controlScheme);
+            if (KeymapPresetManager.controlsModified(settings)) {
+                ImGuiWidgets.note(tr("gui.setup.modified", tr(scheme.titleKey)));
             }
             String open = tr("gui.close.open") + " (" + GuiEventHandler.getOpenGuiKeyName() + ")";
             String current = settings.closeKeyMode == CloseKeyMode.OPEN ? open : "Esc";
@@ -468,27 +368,26 @@ public final class ImGuiOverlayPanels {
                 if (ImGui.selectable(tr("gui.close.custom"))) capturingKeyId = "editor_close";
                 ImGui.endCombo();
             }
-            KeymapPresetManager.Preset activePreset = KeymapPresetManager.detectActivePreset();
             KeymapPresetManager.Preset[] presets = KeymapPresetManager.Preset.values();
             for (int i = 0; i < presets.length; i++) {
                 KeymapPresetManager.Preset p = presets[i];
                 if (i > 0) ImGui.sameLine(0, 4f);
-                boolean active = p == activePreset;
+                boolean active = p == scheme;
                 if (active) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-                if (smallButton(txt(p.getTitleText().getString()) + "##kb_pre_" + p.name())) {
+                if (smallButton(txt(p.getTitleText().getString()) + "##kb_pre_" + p.id)) {
                     capturingKeyId = null;
-                    KeymapPresetManager.applyPreset(p);
-                    EditorState.get().keymapBase = p.name();
+                    KeymapPresetManager.applyControls(settings, p);
                     EditorConfigPersistenceManager.autoSaveSettings();
                 }
                 if (active) ImGui.popStyleColor();
+                if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tr(p.descKey) + "\n" + tr("gui.controls.replaces"), null);
             }
             ImGui.sameLine(0, 8f);
             if (smallButton(tr("gui.settings.keybinds.reset_all") + "##kb_reset_all")) {
                 capturingKeyId = null;
-                settings.closeKeyMode = CloseKeyMode.ESCAPE;
+                settings.closeKeyMode = CloseKeyMode.OPEN;
                 settings.customCloseKey = -1;
-                km.resetAllDefaults();
+                KeymapPresetManager.applyPreset(scheme);
                 EditorConfigPersistenceManager.autoSaveSettings();
             }
             if (capturingKeyId != null) {
@@ -1532,16 +1431,15 @@ public final class ImGuiOverlayPanels {
                 + "/" + part.steps().size() + ")");
             sectionAccentHeader(tr(step.titleKey()));
             if ("gui.setup.tour_camera".equals(step.bodyKey())) {
-                if (smallButton(tr("gui.setup.axiom")) && openScreenAction != null) openScreenAction.accept("setup.axiom");
                 ImGuiWidgets.paragraph(tr(step.bodyKey(),
-                    mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.LOOK)),
-                    mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.PICK))));
+                    mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.LOOK)),
+                    mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.PICK))));
             } else if ("gui.setup.tour_edit".equals(step.bodyKey())) {
-                String use = mouseChordLabel(ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.USE));
+                String use = mouseChordLabel(ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.USE));
                 String undo = BuildPaliKeybindingManager.get().getEntry("undo").getPrimaryDisplay();
                 ImGuiWidgets.paragraph(tr(step.bodyKey(), use, undo));
             } else if ("gui.tutorial.part.select.s2.body".equals(step.bodyKey())) {
-                int use = ViewportBindings.get(st.mouseScheme, st.viewportBindings, ViewportBindings.Action.USE);
+                int use = ViewportBindings.get(st.controlScheme, st.viewportBindings, ViewportBindings.Action.USE);
                 ImGuiWidgets.paragraph(tr("gui.setup.select_drag", mouseChordLabel(use)));
             } else {
                 ImGuiWidgets.paragraph(tr(step.bodyKey()));

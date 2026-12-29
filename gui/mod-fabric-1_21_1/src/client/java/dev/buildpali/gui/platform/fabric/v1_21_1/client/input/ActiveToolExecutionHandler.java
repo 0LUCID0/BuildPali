@@ -393,10 +393,10 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
             case "region_select": {
-                if (state.tryConsumeDragPaint(hit.asLong())) {
-                    state.updatePos2(hit);
-                    GuiEditorPackets.selectPos(2, hit);
-                }
+                // the box follows every move; only what the server is told is held back (with both held back, a move
+                // sooner than that after the last was lost and the box stayed a block short of the cursor)
+                state.updatePos2(hit);
+                if (state.tryConsumeDragPaint(hit.asLong())) GuiEditorPackets.selectPos(2, hit);
                 return true;
             }
             case "freehand_select": {

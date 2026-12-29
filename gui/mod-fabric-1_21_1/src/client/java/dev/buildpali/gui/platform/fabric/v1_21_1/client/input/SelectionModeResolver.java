@@ -25,7 +25,7 @@ public final class SelectionModeResolver {
 
     public static String resolveForCurrentInput(EditorState state) {
         if (state == null) return "new";
-        int useChord = ViewportBindings.get(state.mouseScheme, state.viewportBindings, ViewportBindings.Action.USE);
+        int useChord = ViewportBindings.get(state.controlScheme, state.viewportBindings, ViewportBindings.Action.USE);
         return resolve(state.selToolMode, Screen.hasShiftDown(), Screen.hasAltDown(), useChord);
     }
 

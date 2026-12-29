@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
@@ -750,8 +751,8 @@ public final class ToolCases {
                     double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
                     var st = EditorState.get();
                     String toastBefore = st.toastMessage;
-                    boolean consumed = MC.currentScreen.mouseClicked(cx, cy, 0);
-                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                    boolean consumed = MC.currentScreen.mouseClicked(cx, cy, MouseCases.tool());
+                    MC.currentScreen.mouseReleased(cx, cy, MouseCases.tool());
                     String vb = MC.currentScreen instanceof EditorUiSurface scr
                             ? scr.getViewportBounds().x + "," + scr.getViewportBounds().y + " "
                               + scr.getViewportBounds().width + "x" + scr.getViewportBounds().height

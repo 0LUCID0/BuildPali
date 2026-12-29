@@ -51,7 +51,7 @@ public final class EditorSettingsDtoMapper {
     public static void copySettings(EditorSettingsState src, EditorSettingsState dest) {
         if (src == null || dest == null) return;
 
-        dest.closeKeyMode = src.closeKeyMode != null ? src.closeKeyMode : EditorSettingsState.CloseKeyMode.ESCAPE;
+        dest.closeKeyMode = src.closeKeyMode != null ? src.closeKeyMode : EditorSettingsState.CloseKeyMode.OPEN;
         dest.customCloseKey = src.customCloseKey;
 
         // Core Module
@@ -81,11 +81,11 @@ public final class EditorSettingsDtoMapper {
         dest.flightSpeed = src.flightSpeed;
         dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
         dest.viewportBindings = src.viewportBindings == null ? null : src.viewportBindings.clone();
-        dest.compactWorkspace = src.compactWorkspace;
+        dest.leftDockFolded = src.leftDockFolded;
+        dest.rightDockFolded = src.rightDockFolded;
         dest.classicMenuBar = src.classicMenuBar;
         dest.uiAnimationSpeed = EditorSettingsState.validAnimationSpeed(src.uiAnimationSpeed);
-        dest.keymapBase = src.keymapBase;
-        dest.mouseScheme = src.mouseScheme != null ? src.mouseScheme : "minecraft";
+        dest.controlScheme = KeymapPresetManager.Preset.of(src.controlScheme).id;
         dest.mouseInvertX = src.mouseInvertX;
         dest.mouseInvertY = src.mouseInvertY;
         dest.mousePanInvert = src.mousePanInvert;

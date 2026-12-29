@@ -152,6 +152,7 @@
 | GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다 | `ImageBrushTest`, `row.image_preview` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-05 | 상자를 끄는 동안 모서리는 아무리 빨리 움직여도 커서를 따라가고, 서버 응답이 상자를 앞 단계로 되돌리지 않는다. 놓으면 놓은 자리를 서버에 보내고, 그 뒤에는 서버의 선택을 따른다 | `CoreEditorViewTest`, `row.select.box` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `CoreEditorView` |
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
@@ -167,11 +168,11 @@
 | GS-MASK-02 | 마스크 문법 입력(`!air`, `#leaves` 등)과 조건 조립 창은 고급이다 | 수동 | `ImGuiToolOptionsPanel`, `EditorScreenId` |
 | GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-MASK-04 | 칩으로 나타낼 수 없는 마스크 문법이 들어 있으면 기본 칸은 그 문법을 읽기 전용으로 보여 주고 "고급에서 편집"으로 안내한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
-| GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션이다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
+| GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 도구 격자, 재료 칸, 도구 옵션이다. 동적 바로가기는 처음 하나를 꽂을 때 나타난다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(블록 목록·최근 블록·즐겨찾기·슬롯)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
 | GS-LAYOUT-03 | 좌측·상단 작업 블록(재료 칸·명령 카테고리·동적 바로가기·도구 옵션)은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크 하단·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-04 | 좌측 도구 목록은 도구 타일의 격자이고, 비슷한 도구는 폴더 타일 하나로 묶인다. 폴더를 누르면 그 안의 도구가 한 단계만 펼쳐진다 | `ui.toolset_launcher` | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
-| GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 빈 상태 안내만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
+| GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 숨어 있다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-06 | 도구, 도구 프리셋, `/bp` 명령·별칭·매크로, 화면 열기를 우클릭 또는 핀으로 동적 바로가기에 꽂고 뺀다 | 수동 | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-07 | 도구 옵션 위치는 설정에서 좌측 도크 인라인(기본), 상단 컨텍스트 바, 뷰포트 플로팅 창, 우측 도크 하단 중에서 고른다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolOptionsPanel` |
 | GS-LAYOUT-08 | 선택 영역이 없으면 뷰포트 선택 바가 보이지 않고, 선택 영역을 고르면 뷰포트 아래 가운데에 나타난다 | 수동 | `BuildPaliEditorScreen` |
@@ -189,6 +190,7 @@
 | GS-LAYOUT-20 | 선택 도구의 옵션은 기존 선택과 합치는 방식과 끄는 모양을 제목으로 나누고, 바로 실행되는 선택 해제는 선으로 가른다. 한 줄 막대에서는 묶음 사이에 세로선이 있다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-LAYOUT-21 | 살펴보기는 고른 것의 패널로 바뀐다: 영역을 고르면 영역 정보, 도구 없이 블록을 누르면 바라보는 블록, 엔티티를 고르면 엔티티. 다른 활동을 보고 있거나 도크가 접혀 있으면 그대로 두고, 값을 입력하는 중이거나 제목의 핀으로 고정했으면 바꾸지 않는다 | `ui.inspector_follows_pick` | `BuildPaliEditorScreen`, `EntityGizmoController` |
 | GS-LAYOUT-22 | 슬라이더와 도크 경계는 부드럽게 끌리다가 자주 쓰는 자리에서 살짝 걸렸다 풀린다: 끌기 시작한 값, 설정의 기본값, 90도, 원래 크기, 백분율의 1/4 단위, 도크의 기본 너비. 걸림이 풀릴 때 값이 튀지 않는다 | `SliderRestTest`, `ui.slider_rests_on_marks` | `SliderRest`, `ImGuiWidgets`, `SettingRows`, `BuildPaliEditorScreen` |
+| GS-LAYOUT-23 | 오른쪽 도크는 처음에 접혀 있고, 양쪽 도크의 접힘은 에디터를 닫았다 열거나 게임을 다시 시작해도 남는다 | 수동 | `EditorSettingsState`, `BuildPaliEditorScreen` |
 | GS-MAT-01 | 패턴 창은 한 블록에서 시작한다: 목록의 블록을 누르면 그 블록으로 바뀌고, 상태(방향, 반쪽, 물에 잠김 등)를 골라 바꾼다. 기본값인 상태는 글에 적지 않는다 | `ui.one_block_grows_into_a_mix`, `BlockStateTextTest` | `PatternWindow`, `BlockStateRows`, `BlockStateText` |
 | GS-MAT-02 | Shift+클릭이나 `섞기` 탭이 여러 블록의 섞기로 넓히고, `한 블록` 탭은 고른 칸만 남긴다. 그 블록을 그대로 두고 `섞기`로 돌아오면 원래 섞기가 그대로 있다. 유지·손 같은 특별한 재료도 섞을 수 있다 | `ui.one_block_grows_into_a_mix`, `BlockPatternModelShareTest` | `PatternWindow`, `BlockPatternModel` |
 | GS-MAT-03 | 블록을 받는 칸(바꾸기, 마스크 조립, 흩뿌리기, 다중 그라데이션, 블록 디스플레이)은 앞의 아이콘을 눌러 같은 목록에서 고른다. 여러 개를 받는 칸은 Shift+클릭으로 더하고 뺀다 | `ui.one_block_grows_into_a_mix`, `BlockStateTextTest` | `BlockField`, `BlockCatalogGrid` |
@@ -321,13 +323,13 @@
 | 순서 | 페이지 | 내용 |
 |---|---|---|
 | 1 | 건축 도구 | 미리보기(고스트, 덮어쓸 블록 표시, 단순화 기준), 격자 맞추기 |
-| 2 | 카메라 및 시점 | 비행 속도, 마우스 방식과 끌기별 버튼, 시점 반전 |
-| 3 | 단축키 설정 | 프리셋, 키별 바꾸기, 닫기 키 |
+| 2 | 카메라 및 시점 | 비행 속도, 조작 방식과 왼쪽·오른쪽 바꾸기, 끌기별 버튼, 시점 반전 |
+| 3 | 단축키 설정 | 조작 방식, 키별 바꾸기, 닫기 키 |
 | 4 | UI 및 테마 | 에디터 배율, 테마 색(`EditorStyle`)과 주고받기, 움직임 속도, 큰 수 표기 |
 | 5 | 레이아웃 | 도구 표시, "항상 전부 보기", 섹션 여는 곳(도크 / 팝업), "닫을 때 열려 있던 창 다시 열기", 메뉴 바, 작업 공간 배치와 주고받기, 동적 바로가기 |
 | 6 | AI | 로컬 모델과 주소, 창의성, 자동 실행 |
 | 7 | 성능 | 틱 예산, 기록 수 |
-| 8 | 모듈 정보 | 초기 설정 마법사, 튜토리얼 |
+| 8 | 모듈 정보 | 조작 방식 고르기 다시 열기, 튜토리얼 |
 
 | ID | 동작 | 증거 | 관련 코드 |
 |---|---|---|---|
@@ -391,13 +393,13 @@
 
 | ID | 동작 | 범위 | 키 | 증거 | 관련 코드 |
 |---|---|---|---|---|---|
-| GS-KEYMAP-01 | 명령 팔레트를 열고 Esc로 닫는다 | 전역 | Ctrl+P | `row.keys.palette_open_close` | `BuildPaliKeybindingManager`, `BuildPaliEditorScreen` |
+| GS-KEYMAP-01 | 명령 팔레트를 열고 Esc로 닫는다 | 전역 | Ctrl+P, Ctrl+Shift+P | `row.keys.palette_open_close` | `BuildPaliKeybindingManager`, `BuildPaliEditorScreen` |
 | GS-KEYMAP-02 | 선택 추가 | 전역 | Alt+S | 수동 | `BuildPaliKeybindingManager`, `GuiEventHandler` |
 | GS-KEYMAP-03 | 도구 프리셋 1–5 | 전역 | Alt+1 – Alt+5 | 수동 | `BuildPaliKeybindingManager`, `GuiEventHandler` |
 | GS-KEYMAP-04 | 자유 카메라 켜기·끄기, 카메라 위치로 순간이동 / 카메라를 플레이어에게 돌려보내기 | 에디터 | F4, Shift+T / Backspace | `row.keys.f4_camera_flight` | `EditorKeyActions`, `GuiEventHandler`, `EditorCameraManager` |
 | GS-KEYMAP-05 | 단축키 표를 열고 닫는다 | 전역 | F1 | `row.keys.f1_key_sheet` | `BuildPaliKeybindingManager`, `BuildPaliEditorScreen` |
 | GS-KEYMAP-06 | 실행 취소 / 다시 실행 | 에디터 | Ctrl+Z / Ctrl+Y, Ctrl+Shift+Z | `row.keys.undo_redo` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
-| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, R / Shift+R | `row.keys.copy_rotate_cut_paste` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
+| GS-KEYMAP-07 | 복사 / 잘라내기 / 붙여넣기, 클립보드 회전 / 역회전 | 에디터 | Ctrl+C / Ctrl+X / Ctrl+V, Ctrl+R / Ctrl+Shift+R(R / Shift+R도 됨) | `row.keys.copy_rotate_cut_paste` | `EditorKeyActions`, `BuildPaliKeybindingManager` |
 | GS-KEYMAP-08 | 커서가 기즈모 화살표·고리에 있으면 선택 영역 블록을, 아니면 클립보드를 반전 | 에디터 | Ctrl+F | `row.keys.ctrl_f_flips_on_arrow` | `EditorKeyActions`, `SelectionGrabHandler` |
 | GS-KEYMAP-09 | 자유 카메라가 선택 영역을 화면에 담는다 | 에디터 | F 또는 . | `row.keys.period_frames_selection` | `EditorKeyActions`, `EditorCameraManager` |
 | GS-KEYMAP-10 | 선택 해제 | 에디터 | Alt+A | `row.keys.alt_a_deselects` | `EditorKeyActions`, `SelectionCommandHelper` |
@@ -405,6 +407,10 @@
 | GS-KEYMAP-12 | 기즈모 잡기 / 밀어내기, 잡는 중 축 고정, Enter로 놓기, Esc로 취소 | 에디터 | G / E, X / Y / Z | `row.keys.g_grab_x_enter` | `EditorKeyActions`, `SelectionGrabHandler` |
 | GS-KEYMAP-13 | 격자 맞추기 0.5 → 1 → 2 → 4 순환 | 에디터 | Ctrl+G | `row.keys.ctrl_g_ctrl_o_cycle` | `EditorKeyActions`, `EditorState` |
 | GS-KEYMAP-14 | 다음 / 이전 영역으로 포커스 (비입력 시 Ctrl+0~3 직접 이동 포함) | 에디터 | F6 / Shift+F6 | `row.keys.text_input_and_focus_zones` | `FocusManager`, `BuildPaliEditorScreen`, `BuildPaliKeybindingManager` |
+| GS-KEYMAP-15 | 조작 방식은 기본과 Blender 둘이고, 하나를 고르면 키와 마우스가 함께 바뀌며 하나씩 바꾼 키와 버튼도 그 방식의 값으로 돌아간다 | 에디터 | - | `BuildPaliKeybindingManagerTest` | `KeymapPresetManager`, `ViewportBindings` |
+| GS-KEYMAP-16 | 기본 방식은 왼쪽 드래그로 시점을 돌리고 오른쪽 버튼으로 도구를 쓴다. 왼쪽·오른쪽 바꾸기를 켜면 둘의 버튼이 서로 바뀐다 | 에디터 | - | `ViewportBindingsTest`, `mouse.control_schemes` | `ViewportBindings`, `BuildPaliEditorScreen` |
+| GS-KEYMAP-17 | 어느 방식에서도 기즈모 손잡이는 왼쪽 버튼으로 잡고 놓으며, 잡는 중의 오른쪽 버튼은 취소다. 기본 방식에서 도구 없이 왼쪽 클릭하면 그 자리의 것을 고른다 | 에디터 | - | `mouse.control_schemes` | `BuildPaliEditorScreen`, `SelectionGrabHandler` |
+| GS-KEYMAP-18 | 에디터는 오른쪽 Shift로 열고, 같은 키나 Esc로 닫는다. Axiom이 함께 있으면 여는 키의 처음 값은 B다. 닫는 키는 설정에서 바꾼다 | 전역 | 오른쪽 Shift | 수동 | `GuiEventHandler`, `EditorSettingsState`, `BuildPaliEditorScreen` |
 
 조합 키로 서로 구분되지만, 수식 키 없는 글자 키(R, F, C, G, E, X, Y, Z)가 많습니다. 텍스트 칸에 포커스가 있을 때 이 키를 누가 받는지는 9절에서 정합니다.
 
@@ -554,14 +560,14 @@
     | GS-PROT-10 | 미리보기에서 땅 보호로 건너뛸 블록과 편집할 수 있는 범위를 보여 준다(7절 고스트 규칙) | 수동 | `GhostSemanticOverlay`, `ClientProtectionStore`, `SelectionCustomPayloads` |
 
 6. **처음 쓰는 사람** (2026-12-01). 지금은 첫 실행 안내가 없고 상태바 마우스 안내, F1 단축키 표, 화면마다 제각각인 빈 상태 문구만 있습니다.
-    - **[정함] 첫 실행은 간단한 초기 설정부터**: 에디터를 처음 열면 몇 가지 설정을 먼저 고릅니다. 모든 단계에 '건너뛰기'와 '기본값으로 시작'이 있습니다.
+    - **[정함] 첫 실행은 조작 방식 하나만**: 에디터를 처음 열면 조작 방식(기본, Blender) 하나만 묻습니다. 고르지 않고 시작하면 기본입니다.
     - **[정함] 설정 파일의 플래그 하나**: 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남습니다. 기존 설정 파일을 복사해 오면 이 표시도 따라오므로 초기 설정이 다시 뜨지 않습니다.
     - **[정함] 튜토리얼은 언제나 건너뛸 수 있고, 설정에서 파트별로 다시 엽니다.**
     - **[정함]** 아래도 (2026-12-01):
-      - **초기 설정 항목은 넷 이하**: 단축키 프리셋, 카메라 조작 방식, 에디터 크기(배율), '항상 전부 보기'. 각 항목은 고르는 즉시 뒤의 에디터에 반영되어 결과를 보면서 고릅니다. AI 연결은 넣지 않고 AI 패널을 처음 열 때 묻습니다.
+      - **고르는 즉시 반영**: 고르면 뒤의 에디터에 바로 반영되어 결과를 보면서 고릅니다. 에디터 크기와 도구 옵션 표시는 설정에, AI 연결은 AI 패널을 처음 열 때 있습니다.
       - **이전 버전 사용자**: 완료 표시가 없더라도 설정 파일이 이미 있으면 기존 사용자로 보고 초기 설정을 띄우지 않으며 표시만 남깁니다. 업데이트했다고 설정 화면이 뜨지 않게 하기 위함입니다.
       - **튜토리얼은 실제 에디터 안에서**: 따로 화면을 띄우지 않고, 진행 중인 단계의 자리를 강조하고 말풍선으로 할 일을 알려 줍니다. 파트는 선택, 도형, 브러시, 재료·패턴, 클립보드, 명령어·별칭·프리셋. 파트마다 진행 상태를 기억합니다.
-      - **Axiom 전환** — 첫 실행이나 설정에서 다시 연 초기 설정에서 전환 버튼을 누르면 오른쪽 Shift로 열기·닫기, Axiom 키맵과 마우스, 왼쪽 도구 격자와 접힌 오른쪽 독이 적용됩니다. 기본 튜토리얼을 선택하면 시점 회전, 블록 집기, 선택, 재료, 도형 편집·실행 취소, 작업 기록을 차례로 안내합니다. 카메라 설정에서 클릭·드래그·휠 조합을 고치거나 레이아웃 설정에서 도구 배치만 다시 적용할 수 있습니다.
+      - **처음 상태가 Axiom에 가까움** — 오른쪽 Shift로 열고 닫기, 왼쪽 드래그 시점 회전과 오른쪽 버튼 도구, 왼쪽 도구 격자와 접힌 오른쪽 도크가 처음 상태이므로 따로 전환하지 않습니다. '둘러보기'는 시점 회전, 블록 집기, 선택, 재료, 도형 편집·실행 취소, 작업 기록을 차례로 안내합니다.
       - **독 접기·펼치기 실습** — 왼쪽 독을 펼쳐 도구를 고르고 접어서 월드를 넓게 봅니다. 오른쪽 독을 펼쳐 작업 정보를 확인한 뒤 다시 접습니다. 패턴 편집 창을 독 위로 끌 때는 독의 펼침 상태와 월드 시점이 유지되는지 확인합니다.
       - 아래 비교 화면에서 바깥쪽은 Axiom이고 중앙의 검색 바와 월드는 BuildPali입니다. 도구 격자 바로 아래에 선택한 도구의 옵션을 두는 배치를 참고합니다. BuildPali 실습은 기존 좌우 독을 사용합니다.
 
@@ -576,20 +582,20 @@
 
     | ID | 서술 | 증거 | 관련 코드 |
     |---|---|---|---|
-    | GS-FIRST-01 | 에디터를 처음 열면 초기 설정부터 보인다 | 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
-    | GS-FIRST-02 | 초기 설정의 모든 단계에 '건너뛰기'와 '기본값으로 시작'이 있다 | 수동 | `ImGuiOverlayPanels` |
+    | GS-FIRST-01 | 에디터를 처음 열면 조작 방식 하나만 묻는 화면이 보인다 | `mouse.control_schemes`, 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
+    | GS-FIRST-02 | 조작 방식을 고르지 않고 시작하면 기본 방식이다 | 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
     | GS-FIRST-03 | 초기 설정을 마치거나 건너뛰면 설정 파일에 완료 표시가 남고, 그 설정 파일을 복사해 온 곳에서는 초기 설정이 다시 뜨지 않는다 | 수동 | `EditorConfigPersistenceManager`, `EditorSettingsState`, `ImGuiOverlayPanels` |
     | GS-FIRST-04 | 완료 표시가 없어도 설정 파일이 이미 있으면 기존 사용자로 보고 초기 설정을 띄우지 않으며 완료 표시만 남긴다 | 수동 | `EditorConfigPersistenceManager` |
-    | GS-FIRST-05 | 초기 설정 항목은 넷(단축키 프리셋, 카메라 조작 방식, 에디터 크기(배율), '항상 전부 보기')이고 AI 연결은 없다 | 수동 | `ImGuiOverlayPanels`, `KeymapPresetManager` |
+    | GS-FIRST-05 | 첫 화면의 항목은 조작 방식 하나이고, 나중에 바꾸는 곳을 함께 알려 준다 | 수동 | `ImGuiOverlayPanels`, `KeymapPresetManager` |
     | GS-FIRST-06 | 초기 설정에서 고른 항목은 고르는 즉시 뒤의 에디터에 반영된다 | 수동 | `ImGuiOverlayPanels`, `EditorSettingsState` |
     | GS-FIRST-07 | AI 연결은 AI 패널을 처음 열 때 묻는다 | 수동 | `ImGuiRightPanels` |
     | GS-FIRST-08 | 튜토리얼은 언제나 건너뛸 수 있다(Esc로 닫힘) | `ui.tutorial_parts_and_callout` | `EditorTutorialManager`, `BuildPaliEditorScreen` |
     | GS-FIRST-09 | 설정에서 튜토리얼을 파트별로 다시 연다 | 수동 | `EditorTutorialManager`, `ImGuiOverlayPanels` |
     | GS-FIRST-10 | 튜토리얼은 따로 화면을 띄우지 않고 실제 에디터 안에서 진행 중인 단계의 자리를 강조하고 화면 안의 말풍선으로 할 일을 알려 준다 | `ui.tutorial_parts_and_callout` | `EditorTutorialManager`, `ImGuiOverlayPanels` |
-    | GS-FIRST-11 | 튜토리얼 파트는 선택, 도형, 브러시, 재료·패턴, 클립보드, 명령어·별칭·프리셋(그리고 Axiom 전환)이고 단계마다 강조할 자리가 있다 | `EditorTutorialManagerTest` | `EditorTutorialManager` |
+    | GS-FIRST-11 | 튜토리얼 파트는 선택, 도형, 브러시, 재료·패턴, 클립보드, 명령어·별칭·프리셋, 둘러보기이고 단계마다 강조할 자리가 있다 | `EditorTutorialManagerTest` | `EditorTutorialManager` |
     | GS-FIRST-12 | 튜토리얼은 파트마다 진행 상태를 기억한다 | `EditorTutorialManagerTest` | `EditorTutorialManager`, `EditorSettingsState` |
-    | GS-FIRST-13 | 초기 설정의 Axiom 전환 버튼은 오른쪽 Shift로 열기·닫기, Axiom 키맵과 마우스, 왼쪽 도구 격자와 접힌 오른쪽 도크를 적용한다 | 수동 | `KeymapPresetManager`, `ImGuiOverlayPanels`, `EditorWorkspaceLayout` |
-    | GS-FIRST-14 | 카메라 설정에서 클릭·드래그·휠 조합을 고치고, 레이아웃 설정에서 도구 배치만 다시 적용할 수 있다 | 수동 | `ImGuiOverlayPanels`, `EditorWorkspaceLayout` |
+    | GS-FIRST-13 | 처음 상태는 Axiom에 가깝다: 오른쪽 Shift로 열기·닫기, 왼쪽 드래그 시점 회전과 오른쪽 버튼 도구, 왼쪽 도구 격자와 접힌 오른쪽 도크 | `EditorWorkspaceLayoutTest`, `ViewportBindingsTest` | `EditorSettingsState`, `EditorWorkspaceLayout`, `ViewportBindings` |
+    | GS-FIRST-14 | 카메라 설정에서 클릭·드래그·휠 조합을 고치고, 레이아웃 설정에서 배치를 처음으로 되돌릴 수 있다 | 수동 | `ImGuiSettingsPanel`, `EditorWorkspaceLayout` |
     | GS-FIRST-15 | 멀티플레이에서 튜토리얼 결과는 고스트 블록으로만 보이고 월드에 쓰지 않는다(`buildpali.tutorial.apply`도 땅 보호도 없을 때) | `EditorTutorialManagerTest` | `ClientPermissionStore`, `EditorTutorialManager` |
     | GS-FIRST-16 | 고스트로만 보일 때 실행 버튼은 "여기서 실제로 하면 이렇게 됩니다"로 바뀌고, 실제 결과가 필요한 단계는 설명으로 대신한다 | 수동 | `EditorTutorialManager`, `ImGuiOverlayPanels` |
     | GS-FIRST-17 | 실제로 쓰는 튜토리얼은 끝에 튜토리얼이 만든 블록을 되돌릴지 묻는다 | 수동 | `EditorTutorialManager` |
