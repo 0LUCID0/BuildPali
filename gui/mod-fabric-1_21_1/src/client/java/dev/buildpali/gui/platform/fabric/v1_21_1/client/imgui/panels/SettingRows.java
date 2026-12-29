@@ -81,7 +81,7 @@ final class SettingRows {
             ImInt v = new ImInt(value);
             centreFrame();
             ImGui.setNextItemWidth(SLIDER_W);
-            boolean changed = ImGui.sliderInt("##sl_" + id, v.getData(), min, max, "");
+            boolean changed = SliderRest.sliderInt("##sl_" + id, v.getData(), min, max, standard);
             ImGui.sameLine(0, GAP);
             changed |= ImGuiWidgets.editableIntBox("set_" + id, v, min, max, BOX_W);
             if (changed) change(() -> set.accept(v.get()));
@@ -103,7 +103,7 @@ final class SettingRows {
             ImFloat v = new ImFloat((float) value);
             centreFrame();
             ImGui.setNextItemWidth(SLIDER_W);
-            boolean changed = ImGui.sliderFloat("##sl_" + id, v.getData(), min, max, "");
+            boolean changed = SliderRest.sliderFloat("##sl_" + id, v.getData(), min, max, standard);
             ImGui.sameLine(0, GAP);
             changed |= ImGuiWidgets.editableFloatBox("set_" + id, v, min, max, format, BOX_W);
             if (changed) change(() -> set.accept(v.get()));

@@ -243,6 +243,7 @@ Displays and manipulates selection and entity handles.
 
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
+- `EntityGizmoPreview.java` — Draws the picked entities where the gizmo is taking them, during a drag and until the server's answer arrives.
 - `EntityGizmoRenderer.java` — 3D viewport renderer for entity center markers and the selected entity's transform gizmo (§9.12).
 - `EntityValues.java` — The selected entity's values as the entity window shows them, read from the entity itself: the gizmo, the window and an undo all change that one, so none of them can show an older value.
 - `GizmoLayout.java` — Where the selection gizmo's handles are, one place for drawing them and for the mouse finding them (so what's hovered is what's drawn there): a face plate on each face (resize, or extrude): a square on the face's midd...
@@ -303,6 +304,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
+- `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
 - `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
@@ -404,6 +406,7 @@ Connects editor controls to the game client and renderer.
 - `TextRendererEditorFontMixin.java` — Redirects vanilla default font lookups to the bundled SUIT TTF or user custom font while the editor is open.
 - `TrueTypeFontLightHintMixin.java` — Glyph metrics of the editor's fonts load with light hinting (EditorFontHinting).
 - `WorldRendererCameraCentreMixin.java` — The game centres the grid of chunk sections it builds and draws on the player, not on the camera.
+- `WorldRendererEntityPreviewMixin.java` — Lets the entity gizmo draw the entities it drags where they are going, without changing the entities themselves.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel
 
@@ -1205,6 +1208,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels
 
+- `SliderRestTest.java` — Checks that a drag rests on its marks, is never thrown forward or back, and is at the mouse again away from them.
 - `WrappedTextTest.java` — Checks that a text is broken into lines of its width with every character kept, at words and joints where it can.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input

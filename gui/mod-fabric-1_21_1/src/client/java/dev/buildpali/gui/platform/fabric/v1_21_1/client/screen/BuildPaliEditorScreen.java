@@ -37,6 +37,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolse
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.HeldKeys;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.SliderRest;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
@@ -2075,12 +2076,12 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (draggingLeftSplitter && lastLayout != null) {
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            setLeftDockWidth((int) Math.round(mouseX - lastLayout.leftRail().width()));
+            setLeftDockWidth((int) Math.round(SliderRest.rest(mouseX - lastLayout.leftRail().width(), dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.DEFAULT_LEFT_WIDTH)));
             return true;
         }
         if (draggingRightSplitter && lastLayout != null) {
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
-            setRightDockWidth((int) Math.round(lastLayout.rightRail().x() - mouseX));
+            setRightDockWidth((int) Math.round(SliderRest.rest(lastLayout.rightRail().x() - mouseX, dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.DEFAULT_RIGHT_WIDTH)));
             return true;
         }
         if (consumeNextPopupOutsideClick) {
@@ -2342,7 +2343,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
 
     /** Picks {@code entity} and shows its values in the right dock. */
     public void openEntityEditorFor(net.minecraft.entity.Entity entity) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.select(entity);
+        boolean picked = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.isSelected(entity);
+        if (!picked) dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController.select(entity);
         openScreen(EditorScreenId.ENTITY_MANAGER.id);
     }
 

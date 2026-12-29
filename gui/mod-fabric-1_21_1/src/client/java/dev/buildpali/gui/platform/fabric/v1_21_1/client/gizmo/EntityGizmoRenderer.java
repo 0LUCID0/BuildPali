@@ -13,10 +13,11 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+
+import java.util.List;
 
 /**
  * 3D viewport renderer for entity center markers and the selected entity's transform gizmo (§9.12).
@@ -38,7 +39,7 @@ public final class EntityGizmoRenderer {
         if (matrices == null) return;
         Vec3d cam = context.camera().getPos();
 
-        Entity selected = EntityGizmoController.getSelectedEntity();
+        List<Entity> selected = EntityGizmoController.getSelected();
         Entity hovered = EntityGizmoController.getHoveredEntity();
 
         RenderSystem.enableBlend();
@@ -64,17 +65,12 @@ public final class EntityGizmoRenderer {
             for (Entity e : mc.world.getEntities()) {
                 if (!EntityGizmoController.isManageable(e)) continue;
                 if (e.squaredDistanceTo(cam) > MARKER_RANGE_SQ) continue;
-                Box box = EntityGizmoController.entityBox(e);
+                Box box = EntityGizmoController.shownBox(e);
                 float cx = (float) ((box.minX + box.maxX) * 0.5);
                 float cy = (float) ((box.minY + box.maxY) * 0.5);
                 float cz = (float) ((box.minZ + box.maxZ) * 0.5);
-                boolean isSel = selected != null && selected.getUuid().equals(e.getUuid());
+                boolean isSel = EntityGizmoController.isSelected(e);
                 boolean isHov = hovered != null && hovered.getUuid().equals(e.getUuid());
-                if (isSel) {
-                    cx += (float) EntityGizmoController.getPreviewDx();
-                    cy += (float) EntityGizmoController.getPreviewDy();
-                    cz += (float) EntityGizmoController.getPreviewDz();
-                }
                 float sz = isSel ? 0.085f : (isHov ? 0.075f : 0.055f);
                 float r = isSel ? 1.0f : (isHov ? 1.0f : 0.35f);
                 float g = isSel ? 1.0f : (isHov ? 0.9f : 0.85f);
@@ -83,7 +79,7 @@ public final class EntityGizmoRenderer {
                 drewAnything = true;
             }
 
-            if (selected != null) {
+            if (!selected.isEmpty()) {
                 drewAnything = true;
                 GizmoLayout lay = EntityGizmoController.currentLayout(selected, cam);
                 float sc = (float) lay.scale;
@@ -99,7 +95,7 @@ public final class EntityGizmoRenderer {
                                 0.055f * sc, 0.35f, 0.85f, 1.0f, 0.9f);
 
                 // DisplayEntity face scale plates
-                if (selected instanceof DisplayEntity) {
+                if (EntityGizmoController.canResize(selected)) {
                     for (int k = 0; k < 3; k++) {
                         int[] uv = GizmoLayout.plane(k);
                         float hs = (float) lay.plateHalf(k);

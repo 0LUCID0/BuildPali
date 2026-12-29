@@ -188,6 +188,7 @@
 | GS-LAYOUT-19 | 패널의 이름과 글은 한 왼쪽 선에서 시작하고, 비교하는 값(칸 안의 숫자, 목록의 크기·거리·개수, 블록 상태)과 숫자 칸·스위치·`+` 단추·진행률은 한 오른쪽 선에서 끝난다. 가운데 맞춤은 단추 안의 글자와 창 자체(대화상자, 검색 칸, 마우스 안내, 선택 바)에만 쓴다. 대화상자를 끝내는 단추는 오른쪽 아래, 패널과 도구 창의 단추는 왼쪽에 있다 | 수동 | `ImGuiWidgets`, `ImGuiOverlayPanels`, `ImGuiRightPanels` |
 | GS-LAYOUT-20 | 선택 도구의 옵션은 기존 선택과 합치는 방식과 끄는 모양을 제목으로 나누고, 바로 실행되는 선택 해제는 선으로 가른다. 한 줄 막대에서는 묶음 사이에 세로선이 있다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-LAYOUT-21 | 살펴보기는 고른 것의 패널로 바뀐다: 영역을 고르면 영역 정보, 도구 없이 블록을 누르면 바라보는 블록, 엔티티를 고르면 엔티티. 다른 활동을 보고 있거나 도크가 접혀 있으면 그대로 두고, 값을 입력하는 중이거나 제목의 핀으로 고정했으면 바꾸지 않는다 | `ui.inspector_follows_pick` | `BuildPaliEditorScreen`, `EntityGizmoController` |
+| GS-LAYOUT-22 | 슬라이더와 도크 경계는 부드럽게 끌리다가 자주 쓰는 자리에서 살짝 걸렸다 풀린다: 끌기 시작한 값, 설정의 기본값, 90도, 원래 크기, 백분율의 1/4 단위, 도크의 기본 너비. 걸림이 풀릴 때 값이 튀지 않는다 | `SliderRestTest`, `ui.slider_rests_on_marks` | `SliderRest`, `ImGuiWidgets`, `SettingRows`, `BuildPaliEditorScreen` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
@@ -672,7 +673,7 @@
     | 기능 | Axiom | BP 지금 |
     |---|---|---|
     | 디스플레이 엔티티 만들기 | 아이템·블록·글자 3종. 유형별 속성(글자: 배경색·줄 너비·정렬·그림자)과 공통 고급 속성(밝기, 보는 거리, 빌보드, 보간 등) | 속성 패널 안 '디스플레이 엔티티' 칸: 바라보는 블록에 놓기, 크기(0.1 단위), 회전(15도 단위), 적용·제거. 글자 디스플레이와 고급 속성 없음 |
-    | 디스플레이 엔티티 조작 | 가운데 점 클릭 → 기즈모(이동·회전·크기). 휠로 1/16칸, Ctrl·Shift로 간격. 복사·붙여넣기·지우기·실행 취소 | 클릭해 기즈모로 이동·회전·크기, 휠로 1/16칸, 지우기·복제·실행 취소(`EntityGizmoController`) |
+    | 디스플레이 엔티티 조작 | 가운데 점 클릭 → 기즈모(이동·회전·크기). 휠로 1/16칸, Ctrl·Shift로 간격. 복사·붙여넣기·지우기·실행 취소 | 클릭해 기즈모로 이동·회전·크기, 끄는 동안 그대로 보임, 맞춤은 켜고 끔, 여러 개 함께, 지우기·복제·실행 취소(`EntityGizmoController`) |
     | 디스플레이 편집 메뉴 | 기즈모에서 우클릭: 속성 다시 편집, 변형 값 직접 입력, 초기화, 로컬/전역 기즈모, 복제, 묶기·풀기, 소환 명령 복사 | 없음 |
     | 마커 엔티티 | 기즈모로 옮기기, 우클릭으로 NBT 입력. 만들기는 안 됨 | 없음 |
     | 블록 상태 바꾸기 | 빈손 우클릭으로 속성 순환(Tinker) | 있음(능력의 tinker, `capabilities.reach_replace_angel_tinker`) |
@@ -705,6 +706,8 @@
     | GS-ENT-12 | 엔티티 작업 공간에서 Esc는 놓기, 고른 것, 작업 공간 순서로 한 단계씩 끝내고, 블록 도구를 집으면 도구로 돌아간다. 도크를 접어도 상태는 남고 하단 상태바에 보인다 | `entities.workspace_places_and_picks` | `BuildPaliEditorScreen`, `EditorToolState` |
     | GS-ENT-13 | 다음에 놓을 것의 종류·내용·크기는 왼쪽 도크에만 있고, 엔티티를 골라도 바뀌지 않는다. 주변 목록은 가까운 순서로 40개까지 보이고, 누르면 그 엔티티를 고른다 | 수동 | `ImGuiEntityPanels` |
     | GS-ENT-14 | 글자 디스플레이는 여러 줄을 받고 줄 맞춤(왼쪽·가운데·오른쪽)과 배경(기본·없음·색)을 고를 수 있으며, 모든 디스플레이는 항상 밝게 할 수 있다. 패널은 그 엔티티의 지금 값을 보이고, 바꾼 것은 되돌릴 수 있다 | `entities.text_display_look` | `DisplayEdits`, `ImGuiEntityPanels`, `EntityValues` |
+    | GS-ENT-15 | Shift+클릭(월드와 목록)으로 엔티티를 더하고 빼며, 여러 개는 함께 옮기고, 가운데를 중심으로 돌리고 키우고, 복제하고 지운다. 한 번의 조작은 한 번에 되돌아간다. 한 번에 100개까지다 | `entities.several_together` | `EntityGizmoController`, `DisplayEdits`, `GuiEditorPackets` |
+    | GS-ENT-16 | 기즈모를 끌면 마우스를 따라 부드럽게 움직이다가 간격의 눈금마다 살짝, 1칸·45도·원래 크기에서는 조금 더 오래 걸렸다 풀리고, 고른 엔티티는 끄는 동안 옮겨질 모습으로 그려진다. 간격(이동·회전·크기)은 엔티티 패널에 직접 입력하고 걸림은 끌 수 있으며, 끄는 동안 Ctrl은 눈금에 딱 맞춘다. 휠은 이동 간격만큼 옮긴다 | `EntityGizmoMathTest`, `entities.drag_shows_the_way`, `entities.several_together` | `EntityGizmoMath`, `EntityGizmoPreview`, `EntityGizmoController`, `ImGuiEntityPanels` |
     | GS-ENT-11 | 디스플레이를 기즈모로 돌리거나 키우면 모양이 그 엔티티 자리를 중심으로 바뀌어 저장되고, 단계마다 되돌릴 수 있으며, 내용만 바꾸면 회전과 크기는 그대로다 | `entities.display_gizmo_transform`, `DisplayPoseTest` | `DisplayPose`, `DisplayEdits`, `EntityGizmoController` |
     | GS-ENT-10 | 선택 영역 엔티티 세기는 우측 영역 정보 패널에, 지우기(모두·아이템)는 뷰포트 선택 바의 더 보기에 있다 | 수동 | `ImGuiRightPanels`, `ImGuiToolOptionsPanel`, `BuildPaliEditorScreen` |
 

@@ -2,15 +2,22 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tool
 
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoController;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoPreview;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.GizmoLayout;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.SliderRest;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.EntityGizmoMath;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 import net.minecraft.entity.Entity;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.decoration.BlockAttachedEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
@@ -41,6 +48,14 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 
 /**
  * Editor harness cases: entities copied, turned, pasted, removed and undone along with the blocks.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>entities that follow copy, paste, removal and undo</li>
+ *   <li>the entity workspace, its options and the gizmo, one entity and several, by real clicks and drags</li>
+ *   <li>the inspector that follows the pick</li>
+ *   <li>helpers that read the server's entities and the screen's pixels</li>
+ * </ul>
  */
 public final class EntityCases {
 
@@ -277,7 +292,7 @@ public final class EntityCases {
                 MouseCases.step(6, () -> {
                     display = onServer(sv -> entities(sv, 399).get(0).getUuid(), null);
                     expectLook("placed", "left", "text", "\\n");
-                    EntityGizmoController.pick(display);
+                    EntityGizmoController.pick(display, false);
                     screen().openScreen("ENTITY_MANAGER");
                 });
                 MouseCases.stepUntil(4, 30, () -> "left".equals(screen().controlText("entity.align")));
@@ -307,6 +322,150 @@ public final class EntityCases {
             MouseCases::run,
             () -> result("a text display takes several lines, alignment, background and brightness, the panel shows them, and undo"
                 + " puts them back"), 0));
+
+        // Several entities picked: they turn about their middle, move, double and go together, one undo each.
+        cases.add(new Case("entities.several_together", 401,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(401);
+                clearEntities(401);
+                GuiEditorPackets.displaySpawn(r.add(4, 2, 5), "block", "gold_block", 1.0f, 0);
+                GuiEditorPackets.displaySpawn(r.add(8, 2, 5), "block", "stone", 1.0f, 0);
+                MouseCases.stepUntil(2, 60, () -> onServer(sv -> entities(sv, 401).size(), 0) == 2);
+                MouseCases.step(8, () -> {
+                    before = places(401);
+                    for (UUID id : onServer(sv -> entities(sv, 401).stream().map(Entity::getUuid).toList(), List.<UUID>of())) {
+                        EntityGizmoController.pick(id, true);
+                    }
+                    if (EntityGizmoController.getSelected().size() != 2) problems.add("picked " + EntityGizmoController.getSelected().size());
+                    EntityGizmoController.rotateSelected(90);
+                    shownAt = EntityGizmoController.getSelected().stream().map(e -> EntityGizmoPreview.target(e.getUuid())).toList();
+                });
+                MouseCases.step(8, () -> {
+                    List<Vec3d> now = places(401);
+                    // 4 apart along x before, along z after, about the same middle
+                    if (now.size() != 2 || Math.abs(now.get(0).x - now.get(1).x) > 0.01 || Math.abs(Math.abs(now.get(0).z - now.get(1).z) - 4) > 0.01
+                        || middle(now).distanceTo(middle(before)) > 0.01) problems.add("turned " + before + " to " + now);
+                    for (Vec3d at : shownAt) {
+                        if (now.stream().noneMatch(p -> p.distanceTo(at) < 0.01)) problems.add("shown at " + at + ", the server put them at " + now);
+                    }
+                    if (EntityGizmoController.getSelected().stream().anyMatch(e -> EntityGizmoPreview.target(e.getUuid()) != null)) problems.add("the preview stayed");
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(401).equals(before)) problems.add("one undo left " + places(401));
+                    EntityGizmoController.duplicateSelected();
+                });
+                MouseCases.step(8, () -> {
+                    if (places(401).size() != 4) problems.add("doubled to " + places(401).size());
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(8, () -> {
+                    if (places(401).size() != 2) problems.add("undoing the copies left " + places(401).size());
+                    EntityGizmoController.deleteSelected();
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(401).isEmpty()) problems.add("deleting left " + places(401).size());
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(401).equals(before)) problems.add("undoing the delete gave " + places(401));
+                    EntityGizmoController.clear();
+                    clearEntities(401);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("two picked displays turn about their middle as shown beforehand, are doubled and deleted together, and one undo takes each back"), 0));
+
+        // The gizmo's arrow dragged by the mouse: the block is drawn on its way before the button is let go, and the
+        // server puts it where it was shown.
+        cases.add(new Case("entities.drag_shows_the_way", 402,
+            () -> MouseCases.scene(402, MouseCases.STAND),
+            () -> {
+                begin();
+                BlockPos r = regionMin(402);
+                MouseCases.step(20, () -> {
+                    clearEntities(402);
+                    SelectionCommandHelper.sendClearSelectionCommand();
+                    GuiEditorPackets.displaySpawn(r.add(8, 2, 5), "block", "gold_block", 1.0f, 0);
+                });
+                MouseCases.stepUntil(2, 60, () -> !regionList(402).isEmpty());
+                MouseCases.step(10, MouseCases::aimAtViewport);
+                MouseCases.step(6, () -> {
+                    display = onServer(sv -> entities(sv, 402).get(0).getUuid(), null);
+                    before = places(402);
+                    EntityGizmoController.pick(display, false);
+                });
+                MouseCases.step(2, () -> {
+                    if (!golden(before.get(0))) problems.add("the block is not seen where it stands: " + goldSeen);
+                    if (golden(before.get(0).add(-3, 0, 0))) problems.add("gold where it is to go");
+                    Vec3d cam = MC.gameRenderer.getCamera().getPos();
+                    GizmoLayout l = EntityGizmoController.currentLayout(EntityGizmoController.getSelected(), cam);
+                    grip = MouseCases.v(l.arrowPoint(0, l.arrowSide(0, cam), (l.arrowStart() + l.arrowShaftEnd()) / 2));
+                    MouseCases.cursorAt(grip);
+                });
+                MouseCases.step(4, () -> MouseCases.button(0, true));
+                for (int i = 1; i <= 6; i++) {
+                    double way = -3 * i / 6.0;
+                    MouseCases.step(3, () -> MouseCases.cursorAt(grip.add(way, 0, 0)));
+                }
+                MouseCases.step(4, () -> {
+                    UiCases.grabPixels("editor-test-entity-drag.png");
+                    Vec3d to = EntityGizmoPreview.target(display);
+                    shownAt = to == null ? List.of() : List.of(to);
+                    if (to == null || Math.abs(to.x - before.get(0).x + 3) > 0.1) problems.add("shown on the way to " + to);
+                    if (!golden(before.get(0).add(-3, 0, 0))) problems.add("not drawn on its way: " + goldSeen);
+                    if (golden(before.get(0))) problems.add("still drawn where it was");
+                    if (!places(402).equals(before)) problems.add("moved before the button was let go");
+                    MouseCases.button(0, false);
+                });
+                MouseCases.step(20, () -> {
+                    List<Vec3d> now = places(402);
+                    if (now.size() != 1 || shownAt.isEmpty() || now.get(0).distanceTo(shownAt.get(0)) > 0.001) problems.add("shown at " + shownAt + ", put at " + now);
+                    if (EntityGizmoPreview.target(display) != null) problems.add("the preview stayed");
+                    if (!golden(before.get(0).add(-3, 0, 0))) problems.add("not drawn where it was put");
+                    EntityGizmoController.clear();
+                    clearEntities(402);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("a dragged display is drawn on its way and lands where it was shown"), 2));
+
+        // A slider dragged by the mouse holds its value a few pixels past a mark and follows the mouse away from it.
+        cases.add(new Case("ui.slider_rests_on_marks", 403,
+            () -> { },
+            () -> {
+                begin();
+                EditorState st = EditorState.get();
+                MouseCases.step(4, () -> {
+                    st.displayKind = "block";
+                    st.displayYaw = 0;
+                    screen().openScreen("workspace.entities");
+                });
+                MouseCases.step(6, () -> sliderCursor(0));
+                MouseCases.step(3, () -> MouseCases.button(0, true));
+                MouseCases.step(3, () -> sliderCursor(0.12));
+                MouseCases.step(3, () -> sliderCursor(0.27));
+                MouseCases.step(3, () -> {
+                    if (st.displayYaw != 90) problems.add("just past 90 it is " + st.displayYaw);
+                    sliderCursor(0.375);
+                });
+                MouseCases.step(3, () -> {
+                    if (Math.abs(st.displayYaw - 135) > 8) problems.add("halfway to 180 it is " + st.displayYaw);
+                    sliderCursor(0.02);
+                });
+                MouseCases.step(3, () -> {
+                    if (st.displayYaw != 0) problems.add("back near its start it is " + st.displayYaw);
+                    MouseCases.button(0, false);
+                });
+                MouseCases.step(2, () -> st.setEntityWorkspace(false));
+            },
+            () -> EditorState.get().setEntityWorkspace(false),
+            MouseCases::run,
+            () -> result("a dragged slider rests on 90 degrees and on the value it started from, and follows the mouse between"), 0));
 
         // The inspector turns to what is picked, waits while another activity is open, and stays put while pinned.
         cases.add(new Case("ui.inspector_follows_pick", 400,
@@ -447,6 +606,51 @@ public final class EntityCases {
         NbtCompound nbt = onServer(sv -> sv.getOverworld().getEntity(display).writeNbt(new NbtCompound()), new NbtCompound());
         if (!align.equals(nbt.getString("alignment"))) problems.add(when + ": aligned " + nbt.getString("alignment"));
         if (!String.valueOf(nbt.get(key)).contains(part)) problems.add(when + ": " + key + " is " + nbt.get(key));
+    }
+
+    private static List<Vec3d> before = List.of(), shownAt = List.of();
+
+    /** Where the region's entities are, in a fixed order. */
+    private static List<Vec3d> places(int region) {
+        return onServer(sv -> entities(sv, region).stream().map(Entity::getPos)
+            .sorted(java.util.Comparator.comparingDouble((Vec3d p) -> p.x).thenComparingDouble(p -> p.z)).toList(), List.<Vec3d>of());
+    }
+
+    private static Vec3d middle(List<Vec3d> two) {
+        return two.get(0).add(two.get(1)).multiply(0.5);
+    }
+
+    private static Vec3d grip;
+
+    /** The cursor over the turn slider of new displays, {@code part} of the way along it. */
+    private static void sliderCursor(double part) {
+        float[] at = SliderRest.drawnAt("disp_yaw");
+        if (at == null) {
+            problems.add("no slider");
+            return;
+        }
+        double scale = MC.getWindow().getWidth() / (double) imgui.ImGui.getIO().getDisplaySizeX(), end = 2 + imgui.ImGui.getStyle().getGrabMinSize() / 2;
+        SelectionCases.moveCursor((at[0] + end + part * (at[2] - at[0] - 2 * end)) * scale, (at[1] + at[3]) / 2 * scale);
+    }
+
+    /** How many golden pixels {@link #golden} counted last. */
+    private static int goldSeen;
+
+    /** Whether the picture shows gold about the middle of a block standing at {@code at}; the gizmo's lines cover some of it. */
+    private static boolean golden(Vec3d at) {
+        double[] gui = SelectionCases.onScreen(at.add(0, 0.3, 0).subtract(MC.gameRenderer.getCamera().getPos()));
+        double s = (double) MC.getWindow().getWidth() / MC.getWindow().getScaledWidth();
+        int cx = (int) (gui[0] * s), cy = (int) (gui[1] * s);
+        goldSeen = 0;
+        try (NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer())) {
+            for (int x = Math.max(0, cx - 12); x <= Math.min(img.getWidth() - 1, cx + 12); x++) {
+                for (int y = Math.max(0, cy - 12); y <= Math.min(img.getHeight() - 1, cy + 12); y++) {
+                    int c = img.getColor(x, y), red = c & 255, green = c >> 8 & 255, blue = c >> 16 & 255;
+                    if (red > 150 && Math.min(red, green) > blue + 50) goldSeen++;
+                }
+            }
+        }
+        return goldSeen >= 60;
     }
 
     private static void expectPanel(String when, String panel) {

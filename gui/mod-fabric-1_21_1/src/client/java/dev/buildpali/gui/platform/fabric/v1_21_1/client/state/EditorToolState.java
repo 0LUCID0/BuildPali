@@ -266,6 +266,11 @@ public class EditorToolState extends EditorToolInteractionState {
     /** The next text display's lines: left, center or right. */
     public String displayAlign = "center";
 
+    /** Whether dragging the entity gizmo rests a little on each of its steps. */
+    public boolean gizmoRests = true;
+    /** Steps of the entity gizmo: blocks, degrees and times the size. */
+    public double gizmoMoveStep = 0.0625, gizmoTurnStep = 15.0, gizmoSizeStep = 0.05;
+
     /** The inspector stays on its panel (and on {@link #inspectorBlock}) whatever is picked next. */
     public boolean inspectorPinned = false;
     /** The block the inspector is held on; null: the one looked at. */

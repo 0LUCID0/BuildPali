@@ -28,7 +28,9 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import org.joml.Quaternionf;
@@ -181,41 +183,71 @@ public final class DisplayEdits {
         return e instanceof DisplayEntity || e instanceof ArmorStandEntity || e instanceof MarkerEntity;
     }
 
-    public static void delete(ServerPlayerEntity player, UUID id) {
-        ServerWorld world = player.getServerWorld();
-        Entity e = world.getEntity(id);
-        if (!isManagedEntity(e)) return;
-        NbtCompound before = EntityHistory.snapshot(e);
-        e.discard();
-        record(player, "Remove entity", id, before, null);
+    /** {@code id} and the ones {@code also=} names in {@code spec}: the entities one request is about. */
+    private static List<Entity> picked(ServerPlayerEntity player, UUID id, String spec) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        ids.add(id);
+        for (String other : parseKv(spec == null ? "" : spec).getOrDefault("also", "").split(",")) {
+            try {
+                ids.add(UUID.fromString(other.trim()));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        List<Entity> found = new ArrayList<>();
+        for (UUID each : ids) {
+            Entity e = player.getServerWorld().getEntity(each);
+            if (isManagedEntity(e)) found.add(e);
+        }
+        return found;
     }
 
-    /** Duplicates a Display, ArmorStand, or Marker entity with a fresh UUID and undo entry (§9.12). */
-    public static void duplicate(ServerPlayerEntity player, UUID id) {
-        ServerWorld world = player.getServerWorld();
-        Entity src = world.getEntity(id);
-        if (!isManagedEntity(src)) return;
+    /** Removes the entity and those {@code also=} names in {@code spec}, as one step to undo. */
+    public static void delete(ServerPlayerEntity player, UUID id, String spec) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : picked(player, id, spec)) {
+            changes.add(new EntityHistory.Change(e.getUuid(), EntityHistory.snapshot(e), null));
+            e.discard();
+        }
+        EntityHistory.record(player, "Remove entity", changes);
+    }
+
+    /** Copies the entity and those {@code also=} names in {@code spec} half a block along x, as one step to undo (§9.12). */
+    public static void duplicate(ServerPlayerEntity player, UUID id, String spec) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity src : picked(player, id, spec)) {
+            Entity copy = copyBeside(player.getServerWorld(), src);
+            if (copy != null) changes.add(new EntityHistory.Change(copy.getUuid(), null, EntityHistory.snapshot(copy)));
+        }
+        EntityHistory.record(player, "Duplicate entity", changes);
+    }
+
+    private static Entity copyBeside(ServerWorld world, Entity src) {
         NbtCompound copyNbt = EntityHistory.snapshot(src);
         copyNbt.remove("UUID");
         Entity copy = EntityType.loadEntityWithPassengers(copyNbt, world, ent -> {
             ent.refreshPositionAndAngles(src.getX() + 0.5, src.getY(), src.getZ(), src.getYaw(), src.getPitch());
             return ent;
         });
-        if (copy == null || !world.spawnNewEntityAndPassengers(copy)) return;
-        record(player, "Duplicate entity", copy.getUuid(), null, EntityHistory.snapshot(copy));
+        return copy != null && world.spawnNewEntityAndPassengers(copy) ? copy : null;
     }
 
     /**
      * Applies position delta/absolute, rotation delta/absolute, display scale multiplier, or transform reset (§9.12).
      * Spec pairs separated by {@code ;}: {@code pos=dx,dy,dz}, {@code abs=1}, {@code rot=rx,ry,rz},
-     * {@code rot_abs=1}, {@code scale=sx,sy,sz}, {@code scale_abs=1}, {@code reset=1}.
+     * {@code rot_abs=1}, {@code scale=sx,sy,sz}, {@code scale_abs=1}, {@code reset=1}, {@code also=} further entities
+     * and {@code pivot=x,y,z}, the point a turn or a size change also moves them about. One step to undo.
      */
     public static void transform(ServerPlayerEntity player, UUID id, String spec) {
-        ServerWorld world = player.getServerWorld();
-        Entity e = world.getEntity(id);
-        if (!isManagedEntity(e) || spec == null || spec.isBlank()) return;
-
+        if (spec == null || spec.isBlank()) return;
         Map<String, String> kv = parseKv(spec);
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : picked(player, id, spec)) {
+            EntityHistory.Change change = transformed(e, kv);
+            if (change != null) changes.add(change);
+        }
+        EntityHistory.record(player, "Transform entity", changes);
+    }
+
+    private static EntityHistory.Change transformed(Entity e, Map<String, String> kv) {
         NbtCompound before = EntityHistory.snapshot(e);
         NbtCompound after = before.copy();
 
@@ -239,15 +271,23 @@ public final class DisplayEdits {
             nx = abs ? posVals[0] : nx + posVals[0];
             ny = abs ? posVals[1] : ny + posVals[1];
             nz = abs ? posVals[2] : nz + posVals[2];
-            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return;
+            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return null;
         }
 
+        double[] pivot = parseDoubles(kv.get("pivot"), 3);
         double[] rotVals = parseDoubles(kv.get("rot"), 3);
+        if (pivot != null && rotVals != null) {
+            Vector3f arm = worldTurn(rotVals).transform(
+                new Vector3f((float) (nx - pivot[0]), (float) (ny - pivot[1]), (float) (nz - pivot[2])));
+            nx = pivot[0] + arm.x;
+            ny = pivot[1] + arm.y;
+            nz = pivot[2] + arm.z;
+        }
         if (rotVals != null) {
             boolean rotAbs = "1".equals(kv.get("rot_abs"));
             if (e instanceof DisplayEntity) {
                 DisplayPose pose = DisplayPose.of(after);
-                Quaternionf by = DisplayPose.turn("y", rotVals[1]).mul(DisplayPose.turn("x", rotVals[0])).mul(DisplayPose.turn("z", rotVals[2]));
+                Quaternionf by = worldTurn(rotVals);
                 // turns are about the world's axes; the model is drawn inside the entity's own yaw and pitch
                 Quaternionf facing = DisplayPose.facing(nyaw, npitch);
                 by = new Quaternionf(facing).conjugate().mul(by)
@@ -265,6 +305,11 @@ public final class DisplayEdits {
         }
 
         double[] scaleMul = parseDoubles(kv.get("scale"), 3);
+        if (pivot != null && scaleMul != null) {
+            nx = pivot[0] + (nx - pivot[0]) * scaleMul[0];
+            ny = pivot[1] + (ny - pivot[1]) * scaleMul[1];
+            nz = pivot[2] + (nz - pivot[2]) * scaleMul[2];
+        }
         if (scaleMul != null && e instanceof DisplayEntity) {
             DisplayPose pose = DisplayPose.of(after);
             Vector3f per = "1".equals(kv.get("scale_abs")) ? pose.scale() : new Vector3f(1f);
@@ -280,7 +325,11 @@ public final class DisplayEdits {
         e.readNbt(after);
         e.refreshPositionAndAngles(nx, ny, nz, nyaw, npitch);
         e.setHeadYaw(nyaw);
-        record(player, "Transform entity", id, before, EntityHistory.snapshot(e));
+        return new EntityHistory.Change(e.getUuid(), before, EntityHistory.snapshot(e));
+    }
+
+    private static Quaternionf worldTurn(double[] degrees) {
+        return DisplayPose.turn("y", degrees[1]).mul(DisplayPose.turn("x", degrees[0])).mul(DisplayPose.turn("z", degrees[2]));
     }
 
     /** Applies pose & visibility flags from SNBT onto an existing {@link ArmorStandEntity} (§9.12). */

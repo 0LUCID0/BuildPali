@@ -400,16 +400,27 @@ public final class GuiEditorPackets {
         send("op", "entity_xform", "", spec, 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
-    /** Duplicates a manageable entity with undo (§9.12). */
-    public static void entityDuplicate(UUID id) {
-        if (id == null) return;
-        send("op", "entity_dup", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
+    /** The most entities one request can name (the block field's length). */
+    public static final int MAX_ENTITIES = 100;
+
+    /** The same for several entities, as one step to undo. */
+    public static void entitiesTransform(List<UUID> ids, String spec) {
+        if (!ids.isEmpty()) entityTransform(ids.get(0), spec + also(ids));
     }
 
-    /** Deletes a Display/ArmorStand/Marker entity with undo (§9.12). */
-    public static void entityDelete(UUID id) {
-        if (id == null) return;
-        send("op", "entity_del", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
+    /** Duplicates manageable entities as one step to undo (§9.12). */
+    public static void entitiesDuplicate(List<UUID> ids) {
+        if (!ids.isEmpty()) send("op", "entity_dup", "", also(ids), 1, 1, BlockPos.ORIGIN, ids.get(0).toString());
+    }
+
+    private static String also(List<UUID> ids) {
+        if (ids.size() < 2) return "";
+        return ";also=" + ids.stream().skip(1).limit(MAX_ENTITIES - 1).map(UUID::toString).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    /** Deletes Display/ArmorStand/Marker entities as one step to undo (§9.12). */
+    public static void entitiesDelete(List<UUID> ids) {
+        if (!ids.isEmpty()) send("op", "entity_del", "", also(ids), 1, 1, BlockPos.ORIGIN, ids.get(0).toString());
     }
 
     /** Applies pose & visibility flags from SNBT onto an existing ArmorStand (§9.12). */

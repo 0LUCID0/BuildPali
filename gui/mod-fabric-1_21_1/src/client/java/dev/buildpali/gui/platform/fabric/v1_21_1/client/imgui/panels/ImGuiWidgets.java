@@ -480,7 +480,7 @@ public final class ImGuiWidgets {
     }
 
     /** Labeled integer control with right-aligned directly typeable box + slider and {@code [-]} / {@code [+]} steppers. */
-    public static boolean stepperSliderInt(String id, String label, ImInt value, int min, int max) {
+    public static boolean stepperSliderInt(String id, String label, ImInt value, int min, int max, double... marks) {
         boolean changed = false;
         float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
         if (numberRow("st_" + id, label, value, min, max)) changed = true;
@@ -495,7 +495,7 @@ public final class ImGuiWidgets {
         ImGui.sameLine(0, 4f);
         float steppers = textWidthOf("-") + textWidthOf("+") + 4f * ImGui.getStyle().getFramePaddingX() + 2f * 4f;
         ImGui.setNextItemWidth(Math.max(50f, availW - steppers));
-        if (ImGui.sliderInt("##sl_" + id, value.getData(), min, max, "")) {
+        if (SliderRest.sliderInt("##sl_" + id, value.getData(), min, max, marks)) {
             changed = true;
         }
         ImGui.sameLine(0, 4f);
@@ -509,8 +509,17 @@ public final class ImGuiWidgets {
     }
 
     /** Labeled float control with right-aligned directly typeable text box and full-width slider. */
-    public static boolean stepperSliderFloat(String id, String label, ImFloat value, float min, float max, String fmt) {
-        boolean changed = false;
+    public static boolean stepperSliderFloat(String id, String label, ImFloat value, float min, float max, String fmt, double... marks) {
+        boolean changed = floatRow(id, label, value, min, max, fmt);
+        ImGui.setNextItemWidth(Math.max(90f, ImGui.getContentRegionAvail().x));
+        if (SliderRest.sliderFloat("##sl_" + id, value.getData(), min, max, marks)) {
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** {@link #numberRow} for a decimal number. */
+    public static boolean floatRow(String id, String label, ImFloat value, float min, float max, String fmt) {
         float availW = Math.max(90f, ImGui.getContentRegionAvail().x);
         float boxW = Math.min(60f, Math.max(44f, availW * 0.36f));
         float rowStartX = ImGui.getCursorPosX();
@@ -524,13 +533,7 @@ public final class ImGuiWidgets {
         if (targetX > ImGui.getCursorPosX()) {
             ImGui.setCursorPosX(targetX);
         }
-        if (editableFloatBox(id, value, min, max, fmt, boxW)) changed = true;
-
-        ImGui.setNextItemWidth(availW);
-        if (ImGui.sliderFloat("##sl_" + id, value.getData(), min, max, "")) {
-            changed = true;
-        }
-        return changed;
+        return editableFloatBox(id, value, min, max, fmt, boxW);
     }
 
     /** Three side-by-side directly typeable float text boxes for 3-axis vectors (e.g., Euler joint rotations). */

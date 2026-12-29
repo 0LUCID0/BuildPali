@@ -56,6 +56,7 @@ final class LayoutStates {
         right(out, "entity-display", EditorScreenId.ENTITY_MANAGER, scr -> pick(true));
         right(out, "entity-display-all", EditorScreenId.ENTITY_MANAGER, scr -> { pick(true); EditorState.get().alwaysShowAllOptions = true; });
         right(out, "entity-stand", EditorScreenId.ENTITY_MANAGER, scr -> pick(false));
+        right(out, "entities-several", EditorScreenId.ENTITY_MANAGER, scr -> { pick(false); EntityGizmoController.toggle(net.minecraft.client.MinecraftClient.getInstance().world.getEntityById(-901)); });
         right(out, "entity-text-all", EditorScreenId.ENTITY_MANAGER, scr -> { pickText(); EditorState.get().alwaysShowAllOptions = true; });
         left(out, "workspace-entities-text", scr -> { scr.openScreen("workspace.entities"); EditorState.get().displayContent = "BuildPali"; scr.invokeAction("entity.kind.text"); });
         left(out, "workspace-entities", scr -> { pick(true); scr.openScreen("workspace.entities"); });

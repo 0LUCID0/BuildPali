@@ -183,10 +183,10 @@ final class EditorOpActionDispatcher {
                 return;
             }
             switch (action) {
-                case "display_delete", "entity_del" -> DisplayEdits.delete(player, id);
+                case "display_delete", "entity_del" -> DisplayEdits.delete(player, id, p.block());
                 case "display_edit" -> DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
                 case "entity_xform" -> DisplayEdits.transform(player, id, p.block());
-                case "entity_dup" -> DisplayEdits.duplicate(player, id);
+                case "entity_dup" -> DisplayEdits.duplicate(player, id, p.block());
                 case "entity_pose" -> DisplayEdits.applyArmorStandPose(player, id, p.block());
                 case "display_adv" -> DisplayEdits.editDisplayAdvanced(player, id, p.brushType(), p.block());
                 default -> { }

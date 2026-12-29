@@ -15,6 +15,7 @@ import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
@@ -25,9 +26,11 @@ import net.minecraft.util.math.EulerAngle;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -85,6 +88,7 @@ public final class ImGuiEntityPanels {
     private int backdrop;
     private int backdropColor = 0xFF1E1E1E;
     private boolean fullBright;
+    private boolean stepsOpen;
     private boolean arms = true;
     private boolean noPlate;
     private boolean small;
@@ -109,11 +113,12 @@ public final class ImGuiEntityPanels {
         ImGui.separator();
         readNear();
         note(tr("gui.panel.entity.nearby_count", near.size()));
-        Entity picked = EntityGizmoController.getSelectedEntity();
+        Set<UUID> picked = new HashSet<>();
+        for (Entity e : EntityGizmoController.getSelected()) picked.add(e.getUuid());
         for (int i = 0; i < near.size(); i++) {
             Near n = near.get(i);
-            if (listRow(n.label(), n.away(), "##near_" + i, picked != null && n.id().equals(picked.getUuid()))) {
-                EntityGizmoController.pick(n.id());
+            if (listRow(n.label(), n.away(), "##near_" + i, picked.contains(n.id()))) {
+                EntityGizmoController.pick(n.id(), Screen.hasShiftDown());
             }
         }
         if (near.isEmpty()) note(tr("gui.entity.workspace.none_near"));
@@ -155,9 +160,9 @@ public final class ImGuiEntityPanels {
             st.displayAlign = ALIGNMENTS.get(Math.max(0, picked));
         }
         ImInt scale = new ImInt(Math.max(1, Math.min(50, st.displayScaleTenths)));
-        if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scale, 1, 50)) st.displayScaleTenths = scale.get();
+        if (stepperSliderInt("disp_scl", tr("gui.panel.display.scale"), scale, 1, 50, 10, 20, 30, 40)) st.displayScaleTenths = scale.get();
         ImInt yaw = new ImInt(st.displayYaw);
-        if (stepperSliderInt("disp_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360)) st.displayYaw = yaw.get();
+        if (stepperSliderInt("disp_yaw", tr("gui.panel.display.yaw"), yaw, 0, 360, 90, 180, 270)) st.displayYaw = yaw.get();
     }
 
     /** The saved poses: the one picked is the next stand's. */
@@ -250,8 +255,14 @@ public final class ImGuiEntityPanels {
             return;
         }
         read(e);
-        ImGui.textUnformatted(txt(e.getName().getString()));
-        drawActions(e, st);
+        int count = EntityGizmoController.getSelected().size();
+        ImGui.textUnformatted(count > 1 ? tr("gui.entity.gizmo.several", count) : txt(e.getName().getString()));
+        drawActions(e, st, count);
+        drawSteps(st);
+        if (count > 1) {
+            paragraph(tr("gui.entity.gizmo.several_hint"));
+            return;
+        }
         note(tr("gui.entity.gizmo.position"));
         if (editableFloat3("ent_pos", pos, -30_000_000f, 30_000_000f, "%.2f")) {
             GuiEditorPackets.entityTransform(e.getUuid(), String.format(Locale.ROOT, "abs=1;pos=%.4f,%.4f,%.4f", pos[0], pos[1], pos[2]));
@@ -283,21 +294,37 @@ public final class ImGuiEntityPanels {
         if (secondaryButton(tr("gui.entity.panel.nbt") + "##ent_nbt")) openScreen.accept(EditorScreenId.ENTITY_EDITOR.id);
     }
 
-    private static void drawActions(Entity e, EditorState st) {
+    private static void drawActions(Entity e, EditorState st, int count) {
         if (smallButton(tr("gui.entity.gizmo.duplicate") + "##ent_dup")) {
-            GuiEditorPackets.entityDuplicate(e.getUuid());
+            EntityGizmoController.duplicateSelected();
             st.showToast(tr("gui.entity.gizmo.duplicated"), false);
         }
         ImGui.sameLine(0, 4f);
         if (smallButton(tr("gui.common.delete") + "##ent_del")) EntityGizmoController.deleteSelected();
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.entity.gizmo.copy_summon") + "##ent_sum")) {
+        if (count == 1) ImGui.sameLine(0, 4f);
+        if (count == 1 && smallButton(tr("gui.entity.gizmo.copy_summon") + "##ent_sum")) {
             MinecraftClient.getInstance().keyboard.setClipboard(String.format(Locale.ROOT, "/summon %s %.3f %.3f %.3f",
                 Registries.ENTITY_TYPE.getId(e.getType()), e.getX(), e.getY(), e.getZ()));
             st.showToast(tr("gui.entity.gizmo.copied_summon"), false);
         }
         ImGui.sameLine(0, 4f);
         if (smallButton(tr("gui.entity.gizmo.deselect") + "##ent_desel")) EntityGizmoController.deselect();
+    }
+
+    /** Whether the gizmo snaps, and to what. */
+    private void drawSteps(EditorState st) {
+        if (disclosure("##ent_steps", tr("gui.entity.gizmo.steps"), stepsOpen)) stepsOpen = !stepsOpen;
+        if (!stepsOpen) return;
+        if (toggleSwitchRow("##ent_snap", tr("gui.entity.gizmo.rests"), st.gizmoRests)) st.gizmoRests = !st.gizmoRests;
+        st.gizmoMoveStep = step("mv", "gui.entity.gizmo.step.move", st.gizmoMoveStep, 0.001f, 16f, "%.4f");
+        st.gizmoTurnStep = step("tn", "gui.entity.gizmo.step.turn", st.gizmoTurnStep, 0.1f, 180f, "%.1f");
+        st.gizmoSizeStep = step("sz", "gui.entity.gizmo.step.size", st.gizmoSizeStep, 0.001f, 4f, "%.3f");
+        note(tr("gui.entity.gizmo.step.keys"));
+    }
+
+    private static double step(String id, String key, double now, float min, float max, String fmt) {
+        ImFloat value = new ImFloat((float) now);
+        return floatRow("step_" + id, tr(key), value, min, max, fmt) ? value.get() : now;
     }
 
     private void drawDisplay(Entity e, EditorState st) {
@@ -320,7 +347,7 @@ public final class ImGuiEntityPanels {
         if (!st.alwaysShowAllOptions && !advancedOpen) return;
         if (text) {
             ImInt width = new ImInt(lineWidth);
-            if (stepperSliderInt("disp_lw", tr("gui.entity.display.line_width"), width, 40, 400)) lineWidth = width.get();
+            if (stepperSliderInt("disp_lw", tr("gui.entity.display.line_width"), width, 40, 400, 200)) lineWidth = width.get();
             if (toggleSwitchRow("##dt_shd", tr("gui.entity.display.shadow"), textShadow)) textShadow = !textShadow;
             if (toggleSwitchRow("##dt_see", tr("gui.entity.display.see_through"), seeThrough)) seeThrough = !seeThrough;
             backdrop = choice("dt_bg", tr("gui.entity.display.backdrop"), "gui.entity.backdrop.", List.of("standard", "none", "color"), backdrop);
@@ -329,7 +356,7 @@ public final class ImGuiEntityPanels {
         if (toggleSwitchRow("##d_br", tr("gui.entity.display.full_bright"), fullBright)) fullBright = !fullBright;
         billboard = choice("dbb", tr("gui.entity.gizmo.billboard"), "gui.entity.billboard.", BILLBOARDS, billboard);
         ImFloat range = new ImFloat(viewRange);
-        if (stepperSliderFloat("disp_vr", tr("gui.entity.gizmo.view_range"), range, 0.1f, 8.0f, "%.1f")) viewRange = range.get();
+        if (stepperSliderFloat("disp_vr", tr("gui.entity.gizmo.view_range"), range, 0.1f, 8.0f, "%.1f", 1)) viewRange = range.get();
         ImInt ticks = new ImInt(interpolation);
         if (stepperSliderInt("disp_ip", tr("gui.entity.gizmo.interpolation"), ticks, 0, 40)) interpolation = ticks.get();
         if (secondaryButton(tr("gui.entity.gizmo.apply_adv") + "##disp_adv_apply")) {
