@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 /**
  * C2S: the NBT editor. {@code target} is {@code block:x,y,z} (a block entity) or
@@ -14,7 +13,7 @@ public record NbtEditPayload(String target, String snbt) implements CustomPayloa
 
     public static final int MAX_SNBT = 32_000;
 
-    public static final Id<NbtEditPayload> ID = new Id<>(Identifier.of("buildpali", "nbt_edit"));
+    public static final Id<NbtEditPayload> ID = new Id<>(WireFormat.id("nbt_edit"));
 
     public static final PacketCodec<PacketByteBuf, NbtEditPayload> CODEC = PacketCodec.of(
         (p, buf) -> {

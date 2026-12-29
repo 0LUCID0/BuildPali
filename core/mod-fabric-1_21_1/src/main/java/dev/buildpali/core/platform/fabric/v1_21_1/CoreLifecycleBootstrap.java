@@ -25,6 +25,7 @@ import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
@@ -62,8 +63,10 @@ final class CoreLifecycleBootstrap {
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> BuildPaliServerLifecycle.onServerStarted(server, logger));
         // the aliases and permission summary a joining player has, for their editor's command palette & locks
+        VersionPayload.register();
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             server.execute(() -> {
+                VersionPayload.sendTo(handler.getPlayer());
                 AliasSync.sendTo(handler.getPlayer());
                 MacroSync.sendAll(handler.getPlayer());
                 PermissionSyncService.sendTo(handler.getPlayer(), true);

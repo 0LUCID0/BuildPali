@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 /**
  * C2S: one piece of the block colours the player's pack draws ({@code BlockColorTable}'s text form), so
@@ -16,7 +15,7 @@ public record BlockColorsPayload(boolean first, boolean last, String chunk) impl
     public static final int MAX_CHUNK = 30_000;
 
     public static final CustomPayload.Id<BlockColorsPayload> ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "block_colors"));
+        new CustomPayload.Id<>(WireFormat.id("block_colors"));
 
     public static final PacketCodec<PacketByteBuf, BlockColorsPayload> CODEC = PacketCodec.of(
         (payload, buf) -> {

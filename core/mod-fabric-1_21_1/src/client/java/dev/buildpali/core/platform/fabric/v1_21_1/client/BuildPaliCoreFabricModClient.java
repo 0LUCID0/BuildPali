@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VersionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import java.util.Map;
 import net.minecraft.util.hit.BlockHitResult;
@@ -60,6 +61,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // in BuildPaliCoreFabricMod's common initializer which runs on both client and server.
         // Doing it again here would result in duplicate registration warnings.
 
+        toEditor(VersionPayload.ID, (editor, p) -> editor.serverVersion(p.wire(), p.mod()));
         toEditor(SelectionCustomPayloads.GHOST_ID, (editor, p) -> editor.ghostBlocks(p.blocks(), p.clipboard()));
         register(SelectionCustomPayloads.SELECTION_ID, (p, context) -> {
             VisualizerClientInit.STATE.updateSelection(p.pos1(), p.pos2());   // the core's own box

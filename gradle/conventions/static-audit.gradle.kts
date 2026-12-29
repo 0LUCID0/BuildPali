@@ -23,6 +23,7 @@ import org.gradle.api.GradleException
  *  24. Packets clients send are registered in ClientPackets only, which takes a permission and a rate limit for each
  *  25. Saved files are written through SafeFiles only (a crash or a full disk leaves the old file whole)
  *  26. Classes nobody names, language keys nobody uses, @Deprecated code (core, api, terrain, 3dio, ai)
+ *  27. a packet name written out instead of WireFormat.id (the name carries the number of its format)
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -1011,7 +1012,6 @@ tasks.register("staticAudit") {
                 "SafeFiles.java" to "the safe writer itself",
                 "BinaryChangeSetCodec.java" to "writes a temporary file and moves it; history files are not read after a restart",
                 "LegacySchematicIO.java" to "a temporary file it reads back at once",
-                "AiStrategySnapshotWriter.java" to "a log: only appends",
                 "McpTraceRecorder.java" to "a log: only appends",
             )
             fileTree(root) {
@@ -1028,6 +1028,13 @@ tasks.register("staticAudit") {
                     if (!gui && f.name !in writes && write.containsMatchIn(line))
                         problems += "${rel(f)}:${i + 1}: writes a file in place (use SafeFiles.write)"
                 }
+            }
+        }
+
+        // 27. a packet whose name does not carry the number of its format would be read by a version that writes it otherwise
+        fileTree(root) { include("core/mod-fabric-1_21_1/src/main/java/**/network/*.java") }.filter { it.name !in setOf("WireFormat.java", "VersionPayload.java") }.forEach { f ->
+            f.readLines().forEachIndexed { i, line ->
+                if (Regex("""Identifier\.of\(\s*"buildpali"""").containsMatchIn(line)) problems += "${rel(f)}:${i + 1}: names a packet itself (use WireFormat.id)"
             }
         }
 

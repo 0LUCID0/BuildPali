@@ -13,7 +13,9 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.CapabilityClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AnnotationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.UpdateNotice;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.MinecraftTestHarnessRunner;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer;
@@ -42,6 +44,11 @@ public class GuiClientInitializer implements ClientModInitializer {
         GuiEventHandler.initialize();
         BuildPaliCoreFabricModClient.setEditor(new CoreEditorView());
 
+        // once the settings can be read: whether there is a newer version
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+            EditorConfigPersistenceManager.ensureLoaded();
+            UpdateNotice.askOnce();
+        });
         // 3D 선택 박스 렌더러 등록
         SelectionBoxRenderer.register();
         // Axiom's building capabilities: replace mode, tinker, angel placement, fast place

@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 
 /**
  * Visualizer 핸드셰이크 커스텀 페이로드 (14 Bytes 정밀 구조체)
@@ -16,7 +15,7 @@ import net.minecraft.util.Identifier;
 public record VisualizerHandshakePayload(int version, long timestamp, short flags) implements CustomPayload {
 
     public static final CustomPayload.Id<VisualizerHandshakePayload> ID =
-        new CustomPayload.Id<>(Identifier.of("buildpali", "visualizer_handshake"));
+        new CustomPayload.Id<>(WireFormat.id("visualizer_handshake"));
 
     public static final PacketCodec<PacketByteBuf, VisualizerHandshakePayload> CODEC =
         PacketCodec.of(

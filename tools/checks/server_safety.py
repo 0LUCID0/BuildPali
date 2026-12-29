@@ -1,9 +1,9 @@
-"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission, a flood, and a server killed during an edit.
+"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, and a server killed during an edit.
 
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, two_players, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -20,6 +20,7 @@ import dedicated_ab_bench as bench  # noqa: E402
 from mc1211_bot import Mc1211Bot, pack_string  # noqa: E402
 
 RESULTS = []
+WIRE = "buildpali:w1/"   # WireFormat.id: the packets' names carry the number of their format
 RCON_PASSWORD = "local-check"   # a server on this PC that lives for one run
 
 
@@ -41,7 +42,7 @@ class Player(Mc1211Bot):
         self._send_packet(0x12, pack_string(channel) + body)
 
     def wand(self, action):
-        self.payload("buildpali:wand_action", pack_string(action))
+        self.payload(WIRE + "wand_action", pack_string(action))
 
 
 class Server:
@@ -111,7 +112,7 @@ def permissions(s):
         time.sleep(0.1)
     for tool in ("op", "brush", "shape", "stroke"):   # the editor's own packet, as if the client had the panel open
         for act in ("set", "apply", "paste", "undo"):
-            guest.payload("buildpali:editor_action", editor(tool, act, "gold_block"))
+            guest.payload(WIRE + "editor_action", editor(tool, act, "gold_block"))
     time.sleep(2)
     count = s.rc.cmd("execute in overworld if blocks 0 100 0 8 100 8 0 100 0 all")
     changed = [(x, z) for x in range(0, 9, 2) for z in range(0, 9, 2) if not s.has((x, 100, z), "stone")]
@@ -119,6 +120,20 @@ def permissions(s):
     check("permissions.guest_is_told", len(guest.messages()) >= len(lines), f"messages={len(guest.messages())}")
     check("permissions.server_runs", "players" in s.rc.cmd("list"))
     guest.close()
+    time.sleep(1)
+
+
+def other_version(s):
+    """A client of another wire format joins, sends its own packets and types commands."""
+    old = s.player("Olduser", op=True)
+    for i in range(20):
+        old.payload("buildpali:w999/editor_action", os.urandom(40 + i))
+    old.bp("selection pos1 0 100 0")
+    old.bp("selection pos2 2 100 2")
+    old.bp("edit set diamond_block")
+    s.wait(10, lambda: s.has((2, 100, 2), "diamond_block"))
+    check("other_version.stays_and_commands_work", not old.closed and s.has((2, 100, 2), "diamond_block"))
+    old.close()
     time.sleep(1)
 
 
@@ -141,14 +156,14 @@ def packets(s):
         a.wand(action)
         time.sleep(0.1)
     nested = "{a:" + "[" * 5000 + "]" * 5000 + "}"
-    a.payload("buildpali:nbt_edit", pack_string("block:4,100,4") + pack_string(nested))
+    a.payload(WIRE + "nbt_edit", pack_string("block:4,100,4") + pack_string(nested))
     for line in ("edit set " + "(" * 90 + "stone" + ")" * 90, "edit replace " + "!" * 100 + "stone dirt",
                  "generate sphere stone " + "-" * 90 + "1"):
         a.bp(line[:250])
         time.sleep(0.2)
     time.sleep(1)
     check("packets.deep_input_survived", s.proc.poll() is None and not a.closed and "StackOverflow" not in s.text())
-    a.payload("buildpali:wand_action", pack_string("y" * 30000))
+    a.payload(WIRE + "wand_action", pack_string("y" * 30000))
     s.wait(5, lambda: a.closed or "Alice" not in s.rc.cmd("list"))
     check("packets.too_long_disconnects_the_sender", "Alice" not in s.rc.cmd("list") and s.proc.poll() is None)
     a.close()
@@ -282,7 +297,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-server-safety")
     p.add_argument("--ready-server", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
-    p.add_argument("--only", default="permissions,packets,two_players,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

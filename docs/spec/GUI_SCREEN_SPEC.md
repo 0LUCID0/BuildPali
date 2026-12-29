@@ -114,6 +114,10 @@
 | GS-AREA-06 | 하단 상태바는 왼쪽에 도구·선택·마지막 명령, 창 한가운데에 마우스 안내, 오른쪽에 재료와 좌표를 보인다. 명령을 누르면 복사되고 재료를 누르면 패턴 창이 열리며, 월드를 바꾸는 동작은 없다. FPS는 설정에서 켤 때만 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
 | GS-AREA-07 | 상태바의 마우스 안내는 네 동작이 다 들어가면 네 개, 모자라면 앞의 두 개만 보이고, 늘 창의 한가운데에 있다 | 수동 | `BuildPaliEditorScreen` |
 | GS-AREA-08 | 저장한 시점은 상단바의 목록에서 고르고 저장한다. 월드 위의 탭 줄은 설정에서 켤 때만 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
+| GS-AREA-09 | 알릴 버전이 있으면 상단바의 저장한 시점 왼쪽에 작은 NEW 표시가 나온다. 처음 세 번 빛이 지나간 뒤 멈추고, 누르면 달라진 점과 내려받기 페이지 단추, '이 버전 건너뛰기'가 나온다 | `ui.version_differs` | `BuildPaliEditorScreen`, `UpdateNotice` |
+| GS-AREA-10 | 새 버전은 게임을 켤 때 배포 페이지에 한 번만 묻고, 사용자나 서버의 정보를 보내지 않으며, 답이 없으면 아무 말도 하지 않고, 저절로 설치하지 않는다. 설정에서 끌 수 있다 | `UpdateNoticeTest` | `UpdateNotice`, `EditorSettingsState` |
+| GS-AREA-11 | 이 모드가 있는 서버에 들어가 있으면 가장 새 버전이 아니라 그 서버의 버전을 알린다 | `UpdateNoticeTest` | `UpdateNotice`, `ServerVersionStore` |
+| GS-AREA-12 | 서버와 전송 형식 번호가 다르면 접속과 `/bp` 명령은 되고 에디터만 열리지 않으며, 두 버전의 이름과 서버에 맞는 버전의 내려받기 페이지 단추가 나온다 | `ui.version_differs`, `VersionPayloadTest`, `staticAudit` | `WireFormat`, `VersionPayload`, `ServerVersionStore`, `GuiManager` |
 
 - **재료 칸**: 현재 블록 재료(패턴)를 왼쪽 도크 맨 위에 기본적으로 보여 줍니다(설정에서 이동·숨김 가능). 누르면 패턴 창이 열립니다(`GS-LAYOUT-02`, `GS-MAT-01`). 선택 작업 섹션에서는 패턴 편집기가 빠지고, 상단바의 패턴 버튼은 이 칸과 같은 창을 엽니다.
 - **카테고리·동적 바로가기·블록 자유 배치 [정함]**:

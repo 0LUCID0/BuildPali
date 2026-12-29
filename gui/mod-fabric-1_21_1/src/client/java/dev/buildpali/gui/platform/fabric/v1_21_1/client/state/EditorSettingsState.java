@@ -105,6 +105,10 @@ public class EditorSettingsState {
     /** Saved views as a row of tabs over the viewport; they are always in the top bar's list. */
     public boolean savedViewTabs = false;
     public boolean showFps = false;
+    /** Asks the release site once per game start whether there is a newer version (UpdateNotice). */
+    public boolean checkUpdates = true;
+    /** The version the player said not to be told about again. */
+    public String skippedVersion = "";
     /** The right dock's panels last looked at, one per activity, by id. */
     public String lastRightPanels = "";
     /** Whether the first-run 4-item onboarding wizard has been completed or skipped (null in old files -> treated true). */
@@ -211,6 +215,7 @@ public class EditorSettingsState {
         reopenWindowsOnOpen = false;
         savedViewTabs = false;
         showFps = false;
+        checkUpdates = true;
         lastRightPanels = "";
         onboardingCompleted = Boolean.TRUE;
         rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";

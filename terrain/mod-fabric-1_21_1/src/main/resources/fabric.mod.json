@@ -6,8 +6,8 @@
   "description": "BuildPali의 지형 모듈 - 노이즈 기반 지형 생성과 smooth, erode, raise, lower 브러시를 제공합니다.",
   "authors": ["BuildPali Team"],
   "contact": {
-    "homepage": "https://github.com/buildpali/buildpali",
-    "sources": "https://github.com/buildpali/buildpali"
+    "homepage": "https://github.com/0LUCID0/BuildPali",
+    "sources": "https://github.com/0LUCID0/BuildPali"
   },
   "license": "LGPL-3.0-only",
   "icon": "assets/buildpali-terrain/icon.png",

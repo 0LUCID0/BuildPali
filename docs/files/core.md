@@ -1371,9 +1371,11 @@ Exchanges editor messages across the platform boundary.
 - `SculptActionPayload.java` — Client-to-server packet for one sculpt stroke: operation, falloff, center, radius, strength, material, shape and mask.
 - `SelectionCustomPayloads.java` — Server-to-client packets that feed the editor: selection and its shape, ghost blocks, lists, jobs, thumbnails, permissions.
 - `SelectionPackets.java` — Simple packet serializers for the Visualizer protocol.
+- `VersionPayload.java` — Tells a joining client which BuildPali the server runs, readable by every version there will ever be.
 - `VisualizerHandshakePayload.java` — Visualizer 핸드셰이크 커스텀 페이로드 (14 Bytes 정밀 구조체) [패킷 필드 구성 - 총 14 Bytes] - version : int (4 Bytes) — 모드 프로토콜 버전 - timestamp : long (8 Bytes) — 세션 생성 타임스탬프 - flags : short (2 Bytes) — 클라이언트 GUI 렌더링 옵션 플래그
 - `VisualizerNetworkHandler.java` — Server-side network helper for Visualizer protocol using CustomPayload API.
 - `WandActionPayload.java` — Shared network payload for wand actions.
+- `WireFormat.java` — The number of the format BuildPali's packets are written in; every packet's name carries it.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
@@ -1614,6 +1616,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/network
 
 - `AiChatEventPayloadTest.java` — Pins that the AI chat event packet round-trips every field and clamps oversized ids, text and command lists.
+- `VersionPayloadTest.java` — The packet every version must be able to read: its name and first fields are fixed, and what follows them is skipped.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 

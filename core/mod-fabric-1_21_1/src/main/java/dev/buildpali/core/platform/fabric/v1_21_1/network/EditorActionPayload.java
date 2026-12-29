@@ -3,7 +3,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1.network;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -36,7 +35,7 @@ public record EditorActionPayload(
 
 
     public static final Id<EditorActionPayload> ID =
-        new Id<>(Identifier.of("buildpali", "editor_action"));
+        new Id<>(WireFormat.id("editor_action"));
 
     public static final PacketCodec<PacketByteBuf, EditorActionPayload> CODEC =
         PacketCodec.of(

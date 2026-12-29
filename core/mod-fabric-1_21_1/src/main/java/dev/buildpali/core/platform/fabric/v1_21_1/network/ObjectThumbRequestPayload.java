@@ -6,7 +6,6 @@ import dev.buildpali.core.logic.util.Lz4BlockCodec.FastByteWriter;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.io.IOException;
@@ -23,7 +22,7 @@ public record ObjectThumbRequestPayload(String archiveName, int size, byte[] lz4
     public static final int MAX_REQUEST_BLOCKS = 131_072;
 
     public static final Id<ObjectThumbRequestPayload> ID =
-        new Id<>(Identifier.of("buildpali", "obj_thumb_request"));
+        new Id<>(WireFormat.id("obj_thumb_request"));
 
     public static final PacketCodec<PacketByteBuf, ObjectThumbRequestPayload> CODEC = PacketCodec.of(
         (p, buf) -> {
