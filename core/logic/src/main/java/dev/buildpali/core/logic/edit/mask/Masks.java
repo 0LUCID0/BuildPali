@@ -164,7 +164,8 @@ public final class Masks {
 
         @Override
         public String toString() {
-            return String.format("HeightMask[%d..%d]", minY, maxY);
+            if (minY == maxY) return "y(" + minY + ")";
+            return "y(" + (minY == Integer.MIN_VALUE ? "" : minY) + ".." + (maxY == Integer.MAX_VALUE ? "" : maxY) + ")";
         }
     }
 }

@@ -6,9 +6,8 @@ import dev.buildpali.api.world.BlockPos3i;
  * A mask that tests the block at position + {@code (dx, dy, dz)} instead of
  * the current position.
  *
- * <p>Equivalent to WorldEdit's {@code #offset[dx,dy,dz]<inner-mask>} mask.
- * Example: {@code #offset[0,-1,0]stone} — only places a block if the block
- * directly below is stone.</p>
+ * <p>Written {@code offset(dx,dy,dz,mask)}; {@code above(mask)} and {@code below(mask)} are the two one-block offsets.
+ * Example: {@code offset(0,-2,0,stone)} — only places a block if the block two below is stone.</p>
  *
  * <p>Requires a {@link WorldAwareMask.WorldAccessor} bound via
  * {@link #bindWorld}.</p>
@@ -93,7 +92,10 @@ public class OffsetMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#offset[" + dx + "," + dy + "," + dz + "](" + inner + ")";
+        // as the parser takes it back: a list inside an argument needs no brackets there
+        if (dx == 0 && dz == 0 && dy == -1) return "above(" + inner + ")";
+        if (dx == 0 && dz == 0 && dy == 1) return "below(" + inner + ")";
+        return "offset(" + dx + "," + dy + "," + dz + "," + inner + ")";
     }
 }
 

@@ -39,8 +39,6 @@ public class EditorToolInteractionState extends EditorSelectionState {
 
     // ── 스포이드 ────────────────────────────────────────
     public boolean eyedropperActive = false;
-    public String  eyedropBlock     = "";
-    public int     eyedropTargetSlot = 0;
 
     // ── 라디얼 메뉴 ─────────────────────────────────────
     public boolean radialOpen = false;

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiErrorText;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -283,7 +284,7 @@ public final class AiMcpHandler {
                     svc.getKeyFile().toString()), true);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            src.sendError(Text.translatable("ai.mcp.start_failed", String.valueOf(e.getMessage())));
+            src.sendError(Text.translatable("ai.mcp.start_failed", AiErrorText.of(e)));
             return 0;
         }
     }

@@ -57,6 +57,17 @@ public final class BlockEntityWriteGate {
         return new Admitted((NbtCompound) fromTree(r.data()), r.blocked());
     }
 
+    /** The part of an entity's data {@code actor} may place from a clipboard; {@code nbt} null when none of it. */
+    public static Admitted admitEntity(NbtCompound nbt, BlockEntityActor actor, boolean fromFile) {
+        if (nbt == null || actor == null || actor.trusted()) return new Admitted(nbt, List.of());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> tree = (Map<String, Object>) toTree(nbt);
+        BlockEntityPolicy.Result r = BlockEntityPolicy.filterEntity(tree, actor, fromFile);
+        if (!r.changed()) return new Admitted(nbt, List.of());
+        LOG.info("Entity data blocked ({}): {}", actor, r.blocked());
+        return new Admitted(r.data() == null ? null : (NbtCompound) fromTree(r.data()), r.blocked());
+    }
+
     /**
      * Whether {@code actor} may write data into {@code e} or place it: an entity that can run commands or hold any block's
      * data (a command block minecart, a spawner minecart, a falling block), itself or riding on it, takes a trusted actor.

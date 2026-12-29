@@ -277,7 +277,7 @@
 # expr(y>64 && x<10)       → 식 마스크 (식이 참인 칸)
 # true, false              → 전부, 아무것도
 # 함수는 이름(인자), 인자가 없어도 () 필수, 범위는 a..b:
-#   existing() solid() air() surface() wall() underground() region() natural()
+#   existing() solid() fullcube() air() surface() wall() underground() region() natural()
 #   ores() logs() leaves() liquid() hotbar()
 #   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
 #   touching(stone) touching(stone,1..3) beside(stone,1..4)
@@ -1012,7 +1012,9 @@ Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결
 ```bash
 /bp edit set "clipboard()"                          # 클립보드 내용을 공간적 패턴으로
 /bp edit set "existing()"                           # 현재 블록 유지
-/bp edit set "hand()"                               # 손에 든 블록
+/bp edit set "hand()"                               # 손에 든 블록 (다른 손은 offhand())
+/bp edit set "pos1([facing=east])"                  # 첫 점의 블록을 상태와 데이터까지, 방향만 동쪽으로
+/bp edit replace #wool "keep(#terracotta)"          # 태그의 블록으로 바꾸되 있던 상태는 유지
 /bp edit set "biomesurface()"                       # 바이옴 표면 블록
 /bp edit set "surfacelayer(2,grass_block)"          # 상위 2레이어 표면만
 /bp edit set "noise(perlin,stone,dirt,grass_block,size=20)"  # 노이즈 패턴 (seed=2를 붙이면 다른 무늬)

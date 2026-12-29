@@ -52,7 +52,7 @@ public final class PatternFunctions {
 
     /** Planned pattern functions rejected explicitly as not supported yet. */
     private static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "offhand", "slot", "pos1", "fullcopy", "expr"
+        "slot", "fullcopy", "expr"
     )));
 
     /** Canonical usage signatures shown in refusal messages and pattern syntax help. */
@@ -60,13 +60,15 @@ public final class PatternFunctions {
     static {
         Map<String, String> u = new LinkedHashMap<>();
         u.put("existing", "existing()");
-        u.put("hand", "hand()");
+        u.put("hand", "hand([state])");
+        u.put("offhand", "offhand([state])");
+        u.put("pos1", "pos1([state])");
         u.put("hotbar", "hotbar()");
         u.put("clipboard", "clipboard([x,y,z])");
         u.put("weight", "weight(ratio,pattern)");
         u.put("pick", "pick(pattern,...)");
         u.put("exact", "exact(pattern,...)");
-        u.put("keep", "keep(block|[state])");
+        u.put("keep", "keep(block|#tag|[state])");
         u.put("nbt", "nbt(block,'{SNBT with $i}',i=1..20)");
         u.put("sign", "sign(block,'line 1',...,'line 4',i=1..20)");
         u.put("typeswap", "typeswap(from,to)");
@@ -156,8 +158,17 @@ public final class PatternFunctions {
                 requireCount(fn, a, 0, 0, token);
                 return existingPattern();
             case "hand":
-                requireCount(fn, a, 0, 0, token);
-                return new HandPattern();
+            case "offhand":
+            case "pos1": {
+                requireCount(fn, a, 0, 1, token);
+                Map<String, String> states = Collections.emptyMap();
+                if (!a.isEmpty()) {
+                    Matcher m = TYPE_AND_STATE.matcher(a.get(0));
+                    if (!m.matches() || !m.group(1).isEmpty() || m.group(2) == null) throw usage(fn, token);
+                    states = writtenProperties(m.group(2));
+                }
+                return new HandPattern(HandPattern.Source.valueOf(fn.toUpperCase(Locale.ROOT)), states);
+            }
             case "hotbar":
                 requireCount(fn, a, 0, 0, token);
                 return new HotbarPattern(r);
@@ -512,6 +523,13 @@ public final class PatternFunctions {
     }
 
     private static Pattern parseKeep(String spec, PatternParser.BlockResolver r, String token) {
+        if (spec.trim().startsWith("#")) {
+            List<Pattern> each = new ArrayList<>();
+            for (Block type : PatternParser.tagBlocks(spec.trim().substring(1).trim(), r)) {
+                each.add(new TypeOrStateApplyPattern(type, Collections.emptyMap()));
+            }
+            return RandomPattern.ofPatterns(each);
+        }
         Matcher m = TYPE_AND_STATE.matcher(spec.trim());
         if (spec.trim().isEmpty() || !m.matches() || (m.group(1).isEmpty() && m.group(2) == null)) {
             throw new InputException("msg.parse.pattern.needs_block_state_spruce_stairs_facing_n",
@@ -524,6 +542,7 @@ public final class PatternFunctions {
         return new TypeOrStateApplyPattern(type, writtenProperties(m.group(2)));
     }
 
+    /** {@code facing=north,half=top} as a map (null: none); each state needs its value. */
     private static Map<String, String> writtenProperties(String body) {
         Map<String, String> props = new LinkedHashMap<>();
         if (body != null) {

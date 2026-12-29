@@ -31,7 +31,7 @@ public final class WorldEditMasks {
     private static final Map<String, String> NAMED;
     static {
         Map<String, String> m = new HashMap<>();
-        for (String n : new String[]{"existing", "solid", "air", "surface", "wall", "underground", "natural",
+        for (String n : new String[]{"existing", "solid", "fullcube", "air", "surface", "wall", "underground", "natural",
                                      "liquid", "leaves", "hotbar"}) {
             m.put(n, n + "()");
         }
@@ -51,6 +51,11 @@ public final class WorldEditMasks {
         NAMED = Collections.unmodifiableMap(m);
     }
 
+    /** FAWE's {@code |[mask][min][max]} where a mask starts, before its {@code |} reads as "or". */
+    private static final Pattern SIDE_COUNT = Pattern.compile("(^|[\\s,&!<>])\\|\\[");
+    /** What is a state, {@code [facing=north]}, and not FAWE's brackets around a mask, {@code ![stone]}. */
+    private static final Pattern STATES = Pattern.compile("[a-z0-9_]+=[a-z0-9_-]+(?:,[a-z0-9_]+=[a-z0-9_-]+)*");
+
     /** Whether {@code #name} (no brackets) is one of WorldEdit's or FAWE's named masks. */
     static boolean isFunctionName(String name) {
         return NAMED.containsKey(name);
@@ -67,6 +72,7 @@ public final class WorldEditMasks {
         String text = worldEdit.trim();
         if (text.isEmpty()) return text;
         if (text.startsWith("=")) return expression(text);
+        text = SIDE_COUNT.matcher(text).replaceAll("$1#beside[");
         text = rewriteIdPatterns(text);
         for (char op : new char[]{'|', '&'}) {   // FAWE also joins with | and &
             List<String> parts = MaskParser.splitTop(text, op, true);
@@ -115,7 +121,7 @@ public final class WorldEditMasks {
         while (signs < atom.length() && "!<>".indexOf(atom.charAt(signs)) >= 0) signs++;
         String body = atom.substring(signs);
         if (body.isEmpty() || "#~%$/={".indexOf(body.charAt(0)) >= 0
-                || body.startsWith("^[") || body.startsWith("^=[") || body.startsWith("|[")) return atom;
+                || body.startsWith("^[") || body.startsWith("^=[") || body.startsWith("\\[")) return atom;
         int open = body.indexOf('(');
         if (open > 0 && MaskFunctions.isFunction(body.substring(0, open))) return atom;
         Matcher states = STATE_SUFFIX.matcher(body);
@@ -145,7 +151,9 @@ public final class WorldEditMasks {
         String body = t.substring(signs);
         List<String> parts = MaskParser.splitTop(body, ',', false);
         String core;
-        if (parts.size() == 1) {
+        if (signs > 0 && bracketed(body) && !STATES.matcher(unbracketed(body)).matches()) {
+            core = convert(unbracketed(body));   // ![stone,dirt]
+        } else if (parts.size() == 1) {
             core = item(body.trim());
         } else {
             List<String> items = new ArrayList<>();
@@ -167,6 +175,22 @@ public final class WorldEditMasks {
             || MaskParser.splitXor(s).size() > 1;
     }
 
+    /** Whether all of {@code s} is in one pair of square brackets. */
+    private static boolean bracketed(String s) {
+        if (!s.startsWith("[") || !s.endsWith("]")) return false;
+        int depth = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '[') depth++;
+            else if (s.charAt(i) == ']' && --depth == 0) return i == s.length() - 1;
+        }
+        return false;
+    }
+
+    /** {@code s} without the square brackets around all of it. */
+    private static String unbracketed(String s) {
+        return bracketed(s) ? s.substring(1, s.length() - 1).trim() : s;
+    }
+
     /** One mask without signs or commas: WorldEdit's and FAWE's symbol and # forms become functions. */
     private static String item(String i) {
         if (i.isEmpty()) return i;
@@ -177,9 +201,12 @@ public final class WorldEditMasks {
             case '#': return hash(rest);
             case '~': return neighbours("touching", rest);
             case '^': return state(i);
-            case '%': return "chance(percent(" + (rest.endsWith("%") ? rest.substring(0, rest.length() - 1) : rest) + "))";
-            case '$': return "biome(" + rest + ")";
-            case '/': return slope("angle", rest);
+            case '%':
+                rest = unbracketed(rest);
+                return "chance(percent(" + (rest.endsWith("%") ? rest.substring(0, rest.length() - 1) : rest) + "))";
+            case '$': return "biome(" + unbracketed(rest) + ")";
+            case '/':
+            case '\\': return slope("angle", rest);
             case '{': {
                 List<String> a = FaweMaskSyntax.richArgs(rest);
                 return a.size() == 2 ? "radius(" + a.get(0) + ".." + a.get(1) + ")" : i;

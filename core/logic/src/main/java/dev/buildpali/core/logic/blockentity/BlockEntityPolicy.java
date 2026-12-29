@@ -22,6 +22,7 @@ import java.util.Set;
  * <ul>
  *   <li>the lists: keys per block-entity type, privileged keys, click actions, items, item components, spawn types;</li>
  *   <li>{@link #filter}: top-level keys by type and actor;</li>
+ *   <li>{@link #filterEntity}: the entities a clipboard places;</li>
  *   <li>the value walk: text components (JSON strings or compounds), item stacks, spawn entities.</li>
  * </ul>
  *
@@ -115,6 +116,18 @@ public final class BlockEntityPolicy {
         "salmon", "tropical_fish", "pufferfish", "turtle", "frog", "axolotl", "camel", "sniffer", "armadillo",
         "strider", "villager", "wandering_trader", "iron_golem", "snow_golem", "allay");
 
+    /** Entities that only stand there or carry items: from a file, a non-operator places them with all their data. */
+    private static final Set<String> DECORATION = set("block_display", "item_display", "text_display", "interaction",
+        "marker", "armor_stand", "item_frame", "glow_item_frame", "painting", "leash_knot", "item", "boat", "chest_boat",
+        "minecart", "chest_minecart", "hopper_minecart", "furnace_minecart");
+
+    /** What a mob from a file keeps for a non-operator: looks, pose, gear and name; not its strength, effects or fuse. */
+    private static final Set<String> MOB_KEYS = set("id", "Pos", "Rotation", "OnGround", "CustomName", "CustomNameVisible",
+        "NoAI", "NoGravity", "Silent", "Invulnerable", "Glowing", "Tags", "PersistenceRequired", "LeftHanded", "HandItems",
+        "ArmorItems", "body_armor_item", "Age", "IsBaby", "Color", "Sheared", "Variant", "variant", "Type", "VillagerData",
+        "CollarColor", "RabbitType", "MainGene", "HiddenGene", "Saddle", "SaddleItem", "Tame", "Sitting", "Pumpkin",
+        "BatFlags", "AttachFace", "Passengers");
+
     private BlockEntityPolicy() {}
 
     /** What the policy let through, and what it took out ("path: reason", for logs and replies). */
@@ -171,6 +184,50 @@ public final class BlockEntityPolicy {
             if (v != null) out.put(key, v);
         }
         return new Result(blocked.isEmpty() ? data : out, blocked);
+    }
+
+    /**
+     * The part of an entity's data (its {@code id} and riders included) that {@code actor} may place from a clipboard;
+     * its {@link Result#data()} is null when the entity itself may not come.
+     *
+     * @param fromFile read from a file or a share code, whose author is unknown: only listed types, and mobs without the
+     *                 data that makes them stronger. An entity copied in this world keeps what it had, commands excepted.
+     */
+    public static Result filterEntity(Map<String, Object> data, BlockEntityActor actor, boolean fromFile) {
+        List<String> blocked = new ArrayList<>();
+        if (data == null || actor == null || actor.trusted()) return new Result(data, blocked);
+        Map<String, Object> out = entity(data, "", fromFile, blocked);
+        return new Result(blocked.isEmpty() ? data : out, blocked);
+    }
+
+    private static Map<String, Object> entity(Map<String, Object> data, String path, boolean fromFile, List<String> blocked) {
+        String type = bare(String.valueOf(data.get("id")));
+        boolean mob = SPAWNABLE.contains(type);
+        if (type.equals("command_block_minecart") || (fromFile && !mob && !DECORATION.contains(type))) {
+            blocked.add(path + type + ": entity type needs " + PRIVILEGED_NODE);
+            return null;
+        }
+        Ctx ctx = new Ctx(type, blocked);
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : data.entrySet()) {
+            String key = e.getKey(), at = path + type + "." + key;
+            if (fromFile && mob && !MOB_KEYS.contains(key)) {
+                blocked.add(at + ": not kept from a file");
+                continue;
+            }
+            if (key.equals("Passengers") && e.getValue() instanceof List) {
+                List<Object> riders = new ArrayList<>();
+                for (Object rider : (List<?>) e.getValue()) {
+                    Map<String, Object> kept = rider instanceof Map ? entity(asTree((Map<?, ?>) rider), at + ".", fromFile, blocked) : null;
+                    if (kept != null) riders.add(kept);
+                }
+                out.put(key, riders);
+                continue;
+            }
+            Object v = walk(e.getValue(), key, ctx);
+            if (v != null) out.put(key, v);
+        }
+        return out;
     }
 
     /** The keys a block entity of {@code type} can carry, for the hint about a mistyped one; empty for a type not listed. */

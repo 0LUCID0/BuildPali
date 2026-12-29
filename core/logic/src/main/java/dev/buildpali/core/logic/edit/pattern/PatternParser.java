@@ -154,6 +154,11 @@ public class PatternParser {
     }
 
     private static Pattern parseTagPattern(String rawTag, BlockResolver blockResolver) {
+        return new RandomPattern(tagBlocks(rawTag, blockResolver));
+    }
+
+    /** The blocks of a tag, each in its default state; refuses an unknown or empty tag. */
+    static List<Block> tagBlocks(String rawTag, BlockResolver blockResolver) {
         String ns = PlatformBlockInfo.namespaced(rawTag);
         PlatformBlockInfo info = PlatformBlockInfo.get();
         if (rawTag.isEmpty() || !info.tagExists(ns)) {
@@ -168,7 +173,7 @@ public class PatternParser {
             throw new InputException("msg.parse.pattern.block_tag_holds_no_blocks",
                 "Block tag #" + rawTag + " holds no blocks", "spec", rawTag);
         }
-        return new RandomPattern(blocks);
+        return blocks;
     }
 
     /**
@@ -194,6 +199,7 @@ public class PatternParser {
             Matcher pct = PERCENT_WEIGHT.matcher(p);
             if (pct.matches()) return true;
             if (WorldEditPatterns.splitTrailingRatio(p) != null) return true;
+            if (WorldEditPatterns.hasBlockData(p)) return true;
         }
         return false;
     }

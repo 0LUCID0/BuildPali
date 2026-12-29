@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
@@ -13,9 +14,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
-import java.util.Queue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 /** Editor harness helpers. Reading and writing the integrated server's world for cases: block checks, counts, block entities, jobs. */
@@ -36,14 +35,7 @@ public final class HarnessWorld {
 
     /** BuildPali's running and waiting jobs, server-wide. */
     public static int bpJobs() {
-        try {
-            Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
-            int active = ((AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
-            int waiting = ((Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
-            return active + waiting;
-        } catch (ReflectiveOperationException e) {
-            return 0;
-        }
+        return PlayerWorkQueue.getServerActiveJobs().get() + PlayerWorkQueue.waitingJobs().size();
     }
 
     /** 영역 내 특정 블록 id 를 가진 블록 수. */

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -169,7 +170,8 @@ public final class BrushCommandExecutor {
             if (binding == null) return 0;
 
             var clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(binding.playerId());
-            if (clipboard == null) {
+            // with edits still ahead, a copy among them may fill it; a dab says so when it stays empty
+            if (clipboard == null && PlayerWorkQueue.getOrCreate(binding.playerId()).isIdle()) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_clipboard"));
                 return 0;
             }

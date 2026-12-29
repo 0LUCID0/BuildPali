@@ -1,5 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip;
 
+import net.minecraft.text.Texts;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.Command;
+import java.util.function.IntSupplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -33,6 +37,25 @@ import java.util.function.ToIntFunction;
  */
 public final class BasicClipboardActionHandler {
     private BasicClipboardActionHandler() {}
+
+    /**
+     * {@code command} once the player's edits issued before it are done: it reads or changes the clipboard they leave.
+     * Its result, or 1 when it has to wait (it reports to the player itself when it runs).
+     */
+    public static int inTurn(CommandContext<ServerCommandSource> ctx, Command<ServerCommandSource> command) {
+        IntSupplier work = () -> {
+            try {
+                return command.run(ctx);
+            } catch (CommandSyntaxException e) {
+                ctx.getSource().sendError(Texts.toText(e.getRawMessage()));
+                return 0;
+            }
+        };
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return work.getAsInt();   // nobody's clipboard: a list of files from the console
+        int result = ClipboardEngine.inTurn(player, work);
+        return result == SessionEditRunner.QUEUED ? 1 : result;
+    }
 
     public static int executeCopy(CommandContext<ServerCommandSource> ctx, boolean entities) {
         return runCopy(ctx, false, entities);
@@ -107,56 +130,50 @@ public final class BasicClipboardActionHandler {
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String uuid = player.getUuidAsString();
-            Clipboard cb = ClipboardPool.forPaste(uuid);
-            if (cb == null || cb.getBlockCount() == 0) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
-                return 0;
-            }
-            BlockPos3i origin = atOrigin ? cb.getOrigin() : at != null ? BlockPos3i.of(at[0], at[1], at[2]) : null;
-            BlockPos3i target = origin != null
-                ? origin
+            BlockPos3i place = at != null ? BlockPos3i.of(at[0], at[1], at[2])
                 : BlockPos3i.of(
                     (int) Math.floor(player.getX()),
                     (int) Math.floor(player.getY()),
                     (int) Math.floor(player.getZ()));
-            int n = ClipboardEngine.pasteWithEntities(player, cb, target, ignoreAir);
-            if (n == ClipboardEngine.ERR_NO_SELECTION) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
-                return 0;
-            }
-            if (n == ClipboardEngine.ERR_TOO_LARGE) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-                return 0;
-            }
-            if (selectPasted) {
-                ClipboardBounds bounds = cb.getBounds();
-                BlockPos3i min = bounds.getMin();
-                BlockPos3i max = bounds.getMax();
-                if (min != null && max != null) {
-                    BlockPos3i p1 = BlockPos3i.of(target.getX() + min.getX(), target.getY() + min.getY(), target.getZ() + min.getZ());
-                    BlockPos3i p2 = BlockPos3i.of(target.getX() + max.getX(), target.getY() + max.getY(), target.getZ() + max.getZ());
-                    SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(uuid);
-                    if (sel != null) {
-                        sel.setPos1(p1);
-                        sel.setPos2(p2);
+            int[] result = {1};
+            ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(uuid),
+                cb -> atOrigin && cb.getOrigin() != null ? cb.getOrigin() : place, ignoreAir, (cb, target, n) -> {
+                    if (n < 0) {
+                        source.sendError(BuildPaliCoreFabricMod.msg(n == ClipboardEngine.ERR_TOO_LARGE
+                            ? "msg.clipboard.too_large" : "msg.clipboard.empty"));
+                        result[0] = 0;
+                        return;
                     }
-                    VisualizerNetworkHandler.sendSelectionToPlayer(
-                        uuid,
-                        new BlockPos(p1.getX(), p1.getY(), p1.getZ()),
-                        new BlockPos(p2.getX(), p2.getY(), p2.getZ()),
-                        SelectionPackets.RegionType.CUBOID);
-                }
-            }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                "msg.paste.success", "count", String.valueOf(count)), false);
-            return 1;
+                    if (selectPasted) selectPasted(uuid, cb, target);
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                        "msg.paste.success", "count", String.valueOf(n)), false);
+                });
+            return result[0];
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
     }
 
+    /** The selection moved onto what {@code cb} covers when pasted at {@code target}. */
+    private static void selectPasted(String uuid, Clipboard cb, BlockPos3i target) {
+        ClipboardBounds bounds = cb.getBounds();
+        BlockPos3i min = bounds.getMin();
+        BlockPos3i max = bounds.getMax();
+        if (min == null || max == null) return;
+        BlockPos3i p1 = BlockPos3i.of(target.getX() + min.getX(), target.getY() + min.getY(), target.getZ() + min.getZ());
+        BlockPos3i p2 = BlockPos3i.of(target.getX() + max.getX(), target.getY() + max.getY(), target.getZ() + max.getZ());
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(uuid);
+        if (sel != null) {
+            sel.setPos1(p1);
+            sel.setPos2(p2);
+        }
+        VisualizerNetworkHandler.sendSelectionToPlayer(
+            uuid,
+            new BlockPos(p1.getX(), p1.getY(), p1.getZ()),
+            new BlockPos(p2.getX(), p2.getY(), p2.getZ()),
+            SelectionPackets.RegionType.CUBOID);
+    }
 
     public static int executeRotate(CommandContext<ServerCommandSource> ctx, String axis) {
         int angle = IntegerArgumentType.getInteger(ctx, "angle");

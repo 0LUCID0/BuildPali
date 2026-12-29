@@ -52,7 +52,7 @@ public final class EntitiesAlong {
             // before the blocks go: a painting whose wall has gone drops
             SessionEditRunner.inOrder(player, () -> {
                 held.addAll(move ? EntityCopies.take(player, min, max, shape, description)
-                    : EntityCopies.read(player.getServerWorld(), min, max, shape));
+                    : EntityCopies.allowed(player, EntityCopies.read(player.getServerWorld(), min, max, shape)));
                 return null;
             });
             int done = blocks.getAsInt();

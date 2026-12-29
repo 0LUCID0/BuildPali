@@ -73,8 +73,12 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 
-    testImplementation("org.junit.jupiter:junit-jupiter:${rootProject.property("junit_version")}")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // runs the tests under Fabric's class loader, so a test can bootstrap Minecraft's registries
+    // (the same three as in the core mod: with a launcher of our own the game's classes load outside it)
+    testImplementation("net.fabricmc:fabric-loader-junit:$loaderVersion")
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+    testImplementation(project(":core:mod-fabric-1_21_1", "namedElements")) { isTransitive = false }
 }
 
 tasks.test {

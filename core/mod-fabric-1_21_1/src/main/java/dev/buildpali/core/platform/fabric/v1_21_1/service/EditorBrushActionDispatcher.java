@@ -69,7 +69,7 @@ import java.util.Locale;
 /**
  * Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
  */
-final class EditorBrushActionDispatcher {
+public final class EditorBrushActionDispatcher {
 
     private static final long MIN_INTERVAL_MS = 40L;
     /** Cells a side of the image brush's preview at most (six letters each). */
@@ -103,6 +103,19 @@ final class EditorBrushActionDispatcher {
         }
     }
 
+    /** Sends the picture again after what it may paint with changed ({@code mask texture}, the player's block colours). */
+    public static void refreshImagePreview(ServerPlayerEntity player) {
+        BrushManager mgr = BrushCommandExecutor.getBrushManager();
+        if (mgr != null && mgr.getPlayerBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM) instanceof ImageBrush image) {
+            sendImagePreview(player, image);
+        }
+    }
+
+    private static void sendImagePreview(ServerPlayerEntity player, ImageBrush brush) {
+        List<String> rows = brush == null ? List.of() : brush.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE);
+        ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
+    }
+
     static void configure(ServerPlayerEntity player, EditorActionPayload p) {
         BrushManager mgr = BrushCommandExecutor.getBrushManager();
         if (mgr == null) return;
@@ -116,8 +129,7 @@ final class EditorBrushActionDispatcher {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.heightmap.no_image", "name", p.block().split("\\|")[0]), true);
         }
         if ("image".equals(p.brushType())) {   // what it will paint, for the editor's options; no lines when it can't
-            List<String> rows = brush instanceof ImageBrush image ? image.preview(player.getUuidAsString(), IMAGE_PREVIEW_SIDE) : List.of();
-            ServerPlayNetworking.send(player, new SelectionCustomPayloads.RegistryIdsPayload("image_brush", rows));
+            sendImagePreview(player, brush instanceof ImageBrush image ? image : null);
         }
         if (brush == null && "deform".equals(p.brushType())) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.deform.bad", "expr", p.block()), true);

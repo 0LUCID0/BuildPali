@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command;
 import net.minecraft.server.MinecraftServer;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobControlManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobProgressTracker;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
@@ -338,14 +339,31 @@ public class PlayerWorkQueue {
         // undoing it goes back to the selection of now; without this, to the one of an edit before it
         var selection = UnifiedHistoryService.snapshot(playerId);
         startJob(footprint, label, -1, slot -> {
-            Runnable run = () -> {
+            Runnable apply = () -> {
                 try {
                     UnifiedHistoryService.jobStarting(playerId, selection);
-                    EntityHistory.settle();
                     result[0] = edit.getAsInt();
                 } finally {
                     slot.release();
                 }
+            };
+            Runnable run = () -> {
+                var ready = EntityHistory.whenSettled(playerId);
+                if (ready.isDone()) {
+                    apply.run();
+                    return;
+                }
+                ready.whenComplete((ignored, failure) -> {
+                    if (failure != null) {
+                        slot.release();
+                        return;
+                    }
+                    try {
+                        apply.run();
+                    } catch (RuntimeException ex) {
+                        BuildPaliCoreFabricMod.LOGGER.error("Entity edit failed after loading history chunks", ex);
+                    }
+                });
             };
             if (server.isOnThread()) run.run();
             else server.execute(run);
@@ -420,6 +438,11 @@ public class PlayerWorkQueue {
 
     public String getMultiLineProgress() {
         return progressTracker.getMultiLineProgress();
+    }
+
+    /** Nothing of this player's runs or waits: an edit issued now starts at once. */
+    public boolean isIdle() {
+        return activeJobs.get() == 0 && waitingQueue.isEmpty();
     }
 
     public int getActiveCount() {

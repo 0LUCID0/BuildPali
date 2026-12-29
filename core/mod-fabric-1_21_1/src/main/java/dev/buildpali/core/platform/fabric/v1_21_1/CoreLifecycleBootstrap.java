@@ -8,6 +8,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.ModCommandRegister;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WorldRelight;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.core.platform.fabric.v1_21_1.event.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricChunkUpdatePacer;
@@ -79,6 +80,7 @@ final class CoreLifecycleBootstrap {
         FabricChunkUpdatePacer.register();
         DedicatedBenchProbe.registerEvents();
         WorldRelight.register();
+        EntityHistory.register();
         UtilPregenHandler.register();
 
         try {

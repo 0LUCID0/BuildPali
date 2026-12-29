@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Axis;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.Face;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -280,12 +281,11 @@ public final class SelectionGrabDragController {
         if (grabbedAxis != Axis.NONE && bt != null && !bt.isEmpty() && builderPendingBlocks != 0) {
             int n = Math.abs(builderPendingBlocks);
             switch (bt) {
-                case "move"  -> GuiEditorPackets.op("move", n, builderPendingDir);
-                case "clone" -> GuiEditorPackets.op("clone", n, builderPendingDir);
+                case "move", "clone" -> SelectionCommandHelper.sendCarry(bt, n, builderPendingDir);
                 case "stack" -> {
                     // the count the preview showed (none for a drag under half a length)
                     int count = SelectionGrabPreviewHelper.stackCount(n, SelectionGrabPreviewHelper.axisLength(grabbedAxis));
-                    if (count > 0) GuiEditorPackets.op("stack", count, builderPendingDir);
+                    if (count > 0) SelectionCommandHelper.sendCarry("stack", count, builderPendingDir);
                 }
                 default -> { }
             }

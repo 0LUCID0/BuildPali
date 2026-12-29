@@ -162,6 +162,12 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     }
 
     @Override
+    public boolean isFullCube(String blockId) {
+        Block b = block(blockId);
+        return b != null && Block.isShapeFullCube(b.getDefaultState().getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN));
+    }
+
+    @Override
     public double collisionHeight(String blockId) {
         Block b = block(blockId);
         if (b == null) return 0;

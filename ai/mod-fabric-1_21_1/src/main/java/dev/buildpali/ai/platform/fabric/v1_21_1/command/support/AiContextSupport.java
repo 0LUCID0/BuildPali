@@ -81,7 +81,7 @@ public final class AiContextSupport {
                 }
                 mgr.executeWithPrefix(source, withSlash);
             } catch (Exception e) {
-                source.sendError(Text.translatable("ai.cmd.run_failed", injected, e.getMessage()));
+                source.sendError(Text.translatable("ai.cmd.run_failed", injected, AiErrorText.of(e)));
             }
         }
     }

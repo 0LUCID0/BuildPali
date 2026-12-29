@@ -6,11 +6,14 @@ import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 
 /**
@@ -49,6 +52,43 @@ public final class WorldEditPatterns {
         java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern RATIO_NUMBER =
         java.util.regex.Pattern.compile("\\d+(?:\\.\\d+)?");
+
+    private static final java.util.regex.Pattern HELD_WITH_STATE = java.util.regex.Pattern.compile(
+        "(hand|offhand|pos1)(\\[[^\\]]+])", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern PLAYER_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,16}");
+    private static final java.util.regex.Pattern MOB_ID = java.util.regex.Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+");
+    private static final Set<String> WOOL_COLOURS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple",
+        "blue", "brown", "green", "red", "black")));
+
+    /** Whether {@code t} is a block with data behind a {@code |}, WorldEdit's sign text, head owner or spawner mob. */
+    static boolean hasBlockData(String t) {
+        return !t.startsWith("#") && MaskParser.splitTop(t, '|', false).size() > 1;
+    }
+
+    private static String convertBlockData(String t) {
+        List<String> parts = MaskParser.splitTop(t, '|', false);
+        String block = parts.get(0).trim();
+        int state = block.indexOf('[');
+        String id = (state < 0 ? block : block.substring(0, state)).toLowerCase(Locale.ROOT);
+        String first = parts.get(1).trim();
+        if (parts.size() == 2 && first.startsWith("{")) return block + first;
+        if (id.endsWith("_sign") && parts.size() <= 5) {
+            StringBuilder out = new StringBuilder("sign(").append(block);
+            for (String line : parts.subList(1, parts.size())) {
+                out.append(",'").append(line.replace("'", "''").replace("$", "$$")).append('\'');
+            }
+            return out.append(')').toString();
+        }
+        if ((id.endsWith("player_head") || id.endsWith("player_wall_head")) && parts.size() == 2 && PLAYER_NAME.matcher(first).matches()) {
+            return "nbt(" + block + ",'{profile:{name:\"" + first + "\"}}')";
+        }
+        String mob = first.toLowerCase(Locale.ROOT);
+        if (id.endsWith("spawner") && parts.size() == 2 && MOB_ID.matcher(mob).matches()) {
+            return "nbt(" + block + ",'{SpawnData:{entity:{id:\"" + (mob.indexOf(':') < 0 ? "minecraft:" + mob : mob) + "\"}}}')";
+        }
+        return t;
+    }
 
     /** Returns {@code true} if {@code token} is a legacy `#name` without arguments. */
     static boolean isLegacyHash(String token) {
@@ -97,6 +137,13 @@ public final class WorldEditPatterns {
             return "clipboard(" + clip.group(1) + "," + clip.group(2) + "," + clip.group(3) + ")";
         }
 
+        // hand[facing=east]
+        Matcher held = HELD_WITH_STATE.matcher(t);
+        if (held.matches()) return held.group(1).toLowerCase(Locale.ROOT) + "(" + held.group(2) + ")";
+
+        // FAWE: a colour's name alone is that wool
+        if (WOOL_COLOURS.contains(lower)) return lower + "_wool";
+
         // ## / ##tag / ##*tag
         if ("##".equals(t)) return "existing()";
         if (t.startsWith("##")) {
@@ -109,7 +156,8 @@ public final class WorldEditPatterns {
 
         // ^oak_stairs / ^[facing=north]
         if (t.startsWith("^")) {
-            return "keep(" + t.substring(1).trim() + ")";
+            String kept = t.substring(1).trim();
+            return "keep(" + (kept.startsWith("##") ? kept.substring(1) : kept) + ")";
         }
 
         // *oak_log
@@ -139,6 +187,9 @@ public final class WorldEditPatterns {
         if (pct.matches()) {
             return "weight(" + pct.group(1) + "," + convertItem(pct.group(2).trim()) + ")";
         }
+
+        // oak_sign|Line 1|Line 2, player_head|name, spawner|pig, chest|{Lock:"a"}
+        if (hasBlockData(t)) return convertBlockData(t);
 
         // stone:3 or oak_stairs[facing=north]:2.5
         String[] ratio = splitTrailingRatio(t);
@@ -190,9 +241,6 @@ public final class WorldEditPatterns {
         if (lower.startsWith("#color:")) {
             return "color(" + t.substring("#color:".length()).trim() + ")";
         }
-        if (lower.startsWith("#color[") && t.endsWith("]")) {
-            return "color(" + t.substring("#color[".length(), t.length() - 1).trim() + ")";
-        }
         if (lower.startsWith("#scatter")) {
             return convertScatter(t);
         }
@@ -214,8 +262,8 @@ public final class WorldEditPatterns {
                 return "desaturate(percent(" + a.get(0).trim() + "))";
             }
         }
-        if (starts(lower, "#saturate[", "#averagecolor[", "#averagecolour[")) {
-            String fn = lower.startsWith("#saturate[") ? "saturate" : "averagecolor";
+        if (starts(lower, "#color[", "#colour[", "#saturate[", "#averagecolor[", "#averagecolour[")) {
+            String fn = lower.startsWith("#saturate[") ? "saturate" : lower.startsWith("#colo") ? "color" : "averagecolor";
             if (a.size() == 1) return fn + "(" + a.get(0).trim() + ")";
             if (a.size() >= 3) return fn + "(" + a.get(0).trim() + "," + a.get(1).trim() + "," + a.get(2).trim() + ")";
         }
@@ -258,6 +306,10 @@ public final class WorldEditPatterns {
         if (lower.startsWith("#offset[") && a.size() == 4) {
             return "offset(" + a.get(1).trim() + "," + a.get(2).trim() + "," + a.get(3).trim()
                 + "," + wrapIfList(convert(a.get(0))) + ")";
+        }
+        if (lower.startsWith("#offset[") && a.size() == 2) {   // one number for all three directions
+            String by = a.get(1).trim();
+            return "offset(" + by + "," + by + "," + by + "," + wrapIfList(convert(a.get(0))) + ")";
         }
         if (starts(lower, "#relative[", "#~[", "#r[", "#rel[") && a.size() == 1) {
             return "relative(" + wrapIfList(convert(a.get(0))) + ")";

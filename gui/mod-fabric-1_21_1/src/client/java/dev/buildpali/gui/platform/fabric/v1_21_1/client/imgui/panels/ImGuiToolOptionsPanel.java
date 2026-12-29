@@ -1294,6 +1294,8 @@ public final class ImGuiToolOptionsPanel {
         }
 
         sectionAccentHeader(tr("gui.sel.entities_header"));
+        // the clipboard panel's check: copies, cuts, saved selections and the gizmo's moves follow it
+        if (toggleSwitchRow("##sel_ent_along", tr("gui.panel.clip.include_entities"), st.copyEntities)) st.copyEntities = !st.copyEntities;
         if (smallButton(tr("gui.sel.entities_remove") + "##sel_ent_rm")) {
             GuiEditorPackets.entityRemove("all", 0, BlockPos.ORIGIN, true);
         }

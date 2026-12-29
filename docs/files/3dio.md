@@ -90,6 +90,7 @@ Schematic file formats read and written with Minecraft's own NBT classes, regist
 ## 3dio/mod-fabric-1_21_1/src/test/java/dev/buildpali/io/platform/fabric/v1_21_1/format
 
 - `NbtBlocksTest.java` — Pins block-entity NBT round trips through clipboard blocks, null on bad SNBT, and sorted state strings for unknown ids.
+- `SchematicEntitiesTest.java` — Pins where each schematic format counts its entities from, and that they lose their old identity on the way in.
 - `SpongeSchemIOTest.java` — Pins that block-entity data read from a schematic carries the file's data version, and none when it is current.
 
 ## 3dio/mod-forge-1_21_1

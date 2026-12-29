@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
+import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
@@ -58,12 +59,22 @@ public final class BrushApplyExecutor {
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
     private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
+        int[] placed = {0};
         // after /bp schematic loadall, one of the loaded clipboards at random
-        var clipboard = ClipboardPool.forPaste(player.getUuidAsString());
-        if (clipboard == null || clipboard.getBlockCount() == 0) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"), true);
-            return 0;
-        }
+        ClipboardEngine.pasteInTurn(player, () -> ClipboardPool.forPaste(player.getUuidAsString()), cb -> cornerAround(cb, at), true,
+            (cb, corner, blocks) -> {
+                if (blocks < 0) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg(blocks == ClipboardEngine.ERR_TOO_LARGE
+                        ? "msg.clipboard.too_large" : "msg.clipboard.empty"), true);
+                } else {
+                    placed[0] = blocks;
+                }
+            });
+        return placed[0];
+    }
+
+    /** Where {@code clipboard} is pasted for the middle of its blocks to land on {@code at}. */
+    private static BlockPos3i cornerAround(Clipboard clipboard, BlockPos3i at) {
         int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         clipboard.streamBlocks().forEach(e -> {
             BlockPos3i p = e.position();
@@ -71,9 +82,8 @@ public final class BrushApplyExecutor {
             lo[0] = Math.min(lo[0], p.getX()); lo[1] = Math.min(lo[1], p.getY()); lo[2] = Math.min(lo[2], p.getZ());
             hi[0] = Math.max(hi[0], p.getX()); hi[1] = Math.max(hi[1], p.getY()); hi[2] = Math.max(hi[2], p.getZ());
         });
-        if (lo[0] == Integer.MAX_VALUE) return 0;
-        BlockPos3i corner = BlockPos3i.of(at.getX() - (lo[0] + hi[0]) / 2, at.getY() - (lo[1] + hi[1]) / 2, at.getZ() - (lo[2] + hi[2]) / 2);
-        return ClipboardEngine.paste(player, clipboard, corner, true);
+        if (lo[0] == Integer.MAX_VALUE) return at;
+        return BlockPos3i.of(at.getX() - (lo[0] + hi[0]) / 2, at.getY() - (lo[1] + hi[1]) / 2, at.getZ() - (lo[2] + hi[2]) / 2);
     }
 
     /** @return number of block writes queued, or -1 on failure. */

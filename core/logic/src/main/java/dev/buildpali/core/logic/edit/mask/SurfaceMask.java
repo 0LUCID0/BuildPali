@@ -88,7 +88,7 @@ public class SurfaceMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return horizontalOnly ? "#wall" : "#surface";
+        return horizontalOnly ? "wall()" : "surface()";
     }
 }
 

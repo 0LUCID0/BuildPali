@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -150,7 +151,10 @@ public class BlockMask implements Mask {
 
     @Override
     public String toString() {
-        return "BlockMask" + allowedBlocks;
+        if (allowedBlocks.isEmpty()) return "false";
+        Set<String> names = new TreeSet<>();
+        for (String id : allowedBlocks) names.add(id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id);
+        return String.join("|", names);
     }
 }
 

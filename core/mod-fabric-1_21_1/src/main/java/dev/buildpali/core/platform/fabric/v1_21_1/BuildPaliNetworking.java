@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
@@ -91,7 +92,10 @@ final class BuildPaliNetworking {
         // block colours of the player's pack: their colour patterns and pictures pick from them
         ClientPackets.register(BlockColorsPayload.ID, BlockColorsPayload.CODEC,
             ClientPackets.Access.own("block colours"), 80, 4,
-            (player, payload) -> BlockColorTable.receive(player.getUuidAsString(), payload.first(), payload.last(), payload.chunk()));
+            (player, payload) -> {
+                BlockColorTable.receive(player.getUuidAsString(), payload.first(), payload.last(), payload.chunk());
+                if (payload.last()) EditorBrushActionDispatcher.refreshImagePreview(player);
+            });
         // textured BPT1 thumbnail for a freshly saved .bpobj object archive: only one the server asked this player for
         ClientPackets.register(ObjectThumbUploadPayload.ID, ObjectThumbUploadPayload.CODEC,
             ClientPackets.Access.own("thumbnail the server asked for"), 8, 1, (player, payload) -> {

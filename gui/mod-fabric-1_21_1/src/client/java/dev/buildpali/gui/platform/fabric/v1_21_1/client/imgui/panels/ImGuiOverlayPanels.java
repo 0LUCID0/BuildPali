@@ -498,23 +498,37 @@ public final class ImGuiOverlayPanels {
         ImGui.separator();
         int flags = imgui.flag.ImGuiTableFlags.SizingFixedFit | imgui.flag.ImGuiTableFlags.ScrollY | imgui.flag.ImGuiTableFlags.NoSavedSettings;
         ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.CellPadding, 4f, 1f);
-        if (ImGui.beginTable("##keybindings", editable ? 4 : 2, flags)) {
+        // as wide as the widest key: a button in a column that fits its content would fold into it instead
+        float primary = 0f, secondary = 0f, reset = 1f;
+        boolean stacked = false;   // both keys in one column, when beside them the action would be cut inside a word
+        if (editable) {
+            float padding = 2f * ImGui.getStyle().getFramePaddingX() + 2f, word = 0f;
+            float capture = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x;
+            primary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.primary")).x);
+            secondary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.secondary")).x);
+            for (var binding : km.getKeybindings().values()) {
+                primary = Math.max(primary, ImGui.calcTextSize(binding.getPrimaryDisplay()).x);
+                secondary = Math.max(secondary, ImGui.calcTextSize(binding.getSecondaryDisplay()).x);
+                for (String part : txt(binding.getName()).split(" ")) word = Math.max(word, ImGui.calcTextSize(part).x);
+                if (km.isModified(binding)) reset = ImGui.calcTextSize(tr("gui.common.reset")).x + padding;
+            }
+            primary += padding;
+            secondary += padding;
+            float gaps = 8f * 4 + ImGui.getStyle().getScrollbarSize();   // four columns' cell padding
+            stacked = ImGui.getContentRegionAvail().x - primary - secondary - reset - gaps < word;
+            if (stacked) primary = Math.max(primary + 4f + ImGui.calcTextSize("+").x + padding, secondary);
+        }
+        if (ImGui.beginTable(stacked ? "##keybindings_stacked" : "##keybindings", stacked ? 3 : editable ? 4 : 2, flags)) {
             ImGui.tableSetupScrollFreeze(0, 1);
             ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.action")), imgui.flag.ImGuiTableColumnFlags.WidthStretch);
             if (editable) {
-                // as wide as the widest key: a button in a column that fits its content would fold into it instead
-                float primary = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x, secondary = primary;
-                for (var binding : km.getKeybindings().values()) {
-                    primary = Math.max(primary, ImGui.calcTextSize(binding.getPrimaryDisplay()).x);
-                    secondary = Math.max(secondary, ImGui.calcTextSize(binding.getSecondaryDisplay()).x);
-                }
-                float padding = 2f * ImGui.getStyle().getFramePaddingX() + 2f;
-                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.primary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, primary + padding);
-                ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.secondary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, secondary + padding);
+                ImGui.tableSetupColumn(txt(tr(stacked ? "gui.settings.keys.col.keys" : "gui.settings.keys.col.primary")),
+                    imgui.flag.ImGuiTableColumnFlags.WidthFixed, primary);
+                if (!stacked) ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.secondary")), imgui.flag.ImGuiTableColumnFlags.WidthFixed, secondary);
+                ImGui.tableSetupColumn("##reset", imgui.flag.ImGuiTableColumnFlags.WidthFixed, reset);
             } else {
                 ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.keys")));
             }
-            if (editable) ImGui.tableSetupColumn("##reset");
             ImGui.tableHeadersRow();
             boolean compactSlots = !editable && q.isEmpty();
             for (int slot = 1; compactSlots && slot <= 5; slot++)
@@ -546,7 +560,9 @@ public final class ImGuiOverlayPanels {
                     }
                     ImGui.tableNextRow();
                     ImGui.tableNextColumn();
+                    ImGui.pushTextWrapPos(0f);
                     ImGui.textUnformatted(txt(label));
+                    ImGui.popTextWrapPos();
                     if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(b.scope.getDisplay(), null);
                     if (km.hasConflict(b)) {
                         ImGui.sameLine(0, 4f);
@@ -573,7 +589,8 @@ public final class ImGuiOverlayPanels {
                         }
                         if (cap0) ImGui.popStyleColor();
 
-                        ImGui.tableNextColumn();
+                        if (!stacked) ImGui.tableNextColumn();
+                        else if ("NONE".equals(sDisp)) ImGui.sameLine(0, 4f);
                         boolean cap1 = keyName.equals(capturingKeyId) && capturingKeySlot == 1;
                         if (cap1) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
                         String b1Txt = cap1 ? tr("gui.settings.keys.press_key") : ("NONE".equals(sDisp) ? "+" : sDisp);
