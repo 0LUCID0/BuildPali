@@ -20,6 +20,7 @@
 | CMD-OPT-05 | 어느 `/bp` 명령이든 `for=(i=1..5)`를 붙이면 `$i`에 수를 하나씩 넣어 그 횟수만큼 실행한다. 범위가 여럿이면 모든 조합이고 뒤의 범위가 먼저 돌며, 뒤의 범위는 앞의 이름을 쓸 수 있고(`r=1..$f`) `where=식`은 식이 0이 아닌 조합만 남긴다(모두 합쳐 4096개까지). 나중에 실행할 글을 저장하는 명령(`custom`, 도구 명령)의 글과 별칭 호출의 `for=`는 풀지 않고 그대로 둔다. 매크로 녹화에는 쓴 그대로 한 줄로 남는다 | `CommandVariablesTest`, `command.repeat_for` | `CommandVariables`, `LineRuns`, `LineVariables`, `ValueTemplate` |
 | CMD-OPT-06 | `for=` 줄은 편집 하나다: 모든 줄을 먼저 검사해 하나라도 틀리면 그 줄을 보여 주고 아무것도 실행하지 않으며, 작업 큐로 하는 편집은 되돌리기 한 번에 모두 사라지고, 실행 중에 취소하거나 멈추면 아직 시작하지 않은 나머지도 함께 끝난다 | `command.repeat_for` | `LineRuns`, `PlayerWorkQueue`, `FormReader` |
 | CMD-OPT-07 | `for=`를 잘못 쓰면(괄호 없음, `이름=처음..끝`이 아님, 두 번 씀, 남는 조합 없음) 고친 형태나 틀린 부분을 알려 주고 거절한다. 치는 동안에는 다 쓰지 않은 `for=(`도 빨갛게 되지 않고, 옵션을 받는 명령은 탭 완성에서 제안한다 | `CommandVariablesTest`, `LineVariablesTest` | `CommandVariables`, `LineVariables`, `OptionsArgument` |
+| CMD-OPT-08 | `for=`·`nbt`·`sign`의 범위 자리에 `n=list(이름)`을 쓰면 서버의 `config/buildpali/lists/이름.txt`를 위에서부터 한 줄씩 값으로 쓴다(빈 줄은 건너뜀). `list(이름,3..5)`는 그 줄들, `list(이름,$i)`는 i번째 줄이고 마지막 줄을 넘는 번호는 빠진다. 쉼표로 나눈 줄은 `$n.1`, `$n.2`로 나눠 쓴다. 줄은 글일 뿐이라 그 안의 `$`는 풀지 않는다. 이름에는 글자·숫자·`_`·`-`만 써서 그 폴더 밖은 읽을 수 없고, 없는 목록, UTF-8이 아니거나 1MB보다 큰 파일은 거절한다 | `ValueListFilesTest`, `command.list_file` | `ValueListFiles`, `ValueTemplate`, `OptionsArgument` |
 | CMD-NUM-01 | 높이 인자(`near remove above`/`below`, `shape` 원기둥·원뿔·직육면체, `selection` 원기둥, `tool brush cylinder`)는 1부터 받고, 실행한 월드의 높이(차원 타입의 높이, 데이터팩·모드가 바꾼 값 포함)보다 크면 그 높이를 적어 거절한다. | 수동 | `NumberArguments`, `UtilCommands`, `ShapeCommands`, `SelCommands`, `BrushCommands`, `EditCommands`, `BrushAdvancedCommands` |
 | CMD-FORM-01 | 해석된 명령 하나는 표준 형태(경로, 레지스트리 타입이 붙은 자리, 이름순 옵션)가 되고, 그 정규 글을 다시 읽으면 같은 형태다. 플래그는 `이름=값`으로 펼쳐진다(`-h`와 `hollow=true`는 같은 형태). `/bp` 트리의 모든 인자는 레지스트리 타입 하나(범위 포함, 예: `integer(1..4064)`)를 가진다 | `FormReaderTest` | `FormReader`, `CommandForm`, `OptionsArgument`, `BuiltinTypes`, `TypeRegistry` |
 | CMD-FORM-02 | GUI 편집기의 작업 단추(채우기·바꾸기·쌓기·선택 변형·클립보드·되돌리기, 손잡이로 하는 제자리 회전·반전·밀어내기)는 서버에서 `/bp` 줄을 만들어 플레이어로 명령 해석기에 넘기므로 채팅에 친 명령과 같은 타입·범위·권한 검사를 받는다. 보내는 줄은 모두 명령 트리에서 해석된다 | `EditorOpCommandTest` | `EditorOpActionDispatcher`, `GuiEditorPackets` |
@@ -30,7 +31,7 @@
 | CMD-TREE-04 | 키워드 인자(방향·축·미로 알고리즘·노이즈)의 집합은 정식 낱말만 가진다. 줄임과 다른 이름(`u` `d` `n` `s` `e` `w`, `div`, `backtracker`, `worley` …)은 별칭 묶음의 `words` 절(낱말 → 정식 낱말)이 맡아 그 낱말을 가진 모든 집합에서 통하고(`s`는 방향 south이자 축 z), 묶음을 끄면 함께 빠진다. 자동 완성은 정식 낱말만 보인다 | `KeywordSetTest`, `PresetPackManagerTest`, `MazeAlgorithmKindTest`, `NoiseKindTest` | `KeywordSet`, `PresetPackManager`, `PresetPackService`, `PresetPackCodec`, `core/logic/src/main/resources/presets/short_names.json` |
 | CMD-TREE-02 | `docs/spec/command-tree.txt`(명령 참조 `COMMANDS.md`의 원본)는 코어가 등록하는 `/bp` 명령과 줄마다 같다. 다른 모듈이 실행 중에 더하는 줄은 테스트에 모듈 이름과 함께 적는다 | `CommandTreeDocTest` | `ModCommandRegister`, `FormReader` |
 | CMD-GRAMMAR-01 | 타입 붙은 명령 목록에서 GBNF(llama.cpp)와 JSON 스키마(Ollama `format`)를 만든다: 명령 줄 하나가 대안 하나이고, 인자는 타입마다 규칙 하나(키워드 집합은 정식 낱말만, 수치는 범위를 스키마의 최소·최대로). `/bp` 트리 전체로 만든 GBNF는 쓰는 규칙이 모두 정의돼 있다. MCP `command.list`는 같은 목록으로 인자 이름·종류·필수 여부를 싣는다 | `CommandGrammarTest`, `FormReaderTest` | `CommandGrammar`, `CommandCatalog`, `FormReader`, `BpCommandReference` |
-| CMD-DIR-01 | 방향 인자의 `me`와 방향을 생략한 명령(이동·쌓기·복제·돌출·선택 영역 늘이기, 도형 `dir=me`)은 명령을 낸 순간 플레이어가 보는 방향 하나로 정해진다: 위아래로 45도 이상 기울면 `up`/`down`, 아니면 가로 방향. 축 인자(뒤집기·회전 축)의 `me`는 그 방향의 축이다. 명령이 하는 일이 방향이면 위치 인자 `<dir>`(이동·쌓기·복제·돌출·선택 영역 늘이기·줄이기·옮기기), 놓는 모양을 바꾸면 옵션 `dir=`(도형, 아이템 브러시)이다. `dir=`는 방향 낱말 전부와 `me`를 받고, 땅에 세우는 레시피는 `up`/`down`을 이유와 함께 거절하며 `me`는 시선의 가로 방향이다 | `KeywordSetTest`, `OptionsSiblingOrderingTest` | `Direction`, `DirectionArgumentType`, `AxisArgumentType`, `SelectionOperations`, `ShapeCommands`, `OptionsArgument`, `BrushAdvancedCommands` |
+| CMD-DIR-01 | 방향 인자의 `me`와 방향을 생략한 명령(이동·쌓기·복제·돌출·선택 영역 늘이기, 도형 `dir=me`)은 명령을 낸 순간 플레이어가 보는 방향 하나로 정해진다: 위아래로 45도 이상 기울면 `up`/`down`, 아니면 가로 방향. `forward` `back` `left` `right`는 위아래로 보든 상관없이 플레이어가 향한 가로 방향의 앞·뒤·왼쪽·오른쪽이고, 방향을 받는 곳이면 어디서나 쓴다(축 인자는 제외). 축 인자(뒤집기·회전 축)의 `me`는 그 방향의 축이다. 명령이 하는 일이 방향이면 위치 인자 `<dir>`(이동·쌓기·복제·돌출·선택 영역 늘이기·줄이기·옮기기), 놓는 모양을 바꾸면 옵션 `dir=`(도형, 아이템 브러시)이다. `dir=`는 방향 낱말 전부와 `me`를 받고, 땅에 세우는 레시피는 `up`/`down`을 이유와 함께 거절하며 `me`는 시선의 가로 방향이다 | `KeywordSetTest`, `OptionsSiblingOrderingTest`, `commands.alias_explain_nested` | `Direction`, `DirectionArgumentType`, `AxisArgumentType`, `SelectionOperations`, `ShapeCommands`, `OptionsArgument`, `BrushAdvancedCommands` |
 | CMD-DIR-02 | 방향·축 낱말은 `Direction`·`Axis` 한 곳에서 온다. 이름이 `dir`·`axis`인 명령 인자는 공용 인자 타입을 쓰고, 명령·GUI·AI·지형 코드는 방향 낱말을 손으로 늘어놓지 않는다(벡터는 `Direction.toward`로 방향이 된다) | `staticAudit`, `KeywordSetTest` | `Direction`, `Axis`, `DirectionArgumentType`, `AxisArgumentType`, `CompassService`, `SelectionGrabHandler`, `GuiEventHandler` |
 
 #### 권한
@@ -127,6 +128,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
+| CMD-EDIT-ENT-01 | `edit move`·`edit stack`·`edit clone`에 `entities=true`(`-e`)를 주면 선택 영역 안의 엔티티(플레이어 제외)도 블록과 함께 가고, 옮긴 엔티티는 같은 엔티티로 남는다. 새로 놓을 수가 4096개를 넘으면 아무것도 하지 않고 거절한다. 블록과 엔티티는 되돌리기 한 번이다. 옵션이 없으면 엔티티는 그대로 있다 | `entities.go_with_edits` | `EntitiesAlong`, `EntityCopies`, `EntityHistory`, `EditCommandExecutors` |
 | CMD-EDIT-12 | `edit move <1~1000> [방향]`은 블록을 옮기고 원래 자리는 비운다. 방향 생략 시 me | `selection.move` | `MoveSelectionCommand`, `EditCommands` |
 | CMD-EDIT-13 | `edit stack <1~100> [방향]`은 선택 영역을 그 방향으로 이어 붙여 반복한다 | `selection.stack` | `StackSelectionCommand`, `EditCommands` |
 | CMD-EDIT-14 | `edit clone <1~1000> [방향]`은 원본을 남긴 채 그만큼 떨어진 곳에 복제본을 놓는다 | `selection.clone` | `CloneSelectionCommand`, `EditCommands` |
@@ -179,7 +181,7 @@
 | CMD-NEAR-02 | `near fill <패턴> <반경> [깊이] [recursive=true] [at=x,y,z] [mask=]`는 주변 구멍을 채운다 | 수동 | `UtilCommandExecutor`, `UtilCommands` |
 | CMD-NEAR-03 | `near remove above`/`below <크기> [높이] [at=x,y,z] [mask=]`는 위·아래 블록을 없애고, `near remove block <마스크> <반경> [at=] [mask=]`는 마스크에 맞는 블록을 없앤다 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-NEAR-04 | `near extinguish` `[반경, 기본 40] [at=x,y,z] [mask=]`는 주변 불을 끈다 | `util.extinguish` | `UtilSubcommandExecutors`, `UtilCommands` |
-| CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다 | 수동 | `UtilEntityCleanupHandler`, `UtilCommandExecutor` |
+| CMD-NEAR-05 | `near remove mobs [반경] [armorstands=true] [at=x,y,z]`는 적대적 몹(`armorstands=true`면 갑옷 거치대까지)을 없애고, `near remove entity <종류> [반경] [at=x,y,z]`는 지정 엔티티를 없앤다. 반경 생략 시 서버 `maxSearchRadius`를 쓴다. 전리품은 나오지 않고 `/bp history undo` 한 번으로 돌아온다 | `entities.remove_undo` | `UtilEntityCleanupHandler`, `UtilCommandExecutor`, `EntityHistory` |
 | CMD-NEAR-07 | `near flora/forest/pumpkins`는 중심 위치(생략 시 플레이어, `at=x,y,z`·`mask=` 지원) 주변 작업량 반경 안에 식물·나무·호박을 밀도만큼 놓는다 | `gen.pumpkins` | `UtilCommands`, `FeatureScatter`, `ShapeCommandExecutor` |
 | CMD-NEAR-08 | `near replace`에서 `existing()`과 `!air()`는 모든 공기 변종을 제외한다. 원본 필터 또는 대안 목록에 단독 `*`가 있으면 치환 전에 거절하고 `existing()`을 안내한다 | `UtilEditEngineTest` | `UtilEditEngine`, `UtilCommandExecutor` |
 | CMD-NEAR-09 | 브러시로만 있던 지형 연산(`erode` `raise` `lower` `flatten` `dilate` `gravity` `pull` `morph` `scatter` `splatter` `layer`)은 `near <연산> <반경> … [at=] [mask=]`으로도 부를 수 있고(`layer`는 `mid=`/`base=` 포함), 같은 브러시를 그 점(생략 시 선 자리)에서 한 번 실행한다. `near sculpt`·`near dress`·`near biome`도 브러시 반경 한도를 쓰며, 반경이 서버의 브러시 한도보다 크면 한도를 적어 거절한다 | `OptionsSiblingOrderingTest` | `NearBrushCommands`, `BrushApplyExecutor`, `NearSculptCommandHandler`, `Clentaminator`, `EditLimits` |
@@ -239,6 +241,7 @@
 | CMD-MASK-04 | 함수 마스크는 `이름(인자)`로 쓰고 인자가 없어도 `()`가 필요하며, 범위는 `a..b`, 이름 붙인 인자(`size=`)는 맨 끝. 수는 그 값의 기본 단위(비율 0..1, 각도는 도)이고 `percent()`, `deg()`, `rad()`, `slope()`가 다른 단위를 말한다. 괄호 없는 함수 이름이나 모르는 함수, 틀린 인자는 쓰는 법을 보여 주며 거절 | `MaskTest`, `mask.we_space_and_surface`, `mask.fawe_adjacent_angle_yaxis` | `MaskFunctions`, `MaskParser`, `AdjacentMask` |
 | CMD-MASK-05 | WorldEdit/FAWE 마스크 표기는 `/bp`에서 바꿔 쓴 표기를 보여 주며 거절되고, `we_compat`의 `wemask` 인자만 그 표기를 변환한다 | `MaskTest`, `FaweMaskSyntaxTest`, `AliasArgsTest` | `WorldEditMasks`, `MaskParser`, `AliasArgs` |
 | CMD-MASK-06 | `regex('…')`는 네임스페이스를 포함한 블록 ID 전체를 Java 정규식으로 검사한다. 식 속 연산자는 정규식 뜻으로 읽고 잘못된 식은 거절한다. FAWE의 블록 ID 정규식 마스크는 호환 입력에서 표준 함수로 변환한다 | `MaskTest`, `AliasArgsTest` | `BlockIdRegexMask`, `MaskFunctions`, `WorldEditMasks` |
+| CMD-MASK-07 | 이웃을 세는 마스크는 `beside`(옆 4칸), `touching`(면이 닿는 6칸), `around`(모서리와 꼭짓점까지 26칸)이고 뒤에 개수 범위를 붙인다(생략하면 하나 이상). `near(마스크,거리)`는 맞는 블록이 거리(1~10블록, 직선) 안에 있는 칸이며 맞는 칸 자신도 든다. 편집이 쓰기 전의 블록으로 판단한다 | `MaskTest`, `NeighbourReadOrderTest`, `command.list_file` | `AdjacentMask`, `NearMask`, `MaskFunctions` |
 
 ### 도형과 지형 생성
 
@@ -332,6 +335,10 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
+| CMD-GEN-09 | `generate image <파일> [폭 1~256] [wall=true] [dither=] [palette=] [map=] [at=]`은 그림을 콘크리트·양털·테라코타(`//gtexture`로 좁힌 것만)로 보는 방향 앞에 눕히거나(기본) 세운다. 폭을 생략하면 픽셀마다 한 칸이고, 줄일 때는 칸에 드는 픽셀의 평균색을 쓴다. 절반 넘게 투명한 칸은 비운다. `at=`은 왼쪽 아래 칸이 놓일 자리다 | `BlockPictureTest`, `gen.image_in_blocks` | `ImageBlocks`, `BlockPicture`, `ImagePalette` |
+| CMD-GEN-10 | 그림의 `dither=`는 블록에 없는 색을 만드는 방식이다: `none`(기본, 가장 가까운 블록 하나), `blue`(고르게 흩음), `bayer`(규칙 무늬), `diffuse`(모자란 색을 옆 칸으로 넘김). `tool brush image`도 같은 값을 받으며, 같은 그림·크기·설정이면 결과가 같다 | `BlockPictureTest`, `gen.image_dithered` | `BlockPicture`, `ImageBlocks`, `ImageBrush` |
+| CMD-GEN-11 | 그림의 `palette=<마스크>`는 쓸 블록을 고른다: 꽉 찬 건축 블록 중 마스크에 맞는 것을 모두 쓰고(기본 세 블록군 밖도 된다), 하나도 없으면 아무것도 놓지 않고 알린다. `tool brush image`도 같다 | `ImageBrushTest`, `gen.image_for_a_map` | `ImagePalette`, `ImageBlocks`, `ImageBrush` |
+| CMD-GEN-12 | `generate image … map=flat`은 지도에 보이는 색으로 고르고 그림 위쪽을 북쪽으로 눕힌다. `map=steps`는 북쪽 칸보다 높으면 밝고 낮으면 어두운 지도의 명암까지 높낮이로 만들며, 가장 낮은 높이로 쌓는다. 둘 다 첫 줄의 명암을 맞출 기준 줄을 북쪽에 하나 더 놓고, `at=`은 그 줄 바로 남쪽의 북서쪽 칸이다. `wall=true`와 함께 쓸 수 없고, 월드 높이를 넘으면 거절한다 | `MapArtTest`, `gen.image_for_a_map` | `MapArt`, `ImageBlocks`, `PlatformBlockInfo` |
 | CMD-GEN-08 | `near biome <바이옴> <반경 0~64> [at=]`은 플레이어(또는 `at=`의 점) 둘레 원 안의 바이옴을 바꾼다. 선택 영역 전체는 `edit biome set`이다 | 수동 | `ShapeCommandExecutor`, `GenTerrainCommandHandler`, `GenExecutionHelper` |
 
 #### Curve / Gen
@@ -357,9 +364,9 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 플레이어 발 위치 기준으로 복사한다(`-e` 엔티티, `-b` 바이옴, `-eb` 둘 다) | `clipboard.copy_paste` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityClipboardHandler` |
+| CMD-CLIP-01 | `clipboard copy`는 선택 영역을 가장 작은 모서리 기준으로 복사한다(`-e`면 엔티티도) | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
 | CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
-| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(`-e`, `-b`) | 수동 | `BasicClipboardActionHandler` |
+| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다. 엔티티는 그대로 남고, `entities=true`(`-e`)를 주면 엔티티도 잘라내며 되돌리기 한 번으로 함께 돌아온다. 편집기의 잘라내기 버튼과 키는 클립보드 패널의 '엔티티 포함'을 따른다 | `entities.go_with_edits` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipboardCommandHelper` |
 
 #### 2. 붙여넣기 (Paste) 및 고급 플래그
 
@@ -409,6 +416,7 @@
 | CMD-HISTORY-01 | `history undo`/`redo`는 마지막 작업(선택 영역 변경 또는 블록 편집)을 되돌리고, 편집이 아직 돌거나 대기 중이면 그 편집을 되돌린다 | `history.undo_big_chunk_edit`, `HistoryServiceImplTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
 | CMD-HISTORY-02 | `history undo [1~1000]` 또는 `history undo <auto/block/selection/clipboard/tool/all> [1~1000]`는 그 종류를 그 횟수만큼 되돌리고, 모르는 종류는 거절한다 | `edit.section_fill_undo`, `OptionsSiblingOrderingTest` | `UnifiedHistoryHandler`, `HistoryCommands` |
 | CMD-HISTORY-03 | 여러 사람이 같은 칸을 고쳤을 때 `undo`는 자기 편집만 없던 일로 한다: 뒤에 다른 사람이 바꾼 칸은 그대로 두고, 그 사람이 나중에 되돌리면 두 편집 전 블록이 돌아온다. `redo`는 지금 하는 새 편집처럼 그 칸을 덮어쓰고, 다시 `undo`하면 덮어쓴 칸이 다른 사람의 블록으로 돌아온다. 남겨 두거나 덮어쓴 칸이 있으면 그 수를 알린다 | `CrossSourceUndoTest` | `HistoryServiceImpl`, `HistoryCommandHandler`, `ShapeCommandExecutor` |
+| CMD-HISTORY-15 | 되돌릴 수 있는 편집 수(`historyMaxUndoCount`, 기본 20)를 넘으면 가장 오래된 편집 하나만 잊는다. 남은 편집은 디스크로 옮겨진 것도 모두 되돌릴 수 있고, 한도를 바꾸고 설정을 다시 읽으면 바로 적용된다 | `HistoryStorageModeTest` | `HistoryServiceImpl`, `BuildPaliCoreFabricMod` |
 | CMD-HISTORY-04 | `history rollback <플레이어>`는 그 플레이어의 편집만 없던 일로 한다: 그 뒤에 다른 사람이 바꾼 칸은 남기고 그 수를 알리며, 그 편집들 사이에 다른 사람이 바꾼 칸은 그 사람의 블록으로 돌린다 | `CrossSourceUndoTest`, `history.rollback_radius` | `HistoryServiceImpl`, `HistoryRollback` |
 
 #### 스냅샷
@@ -448,10 +456,19 @@
 | CMD-SYS-ALIAS-06 | 별칭에서 `$이름?`은 받은 값을 `이름=값`으로 쓰거나 아무것도 쓰지 않고, `$...`은 남은 단어 전부, `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player`는 부른 사람의 상황 값이다. `$calc(식)`은 받은 수로 계산하며, 받은 값이 변수면 그 줄의 변수로 계산한다. `$$이름`은 부른 사람의 변수다 | `AliasArgsTest`, `commands.alias_args_one_way` | `ValueTemplate`, `AliasArgs`, `AliasContext` |
 | CMD-SYS-ALIAS-07 | 틀린 별칭 정의(모르는 타입, 본문에 없는 이름의 선언, 두 번째 `$...`, 닫히지 않은 따옴표, 중괄호 자리)는 저장하거나 가져올 때 이유와 고친 형태를 보여 주며 거절한다 | `AliasArgsTest`, `commands.alias_info_transfer_palette` | `AliasTemplate`, `AliasMutationCommandHandler`, `AliasTransfer` |
 | CMD-SYS-ALIAS-08 | 기본값이 있는 자리는 단어가 타입에 맞지 않고 뒤에 `$...`이 있으면 기본값을 쓰고 단어를 뒤로 넘긴다: `//stack up`은 개수 1에 방향 `up`이다 | `PresetPackManagerTest` | `AliasArgs` |
+| CMD-SYS-ALIAS-09 | `custom alias explain <이름> [인자]`는 실행하지 않고 어느 단어가 어느 자리로 갔는지(순서·이름·기본값·상황 값)와 만들어진 명령을 보여 주며, 그 명령이 다시 별칭이면 이어서 푼다 | `AliasArgsTest`, `commands.alias_explain_nested` | `AliasQueryCommandHandler`, `AliasArgs` |
+| CMD-SYS-ALIAS-10 | 별칭은 다른 별칭을 부를 수 있다(5단계까지). 자기 자신으로 돌아오는 별칭은 저장·이름 바꾸기·가져오기에서 도는 순서를 보여 주며 거절한다 | `AliasArgsTest`, `commands.alias_explain_nested` | `CommandAliasRegistry`, `AliasCommands`, `CommandRecursionGuard` |
+| CMD-SYS-ALIAS-11 | 같은 종류의 값을 받는 자리가 둘 이상이면(`$w $h`가 모두 정수) 저장할 때 그 자리들과 이름으로 쓰는 형태를 알려 준다. 저장은 된다 | `AliasArgsTest`, `commands.alias_explain_nested` | `AliasTemplate`, `AliasMutationCommandHandler` |
+| CMD-SYS-ALIAS-12 | `b=list(pattern)`으로 선언한 자리는 타입에 맞는 단어를 이어서 받아 쉼표로 묶는다(`stone dirt` → `stone,dirt`). 뒤의 필수 자리 몫은 남기고, 뒤의 생략 가능한 자리에 맞는 단어는 그 자리로 간다 | `AliasArgsTest`, `commands.alias_explain_nested` | `AliasArgs`, `TypeRegistry` |
+| CMD-SYS-ALIAS-13 | 방향 자리와 `$facing`에서는 `$d.opposite`(반대 방향)와 `$d.axis`(축)를 쓸 수 있다. 다른 이름의 부분은 저장할 때 거절한다 | `AliasArgsTest`, `commands.alias_explain_nested` | `AliasArgs`, `Direction` |
+| CMD-SYS-ALIAS-14 | 별칭 인자의 탭 완성은 다음 단어가 갈 수 있는 자리 모두의 후보를 보여 준다: 생략할 수 있는 자리면 그 뒤의 자리도, `$...`이면 그때까지 채운 명령의 완성도 함께 | `AliasArgsTest`, `commands.alias_explain_nested` | `AliasArgs`, `AliasSuggestions` |
 | CMD-SYS-ALIAS-03 | `custom alias clear`는 확인 안내만 하고, `clear confirm`이어야 모두 지운다 | 수동 | `AliasCommands`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-04 | 기본 명령어 이름은 별칭 이름으로 거절된다 | 수동 | `CommandUtils`, `AliasMutationCommandHandler` |
 | CMD-SYS-ALIAS-05 | 별칭은 재시작 후에도 남는다 | `AliasStoreTest` | `CommandAliasRegistry`, `AliasCommands` |
 | CMD-SYS-PRESET-01 | `config/buildpali/presets/`의 팩 JSON은 별칭으로 읽히고 `custom preset list`에 나온다. 목록·정보는 권한 없이도 된다 | `CommandAliasRegistryTest`, `PresetCommandsTest` | `PresetPackCodec`, `PresetCommands`, `CommandAliasRegistry` |
+| CMD-SYS-PRESET-02 | 묶음을 끄면 그 묶음의 루트 명령(`/set`, `//set`)이 바로 없어지고, 켜면 돌아온다. 가져오기와 지우기도 같다 | `commands.we_compat_built_in` | `RootAliasCommands`, `PresetCommands`, `DynamicRootCommandManager` |
+| CMD-SYS-PRESET-03 | `we_compat`의 명령은 WorldEdit·FAWE에서 자주 쓰는 줄(`//set 50%stone,50%dirt`, `//stack 3 north -ae`, `//paste -a`)을 받아 정식 명령으로 실행하고, 실행한 정식 명령을 `output.alias_expand`에 따라 한 줄로 보여 준다 | `PresetPackManagerTest`, `commands.we_compat_built_in` | `core/logic/src/main/resources/presets/we_compat.json`, `AliasArgs`, `PlayerOutput` |
+| CMD-SYS-PRESET-04 | 묶음의 이름은 플레이어 별칭에는 막힌 이름(`set` `copy` `undo`)도 루트 명령이 된다. `/bp` 뒤의 탭 완성에는 루트 명령으로 쓰는 묶음 이름이 나오지 않아 분류가 묻히지 않는다(실행은 된다) | `commands.we_compat_built_in` | `DynamicRootCommandManager`, `AliasCommands` |
 
 #### 사용자 정의 매개변수 (`$변수`)
 
@@ -533,6 +550,20 @@
 | CMD-OBJECT-19 | 둥근 도형 명령(구·원기둥·원뿔·도넛·돔·타원체·원)에 `object=true`를 주면 결과를 도형 오브젝트로 남긴다. 처음 놓인 블록은 같은 명령을 `object=true` 없이 쓴 결과와 같고, 피벗은 도형의 중심(짝수 폭이면 블록 모서리)이며 새 오브젝트가 선택된다. 블록 하나만 받고 `mask=`·`dir=`·`scale=`와 함께 쓰면 거부하며, 상자·피라미드에는 쓸 수 없다 | `ShapeObjectRecipeTest`, `object.shape_keeps_field` | `ShapeObjectRecipe`, `ShapeCommands`, `VoxelObjectSessionManager` |
 | CMD-OBJECT-20 | 도형 오브젝트는 블록이 아니라 도형 필드로 굽는다. 월드 블록 중심을 변환의 역(오프셋 → Y·X·Z 회전 → 배율 → 뒤집기)으로 되돌려 필드 안이면 채우고, 속 빈 도형은 월드 여섯 이웃으로 껍질을 고르며, 배율은 `f(p / s) · min(s)`로 표본한다. 그래서 돌리거나 키운 결과는 그 모양으로 새로 만든 도형과 같다(Y 원기둥을 X축으로 90도 돌리면 Z 원기둥, 반지름 1 구를 3배 하면 반지름 4 구, 구를 아무 각도로 돌려도 같은 구) | `ShapeObjectRecipeTest`, `object.shape_keeps_field` | `VoxelObjectBaker`, `ShapeObjectRecipe`, `SdfShape` |
 | CMD-OBJECT-21 | 도형 오브젝트의 굽기는 일대일이 아니므로 그 사이 월드에서 바뀐 칸을 흡수하지 않고 편집을 거부한다. `object replace`가 도형의 블록을 바꾸면 도형으로 남고, `object bake`는 도형 레시피를 버리고 블록 오브젝트가 된다. 레시피(도형 종류, 수치, 속 빔, 축·방향, 블록 상태)는 `.bpobj`에 저장된다 | `ShapeObjectRecipeTest` | `VoxelObjectPlacement`, `VoxelObjectModifier`, `VoxelObjectArchiveCodec` |
+
+### 엔티티
+
+디스플레이·갑옷 거치대·마커를 명령으로 다룬다. 편집기의 엔티티 패널과 같은 코드(`DisplayEdits`)가 고친다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-ENTITY-01 | `entity place block <블록>`·`item <아이템>`·`text "<줄>"…`(최대 넷)·`armorstand`는 `at=`(생략하면 배치 기준점)에 놓는다. 블록은 상태까지(`oak_stairs[facing=east]`) 받고, `scale=`·`yaw=`와 아래 옵션을 함께 쓸 수 있다 | `entities.commands`, `OptionsSiblingOrderingTest` | `EntityCommands`, `DisplayEdits` |
+| CMD-ENTITY-02 | `<targets>`는 바닐라 선택자·UUID다. 디스플레이·갑옷 거치대·마커가 아닌 것과 다른 차원의 것은 건너뛰고, 하나도 없으면 그렇다고 알린다. 한 번에 4096개까지이며, 명령 하나는 한 번에 되돌아간다 | `entities.commands` | `EntityCommands`, `EntityHistory` |
+| CMD-ENTITY-03 | `entity move <targets> <dx dy dz>`, `rotate <targets> <각도> [축]`, `scale <targets> <배율> [y z]`, `reset`, `clone [dx dy dz]`(생략하면 x로 반 칸), `delete`. 여럿을 돌리거나 키우면 그 가운데를 중심으로 하고, 도는 방향은 `edit rotate`와 같다 | `entities.commands`, `DisplayPoseTest` | `DisplayEdits`, `DisplayPose`, `EntityCommands` |
+| CMD-ENTITY-04 | `entity set block·item·text <targets>`는 그 종류의 디스플레이 내용만 바꾸고 회전과 크기는 둔다 | `entities.commands` | `DisplayEdits`, `EntityCommands` |
+| CMD-ENTITY-05 | `entity edit <targets>`의 옵션 이름은 엔티티 데이터의 이름과 같다(`billboard`, `brightness`, `view_range`, 글자는 `alignment`·`background`·`line_width`·`shadow`·`see_through`). 거치대는 `arms`·`base_plate`·`small`·`invisible`·`gravity`와 자세(`head=x,y,z` 등)이고, 주지 않은 자세는 그대로다. 틀린 값은 쓸 수 있는 값을 알려 주고 거절한다 | `entities.commands` | `EntityCommands`, `DisplayEdits` |
+| CMD-ENTITY-06 | `entity list [반경] [at=]`은 가까운 순서로 10개까지 보이고, 줄을 누르면 그 엔티티의 `entity edit` 명령이 채팅에 채워진다 | 수동 | `EntityCommands` |
+| CMD-ENTITY-07 | 엔티티 편집은 그 플레이어가 먼저 보낸 편집과 되돌리기가 끝난 뒤에 실행된다(명령과 창 모두). 되돌리기 직후에 고쳐도 되돌리기는 그 앞의 편집을 되돌린다. 다른 플레이어의 작업은 기다리지 않는다 | `entities.commands`, `JobFootprintTest` | `PlayerWorkQueue`, `EntityCommands`, `EditorOpActionDispatcher` |
 
 ### AI
 
@@ -650,11 +681,12 @@
 | CLG-COPY-01 | `/bp clipboard copy`는 선택 영역의 블록(공기 포함)을 클립보드에 담고 원본은 그대로 둔다 | `clipboard.copy_paste` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipCommands` |
 | CLG-COPY-02 | 구·원통·다각형 선택을 복사하면 모양 밖의 칸은 클립보드에 들어가지 않는다 | 수동 | `ClipboardEngine`, `SelectionService` |
 | CLG-COPY-03 | 선택이 없으면 복사를 거절하고, 선택 부피가 `maxSelectionVolume`을 넘으면 클립보드 한도를 넘는다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler`, `BuildPaliConfig` |
-| CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안의 엔티티도 담아 붙여넣을 때 같은 상대 위치에 함께 놓는다 | 수동 | `EntityClipboardHandler`, `BasicClipboardActionHandler` |
+| CLG-COPY-04 | `/bp clipboard copy -e`는 선택 안에 선 엔티티(플레이어 제외)를 데이터와 탄 것까지 클립보드에 담고, 붙여넣으면(`at=`, `-o` 포함) 블록과 같은 상대 위치에 새 엔티티로 놓는다. `-e` 없이 새로 복사하면 엔티티는 없다 | `entities.clipboard_follows_blocks`, `ClipboardImplTest` | `EntityCopies`, `ClipboardEngine`, `ClipboardImpl` |
+| CLG-COPY-05 | 클립보드를 돌리고 뒤집고 크기를 바꾸면 엔티티 위치도 블록을 따라간다. 디스플레이는 모양까지 모든 축으로 돌고, 그 밖의 엔티티는 세로축 회전과 좌우 뒤집기만 방향이 바뀐다 | `entities.clipboard_follows_blocks`, `DisplayPoseTest`, `ClipboardAxisRotationTest` | `EntityCopies`, `DisplayPose`, `ClipboardTransform` |
 | CLG-CUT-01 | `/bp clipboard cut`은 복사한 뒤 선택 안(모양 선택이면 모양 안)의 블록을 공기로 바꾸고, 그 지우기는 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner` |
 | CLG-PASTE-01 | `/bp clipboard paste`는 클립보드의 가장 작은 모서리를 플레이어가 서 있는 블록에 맞춰 붙여 넣고, 클립보드의 공기 칸은 그 자리를 비운다 | `clipboard.copy_paste`, 수동(공기 칸) | `BasicClipboardActionHandler`, `ClipboardEngine` |
 | CLG-PASTE-02 | `-a`를 붙이면 클립보드의 공기 칸은 건너뛰어 그 자리의 기존 블록이 남는다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
-| CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo`로 되돌릴 수 있다 | 수동 | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
+| CLG-PASTE-03 | 지원되는 옵션으로 실행한 붙여넣기는 편집 기록에 남아 `/bp history undo` 한 번으로 블록과 엔티티를 함께 되돌릴 수 있다 | `entities.clipboard_follows_blocks` | `ClipboardEngine`, `SessionEditRunner`, `BasicClipboardActionHandler` |
 | CLG-PASTE-04 | 클립보드가 비어 있으면 붙여넣기는 아무것도 바꾸지 않고 비어 있다고 알린다 | 수동 | `ClipboardEngine`, `BasicClipboardActionHandler` |
 
 ### 크기 바꾸기 (Scale)
@@ -790,7 +822,11 @@
 | ADM-PERM-05 | `permissions.csv`는 서버 시작 때 읽으며, 주석과 잘못된 줄은 건너뛴다 | `PermissionMapperTest` | `PermissionMapper`, `CoreLifecycleBootstrap` |
 | ADM-PERM-06 | 권한 판정은 `bp.perm.cache.ttl_ms`(기본 2000, 최소 100) 동안 캐시되어, 권한 모드에서 바꾼 값이 그 시간 안에 적용된다 | 수동 | `PermissionService`, `PermissionUtil` |
 | ADM-PERM-07 | 클라이언트 에디터는 서버가 보낸 권한 요약에 따라 허용되지 않은 기능을 잠그고, 서버는 접속 중 2초마다 요약을 다시 계산해 바뀌었을 때 보낸다 | `ui.permission_lock_gate` | `PermissionSyncService`, `ClientPermissionStore` |
-| ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다 | 수동 | `PermissionService` |
+| ADM-PERM-08 | 싱글플레이 월드 주인은 치트 설정과 상관없이 OP 레벨 4 이하 노드가 모두 허용되고, 권한 모드가 명시적으로 거부한 노드만 막힌다(서바이벌·모험 모드의 도구 노드는 ADM-PERM-09를 따른다) | 수동 | `PermissionService` |
+| ADM-PERM-09 | 서바이벌·모험 모드에서는 `buildpali.survival` 권한이 있어야 도구 노드(편집·선택·브러시·에디터 등)가 허용된다. OP 레벨이나 월드 주인 여부로는 열리지 않고, 막힌 명령은 필요한 권한을 알려 준다. 별칭·변수·프리셋 같은 관리 노드와 크리에이티브·관전 모드·콘솔은 제한이 없다 | `permissions.survival_tools`, `PermissionServiceTest` | `PermissionService`, `ModeRefusal`, `ClientPermissionStore` |
+| ADM-PERM-10 | 도구가 막힌 게임 모드에서는 선택 완드(나무 도끼)·나침반과 도구나 브러시를 묶은 아이템이 평범한 아이템으로 동작한다(나무 도끼로 블록을 캐고 선택 지점은 바뀌지 않음) | `permissions.survival_tools` | `PermissionService`, `WandEventHandler`, `ToolEventHandler`, `BrushEventHandler`, `BuildPaliCoreFabricModClient` |
+| ADM-PERM-11 | 게임 모드가 바뀌면 탭 자동완성, 에디터 잠금, 플레이어 능력(먼 거리 닿기 등)이 바로 따라 바뀐다 | `permissions.survival_tools` | `PermissionSyncService`, `Capabilities` |
+| ADM-PERM-12 | 서버 설정 값을 바꾸는 명령, `system reload`, 브리지 연결·끊기는 `buildpali.config`(권한 모드가 답하지 않으면 OP 레벨 4)가 있어야 한다. 설정 보기와 자기 편집 설정은 누구나 쓴다 | `permissions.server_settings`, `PermissionServiceTest` | `PermissionService`, `SysConfig`, `SysCommands` |
 
 ### 땅 보호 연동 (`landProtection`)
 

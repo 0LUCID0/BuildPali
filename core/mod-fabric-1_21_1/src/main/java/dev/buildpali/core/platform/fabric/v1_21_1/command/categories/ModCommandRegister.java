@@ -31,6 +31,7 @@ public final class ModCommandRegister {
 
         // World Objectification commands (/bp object scan, analyze, reverse)
         ObjectCommands.register(bp, dispatcher);
+        EntityCommands.register(bp);
 
         // Creative
         GenCommands.register(bp, dispatcher);

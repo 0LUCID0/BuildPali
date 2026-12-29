@@ -3,10 +3,15 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 import com.google.gson.JsonParser;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.palette.PaletteCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.option.CloudRenderMode;
@@ -64,6 +69,9 @@ public final class UiCases {
             names.add(entry[3]);
         }
         names.addAll(PaletteCatalog.toolIconNames());
+        for (var item : LeftToolCatalog.ITEMS) names.add(item.iconName());
+        for (String brush : BrushToolLogic.INTERACTIVE_BRUSHES) names.add(ToolIcons.brush(brush));
+        for (EditorScreenId screen : EditorScreenId.values()) names.add(PanelIcons.forScreen(screen));
         return names;
     }
 

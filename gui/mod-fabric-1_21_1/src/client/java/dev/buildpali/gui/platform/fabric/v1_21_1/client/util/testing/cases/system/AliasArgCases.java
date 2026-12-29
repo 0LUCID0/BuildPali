@@ -49,6 +49,7 @@ public final class AliasArgCases {
             };
             server.getCommandManager().executeWithPrefix(sp.getCommandSource().withOutput(out), command);
         });
+        org.slf4j.LoggerFactory.getLogger("buildpali-editor-test").info("[EditorTest] {} -> {}", command, got);
         return got;
     }
 
@@ -179,6 +180,58 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
 
+        // an alias that runs an alias, one that would run itself, explain, places that look alike, a list, completion of
+        // every place the next word may take, and directions read from the player's facing
+        CASES.add(new Case("commands.alias_explain_nested", 388,
+            () -> { },
+            () -> {
+                begin();
+                String[] names = {"bpt_in", "bpt_out", "bpt_a", "bpt_b", "bpt_mix", "bpt_go", "bpt_back"};
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    for (String n : names) run("/bp custom alias delete " + n);
+                    String alike = String.join(" ", run("/bp custom alias add bpt_in 'bp selection pos1 $x $y $z' x=integer y=integer z=integer(default=5)"));
+                    if (!alike.contains("$x $y $z") || !alike.contains("x=… y=… z=…")) problems.add("alike places not named: " + alike);
+                    run("/bp custom alias add bpt_out bpt_in $x 70");
+                    run("/bp custom alias add bpt_a bp bpt_b $...");
+                    String loop = String.join(" ", run("/bp custom alias add bpt_b /bp bpt_a 1"));
+                    if (!loop.contains("bpt_b → bpt_a → bpt_b")) problems.add("loop not refused: " + loop);
+                    run("/bp custom alias add bpt_mix 'bp edit set $b' b=list(pattern)");
+                    run("/bp custom alias add bpt_go 'bp selection shift $n $...' n=integer(default=1)");
+                    run("/bp custom alias add bpt_back 'bp selection shift $n $d.opposite' n=integer d=direction");
+                });
+                step(4, () -> {
+                    expectPos("nested", "/bp bpt_out 12", "12 70 5");
+                    expectPos("nested_root", "/bpt_out 13", "13 70 5");
+                    expectRefused("explain", "/bp custom alias explain bpt_out 40", "bpt_out 40", "/bp bpt_in 40 70", "/bp selection pos1 40 70 5",
+                        "[z:integer=5]");
+                    expectRefused("explain_wrong", "/bp custom alias explain bpt_in 1 up", "<y:integer>");
+                    expectRefused("explain_list", "/bp custom alias explain bpt_mix stone dirt", "/bp edit set stone,dirt");
+                    expectSuggest("sug_skip", "bp bpt_go ", List.of("1", "n=", "left", "up"), List.of("stone"));
+                    expectSuggest("sug_rest", "bp bpt_go 3 l", List.of("left"), List.of("1", "right"));
+                    expectSuggest("sug_nested", "bp bpt_out 1", List.of(), List.of("stone"));
+                    expectSuggest("sug_list", "bp bpt_mix stone gla", List.of("glass"), List.of("stone"));
+                    expectSuggest("sug_explain", "bp custom alias explain bpt_mix gla", List.of("glass"), List.of("stone"));
+                    // the player's left, however the case's player is turned
+                    var left = net.minecraft.util.math.Direction.fromRotation(MC.player.getYaw()).rotateYCounterclockwise();
+                    run("/bp selection pos2 0 70 0");
+                    run("/bp selection pos1 0 70 0");
+                    expectPos("left", "/bp selection shift 3 left", 3 * left.getOffsetX() + " 70 " + 3 * left.getOffsetZ());
+                    expectPos("opposite", "/bp bpt_back 3 left", "0 70 0");
+                    expectPos("forward_alias", "/bp bpt_go 2 back", -2 * MC.player.getHorizontalFacing().getOffsetX() + " 70 "
+                        + -2 * MC.player.getHorizontalFacing().getOffsetZ());
+                    String usage = String.join(" ", run("/bp custom alias explain"));
+                    if (!usage.contains("custom alias explain")) problems.add("explain alone shows no page: " + usage);
+                });
+                step(2, () -> {
+                    for (String n : names) run("/bp custom alias delete " + n);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
+
         // /bp custom alias info (usage, root status, context values, the macro hint), listroot's names that are not roots,
         // export to a file and the clipboard line, import from either, and the editor's palette list
         CASES.add(new Case("commands.alias_info_transfer_palette", 246,
@@ -256,7 +309,71 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 0));
 
-        // End-to-end verification of examples/presets/we_compat.json alias templates (wepattern, wemask, rest).
+        // the built-in we_compat pack: //set in WorldEdit's spelling runs the /bp command and shows it, the pack's root
+        // commands go when it is switched off and come back; beside WorldEdit the pack starts off and says why
+        CASES.add(new Case("commands.we_compat_built_in", 389,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos a1 = regionMin(389).add(1, 1, 1), a2 = regionMin(389).add(4, 4, 4);
+                BlockPos[] box = {a1, a2};
+                boolean beside = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
+                Path state = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali/presets/preset_state.json");
+                boolean chosenBefore = Files.exists(state);
+                step(2, () -> {
+                    seen.setLength(0);
+                    problems.clear();
+                    String list = String.join("|", run("/bp custom preset list"));
+                    seen.append(" list=").append(list);
+                    if (!list.contains("we_compat")) problems.add("the pack is not in the list");
+                    if (beside != list.contains("worldedit")) problems.add("the list " + (beside ? "does not say why it is off" : "names WorldEdit, not installed"));
+                });
+                if (beside) return;
+                step(2, () -> {
+                    for (String n : List.of("set", "replace", "undo", "redo", "copy", "paste", "brush", "stack")) {
+                        if (!rootCommand("/" + n)) problems.add("no //" + n);
+                    }
+                    // the names are for //name: after /bp they would bury the categories
+                    expectSuggest("bp", "bp s", List.of("selection", "schematic", "system"), List.of("set", "stack", "sphere", "smooth"));
+                    expectSuggest("bp_all", "bp ", List.of("edit", "selection"), List.of("walls", "hsphere"));
+                    run("/bp system configuration output.alias_expand always");
+                    run("//pos1 " + a1.getX() + "," + a1.getY() + "," + a1.getZ());
+                    run("//pos2 " + a2.getX() + "," + a2.getY() + "," + a2.getZ());
+                    String set = String.join("|", run("//set 50%stone,50%dirt"));
+                    seen.append(" set=").append(set);
+                    if (!set.contains("/bp edit set weight(50,stone),weight(50,dirt)")) problems.add("//set did not show the command it ran: " + set);
+                });
+                stepUntil(2, 100, () -> HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt") == 64);
+                step(2, () -> {
+                    int n = HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt");
+                    if (n != 64) problems.add("//set filled " + n + " of 64");
+                    run("//undo");
+                });
+                stepUntil(2, 100, () -> HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt") == 0);
+                step(2, () -> {
+                    int n = HarnessWorld.countIn(box, "minecraft:stone") + HarnessWorld.countIn(box, "minecraft:dirt");
+                    if (n != 0) problems.add("//undo left " + n);
+                    run("/bp system configuration output.alias_expand first");
+                    run("/bp custom preset off we_compat");
+                });
+                step(10, () -> {
+                    if (rootCommand("set") || rootCommand("/set")) problems.add("/set stayed after the pack was switched off");
+                    run("/bp custom preset on we_compat");
+                });
+                step(10, () -> {
+                    if (!rootCommand("set") || !rootCommand("/set")) problems.add("/set did not come back");
+                    try {
+                        if (!chosenBefore) Files.deleteIfExists(state);   // the choice made here is not the run folder's
+                    } catch (java.io.IOException e) {
+                        problems.add("preset_state.json: " + e);
+                    }
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 2));
+
+        // End-to-end verification of the we_compat pack's alias templates (wepattern, wemask, rest).
         CASES.add(new Case("commands.we_compat_aliases", 247,
             () -> { },
             () -> {
@@ -339,5 +456,9 @@ public final class AliasArgCases {
             MouseCases::run,
             () -> (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen, 7));
     }
-}
 
+    /** Whether the client has this top-level command ("/set" is what {@code //set} types). */
+    private static boolean rootCommand(String name) {
+        return MC.getNetworkHandler() != null && MC.getNetworkHandler().getCommandDispatcher().getRoot().getChild(name) != null;
+    }
+}

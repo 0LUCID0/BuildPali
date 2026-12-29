@@ -1,5 +1,9 @@
 package dev.buildpali.core.logic.edit;
 
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -92,22 +96,46 @@ public final class ImagePalette {
         return c;
     }
 
+    /** Whether {@code id} is one of the flat one-colour blocks pictures are made of. */
+    public static boolean isPictureBlock(String id) {
+        return IDS.contains(id);
+    }
+
+    /** The blocks a {@code palette=} mask names, by id alone; null for no text. */
+    public static Predicate<String> named(String mask) {
+        if (mask == null || mask.trim().isEmpty()) return null;
+        final Mask parsed = MaskParser.parse(mask);
+        return id -> parsed.test(BlockPos3i.ZERO, id);
+    }
+
+    /** As {@link #colorsFor(String)}, or of every building block {@code named} keeps when it is given; may be empty. */
+    public static Map<String, Integer> colorsFor(String playerId, Predicate<String> named) {
+        if (named == null) return colorsFor(playerId);
+        Map<String, Integer> out = new LinkedHashMap<String, Integer>();
+        for (Map.Entry<String, Integer> e : PlatformBlockInfo.get().buildingColors(playerId).entrySet()) {
+            if (named.test(e.getKey())) out.put(e.getKey(), e.getValue());
+        }
+        return out;
+    }
+
+    /** The blocks {@code playerId}'s pictures are made of, id → 0xRRGGBB: what their //gtexture leaves, in their colours. */
+    public static Map<String, Integer> colorsFor(String playerId) {
+        Predicate<String> allowed = allowed(playerId);
+        if (allowed != null && count(allowed) == 0) allowed = null;
+        Palette p = palette(BlockColorTable.forPlayer(playerId));
+        if (p.ids.isEmpty()) p = palette(BlockColorTable.vanilla());
+        Map<String, Integer> out = new LinkedHashMap<String, Integer>();
+        for (int i = 0; i < p.ids.size(); i++) {
+            if (allowed == null || allowed.test(p.ids.get(i))) out.put(p.ids.get(i), p.rgb.get(i));
+        }
+        return out;
+    }
+
     /** How many palette blocks {@code allowed} keeps. */
     public static int count(Predicate<String> allowed) {
         int n = 0;
         for (String id : IDS) if (allowed.test(id)) n++;
         return n;
-    }
-
-    /** The block for an ARGB pixel, or null for one mostly see-through (left empty). */
-    public static String forPixel(int argb) {
-        return forPixel(argb, null);
-    }
-
-    /** As {@link #forPixel(int)}, from the blocks {@code playerId}'s //gtexture leaves. */
-    public static String forPixel(int argb, String playerId) {
-        if ((argb >>> 24) < 128) return null;
-        return nearest((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, playerId);
     }
 
     /** The palette block whose colour is nearest r, g, b. */

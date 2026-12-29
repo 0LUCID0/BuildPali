@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import java.util.function.ToIntFunction;
+import java.util.function.IntSupplier;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -67,17 +69,23 @@ public final class CommandExecutionHelper {
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
                                           String commandMask, BlockPos3i[] boxOverride) {
+        return executeShapeCommand(ctx, commandArgs, commandMask, boxOverride, IntSupplier::getAsInt);
+    }
+
+    /** With {@code around} running the edit it is given among steps of its own, also when the edit waits for a confirm. */
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs,
+                                          String commandMask, BlockPos3i[] boxOverride, ToIntFunction<IntSupplier> around) {
         record(ctx, commandArgs);
         final String command = withSeed(ctx, commandArgs);
         final boolean hasMask = commandMask != null && !commandMask.trim().isEmpty();
         final String mask = hasMask ? prepareMask(ctx.getSource(), commandMask) : null;
         if (hasMask && mask == null) return 0;
+        IntSupplier edit = () -> around.applyAsInt(() -> ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null));
         // over the player's /bp system limit: held for /bp system job confirm
-        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, boxOverride,
-                () -> ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null))) {
+        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, boxOverride, edit::getAsInt)) {
             return Command.SINGLE_SUCCESS;
         }
-        return ShapeCommandExecutor.executePrepared(ctx, command, null, boxOverride, mask, null);
+        return edit.getAsInt();
     }
 
     /**

@@ -395,6 +395,8 @@ public final class MaskParser {
                "  above(stone) below(stone)  - The block below / above is stone\n" +
                "  offset(0,-1,0,stone)       - The block at that offset is stone\n" +
                "  touching(stone,1..3)       - 1 to 3 of the six neighbours are stone\n" +
+               "  around(stone,14..26)       - 14 or more of the 26 cells around are stone\n" +
+               "  near(water,3)              - water within 3 blocks\n" +
                "  beside(stone,1..4)         - The same, the four sideways neighbours only\n" +
                "  chance(0.5)  biome(plains) - Random half / that biome\n" +
                "  angle(0..30[,exposed])     - Ground slope in degrees; roc() extrema() too\n" +

@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InteractionReach;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -14,9 +15,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.MarkerEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,13 +32,17 @@ import java.util.UUID;
  */
 public final class EntityGizmoController {
 
-    private static UUID selectedEntityId = null;
+    /** The picked ones in the order they were picked; the last is the one whose values are shown. */
+    private static final LinkedHashSet<UUID> picked = new LinkedHashSet<>();
     private static Entity hoveredEntity = null;
     private static GizmoLayout.Hit hoveredHit = null;
     private static GizmoLayout.Hit grabbedHit = null;
 
     private static Vec3d grabLineOrigin = null;
     private static Vec3d grabLineDir = null;
+    private static BlockPos placedAt;
+    private static long placedMs;
+
     private static double grabT0 = Double.NaN;
     private static double ringStartAngle = Double.NaN;
 
@@ -52,7 +63,7 @@ public final class EntityGizmoController {
     }
 
     public static boolean isGrabbing() {
-        return grabbedHit != null && selectedEntityId != null;
+        return grabbedHit != null && !picked.isEmpty();
     }
 
     public static Entity getHoveredEntity() {
@@ -67,21 +78,31 @@ public final class EntityGizmoController {
         return grabbedHit;
     }
 
-    public static double getPreviewDx() { return previewDx; }
-    public static double getPreviewDy() { return previewDy; }
-    public static double getPreviewDz() { return previewDz; }
-    public static double getPreviewRotDeg() { return previewRotDeg; }
 
+    /** The one picked last. */
     public static Entity getSelectedEntity() {
+        List<Entity> all = getSelected();
+        return all.isEmpty() ? null : all.get(all.size() - 1);
+    }
+
+    /** Every picked entity still in the world, in the order they were picked. */
+    public static List<Entity> getSelected() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (selectedEntityId == null || mc == null || mc.world == null) return null;
+        if (picked.isEmpty() || mc == null || mc.world == null) return List.of();
+        Map<UUID, Entity> found = new HashMap<>();
         for (Entity e : mc.world.getEntities()) {
-            if (selectedEntityId.equals(e.getUuid())) {
-                return e;
-            }
+            if (picked.contains(e.getUuid())) found.put(e.getUuid(), e);
         }
-        clear();
-        return null;
+        if (found.isEmpty()) {
+            clear();
+            return List.of();
+        }
+        picked.retainAll(found.keySet());
+        return picked.stream().map(found::get).toList();
+    }
+
+    public static boolean isSelected(Entity e) {
+        return e != null && picked.contains(e.getUuid());
     }
 
     public static Box entityBox(Entity e) {
@@ -103,23 +124,30 @@ public final class EntityGizmoController {
         return b.expand(0.08);
     }
 
-    public static GizmoLayout currentLayout(Entity e, Vec3d cam) {
-        Box b = entityBox(e);
-        return GizmoLayout.ofBox(
-            b.minX + previewDx, b.minY + previewDy, b.minZ + previewDz,
-            b.maxX + previewDx, b.maxY + previewDy, b.maxZ + previewDz,
-            cam);
+    /** The entity's box where it is drawn; while it is turned or resized the box stays, as the gizmo it is dragged by. */
+    static Box shownBox(Entity e) {
+        boolean still = grabbedHit != null && !"axis".equals(grabbedHit.kind());
+        return still ? entityBox(e) : entityBox(e).offset(EntityGizmoPreview.offset(e));
+    }
+
+    /** The gizmo about everything picked. */
+    public static GizmoLayout currentLayout(List<Entity> all, Vec3d cam) {
+        Box b = shownBox(all.get(0));
+        for (Entity e : all) b = b.union(shownBox(e));
+        return GizmoLayout.ofBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, cam);
     }
 
     public static void select(Entity e) {
         if (e == null || !isManageable(e)) return;
-        selectedEntityId = e.getUuid();
-        EditorState st = EditorState.get();
-        if (e instanceof DisplayEntity) {
-            st.displaySelected = e.getUuid();
-        } else {
-            st.displaySelected = null;
-        }
+        picked.clear();
+        picked.add(e.getUuid());
+    }
+
+    /** Adds {@code e} to the picked ones, or takes it out again. */
+    public static void toggle(Entity e) {
+        if (e == null || !isManageable(e) || picked.remove(e.getUuid())) return;
+        if (picked.size() < GuiEditorPackets.MAX_ENTITIES) picked.add(e.getUuid());
+        else EditorState.get().showToast(GuiText.tr("gui.entity.gizmo.too_many", GuiEditorPackets.MAX_ENTITIES).getString(), true);
     }
 
     public static void deselect() {
@@ -127,11 +155,11 @@ public final class EntityGizmoController {
     }
 
     public static void clear() {
-        selectedEntityId = null;
+        picked.clear();
+        EntityGizmoPreview.clear();
         hoveredEntity = null;
         hoveredHit = null;
         resetDrag();
-        EditorState.get().displaySelected = null;
     }
 
     private static void resetDrag() {
@@ -148,25 +176,31 @@ public final class EntityGizmoController {
     }
 
     public static void tick() {
-        if (isGrabbing()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && mc.world != null) EntityGizmoPreview.tick(mc.world);
+        if (isGrabbing()) return;
         hoveredEntity = null;
         hoveredHit = null;
         if (mc == null || mc.world == null || !(mc.currentScreen instanceof EditorUiSurface)) return;
+        pickPlaced();
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
         if (ray == null) return;
         double reach = ViewportRaycastManager.isCursorInViewport()
             ? InteractionReach.reach() : GizmoLayout.REACH_OUTSIDE;
 
-        Entity selected = getSelectedEntity();
-        if (selected != null) {
+        List<Entity> selected = getSelected();
+        if (!selected.isEmpty()) {
             GizmoLayout lay = currentLayout(selected, ray[0]);
             GizmoLayout.Hit hit = lay.hit(ray[0], ray[1], true, true, reach);
-            if (hit != null && (!"face".equals(hit.kind()) || selected instanceof DisplayEntity)) {
+            if (hit != null && (!"face".equals(hit.kind()) || canResize(selected))) {
                 hoveredHit = hit;
             }
         }
         hoveredEntity = pickEntity(ray[0], ray[1], reach);
+    }
+
+    public static boolean canResize(List<Entity> all) {
+        return all.stream().anyMatch(e -> e instanceof DisplayEntity);
     }
 
     private static Entity pickEntity(Vec3d origin, Vec3d dir, double reach) {
@@ -202,7 +236,7 @@ public final class EntityGizmoController {
             Vec3d[] ray = SelectionGrabRayHelper.currentRay();
             if (ray == null) return false;
             grabbedHit = hoveredHit;
-            GizmoLayout lay = currentLayout(selected, ray[0]);
+            GizmoLayout lay = currentLayout(getSelected(), ray[0]);
             if ("ring".equals(grabbedHit.kind())) {
                 ringStartAngle = lay.ringAngle(grabbedHit.axis(), ray[0], ray[1]);
                 previewRotDeg = 0.0;
@@ -218,32 +252,107 @@ public final class EntityGizmoController {
         }
         String tool = EditorState.get().activeTool;
         boolean noTool = tool == null || tool.isBlank();
+        boolean adding = Screen.hasShiftDown();
+        if (noTool && hoveredEntity != null && adding) {
+            add(hoveredEntity);
+            return true;
+        }
         if (noTool && hoveredEntity != null) {
-            select(hoveredEntity);
+            show(hoveredEntity, false);
             EditorState.get().showToast(
                 GuiText.tr("gui.entity.gizmo.selected", hoveredEntity.getName().getString()).getString(), false);
             return true;
         }
-        if (noTool && selected != null && !SelectionGrabHandler.onHandle()) {
+        if (noTool && selected != null && !adding && !SelectionGrabHandler.onHandle()) {
             deselect();
         }
-        return false;
+        if (!noTool) return false;
+        if (!EditorState.get().entityWorkspace) {
+            var hit = ViewportRaycastManager.getCurrentHit();
+            if (hit != null && hit.getType() == HitResult.Type.BLOCK
+                && MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor) editor.pickBlock(hit.getBlockPos());
+            return false;
+        }
+        placeAtPointer();
+        return true;   // in the entity workspace a click is about entities only
+    }
+
+    private static void placeAtPointer() {
+        EditorState st = EditorState.get();
+        var hit = ViewportRaycastManager.getCurrentHit();
+        if (!st.entityPlacing || hit == null || hit.getType() != HitResult.Type.BLOCK) return;
+        if (!ClientPermissionStore.has("buildpali.edit")) {
+            ClientPermissionStore.notifyDenied("buildpali.edit");
+            return;
+        }
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor)) return;
+        placedAt = hit.getBlockPos().offset(hit.getSide());
+        placedMs = System.currentTimeMillis();
+        editor.entityPanels().place(st, placedAt);
+    }
+
+    /** The entity just placed is picked when the server has sent it. */
+    private static void pickPlaced() {
+        if (placedAt == null) return;
+        if (System.currentTimeMillis() - placedMs > 3000) {
+            placedAt = null;
+            return;
+        }
+        for (Entity e : MinecraftClient.getInstance().world.getEntities()) {
+            if (isManageable(e) && e.age < 60 && e.getBlockPos().equals(placedAt) && !isSelected(e)) {
+                placedAt = null;
+                show(e, false);
+                return;
+            }
+        }
+    }
+
+    /** Adds {@code e} to the picked ones (or takes it out) and turns the right dock to them. */
+    public static void add(Entity e) {
+        toggle(e);
+        Entity last = getSelectedEntity();
+        if (last != null) reveal(last, false);
+    }
+
+    /** Picks {@code e} and turns the right dock to its values; {@code open}: also when that dock is closed. */
+    public static void show(Entity e, boolean open) {
+        select(e);
+        reveal(e, open);
+    }
+
+    private static void reveal(Entity e, boolean open) {
+        if (!(MinecraftClient.getInstance().currentScreen instanceof BuildPaliEditorScreen editor)) return;
+        if (open || EditorState.get().entityWorkspace) editor.openEntityEditorFor(e);
+        else editor.followPick(EditorScreenId.ENTITY_MANAGER);
+    }
+
+    /** Picks an entity from the list; {@code adding}: beside those already picked. */
+    public static void pick(UUID id, boolean adding) {
+        for (Entity e : MinecraftClient.getInstance().world.getEntities()) {
+            if (e.getUuid().equals(id)) {
+                if (adding) add(e);
+                else show(e, false);
+                return;
+            }
+        }
     }
 
     public static boolean onMouseDrag() {
         if (!isGrabbing() || grabbedHit == null) return false;
         Vec3d[] ray = SelectionGrabRayHelper.currentRay();
-        Entity selected = getSelectedEntity();
-        if (ray == null || selected == null) return false;
+        List<Entity> selected = getSelected();
+        if (ray == null || selected.isEmpty()) return false;
+        EditorState st = EditorState.get();
 
-        boolean ctrl = Screen.hasControlDown();
-        boolean shift = Screen.hasShiftDown();
+        EntityGizmoMath.Marks marks = Screen.hasControlDown() ? EntityGizmoMath.Marks.EXACT
+            : st.gizmoRests ? EntityGizmoMath.Marks.REST : EntityGizmoMath.Marks.NONE;
 
         if ("ring".equals(grabbedHit.kind())) {
             GizmoLayout lay = currentLayout(selected, ray[0]);
             double cur = lay.ringAngle(grabbedHit.axis(), ray[0], ray[1]);
             if (!Double.isNaN(cur) && !Double.isNaN(ringStartAngle)) {
-                previewRotDeg = EntityGizmoMath.snapAngle(cur - ringStartAngle, shift);
+                previewRotDeg = EntityGizmoMath.takeAngle(cur - ringStartAngle, st.gizmoTurnStep, marks);
+                preview(selected, false);
             }
             return true;
         }
@@ -256,14 +365,15 @@ public final class EntityGizmoController {
         }
         double delta = t - grabT0;
         if ("axis".equals(grabbedHit.kind())) {
-            double snapped = EntityGizmoMath.snapValue(delta, EntityGizmoMath.snapMoveStep(ctrl, shift));
+            double snapped = EntityGizmoMath.take(delta, st.gizmoMoveStep, 1, marks);
             previewDx = grabbedHit.axis() == 0 ? snapped : 0.0;
             previewDy = grabbedHit.axis() == 1 ? snapped : 0.0;
             previewDz = grabbedHit.axis() == 2 ? snapped : 0.0;
         } else if ("face".equals(grabbedHit.kind())) {
             double signed = delta * (grabbedHit.sign() == 0 ? 1 : grabbedHit.sign());
-            previewScaleMul = EntityGizmoMath.snapScale(1.0 + signed * 0.5, shift);
+            previewScaleMul = EntityGizmoMath.takeScale(1.0 + signed * 0.5, st.gizmoSizeStep, marks);
         }
+        preview(selected, false);
         return true;
     }
 
@@ -274,21 +384,46 @@ public final class EntityGizmoController {
         if (selected != null && hit != null) {
             if ("axis".equals(hit.kind())
                     && (Math.abs(previewDx) > 1e-5 || Math.abs(previewDy) > 1e-5 || Math.abs(previewDz) > 1e-5)) {
-                GuiEditorPackets.entityTransform(selected.getUuid(),
-                    EntityGizmoMath.formatMoveDeltaSpec(previewDx, previewDy, previewDz));
+                send(EntityGizmoMath.formatMoveDeltaSpec(previewDx, previewDy, previewDz));
             } else if ("ring".equals(hit.kind()) && Math.abs(previewRotDeg) > 1e-4) {
-                GuiEditorPackets.entityTransform(selected.getUuid(),
-                    EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
+                sendAbout(EntityGizmoMath.formatRotateDeltaSpec(hit.axis(), previewRotDeg));
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
-                GuiEditorPackets.entityTransform(selected.getUuid(),
-                    EntityGizmoMath.formatUniformScaleSpec(previewScaleMul));
+                sendAbout(EntityGizmoMath.formatUniformScaleSpec(previewScaleMul));
             }
         }
+        List<Entity> all = getSelected();
+        if (!all.isEmpty()) preview(all, true);
         resetDrag();
         return true;
     }
 
+    private static void preview(List<Entity> all, boolean sent) {
+        EntityGizmoPreview.show(all, new Vec3d(previewDx, previewDy, previewDz), "ring".equals(grabbedHit.kind()) ? grabbedHit.axis() : 1,
+            previewRotDeg, previewScaleMul, pivot(all), sent);
+    }
+
+    /** What a turn or a size change also moves the entities about: the gizmo's centre; null for one, which stays in its place. */
+    private static Vec3d pivot(List<Entity> all) {
+        if (all.size() < 2) return null;
+        double[] c = currentLayout(all, Vec3d.ZERO).center;
+        return new Vec3d(c[0], c[1], c[2]);
+    }
+
+    private static List<UUID> ids() {
+        return getSelected().stream().map(Entity::getUuid).toList();
+    }
+
+    private static void send(String spec) {
+        GuiEditorPackets.entitiesTransform(ids(), spec);
+    }
+
+    private static void sendAbout(String spec) {
+        Vec3d pivot = pivot(getSelected());
+        send(pivot == null ? spec : spec + EntityGizmoMath.formatPivot(pivot));
+    }
+
     public static void cancelGrab() {
+        EntityGizmoPreview.clear();
         resetDrag();
     }
 
@@ -300,12 +435,9 @@ public final class EntityGizmoController {
         tick();
         Entity target = hoveredEntity != null ? hoveredEntity : (hoveredHit != null ? getSelectedEntity() : null);
         if (target == null) return false;
-        select(target);
-        if (surface instanceof BuildPaliEditorScreen editor) {
-            editor.openEntityEditorFor(target);
-            return true;
-        }
-        return false;
+        if (isSelected(target)) reveal(target, true);
+        else show(target, true);
+        return surface instanceof BuildPaliEditorScreen;
     }
 
     public static boolean onScroll(double vertical) {
@@ -318,13 +450,12 @@ public final class EntityGizmoController {
             ClientPermissionStore.notifyDenied("buildpali.edit");
             return true;
         }
-        double step = EntityGizmoMath.snapWheelStep(Screen.hasControlDown(), Screen.hasShiftDown());
+        double step = EntityGizmoMath.wheelStep(EditorState.get().gizmoMoveStep, Screen.hasControlDown(), Screen.hasShiftDown());
         double delta = (vertical > 0 ? 1.0 : -1.0) * step * (hit.sign() == 0 ? 1 : hit.sign());
         double dx = hit.axis() == 0 ? delta : 0.0;
         double dy = hit.axis() == 1 ? delta : 0.0;
         double dz = hit.axis() == 2 ? delta : 0.0;
-        GuiEditorPackets.entityTransform(selected.getUuid(),
-            EntityGizmoMath.formatMoveDeltaSpec(dx, dy, dz));
+        send(EntityGizmoMath.formatMoveDeltaSpec(dx, dy, dz));
         return true;
     }
 
@@ -335,7 +466,13 @@ public final class EntityGizmoController {
             ClientPermissionStore.notifyDenied("buildpali.edit");
             return;
         }
-        GuiEditorPackets.entityTransform(selected.getUuid(), EntityGizmoMath.formatRotateDeltaSpec(1, degrees));
+        sendAbout(EntityGizmoMath.formatRotateDeltaSpec(1, degrees));
+        List<Entity> all = getSelected();
+        EntityGizmoPreview.show(all, Vec3d.ZERO, 1, degrees, 1.0, pivot(all), true);
+    }
+
+    public static void duplicateSelected() {
+        GuiEditorPackets.entitiesDuplicate(ids());
     }
 
     public static void deleteSelected() {
@@ -345,7 +482,7 @@ public final class EntityGizmoController {
             ClientPermissionStore.notifyDenied("buildpali.edit");
             return;
         }
-        GuiEditorPackets.entityDelete(selected.getUuid());
+        GuiEditorPackets.entitiesDelete(ids());
         EditorState.get().showToast(GuiText.tr("gui.entity.gizmo.deleted").getString(), false);
         clear();
     }

@@ -21,7 +21,8 @@
     "GlyphRendererPixelSnapMixin",
     "TrueTypeFontLightHintMixin",
     "NativeImageGlyphLightHintMixin",
-    "WorldRendererCameraCentreMixin"
+    "WorldRendererCameraCentreMixin",
+    "WorldRendererEntityPreviewMixin"
   ],
   "injectors": {
     "defaultRequire": 1

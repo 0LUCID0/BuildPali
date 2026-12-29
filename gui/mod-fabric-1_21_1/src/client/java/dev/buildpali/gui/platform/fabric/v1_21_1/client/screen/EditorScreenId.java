@@ -41,7 +41,7 @@ public enum EditorScreenId {
     REGION_INFO("REGION_INFO", "gui.panel.region_info.title", Presentation.RIGHT_PANEL, Stage.BASIC, RightGroup.INSPECTOR,
         "region", "regioninfo"),
     ENTITY_MANAGER("ENTITY_MANAGER", "gui.panel.entity.title", Presentation.RIGHT_PANEL, Stage.ADVANCED, RightGroup.INSPECTOR,
-        "entity", "entities"),
+        "entity", "entities", "entity_pose"),
 
     IO("IO", "gui.panel.io.title", Presentation.RIGHT_PANEL, Stage.BASIC, RightGroup.LIBRARY,
         "io", "schem", "schematic"),
@@ -66,7 +66,7 @@ public enum EditorScreenId {
 
     // ── Modals (dims viewport; blocks editor hotkeys) ──
     SETTINGS("settings", "gui.settings.title", Presentation.MODAL, Stage.BASIC, null, "set", "settings_modal", "preset"),
-    MASK_BUILDER("mask_builder", "gui.mask_builder.title", Presentation.MODAL, Stage.ADVANCED, null, "mask_builder"),
+    MASK_BUILDER("mask_builder", "gui.mask_builder.title", Presentation.MODAL, Stage.ADVANCED, null, "mask_builder", "mask_builder.brush"),
     SCHEMATIC_BROWSER("schematic_browser", "gui.schematic_browser.title", Presentation.MODAL, Stage.BASIC, null, "schematic_browser", "schem_browser"),
     EXPORT("export", "gui.export.title", Presentation.MODAL, Stage.ADVANCED, null, "export"),
     DECISION("decision", "gui.decision.title", Presentation.MODAL, Stage.BASIC, null, "decision", "confirm"),
@@ -78,7 +78,7 @@ public enum EditorScreenId {
     SCATTER_STUDIO("scatter_studio", "gui.scatter_studio.title", Presentation.WINDOW, Stage.ADVANCED, null, "scatter_studio"),
     MULTI_GRADIENT("multi_gradient", "gui.multi_gradient.title", Presentation.WINDOW, Stage.ADVANCED, null, "multi_gradient"),
     ACTION_STUDIO("action_studio", "gui.action_studio.title", Presentation.WINDOW, Stage.ADVANCED, null, "macro", "action_studio"),
-    ENTITY_EDITOR("entity_editor", "gui.entity_editor.title", Presentation.WINDOW, Stage.ADVANCED, null, "entity_pose", "nbt_editor"),
+    ENTITY_EDITOR("entity_editor", "gui.entity_editor.title", Presentation.WINDOW, Stage.ADVANCED, null, "nbt_editor"),
     BLOCK_ENTITY_EDITOR("block_entity_editor", "gui.block_entity_editor.title", Presentation.WINDOW, Stage.ADVANCED, null, "block_entity_editor");
 
     public enum Presentation { TOOL, SECTION, RIGHT_PANEL, POPUP, MODAL, WINDOW }

@@ -174,9 +174,7 @@ public final class GenMazeAndShapeCommandHandler {
         GEN_MAZE_DECLARED.put("at", CommandOptions.Kind.WHOLE);
         GEN_MAZE_DECLARED.put("dir", CommandOptions.Kind.VALUE);
         GEN_MAZE_DECLARED.put("mask", CommandOptions.Kind.VALUE);
-        var dirWords = new java.util.ArrayList<>(dev.buildpali.core.logic.type.Direction.horizontalWords());
-        dirWords.add(dev.buildpali.core.logic.type.Direction.ME.word());
-        GEN_MAZE_VALUES.put("dir", dirWords.toArray(new String[0]));
+        GEN_MAZE_VALUES.put("dir", dev.buildpali.core.logic.type.Direction.groundWords().toArray(new String[0]));
     }
 
     /** The engine's option line without {@code at=}: {@code "algo=prim shape=circle"} (names, never letters). */

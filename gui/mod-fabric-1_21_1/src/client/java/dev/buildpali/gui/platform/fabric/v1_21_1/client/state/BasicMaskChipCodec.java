@@ -82,14 +82,7 @@ public final class BasicMaskChipCodec {
         while (firstSeg.startsWith("(") && firstSeg.endsWith(")") && firstSeg.length() >= 2) {
             firstSeg = MaskParser.splitTop(firstSeg.substring(1, firstSeg.length() - 1), ',', false).get(0).trim();
         }
-        if (firstSeg.toLowerCase(Locale.ROOT).startsWith("weight(") && firstSeg.endsWith(")")) {
-            List<String> wArgs = MaskParser.splitTop(firstSeg.substring("weight(".length(), firstSeg.length() - 1), ',', false);
-            if (wArgs.size() == 2) firstSeg = wArgs.get(1).trim();
-        }
-        int pct = firstSeg.indexOf('%');
-        if (pct >= 0) {
-            firstSeg = firstSeg.substring(pct + 1).trim();
-        }
+        firstSeg = unweighted(firstSeg);
         int br = firstSeg.indexOf('[');
         if (br >= 0) {
             firstSeg = firstSeg.substring(0, br).trim();
@@ -125,5 +118,13 @@ public final class BasicMaskChipCodec {
         String t = raw.trim().toLowerCase(Locale.ROOT);
         if (t.isEmpty() || !PLAIN_BLOCK.matcher(t).matches()) return null;
         return t.startsWith("minecraft:") ? t.substring("minecraft:".length()) : t;
+    }
+
+    /** What an entry of a pattern list places, without its share: {@code weight(3,stone)} is {@code stone}. */
+    public static String unweighted(String entry) {
+        String e = entry.trim();
+        if (!e.toLowerCase(Locale.ROOT).startsWith("weight(") || !e.endsWith(")")) return e;
+        List<String> args = MaskParser.splitTop(e.substring("weight(".length(), e.length() - 1), ',', false);
+        return args.size() == 2 ? args.get(1).trim() : e;
     }
 }

@@ -211,6 +211,18 @@ class EditorStyleTest {
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
 
+    @Test
+    void whatIsChosenReadsOnItsGround() {
+        for (int preset = 0; preset < EditorStyle.PRESET_KEYS.length; preset++) {
+            EditorStyle.setPreset(preset);
+            int chosen = EditorStyle.get(EditorStyle.Token.SELECTED);
+            assertTrue(contrastRatio(EditorStyle.get(EditorStyle.Token.TEXT), chosen) >= 4.5, EditorStyle.PRESET_KEYS[preset]);
+            assertTrue(contrastRatio(EditorStyle.get(EditorStyle.Token.ACCENT), chosen) >= 3.0, EditorStyle.PRESET_KEYS[preset]);
+            assertTrue(contrastRatio(EditorStyle.get(EditorStyle.Token.TEXT_MUTED), EditorStyle.get(EditorStyle.Token.WINDOW_BG)) >= 4.5,
+                EditorStyle.PRESET_KEYS[preset]);
+        }
+    }
+
     private static double linearize(double c) {
         return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     }

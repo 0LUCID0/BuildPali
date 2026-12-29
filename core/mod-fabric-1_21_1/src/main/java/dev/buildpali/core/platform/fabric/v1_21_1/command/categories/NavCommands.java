@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PointArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor;
@@ -29,6 +30,7 @@ public final class NavCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("navigate")
+            .requires(PermissionService::modeAllowsTools)
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "navigate"));
 
         // /bp navigate jumpto [<point>] (default: the block you look at)

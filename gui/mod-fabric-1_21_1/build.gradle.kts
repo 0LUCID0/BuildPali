@@ -319,37 +319,6 @@ tasks.register("prepareModsFolder") {
         copyIfPresent(projectDir.resolve("libs/axiom-fabric-1.21.1.jar"))
         copyIfPresent(rootProject.file("libs/worldedit-mod-7.3.8.jar"))
         copyIfPresent(rootProject.file("libs/sodium-fabric-0.8.13+mc1.21.1.jar"))
-
-        // ScalableLux - a light engine many players run (the game's copies all its light data per light batch: tens of
-        // GB while chunks load at long view distances). Dev runs and the harness run with it, so BuildPali's light work
-        // (bulk light checks, deferred lighting, the light-settled checks) is tested on it; -PnoScalableLux runs the
-        // game's own engine. Kept out of git in libs/.
-        // -Pmoonrise runs Moonrise instead (its own chunk system and light engine; the two light engines do not go
-        // together).
-        modsDir.listFiles { f -> f.name.startsWith("ScalableLux-") || f.name.startsWith("Moonrise-") }?.forEach { it.delete() }
-        fun libJar(prefix: String) = rootProject.file("libs").listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".jar") }
-            ?.maxByOrNull { it.name }
-        val engineLib = if (project.hasProperty("moonrise")) libJar("Moonrise-")
-            else if (project.hasProperty("noScalableLux")) null else libJar("ScalableLux-")
-        if (engineLib != null) {
-            engineLib.copyTo(modsDir.resolve(engineLib.name), overwrite = true)
-            println("[gui] Copied ${engineLib.name}")
-        }
-
-        // -Plitematica: Litematica and its MaLiLib, so the harness can have Litematica itself write a .litematic and
-        // check BuildPali reads it (schem.reads_real_litematic). Kept out of git in libs/.
-        modsDir.listFiles { f -> f.name.startsWith("litematica-") || f.name.startsWith("malilib-") }?.forEach { it.delete() }
-        if (project.hasProperty("litematica")) {
-            for (prefix in listOf("litematica-", "malilib-")) {
-                val lib = libJar(prefix)
-                if (lib != null) {
-                    lib.copyTo(modsDir.resolve(lib.name), overwrite = true)
-                    println("[gui] Copied ${lib.name}")
-                } else {
-                    println("[gui] WARN: ${prefix}*.jar not in libs/ (-Plitematica)")
-                }
-            }
-        }
     }
 }
 

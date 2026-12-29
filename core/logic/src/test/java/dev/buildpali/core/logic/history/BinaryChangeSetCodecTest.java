@@ -27,6 +27,25 @@ class BinaryChangeSetCodecTest {
     private static final Block AIR = SimpleBlock.of("minecraft:air");
     private static final Block STONE = SimpleBlock.of("minecraft:stone");
 
+    /** A compound with a change of another kind inside is kept in memory; it used to be tried on disk and logged as an error. */
+    @Test
+    void aCompoundIsWrittenOnlyWhenEveryPartCanBe() {
+        ChangeSet blocks = new ChangeSetImpl("blocks", "p1");
+        ChangeSet other = new ChangeSet() {
+            @Override public int size() { return 1; }
+            @Override public void apply(dev.buildpali.api.io.WorldAccess world) { }
+            @Override public void revert(dev.buildpali.api.io.WorldAccess world) { }
+            @Override public long getTimestampMillis() { return 0; }
+            @Override public String getDescription() { return "entity"; }
+            @Override public String getSourceId() { return "p1"; }
+            @Override public String getId() { return "other"; }
+        };
+        assertTrue(BinaryChangeSetCodec.supports(new CompoundChangeSet("both", "p1", Collections.singletonList(blocks))));
+        assertFalse(BinaryChangeSetCodec.supports(new CompoundChangeSet("both", "p1", Arrays.asList(blocks, other))));
+        assertFalse(BinaryChangeSetCodec.supports(new CompoundChangeSet("nested", "p1",
+                Collections.singletonList(new CompoundChangeSet("both", "p1", Arrays.asList(blocks, other))))));
+    }
+
     @Test
     void roundTripsAllCompressedSectionEncodingsSparseCellsAndDataKey(@TempDir Path tempDir) throws IOException {
         Path file = tempDir.resolve("all-kinds.bph");

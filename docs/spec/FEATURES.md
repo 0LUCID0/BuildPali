@@ -186,7 +186,7 @@ MP-03·MP-04가 "일부"인 이유: `=expr`과 `#fullcopy`는 하지 않습니�
 | UT-03 | 위·아래·근처 지우기 | `//removeabove` `//removebelow` `//removenear` | 완료 | 통합 | `util.removeabove` | `UtilEditEngine`, `UtilCommandExecutor`, `UtilCommands` |
 | UT-04 | 근처 바꾸기 | `//replacenear` | 완료 | 통합 | `util.replacenear` | `UtilEditEngine`, `UtilCommandExecutor`, `UtilCommands` |
 | UT-05 | 눈·녹이기·풀 | `//snow` `//thaw` `//green` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `SnowSelectionCommand`, `ThawSelectionCommand`, `GreenSelectionCommand`, `EditCommandExecutors` |
-| UT-06 | 몹·엔티티 지우기 | `/butcher` `/remove` | 완료 | 통합 | `entities.panel_ops` | `UtilEntityCleanupHandler`, `EditorEntityActionHandler`, `UtilCommandExecutor` |
+| UT-06 | 몹·엔티티 지우기 | `/butcher` `/remove` | 완료 | 통합 | `entities.panel_ops`, `entities.remove_undo` | `UtilEntityCleanupHandler`, `EditorEntityActionHandler`, `EntityHistory`, `UtilCommandExecutor` |
 | UT-07 | 계산기 | `//calc` | 완료 | 단위 | `SelectionAndEnvCommandsTest`, `ChunkAndToolCommandsTest` | `ExpressionEvaluator`, `UtilCommandExecutor` |
 | UT-08 | 바이옴 목록·정보·설정 | `world biome list` `world biome info` `edit biome set` | 완료 | 통합 | `tool.biome` | `UtilBiomeHandler`, `EditCommands`, `GenExecutionHelper`, `BiomeEdits` |
 | UT-09 | 청크 정보 | `/chunkinfo` `/listchunks` | 완료 | 단위 | `ChunkAndToolCommandsTest` | `SelChunkOperationsHandler`, `SelTransformHandler`, `SelCommands` |
@@ -229,7 +229,7 @@ SC-03의 옵션 검사와 탭 완성은 `CommandOptionsTest`와 `OptionsSiblingO
 | GUI-12 | 월드 속성(시간·게임 규칙) | Axiom World Properties | 완료 | 통합 | `world.properties_panel`, `world.time_field`, `world.block_rules`, `world.all_rules_covered` | `EditorOpActionDispatcher`, `WorldRuleStore` |
 | GUI-13 | 능력(손 닿는 거리·노클립·강제 놓기 등) | Axiom Capabilities | 완료 | 통합 | `capabilities.reach_replace_angel_tinker`, `capabilities.no_clip`, `capabilities.force_place`, `capabilities.phantom`, `capabilities.no_updates`, `capabilities.bulldozer_fastplace` | `Capabilities`, `CapabilityState`, `CapabilityClient`, `EditorOpActionDispatcher` |
 | GUI-14 | 단면 보기 | Axiom Slice | 완료 | 통합 | `world.slice_rules`, `SliceLayoutTest` | `SliceLayout`, `WorldSliceCanvas` |
-| GUI-15 | 디스플레이 엔티티 | Axiom Display Entity | 완료 | 통합 | `display.place_remove_undo`, `display.rotate_selection`, `gizmo.entity_editor_sync`, `EntityGizmoMathTest` | `DisplayEdits`, `EntityGizmoController`, `EntityGizmoMath`, `EditorOpActionDispatcher` |
+| GUI-15 | 디스플레이 엔티티 | Axiom Display Entity | 완료 | 통합 | `display.place_remove_undo`, `display.rotate_selection`, `gizmo.entity_editor_sync`, `entities.display_gizmo_transform`, `entities.workspace_places_and_picks`, `EntityGizmoMathTest`, `DisplayPoseTest` | `DisplayEdits`, `DisplayPose`, `EntityGizmoController`, `EntityGizmoMath`, `ImGuiEntityPanels`, `EditorOpActionDispatcher` |
 | GUI-16 | NBT 편집기 | Axiom NBT 편집 | 완료 | 통합 | `nbt.editor_roundtrip`, `ItemPropertyValidatorTest` | `NbtEdit`, `ItemPropertiesPanel`, `ItemPropertyValidator`, `NbtViewStore` |
 | GUI-17 | 메모(주석) | Axiom Annotations | 완료 | 통합 | `annotations.pin_and_draw` | `AnnotationStore`, `AnnotationRenderer` |
 | GUI-18 | 블록 팔레트·스포이트 | Axiom Block Palette | 완료 | 통합 | `palette.pick_block`, `mouse.eyedropper_and_click_replace`, `ui.palette_hub`, `BlockPatternModelShareTest` | `BlockPatternModel`, `BlockCatalogRegistry`, `BlockEyedropper`, `ClickInteractionHandler` |
@@ -250,10 +250,10 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-04 | 구조 무결성 검사 | (BP) | 완료 | 단위 | `StructuralIntegrityValidatorTest`, `McpPelicanBenchmarkTest` | `StructuralIntegrityValidator`, `McpStructureIntegrityValidator` |
 | AI-05 | 피드백·학습 | (BP) `/bp ai feedback` | 일부 | 단위 | `FeedbackLoopTest` | `FeedbackAnalyzer`, `RealtimeRetrainingEngine`, `ContinuousFeedbackLoop` |
 | AI-06 | AI가 실행한 명령의 완료와 실패를 편집 ID로 판정(편집이 끝나야 다음 명령, 작업 안의 거절·취소·시간 초과는 실패) | (BP) `/bp ai` 자동 실행 | 완료 | 단위·하네스 | `EditWatchTest`, `HistoryAwareBatchQueueEditEventsTest`, `ai.runner_reports_failures` | `EditWatch`, `EditEvents`, `AiCommandRunner`, `HistoryAwareBatchQueue`, `ShapeProgressCoordinator` |
-| AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고, 나머지(`clipboard`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
+| AI-07 | AI 명령의 위치 기준(`@offset`)은 `at` 옵션을 선언한 명령에만 `at=`을 붙이고(명령이 `at=`을 직접 썼으면 그 값을 그대로 둠), 나머지(`clipboard`, `history`, `selection` 등)는 쓴 그대로 실행 | (BP) `/bp ai` 자동 실행 | 완료 | 단위 | `AiSpatialAnchorHelperTest` | `AiSpatialAnchorHelper`, `OptionsArgument`, `AiCommandRunner`, `AiContextSupport` |
 | AI-08 | 골든 세트를 모델 답의 실제 실행 결과로 채점(사례의 맥락대로 월드를 꾸미고 모든 명령이 성공하면 통과, `-PgoldenReplies`) | (BP) | 완료 | 하네스 | `ai.golden_runs` | `GoldenRunCases`, `AiCommandRunner`, `GoldenBaselineRunner` |
 
-AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 8번입니다.
+AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 10번입니다.
 
 ## 15. AI 도구 서버 (MCP)
 

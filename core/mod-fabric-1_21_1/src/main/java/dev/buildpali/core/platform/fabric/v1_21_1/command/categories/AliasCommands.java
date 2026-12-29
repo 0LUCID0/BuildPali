@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.PresetPackService;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -35,7 +36,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import net.minecraft.command.CommandSource;
 
 /**
@@ -53,9 +53,9 @@ public final class AliasCommands {
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "custom alias"));
 
         // /bp alias add <name> <command>
-        alias.then(literalWithUsage("add", "usage.alias.add")
+        alias.then(literalWithUsage("add", "add")
             .then(CommandManager.argument("name", StringArgumentType.word())
-                .executes(ctx -> sendUsage(ctx, "usage.alias.add"))
+                .executes(ctx -> sendUsage(ctx, "add"))
                 .then(CommandManager.argument("command", StringArgumentType.greedyString())
                     .executes(AliasMutationCommandHandler::executeAliasAdd)
                 )
@@ -72,37 +72,37 @@ public final class AliasCommands {
         );
 
         // /bp system alias delete <name>
-        alias.then(literalWithUsage("delete", "usage.alias.remove")
+        alias.then(literalWithUsage("delete", "delete")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(AliasMutationCommandHandler::executeAliasRemove)));
 
         // /bp alias share <name> <player>
-        alias.then(literalWithUsage("share", "usage.alias.share")
+        alias.then(literalWithUsage("share", "share")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
-                .executes(ctx -> sendUsage(ctx, "usage.alias.share"))
+                .executes(ctx -> sendUsage(ctx, "share"))
                 .then(CommandManager.argument("player", StringArgumentType.word())
                     .suggests(suggestOnlinePlayers())
                     .executes(AliasSharingCommandHandler::executeAliasShareWithPlayer))));
 
         // /bp alias unshare <name> <player>
-        alias.then(literalWithUsage("unshare", "usage.alias.unshare")
+        alias.then(literalWithUsage("unshare", "unshare")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
-                .executes(ctx -> sendUsage(ctx, "usage.alias.unshare"))
+                .executes(ctx -> sendUsage(ctx, "unshare"))
                 .then(CommandManager.argument("player", StringArgumentType.word())
                     .executes(AliasSharingCommandHandler::executeAliasUnshareFromPlayer))));
 
         // /bp system alias global [add|delete|list]
         LiteralArgumentBuilder<ServerCommandSource> global = CommandManager.literal("global")
             .executes(AliasQueryCommandHandler::executeAliasListGlobal);
-        global.then(literalWithUsage("add", "usage.alias.global")
+        global.then(literalWithUsage("add", "global add")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.global", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(AliasSharingCommandHandler::executeAliasGlobal)));
-        global.then(literalWithUsage("delete", "usage.alias.unglobal")
+        global.then(literalWithUsage("delete", "global delete")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.unglobal", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestGlobal(aliasRegistry))
@@ -112,18 +112,27 @@ public final class AliasCommands {
         alias.then(global);
 
         // /bp alias rename <old> <new> - rename an alias
-        alias.then(literalWithUsage("rename", "usage.alias.rename")
+        alias.then(literalWithUsage("rename", "rename")
             .then(CommandManager.argument("from", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
-                .executes(ctx -> sendUsage(ctx, "usage.alias.rename"))
+                .executes(ctx -> sendUsage(ctx, "rename"))
                 .then(CommandManager.argument("to", StringArgumentType.word())
                     .executes(AliasMutationCommandHandler::executeAliasRename))));
 
         // /bp alias info <name> - show alias details
-        alias.then(literalWithUsage("info", "usage.alias.info")
+        alias.then(literalWithUsage("info", "info")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwnedAndGlobal(aliasRegistry))
                 .executes(AliasQueryCommandHandler::executeAliasInfo)));
+
+        // /bp custom alias explain <name> [args] - which word goes where, and the command, without running it
+        alias.then(literalWithUsage("explain", "explain")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(suggestOwnedAndGlobal(aliasRegistry))
+                .executes(ctx -> AliasQueryCommandHandler.executeAliasExplain(ctx, ""))
+                .then(CommandManager.argument("args", StringArgumentType.greedyString())
+                    .suggests(suggestDynamicAliasArgs(aliasRegistry, "name"))
+                    .executes(ctx -> AliasQueryCommandHandler.executeAliasExplain(ctx, StringArgumentType.getString(ctx, "args"))))));
 
         // /bp alias clear - remove all your aliases
         alias.then(CommandManager.literal("clear")
@@ -139,11 +148,11 @@ public final class AliasCommands {
         // /bp system alias root [add|delete|list]
         LiteralArgumentBuilder<ServerCommandSource> root = CommandManager.literal("root")
             .executes(AliasCommands::executeRootList);
-        root.then(literalWithUsage("add", "usage.alias.root")
+        root.then(literalWithUsage("add", "root add")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwnedAndGlobal(aliasRegistry))
                 .executes(AliasCommands::executeRootMount)));
-        root.then(literalWithUsage("delete", "usage.alias.unroot")
+        root.then(literalWithUsage("delete", "root delete")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests((ctx, b) -> {
                     return CommandSource.suggestMatching(DynamicRootCommandManager.getRegisteredRoots().keySet(), b);
@@ -165,14 +174,13 @@ public final class AliasCommands {
         parent.then(alias);
     }
 
-    private static LiteralArgumentBuilder<ServerCommandSource> literalWithUsage(String literal, String usageKey) {
-        return CommandManager.literal(literal)
-            .executes(ctx -> sendUsage(ctx, usageKey));
+    /** {@code literal}, which typed alone shows the help page of {@code custom alias <path>}. */
+    private static LiteralArgumentBuilder<ServerCommandSource> literalWithUsage(String literal, String path) {
+        return CommandManager.literal(literal).executes(ctx -> sendUsage(ctx, path));
     }
 
-    private static int sendUsage(CommandContext<ServerCommandSource> ctx, String usageKey) {
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(usageKey), false);
-        return 1;
+    private static int sendUsage(CommandContext<ServerCommandSource> ctx, String path) {
+        return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "custom alias", path);
     }
 
     private static SuggestionProvider<ServerCommandSource> suggestOwned(CommandAliasRegistry registry) {
@@ -197,24 +205,35 @@ public final class AliasCommands {
     }
 
     private static SuggestionProvider<ServerCommandSource> suggestOwnedAndGlobal(CommandAliasRegistry registry) {
+        return suggestAliases(registry, false);
+    }
+
+    /**
+     * Alias names; {@code underBp}: for the word after /bp, without a pack's names that are root commands too - the
+     * built-in WorldEdit names (//set) would bury the fifteen categories. They still run there.
+     */
+    private static SuggestionProvider<ServerCommandSource> suggestAliases(CommandAliasRegistry registry, boolean underBp) {
         return (ctx, builder) -> {
             try {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
                 if (registry != null) {
                     // only the names that start with what is typed: "/bp ed" listed every alias ahead of "edit"
-                    CommandSource.suggestMatching(Stream.concat(
-                        registry.getAliasesForOwner(playerId).keySet().stream(), registry.getGlobalAliases().keySet().stream())
-                        .filter(name -> !CommandUtils.isReservedCommandName(name)), builder);
+                    var global = registry.getGlobalAliases();
+                    CommandSource.suggestMatching(registry.getAliasesForOwner(playerId).entrySet().stream()   // the global ones too
+                        .filter(e -> !(underBp && e.getValue().equals(global.get(e.getKey()))
+                            && DynamicRootCommandManager.isRootRegistered(e.getKey())
+                            && PresetPackService.PACK_ALIAS_OWNER.equals(registry.publishedOwner(e.getKey()))))
+                        .map(java.util.Map.Entry::getKey), builder);
                 }
             } catch (Exception ignored) {}
             return builder.buildFuture();
         };
     }
 
-    private static SuggestionProvider<ServerCommandSource> suggestDynamicAliasArgs(CommandAliasRegistry registry) {
+    private static SuggestionProvider<ServerCommandSource> suggestDynamicAliasArgs(CommandAliasRegistry registry, String nameArgument) {
         return (ctx, builder) -> {
             try {
-                var found = lookup(ctx.getSource(), registry, StringArgumentType.getString(ctx, "alias_name"));
+                var found = lookup(ctx.getSource(), registry, StringArgumentType.getString(ctx, nameArgument));
                 if (found == null) return builder.buildFuture();
                 var server = ctx.getSource().getServer();
                 return AliasSuggestions.suggest(ctx.getSource(), found.template,
@@ -234,6 +253,17 @@ public final class AliasCommands {
         String playerId = player == null ? null : player.getUuidAsString();
         boolean isAdmin = player == null || BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
         return registry.lookup(playerId, isAdmin, aliasName);
+    }
+
+    /** Says so and returns true when an alias of that name would come round to itself ({@link CommandAliasRegistry#loop}). */
+    public static boolean refuseLoop(ServerCommandSource source, CommandAliasRegistry registry, String name, String template) {
+        var player = source.getPlayer();
+        var chain = registry.loop(player == null ? null : player.getUuidAsString(),
+            player == null || BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2),
+            name, template, CommandUtils::isReservedCommandName);
+        if (chain == null) return false;
+        source.sendError(BuildPaliCoreFabricMod.msg("alias.loop", "chain", String.join(" → ", chain)));
+        return true;
     }
 
     private static SuggestionProvider<ServerCommandSource> suggestOnlinePlayers() {
@@ -256,10 +286,10 @@ public final class AliasCommands {
         var registry = BuildPaliCoreFabricMod.getAliasRegistry();
 
         bp.then(CommandManager.argument("alias_name", StringArgumentType.word())
-            .suggests(suggestOwnedAndGlobal(registry))
+            .suggests(suggestAliases(registry, true))
             .executes(ctx -> executeStoredAlias(ctx, StringArgumentType.getString(ctx, "alias_name"), ""))
             .then(CommandManager.argument("alias_args", StringArgumentType.greedyString())
-                .suggests(suggestDynamicAliasArgs(registry))
+                .suggests(suggestDynamicAliasArgs(registry, "alias_name"))
                 .executes(ctx -> executeStoredAlias(ctx, StringArgumentType.getString(ctx, "alias_name"), StringArgumentType.getString(ctx, "alias_args")))));
     }
 

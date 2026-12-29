@@ -136,10 +136,11 @@ custom alias add wall "edit set $b $..." b=pattern(default=stone)
 | 생략 가능 | 본문 `$seed?`, 선언 `seed=integer` |
 | 남은 단어 | `$...` |
 | 상황 값 | `$pos` |
-| 같은 타입 여러 개 (아직 없음, ROADMAP 3) | `blocks=list(pattern)` |
+| 같은 타입 여러 개 | `blocks=list(pattern)` |
+| 방향의 반대와 축 | `$d.opposite`, `$d.axis` |
 | 묶음 타입과 그 부분 (아직 없음, ROADMAP 3) | `at=xyz`, `$room.w` |
 
-만들어진 규칙은 [CMD-SYS-ALIAS-02, 06, 07](../spec/USER_OPERATIONS.md)에 있습니다.
+만들어진 규칙은 [CMD-SYS-ALIAS-02, 06~14](../spec/USER_OPERATIONS.md)에 있습니다.
 
 ## 6. 지금과 다른 것과 고치는 곳
 
@@ -150,5 +151,5 @@ custom alias add wall "edit set $b $..." b=pattern(default=stone)
 - 매크로 줄(`history compound`, 매크로 파일)의 기호는 이 표와 대조하지 않았습니다. 매크로의 반복·오프셋은 ROADMAP 2에서 이 표기로 만듭니다.
 - `box=`와 크기 묶음(`5x3x2`)의 `x`가 단어 안에서 다른 뜻과 겹치는지는 ROADMAP 3의 별칭 묶음 타입에서 봅니다.
 - 수식에 같은 뜻의 함수와 연산자가 둘씩 있습니다(`pow`와 `**`, `mod`와 `%`). 하나로 줄일지는 골든 세트로 봅니다.
-- 2.1의 규칙은 아직 골든 세트로 재지 않았습니다. 통일 전후를 재서, 점수가 떨어진 규칙은 다시 봅니다.
+- 2.1의 규칙은 통일 전후를 골든 세트로 쟀고 점수가 떨어지지 않았습니다([AUDITS](../AUDITS.md) 2026-12-28).
 - AI 프롬프트와 lang 도움말의 예시를 이 표의 정규형으로 읽는 staticAudit 검사는 아직 없습니다(후속 정적 검사 후보).

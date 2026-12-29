@@ -6,8 +6,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The direction set: the six block directions plus {@code me}, used where the sign matters (move, stack, expand,
- * shape facing); {@link #fromLook} is the one place {@code me} becomes a block direction.
+ * The direction set: the six block directions, {@code me}, and the four that go by the player's facing, used where the
+ * sign matters (move, stack, expand, shape facing); {@link #resolve} is the one place those become a block direction.
  */
 public enum Direction implements Keyword {
     UP("up", 0, 1, 0),
@@ -17,7 +17,13 @@ public enum Direction implements Keyword {
     EAST("east", 1, 0, 0),
     WEST("west", -1, 0, 0),
     /** Where the player looks; turned into one of the six by {@link #fromLook}. */
-    ME("me", 0, 0, 0);
+    ME("me", 0, 0, 0),
+    /** The horizontal direction the player faces, however far up or down they look. */
+    FORWARD("forward", 0, 0, 0),
+    BACK("back", 0, 0, 0),
+    /** The player's left hand side. */
+    LEFT("left", 0, 0, 0),
+    RIGHT("right", 0, 0, 0);
 
     private final String word;
     private final int dx, dy, dz;
@@ -36,14 +42,48 @@ public enum Direction implements Keyword {
     public int dy() { return dy; }
     public int dz() { return dz; }
 
-    /** One of the six block directions for {@code word} (a canonical word or word alias, any case); null for {@code me} or an unknown word. */
+    /** Whether it depends on where the player looks ({@code me}, {@code forward}, {@code left} ...). */
+    public boolean relative() {
+        return dx == 0 && dy == 0 && dz == 0;
+    }
+
+    /** The block direction this is for a player looking that way; a block direction is itself. */
+    public Direction resolve(float yaw, float pitch) {
+        switch (this) {
+            case ME: return fromLook(yaw, pitch);
+            case FORWARD: return fromLook(yaw, 0f);
+            case RIGHT: return fromLook(yaw + 90f, 0f);
+            case BACK: return fromLook(yaw + 180f, 0f);
+            case LEFT: return fromLook(yaw - 90f, 0f);
+            default: return this;
+        }
+    }
+
+    /** The other way along the same axis; null for {@code me}, which has to be resolved first. */
+    public Direction opposite() {
+        switch (this) {
+            case UP: return DOWN;
+            case DOWN: return UP;
+            case NORTH: return SOUTH;
+            case SOUTH: return NORTH;
+            case EAST: return WEST;
+            case WEST: return EAST;
+            case FORWARD: return BACK;
+            case BACK: return FORWARD;
+            case LEFT: return RIGHT;
+            case RIGHT: return LEFT;
+            default: return null;
+        }
+    }
+
+    /** One of the six block directions for {@code word} (a canonical word or word alias, any case); null for a relative or an unknown word. */
     public static Direction block(String word) {
         if (!SET.accepts(word)) return null;
         Direction d = SET.parse(word);
-        return d == ME ? null : d;
+        return d.relative() ? null : d;
     }
 
-    /** The canonical words of the six block directions (no {@code me}), for suggestions and choice lists. */
+    /** The canonical words of the six block directions (no relative ones), for suggestions and choice lists. */
     public static List<String> blockWords() {
         return words(false);
     }
@@ -53,9 +93,16 @@ public enum Direction implements Keyword {
         return words(true);
     }
 
+    /** Every word but {@code up} and {@code down}: what a recipe that stands on the ground takes. */
+    public static List<String> groundWords() {
+        List<String> out = new ArrayList<>();
+        for (Direction d : values()) if (d.dy == 0) out.add(d.word);
+        return Collections.unmodifiableList(out);
+    }
+
     private static List<String> words(boolean horizontalOnly) {
         List<String> out = new ArrayList<>();
-        for (Direction d : values()) if (d != ME && !(horizontalOnly && d.dy != 0)) out.add(d.word);
+        for (Direction d : values()) if (!d.relative() && !(horizontalOnly && d.dy != 0)) out.add(d.word);
         return Collections.unmodifiableList(out);
     }
 
@@ -64,9 +111,9 @@ public enum Direction implements Keyword {
         return new int[]{dx * amount, dy * amount, dz * amount};
     }
 
-    /** The axis this direction runs along; {@link Axis#ME} for {@code me}. */
+    /** The axis this direction runs along; {@link Axis#ME} for {@code me}, null for the other relative ones (resolve them first). */
     public Axis axis() {
-        if (this == ME) return Axis.ME;
+        if (relative()) return this == ME ? Axis.ME : null;
         return dx != 0 ? Axis.X : dy != 0 ? Axis.Y : Axis.Z;
     }
 

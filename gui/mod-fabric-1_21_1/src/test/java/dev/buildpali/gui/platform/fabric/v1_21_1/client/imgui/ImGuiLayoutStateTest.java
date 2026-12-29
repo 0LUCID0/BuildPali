@@ -46,4 +46,23 @@ class ImGuiLayoutStateTest {
         assertTrue(wide.rightDock().width() >= ImGuiLayoutState.MIN_DOCK_WIDTH);
         assertTrue(wide.viewport().width() >= ImGuiLayoutState.MIN_VIEWPORT_WIDTH);
     }
+
+    @Test
+    void smallScreenStartsFoldedOpensOneDockAndGivesTheOldDocksBack() {
+        ImGuiLayoutState state = new ImGuiLayoutState();
+        var small = state.compute(800, 300);
+        assertEquals(0, small.leftDock().width());
+        assertEquals(0, small.rightDock().width());
+
+        state.setLeftCollapsed(false, 800);
+        assertTrue(state.compute(800, 300).leftDock().width() > 0);
+        state.setRightCollapsed(false, 800);
+        var other = state.compute(800, 300);
+        assertEquals(0, other.leftDock().width());
+        assertTrue(other.rightDock().width() > 0);
+
+        var large = state.compute(1280, 720);
+        assertTrue(large.leftDock().width() > 0);
+        assertTrue(large.rightDock().width() > 0);
+    }
 }

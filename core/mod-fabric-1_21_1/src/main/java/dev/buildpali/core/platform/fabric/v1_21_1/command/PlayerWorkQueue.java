@@ -1,9 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import net.minecraft.server.MinecraftServer;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobControlManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobProgressTracker;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes;
 
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.ArrayList;
 import java.util.HashSet;
 
@@ -323,6 +326,27 @@ public class PlayerWorkQueue {
             dev.buildpali.core.platform.fabric.v1_21_1.util.VanillaBulkRelighter.wakeIfIdle();
             dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter.wakeIfIdle();
         }
+    }
+
+    /**
+     * Runs {@code edit} on the server thread behind the player's earlier jobs, as a job that is over when it returns:
+     * at once when none is running or waiting. Its result, 0 when it runs later.
+     */
+    public int runInTurn(MinecraftServer server, JobFootprint footprint, String label, IntSupplier edit) {
+        int[] result = {0};
+        startJob(footprint, label, -1, slot -> {
+            Runnable run = () -> {
+                try {
+                    EntityHistory.settle();
+                    result[0] = edit.getAsInt();
+                } finally {
+                    slot.release();
+                }
+            };
+            if (server.isOnThread()) run.run();
+            else server.execute(run);
+        });
+        return result[0];
     }
 
     /** Starts every waiting job that may start now (see {@link #ADMISSION}); the jobs run outside the lock. */

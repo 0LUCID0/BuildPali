@@ -4,7 +4,6 @@ import dev.buildpali.core.logic.expression.DeformExpression;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.MeshLineClipper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.MultiGradientLogic.GradientStop;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategorySearchEngine;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeyComboParser;
 import org.junit.jupiter.api.Test;
 
@@ -63,15 +62,6 @@ class ModalUxLogicTest {
                 KeyComboParser.parseKeyComboGroups("Ctrl + Shift + P")
         );
         assertTrue(KeyComboParser.parseKeyComboGroups("   ").isEmpty());
-    }
-
-    @Test
-    void settingsSearchRejectsShortKeywordFalsePositives() {
-        assertTrue(SettingsCategorySearchEngine.categoryMatches(4, "a", null));
-        assertFalse(SettingsCategorySearchEngine.categoryMatches(4, "rail", null));
-        assertFalse(SettingsCategorySearchEngine.categoryMatches(1, "build", null));
-        assertTrue(SettingsCategorySearchEngine.categoryMatches(2, "camera", null));
-        assertFalse(SettingsCategorySearchEngine.categoryMatches(0, "zzzzzz", null));
     }
 
     @Test

@@ -32,7 +32,7 @@ import java.util.Map;
  * <p>The command reference comes from {@code docs/spec/command-tree.txt}: its paths are rebuilt into a brigadier tree
  * and read by {@link BpCommandReference}, so the prompt holds exactly the lines a server would give. Each case is one
  * fresh chat (no history) through {@link AiService}; the reply's commands are scored by {@link GoldenScorer}. Commands
- * are not executed. Arguments: {@code model=}, {@code url=}, {@code limit=}, {@code out=}, {@code categories=} (a comma list of bp categories for the prompt), and {@code rescore=<jsonl>}, which scores the replies saved by an earlier run again (after an accept form is corrected) without calling the model.</p>
+ * are not executed. Arguments: {@code model=}, {@code url=}, {@code limit=}, {@code out=}, {@code categories=} (a comma list of bp categories for the prompt), {@code tree=} (another command tree dump, to compare an older command set), and {@code rescore=<jsonl>}, which scores the replies saved by an earlier run again (after an accept form is corrected) without calling the model.</p>
  *
  * <p>Parts: argument parsing; tree rebuild from the dump; the case loop and per-case JSON lines; the summary.</p>
  */
@@ -48,10 +48,11 @@ public final class GoldenBaselineRunner {
         boolean grammar = Boolean.parseBoolean(arg(argv, "grammar", "false"));
         String thinkArg = arg(argv, "think", "");
         File tree = findUp("docs/spec/command-tree.txt");
+        String treeArg = arg(argv, "tree", "");
         File out = new File(arg(argv, "out", new File(tree.getParentFile().getParentFile().getParentFile(),
                 "build/golden/" + model.replaceAll("[^A-Za-z0-9.]+", "_") + "-" + LocalDate.now() + ".jsonl").getPath()));
 
-        List<String> treeLines = Files.readAllLines(tree.toPath(), StandardCharsets.UTF_8);
+        List<String> treeLines = Files.readAllLines((treeArg.isEmpty() ? tree : new File(treeArg)).toPath(), StandardCharsets.UTF_8);
         String categories = arg(argv, "categories", "");
         if (categories.isEmpty()) BpCommandReference.learnFrom(dispatcherFrom(treeLines));
         else BpCommandReference.learnFrom(dispatcherFrom(treeLines), new java.util.HashSet<>(Arrays.asList(categories.split(","))));

@@ -33,7 +33,7 @@ Globs are relative to this folder. A `FILES.md` in a deeper folder is checked fi
 - `gradle/wrapper/gradle-wrapper.properties` — Pins the Gradle distribution the wrapper downloads.
 - `skills-lock.json` — Pins the agent skills installed by `npx skills` (source and version), so updates are reproducible.
 - `sodium-dev-mappings.tiny` — Extra mappings that let the dev client remap the Sodium jar it runs with.
-- `examples/presets/*.json` — Example preset packs a user can import with `/bp system preset import`.
+- `examples/presets/*.json` — Example preset packs a user can import with `/bp custom preset import`.
 - `core/logic/src/main/resources/presets/*.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
 - `docs/guides/gui-development/images/*.png` — Screenshots the GUI development guides compare against.
 - `docs/external-names.txt` — Class names from Minecraft and libraries that docs may mention; staticAudit check 10 allows them.

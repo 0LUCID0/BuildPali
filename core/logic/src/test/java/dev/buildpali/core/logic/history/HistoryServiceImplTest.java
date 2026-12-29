@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
@@ -41,6 +43,26 @@ class HistoryServiceImplTest {
         historyService.record("player", cs2);
         assertEquals(1, historyService.undo("player", 1, world));
         assertEquals(1, historyService.redo("player", 1, world));
+    }
+
+    /** The server thread writes the blocks an undo waits for, and may be reading the history first. */
+    @Test
+    void theHistoryCanBeReadWhileAnUndoWaitsForItsBlocks() {
+        List<Integer> read = new ArrayList<>();
+        TestWorld waiting = new TestWorld() {
+            @Override
+            public void flush() {
+                try {
+                    read.add(CompletableFuture.supplyAsync(() -> historyService.undoList("player", 9).size()).get(2, TimeUnit.SECONDS));
+                } catch (Exception blocked) {
+                    read.add(-1);
+                }
+            }
+        };
+        historyService.record("player", changeSet("one"));
+        historyService.undo("player", 1, waiting);
+        historyService.redo("player", 1, waiting);
+        assertEquals(Arrays.asList(0, 1), read);
     }
 
     @Test
@@ -186,7 +208,7 @@ class HistoryServiceImplTest {
         };
     }
 
-    private static final class TestWorld implements WorldAccess {
+    private static class TestWorld implements WorldAccess {
         @Override public String getWorldName() { return "test"; }
         @Override public Block getBlock(BlockPos3i pos) { return block("air"); }
         @Override public void setBlock(BlockPos3i pos, Block block) { }

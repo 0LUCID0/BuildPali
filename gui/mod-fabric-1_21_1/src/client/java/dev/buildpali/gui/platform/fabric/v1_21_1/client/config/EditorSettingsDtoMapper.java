@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
@@ -100,8 +101,12 @@ public final class EditorSettingsDtoMapper {
             : 5000;
         dest.alwaysShowAllOptions = src.alwaysShowAllOptions;
         dest.sectionOpenAsPopup = src.sectionOpenAsPopup;
+        dest.controlDensity = src.controlDensity != null ? src.controlDensity : ControlDensity.ICONS;
         dest.showCommandInStatusBar = src.showCommandInStatusBar;
         dest.reopenWindowsOnOpen = src.reopenWindowsOnOpen;
+        dest.savedViewTabs = src.savedViewTabs;
+        dest.showFps = src.showFps;
+        dest.lastRightPanels = src.lastRightPanels == null ? "" : src.lastRightPanels;
         dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;
         dest.completedTutorialParts = src.completedTutorialParts != null ? src.completedTutorialParts : "";
         dest.rightQuickBarItems = src.rightQuickBarItems != null && !src.rightQuickBarItems.isBlank()
@@ -127,6 +132,10 @@ public final class EditorSettingsDtoMapper {
         dest.styleName = src.styleName != null ? src.styleName : "";
         dest.settingsSectionsOpen = src.settingsSectionsOpen != null
             ? new java.util.HashMap<>(src.settingsSectionsOpen) : new java.util.HashMap<>();
+        dest.deformSlots = src.deformSlots != null ? new LinkedHashMap<>(src.deformSlots) : new LinkedHashMap<>();
+        dest.poseSlots = src.poseSlots != null ? new LinkedHashMap<>(src.poseSlots) : new LinkedHashMap<>();
+        if (src.favoriteBlocks != null) dest.favoriteBlocks = new java.util.ArrayList<>(src.favoriteBlocks);
+        if (src.recentBlocks != null) dest.recentBlocks = new java.util.ArrayList<>(src.recentBlocks);
         dest.selectionBoxColor = src.selectionBoxColor;
         dest.hologramColor = src.hologramColor;
     }

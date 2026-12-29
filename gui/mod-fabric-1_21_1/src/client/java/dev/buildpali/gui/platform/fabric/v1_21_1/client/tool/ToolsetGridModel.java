@@ -13,16 +13,11 @@ import java.util.Set;
  * Pure-logic model of the mobile-app-style customizable left toolset launcher.
  * <p>
  * Elevates mid-level modes and tools to a flat top-level grid of standalone tool tiles and
- * expandable 2x2-preview app folders (max depth &lt;= 2), supporting drag-reordering, promoting
- * items out of folders, packing tiles into folders, view-mode switching, and JSON round-trip
+ * expandable folders (max depth &lt;= 2), supporting drag-reordering, promoting
+ * items out of folders, packing tiles into folders, and JSON round-trip
  * inside {@link dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout}.
  */
 public final class ToolsetGridModel {
-
-    public enum ViewMode {
-        GRID,
-        LIST
-    }
 
     public enum EntryKind {
         TOOL,
@@ -49,7 +44,6 @@ public final class ToolsetGridModel {
     private static final int MAX_RECENT_TOOLS = 4;
 
     public static final class ToolsetDto {
-        public String viewMode = ViewMode.GRID.name();
         public int nextCustomFolderId = 1;
         public List<EntryDto> entries = new ArrayList<>();
         public Map<String, String> lastUsedInFolder = new HashMap<>();
@@ -67,7 +61,6 @@ public final class ToolsetGridModel {
     private final List<Entry> entries = new ArrayList<>();
     private final Map<String, String> lastUsedInFolder = new HashMap<>();
     private final List<String> recentToolIds = new ArrayList<>();
-    private ViewMode viewMode = ViewMode.GRID;
     private int nextCustomFolderId = 1;
 
     private ToolsetGridModel() {
@@ -85,7 +78,6 @@ public final class ToolsetGridModel {
         recentToolIds.add("panel.sel.mode.box");
         recentToolIds.add("brush:paint");
         recentToolIds.add("brush:replace");
-        viewMode = ViewMode.GRID;
         nextCustomFolderId = 1;
 
         addStandalone("panel.sel.mode.box");
@@ -124,16 +116,6 @@ public final class ToolsetGridModel {
 
     public List<Entry> entries() {
         return Collections.unmodifiableList(entries);
-    }
-
-    public ViewMode viewMode() {
-        return viewMode;
-    }
-
-    public void setViewMode(ViewMode mode) {
-        if (mode != null) {
-            this.viewMode = mode;
-        }
     }
 
     public boolean renameFolder(String id, String name) {
@@ -348,7 +330,6 @@ public final class ToolsetGridModel {
 
     public ToolsetDto toDto() {
         ToolsetDto dto = new ToolsetDto();
-        dto.viewMode = viewMode.name();
         dto.nextCustomFolderId = nextCustomFolderId;
         dto.lastUsedInFolder = new HashMap<>(lastUsedInFolder);
         dto.recentToolIds = new ArrayList<>(recentToolIds);
@@ -369,7 +350,6 @@ public final class ToolsetGridModel {
             resetDefaults();
             return;
         }
-        viewMode = parseViewMode(dto.viewMode);
         nextCustomFolderId = Math.max(1, dto.nextCustomFolderId);
         entries.clear();
         lastUsedInFolder.clear();
@@ -491,15 +471,6 @@ public final class ToolsetGridModel {
             id = "folder:custom_" + (nextCustomFolderId++);
         } while (findEntry(id) != null);
         return id;
-    }
-
-    private static ViewMode parseViewMode(String raw) {
-        if (raw == null) return ViewMode.GRID;
-        try {
-            return ViewMode.valueOf(raw);
-        } catch (IllegalArgumentException e) {
-            return ViewMode.GRID;
-        }
     }
 
     private static EntryKind parseEntryKind(String raw) {

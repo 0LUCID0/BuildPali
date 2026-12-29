@@ -11,18 +11,21 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import dev.buildpali.core.logic.command.alias.AliasTemplate;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandRecursionGuard;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.AliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
 
 /**
- * Handles listing and inspecting aliases.
+ * Handles listing, inspecting and explaining aliases.
  */
 public final class AliasQueryCommandHandler {
 
@@ -117,6 +120,46 @@ public final class AliasQueryCommandHandler {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;
         }
+    }
+
+    /**
+     * What the alias would do with {@code args}, without doing it: which word goes to which place, the command, and what
+     * each alias that command calls makes of it in turn.
+     */
+    public static int executeAliasExplain(CommandContext<ServerCommandSource> ctx, String args) {
+        ServerCommandSource source = ctx.getSource();
+        var registry = BuildPaliCoreFabricMod.getAliasRegistry();
+        String name = StringArgumentType.getString(ctx, "name"), words = args;
+        for (int depth = 0; depth < CommandRecursionGuard.MAX_DEPTH; depth++) {
+            var found = AliasCommands.lookup(source, registry, name);
+            if (found == null) {
+                if (depth > 0) return Command.SINGLE_SUCCESS;   // no alias: the command shown last is unknown, which running it says
+                source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
+                return 0;
+            }
+            var result = AliasArgs.apply("/bp " + found.aliasName, found.template, words, new AliasContext(source));
+            String call = (found.aliasName + " " + words).trim();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.explain.header", "call", "/bp " + call), false);
+            if (!result.ok()) {
+                source.sendError(BuildPaliCoreFabricMod.msg(result.errorKey, result.errorArgArray()));
+                return 0;
+            }
+            for (var place : result.filled) {
+                String how = BuildPaliCoreFabricMod.getLocalizedString("alias.explain." + place.source.name().toLowerCase(Locale.ROOT));
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.explain.place", "place", place.place,
+                    "value", place.value.isEmpty() ? "-" : place.value, "how", how), false);
+            }
+            String[] next = CommandAliasRegistry.call(result.command);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.explain.command",
+                "command", ("/bp " + next[0] + " " + next[1]).trim()), false);
+            // /bp's own command wins over an alias of its name
+            var bp = source.getServer().getCommandManager().getDispatcher().getRoot().getChild("bp");
+            if (bp != null && bp.getChild(next[0]) != null) return Command.SINGLE_SUCCESS;
+            name = next[0];
+            words = next[1];
+        }
+        source.sendError(BuildPaliCoreFabricMod.msg("error.recursion_limit", "max", String.valueOf(CommandRecursionGuard.MAX_DEPTH)));
+        return 0;
     }
 
     /**

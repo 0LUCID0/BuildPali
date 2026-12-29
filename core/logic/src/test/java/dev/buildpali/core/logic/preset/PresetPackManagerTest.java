@@ -13,7 +13,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -170,7 +169,7 @@ class PresetPackManagerTest {
         assertNull(reloaded.resolvePatternOrMask("wallMix"));
 
         // Clean legacy JSON write check (Java 8 compatible)
-        Files.write(dir.resolve("preset_state.json"), "[]".getBytes(StandardCharsets.UTF_8));
+        Files.write(dir.resolve("preset_state.json"), "{}".getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
@@ -194,23 +193,30 @@ class PresetPackManagerTest {
     }
 
     @Test
-    void weCompatExamplePackDecodesAndExpandsWorldEditAliases() throws Exception {
-        Path root = Paths.get("").toAbsolutePath();
-        Path weCompat = null;
-        for (Path cur = root; cur != null; cur = cur.getParent()) {
-            Path candidate = cur.resolve("examples").resolve("presets").resolve("we_compat.json");
-            if (Files.isRegularFile(candidate)) {
-                weCompat = candidate;
-                break;
+    void examplePacksUseTheFormTheCommandsTake() throws Exception {
+        PatternParser.BlockResolver resolver = name -> new SimpleBlock(name.startsWith("minecraft:") ? name : "minecraft:" + name);
+        int read = 0;
+        try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(
+            java.nio.file.Paths.get("../../examples/presets"), "*.json")) {
+            for (Path file : files) {
+                PresetPack pack = PresetPackCodec.decode(new String(Files.readAllBytes(file), StandardCharsets.UTF_8), null);
+                for (Map.Entry<String, String> e : pack.getPatterns().entrySet()) {
+                    assertDoesNotThrow(() -> PatternParser.parse(e.getValue(), resolver), file.getFileName() + " " + e.getKey());
+                    read++;
+                }
             }
         }
-        assertNotNull(weCompat, "examples/presets/we_compat.json must exist above " + root);
+        assertTrue(read > 0, "no example pattern was read");
+    }
 
-        String json = new String(Files.readAllBytes(weCompat), StandardCharsets.UTF_8);
-        PresetPack decoded = PresetPackCodec.decode(json, "we_compat");
+    @Test
+    void weCompatPackDecodesAndExpandsWorldEditAliases() throws Exception {
+        PresetPackManager builtIn = new PresetPackManager();
+        assertTrue(builtIn.addBuiltIn(getClass().getClassLoader(), "presets/we_compat.json"));
+        PresetPack decoded = builtIn.getPack("we_compat");
         assertNotNull(decoded);
         assertEquals("we_compat", decoded.getName());
-        assertTrue(decoded.getAliases().size() >= 30, "expected >= 30 aliases in we_compat.json");
+        assertTrue(decoded.getAliases().size() >= 30, "expected >= 30 aliases in we_compat");
 
         assertEquals("'bp edit set $pattern $...' pattern=wepattern", decoded.getAliases().get("set"));
         assertEquals("'bp edit replace $from $to' from=wemask(default=!air) to=wepattern", decoded.getAliases().get("replace"));
@@ -267,5 +273,64 @@ class PresetPackManagerTest {
         AliasArgs.Result replaceRes = AliasArgs.apply("/replace", decoded.getAliases().get("replace"), ">stone 50%gold_block,50%iron_block", AliasArgs.PLAIN);
         assertTrue(replaceRes.ok(), "replace failed: " + replaceRes.errorKey);
         assertEquals("bp edit replace above(stone) weight(50,gold_block),weight(50,iron_block)", replaceRes.command);
+    }
+
+    @Test
+    void weCompatStartsOnAndStepsAsideForWorldEditUnlessSwitchedOn(@TempDir Path dir) {
+        PresetPackManager alone = weCompat(dir, false);
+        assertTrue(alone.isEnabled("we_compat"), "on from the start");
+        assertEquals("", alone.offBecauseOf("we_compat"));
+        assertTrue(alone.allEnabledAliases(true).containsKey("set"), "as top-level commands");
+
+        PresetPackManager beside = weCompat(dir, true);
+        assertFalse(beside.isEnabled("we_compat"), "WorldEdit's own commands run");
+        assertEquals("worldedit", beside.offBecauseOf("we_compat"));
+        assertFalse(beside.allEnabledAliases(true).containsKey("set"));
+
+        assertTrue(beside.setEnabled("we_compat", true));
+        assertTrue(weCompat(dir, true).isEnabled("we_compat"), "switched on by hand: kept, also after a restart");
+        assertTrue(beside.setEnabled("we_compat", false));
+        assertFalse(weCompat(dir, false).isEnabled("we_compat"), "switched off by hand: off without WorldEdit too");
+        assertEquals("", beside.offBecauseOf("we_compat"), "off by hand, not because of WorldEdit");
+        assertEquals("worldedit", PresetPackCodec.decode(PresetPackCodec.encode(beside.getPack("we_compat")), null).getOffWithMod(),
+            "survives export and import");
+    }
+
+    private PresetPackManager weCompat(Path dir, boolean worldEdit) {
+        PresetPackManager m = new PresetPackManager();
+        m.setModLoaded(id -> worldEdit && id.equals("worldedit"));
+        assertTrue(m.addBuiltIn(getClass().getClassLoader(), "presets/we_compat.json"));
+        m.loadDirectory(dir);
+        return m;
+    }
+
+    /** What WorldEdit and FAWE users type most, with the flags both share, and the /bp line each one runs. */
+    @Test
+    void theCommonWorldEditLinesRunTheirBpCommand(@TempDir Path dir) {
+        Map<String, String> aliases = weCompat(dir, false).allEnabledAliases(true);
+        String[][] lines = {
+            {"wand", "", "bp tool give selection"}, {"pos1", "", "bp selection pos1 me"},
+            {"pos1", "10,64,-3", "bp selection pos1 10 64 -3"}, {"pos2", "~ ~1 ~-2.5", "bp selection pos2 ~ ~1 ~-2.5"}, {"pos2", "aim", "bp selection pos2 aim"},
+            {"hpos2", "", "bp selection pos2 aim"},
+            {"expand", "10 up", "bp selection expand 10 up"}, {"contract", "5 down", "bp selection contract 5 down"},
+            {"shift", "3 north", "bp selection shift 3 north"}, {"size", "", "bp selection info"},
+            {"count", "stone", "bp selection count stone"}, {"distr", "", "bp selection distribution"},
+            {"set", "stone,dirt", "bp edit set stone,dirt"}, {"replace", "stone", "bp edit replace !air stone"},
+            {"replace", "stone,dirt glass", "bp edit replace stone|dirt glass"},
+            {"walls", "stone", "bp edit walls stone"}, {"faces", "stone", "bp edit faces stone"},
+            {"overlay", "grass_block", "bp edit overlay grass_block"}, {"smooth", "4", "bp edit smooth 4"},
+            {"move", "5 up -sa", "bp edit move 5 up -sa"}, {"stack", "3 north -ae", "bp edit stack 3 north -ae"},
+            {"copy", "-eb", "bp clipboard copy -eb"}, {"cut", "", "bp clipboard cut"},
+            {"paste", "-a", "bp clipboard paste -a"}, {"rotate", "90", "bp clipboard rotate 90"},
+            {"undo", "5", "bp history undo 5"}, {"redo", "", "bp history redo"},
+            {"sphere", "stone 5", "bp generate sphere stone 5"}, {"cyl", "stone 5 10", "bp generate cylinder stone 5 10"},
+            {"brush", "sphere stone 5", "bp tool brush sphere stone 5"}, {"br", "smooth 5", "bp tool brush smooth 5"},
+            {"none", "", "bp tool unbind"}, {"drain", "10", "bp near drain 10"}, {"butcher", "20", "bp near remove mobs 20"},
+            {"schem", "load house", "bp schematic load house"}, {"schem", "save house", "bp schematic save house"},
+            {"up", "10", "bp navigate up 10"}, {"thru", "", "bp navigate through"}, {"restore", "first", "bp history snapshot restore first"}};
+        for (String[] l : lines) {
+            assertNotNull(aliases.get(l[0]), l[0] + " is in the pack");
+            assertEquals(l[2], AliasArgs.apply("/" + l[0], aliases.get(l[0]), l[1], AliasArgs.PLAIN).command, l[0] + " " + l[1]);
+        }
     }
 }

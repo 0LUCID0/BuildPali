@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliEditorScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
@@ -24,7 +25,8 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 
 /**
  * -PeditorTestFlag=layout: opens each editor panel, tool, popup, modal, and window at several window sizes
- * and GUI scales, checking region bounds, viewport preservation, and overlap via {@link EditorUiSurface}.
+ * and GUI scales, checking region bounds, viewport preservation, and overlap via {@link EditorUiSurface}, and content
+ * that does not fit its window via {@link ImGuiFit}; {@code layout} does so in English and Korean.
  * Writes {@code mc-run/editor-layout-report.txt}.
  */
 public final class LayoutAudit {
@@ -33,12 +35,29 @@ public final class LayoutAudit {
 
     private static final boolean LAYOUT = Boolean.getBoolean("buildpali.editorTest.layout");
     private static final boolean TOOLS = Boolean.getBoolean("buildpali.editorTest.layoutTools");
-    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots") || TOOLS;
+    /** Every dock panel in every state ({@link LayoutStates}), photographed. */
+    private static final boolean STATES = Boolean.getBoolean("buildpali.editorTest.layoutStates");
+    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots") || TOOLS || STATES;
 
-    private record Size(int w, int h, double scale) {}
+    /** A window size, an editor scale (0 = auto) and a language (null = as it is). */
+    private record Size(int w, int h, double scale, String language) {
+        Size(int w, int h, double scale) { this(w, h, scale, null); }
+    }
+
+    /** The windows and scales every screen must work in; the same logical size is measured once. */
+    private static Size[] everySize() {
+        List<Size> out = new ArrayList<>();
+        int[][] windows = {{640, 360}, {960, 540}, {1280, 720}, {1920, 1080}, {3440, 1440}, {3840, 2160}};
+        for (String language : new String[]{"en_us", "ko_kr"}) {
+            for (int[] w : windows) for (double scale : new double[]{1, 1.5, 2, 3, 4}) out.add(new Size(w[0], w[1], scale, language));
+        }
+        return out.toArray(new Size[0]);
+    }
 
     private static final Size[] SIZES = TOOLS
         ? new Size[] { new Size(1920, 1080, 2.0) }
+        : STATES
+        ? new Size[] { new Size(1920, 1080, 0.0, "ko_kr") }
         : (!LAYOUT && SHOTS)
         ? new Size[] {
             new Size(854, 480, 0.0),
@@ -46,14 +65,12 @@ public final class LayoutAudit {
             new Size(1280, 720, 0.0),
             new Size(1920, 1080, 2.0)
         }
-        : new Size[] {
-            new Size(854, 480, 0.0), new Size(1280, 720, 0.0), new Size(1920, 1080, 0.0),
-            new Size(854, 480, 2.0), new Size(1280, 720, 3.0), new Size(1920, 1080, 4.0), new Size(1920, 1080, 2.0),
-        };
+        : everySize();
 
     public record Target(String name, Consumer<EditorUiSurface> open) {}
 
     public static List<Target> targets() {
+        if (STATES) return LayoutStates.all();
         List<Target> out = new ArrayList<>();
         if (TOOLS) {
             int[] widths = {130, 360};
@@ -96,6 +113,9 @@ public final class LayoutAudit {
     private static volatile int framesRemaining;
     private static List<Target> targets;
     private static double scaleWas = -1.0;
+    private static String languageWas;
+    /** What {@link ImGuiFit} said since the target opened. */
+    private static final Set<String> UNFIT = new LinkedHashSet<>();
     private static int widthWas, heightWas;
     private static int leftWidthWas = -1;
     private static boolean rightOpened;
@@ -103,6 +123,8 @@ public final class LayoutAudit {
     private static Set<String> baseline = new LinkedHashSet<>();
     private static final Map<String, String> VIEWPORTS = new LinkedHashMap<>();
     private static String sizeLabel = "";
+    private static boolean settled;
+    private static float animationWas;
 
     public static boolean tick(MinecraftClient mc) {
         if (wait > 0) {
@@ -112,6 +134,10 @@ public final class LayoutAudit {
         if (targets == null) {
             targets = targets();
             scaleWas = EditorState.get().editorGuiScale;
+            animationWas = EditorState.get().uiAnimationSpeed;
+            EditorState.get().uiAnimationSpeed = 0f;   // a photo shows where things end up, not the way there
+            languageWas = mc.getLanguageManager().getLanguage();
+            ImGuiFit.listen(UNFIT::add);
             widthWas = mc.getWindow().getWidth();
             heightWas = mc.getWindow().getHeight();
             if (mc.currentScreen instanceof EditorUiSurface s0) {
@@ -141,6 +167,7 @@ public final class LayoutAudit {
                 Size s = SIZES[sizeIndex];
                 mc.getWindow().setWindowedSize(s.w(), s.h());
                 EditorState.get().editorGuiScale = s.scale();
+                if (s.language() != null) setLanguage(mc, s.language());
                 mc.onResolutionChanged();
                 wait = 15;
                 step = Step.BASE;
@@ -151,6 +178,8 @@ public final class LayoutAudit {
                 sizeLabel = win.getScaledWidth() + "x" + win.getScaledHeight() + " (window " + win.getWidth() + "x"
                     + win.getHeight() + ", scale " + EditorGuiScale.formatScale(win.getScaleFactor())
                     + (EditorState.get().editorGuiScale == 0.0 ? " auto" : "") + ")";
+                String logical = win.getScaledWidth() + "x" + win.getScaledHeight() + " " + mc.getLanguageManager().getLanguage();
+                if (LAYOUT) sizeLabel = logical;
                 if (REPORT.containsKey(sizeLabel)) {
                     sizeIndex++;
                     step = Step.SIZE;
@@ -175,9 +204,9 @@ public final class LayoutAudit {
                 if (SHOTS) {
                     var win = mc.getWindow();
                     String sizeDir = win.getScaledWidth() + "x" + win.getScaledHeight();
-                    String shotName = targetIndex < 0 ? "00-editor" : String.format("%02d-%s", targetIndex + 1, targets.get(targetIndex).name());
+                    String shotName = targetIndex < 0 ? "00-editor" : String.format("%03d-%s", targetIndex + 1, targets.get(targetIndex).name());
                     framesRemaining = 3;
-                    pendingShotPath = (TOOLS ? "layout-tool-shots/" : "layout-shots/") + sizeDir + "/" + shotName + ".png";
+                    pendingShotPath = (TOOLS ? "layout-tool-shots/" : STATES ? "layout-state-shots/" : "layout-shots/") + sizeDir + "/" + shotName + ".png";
                     wait = 1;
                 } else {
                     wait = 4;
@@ -186,7 +215,15 @@ public final class LayoutAudit {
             }
             case MEASURE -> {
                 if (SHOTS && pendingShotPath != null) return false;
+                if (!settled) {   // what was said while it opened (a frame before its size is known) does not count
+                    UNFIT.clear();
+                    settled = true;
+                    wait = 1;
+                    return false;
+                }
+                settled = false;
                 List<String> issues = measure(mc, scr);
+                issues.addAll(UNFIT);
                 if (targetIndex < 0) {
                     baseline = new LinkedHashSet<>(issues);
                     var vb = scr.getViewportBounds();
@@ -196,7 +233,7 @@ public final class LayoutAudit {
                     record("editor", issues);
                 } else {
                     List<String> own = new ArrayList<>();
-                    for (String i : issues) if (TOOLS || !baseline.contains(i)) own.add(i);
+                    for (String i : issues) if (TOOLS || STATES || !baseline.contains(i)) own.add(i);
                     record(targets.get(targetIndex).name(), own);
                 }
                 step = Step.CLOSE;
@@ -215,15 +252,24 @@ public final class LayoutAudit {
             }
             case FINISH -> {
                 BuildPaliEditorScreen.setAfterRenderHook(null);
+                ImGuiFit.listen(null);
+                setLanguage(mc, languageWas);
                 if (TOOLS && leftWidthWas > 0) scr.setLeftDockWidth(leftWidthWas);
                 mc.getWindow().setWindowedSize(widthWas, heightWas);
                 EditorState.get().editorGuiScale = scaleWas;
+                EditorState.get().uiAnimationSpeed = animationWas;
                 mc.onResolutionChanged();
                 write();
                 return true;
             }
         }
         return false;
+    }
+
+    static void setLanguage(MinecraftClient mc, String language) {
+        if (language.equals(mc.getLanguageManager().getLanguage())) return;
+        mc.getLanguageManager().setLanguage(language);
+        mc.getLanguageManager().reload(mc.getResourceManager());
     }
 
     private static void record(String target, List<String> issues) {

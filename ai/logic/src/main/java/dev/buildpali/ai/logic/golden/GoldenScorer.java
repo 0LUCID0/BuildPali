@@ -22,6 +22,9 @@ public final class GoldenScorer {
 
     private static final List<String> NOT_BP = Arrays.asList("setblock", "fill", "clone", "@offset");
 
+    /** Last word of a known path that takes no argument: a word typed after such a path is an unknown sub-command. */
+    private static final String NO_ARGUMENTS = "";
+
     private final List<List<String>> knownPaths;
 
     /** @param knownPaths executable {@code /bp} command paths; empty skips the invalid-command check. */
@@ -31,17 +34,21 @@ public final class GoldenScorer {
 
     /**
      * Reads command paths from reference lines such as {@code /bp edit set [<pattern>] [<opts>]}: the words before
-     * the first argument.
+     * the first argument. A line without arguments (a bare category such as {@code /bp edit}) is marked, so it does
+     * not make every word after it look known.
      */
     public static List<List<String>> pathsFromReference(List<String> referenceLines) {
         List<List<String>> out = new ArrayList<>();
         for (String line : referenceLines) {
             List<String> path = new ArrayList<>();
-            for (String t : normalize(line)) {
+            List<String> words = normalize(line);
+            for (String t : words) {
                 if (t.startsWith("<") || t.startsWith("[")) break;
                 path.add(t);
             }
-            if (!path.isEmpty()) out.add(path);
+            if (path.isEmpty()) continue;
+            if (path.size() == words.size()) path.add(NO_ARGUMENTS);
+            out.add(path);
         }
         return out;
     }
@@ -97,7 +104,12 @@ public final class GoldenScorer {
     public boolean isInvalid(List<String> tokens) {
         if (knownPaths.isEmpty() || tokens.isEmpty() || NOT_BP.contains(tokens.get(0))) return false;
         for (List<String> p : knownPaths) {
-            if (tokens.size() >= p.size() && tokens.subList(0, p.size()).equals(p)) return false;
+            int last = p.size() - 1;
+            if (NO_ARGUMENTS.equals(p.get(last))) {
+                if (tokens.equals(p.subList(0, last))) return false;
+            } else if (tokens.size() > last && tokens.subList(0, last + 1).equals(p)) {
+                return false;
+            }
         }
         return true;
     }

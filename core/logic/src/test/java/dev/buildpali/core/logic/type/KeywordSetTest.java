@@ -19,9 +19,10 @@ class KeywordSetTest {
         assertFalse(Direction.SET.accepts("n"), "short words are word aliases of the alias packs, not words of the set");
         assertEquals(Direction.UP, Direction.SET.parse("UP"));
         assertEquals(Direction.ME, Direction.SET.parse("me"));
-        assertFalse(Direction.SET.accepts("x") || Direction.SET.accepts("forward") || Direction.SET.accepts(""));
+        assertFalse(Direction.SET.accepts("x") || Direction.SET.accepts(""));
         assertThrows(IllegalArgumentException.class, () -> Direction.SET.parse("x"));
-        assertEquals(Arrays.asList("up", "down", "north", "south", "east", "west", "me"), Direction.SET.canonicalWords());
+        assertEquals(Arrays.asList("up", "down", "north", "south", "east", "west", "me", "forward", "back", "left", "right"),
+            Direction.SET.canonicalWords());
         assertEquals(Arrays.asList("north"), Direction.SET.suggestions("n"));
         assertEquals("keyword.direction.north", Direction.NORTH.langKey());
         assertEquals("direction_north", Direction.NORTH.iconId());
@@ -36,7 +37,8 @@ class KeywordSetTest {
         assertEquals(Axis.ME, Axis.SET.parse("me"));
         assertEquals(Arrays.asList("x", "y", "z", "me"), Axis.SET.canonicalWords());
         assertEquals(10, Axis.SET.acceptedWords().size());
-        for (Direction d : Direction.values()) assertEquals(d.axis(), Axis.SET.parse(d.word()));
+        for (Direction d : Direction.values()) if (!d.relative()) assertEquals(d.axis(), Axis.SET.parse(d.word()));
+        assertFalse(Axis.SET.accepts("left"), "no axis without a look");
     }
 
     @Test
@@ -50,6 +52,30 @@ class KeywordSetTest {
         assertEquals(Direction.EAST, Direction.fromLook(-90, 0));
         assertEquals(Direction.EAST, Direction.fromLook(314, 0));
         assertEquals(Direction.SOUTH, Direction.fromLook(316, 0));
+    }
+
+    @Test
+    void relativeWordsGoByTheFacingAndIgnoreThePitch() {
+        for (float pitch : new float[]{-90, 0, 90}) {
+            assertEquals(Direction.NORTH, Direction.FORWARD.resolve(180, pitch));
+            assertEquals(Direction.SOUTH, Direction.BACK.resolve(180, pitch));
+            assertEquals(Direction.WEST, Direction.LEFT.resolve(180, pitch));
+            assertEquals(Direction.EAST, Direction.RIGHT.resolve(180, pitch));
+            assertEquals(Direction.WEST, Direction.WEST.resolve(180, pitch));
+        }
+        assertEquals(Direction.DOWN, Direction.ME.resolve(180, 90));
+        for (Direction d : Direction.values()) {
+            for (int yaw = -360; yaw <= 360; yaw += 15) {
+                Direction to = d.resolve(yaw, 0);
+                assertFalse(to.relative());
+                assertEquals(to.axis(), to.opposite().axis());
+                assertNotEquals(to, to.opposite());
+                if (d != Direction.ME) assertEquals(to.opposite(), d.opposite().resolve(yaw, 0), d + " at " + yaw);
+            }
+        }
+        assertEquals(null, Direction.ME.opposite());
+        assertEquals(null, Direction.block("left"));
+        assertEquals(Arrays.asList("north", "south", "east", "west", "me", "forward", "back", "left", "right"), Direction.groundWords());
     }
 
     @Test

@@ -202,7 +202,7 @@ class NeighbourReadOrderTest {
         assertEquals(1, own.or(surface).readDistance());
         assertEquals(1, surface.negate().readDistance());
         assertEquals(4, new OffsetMask(0, 3, 0, surface).readDistance());
-        assertEquals(2, new AdjacentMask(surface, 1, 6, false).readDistance());
+        assertEquals(2, new AdjacentMask(surface, 1, 6, AdjacentMask.Reach.TOUCHING).readDistance());
         assertEquals(ReadDistance.UNBOUNDED, CompositeMask.xor(own, new ExpressionMask("is('stone', x, 0, 0)")).readDistance());
         assertEquals(1, new MaskedPattern(surface, STONE_PATTERN, null).readDistance());
         assertEquals(0, new MaskedPattern(own, STONE_PATTERN, null).readDistance());

@@ -806,6 +806,49 @@ public final class GenCases {
                     : "FAIL red " + red + ", blue " + blue + ", white " + white + ", other " + other;
             }, 1));
 
+        // dither=: 블록 색들 사이의 한 가지 색 8x8 그림을 벽으로 세우면 64칸이 모두 차고 두 가지 이상의 블록이 섞인다.
+        CASES.add(new Case("gen.image_dithered", 390,
+            HarnessFiles::writeBetweenPng,
+            () -> teleportLooking(regionMin(390).add(8, 3, 2), 0f, 0f),
+            () -> runCommand("generate image bp_test_between wall=true dither=diffuse"),
+            () -> playerNear(regionMin(390).add(8, 3, 2), 1.5),
+            () -> {
+                BlockPos r = regionMin(390);
+                Map<String, Integer> kinds = new java.util.TreeMap<>();
+                for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
+                    if (MC.world == null) break;
+                    String id = Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    if (!id.equals("air")) kinds.merge(id, 1, Integer::sum);
+                }
+                int placed = kinds.values().stream().mapToInt(Integer::intValue).sum();
+                return placed == 64 && kinds.size() > 1 ? "PASS one colour made of " + kinds : "FAIL " + placed + " blocks: " + kinds;
+            }, 1));
+
+        // map=steps palette=: 지도용 그림은 북쪽에 기준 줄 하나를 더 놓고(8x9칸), 높이를 달리해 명암을 만들며, 고른 블록만 쓴다.
+        CASES.add(new Case("gen.image_for_a_map", 391,
+            HarnessFiles::writeBetweenPng,
+            () -> teleportLooking(regionMin(391).add(8, 3, 1), 0f, 0f),
+            () -> {
+                BlockPos r = regionMin(391);
+                runCommand("generate image bp_test_between dither=diffuse map=steps palette=#minecraft:wool at="
+                    + (r.getX() + 2) + "," + r.getY() + "," + (r.getZ() + 4));
+            },
+            () -> playerNear(regionMin(391).add(8, 3, 1), 1.5),
+            () -> {
+                BlockPos r = regionMin(391);
+                Set<Integer> heights = new java.util.TreeSet<>();
+                int wool = 0, other = 0;
+                for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
+                    if (MC.world == null) break;
+                    String id = Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    if (id.equals("air")) continue;
+                    if (id.endsWith("_wool")) wool++; else other++;
+                    heights.add(p.getY() - r.getY());
+                }
+                return wool == 72 && other == 0 && heights.size() > 1 ? "PASS 72 wool blocks at heights " + heights
+                    : "FAIL " + wool + " wool, " + other + " other, heights " + heights;
+            }, 1));
+
         // FastAsyncWorldEdit 의 //ores — 떠 있는 케이스 영역 높이(y≈250)는 광석대 밖이라, 영역 148 아래 y 0~15 에
         //     돌 상자(가운데 y 8 은 흙 층)를 만들고 gen ores: 광석이 생기되 흙은 광석이 되지 않는다(마스크). 되돌리기
         //     셋(광석, 흙, 돌)으로 그 자리는 다시 비어야 한다.

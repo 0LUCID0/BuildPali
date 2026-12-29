@@ -69,7 +69,7 @@ public final class CommandContextHelper {
 
     /**
      * A pattern or mask as one command word: whitespace and control characters go, everything
-     * the syntax uses stays ({@code 50%stone,30%dirt}, {@code ^stairs}, {@code #existing},
+     * the syntax uses stays ({@code weight(3,stone),dirt}, {@code existing()},
      * {@code oak_stairs[facing=east]}). {@link #sanitizeCommandToken} is for names and ids only.
      */
     public static String patternToken(String input) {

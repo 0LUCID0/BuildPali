@@ -169,6 +169,10 @@ public final class AliasTransfer {
                 skipped.add(name);
                 continue;
             }
+            if (AliasCommands.refuseLoop(source, registry, name, e.getValue())) {
+                skipped.add(name);
+                continue;
+            }
             if (registry.registerAlias(pid, pname, name, e.getValue())) {
                 DynamicRootCommandManager.mountAlias(source.getServer(), name, e.getValue(), pid);
                 added++;

@@ -95,7 +95,7 @@ public final class QuickToolRegistry {
         new QuickTool("quick.tool.text", "text", "gui.panel.tools.text",
             st -> "text_place".equals(st.activeTool),
             st -> { st.deactivateActiveTool(); st.activateTextPlaceTool(); }),
-        new QuickTool("quick.tool.feature", "flower", "gui.panel.tools.tree",
+        new QuickTool("quick.tool.feature", "tree", "gui.panel.tools.tree",
             st -> "tree_plant".equals(st.activeTool) || "feature_place".equals(st.activeTool)
                 || ("left_brush".equals(st.activeTool) && "feature".equals(st.brushType)),
             st -> {
@@ -219,29 +219,5 @@ public final class QuickToolRegistry {
             out.add(new String[]{"tool", t.id(), t.langKey(), t.icon()});
         }
         return out;
-    }
-
-    public static String brushIcon(String type) {
-        return switch (type == null ? "" : type) {
-            case "paint" -> "roller";
-            case "replace" -> "roller_swap";
-            case "draw" -> "pencil";
-            case "sphere" -> "sphere";
-            case "cyl" -> "cylinder";
-            case "catenary" -> "catenary";
-            case "layer" -> "layers";
-            case "pattern" -> "checkerboard";
-            case "fill" -> "pour_bucket";
-            case "fluid" -> "droplet";
-            case "noise" -> "terrain_noise";
-            case "smooth" -> "wave_smooth";
-            case "snow" -> "snowflake";
-            case "snowsmooth" -> "snow_drift";
-            case "erode" -> "erosion";
-            case "recursive", "script", "raise", "lower", "flatten",
-                 "dilate", "melt", "roughen", "blend", "weld", "deform", "gravity",
-                 "shatter", "heightmap", "image", "surface", "scatter", "splatter", "sweep" -> type;
-            default -> "brush";
-        };
     }
 }

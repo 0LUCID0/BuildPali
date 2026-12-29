@@ -109,6 +109,11 @@ public interface PlatformBlockInfo {
         });
     }
 
+    /** The building blocks and the colour an in-game map draws each in before shading. Without the game: the image palette. */
+    default Map<String, Integer> mapColors() {
+        return ImagePalette.colors();
+    }
+
     static PlatformBlockInfo get() {
         return Holder.current;
     }

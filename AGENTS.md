@@ -32,7 +32,7 @@ The one rules file for every coding agent (Claude Code reads it through `CLAUDE.
     - Keep the lookups for one purpose in one class, resolve each method once and cache it, and match parameter types (and the return type when it is used). No reflective calls in per-block loops of bulk edits.
     - Mod absent: stay silent. Mod present but the method missing: log one warning, then take the fallback. Never swallow that case.
     - Minecraft internals: a mixin accessor or invoker, not reflection by name (names differ in a released jar).
-    - Between BuildPali modules: none (staticAudit check 21). `gui`, `3dio` and `ai` need the core mod, so they compile against it and call it directly; the core hands the GUI what it received through its own interface `EditorView`; contracts without Minecraft types go in `:api`.
+    - Between BuildPali modules: none (staticAudit check 23). `gui`, `3dio` and `ai` need the core mod, so they compile against it and call it directly; the core hands the GUI what it received through its own interface `EditorView`; contracts without Minecraft types go in `:api`.
   - Minecraft itself is not third-party code here: its Yarn-named sources from Loom `genSources` may be read locally, and its internals reached through mixins and accessors (the usual Fabric practice; Yarn is CC0). Decompiled code is never committed.
 
 ## Docs

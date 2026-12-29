@@ -5,6 +5,8 @@
 BlockEntityTag
 BlockEntityUpdateS2CPacket
 EntityTag
+NoAI
+PersistenceRequired
 BlockUpdateS2CPacket
 ChangeUnlockedRecipes
 ChunkDataS2CPacket

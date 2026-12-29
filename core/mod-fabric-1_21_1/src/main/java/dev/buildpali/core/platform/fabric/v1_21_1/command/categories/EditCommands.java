@@ -274,15 +274,17 @@ public final class EditCommands {
 
         Map<String, CommandOptions.Kind> moveOpts = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,
+            "entities", CommandOptions.Kind.BOOLEAN,
             "skipair", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE,
             "box", CommandOptions.Kind.WHOLE);
         Map<String, CommandOptions.Kind> stackOrCloneOpts = OptionsArgument.declare(
             "moveselection", CommandOptions.Kind.BOOLEAN,
+            "entities", CommandOptions.Kind.BOOLEAN,
             "mask", CommandOptions.Kind.VALUE,
             "box", CommandOptions.Kind.WHOLE);
 
-        // /bp edit move <amount> [direction] [-s] [-a] [mask=<mask>] [box=<...>]
+        // /bp edit move <amount> [direction] [-s] [-a] [-e] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("move")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "move"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 1000))
@@ -295,7 +297,7 @@ public final class EditCommands {
                 .then(OptionsArgument.slot(moveOpts,
                     (ctx, o) -> executeMove(ctx, IntegerArgumentType.getInteger(ctx, "amount"), DirectionArgumentType.look(ctx), o)))));
 
-        // /bp edit stack <count> [direction] [moveselection=true|-s] [mask=<mask>] [box=<...>]
+        // /bp edit stack <count> [direction] [moveselection=true|-s] [entities=true|-e] [mask=<mask>] [box=<...>]
         edit.then(CommandManager.literal("stack")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "stack"))
             .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
@@ -307,7 +309,7 @@ public final class EditCommands {
                 .then(OptionsArgument.slot(stackOrCloneOpts,
                     (ctx, o) -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"), DirectionArgumentType.look(ctx), o)))));
 
-        // /bp edit clone <amount> [direction] [moveselection=true|-s] [mask=<mask>] [box=<...>] — non-destructive
+        // /bp edit clone <amount> [direction] [moveselection=true|-s] [entities=true|-e] [mask=<mask>] [box=<...>] — non-destructive
         // to the "amount" (a single copy placed amount blocks along direction, source untouched).
         edit.then(CommandManager.literal("clone")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))

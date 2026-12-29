@@ -278,10 +278,52 @@ tasks.register("muteClientSound") {
     }
 }
 
+// Every launch of the shared run folder picks its light engine here, whichever module starts it: a run that did not
+// clear the folder kept the engine the run before it had left.
+tasks.register("prepareEngineMods") {
+    group = "application"
+    description = "Puts the chosen light engine (and Litematica, when asked for) into the shared mods folder"
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
+        modsDir.mkdirs()
+
+        // ScalableLux - a light engine many players run (the game's copies all its light data per light batch: tens of
+        // GB while chunks load at long view distances). Dev runs and the harness run with it, so BuildPali's light work
+        // (bulk light checks, deferred lighting, the light-settled checks) is tested on it; -PnoScalableLux runs the
+        // game's own engine. Kept out of git in libs/.
+        // -Pmoonrise runs Moonrise instead (its own chunk system and light engine; the two light engines do not go
+        // together).
+        modsDir.listFiles { f -> f.name.startsWith("ScalableLux-") || f.name.startsWith("Moonrise-") }?.forEach { it.delete() }
+        fun libJar(prefix: String) = rootProject.file("libs").listFiles { f -> f.name.startsWith(prefix) && f.name.endsWith(".jar") }
+            ?.maxByOrNull { it.name }
+        val engineLib = if (project.hasProperty("moonrise")) libJar("Moonrise-")
+            else if (project.hasProperty("noScalableLux")) null else libJar("ScalableLux-")
+        if (engineLib != null) {
+            engineLib.copyTo(modsDir.resolve(engineLib.name), overwrite = true)
+            println("[mods] Copied ${engineLib.name}")
+        }
+
+        // -Plitematica: Litematica and its MaLiLib, so the harness can have Litematica itself write a .litematic and
+        // check BuildPali reads it (schem.reads_real_litematic). Kept out of git in libs/.
+        modsDir.listFiles { f -> f.name.startsWith("litematica-") || f.name.startsWith("malilib-") }?.forEach { it.delete() }
+        if (project.hasProperty("litematica")) {
+            for (prefix in listOf("litematica-", "malilib-")) {
+                val lib = libJar(prefix)
+                if (lib != null) {
+                    lib.copyTo(modsDir.resolve(lib.name), overwrite = true)
+                    println("[mods] Copied ${lib.name}")
+                } else {
+                    println("[mods] WARN: ${prefix}*.jar not in libs/ (-Plitematica)")
+                }
+            }
+        }
+    }
+}
+
 tasks.register("cleanSharedMods") {
     group = "application"
     description = "Clears all BuildPali/owo-lib jars from the shared mods folder"
-    dependsOn("muteClientSound")
+    dependsOn("muteClientSound", "prepareEngineMods")
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         if (modsDir.exists()) {

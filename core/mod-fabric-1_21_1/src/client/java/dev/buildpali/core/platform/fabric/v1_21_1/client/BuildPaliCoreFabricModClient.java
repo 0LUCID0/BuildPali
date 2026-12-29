@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import java.util.Map;
 import net.minecraft.util.hit.BlockHitResult;
 
@@ -82,14 +83,19 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             else editor.verification(p.anchor(), p.blocks());
         });
         toEditor(AiChatEventPayload.ID, EditorView::aiEvent);
-        toEditor(SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID,
-            (editor, p) -> editor.permissions(p.permissions(), p.landProtectionActive(), p.singleplayerHost()));
+        register(SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID, (p, context) -> {
+            survivalTools = Boolean.TRUE.equals(p.permissions().get(PermissionService.SURVIVAL_NODE));
+            withEditor(editor -> editor.permissions(p.permissions(), p.landProtectionActive(), p.singleplayerHost()));
+        });
         toEditor(SelectionCustomPayloads.PROTECTION_PREVIEW_ID,
             (editor, p) -> editor.protectionPreview(p.origin(), p.sizeX(), p.sizeY(), p.sizeZ(), p.blockedBits()));
         register(ObjectThumbRequestPayload.ID,
             (p, context) -> context.client().execute(() -> withEditor(editor -> uploadThumbnail(editor, p))));
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> withEditor(EditorView::disconnected));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            survivalTools = false;
+            withEditor(EditorView::disconnected);
+        });
 
         // Register client-side attack block callback for Shift+Left click
         AttackBlockCallback.EVENT.register(BuildPaliCoreFabricModClient::onAttackBlock);
@@ -157,7 +163,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
      * - Shift + left click: hpos1 (long-range raycast on server)
      */
     private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, Direction direction) {
-        if (!world.isClient()) return ActionResult.PASS;
+        if (!world.isClient() || !modeAllowsTools()) return ActionResult.PASS;
         ItemStack stack = player.getStackInHand(hand);
         // Super-pick: if holding any pickaxe and sneaking, send super action
         if (stack.getItem() instanceof PickaxeItem) {
@@ -185,7 +191,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
      */
     private static TypedActionResult<ItemStack> onUseItem(PlayerEntity player, World world, Hand hand) {
         ItemStack stack = player.getStackInHand(hand);
-        if (!world.isClient()) return TypedActionResult.pass(stack);
+        if (!world.isClient() || !modeAllowsTools()) return TypedActionResult.pass(stack);
 
         // If holding nav wand, perform raycast: if pointing at block, send 'thru' action, otherwise toggle compass
         if (WandItems.isConfiguredNavWand(stack) && !player.isSneaking()) {
@@ -209,6 +215,15 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         }
 
         return TypedActionResult.pass(stack);
+    }
+
+    /** The server lets this player use the tools in survival mode (its permission summary). */
+    private static volatile boolean survivalTools = false;
+
+    /** The server's rule (PermissionService.modeAllowsTools), so that a wooden axe or pickaxe stays one in survival. */
+    private static boolean modeAllowsTools() {
+        var manager = MinecraftClient.getInstance().interactionManager;
+        return survivalTools || manager == null || !manager.getCurrentGameMode().isSurvivalLike();
     }
 
     // Track previous key states for edge detection
@@ -242,6 +257,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         wasLeftPressed = leftCurrentlyPressed;
         wasRightPressed = rightCurrentlyPressed;
 
+        if (!modeAllowsTools()) return;
         ItemStack main = player.getMainHandStack();
         ItemStack off = player.getOffHandStack();
         boolean holdingCompass = WandItems.isConfiguredNavWand(main) || WandItems.isConfiguredNavWand(off);

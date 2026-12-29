@@ -42,7 +42,7 @@ public final class BrushToolLogic {
         if ("feature".equals(st.brushType)) block = st.featureId == null || st.featureId.isBlank() ? "minecraft:oak" : st.featureId;
         if ("deform".equals(st.brushType)) block = st.deformExpression == null || st.deformExpression.isBlank() ? "y-=0.2" : st.deformExpression;
         if ("structure".equals(st.brushType)) block = st.structureId == null || st.structureId.isBlank() ? "minecraft:igloo" : st.structureId;
-        if ("image".equals(st.brushType)) block = st.heightmapImage == null ? "" : st.heightmapImage;
+        if ("image".equals(st.brushType)) block = (st.heightmapImage == null ? "" : st.heightmapImage) + "|" + st.imageDither + "|" + st.imagePalette;
         if ("heightmap".equals(st.brushType)) block = (st.heightmapImage == null ? "" : st.heightmapImage) + "|"
             + (st.heightmapMode == null ? "raise" : st.heightmapMode) + (st.heightmapRotate ? "|rotate" : "");
         return block;

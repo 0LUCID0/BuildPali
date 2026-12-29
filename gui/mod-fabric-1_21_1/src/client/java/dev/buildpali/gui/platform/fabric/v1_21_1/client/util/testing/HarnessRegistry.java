@@ -24,6 +24,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.syste
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.UtilCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.BrushCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ClipboardCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.EntityCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.FormatCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.GenCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.SchemCases;
@@ -31,6 +32,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools.ToolSweepCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.ClientStateCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.KeyCases;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.WindowValueCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases;
 
@@ -252,6 +254,8 @@ final class HarnessRegistry {
         "gen.pumpkins",
         "brush.catenary_hangs",
         "brush.surfacespline_on_ground",
+        "gen.image_dithered",
+        "gen.image_for_a_map",
         "gen.image_in_blocks",
         "brush.sweep_clipboard",
         "brush.image_paints_ground",
@@ -388,6 +392,8 @@ final class HarnessRegistry {
         // RUN_ORDER in the order they are defined
         List<Case> sweep = new ArrayList<>();
         ToolSweepCases.add(sweep);
+        EntityCases.add(sweep);
+        WindowValueCases.add(sweep);
         KeyCases.add(sweep);
         ChunkLoadCases.add(sweep);
         CommandRootCases.add(sweep);

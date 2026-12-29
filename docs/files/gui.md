@@ -244,7 +244,9 @@ Displays and manipulates selection and entity handles.
 
 - `EntityGizmoController.java` — Viewport click-to-select & gizmo drag controller for Display, ArmorStand, and Marker entities (§9.12).
 - `EntityGizmoMath.java` — Pure math & spec formatting utilities for viewport entity gizmo snapping (§9.12).
+- `EntityGizmoPreview.java` — Draws the picked entities where the gizmo is taking them, during a drag and until the server's answer arrives.
 - `EntityGizmoRenderer.java` — 3D viewport renderer for entity center markers and the selected entity's transform gizmo (§9.12).
+- `EntityValues.java` — The selected entity's values as the entity window shows them, read from the entity itself: the gizmo, the window and an undo all change that one, so none of them can show an older value.
 - `GizmoLayout.java` — Where the selection gizmo's handles are, one place for drawing them and for the mouse finding them (so what's hovered is what's drawn there): a face plate on each face (resize, or extrude): a square on the face's midd...
 - `SelectionGizmoRenderer.java` — 3D Selection Gizmo Renderer.
 - `SelectionGizmoStyleManager.java` — Chooses how the selection gizmo is drawn (arrows or voxels): parses, labels and cycles the style and saves it.
@@ -278,11 +280,13 @@ Resolves translated editor text.
 Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font atlas, theme bridge, GLFW input routing, 5-region responsive layout, and overlay window management.
 
 - `EditorWorkspaceLayout.java` — Pure-logic model of customizable workspace blocks, slot assignments, ordering, visibility, and user-pinned dynamic shortcuts (persisted as JSON).
+- `IconSize.java` — Sizes and places the 16 x 16 pixel icons for the screen's resolution: each pixel of the picture covers a whole number of screen pixels, so its lines are equally thick at 1.3x, 2x or 2.65x.
 - `ImGuiContextManager.java` — Owns the lazy Dear ImGui context and ImGuiImplGl3 renderer, wiring clipboard, dynamic font preparation, display scaling, and GL state save/restore around Minecraft Blaze3D.
+- `ImGuiFit.java` — Ends the editor's ImGui windows, child panes and popups, so one place sees whether their content fit: a control past the right edge is cut or out of reach, one below the bottom without a scrollbar is out of reach.
 - `ImGuiFontManager.java` — Manages the FreeType-baked SUIT (or user custom TTF) ImFontAtlas at physical pixel resolution with ImGuiFontRanges pre-baking KS X 1001 Hangul syllables and on-demand dynamic glyph capture.
 - `ImGuiFontRanges.java` — Tracks BMP codepoints required by the ImGui font atlas and compiles contiguous [start, end, ..., 0] range tables with baseline ASCII, UI symbols, Hangul Jamo, and the 2,350 KS X 1001 common Hangul syllables pre-popula...
 - `ImGuiInputBridge.java` — Translates Minecraft Screen GLFW key, char, mouse move/button/scroll events into ImGuiIO, and exposes text-input capture strictly via ImGuiIO#getWantTextInput().
-- `ImGuiLayoutState.java` — Computes responsive 5-region ImGui skeleton rectangles including outer 28px Left/Right Activity Rails, dock clamping, narrow-screen single-dock collapsing, and viewport bounds.
+- `ImGuiLayoutState.java` — Computes responsive 5-region ImGui skeleton rectangles including the outer activity rails, dock clamping, one dock at a time on a narrow screen, none at first on a small one, and viewport bounds.
 - `ImGuiMinecraftOverlay.java` — Renders Minecraft item models into atlas pages sampled by their owning ImGui draw lists.
 - `ImGuiSceneFramebuffer.java` — Offscreen framebuffer bridge that renders native Minecraft DrawContext scenes (such as WorldSliceCanvas and TimeDialCanvas) into an OpenGL texture consumed by ImGui.image(...).
 - `ImGuiThemeBridge.java` — Synchronizes EditorStyle tokens and BuildPali IDE framing metrics into ImGuiStyle.
@@ -292,12 +296,22 @@ Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font a
 
 The editor's Dear ImGui panels: toolset launcher, tool options, right dock, overlay windows and their shared widgets.
 
+- `BlockCatalogGrid.java` — Every block to pick from (search, filters, the ones used last, icons); what a pick does is the Host's.
+- `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
+- `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
+- `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
+- `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
-- `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Pattern, Mask Builder, schematic browser, studios, entity editors) and Settings.
+- `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
 - `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.
+- `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
+- `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
+- `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
+- `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
+- `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
 
@@ -398,6 +412,7 @@ Connects editor controls to the game client and renderer.
 - `TextRendererEditorFontMixin.java` — Redirects vanilla default font lookups to the bundled SUIT TTF or user custom font while the editor is open.
 - `TrueTypeFontLightHintMixin.java` — Glyph metrics of the editor's fonts load with light hinting (EditorFontHinting).
 - `WorldRendererCameraCentreMixin.java` — The game centres the grid of chunk sections it builds and draws on the player, not on the camera.
+- `WorldRendererEntityPreviewMixin.java` — Lets the entity gizmo draw the entities it drags where they are going, without changing the entities themselves.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel
 
@@ -442,6 +457,7 @@ Client-side pattern editing data: the creative block catalog to pick from and th
 
 - `BlockCatalogRegistry.java` — 크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry) 마인크래프트의 Registries#BLOCK에 등록된 모든 배치 가능한 블록을 카테고리별(건축, 자연, 색상, 기능, 전체)로 분류하고, 핵심 건축 자재(Stone, Planks, Concrete, Dirt 등)를 최우선 순위로 정렬하여 인덱싱한다.
 - `BlockPatternModel.java` — BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
+- `BlockStateText.java` — Reads and changes the [name=value] part of one block written as text, leaving the rest as it was typed.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/performance
 
@@ -588,10 +604,9 @@ The command palette's data: everything it can find, its recent entries, and the 
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/settings
 
-Helpers the ImGui settings window uses that are not drawing: finding the settings category that matches a typed keyword, and the screen-pixel eyedropper of the colour picker.
+What the ImGui settings window uses that is not drawing: the screen-pixel eyedropper of the colour picker.
 
 - `ScreenColorPick.java` — The colour picker's eyedropper: armed by its button, the next left click anywhere on the editor screen takes the colour of that screen pixel instead of clicking.
-- `SettingsCategorySearchEngine.java` — Real-time category keyword search and matching engine for the ImGui Settings modal.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/state
 
@@ -606,19 +621,21 @@ Maintains editor selections, tools and synchronized client state.
 - `ClientProtectionStore.java` — Client-side cache for the current selection/preview box's protected-block bitset received from protection_preview S2C packets.
 - `ClipboardGhostStore.java` — Thread-safe store for the ghost-block maps the server sends.
 - `ClipboardHistoryStore.java` — The clipboard history as the server keeps it (core's clipboard-history receiver calls #set): its last clipboards, which of them is the clipboard now, when each was taken and how big.
-- `CurrentMaterial.java` — The material: one pattern ("stone", "60%stone,40%andesite") that every tool builds with.
+- `ControlDensity.java` — How much the editor's tools and action tiles write beside their icon; the hover tooltip always has everything.
+- `CurrentMaterial.java` — The material: one pattern ("stone", "weight(3,stone),andesite") that every tool builds with.
 - `EditorSelectionState.java` — 에디터 선택 영역 및 다중 선택 상태.
 - `EditorSettingsState.java` — 에디터 모달 설정 및 전역 환경설정 상태.
 - `EditorState.java` — 에디터 확장 기능 상태 싱글톤.
 - `EditorToolInteractionState.java` — Manages viewport interaction states: mirror/symmetry, eyedropper, toasts, clipboard preview, and drag painting.
 - `EditorToolState.java` — 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
-- `FavoriteBlocks.java` — The favourite blocks (up to 32, newest first): the pattern editor's favourites category.
+- `FavoriteBlocks.java` — The blocks marked in the block list (up to 32, newest first), kept with the settings: its favourites category.
 - `FirstPersonToolMode.java` — 1st-person builder tool modes, flight speed multiplier, and hotbar preset swapper state.
 - `GuiStateManager.java` — GUI 상태 관리 - 모든 GUI 상태를 중앙에서 관리
 - `HistoryListStore.java` — The history view's rows as the server last sent them (core's history-list receiver calls #set): "time\twhat it did", the undo side first — most recent first — then the redo side, next first.
 - `JobListStore.java` — The player's edit jobs and the server's tick time as the server last sent them (core's jobs receiver calls #set); the job monitor and the monitoring panel ask again with #requestIfStale while they are drawn.
 - `MaskRecipe.java` — A mask put together from conditions instead of typed: groups of conditions, where a block matches when every condition of any one group holds (the mask text's | between groups, & inside one, !
 - `NbtViewStore.java` — The NBT editor's target as the server last sent it (core's nbt-view receiver calls #set, on the client thread).
+- `RecentBlocks.java` — The blocks used last (up to 24, newest first), kept with the settings: the first row of every block list.
 - `RegistryIdStore.java` — The ids of registries the client doesn't get by itself - configured features, structures - as the server has them (vanilla's and every mod's).
 - `SavedViewStore.java` — Saved views (Axiom's Views): named camera spots — where the eye was and where it looked — kept per world or server in config/buildpali/views.json.
 - `SchematicListStore.java` — Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -648,6 +665,7 @@ Pure UI-framework-independent tool logic extracted from editor panels and modals
 - `QuickToolRegistry.java` — Registry of the 12 primary quick tools defined in GUI_SCREEN_SPEC.md §2.
 - `StructureToolLogic.java` — Pure command formatting for the structure placement tool.
 - `TextToolLogic.java` — Pure placement execution for the 3D voxel text tool.
+- `ToolIcons.java` — The one place that decides which icons16 picture a tool, brush, shape or tool value has, so a tool looks the same in every list.
 - `ToolsetGridModel.java` — Pure-logic model of the mobile-app-style customizable left toolset launcher.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tutorial
@@ -716,7 +734,8 @@ Runs editor regression cases and diagnostics inside the Fabric development clien
 - `HarnessReportWriter.java` — Formats and writes the regression report and closing screenshot, then transitions the harness to EditorInteractionTestHarness.Phase#QUIT.
 - `HarnessUi.java` — Editor harness helpers: screen-ID-based UI control, screenshots, matrices, and chat capture.
 - `HarnessWorld.java` — Editor harness helpers.
-- `LayoutAudit.java` — -PeditorTestFlag=layout: opens each editor panel, tool, popup, modal, and window at several window sizes and GUI scales, checking region bounds, viewport preservation, and overlap via EditorUiSurface.
+- `LayoutAudit.java` — -PeditorTestFlag=layout: opens each editor panel, tool, popup, modal, and window at several window sizes and GUI scales, checking region bounds, viewport preservation, and overlap via EditorUiSurface, and content that...
+- `LayoutStates.java` — Every dock panel in each state it can be in (empty, filled, busy, failed, all options), for the layout audit to photograph.
 - `MinecraftTestHarnessRunner.java` — Automated in-game test harness runner (-Dbuildpali.testHarness=true).
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/util/testing/bench
@@ -772,6 +791,7 @@ Brush, tool, tool-sweep, generator/maze, schematic, clipboard, and format regres
 
 - `BrushCases.java` — Editor harness cases: Brushes: shapes, masks, smoothing, blend, script and procedural brushes.
 - `ClipboardCases.java` — Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
+- `EntityCases.java` — Editor harness cases: entities copied, turned, pasted, removed and undone along with the blocks.
 - `FormatCases.java` — Blueprint formats (regions 249-252): core's vanilla structure .nbt keeps a copy's shape and is the game's own format both ways, and the 3D I/O module reads Litematica's bit array, a value split over two longs included.
 - `GenCases.java` — Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
 - `GenMazeCases.java` — Editor harness cases: maze generation in shapes, levels and masks, a preview that is the real maze, solution paths and materials.
@@ -790,6 +810,7 @@ ImGui UI panel, modal, style editor, mouse, keyboard, and client-state regressio
 - `UiPanelCases.java` — Editor harness cases: every panel and modal opens, window stacking and Escape, permission locks, docks and bars on small screens.
 - `UiSettingsStyleCases.java` — Mask, saved view, annotation, palette, rebuild, theme style, hotkeys, and settings cases.
 - `UiToolsPaletteCases.java` — Tool row, feature/structure/text tools, command palette, pattern bar, splitter, and responsive layout cases.
+- `WindowValueCases.java` — Editor harness cases: a block picked, changed and mixed in the material window, and each window opens on the value its dock, brush or block has now, and writes it back to the same place.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/vlm
 
@@ -908,6 +929,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons16
 
+- `action_radius.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `air.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `alert_block.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `arch.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1015,6 +1037,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `lower.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `magic.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `marquee.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `mask.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `maze.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `melt.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `minus.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1072,6 +1095,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `sculpt.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `search.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `selection.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
+- `selection_new.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `settings.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `shade.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
 - `shape.png` — The editor's 16x16 line icons (tools, actions, panels), one per name `GuiIconResources.icon16` asks for.
@@ -1137,6 +1161,10 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 - `FirstPersonBuilderModeTest.java` — Checks builder mode: tool cycling, flight speed limits, capability tags, and shortcuts that avoid vanilla keys.
 
+## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/integration
+
+- `EditCommandHelperTest.java` — Pins that patterns the editor writes from a list of blocks are in the form /bp takes, not WorldEdit's percent form.
+
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client
 
 - `GuiLangKeysTest.java` — Every key the GUI asks for by name is in both language files.
@@ -1179,10 +1207,17 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui
 
+- `EditorFontCoverageTest.java` — Pins that the built-in editor font can draw every character of the editor's own text; a missing one shows as a question mark.
 - `EditorWorkspaceLayoutTest.java` — Checks the workspace layout: floating and detached blocks, defaults, moving tool options, JSON round trip, icons.
+- `IconSizeTest.java` — Checks that icons keep whole pixels, and a readable share of their button, at the scale each common screen gets.
 - `ImGuiFontRangesTest.java` — Checks that text seen at runtime adds extended Hangul glyph ranges to the ImGui font and that adjacent ranges merge.
 - `ImGuiLayoutStateTest.java` — Checks dock slide animation speed, dock width clamping, and collapsing one dock when the screen is narrow.
 - `ImGuiWindowManagerTest.java` — Checks ImGui window management: popup/modal replacement, kept placement, cascading and clamping, Escape order, session restore.
+
+## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels
+
+- `SliderRestTest.java` — Checks that a drag rests on its marks, is never thrown forward or back, and is at the mouse again away from them.
+- `WrappedTextTest.java` — Checks that a text is broken into lines of its width with every character kept, at words and joints where it can.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
 
@@ -1195,6 +1230,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/pattern
 
 - `BlockPatternModelShareTest.java` — The pattern bar's arithmetic: shares as percent or whole numbers, added, typed, locked, written out.
+- `BlockStateTextTest.java` — One block as text: its id, its states changed one at a time, and lists of blocks added to and taken from.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen
 
@@ -1216,13 +1252,16 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ClientPermissionStoreTest.java` — Checks client permission state: allow-all before the server summary, strict map after, required nodes, snapshot and restore.
 - `ClipboardGhostStoreTest.java` — Checks the clipboard ghost preview store: defensive copies, clipboard kept apart from drag previews, null input and clearing.
 - `ClipboardHistoryStoreTest.java` — Checks that the server's clipboard history rows show newest first with their slots and that bad rows are skipped.
+- `ControlDensityTest.java` — Checks the three display densities, the command a tooltip names, and the key shown after a tool's or action's name.
 - `EditorSettingsTickBudgetTest.java` — Checks that the editor's settings show and restore the same edit tick budget default the server starts from.
 - `MaskRecipeTest.java` — The mask builder's recipe: conditions to mask text and back.
+- `RecentBlocksTest.java` — The blocks used last: newest first, each once, blocks only, and no shuffling while a mix is being adjusted.
 - `SavedViewStoreTest.java` — Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool
 
 - `LeftToolCatalogCommandHintTest.java` — Verifies the client tool catalog's command hints against docs/spec/command-tree.txt, ensures canonical erode naming, and checks that palette keyword lang keys match lowercased EditorScreenId IDs.
+- `ToolIconsTest.java` — Checks that every tool, brush, shape and screen asks for a picture that exists, and that one list never repeats a picture.
 - `ToolsetGridModelTest.java` — Checks the toolset grid: every tool once by default, folder identity and depth, JSON round trip and recent tools.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tutorial

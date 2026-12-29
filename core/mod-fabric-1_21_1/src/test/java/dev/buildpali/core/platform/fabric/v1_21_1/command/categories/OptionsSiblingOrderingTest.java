@@ -414,6 +414,17 @@ class OptionsSiblingOrderingTest {
         assertEquals(List.of("bp", "object", "flip", "axis"), parsedNodeNames("bp object flip north"));
         assertEquals(List.of("bp", "object", "replace", "from", "to"), parsedNodeNames("bp object replace stone dirt"));
 
+        assertEquals(List.of("bp", "entity", "place", "block", "block", "opts"), parsedNodeNames("bp entity place block oak_stairs[facing=east] at=0,64,0 scale=0.5"));
+        assertEquals(List.of("bp", "entity", "place", "text", "line1", "opts"), parsedNodeNames("bp entity place text \"a b\" scale=2"));
+        assertEquals(List.of("bp", "entity", "place", "text", "line1", "line2", "opts"), parsedNodeNames("bp entity place text \"a b\" \"c\" alignment=left"));
+        assertEquals(List.of("bp", "entity", "place", "armorstand", "opts"), parsedNodeNames("bp entity place armorstand arms=true head=0,30,0"));
+        assertEquals(List.of("bp", "entity", "set", "item", "targets", "item"), parsedNodeNames("bp entity set item Steve minecraft:stick"));
+        assertEquals(List.of("bp", "entity", "move", "targets", "dx", "dy", "dz"), parsedNodeNames("bp entity move 0-0-0-0-1 0.5 0 -1.25"));
+        assertEquals(List.of("bp", "entity", "rotate", "targets", "angle", "axis"), parsedNodeNames("bp entity rotate Steve 22.5 x"));
+        assertEquals(List.of("bp", "entity", "scale", "targets", "x", "y", "z"), parsedNodeNames("bp entity scale Steve 1 2 1"));
+        assertEquals(List.of("bp", "entity", "clone", "targets"), parsedNodeNames("bp entity clone Steve"));
+        assertEquals(List.of("bp", "entity", "edit", "targets", "opts"), parsedNodeNames("bp entity edit Steve billboard=center brightness=15"));
+
         assertEquals(List.of("bp", "edit", "rotate", "angle", "axis", "opts"), parsedNodeNames("bp edit rotate 90 x box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "flip", "axis", "opts"), parsedNodeNames("bp edit flip east box=0,64,0..4,68,4"));
         assertEquals(List.of("bp", "edit", "flip", "opts"), parsedNodeNames("bp edit flip box=0,64,0..4,68,4"));

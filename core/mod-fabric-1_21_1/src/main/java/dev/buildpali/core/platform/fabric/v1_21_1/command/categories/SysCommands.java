@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import java.util.Objects;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -115,6 +116,7 @@ public final class SysCommands {
 
         // /bp system reload — WorldEdit's /we reload: the config file, read again
         sys.then(CommandManager.literal("reload")
+            .requires(PermissionService::managesServer)
             .executes(ctx -> {
                 try {
                     var c = BuildPaliCoreFabricMod.reloadConfig();
@@ -136,6 +138,7 @@ public final class SysCommands {
         // /bp system bridge connect [url] | disconnect | status — runtime external WebSocket bridge control
         LiteralArgumentBuilder<ServerCommandSource> bridgeCmd = CommandManager.literal("bridge");
         bridgeCmd.then(CommandManager.literal("connect")
+            .requires(PermissionService::managesServer)
             .executes(ctx -> {
                 boolean ok = BuildPaliCoreFabricMod.startBridge(null);
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
@@ -153,6 +156,7 @@ public final class SysCommands {
                     return ok ? 1 : 0;
                 })));
         bridgeCmd.then(CommandManager.literal("disconnect")
+            .requires(PermissionService::managesServer)
             .executes(ctx -> {
                 BuildPaliCoreFabricMod.stopBridge();
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.bridge.disconnected"), false);

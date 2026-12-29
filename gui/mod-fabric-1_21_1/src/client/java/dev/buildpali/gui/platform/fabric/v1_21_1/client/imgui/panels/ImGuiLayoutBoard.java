@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiWindowManager.WindowRect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.Rect;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiLayoutState.LayoutFrame;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock.PanelIcons;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.BlockId;
@@ -76,7 +77,7 @@ public final class ImGuiLayoutBoard {
         if (layout == null) return;
         if (animRects == null) animRects = new LinkedHashMap<>();
 
-        ImGui.textDisabled(tr("gui.layout.drag_hint"));
+        ImGuiWidgets.note(tr("gui.layout.drag_hint"));
 
         float availW = Math.max(1f, ImGui.getContentRegionAvail().x);
         float topH = 44f;
@@ -374,12 +375,10 @@ public final class ImGuiLayoutBoard {
 
         float cy = y + (float) Math.floor((h - ImGui.getTextLineHeight()) * 0.5f);
         float textLeft = x + 6f;
-        long iconGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16(iconName(id)));
-        if (iconGl > 0L && w >= 42f) {
-            float iy = y + (float) Math.floor((h - 12f) * 0.5f);
-            int tint = EditorStyle.get(visible ? EditorStyle.Token.TEXT : EditorStyle.Token.TEXT_MUTED);
-            dl.addImage(iconGl, x + 5f, iy, x + 17f, iy + 12f, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-            textLeft = x + 20f;
+        if (w >= 42f) {
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(iconName(id)), x + 2f, y, 18f, h,
+                EditorStyle.get(visible ? EditorStyle.Token.TEXT : EditorStyle.Token.TEXT_MUTED));
+            textLeft = x + 22f;
         }
         String label = tr(id.langKey);
         int txtCol = EditorStyle.get(visible ? EditorStyle.Token.TEXT : EditorStyle.Token.TEXT_MUTED);
@@ -533,10 +532,10 @@ public final class ImGuiLayoutBoard {
             case CATEGORIES -> "tools";
             case SHORTCUTS -> "sparkles";
             case TOOL_OPTIONS -> "settings";
-            case SELECTION_ACTIONS -> "marquee";
+            case SELECTION_ACTIONS -> "selection";
             case GLOBAL_ACTIONS -> "command";
             case ACTIVITY_PANEL -> "settings";
-            default -> id.panel == null ? id.icon : ImGuiRightPanels.panelIcon(id.panel);
+            default -> id.panel == null ? id.icon : PanelIcons.forScreen(id.panel);
         };
     }
 }

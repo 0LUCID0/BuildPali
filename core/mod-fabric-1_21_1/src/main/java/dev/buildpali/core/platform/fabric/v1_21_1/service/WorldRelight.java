@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.StarlightChunkRelighter;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
@@ -18,6 +19,8 @@ import java.util.concurrent.CompletableFuture;
 /** Rechecks light in a snapshot of a dimension's loaded chunks without loading chunks or blocking the server tick. */
 public final class WorldRelight {
     private static final int CHECKS_PER_BATCH = 2048;
+    /** Chunks handed to a Starlight engine (ScalableLux, Moonrise) at a time; the next batch waits for these. */
+    private static final int STARLIGHT_CHUNKS_PER_BATCH = 64;
     private static final Map<ServerWorld, Set<ChunkPos>> LOADED = new HashMap<>();
     private static final Map<ServerWorld, WorldRelight> JOBS = new HashMap<>();
 
@@ -70,7 +73,8 @@ public final class WorldRelight {
     }
 
     private boolean tick(ServerWorld world) {
-        if (!lastBatch.isDone()) return false;
+        boolean bulk = StarlightChunkRelighter.isAvailable(world);
+        if (!lastBatch.isDone() || bulk && StarlightChunkRelighter.hasPending(world)) return false;
         if (lastBatch.isCompletedExceptionally()) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.world.relight.failed"));
             return true;
@@ -79,6 +83,14 @@ public final class WorldRelight {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.world.relight.done",
                 "done", completed, "skipped", total - completed), false);
             return true;
+        }
+        if (bulk) {
+            for (int i = 0; i < STARLIGHT_CHUNKS_PER_BATCH && !remaining.isEmpty(); i++) {
+                ChunkPos chunk = remaining.removeFirst();
+                StarlightChunkRelighter.markChunkDirty(world, chunk.x, chunk.z, 0, 0, 15, 15);
+                completed++;
+            }
+            return false;
         }
         ChunkPos chunk = remaining.getFirst();
         int volume = world.getHeight() * 256;
@@ -89,8 +101,9 @@ public final class WorldRelight {
             int z = chunk.getStartZ() + ((nextBlock >> 4) & 15);
             lighting.checkBlock(new BlockPos(x, world.getBottomY() + (nextBlock >> 8), z));
         }
-        // Wait for the lighting worker to drain this chunk's checks before submitting another batch.
-        lastBatch = lighting.enqueue(chunk.x, chunk.z);
+        // Wait for the lighting worker to drain this chunk's checks before submitting another batch. Starlight engines
+        // throw on enqueue: one without the bulk methods BuildPali knows gets a batch of checks each tick instead.
+        if (!StarlightChunkRelighter.isStarlightEngine(world)) lastBatch = lighting.enqueue(chunk.x, chunk.z);
         if (nextBlock == volume) {
             remaining.removeFirst();
             nextBlock = 0;

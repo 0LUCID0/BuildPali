@@ -342,7 +342,7 @@ public final class MazePreview {
         return settings.on ? notice : "";
     }
 
-    /** The material as a pattern ("60%stone,40%andesite"), or null when it does not read as one. */
+    /** The material as a pattern ("weight(3,stone),andesite"), or null when it does not read as one. */
     static Pattern pattern(String text) {
         try {
             return PatternParser.parse(text,

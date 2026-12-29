@@ -3,18 +3,25 @@ package dev.buildpali.core.logic.command.alias;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.type.BasicTypes;
+import dev.buildpali.api.type.TypeRegistry;
 import dev.buildpali.core.logic.command.alias.AliasTemplate.Param;
 import dev.buildpali.core.logic.edit.mask.WorldEditMasks;
 import dev.buildpali.core.logic.edit.pattern.WorldEditPatterns;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 import dev.buildpali.core.logic.expression.WorldEditExpressions;
 import dev.buildpali.core.logic.type.BuiltinTypes;
+import dev.buildpali.core.logic.type.Direction;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,6 +34,9 @@ import java.util.regex.Pattern;
  * is a variable: it goes on as written and is filled with the rest of the command, as is a {@code $$name} in the
  * template.
  *
+ * <p>A place of a list type takes the words that fit it ({@code stone dirt} for {@code list(pattern)}), written as one
+ * value joined by commas.
+ *
  * <p>Words are split at spaces; {@code "a b"} or {@code 'a b'} is one word (a quote inside is written twice).
  */
 public final class AliasArgs {
@@ -35,6 +45,9 @@ public final class AliasArgs {
 
     private static final Pattern BY_NAME = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", Pattern.DOTALL);
 
+    /** One coordinate: {@code 12}, {@code -3.5}, {@code ~}, {@code ~-1}, or a variable. */
+    private static final Pattern COORDINATE = Pattern.compile("[~^]?-?\\d*(?:\\.\\d+)?|\\$.+");
+
     /** What the alias cannot supply itself: the player's situation, and the checks only the game can make. */
     public interface Context {
         /** The value of one of {@link AliasTemplate#SITUATION}, or null when there is none here (no selection, an empty hand). */
@@ -42,6 +55,11 @@ public final class AliasArgs {
 
         /** null when {@code value} suits {@code param}'s type, else why not (shown to the player). */
         String check(Param param, String value);
+
+        /** The block direction {@code relative} is for the player, or null when nobody looks anywhere. */
+        default Direction resolve(Direction relative) {
+            return null;
+        }
     }
 
     /** The context-free checks: numbers and booleans; patterns and players pass (only the game knows them). */
@@ -50,9 +68,29 @@ public final class AliasArgs {
         @Override public String check(Param param, String value) { return basicCheck(param, value); }
     };
 
+    /** Where a place's value came from. */
+    public enum Source { NAME, ORDER, DEFAULT, SITUATION, NONE }
+
+    /** One place as it was filled. */
+    public static final class Filled {
+        /** {@code <r:integer>}, or {@code $pos}. */
+        public final String place;
+        /** Empty when there is none. */
+        public final String value;
+        public final Source source;
+
+        Filled(String place, String value, Source source) {
+            this.place = place;
+            this.value = value == null ? "" : value;
+            this.source = source;
+        }
+    }
+
     /** The outcome: the command, or an error (a lang key and its name/value pairs) with the usage line. */
     public static final class Result {
         public final String command;
+        /** Which word went to which place; empty for an error and for an alias without places. */
+        public final List<Filled> filled = new ArrayList<Filled>();
         public final String errorKey;
         public final List<String> errorArgs;
 
@@ -192,7 +230,7 @@ public final class AliasArgs {
         if (!template.hasPlaces()) {
             StringBuilder sb = new StringBuilder();
             try {
-                sb.append(ValueTemplate.fill(template.body, new Values(), ExpressionParser.VALUES));
+                sb.append(ValueTemplate.fill(template.body, new Values(ctx, template.params), ExpressionParser.VALUES));
             } catch (InputException refused) {
                 return Result.refused(refused);
             }
@@ -202,6 +240,7 @@ public final class AliasArgs {
 
         String usage = usage(invocation, template);
         List<Param> params = template.params;
+        List<Filled> filled = new ArrayList<Filled>();
         Map<Param, String> given = new LinkedHashMap<Param, String>();
         List<String> loose = new ArrayList<String>();
         for (String w : words) {   // name=value first, only for a name the template has: "stone[facing=north]" is a value
@@ -212,33 +251,40 @@ public final class AliasArgs {
                 return Result.error("alias.arg_twice", "name", p.name, "usage", usage);
             }
         }
+        List<Param> named = new ArrayList<Param>(given.keySet());
         int used = giveInOrder(params, loose, given, ctx);
         if (used < loose.size()) {
             return Result.error("alias.arg_extra", "extra", String.join(" ", loose.subList(used, loose.size())), "usage", usage);
         }
 
-        Values values = new Values();
+        Values values = new Values(ctx, params);
         for (Param p : params) {
             String v = given.get(p);
             if (v == null) {
                 if (p.required()) return Result.error("alias.arg_missing", "name", p.label(), "usage", usage);
                 values.put(p, p.defaultValue);
+                filled.add(new Filled(p.label(), p.defaultValue, p.defaultValue == null ? Source.NONE : Source.DEFAULT));
                 continue;
             }
             v = calculated(p, v);
-            String why = ctx.check(p, v);
+            String why = check(ctx, p, v);
             if (why != null) {
                 return Result.error("alias.arg_type", "name", p.name, "type", p.typeName, "value", v, "why", why, "usage", usage);
             }
-            values.put(p, converted(p, v, p == params.get(params.size() - 1)));
+            v = converted(p, v, p == params.get(params.size() - 1));
+            values.put(p, v);
+            filled.add(new Filled(p.label(), v, named.contains(p) ? Source.NAME : Source.ORDER));
         }
         for (String name : template.situation) {
             String v = ctx.value(name);
             if (v == null) return Result.error("alias.context_missing", "name", "$" + name);
             values.byName.put(name, v);
+            filled.add(new Filled("$" + name, v, Source.SITUATION));
         }
         try {
-            return Result.ok(ValueTemplate.fill(template.body, values, ExpressionParser.VALUES).trim());
+            Result result = Result.ok(ValueTemplate.fill(template.body, values, ExpressionParser.VALUES).trim());
+            result.filled.addAll(filled);
+            return result;
         } catch (InputException refused) {
             return Result.refused(refused);
         }
@@ -252,6 +298,78 @@ public final class AliasArgs {
         return null;
     }
 
+    /** Stand-ins for the word being typed and for words after it; no typed word holds them. */
+    private static final String TYPING = "\uE000", LATER = "\uE001";
+
+    /**
+     * The places the word after {@code words} may go to: the next one, and those behind it when it can be left out.
+     * Found by giving a stand-in out by the same rule as {@link #apply}, with each number of words that may still follow.
+     */
+    public static List<Param> next(AliasTemplate template, List<String> words, Context ctx) {
+        Set<Param> found = new HashSet<Param>();
+        // what is being typed may fit every place, none (which skips a place that $... can stand in for), or one alone
+        List<String> fits = new ArrayList<String>(Arrays.asList("*", ""));
+        for (Param p : template.params) fits.add(p.name);
+        for (final String only : fits) {
+            Context typing = new Context() {
+                @Override public String value(String name) { return null; }
+                @Override public String check(Param param, String value) {
+                    if (value.equals(TYPING)) return only.equals("*") || only.equals(param.name) ? null : "";
+                    return value.equals(LATER) ? null : ctx.check(param, value);
+                }
+            };
+            for (int later = 0; later <= template.params.size(); later++) {
+                Map<Param, String> given = new LinkedHashMap<Param, String>();
+                List<String> loose = named(template.params, words, given);
+                loose.add(TYPING);
+                for (int i = 0; i < later; i++) loose.add(LATER);
+                giveInOrder(template.params, loose, given, typing);
+                for (Map.Entry<Param, String> e : given.entrySet()) if (e.getValue().contains(TYPING)) found.add(e.getKey());
+            }
+        }
+        List<Param> out = new ArrayList<Param>();
+        for (Param p : template.params) if (found.contains(p)) out.add(p);
+        return out;
+    }
+
+    /** The places {@code words} fill, by name and in order. */
+    public static List<Param> filled(AliasTemplate template, List<String> words, Context ctx) {
+        Map<Param, String> given = new LinkedHashMap<Param, String>();
+        giveInOrder(template.params, named(template.params, words, given), given, ctx);
+        return new ArrayList<Param>(given.keySet());
+    }
+
+    /** Puts the words that name a place into {@code given}; returns the others. */
+    private static List<String> named(List<Param> params, List<String> words, Map<Param, String> given) {
+        List<String> loose = new ArrayList<String>();
+        for (String w : words) {
+            Param p = byName(params, w);
+            if (p == null) loose.add(w);
+            else given.put(p, w.substring(w.indexOf('=') + 1));
+        }
+        return loose;
+    }
+
+    /** {@link Context#check}, item by item for a list. */
+    private static String check(Context ctx, Param p, String value) {
+        Param item = p.element();
+        if (item == null) return ctx.check(p, value);
+        List<String> items = TypeRegistry.splitTop(value);
+        if (items.isEmpty()) return "not a " + p.typeName;
+        for (String one : items) {
+            String why = one.isEmpty() ? "not a " + p.typeName : ctx.check(item, one);
+            if (why != null) return why;
+        }
+        return null;
+    }
+
+    /** Whether {@code word} is one more item of the list {@code p}, and not the value of an optional place after it. */
+    private static boolean belongs(Param p, Param after, String word, Context ctx) {
+        if (check(ctx, p, word) != null) return false;
+        if (after == null || after.required() || after.type.isA(BasicTypes.STRING) && after.type.depth() <= p.element().type.depth()) return true;
+        return check(ctx, after, word) != null;
+    }
+
     /** Gives the words to the places not given by name, in order; returns how many words found a place. */
     private static int giveInOrder(List<Param> params, List<String> loose, Map<Param, String> given, Context ctx) {
         int next = 0;
@@ -260,15 +378,19 @@ public final class AliasArgs {
             if (given.containsKey(p)) continue;
             int later = 0, laterRequired = 0;
             boolean restLater = false;
+            Param after = null;
             for (Param q : params.subList(i + 1, params.size())) {
                 if (given.containsKey(q)) continue;
                 if (q.kind == AliasTemplate.Kind.REST) restLater = true;
-                else later++;
+                else {
+                    later++;
+                    if (after == null) after = q;
+                }
                 if (q.required()) laterRequired++;
             }
             if (!p.required() && loose.size() - next <= laterRequired) continue;
             // "/stack up": a word that is no count leaves the count at its default when $... can take the word
-            if (!p.required() && restLater && ctx.check(p, calculated(p, loose.get(next))) != null) continue;
+            if (!p.required() && restLater && check(ctx, p, calculated(p, loose.get(next))) != null) continue;
             int end = next + 1;
             switch (p.kind) {
                 case REST:
@@ -277,16 +399,23 @@ public final class AliasArgs {
                 case WE_MASK:   // the words up to the ones the later places need
                     end = Math.max(end, loose.size() - later);
                     break;
+                case WE_POINT:   // "1,2,3" is one word, "1 2 3" three
+                    while (end < loose.size() && end < next + 3 && COORDINATE.matcher(loose.get(next)).matches()
+                        && COORDINATE.matcher(loose.get(end)).matches()) end++;
+                    break;
                 case WE_EXPRESSION:
                     if (restLater) while (end < loose.size() && !startsExpressionOption(loose.get(end))) end++;
                     else if (later == 0) end = loose.size();
                     break;
                 default:
+                    if (p.element() == null) break;
+                    if (later == 0 && !restLater) end = loose.size();   // a word that does not fit is named as such
+                    while (end < loose.size() - laterRequired && belongs(p, after, loose.get(end), ctx)) end++;
                     break;
             }
             List<String> taken = new ArrayList<String>(loose.subList(next, end));
             if (p.kind == AliasTemplate.Kind.REST) for (int k = 0; k < taken.size(); k++) taken.set(k, requote(taken.get(k)));
-            given.put(p, String.join(" ", taken));
+            given.put(p, String.join(p.element() == null ? " " : ",", taken));
             next = end;
         }
         return next;
@@ -297,6 +426,7 @@ public final class AliasArgs {
         switch (p.kind) {
             case WE_MASK: return WorldEditMasks.convert(value);
             case WE_PATTERN: return WorldEditPatterns.convert(value);
+            case WE_POINT: return value.replace(',', ' ');
             case WE_EXPRESSION: {
                 String ours = WorldEditExpressions.convert(value);
                 return last ? ours : requote(ours);
@@ -308,7 +438,15 @@ public final class AliasArgs {
     /** The values of one call, as the template layer asks for them. */
     private static final class Values implements ValueTemplate.Scope {
         final Map<String, String> byName = new LinkedHashMap<String, String>();
+        private final Context ctx;
+        private final Set<String> directions = new HashSet<String>();
         String rest = "";
+
+        Values(Context ctx, List<Param> params) {
+            this.ctx = ctx;
+            directions.add("facing");
+            for (Param p : params) if (p.type.isA(Direction.SET)) directions.add(p.name);
+        }
 
         void put(Param p, String value) {
             if (p.kind != AliasTemplate.Kind.REST) byName.put(p.name, value);
@@ -317,6 +455,23 @@ public final class AliasArgs {
 
         @Override public String value(String name) {
             return byName.get(name);
+        }
+
+        /** {@code $dir.opposite} and {@code $dir.axis}; a relative direction is read from the player's look when it has to be. */
+        @Override public String part(String name, String part) {
+            if (!directions.contains(name)) return null;
+            String word = value(name);
+            if (word.indexOf('$') >= 0) {
+                throw new InputException("alias.part_of_variable", "$" + name + "." + part + " needs a direction, not the variable " + word,
+                    "name", "$" + name + "." + part, "value", word);
+            }
+            Direction direction = Direction.SET.parse(word);
+            boolean axis = part.equals("axis");
+            if (direction == Direction.ME || axis) direction = direction.relative() ? ctx.resolve(direction) : direction;
+            if (direction == null) {
+                throw new InputException("alias.context_missing", "There is no " + word + " here", "name", word);
+            }
+            return axis ? direction.axis().word() : direction.opposite().word();
         }
 
         @Override public Collection<String> names() {
@@ -340,7 +495,7 @@ public final class AliasArgs {
     private static String calculated(Param p, String v) {
         if (v.indexOf('$') >= 0 || p.kind != AliasTemplate.Kind.VALUE || p.type.accepts(v) || !ValueTemplate.hasCalculation(v)) return v;
         try {
-            String number = ValueTemplate.numbers(v, new Values(), ExpressionParser.VALUES);
+            String number = ValueTemplate.numbers(v, new Values(PLAIN, Collections.<Param>emptyList()), ExpressionParser.VALUES);
             return p.type.accepts(number) ? number : v;
         } catch (RuntimeException noCalculation) {
             return v;

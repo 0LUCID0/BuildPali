@@ -186,6 +186,11 @@ public final class SchemCases {
         return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit");
     }
 
+    /** Types a WorldEdit command; nothing without WorldEdit, where the we_compat pack would answer it with BuildPali's own. */
+    static void worldEdit(String command) {
+        if (worldEditInstalled()) runRaw(command);
+    }
+
     public static Path worldEditSchematic(String name) {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                 .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
@@ -210,24 +215,24 @@ public final class SchemCases {
             },
             () -> {
                 BlockPos a = regionMin(36).add(1, 1, 1), b = regionMin(36).add(3, 3, 3);
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(b));
-                runRaw("//set gold_block");
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(a));
-                runRaw("//set oak_stairs[facing=east,half=bottom]");
-                runRaw("//pos1 " + xyz(a));
-                runRaw("//pos2 " + xyz(b));
-                runRaw("//copy");
-                runRaw("//schem save bp_we_probe -f");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(b));
+                worldEdit("//set gold_block");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(a));
+                worldEdit("//set oak_stairs[facing=east,half=bottom]");
+                worldEdit("//pos1 " + xyz(a));
+                worldEdit("//pos2 " + xyz(b));
+                worldEdit("//copy");
+                worldEdit("//schem save bp_we_probe -f");
             },
             () -> {
                 GuiEditorPackets.schemList();
                 GuiEditorPackets.schemLoad("bp_we_probe");
                 GuiEditorPackets.pasteAt(regionMin(36).add(6, 1, 6));
-                runRaw("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
+                worldEdit("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
             },
-            () -> nbtFileComplete(worldEditSchematic("bp_we_probe")),
+            () -> !worldEditInstalled() || nbtFileComplete(worldEditSchematic("bp_we_probe")),
             () -> {
                 if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 boolean listed = SchematicListStore
@@ -262,15 +267,15 @@ public final class SchemCases {
             () -> {
                 runCommand("clipboard copy");
                 runCommand("schematic export bp_export_probe overwrite=true");
-                runRaw("//schem load bp_export_probe");
+                worldEdit("//schem load bp_export_probe");
                 teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
             },
-            () -> runRaw("//paste"),
+            () -> worldEdit("//paste"),
             () -> {
                 if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String a = stairState(regionMin(47).add(6, 1, 6));
                 String b = stairState(regionMin(47).add(7, 1, 6));
-                runRaw("//undo");                    // WorldEdit's paste is not in BuildPali history
+                worldEdit("//undo");                    // WorldEdit's paste is not in BuildPali history
                 return ("east/top".equals(a) && "east/top".equals(b))
                     ? "PASS WorldEdit loaded BuildPali's export and pasted both stairs east/top"
                     : "FAIL after //paste: " + a + ", " + b + " (expected east/top twice)";
@@ -404,14 +409,14 @@ public final class SchemCases {
                 fillChest(regionMin(53).add(1, 1, 1));
                 runCommand("clipboard copy");
                 runCommand("schematic export bp_chest_we overwrite=true");
-                runRaw("//schem load bp_chest_we");
+                worldEdit("//schem load bp_chest_we");
                 teleportLooking(regionMin(53).add(4, 1, 1), 0f, 0f);
             },
-            () -> runRaw("//paste"),
+            () -> worldEdit("//paste"),
             () -> {
                 if (!worldEditInstalled()) return "SOFT WorldEdit is not installed in this run (it is a local jar; CI has none)";
                 String pasted = serverSlot0(regionMin(53).add(4, 1, 1));
-                runRaw("//undo");                     // WorldEdit's paste is not in BuildPali history
+                worldEdit("//undo");                     // WorldEdit's paste is not in BuildPali history
                 return "minecraft:diamond x5".equals(pasted)
                     ? "PASS WorldEdit pasted BuildPali's exported chest with its 5 diamonds"
                     : "FAIL WorldEdit-pasted chest: " + pasted + " (expected diamond x5)";
@@ -528,13 +533,13 @@ public final class SchemCases {
             }, 0));
 
         // FastAsyncWorldEdit 의 //schem loadall — 폴더의 블루프린트를 한꺼번에 들고, 붙여넣을 때마다 하나를 무작위로.
-        //     금 하나·다이아 하나를 폴더에 저장하고 loadall 한 뒤, 클립보드 브러시로 5×5 바닥을 25번 찍으면 모두 금이나
-        //     다이아가 되고 둘 다 나온다(모두 같을 확률 2^-24).
+        //     금 하나·다이아 하나를 폴더에 저장하고 loadall 한 뒤, 클립보드 브러시로 5×3 바닥을 15번 찍으면 모두 금이나
+        //     다이아가 되고 둘 다 나온다(모두 같을 확률 2^-14; 되돌리기 한도 20 안).
         CASES.add(new Case("schem.loadall_random_paste", 164,
             () -> {
                 BlockPos r = regionMin(164);
                 GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
-                GuiEditorPackets.selectPos(2, r.add(7, 1, 7));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 5));
                 GuiEditorPackets.op("set", "stone");
                 GuiEditorPackets.selectPos(1, r.add(1, 5, 10));
                 GuiEditorPackets.selectPos(2, r.add(1, 5, 10));
@@ -550,7 +555,7 @@ public final class SchemCases {
                 if (poolStep == 0) {
                     // the copies read the world: wait for the prep's blocks
                     if (!(serverHas(r.add(1, 5, 10), "minecraft:gold_block") && serverHas(r.add(3, 5, 10), "minecraft:diamond_block")
-                            && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
+                            && serverHas(r.add(7, 1, 5), "minecraft:stone"))) return false;
                     runCommand("selection pos1 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
                     runCommand("selection pos2 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
                     runCommand("clipboard copy");
@@ -572,23 +577,23 @@ public final class SchemCases {
                     return false;
                 }
                 int step = poolStep++ - 2;
-                if (step % 4 == 0 && step / 4 < 25) rightClickBlock(r.add(3 + (step / 4) % 5, 1, 3 + (step / 4) / 5));
-                return step >= 25 * 4 + 8;
+                if (step % 4 == 0 && step / 4 < 15) rightClickBlock(r.add(3 + (step / 4) % 5, 1, 3 + (step / 4) / 5));
+                return step >= 15 * 4 + 8;
             },
             () -> {
                 BlockPos r = regionMin(164);
-                int gold = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:gold_block");
-                int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:diamond_block");
+                int gold = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 5)}, "minecraft:gold_block");
+                int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 5)}, "minecraft:diamond_block");
                 runCommand("tool unbind");
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 runCommand("schematic delete bp_pool_probe/a");
                 runCommand("schematic delete bp_pool_probe/b");
                 runCommand("schematic clear");
                 poolStep = 0;
-                return (gold + diamond == 25 && gold > 0 && diamond > 0)
-                    ? "PASS loadall held both blueprints: 25 dabs pasted " + gold + " gold and " + diamond + " diamond"
-                    : "FAIL gold " + gold + ", diamond " + diamond + " (want 25 in all, both)";
-            }, 28));
+                return (gold + diamond == 15 && gold > 0 && diamond > 0)
+                    ? "PASS loadall held both blueprints: 15 dabs pasted " + gold + " gold and " + diamond + " diamond"
+                    : "FAIL gold " + gold + ", diamond " + diamond + " (want 15 in all, both)";
+            }, 18));
 
         // Axiom 의 Clipboard Installation — 블루프린트 공유 코드. 금 하나를 복사해 /bp schematic code 로 코드를 받고(채팅),
         //     그 코드를 설치 패킷으로 보내면 블루프린트가 installed/ 에 생기고 클립보드가 된다.

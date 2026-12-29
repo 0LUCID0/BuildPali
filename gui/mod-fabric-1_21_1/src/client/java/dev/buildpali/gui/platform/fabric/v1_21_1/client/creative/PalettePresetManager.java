@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec;
 import net.minecraft.block.Block;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
@@ -227,14 +229,8 @@ public class PalettePresetManager {
                 if (!e.getValue().isJsonPrimitive()) continue;
                 String pat = e.getValue().getAsString();
                 List<String> ids = new ArrayList<>();
-                for (String token : pat.split(",")) {
-                    String blk = token.trim();
-                    int pct = blk.indexOf('%');
-                    if (pct >= 0) blk = blk.substring(pct + 1).trim();
-                    int colon = blk.lastIndexOf(':');
-                    if (colon > 0 && blk.substring(colon + 1).trim().matches("\\d+(?:\\.\\d+)?")) {
-                        blk = blk.substring(0, colon).trim();
-                    }
+                for (String token : MaskParser.splitTop(pat, ',', false)) {
+                    String blk = BasicMaskChipCodec.unweighted(token);
                     if (!blk.isEmpty()) ids.add(blk);
                 }
                 if (!ids.isEmpty()) {

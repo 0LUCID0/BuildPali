@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.BasicMaskChipCodec;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import imgui.ImDrawList;
 import imgui.ImGui;
@@ -46,12 +47,7 @@ public final class ImGuiMinecraftOverlay {
         while (first.startsWith("(") && first.endsWith(")") && first.length() >= 2) {
             first = MaskParser.splitTop(first.substring(1, first.length() - 1), ',', false).get(0).trim();
         }
-        if (first.toLowerCase(java.util.Locale.ROOT).startsWith("weight(") && first.endsWith(")")) {
-            List<String> wArgs = MaskParser.splitTop(first.substring("weight(".length(), first.length() - 1), ',', false);
-            if (wArgs.size() == 2) first = wArgs.get(1).trim();
-        }
-        int pct = first.indexOf('%');
-        if (pct >= 0) first = first.substring(pct + 1).trim();
+        first = BasicMaskChipCodec.unweighted(first);
         int state = first.indexOf('[');
         if (state >= 0) first = first.substring(0, state).trim();
         if (first.isEmpty() || first.startsWith("#") || first.startsWith("$")
@@ -75,13 +71,17 @@ public final class ImGuiMinecraftOverlay {
     }
 
     public static void submitBlock(String blockIdOrPattern, float x, float y, float size) {
+        submit(stackOf(blockIdOrPattern), x, y, size);
+    }
+
+    /** Draws {@code stack}'s item; the same stack is rendered once a frame. */
+    public static void submit(ItemStack stack, float x, float y, float size) {
         if (size <= 2f) return;
         ImDrawList dl = ImGui.getWindowDrawList();
         ImVec2 min = dl.getClipRectMin();
         ImVec2 max = dl.getClipRectMax();
         if (x >= max.x || y >= max.y || x + size <= min.x || y + size <= min.y) return;
 
-        ItemStack stack = stackOf(blockIdOrPattern);
         Integer slot = SLOTS.get(stack);
         if (slot == null) {
             slot = ITEMS.size();

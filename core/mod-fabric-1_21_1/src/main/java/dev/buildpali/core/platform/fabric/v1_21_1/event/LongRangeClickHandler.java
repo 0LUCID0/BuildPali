@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -83,7 +84,7 @@ public final class LongRangeClickHandler {
     /** @return whether a long-range tool took the click */
     private static boolean onAirClick(ServerPlayerEntity player, boolean left) {
         ItemStack held = player.getMainHandStack();
-        if (held.isEmpty()) return false;
+        if (held.isEmpty() || !PermissionService.modeAllowsTools(player)) return false;
         boolean compass = WandItems.isNavWand(player, held);
         boolean farWand = WandItems.isSelWand(player, held) && player.isSneaking() && WandEventHandler.wandActive(player);
         BrushTool brush = left || compass || (WandItems.isSelWand(player, held) && WandEventHandler.wandActive(player))

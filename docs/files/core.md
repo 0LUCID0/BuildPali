@@ -84,11 +84,11 @@ Stores copied blocks and their placement bounds.
 - `BlockStateGroupingStrategy.java` — Groups block states by block type to ensure sequential ID assignment for optimal palette compression.
 - `BlockStateRegistry.java` — High-performance runtime registry for BlockState to int ID mapping.
 - `BlockStateRegistryMetrics.java` — Calculates estimated memory usage and diagnostics for BlockStateRegistry collections.
+- `ClipboardEntity.java` — An entity held in a clipboard beside its blocks: where it stands, and its data as the platform keeps it.
 - `ClipboardImpl.java` — In-memory clipboard that stores copied blocks and their entity data by position, with a movable paste origin.
 - `ClipboardMetadataImpl.java` — Simple metadata implementation.
 - `ClipboardStoreImpl.java` — SPI implementation of ClipboardStore.
 - `CoreClipboardModule.java` — Main facade for the clipboard system in core:logic.
-- `EntityClipboard.java` — Per-player entity clipboard — stores entity NBT snapshots captured during /bp clipboard copy -e and replays them on /bp clipboard paste.
 - `PalettedBlockStorage.java` — Memory-efficient block storage using palette-based compression with bit packing.
 - `StoredBlock.java` — A block as a file holds it: id, properties and, for a block entity, its data as SNBT text (see Block#getDataKey()).
 - `StoredClipboardData.java` — A clipboard with the name it is saved or read under: what dev.buildpali.api.clipboard.ClipboardIO moves.
@@ -123,6 +123,7 @@ Transforms clipboard geometry and directional block states.
 
 Registers and dispatches editor commands.
 
+- `EditorOpLine.java` — The /bp line of an editor button: the server runs it and the editor shows it, so what is shown is what ran.
 - `OutputPolicy.java` — Per-player chat and action-bar output preferences for alias expansion, result detail, repeating-line coalescing, job progress, and error hints.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/alias
@@ -158,6 +159,7 @@ Defines typed arguments and options for editor commands.
 - `FlagStorage.java` — Saves players' own flags to a JSON file ({"owner": {"m": "algo=prim"}}) so they survive a restart.
 - `OptionException.java` — A command's options that cannot be read, carrying a language key and the word at fault so the player sees which part to fix.
 - `PosOption.java` — Parses a single coordinate option at=x,y,z so inline position overrides share one format across shape, near, and gen.
+- `ValueListFiles.java` — The list files behind n=list(names): names.txt in one folder of the server, a value on each line.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit
 
@@ -314,6 +316,7 @@ Decides which positions an edit may affect.
 - `MaskParser.java` — Parser for BuildPali masks: Minecraft's own block notation joined by programming logic (| & ^ !
 - `MaskRegistryImpl.java` — Thread-safe lookup of masks by id, seeded with the built-in mask that matches every block.
 - `Masks.java` — Collection of common mask implementations.
+- `NearMask.java` — near(mask,distance): cells with a match no farther than distance blocks away (straight, centre to centre); a matching cell is at distance 0 and passes too.
 - `NoiseMask.java` — noise(kind,min..max): the cells whose noise lies in a band of 0..1, so the same place always answers the same.
 - `OffsetMask.java` — A mask that tests the block at position + (dx, dy, dz) instead of the current position.
 - `PercentMask.java` — FAWE's % mask: passes a share of cells picked by a hash of the cell and the edit's seed, so the same seed= picks the same cells and the result does not depend on processing order or thread.
@@ -382,8 +385,10 @@ Batches block changes and coordinates edit execution.
 
 Surface painting: recolours a surface's ground by its shape through opt-in presets, deterministic and physical (SURFACE_PAINT_DESIGN).
 
+- `BlockPicture.java` — Turns a picture into blocks: scales it to the size asked for and gives each cell a block of the palette, mixing blocks where no single one has the colour.
 - `BlueNoise.java` — The dither thresholds surface painting picks blocks with: one tiling 64x64 blue-noise table, made once from a fixed seed by void-and-cluster, so thresholds scatter evenly with no axis pattern and never depend on the o...
 - `Dither.java` — The ways to mix two blocks where one gives way to the other: a threshold for each cell, from its position alone, so chunks, threads and a repeated edit agree and changing one cell never moves its neighbours.
+- `MapArt.java` — Pictures seen on an in-game map: the colours a map draws blocks in, and the heights that shade them.
 - `PaintPhysics.java` — Whether a painted block survives where it is put, and what replaces it when it would not (sand falling off an overhang, grass going to dirt under cover, powder setting in water): the correctness step every preset passes.
 - `PaintPreset.java` — The style half of surface painting as data: which surface measures move the score, by how much, and which blocks the score maps to, layer by layer, so no look is baked into the rule and each preset is opt-in by name.
 - `SurfacePaint.java` — Recolours a surface's ground by its shape (SURFACE_PAINT_DESIGN): one score per cell from the normal, hollowness, depth, noise and a painted light, mapped through a preset's block ramp with blue-noise dither, then kep...
@@ -688,9 +693,9 @@ Measures what a block face looks like from its picture, without the game: the cl
 
 Registers the built-in types that need core's languages (pattern, mask) or game words (player) into the one type registry of dev.buildpali.api.type.
 
-- `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every direction word, which means its axis (north = z).
+- `Axis.java` — The axis set, used where the sign does not matter (rotation axis, flip, a circle's normal): x y z, and every block direction word, which means its axis (north = z).
 - `BuiltinTypes.java` — The types BuildPali ships beyond the basic ones, registered once into the shared registry so every reader sees the same set; only types the command designs keep are here (the direction, axis, point, and keyword sets).
-- `Direction.java` — The direction set: the six block directions plus me, used where the sign matters (move, stack, expand, shape facing); #fromLook is the one place me becomes a block direction.
+- `Direction.java` — The direction set: the six block directions, me, and the four that go by the player's facing, used where the sign matters (move, stack, expand, shape facing); #resolve is the one place those become a block direction.
 - `Keyword.java` — One word of a closed keyword set (a direction, an axis): its canonical word and the language key and icon id every surface shows, so commands, GUI, aliases and AI read one definition.
 - `KeywordSet.java` — A closed keyword set as a registry type: the words of an enum of Keywords (any case) plus extra words that mean one of them, read as the enum constant; other words for them come from the alias packs' word aliases (n =...
 
@@ -720,6 +725,7 @@ Provides supporting operations shared across this module.
 ## core/logic/src/main/resources/presets
 
 - `short_names.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
+- `we_compat.json` — Preset packs that ship inside the mod and start enabled (the short category names under /bp).
 
 ## core/logic/src/packedTest/java/dev/buildpali/core/logic/clipboard/schematic
 
@@ -804,6 +810,7 @@ Regression tests for core logic clipboard transform behavior.
 - `CommandTreeLintTest.java` — Proves each command tree rule catches its own kind of break and leaves a clean tree alone.
 - `CommandVariablesTest.java` — Variables in a whole /bp line: filled in every word once, one word each, stored texts kept, names completed.
 - `PosOptionTest.java` — Unit tests for PosOption coordinate parsing and syntax rejection.
+- `ValueListFilesTest.java` — list(name): a file's lines in order where a range goes, its columns, and nothing outside the one folder.
 - `ValueTemplateTest.java` — Proves the template layer fills names, parts, ranges and $calc as the symbol table says, refuses the rest at its place, and never calculates outside $calc, reads a value again, loops, or runs anything.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/command/worldedit
@@ -824,7 +831,7 @@ Regression tests for core logic clipboard transform behavior.
 
 - `BlockColorTableTest.java` — Pins the block colour table's text form and that a resource-pack table sent by one player recolours only their picks.
 - `ConnectedSelectorOptionsTest.java` — The magic select's options: what it compares, how far a join reaches, surface only, up or down only.
-- `ImagePaletteTest.java` — Pictures made of blocks: each pixel's nearest concrete, wool or terracotta.
+- `ImagePaletteTest.java` — Pictures made of blocks: a colour's nearest concrete, wool or terracotta.
 - `MaskPatternSyntaxTest.java` — WorldEdit's mask and pattern syntax through BP's parsers, on a small fake world.
 - `NoiseKindTest.java` — Checks that the height-field noise kinds come from one set and that the command and the brush sample the same field.
 - `OklabTest.java` — Pins the Oklab conversion against published values and the hue-first block picking that colour patterns rely on.
@@ -869,7 +876,9 @@ Regression tests for core logic edit operation behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
 
+- `BlockPictureTest.java` — Checks that a picture in blocks keeps its colours on average, comes out the same each time, and scales cleanly.
 - `DitherTest.java` — Dither thresholds are even on a floor and on both walls, and the chosen cells touch less than random ones do.
+- `MapArtTest.java` — Checks the map colours a picture may use and that the heights chosen give every cell the shade it asked for.
 - `SurfacePaintTest.java` — Surface painting is deterministic, seamless across strokes and physical, and its blue-noise dither beats plain rounding on banding, terrace-edge alignment and colour error (SURFACE_PAINT_DESIGN, 검증).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/pattern
@@ -1093,7 +1102,7 @@ Stores copied blocks and their placement bounds.
 Registers and dispatches editor commands.
 
 - `AliasContext.java` — What an alias takes from the game: the $name situation values of the player running it, and the type checks only the game can make (a pattern's blocks, an online player).
-- `AliasSuggestions.java` — Suggestions for an alias's arguments by the place the cursor is on: a pattern gets block ids and $variables, a player the players online, a number or anything with a default its default, and each named argument not gi...
+- `AliasSuggestions.java` — Suggestions for an alias's arguments, for every place the word at the cursor may go to (AliasArgs#next): a pattern gets block ids and $variables, a player the players online, a number or anything with a default its de...
 - `AliasSync.java` — The aliases a player can run, sent to their editor (the command palette lists them with their usage): on join and whenever the aliases are saved (every change saves them).
 - `BlockCountEstimator.java` — Estimates block count based on command type and parameters.
 - `CommandCategoryUtils.java` — Finds the /bp node and its children in the command tree and forwards tab completion to it without looping.
@@ -1108,6 +1117,7 @@ Registers and dispatches editor commands.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
 - `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
 - `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
+- `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `PlayerNameCache.java` — Simple persistent cache mapping lowercase player names to UUID strings and metadata.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
@@ -1121,7 +1131,7 @@ Adapts typed editing arguments to the game command dispatcher.
 - `ArgumentTypeRegistration.java` — Registers custom ArgumentTypes with Fabric API.
 - `AxisArgumentType.java` — Brigadier argument type for the axis keyword set (x, y, z, me, or a direction word meaning its axis: north = z), rejecting coordinates and trailing option tokens cleanly so sibling arguments parse without ambiguity.
 - `BlockIdArgumentType.java` — Brigadier argument type for block identifiers that supports optional namespaces.
-- `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down, me, or short forms n/s/e/w/u/d), rejecting option tokens such as box=...
+- `DirectionArgumentType.java` — Brigadier argument type accepting cardinal/vertical directions (north, south, east, west, up, down), relative ones (me, forward, back, left, right) and the alias packs' short forms (n, u), rejecting option tokens such...
 - `ExpressionArgumentType.java` — Brigadier argument type for mathematical deform/generation expressions.
 - `FormReader.java` — The one place that names the registry type of a command argument, and the reader of a parsed command into its standard form (CommandForm); the command list with types (#signatures) and pre-execution validator (#valida...
 - `MaskArgumentType.java` — Mask argument: one mask up to the next space outside brackets (#solid&!stone, above(stone)), the slot that matches blocks where a pattern places them, so options can follow it and Tab offers mask functions and blocks.
@@ -1143,6 +1153,7 @@ Registers editor command families with the game dispatcher.
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
+- `EntityCommands.java` — The /bp entity commands: displays, armor stands and markers placed and edited by command as in the editor.
 - `FlagCommands.java` — Registers /bp custom flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
 - `GenCommands.java` — Advanced generation commands grouped under /bp generate (heightmap, generate, tree, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
@@ -1175,7 +1186,6 @@ Registers editor command families with the game dispatcher.
 Copies and pastes blocks and manages clipboard slots.
 
 - `BasicClipboardActionHandler.java` — Handles basic clipboard manipulation and delegations to ShapeCommands.
-- `EntityClipboardHandler.java` — Handles capturing and pasting entities associated with clipboard operations.
 - `ShareClipboardHandler.java` — Handles sharing the active clipboard between players.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
@@ -1258,7 +1268,7 @@ Executes edit commands against player and world state.
 Subcommand execution handlers for alias management and execution.
 
 - `AliasMutationCommandHandler.java` — Handles adding, removing, renaming, clearing, and executing aliases.
-- `AliasQueryCommandHandler.java` — Handles listing and inspecting aliases.
+- `AliasQueryCommandHandler.java` — Handles listing, inspecting and explaining aliases.
 - `AliasSharingCommandHandler.java` — Handles sharing, unsharing, and global publishing of aliases.
 - `AliasTransfer.java` — Aliases from one server to another: /bp system alias export gives one line of JSON ({"buildpali_aliases":1,"aliases":{name: template}}) to click and copy, and saves it as a file in config/buildpali/alias_exports; /bp...
 
@@ -1425,7 +1435,8 @@ Applies editing services to the live game world.
 - `Capabilities.java` — Axiom's building capabilities that need the server: Infinite Reach (a reach attribute), Replace Mode, Force Place and Angel Placement (the held block written where you click, against any face, or in mid-air) and Tinke...
 - `Clentaminator.java` — The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.
 - `CompassService.java` — Sends wand, compass and hpos feedback per player: a run's first line to chat, the rest to the action bar, then the last.
-- `DisplayEdits.java` — Display entities (Axiom's display editing): place a block, item or text display at a block, change its content, size and turn, or remove it.
+- `DisplayEdits.java` — The edits of displays, armor stands and markers, for the editor's packets and /bp entity alike; each is one undo.
+- `DisplayPose.java` — A display entity's transformation: turns, sizes and mirrors its model about the entity's own point.
 - `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
 - `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).
 - `EditorBrushActionDispatcher.java` — Carries out the GUI editor's brush actions: builds and binds brushes, applies strokes and shapes, and places text.
@@ -1433,10 +1444,11 @@ Applies editing services to the live game world.
 - `EditorEntityActionHandler.java` — Handles editor entity operations (summon, count, remove).
 - `EditorOpActionDispatcher.java` — Carries out the GUI editor's operation actions (edits, rotations, world rules, schematics, selection points) as /bp work.
 - `EditorSchemActionHandler.java` — Handles schematic actions from the editor GUI (list, load, save, delete).
+- `EntityHistory.java` — Entity edits in the player's history: what each entity was before and after, so undo and redo put it back.
 - `FabricWorldService.java` — Fabric 월드 접근 서비스
 - `FeatureScatter.java` — WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla configured feature — a tree, or the pumpkin patch — tried on the ground of density of the columns of a region.
 - `Heightmaps.java` — Grey images for heightmaps, from buildpali/heightmaps/ in the game folder: the heightmap brush and /bp generate heightmap.
-- `ImageBlocks.java` — /bp generate image [width] [flat|wall] — FastAsyncWorldEdit's //img: a picture from buildpali/heightmaps in blocks, each pixel the concrete, wool or terracotta nearest its colour (ImagePalette); see-through pixels sta...
+- `ImageBlocks.java` — /bp generate image: a picture from buildpali/heightmaps in blocks (BlockPicture), see-through pixels left empty.
 - `LightEdits.java` — FastAsyncWorldEdit's //setblocklight, //setskylight and //removelighting: the stored light level of each block in a box, set outright.
 - `LightPlacement.java` — /bp edit light place|dark: fills a LightGrid from the world with the game's own light and spawn rules, places what LightCover picks through an undoable session, and counts dark cells by the game's light.
 - `NbtEdit.java` — The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit into it the way vanilla's /data merge does (keys given replace, others stay; a block entity keeps its type and place, an e...
@@ -1473,6 +1485,8 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
+- `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.
+- `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 
 ## core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/service/history
@@ -1605,6 +1619,7 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command
 
 - `ChunkAndToolCommandsTest.java` — Command-tree coverage for selection info (SEL-04), chunk selection (SEL-05), chunk info (UT-09), flood tool (TL-05), clipboard clear (CLIP-01) and the edit/history commands behind REG-03, UT-05, HIS-02, UT-07.
+- `JobFootprintTest.java` — Which jobs of different players have to wait for one another.
 - `MazeBlockEstimateTest.java` — The maze's block count before it runs (for the limit check and the progress bar) against what the generators really place: within a third for the box, the round shapes and levels; the box-only estimate the shapes used...
 - `RateEstimatorTest.java` — A job's write rate for its ETA: measured from its writes, never guessed.
 
@@ -1658,6 +1673,7 @@ Checks the availability of localized core messages.
 
 Checks live-world edit services and wand settings.
 
+- `DisplayPoseTest.java` — DisplayPose, checked by where the game would draw points of the model.
 - `EditorOpCommandTest.java` — Checks that every /bp line the GUI editor's operation buttons send parses in the live command tree, so a GUI action meets the same type, range and permission checks as the command typed in chat.
 - `UtilEditEngineTest.java` — Verifies non-air filters, exact IDs, alternatives and rejection of the obsolete star selector.
 - `WandItemsTest.java` — Checks identifier normalization, air/invalid fallbacks, and wand/nav-wand item configuration properties.
@@ -1683,6 +1699,7 @@ Checks live-world edit services and wand settings.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service/system
 
 - `LocalizationServiceTest.java` — How many of something: grouped, 1,000,000.
+- `PermissionServiceTest.java` — Which nodes survival mode takes away: those that build, a new one included, not those that manage the server.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/util
 

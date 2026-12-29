@@ -62,6 +62,9 @@ public final class MouseCases {
     public static int untilTries;
 
     public static final List<Step> script = new ArrayList<>();
+    /** Frames are counted as at 60 a second: at 380 a second, 8 frames were over before the server's next tick. */
+    private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    private static long stepDue;
     public static int stepIndex, stepAt;
     /** What the steps saw, in order. */
     public static final StringBuilder seen = new StringBuilder();
@@ -70,6 +73,7 @@ public final class MouseCases {
         script.clear();
         stepIndex = 0;
         stepAt = 0;
+        stepDue = System.nanoTime();
         seen.setLength(0);
     }
 
@@ -84,8 +88,9 @@ public final class MouseCases {
 
     /** Runs the script; true once it has run through. */
     public static boolean run() {
-        if (stepIndex >= script.size()) return worldFrames >= stepAt;
-        if (worldFrames < stepAt) return false;
+        boolean due = worldFrames >= stepAt && System.nanoTime() - stepDue >= 0;
+        if (stepIndex >= script.size()) return due;
+        if (!due) return false;
         Step s = script.get(stepIndex++);
         try {
             s.run().run();
@@ -98,6 +103,7 @@ public final class MouseCases {
             stepIndex = script.size();
         }
         stepAt = worldFrames + s.frames();
+        stepDue = System.nanoTime() + s.frames() * FRAME_NANOS;
         return false;
     }
 
@@ -728,7 +734,7 @@ public final class MouseCases {
             () -> {
                 EditorState.get().deactivateActiveTool();
                 int gold = countOf(MC, 230, "minecraft:gold_block");
-                return (gold > 10 && gold < 60 ? "PASS one click with the shape tool placed one sphere (" + gold + " gold) "
+                return (gold == 81 /* centres within 2.5 of the middle, CMD-SHAPE-08 */ ? "PASS one click with the shape tool placed one sphere (" + gold + " gold) "
                     : "FAIL gold " + gold + " ") + seen;
             }, 2));
     }

@@ -36,6 +36,11 @@ public interface ValueType {
         return null;
     }
 
+    /** The type of each item when a value is several joined by commas ({@code list(pattern)}), else null. */
+    default ValueType element() {
+        return null;
+    }
+
     /** How many parents lie above this type: a deeper type is more specific and is tried first. */
     default int depth() {
         int d = 0;

@@ -252,6 +252,16 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     }
 
     @Override
+    public Map<String, Integer> mapColors() {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (String id : buildingColors().keySet()) {
+            MapColor mc = block(id).getDefaultMapColor();
+            if (mc != MapColor.CLEAR) out.put(id, mc.color);
+        }
+        return out;
+    }
+
+    @Override
     public boolean biomeExists(String biomeId) {
         MinecraftServer s = server;
         Identifier id = id(biomeId);

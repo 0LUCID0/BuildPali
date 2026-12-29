@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.WandItems;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -33,6 +34,7 @@ public final class CompassEventHandler {
     private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, Direction direction) {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
         if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, pos, true);
@@ -42,6 +44,7 @@ public final class CompassEventHandler {
     private static ActionResult onUseBlock(PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
         if (!WandItems.isNavWand(serverPlayer, serverPlayer.getStackInHand(hand))) return ActionResult.PASS;
         navigate(serverPlayer, hitResult.getBlockPos(), false);

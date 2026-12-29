@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import java.util.ArrayList;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
@@ -9,11 +10,13 @@ import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
@@ -36,6 +39,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
 import net.minecraft.nbt.NbtCompound;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -70,18 +74,10 @@ public final class ClipboardEngine {
      * Reads the player's selection into their clipboard.
      *
      * @param cut when true, the source region is cleared to air afterwards
+     * @param entities when true, the entities standing in it go along: copied, or taken out of the world by a cut
      * @return blocks captured, or a negative {@code ERR_*} code
      */
-    public static int copy(ServerPlayerEntity player, boolean cut) {
-        return copyInternal(player, cut, true);
-    }
-
-    /**
-     * @param recordHistory false for copies made internally (e.g. by an in-place
-     *                      rotate), which restore the user's clipboard afterwards
-     *                      and must not leave a phantom entry in their history
-     */
-    static int copyInternal(ServerPlayerEntity player, boolean cut, boolean recordHistory) {
+    public static int copy(ServerPlayerEntity player, boolean cut, boolean entities) {
         if (player == null) return ERR_NO_SELECTION;
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -93,6 +89,22 @@ public final class ClipboardEngine {
 
         Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
         Mask keep = globalSourceMask(player);
+        ServerWorld world = (ServerWorld) player.getWorld();
+        if (!entities) return copyCells(player, cut, min, max, shape, keep, List::of);
+        if (!cut) return copyCells(player, false, min, max, shape, keep, () -> EntityCopies.read(world, min, max, shape));
+        List<ClipboardEntity> taken = new ArrayList<>();
+        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Cut")) {
+            // before the blocks: a painting whose wall has gone drops
+            SessionEditRunner.inOrder(player, () -> {
+                taken.addAll(EntityCopies.asNew(EntityCopies.take(player, min, max, shape, "Cut entities")));
+                return null;
+            });
+            return copyCells(player, true, min, max, shape, keep, () -> taken);
+        }
+    }
+
+    private static int copyCells(ServerPlayerEntity player, boolean cut, BlockPos3i min, BlockPos3i max, Region shape, Mask keep,
+                                 Supplier<List<ClipboardEntity>> entities) {
         // read (and for a cut, cleared) as the player's next job, after the edits issued before this one have written:
         // read at issue, a copy right after a set took the blocks from before the set, and a cut cleared the new ones
         String id = player.getUuidAsString();
@@ -100,11 +112,12 @@ public final class ClipboardEngine {
         PendingClipboard pending = new PendingClipboard(min, max);
         BuildPaliCoreFabricMod.setPlayerClipboard(id, pending);
         return SessionEditRunner.applyReading(player, session -> {
-            Clipboard clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
+            ClipboardImpl clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
+            clipboard.setEntities(entities.get());
             pending.resolve(clipboard);
             // unless a command issued after this one has put something else in the clipboard since
             if (BuildPaliCoreFabricMod.getPlayerClipboard(id) == pending) BuildPaliCoreFabricMod.setPlayerClipboard(id, clipboard);
-            if (recordHistory) ClipboardHistory.push(id, clipboard);
+            ClipboardHistory.push(id, clipboard);
             if (cut) {
                 WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
                 Block air = new FabricBlockImpl("minecraft:air");
@@ -281,8 +294,8 @@ public final class ClipboardEngine {
         }
     }
 
-    private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
-                                        Region shape, Mask keep) {
+    private static ClipboardImpl readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
+                                            Region shape, Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
         if (keep != null) MaskBinding.bind(keep, access, min, max);
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardMetadataImpl(), min, BlockPos3i.of(
@@ -318,6 +331,29 @@ public final class ClipboardEngine {
 
         // after /bp schematic loadall, one of the loaded clipboards at random
         return paste(player, ClipboardPool.forPaste(player.getUuidAsString()), target, ignoreAir);
+    }
+
+    /** The entities {@code clipboard} holds beside its blocks (none before a copy's job has run). */
+    public static List<ClipboardEntity> entitiesOf(Clipboard clipboard) {
+        Clipboard held = clipboard instanceof PendingClipboard pending ? pending.readOrSelf() : clipboard;
+        return held instanceof ClipboardImpl impl ? impl.entities() : List.of();
+    }
+
+    /** {@link #paste(ServerPlayerEntity, Clipboard, BlockPos3i, boolean)} with the clipboard's entities, one step to undo. */
+    public static int pasteWithEntities(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
+        if (player == null || !(clipboard instanceof PendingClipboard) && entitiesOf(clipboard).isEmpty()) {
+            return paste(player, clipboard, target, ignoreAir);
+        }
+        try (var edit = PlayerWorkQueue.getOrCreate(player.getUuidAsString()).oneEdit("Paste")) {
+            int n = paste(player, clipboard, target, ignoreAir);
+            if (n < 0) return n;
+            // after the blocks: a painting needs its wall
+            SessionEditRunner.inOrder(player, () -> {
+                EntityCopies.place(player, entitiesOf(clipboard), target);
+                return null;
+            });
+            return n;
+        }
     }
 
     /** Pastes {@code clipboard} (not necessarily the player's current one) with its offsets from {@code target}. */

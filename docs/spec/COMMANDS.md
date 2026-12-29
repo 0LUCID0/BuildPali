@@ -10,7 +10,7 @@
 | `/bp clipboard apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
 | `/bp clipboard clear` |  | 클립보드 비우기 |
 | `/bp clipboard copy` | `<opts>` | 선택 영역 복사 (lazy=true면 붙여넣을 때 기준으로 복사) |
-| `/bp clipboard cut` |  | 선택 영역 잘라내기 |
+| `/bp clipboard cut` | `<opts>` | 선택 영역 잘라내기 |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
 | `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
@@ -25,6 +25,7 @@
 | `/bp custom alias add` | `<name> <command>` | 별칭 생성 |
 | `/bp custom alias clear confirm` |  | 내 별칭 모두 지우기 (확정) |
 | `/bp custom alias delete` | `<name>` | 별칭 삭제 |
+| `/bp custom alias explain` | `<name> <args>` | 별칭이 인자를 어떻게 채우는지 실행하지 않고 보기 |
 | `/bp custom alias export` | `<names>` | 별칭을 복사하거나 파일로 내보내기 |
 | `/bp custom alias global add` | `<name>` | 별칭을 전역으로 지정 |
 | `/bp custom alias global delete` | `<name>` | 전역 별칭 해제 |
@@ -133,6 +134,26 @@
 | `/bp edit update shapes` | `<opts>` | 모양 갱신: 연결되는 블록 다시 맞추기 |
 | `/bp edit walls` | `<pattern> <opts>` | 벽 생성 |
 
+## entity
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp entity clone` | `<targets> <dx> <dy> <dz>` | 엔티티 복제 (거리를 생략하면 x로 반 칸) |
+| `/bp entity delete` | `<targets>` | 엔티티 지우기 |
+| `/bp entity edit` | `<targets> <opts>` | 디스플레이와 갑옷 거치대의 옵션 바꾸기 |
+| `/bp entity list` | `<opts>`<br>`<radius> <opts>` | 가까운 디스플레이·갑옷 거치대·마커 목록 |
+| `/bp entity move` | `<targets> <dx> <dy> <dz>` | 엔티티 옮기기 (소수 칸 가능) |
+| `/bp entity place armorstand` | `<opts>` | 갑옷 거치대 놓기 (arms=true, head=x,y,z ...) |
+| `/bp entity place block` | `<block> <opts>` | 블록 디스플레이 놓기 (scale=, yaw=, billboard=, brightness=) |
+| `/bp entity place item` | `<item> <opts>` | 아이템 디스플레이 놓기 |
+| `/bp entity place text` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | 글자 디스플레이 놓기 (따옴표로 묶은 줄 최대 넷) |
+| `/bp entity reset` | `<targets>` | 디스플레이를 원래 크기와 방향으로 |
+| `/bp entity rotate` | `<targets> <angle> <axis>` | 엔티티 돌리기 (여럿이면 가운데를 중심으로) |
+| `/bp entity scale` | `<targets> <x> <y> <z>` | 디스플레이 크기를 배로 바꾸기 (축별 y z 생략 가능) |
+| `/bp entity set block` | `<targets> <block>` | 블록 디스플레이의 블록 바꾸기 |
+| `/bp entity set item` | `<targets> <item>` | 아이템 디스플레이의 아이템 바꾸기 |
+| `/bp entity set text` | `<targets> <line1> <line2> <line3> <line4>` | 글자 디스플레이의 글 바꾸기 (따옴표로 묶은 줄 최대 넷) |
+
 ## generate
 
 | 명령 | 형태 | 설명 |
@@ -146,7 +167,7 @@
 | `/bp generate ellipsoid` | `<pattern> <rx> <ry> <rz> <opts>` | 타원체 만들기 |
 | `/bp generate feature` | `<id> <opts>` | 바닐라 지형지물(나무·바위 등) 놓기 |
 | `/bp generate heightmap` | `<file> <pattern> <height> <opts>`<br>`<file> <pattern> <opts>` | 높이맵에서 생성 |
-| `/bp generate image` | `<file> <width> <opts>` | 블록으로 그린 그림 |
+| `/bp generate image` | `<file> <opts>`<br>`<file> <width> <opts>` | 블록으로 그린 그림 |
 | `/bp generate maze` | `<pattern> <width> <depth> <opts>`<br>`<pattern> <width> <depth> <room> <opts>`<br>`<pattern> <width> <depth> <room> <thickness> <opts>` | 선택 영역 없이 기준점에 사각형·원형·반원·사분원 미로 생성 (at=, dir=, mask=, height=) |
 | `/bp generate path clear` |  | 점 지우기 |
 | `/bp generate path line` | `<pattern> <opts>`<br>`<pattern> <tension> <opts>`<br>`<pattern> <tension> <thickness> <opts>` | 점들을 잇는 곡선 (또는 points=x,y,z;...) |
@@ -452,7 +473,7 @@
 | `/bp tool brush gradient` | `<inner> <outer> <radius>` | 안에서 밖으로 두 블록이 섞이는 브러시 |
 | `/bp tool brush gravity` | `<radius>` | 중력 브러시 |
 | `/bp tool brush heightmap` | `<image> <radius> <strength> <opts>` | 이미지대로 땅을 올리고 내리는 브러시 |
-| `/bp tool brush image` | `<file> <radius>` | 땅에 그림 그리기 |
+| `/bp tool brush image` | `<file> <opts>`<br>`<file> <radius> <opts>` | 땅에 그림 그리기 |
 | `/bp tool brush item` | `<item> <radius> <density> <opts>` | 브러시 아래 블록에 아이템 사용 (뼛가루, 괭이 등) |
 | `/bp tool brush layer` | `<pattern> <opts>`<br>`<pattern> <radius> <opts>` | 위·가운데(mid=)·아래(base=) 층을 까는 브러시 |
 | `/bp tool brush line` | `<pattern>` | 두 번 클릭한 지점 사이에 선을 긋는 브러시 |

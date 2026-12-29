@@ -6,6 +6,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.client.NbtEditPacketSender;
 import net.minecraft.util.math.BlockPos;
 
 import net.minecraft.util.math.Direction;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
@@ -45,10 +47,18 @@ public final class GuiEditorPackets {
             return;
         }
         EditorActionPacketSender.send(tool, action, brushType, block, radius, amount, center, mask);
+        // shown as the server runs it: both read the same table
+        if ("op".equals(tool)) {
+            recordExecutedCommand(EditorOpLine.of(action, block, brushType, mask, amount, radius, center == null ? null : at(center)));
+        }
     }
 
     /** Longest block / pattern text one action carries (the core payload's limit). */
     public static final int MAX_BLOCK = 4096;
+
+    private static BlockPos3i at(BlockPos p) {
+        return BlockPos3i.of(p.getX(), p.getY(), p.getZ());
+    }
 
     private static int len(String s) {
         return s == null ? 0 : s.length();
@@ -80,15 +90,12 @@ public final class GuiEditorPackets {
 
     /** Trigger the bound GUI brush at a world position, optionally mask-filtered. */
     public static void applyBrush(BlockPos center, String mask) {
-        // the typed form applies at the looked-at block; the packet carries the clicked one
-        if (center != null) recordExecutedCommand("/bp tool apply");
         send("brush", "apply", "sphere", "stone", 1, 1, center, mask);
     }
 
     /** Place a shape primitive at a world position. */
     public static void applyShape(String shapeType, String block, int radius, int height, BlockPos center) {
-        recordExecutedCommand("/bp generate " + (shapeType == null ? "sphere" : shapeType)
-            + " " + (block == null || block.isBlank() ? "stone" : block) + " " + radius);
+        if (center != null) recordExecutedCommand(EditorOpLine.shape(shapeType, block, radius, height, at(center)));
         send("shape", "apply", shapeType, block, radius, height, center, "");
     }
 
@@ -108,19 +115,18 @@ public final class GuiEditorPackets {
 
     /** Load a schematic into the clipboard and get its blocks for the paste preview. */
     public static void schemLoad(String name) {
-        recordExecutedCommand("/bp schematic load " + (name == null ? "" : name));
+        if (name != null) recordExecutedCommand("schematic load " + name);
         send("schem", "load", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
     public static void schemSaveSelection(String name) {
-        recordExecutedCommand("/bp schematic save " + (name == null ? "" : name));
         send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Delete a blueprint from BuildPali's folder (WorldEdit's folder is never touched). */
     public static void schemDelete(String name) {
-        recordExecutedCommand("/bp schematic delete " + (name == null ? "" : name));
+        if (name != null) recordExecutedCommand("schematic delete " + name);
         send("schem", "delete", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -154,12 +160,14 @@ public final class GuiEditorPackets {
         lastExecutedCommandMs = 0L;
     }
 
-    private static synchronized void recordExecutedCommand(String cmd) {
-        if (auditTap != null || cmd == null || cmd.isBlank()) return;
-        String clean = cmd.replace('\r', ' ').replace('\n', ' ').trim();
-        if (!clean.startsWith("/")) {
-            clean = clean.startsWith("bp ") || "bp".equals(clean) ? "/" + clean : "/bp " + clean;
-        }
+    /** {@code line} as {@link EditorOpLine} gives it: a /bp line without the prefix, or null when there is no typed form. */
+    private static void recordExecutedCommand(String line) {
+        if (line != null && !line.isBlank()) recordTyped("/bp " + line);
+    }
+
+    /** {@code clean}: the whole line as it would be typed in chat. */
+    private static synchronized void recordTyped(String clean) {
+        if (auditTap != null) return;
         long now = System.currentTimeMillis();
         lastExecutedCommand = clean;
         lastExecutedCommandMs = now;
@@ -177,10 +185,11 @@ public final class GuiEditorPackets {
 
     /**
      * A /bp command from the GUI, which the server runs as the player: the GUI never types in
-     * chat. Up to {@link #MAX_BLOCK} (4096) characters (the payload's block field limit).
+     * chat. Up to {@link #MAX_BLOCK} (4096) characters (the payload's block field limit). With or without the
+     * {@code /bp} in front: sent along, it made the server run "/bp /bp ...", which fails.
      */
     public static void bpCommand(String command) {
-        String c = command == null ? "" : command.replace('\r', ' ').replace('\n', ' ').trim();
+        String c = command == null ? "" : command.replace('\r', ' ').replace('\n', ' ').trim().replaceFirst("^/?bp ", "");
         Consumer<String> tap = auditTap;
         if (tap != null) { tap.accept(c); return; }
         if (c.isEmpty()) return;
@@ -194,13 +203,13 @@ public final class GuiEditorPackets {
 
     /** Teleports the player (free camera 'T', saved views); the server runs it as the player's /tp. */
     public static void teleport(double x, double y, double z, float yaw, float pitch) {
+        recordTyped(String.format(Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
         send("op", "teleport", "", String.format(Locale.ROOT, "%.3f,%.3f,%.3f,%.2f,%.2f", x, y, z, yaw, pitch),
             1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Turns one state property (half, facing, ...) of the block at {@code pos}; undoable. */
     public static void stateFlip(BlockPos pos, String property) {
-        recordExecutedCommand("/bp near state " + (property == null ? "" : property));
         send("op", "state_flip", property == null ? "" : property, "", 1, 1, pos, "");
     }
 
@@ -220,7 +229,6 @@ public final class GuiEditorPackets {
     /** As above, plus {@code rotation} copies (2 or 4) turned about the origin's vertical axis. */
     public static void symmetry(boolean x, boolean y, boolean z, int rotation, BlockPos origin) {
         String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "") + (rotation > 1 ? "r" + rotation : "");
-        recordExecutedCommand("/bp tool symmetry " + (axes.isEmpty() ? "off" : axes));
         send("op", "symmetry", axes, "", 1, 1, origin == null ? BlockPos.ORIGIN : origin, "");
     }
 
@@ -236,7 +244,6 @@ public final class GuiEditorPackets {
         String t = text == null ? "" : text;
         if (t.isBlank() || t.length() > 256) return;
         String safeFont = (fontSpec == null || fontSpec.isBlank()) ? "pixel" : fontSpec.replace(':', '_');
-        recordExecutedCommand("/bp generate text " + t);
         send("op", "text", (floor ? "floor:" : "wall:") + (facing == null ? "north" : facing) + ":" + safeFont, t,
             depth, scale, anchor, pattern == null ? "" : (pattern.length() > 128 ? pattern.substring(0, 128) : pattern));
     }
@@ -255,7 +262,6 @@ public final class GuiEditorPackets {
         String all = sb.toString();
         String head = all.length() > 256 ? all.substring(0, all.lastIndexOf(';', 255) + 1) : all;
         String tail = all.substring(head.length());
-        recordExecutedCommand("/bp selection lasso");
         send("op", "lasso", "", head, maxY, minY, BlockPos.ORIGIN, tail);
     }
 
@@ -273,7 +279,6 @@ public final class GuiEditorPackets {
 
     /** Autoshade the selection: {@code palette} darkest first, lit from {@code light} (up, north...). */
     public static void autoshade(String palette, String light) {
-        recordExecutedCommand("/bp edit autoshade " + (palette == null ? "" : palette.trim()) + " " + (light == null ? "up" : light));
         send("op", "autoshade", light == null ? "up" : light, palette == null ? "" : palette, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -281,13 +286,11 @@ public final class GuiEditorPackets {
     public static void paletteReplace(String mapping) {
         String m = mapping == null ? "" : mapping.trim();
         if (m.isEmpty() || m.length() > MAX_BLOCK) return;
-        recordExecutedCommand("/bp edit replace pairs " + m.replace(">", " ").replace(";", " ").replaceAll("\\s+", " "));
         send("op", "palette_replace", "", m, 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Distort Selection: blocks shift up to {@code strength} along a noise with bends {@code scale} long. */
     public static void distort(int strength, int scale) {
-        recordExecutedCommand("/bp edit distort " + scale + " " + strength);
         send("op", "distort", "", "", scale, strength, BlockPos.ORIGIN, "");
     }
 
@@ -300,7 +303,6 @@ public final class GuiEditorPackets {
             sb.append(next);
         }
         String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
-        recordExecutedCommand("/bp tool brush spline " + pat + " " + thickness);
         send("op", "path", "", sb.toString(), thickness, (int) Math.round(tension * 100), BlockPos.ORIGIN,
             pat.length() > 128 ? pat.substring(0, 128) : pat);
     }
@@ -315,21 +317,24 @@ public final class GuiEditorPackets {
         }
         String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
         String stype = type == null ? "smart" : type;
-        recordExecutedCommand("/bp edit surface " + stype + " " + pat);
         send("op", "surface", stype, sb.toString(), Math.max(1, thickness), 0, BlockPos.ORIGIN,
             pat.length() > 128 ? pat.substring(0, 128) : pat);
     }
 
     /** Shatter the selection into {@code pieces} fragments with cracks {@code crack} blocks wide. */
     public static void shatter(int pieces, int crack) {
-        recordExecutedCommand("/bp edit shatter " + pieces + " " + crack);
         send("op", "shatter", "", "", crack, pieces, BlockPos.ORIGIN, "");
     }
 
     /** Places a block, item or text display at {@code at}; undoable. */
     public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw) {
+        displaySpawn(at, kind, content, scale, yaw, "");
+    }
+
+    /** {@code options}: a text display's look, as {@link #displayEditAdvanced} takes it ({@code align=left}). */
+    public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw, String options) {
         String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
-        send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, "");
+        send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, options);
     }
 
     /** Changes a display's content (blank keeps it), size and turn; undoable. */
@@ -349,22 +354,33 @@ public final class GuiEditorPackets {
         send("op", "entity_xform", "", spec, 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
-    /** Duplicates a manageable entity with undo (§9.12). */
-    public static void entityDuplicate(UUID id) {
-        if (id == null) return;
-        send("op", "entity_dup", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
+    /** The most entities one request can name (the block field's length). */
+    public static final int MAX_ENTITIES = 100;
+
+    /** The same for several entities, as one step to undo. */
+    public static void entitiesTransform(List<UUID> ids, String spec) {
+        if (!ids.isEmpty()) entityTransform(ids.get(0), spec + also(ids));
     }
 
-    /** Deletes a Display/ArmorStand/Marker entity with undo (§9.12). */
-    public static void entityDelete(UUID id) {
-        if (id == null) return;
-        send("op", "entity_del", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
+    /** Duplicates manageable entities as one step to undo (§9.12). */
+    public static void entitiesDuplicate(List<UUID> ids) {
+        if (!ids.isEmpty()) send("op", "entity_dup", "", also(ids), 1, 1, BlockPos.ORIGIN, ids.get(0).toString());
+    }
+
+    private static String also(List<UUID> ids) {
+        if (ids.size() < 2) return "";
+        return ";also=" + ids.stream().skip(1).limit(MAX_ENTITIES - 1).map(UUID::toString).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    /** Deletes Display/ArmorStand/Marker entities as one step to undo (§9.12). */
+    public static void entitiesDelete(List<UUID> ids) {
+        if (!ids.isEmpty()) send("op", "entity_del", "", also(ids), 1, 1, BlockPos.ORIGIN, ids.get(0).toString());
     }
 
     /** Applies pose & visibility flags from SNBT onto an existing ArmorStand (§9.12). */
     public static void entityPose(UUID id, String snbt) {
         if (id == null || snbt == null || snbt.isBlank()) return;
-        recordExecutedCommand("/data merge entity " + id + " " + snbt);
+        recordTyped("/data merge entity " + id + " " + snbt);
         send("op", "entity_pose", "", snbt, 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
@@ -428,6 +444,9 @@ public final class GuiEditorPackets {
 
     /** Entity panel: remove (no drops) what {@link #entityCount} would count. */
     public static void entityRemove(String filter, int radius, BlockPos center, boolean inSelection) {
+        if (!inSelection && center != null) {
+            recordExecutedCommand("near remove entity " + filter + " " + radius + EditorOpLine.at(at(center)));
+        }
         send("op", "entity_remove", filter, inSelection ? "sel" : "", 1, radius, center == null ? BlockPos.ORIGIN : center, "");
     }
 
@@ -435,6 +454,7 @@ public final class GuiEditorPackets {
     public static boolean entitySummon(String type, BlockPos at, String nbt) {
         String n = nbt == null ? "" : nbt.trim();
         if (n.length() > 256 || type == null || type.length() > 32) return false;
+        if (at != null) recordTyped(("/summon " + type + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + n).trim());
         send("op", "entity_summon", type, n, 1, 1, at == null ? BlockPos.ORIGIN : at, "");
         return true;
     }
@@ -457,9 +477,9 @@ public final class GuiEditorPackets {
     /** World properties: {@code what} is time (ticks), weather (clear/rain/thunder) or rule (name=value). */
     public static void world(String what, String value) {
         String v = value == null ? "" : value.trim();
-        if ("time".equals(what)) recordExecutedCommand("/time set " + v);
-        else if ("weather".equals(what)) recordExecutedCommand("/weather " + v);
-        else if ("rule".equals(what)) recordExecutedCommand("/gamerule " + v.replace('=', ' '));
+        if ("time".equals(what)) recordTyped("/time set " + v);
+        else if ("weather".equals(what)) recordTyped("/weather " + v);
+        else if ("rule".equals(what)) recordTyped("/gamerule " + v.replace('=', ' '));
         send("world", what, "", value == null ? "" : value, 1, 1, BlockPos.ORIGIN, "");
     }
 
@@ -527,9 +547,6 @@ public final class GuiEditorPackets {
 
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
-        if (target != null) {
-            recordExecutedCommand("/bp clipboard paste at=" + target.getX() + "," + target.getY() + "," + target.getZ());
-        }
         send("op", "paste_at", "", "", 1, 1, target, "");
     }
 
@@ -559,12 +576,6 @@ public final class GuiEditorPackets {
         // not a hardcoded placeholder, or stack/move/flip/expand lose their axis.
         if (auditTap == null) {
             ActionSequenceStore.recordEditorOp(opId, arg, amount, dir, mask);
-            StringBuilder summary = new StringBuilder("/bp ").append(opId == null ? "op" : opId);
-            if (mask != null && !mask.isBlank()) summary.append(' ').append(mask.trim());
-            if (arg != null && !arg.isBlank()) summary.append(' ').append(arg.trim());
-            if (dir != null && !dir.isBlank()) summary.append(' ').append(dir.trim());
-            if (amount > 1) summary.append(' ').append(amount);
-            recordExecutedCommand(summary.toString());
         }
         send("op", opId, dir == null ? "" : dir, arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
     }
@@ -576,8 +587,7 @@ public final class GuiEditorPackets {
 
     /** Set a biome in a cuboid of {@code radius} around a clicked world point. */
     public static void applyBiome(String biomeId, BlockPos center, int radius) {
-        recordExecutedCommand("/bp near biome " + (biomeId == null ? "" : biomeId) + " " + Math.max(0, radius)
-            + " at=" + center.getX() + "," + center.getY() + "," + center.getZ());
+        if (biomeId != null) recordExecutedCommand(EditorOpLine.biome(biomeId, radius, at(center)));
         send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 
@@ -598,7 +608,7 @@ public final class GuiEditorPackets {
     }
 
     public static void applyTree(String treeType, BlockPos center) {
-        recordExecutedCommand("/bp generate tree " + (treeType == null ? "oak" : treeType));
+        if (treeType != null) recordExecutedCommand(EditorOpLine.tree(treeType, at(center)));
         send("tree", "apply", "sphere", treeType, 1, 1, center, "");
     }
 

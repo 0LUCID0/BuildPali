@@ -22,8 +22,8 @@ public final class PresetPackService {
     public static final String PACK_ALIAS_OWNER = "__preset_pack__";
     /** Owner of pack aliases that work only under /bp (packs with {@code "root_commands": false}). */
     public static final String PACK_BP_ONLY_ALIAS_OWNER = "__preset_pack_bp__";
-    /** The packs that come inside the mod: the short category names (sel, gen, clip, ...). */
-    private static final String[] BUILT_IN_PACKS = {"presets/short_names.json"};
+    /** The packs that come inside the mod: the short category names (sel, gen, clip, ...) and WorldEdit's command names. */
+    private static final String[] BUILT_IN_PACKS = {"presets/short_names.json", "presets/we_compat.json"};
     private static final PresetPackService INSTANCE = new PresetPackService();
 
     private final PresetPackManager manager = new PresetPackManager();
@@ -37,6 +37,7 @@ public final class PresetPackService {
 
     public synchronized void init(Path presetsDir, CommandAliasRegistry registry) {
         this.aliasRegistry = registry;
+        manager.setModLoaded(net.fabricmc.loader.api.FabricLoader.getInstance()::isModLoaded);
         for (String resource : BUILT_IN_PACKS) manager.addBuiltIn(PresetPackService.class.getClassLoader(), resource);
         manager.loadDirectory(presetsDir);
         syncRuntimeBindings();
@@ -82,6 +83,11 @@ public final class PresetPackService {
 
     public boolean isEnabled(String name) {
         return manager.isEnabled(name);
+    }
+
+    /** The installed mod that keeps this pack off until someone switches it on; empty when none does. */
+    public String offBecauseOf(String name) {
+        return manager.offBecauseOf(name);
     }
 
     public boolean setEnabled(String name, boolean enabled) {

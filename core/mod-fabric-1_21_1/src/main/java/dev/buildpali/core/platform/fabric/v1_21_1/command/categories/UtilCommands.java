@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.MaskArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.NumberArguments;
@@ -226,6 +227,7 @@ public final class UtilCommands {
 
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
+            .requires(PermissionService::modeAllowsTools)
             .executes(UtilCommandExecutor::executeSpeedInfo)
             .then(CommandManager.argument("multiplier", DoubleArgumentType.doubleArg(0.1, 10.0))
                 .executes(UtilCommandExecutor::executeSpeedSet))

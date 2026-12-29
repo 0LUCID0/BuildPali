@@ -1,7 +1,7 @@
 {
   "buildpali_presets": 1,
   "name": "short_names",
-  "description": "Short names under /bp (sel, gen, clip, schem, sys, nav) and short words for keyword arguments (u d n s e w, div, ...)",
+  "description": "Short names under /bp (sel, gen, clip, schem, sys, nav) and short words for keyword arguments (u d n s e w f b l r, div, ...)",
   "root_commands": false,
   "aliases": {
     "sel": "bp selection",
@@ -18,6 +18,10 @@
     "s": "south",
     "e": "east",
     "w": "west",
+    "f": "forward",
+    "b": "back",
+    "l": "left",
+    "r": "right",
     "div": "division",
     "backtracker": "dfs",
     "growing": "grow",

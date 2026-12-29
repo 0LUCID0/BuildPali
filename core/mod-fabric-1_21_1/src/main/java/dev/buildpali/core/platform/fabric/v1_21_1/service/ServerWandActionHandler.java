@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -22,7 +23,7 @@ public final class ServerWandActionHandler {
      * 완드 액션 문자열을 해석하여 적절한 서비스 메서드를 실행합니다.
      */
     public static void handleWandAction(ServerPlayerEntity player, String action) {
-        if (player == null || action == null) return;
+        if (player == null || action == null || !PermissionService.modeAllowsTools(player)) return;
         try {
             if (action.equalsIgnoreCase("compass")) {
                 CompassService.toggleCompassForPlayer(player);

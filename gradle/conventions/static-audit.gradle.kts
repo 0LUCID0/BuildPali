@@ -285,7 +285,9 @@ fun commandReference(root: File): String? {
 fun syncCommandTree(root: File, runDir: File) {
     val src = runDir.resolve("command-tree.txt")
     val dst = File(root, "docs/spec/command-tree.txt")
-    if (src.isFile && (!dst.isFile || src.lastModified() > dst.lastModified())) writeGenerated(dst, src.readText())
+    // a client with every module on (the sharded full run) also lists /bp ai, which the reference leaves out
+    val full = src.isFile && src.useLines { lines -> lines.any { it.startsWith("bp ai ") } }
+    if (src.isFile && !full && (!dst.isFile || src.lastModified() > dst.lastModified())) writeGenerated(dst, src.readText())
     commandReference(root)?.let { writeGenerated(File(root, "docs/spec/COMMANDS.md"), it) }
 }
 
@@ -516,8 +518,8 @@ tasks.register("specVerify") {
         }
         // the in-game harness report (the run dir is outside the repo, see dev-environment.md)
         val report = activeHarnessReport ?: editorHarnessRunDir.resolve(editorReportName())
-        // a speed bench run (-PeditorTestFlag=bench) writes editor-bench-report.txt, not the harness report
-        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || (project.hasProperty("editorTest") && project.findProperty("editorTestFlag")?.toString()?.startsWith("bench") != true)) {
+        // a speed bench or layout run (-PeditorTestFlag=bench, layout) writes its own report, not the harness report
+        if (activeHarnessReport != null || project.hasProperty("editorTestReport") || project.hasProperty("editorTestShard") || (project.hasProperty("editorTest") && listOf("bench", "layout").none { project.findProperty("editorTestFlag")?.toString()?.startsWith(it) == true })) {
             check(report.isFile) { "Missing harness report: $report" }
             check(previousReportTime == null || report.lastModified() != previousReportTime) {
                 "The harness did not update its report: $report"
@@ -824,8 +826,8 @@ tasks.register("staticAudit") {
             // the harness client loads core, gui and 3dio only: commands of the other modules are not in the dump
             // (ai has its own root; terrain adds generate terrain to the core category)
             val unloadedPaths = listOf(listOf("ai"), listOf("generate", "terrain"))
-            // a first word an example preset defines as an alias ("/bp set stone" with we_compat) is a command too
-            val presetAliases = fileTree(File(root, "examples/presets")) { include("*.json") }.flatMap { f ->
+            // a first word a preset defines as an alias ("/bp set stone" with we_compat) is a command too
+            val presetAliases = (fileTree(File(root, "examples/presets")) { include("*.json") } + fileTree(File(root, "core/logic/src/main/resources/presets")) { include("*.json") }).flatMap { f ->
                 Regex(""""([a-z][a-z0-9_]*)"\s*:\s*"'?bp """).findAll(f.readText()).map { it.groupValues[1] }.toList()
             }.toSet()
             tracked.filter { it.endsWith(".md") && it.startsWith("docs/") && it !in skip && !it.startsWith("docs/files/") && !design.containsMatchIn(it) }
@@ -944,7 +946,42 @@ tasks.register("staticAudit") {
                 }
         }
 
-        // 21. classes and members looked up by name break only at run time (AGENTS.md, reflection): allowed for the light
+        // 21. every icon the GUI names in icon16("...") has its picture (a missing one draws the magenta square). Names that come
+        //     from ToolIcons and PanelIcons are checked by ToolIconsTest.
+        run {
+            val asks = Regex("""icon16\(([^;{]*)""")
+            val quoted = Regex(""""([a-z0-9_]+)"""")
+            val icons = File(root, "gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/textures/gui/icons16")
+            fileTree(File(root, "gui/mod-fabric-1_21_1/src/client/java")) { include("**/*.java"); exclude("**/testing/**") }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    asks.findAll(line).forEach { m ->
+                        // the first argument only: up to the parenthesis that closes icon16(
+                        var depth = 1
+                        val arg = m.groupValues[1].takeWhile { c -> if (c == '(') depth++ else if (c == ')') depth--; depth > 0 }
+                        if ("(" !in arg && "+" !in arg) quoted.findAll(arg.substringAfter("?")).forEach { q ->
+                            if (!File(icons, q.groupValues[1] + ".png").isFile)
+                                problems += "${rel(f)}:${i + 1}: icon16(\"${q.groupValues[1]}\") has no picture in icons16"
+                        }
+                    }
+                }
+            }
+        }
+
+        // 22. editor panels draw through the shared controls, which wrap in a narrow dock, and end their
+        //     windows through ImGuiFit, which the layout audit listens to; text never goes through the calls that
+        //     read it as a format, where "43%" loses its sign and "%s" takes a value from the stack
+        run {
+            val raw = Regex("""(?<![\w.])ImGui\.(end|endChild|endPopup|beginPopup|beginPopupContextItem|smallButton|checkbox|radioButton|textDisabled|text|textWrapped|textColored|bulletText)\(""")
+            fileTree(File(root, "gui/mod-fabric-1_21_1/src/client/java")) {
+                include("**/imgui/**/*.java", "**/screen/*.java"); exclude("**/ImGuiWidgets.java", "**/ImGuiFit.java")
+            }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    raw.find(line)?.let { problems += "${rel(f)}:${i + 1}: ImGui.${it.groupValues[1]}( - use ImGuiWidgets (note, paragraph, colored), ImGuiFit or textUnformatted" }
+                }
+            }
+        }
+
+        // 23. classes and members looked up by name break only at run time (AGENTS.md, reflection): allowed for the light
         //     engine mods, which may not be installed, and for the dev runs' launcher. The in-game harness is not checked.
         run {
             val allowed = setOf("StarlightLightWriter.java", "StarlightChunkRelighter.java", "LauncherWrapper.java")

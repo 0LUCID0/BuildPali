@@ -69,4 +69,28 @@ class ClipboardAxisRotationTest {
         Arrays.sort(kv);
         return state.substring(0, open) + "[" + String.join(",", kv) + "]";
     }
+
+    /** An entity in the middle of a cell stays in the middle of the cell its block goes to. */
+    @Test
+    void pointsTurnWithTheirCells() {
+        int[] size = {4, 2, 3};
+        for (ClipboardTransform.RotationAxis axis : ClipboardTransform.RotationAxis.values()) {
+            for (int degrees = 0; degrees < 360; degrees += 90) {
+                ClipboardTransform.Rotation r = ClipboardTransform.Rotation.fromDegrees(degrees);
+                int[] turned = ClipboardTransform.rotatedSize(4, 2, 3, axis, r);
+                int[] cell = ClipboardTransform.rotatedPosition(3, 1, 0, 4, 2, 3, axis, r);
+                double[] p = ClipboardTransform.turnedPoint(new double[]{3.5, 1.5, 0.5}, size, turned, axis, degrees);
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(cell[i] + 0.5, p[i], 1e-9, axis + " " + degrees + " coordinate " + i);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aPointTurnsAnyAngleAboutTheMiddle() {
+        double[] p = ClipboardTransform.turnedPoint(new double[]{3, 0, 1}, new int[]{4, 1, 2}, new int[]{4, 1, 4},
+            ClipboardTransform.RotationAxis.Y, 30);
+        assertArrayEquals(new double[]{2 + Math.cos(Math.PI / 6), 0, 2.5}, p, 1e-9);
+    }
 }

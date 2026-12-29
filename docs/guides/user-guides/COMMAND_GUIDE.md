@@ -4,7 +4,7 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
+- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `entity` (디스플레이·갑옷 거치대), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
@@ -98,6 +98,17 @@
 - 숫자 자리에서는 `100+$r`, `$i*10`처럼 바로 계산합니다. 좌표는 정수가 되어야 합니다. 값이 하나라도 틀리면 아무것도 놓지 않고 어느 줄인지 알려 줍니다.
 - 모두 합쳐 4096번까지입니다.
 
+**파일에서 값 읽기.** 서버의 `config/buildpali/lists` 폴더에 글 파일을 두면 범위 자리에 `list(이름)`으로 씁니다. 한 줄이 값 하나입니다.
+
+```
+# config/buildpali/lists/names.txt        Kim,101
+#                                         Lee,102
+/bp edit set linear(sign(oak_sign,'$n.1','$n.2호',n=list(names)))       # 목록 순서대로 표지판에. 쉼표 앞은 $n.1, 뒤는 $n.2
+/bp edit set sign(oak_sign,'$n.1') at=100+$i,64,0 for=(i=1..50,n=list(names,$i))   # i번째 줄은 i번째 자리에. 줄이 끝나면 멈춤
+```
+
+- 파일은 UTF-8로 저장하고, 이름에는 글자·숫자·`_`·`-`만 씁니다. 고친 파일은 다음 명령부터 바로 쓰입니다.
+
 #### 2. 구조 윤곽 및 중공
 ```bash
 /bp edit walls <패턴> [mask=...] [box=...]  # 4면 수직 벽면만 채우기
@@ -109,13 +120,14 @@
 
 #### 3. 이동, 복제, 돌출 (Move / Stack / Clone / Extrude)
 ```bash
-/bp edit move <거리> [방향] [-s] [-a]            # 블록 이동 (거리: 1~1000, 기본 방향: me)
-/bp edit stack <횟수> [방향] [-s]                # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
-/bp edit clone <거리> [방향] [-s]                # 원본 유지한 채 지정 오프셋에 복제본 생성
+/bp edit move <거리> [방향] [-s] [-a] [-e]       # 블록 이동 (거리: 1~1000, 기본 방향: me)
+/bp edit stack <횟수> [방향] [-s] [-e]           # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
+/bp edit clone <거리> [방향] [-s] [-e]           # 원본 유지한 채 지정 오프셋에 복제본 생성
 /bp edit extrude <거리> [방향]                   # 면 돌출/함몰 (거리: -64~64, 방향: north/south/east/west/up/down/me)
 
-# 방향 인수: north, south, east, west, up, down, me (플레이어 시선)
+# 방향 인수: north, south, east, west, up, down, me (플레이어 시선), forward, back, left, right (플레이어가 향한 쪽 기준, 위아래 무시)
 # -s 플래그: 실행 후 선택 영역(Selection)도 함께 이동
+# -e 플래그: 선택 영역 안의 엔티티(그림, 갑옷 거치대, 디스플레이 등)도 함께. 되돌리기 한 번으로 블록과 같이 돌아옴
 # -a 플래그(move만): 선택 영역의 공기는 옮기지 않음 (도착 자리의 블록이 남음)
 ```
 
@@ -269,6 +281,7 @@
 #   ores() logs() leaves() liquid() hotbar()
 #   above(stone) below(stone) offset(0,-1,0,stone) axis(y)
 #   touching(stone) touching(stone,1..3) beside(stone,1..4)
+#   around(stone,14..26)는 모서리까지 26칸을 셈, near(water,3)은 3블록 안에 물이 있는 칸
 #   chance(0.5) biome(desert) angle(40..50) roc(..) extrema(..) surfaceangle(..)
 #   noise(simplex,0.3..0.7,size=16) noise(perlin,0.5..) brightness(0..7) brightness(15..15,sky) radius(2..3)
 # 단위: 비율은 0..1, 각도는 도. 다른 단위는 percent(50) deg(30) rad(0.5) slope(1)
@@ -450,6 +463,23 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 /bp generate heightmap terrain.jpg dirt,grass 200
 ```
 
+#### 그림 놓기 (Image)
+```bash
+/bp generate image <파일> [폭] [wall=true] [dither=none|blue|bayer|diffuse] [palette=<마스크>] [map=flat|steps] [at=x,y,z]
+
+# 파일: 게임 폴더 buildpali/heightmaps/ 의 이미지
+# 폭: 1~256칸 (생략하면 픽셀마다 한 칸), wall=true면 세우고 아니면 발밑에 눕힘
+# dither: 블록에 없는 색을 여러 블록으로 섞는 방식. 사진과 하늘처럼 색이 천천히 변하는 그림은 diffuse, 픽셀 아트는 none이나 bayer
+# palette: 쓸 블록. 생략하면 콘크리트·양털·테라코타
+# map: 지도로 볼 그림. 지도의 색으로 고르고 위쪽이 북쪽이 됩니다. flat은 평평하게, steps는 높낮이로 명암까지 만듭니다
+#      지도 한 장에 꼭 맞추려면 폭 128로, 지도의 북서쪽 끝 칸을 at=으로 줍니다
+# 예시
+/bp generate image sunset 128 wall=true dither=diffuse
+/bp generate image portrait 64 palette=#wool,#planks dither=diffuse
+/bp generate image sunset 128 map=steps dither=diffuse at=-64,70,-64
+/bp tool brush image logo 10 dither=blue
+```
+
 #### 나무 생성 (Tree)
 ```bash
 /bp generate tree <타입> [at=x,y,z] [seed=<시드>]
@@ -481,7 +511,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 ---
 
-원하는 서버에서 WorldEdit 호환 별칭이나 예제 돌 패턴을 사용하려면 [선택 설치용 팩](../../../examples/presets)의 해당 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하세요. 설치한 팩은 `/bp custom preset list`에서 확인할 수 있습니다.
+WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_compat` 묶음이 받습니다. WorldEdit가 깔려 있으면 꺼져 있고, `/bp custom preset on we_compat`와 `off`로 바꿉니다([WorldEdit 사용자 안내](FROM_WORLDEDIT.md)). 예제 돌 패턴은 [선택 설치용 팩](../../../examples/presets)의 JSON을 서버의 `config/buildpali/presets/`에 넣고 서버를 시작하면 됩니다. 묶음은 `/bp custom preset list`에서 확인합니다.
 
 ### 별칭 (Alias)
 
@@ -491,6 +521,7 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 
 /bp custom alias add <이름> <명령어>
 /bp custom alias info <이름>
+/bp custom alias explain <이름> [인자]   # 실행하지 않고 어느 자리에 무엇이 들어가는지 보기
 /bp custom alias list
 /bp custom alias delete <이름>
 /bp custom alias clear confirm     # clear만 치면 확인 안내만 나옴
@@ -514,12 +545,16 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 | `b=pattern(default=stone)` | 타입과 기본값. 타입: `integer` `number` `boolean` `word` `string` `pattern` `mask` `player` `direction` |
 | `n=integer(1..64)` | 받는 범위 |
 | `$seed?` | 받으면 `seed=값`, 안 받으면 아무것도 안 씀 |
+| `b=list(pattern)` | 여러 단어를 받아 쉼표로 묶음: `stone dirt` → `stone,dirt` |
 | `$...` | 남은 단어 전부 |
+| `$d.opposite` `$d.axis` | 방향 자리(`d=direction`)의 반대 방향, 축. `$facing`에도 됨 |
 | `$calc($n*2)` | 받은 수로 계산 |
 | `$pos` `$pos1` `$pos2` `$facing` `$hand` `$player` | 부른 사람의 위치, 선택 꼭짓점, 방향, 손에 든 블록, 이름 |
 | `$$wall` | 부른 사람의 명령 변수 `$wall` |
 
-부를 때는 순서대로 쓰거나 `이름=값`으로 씁니다. 순서는 명령에 나온 순서이고, 선언이 여럿이면 선언한 순서입니다.
+부를 때는 순서대로 쓰거나 `이름=값`으로 씁니다. 순서는 명령에 나온 순서이고, 선언이 여럿이면 선언한 순서입니다. 같은 종류의 자리가 둘 이상이면(`$w $h`) 이름으로 쓰는 편이 안전합니다.
+
+별칭이 다른 별칭을 부를 수도 있습니다(5단계까지). 자기 자신으로 돌아오면 저장할 때 거절합니다.
 
 **제한사항**: 기본 명령어 이름(set, sphere, undo 등)은 별칭으로 사용 불가
 
@@ -763,6 +798,26 @@ WorldEdit/FAWE 표기(`>stone`, `#solid`, `%50`, `~stone`, `stone,dirt`, `^[faci
 # 객체 구조 및 연결성 분석
 /bp object analyze
 ```
+
+---
+
+### 엔티티 (/bp entity)
+```bash
+/bp entity place block oak_stairs[facing=east] scale=0.5   # 블록 디스플레이 (at= 생략 시 배치 기준점)
+/bp entity place item diamond_sword yaw=45                 # 아이템 디스플레이
+/bp entity place text "첫 줄" "둘째 줄" alignment=left     # 글자 디스플레이 (최대 네 줄)
+/bp entity place armorstand arms=true head=0,30,0          # 자세를 준 갑옷 거치대
+/bp entity list 16                                         # 가까운 순서. 줄을 누르면 편집 명령이 채워짐
+/bp entity move @e[type=block_display,distance=..5] 0 0.5 0 # 소수 칸 이동
+/bp entity rotate @e[type=block_display,distance=..5] 22.5 # 여럿이면 가운데를 중심으로 (축: x/y/z, 기본 y)
+/bp entity scale @e[type=block_display,limit=1,sort=nearest] 2 # 지금 크기의 두 배 (축별 y z 가능)
+/bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
+/bp entity set text @e[type=text_display,limit=1,sort=nearest] "바꾼 글"
+/bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
+/bp entity delete @e[type=text_display,distance=..5]
+```
+- 대상은 바닐라 선택자나 UUID입니다. 디스플레이, 갑옷 거치대, 마커만 바뀌고 다른 엔티티는 건너뜁니다.
+- 명령 하나는 `/bp history undo` 한 번으로 되돌아갑니다.
 
 ---
 

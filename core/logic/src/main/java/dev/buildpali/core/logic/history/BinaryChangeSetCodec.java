@@ -45,10 +45,15 @@ final class BinaryChangeSetCodec {
 
     private BinaryChangeSetCodec() {}
 
+    /** Whether every part can be written: a compound may hold a change only memory can keep (a platform's entity edit). */
     static boolean supports(ChangeSet changeSet) {
-        return changeSet instanceof ChangeSetImpl
-                || changeSet instanceof CompoundChangeSet
-                || changeSet instanceof DiskBackedChangeSet;
+        if (changeSet instanceof CompoundChangeSet) {
+            for (ChangeSet child : ((CompoundChangeSet) changeSet).getChildren()) {
+                if (!supports(child)) return false;
+            }
+            return true;
+        }
+        return changeSet instanceof ChangeSetImpl || changeSet instanceof DiskBackedChangeSet;
     }
 
     static void write(Path file, ChangeSet changeSet) throws IOException {

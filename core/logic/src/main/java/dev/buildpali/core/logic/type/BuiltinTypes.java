@@ -17,7 +17,8 @@ public final class BuiltinTypes {
     private BuiltinTypes() {}
 
     private static final Pattern PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
-    private static final Pattern SELECTOR = Pattern.compile("@[aeprs](\\[.*])?");
+    private static final Pattern UUID_TEXT = Pattern.compile("[0-9a-fA-F]+(-[0-9a-fA-F]+){4}");
+    private static final Pattern SELECTOR = Pattern.compile("@[aenprs](\\[.*])?");
     private static final Pattern POINT_WORD = Pattern.compile("me|aim|pos1|pos2");
     private static final Pattern COORDS = Pattern.compile("([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)\\s+([~^]?-?[0-9.]*)");
     private static final Pattern ID_TEXT = Pattern.compile("([a-z0-9_.-]+:)?[a-z0-9_./-]+");
@@ -32,6 +33,14 @@ public final class BuiltinTypes {
     public static final ValueType PLAYER = new BasicTypes.Simple("player", BasicTypes.WORD) {
         @Override public boolean accepts(String text) {
             return text != null && (PLAYER_NAME.matcher(text).matches() || SELECTOR.matcher(text).matches());
+        }
+        @Override protected Object read(String text) { return text; }
+    };
+
+    /** Entities: a vanilla selector ({@code @e[type=block_display]}), a UUID or a player name. */
+    public static final ValueType ENTITIES = new BasicTypes.Simple("entities", BasicTypes.WORD) {
+        @Override public boolean accepts(String text) {
+            return text != null && (PLAYER_NAME.matcher(text).matches() || SELECTOR.matcher(text).matches() || UUID_TEXT.matcher(text).matches());
         }
         @Override protected Object read(String text) { return text; }
     };
@@ -75,6 +84,7 @@ public final class BuiltinTypes {
                     r.register(PATTERN);
                     r.register(MASK);
                     r.register(PLAYER);
+                    r.register(ENTITIES);
                     r.register(POINT);
                     r.register(ID);
                     r.register(EXPRESSION);

@@ -16,9 +16,13 @@ import dev.buildpali.core.logic.brush.SplineBrush;
 import dev.buildpali.core.logic.brush.StencilBrush;
 import dev.buildpali.core.logic.brush.SurfaceBrush;
 import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
+import dev.buildpali.core.logic.command.syntax.CommandOptions;
+import dev.buildpali.core.logic.edit.ImagePalette;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.paint.BlockPicture;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.OptionsArgument;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CircleBrush;
@@ -241,12 +245,19 @@ final class BrushBindingHelpers {
         }
     }
 
-    static int bindImage(CommandContext<ServerCommandSource> ctx, int radius) {
+    static int bindImage(CommandContext<ServerCommandSource> ctx, int radius, CommandOptions options) {
+        String dither = OptionsArgument.choice(ctx, options, "dither", "none", BlockPicture.Mixing.words());
+        if (dither == null) return 0;
         String file = StringArgumentType.getString(ctx, "file");
         try {
+            var named = ImagePalette.named(options.value("palette", null));
+            if (ImagePalette.colorsFor(null, named).isEmpty()) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.gen.image.no_blocks"));
+                return 0;
+            }
             return ProceduralBrushHandler.bindSimple(ctx,
                 new ImageBrush(radius, file,
-                    Heightmaps.loadArgb(file)));
+                    Heightmaps.loadArgb(file), BlockPicture.Mixing.of(dither), named));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e));
             return 0;

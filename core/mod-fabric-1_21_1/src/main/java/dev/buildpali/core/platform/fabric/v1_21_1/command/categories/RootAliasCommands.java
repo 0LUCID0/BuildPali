@@ -60,6 +60,27 @@ public final class RootAliasCommands {
         }
     }
 
+    /**
+     * The packs' root commands as the packs are now: a switched-off pack's names go, a switched-on pack's come. Without
+     * it {@code /set} stayed after {@code custom preset off we_compat}.
+     */
+    public static void refreshPacks(net.minecraft.server.MinecraftServer server) {
+        if (server == null) return;
+        var dispatcher = server.getCommandManager().getDispatcher();
+        var registry = BuildPaliCoreFabricMod.getAliasRegistry();
+        Map<String, CommandAliasRegistry.AliasWithOwner> now = registry == null ? Map.of()
+            : byName(registry.getAllAliasesWithOwners().values(), registry);
+        for (var root : java.util.List.copyOf(DynamicRootCommandManager.getRegisteredRoots().values())) {
+            if (!PresetPackService.PACK_ALIAS_OWNER.equals(root.creatorId())) continue;
+            var alias = now.get(root.name());
+            if (alias == null || !alias.command.equals(root.targetCommand())) {
+                DynamicRootCommandManager.unregisterRoot(dispatcher, null, root.name());
+            }
+        }
+        register(dispatcher);
+        dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils.syncCommandTreeAll(server);
+    }
+
     /** The alias names the last mount could not take as root commands, and why (another mod's, reserved). */
     public static volatile Map<String, DynamicRootCommandManager.Mount> notMounted = Collections.emptyMap();
 

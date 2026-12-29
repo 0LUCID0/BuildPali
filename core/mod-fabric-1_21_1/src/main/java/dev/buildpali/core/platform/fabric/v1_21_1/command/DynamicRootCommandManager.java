@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.PresetPackService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PlayerOutput;
 import dev.buildpali.core.logic.command.alias.AliasArgs;
 import java.util.regex.Pattern;
@@ -88,7 +89,9 @@ public final class DynamicRootCommandManager {
         String cleanName = name.startsWith("/") ? name.substring(1) : name;
         cleanName = cleanName.toLowerCase(Locale.ROOT).trim();
 
-        if (CommandUtils.isReservedCommandName(cleanName)) {
+        // the names kept from players' aliases (/set, /copy) are what a WorldEdit names pack is for
+        boolean ofPack = PresetPackService.PACK_ALIAS_OWNER.equals(creatorId) && !"bp".equals(cleanName);
+        if (!ofPack && CommandUtils.isReservedCommandName(cleanName)) {
             return Mount.RESERVED;
         }
 

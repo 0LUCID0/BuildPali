@@ -303,6 +303,34 @@ public final class BuildPaliKeybindingManager {
         return list;
     }
 
+    /** Commands a shortcut runs, by the start of the command as the tooltips write it. */
+    private static final Map<String, String> KEY_BY_COMMAND = Map.of(
+        "/bp history undo", "undo",
+        "/bp history redo", "redo",
+        "/bp clipboard copy", "copy",
+        "/bp clipboard cut", "cut",
+        "/bp clipboard paste", "paste",
+        "/bp clipboard rotate 90", "rotate",
+        "/bp clipboard flip", "flip",
+        "/bp selection clear", "deselect");
+
+    /** The key of a binding for a tooltip, or "" when it has none. */
+    public String hint(String id) {
+        KeyEntry binding = id == null ? null : getEntry(id);
+        if (binding == null) return "";
+        if (binding.primaryChord() != null) return binding.getPrimaryDisplay();
+        return binding.secondaryChord() != null ? binding.getSecondaryDisplay() : "";
+    }
+
+    /** The key that runs {@code command}, or "" when none does. */
+    public String hintForCommand(String command) {
+        if (command == null) return "";
+        for (Map.Entry<String, String> e : KEY_BY_COMMAND.entrySet()) {
+            if (command.equals(e.getKey()) || command.startsWith(e.getKey() + " ")) return hint(e.getValue());
+        }
+        return "";
+    }
+
     public KeyEntry getEntry(String id) {
         migrateLegacyRedoAlt();
         return keybindings.get(id);

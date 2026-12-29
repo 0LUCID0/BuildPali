@@ -1,5 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import java.util.ArrayList;
+import java.util.List;
+import dev.buildpali.core.logic.type.Direction;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.EntitiesAlong;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.RatioArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -204,19 +209,41 @@ final class EditCommandExecutors {
         String cmd = "move " + count + " " + direction;
         if (options.flag("moveselection")) cmd += " -s";
         if (options.flag("skipair")) cmd += " -a";
-        return executeWithOptions(ctx, cmd, options);
+        return executeAlong(ctx, cmd, options, direction, true, (d, x, y, z) -> List.of(d.times(count)));
     }
 
     static int executeStack(CommandContext<ServerCommandSource> ctx, int count, String direction, CommandOptions options) {
         String cmd = "stack " + count + " " + direction;
         if (options.flag("moveselection")) cmd += " -s";
-        return executeWithOptions(ctx, cmd, options);
+        return executeAlong(ctx, cmd, options, direction, false, (d, x, y, z) -> {
+            int[] step = d.times(1);
+            List<int[]> each = new ArrayList<>();
+            for (int i = 1; i <= count; i++) each.add(new int[]{step[0] * x * i, step[1] * y * i, step[2] * z * i});
+            return each;
+        });
     }
 
     static int executeClone(CommandContext<ServerCommandSource> ctx, int count, String direction, CommandOptions options) {
         String cmd = "clone " + count + " " + direction;
         if (options.flag("moveselection")) cmd += " -s";
-        return executeWithOptions(ctx, cmd, options);
+        return executeAlong(ctx, cmd, options, direction, false, (d, x, y, z) -> List.of(d.times(count)));
+    }
+
+    /** Where each copy of a selection of this size goes. */
+    private interface Copies {
+        List<int[]> at(Direction way, int sizeX, int sizeY, int sizeZ);
+    }
+
+    /** {@link #executeWithOptions}, the selection's entities going with its blocks when {@code entities} is given. */
+    private static int executeAlong(CommandContext<ServerCommandSource> ctx, String cmd, CommandOptions options, String direction,
+                                    boolean move, Copies copies) {
+        Direction way = Direction.block(direction);
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (!options.flag("entities") || way == null || player == null) return executeWithOptions(ctx, cmd, options);
+        BlockPos3i[] box = OptionsArgument.box(ctx, options);
+        if (box == OptionsArgument.INVALID_BOX) return 0;
+        return CommandExecutionHelper.executeShapeCommand(ctx, cmd, options.value("mask", null), box, blocks ->
+            EntitiesAlong.run(player, box, move, cmd, (x, y, z) -> copies.at(way, x, y, z), blocks));
     }
 
     static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction, CommandOptions options) {

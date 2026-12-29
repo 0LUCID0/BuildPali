@@ -1,18 +1,16 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.api.history.ChangeSet;
-import dev.buildpali.api.history.EditIds;
-import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.block.BlockState;
+import net.minecraft.command.argument.BlockArgumentParser;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MarkerEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtList;
@@ -32,17 +30,24 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Display entities (Axiom's display editing): place a block, item or text display at a
- * block, change its content, size and turn, or remove it. Entities aren't blocks, so each
- * change records its own {@link ChangeSet} — the entity's data before and after — and undo
- * and redo put it back, like any edit.
+ * The edits of displays, armor stands and markers, for the editor's packets and {@code /bp entity} alike; each is one undo.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>placing a display, and the selection turned as displays</li>
+ *   <li>what the packets ask, naming entities by id ({@code also=} for further ones)</li>
+ *   <li>the same edits on a list of entities: move and turn, content, options, copies, removal</li>
+ *   <li>reading the {@code name=value;...} specs</li>
+ * </ul>
  */
 public final class DisplayEdits {
 
@@ -51,12 +56,15 @@ public final class DisplayEdits {
     /**
      * @param kind    block, item or text
      * @param content a block id, an item id, or the text
+     * @param options the display's options, as {@link #editDisplayAdvanced} takes them; may be empty
+     * @return whether it was placed (the player is told why not)
      */
-    public static void spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw) {
+    public static boolean spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw, String options) {
         ServerWorld world = player.getServerWorld();
         NbtCompound nbt = new NbtCompound();
-        if (!fill(player, world, nbt, kind, content)) return;
-        nbt.put("transformation", transformation(scale, kind));
+        if (!fill(player, world, nbt, kind, content)) return false;
+        if (options != null) look(nbt, parseKv(options), "text".equals(kind));
+        DisplayPose.upright(scale, kind).writeTo(nbt);
         NbtList rot = new NbtList();
         rot.add(NbtFloat.of(yaw));
         rot.add(NbtFloat.of(0f));
@@ -67,9 +75,10 @@ public final class DisplayEdits {
         });
         if (e == null || !world.spawnNewEntityAndPassengers(e)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.place_failed"), false);
-            return;
+            return false;
         }
-        record(player, new EntityChange(world, null, snapshot(e), e.getUuid(), player.getUuidAsString(), "Place display"));
+        record(player, "Place display", e.getUuid(), null, EntityHistory.snapshot(e));
+        return true;
     }
 
     /** The most blocks one "rotate as displays" turns into displays (each block is an entity). */
@@ -106,7 +115,7 @@ public final class DisplayEdits {
         }
         if (cells.isEmpty()) return;
         double cx = (min.getX() + max.getX() + 1) / 2.0, cy = (min.getY() + max.getY() + 1) / 2.0, cz = (min.getZ() + max.getZ() + 1) / 2.0;
-        Quaternionf turn = turn(axis, degrees);
+        Quaternionf turn = DisplayPose.turn(axis, degrees);
         var history = CommandServices.getHistoryService();
         if (history != null) history.startCompound(id, "Rotate as displays");
         // the blocks go through the edit queue (so undo has them); the displays come once they're gone
@@ -127,17 +136,17 @@ public final class DisplayEdits {
                         nbt.putString("id", "minecraft:block_display");
                         nbt.put("block_state", NbtHelper.fromBlockState(states.get(i)));
                         NbtCompound t = new NbtCompound();
-                        t.put("left_rotation", floats(turn.x, turn.y, turn.z, turn.w));
-                        t.put("right_rotation", floats(0f, 0f, 0f, 1f));
-                        t.put("translation", floats(at.x, at.y, at.z));
-                        t.put("scale", floats(1f, 1f, 1f));
+                        t.put("left_rotation", DisplayPose.floats(turn.x, turn.y, turn.z, turn.w));
+                        t.put("right_rotation", DisplayPose.floats(0f, 0f, 0f, 1f));
+                        t.put("translation", DisplayPose.floats(at.x, at.y, at.z));
+                        t.put("scale", DisplayPose.floats(1f, 1f, 1f));
                         nbt.put("transformation", t);
                         Entity e = EntityType.loadEntityWithPassengers(nbt, world, ent -> {
                             ent.refreshPositionAndAngles(cx, cy, cz, 0f, 0f);
                             return ent;
                         });
                         if (e != null && world.spawnNewEntityAndPassengers(e)) {
-                            record(player, new EntityChange(world, null, snapshot(e), e.getUuid(), id, "Place display"));
+                            record(player, "Place display", e.getUuid(), null, EntityHistory.snapshot(e));
                         }
                     }
                 } finally {
@@ -150,17 +159,6 @@ public final class DisplayEdits {
         });
     }
 
-    /** The display turn for {@code degrees} about {@code axis}, in the block rotation's sense. */
-    public static Quaternionf turn(String axis, double degrees) {
-        float r = (float) Math.toRadians(degrees);
-        String a = axis == null ? "y" : axis.trim().toLowerCase(Locale.ROOT);
-        return switch (a) {
-            case "x" -> new Quaternionf().rotateX(r);
-            case "z" -> new Quaternionf().rotateZ(r);
-            default -> new Quaternionf().rotateY(-r);   // JOML turns east towards north about +Y
-        };
-    }
-
     /** Changes a display's content (if given), size and turn. */
     public static void edit(ServerPlayerEntity player, UUID id, String content, float scale, float yaw) {
         ServerWorld world = player.getServerWorld();
@@ -168,63 +166,162 @@ public final class DisplayEdits {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.gone"), false);
             return;
         }
-        NbtCompound before = snapshot(d);
+        NbtCompound before = EntityHistory.snapshot(d);
         NbtCompound after = before.copy();
-        String kind = d instanceof DisplayEntity.BlockDisplayEntity ? "block"
-            : d instanceof DisplayEntity.ItemDisplayEntity ? "item" : "text";
+        String kind = displayKindOf(d);
         if (content != null && !content.isBlank()) {
             if (!fill(player, world, after, kind, content)) return;
         }
-        after.put("transformation", transformation(scale, kind));
+        DisplayPose pose = DisplayPose.of(before);
+        // the window's size comes in hundredths; the same one leaves the gizmo's finer or uneven size alone
+        if (Math.abs(scale - pose.size()) > 0.006f) {
+            float factor = scale / pose.size();
+            pose.sized(factor, factor, factor).writeTo(after);
+        }
         NbtList rot = new NbtList();
-        rot.add(NbtFloat.of(yaw));
+        // the turn comes in whole degrees: the same one leaves a finer one alone
+        boolean sameYaw = Math.floorMod(Math.round(d.getYaw()) - Math.round(yaw), 360) == 0;
+        rot.add(NbtFloat.of(sameYaw ? d.getYaw() : yaw));
         rot.add(NbtFloat.of(d.getPitch()));
         after.put("Rotation", rot);
         d.readNbt(after);
-        record(player, new EntityChange(world, before, snapshot(d), id, player.getUuidAsString(), "Edit display"));
+        record(player, "Edit display", id, before, EntityHistory.snapshot(d));
     }
 
     public static boolean isManagedEntity(Entity e) {
         return e instanceof DisplayEntity || e instanceof ArmorStandEntity || e instanceof MarkerEntity;
     }
 
-    public static void delete(ServerPlayerEntity player, UUID id) {
-        ServerWorld world = player.getServerWorld();
-        Entity e = world.getEntity(id);
-        if (!isManagedEntity(e)) return;
-        NbtCompound before = snapshot(e);
-        e.discard();
-        record(player, new EntityChange(world, before, null, id, player.getUuidAsString(), "Remove entity"));
+    /** {@code id} and the ones {@code also=} names in {@code spec}: the entities one request is about. */
+    private static List<Entity> picked(ServerPlayerEntity player, UUID id, String spec) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        ids.add(id);
+        for (String other : parseKv(spec == null ? "" : spec).getOrDefault("also", "").split(",")) {
+            try {
+                ids.add(UUID.fromString(other.trim()));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        List<Entity> found = new ArrayList<>();
+        for (UUID each : ids) {
+            Entity e = player.getServerWorld().getEntity(each);
+            if (isManagedEntity(e)) found.add(e);
+        }
+        return found;
     }
 
-    /** Duplicates a Display, ArmorStand, or Marker entity with a fresh UUID and undo entry (§9.12). */
-    public static void duplicate(ServerPlayerEntity player, UUID id) {
-        ServerWorld world = player.getServerWorld();
-        Entity src = world.getEntity(id);
-        if (!isManagedEntity(src)) return;
-        NbtCompound copyNbt = snapshot(src);
+    /** Removes the entity and those {@code also=} names in {@code spec}, as one step to undo. */
+    public static void delete(ServerPlayerEntity player, UUID id, String spec) {
+        delete(player, picked(player, id, spec));
+    }
+
+    /** Removes {@code found} as one step to undo. */
+    public static void delete(ServerPlayerEntity player, List<Entity> found) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            changes.add(new EntityHistory.Change(e.getUuid(), EntityHistory.snapshot(e), null));
+            e.discard();
+        }
+        EntityHistory.record(player, "Remove entity", changes);
+    }
+
+    /** Copies the entity and those {@code also=} names in {@code spec} half a block along x, as one step to undo (§9.12). */
+    public static void duplicate(ServerPlayerEntity player, UUID id, String spec) {
+        copy(player, picked(player, id, spec), 0.5, 0, 0);
+    }
+
+    /** Places a copy of each of {@code found} that far away, as one step to undo; how many were placed. */
+    public static int copy(ServerPlayerEntity player, List<Entity> found, double dx, double dy, double dz) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity src : found) {
+            Entity copy = copied(player.getServerWorld(), src, dx, dy, dz);
+            if (copy != null) changes.add(new EntityHistory.Change(copy.getUuid(), null, EntityHistory.snapshot(copy)));
+        }
+        EntityHistory.record(player, "Duplicate entity", changes);
+        return changes.size();
+    }
+
+    private static Entity copied(ServerWorld world, Entity src, double dx, double dy, double dz) {
+        NbtCompound copyNbt = EntityHistory.snapshot(src);
         copyNbt.remove("UUID");
         Entity copy = EntityType.loadEntityWithPassengers(copyNbt, world, ent -> {
-            ent.refreshPositionAndAngles(src.getX() + 0.5, src.getY(), src.getZ(), src.getYaw(), src.getPitch());
+            ent.refreshPositionAndAngles(src.getX() + dx, src.getY() + dy, src.getZ() + dz, src.getYaw(), src.getPitch());
             return ent;
         });
-        if (copy == null || !world.spawnNewEntityAndPassengers(copy)) return;
-        record(player, new EntityChange(world, null, snapshot(copy), copy.getUuid(),
-            player.getUuidAsString(), "Duplicate entity"));
+        return copy != null && world.spawnNewEntityAndPassengers(copy) ? copy : null;
     }
 
     /**
      * Applies position delta/absolute, rotation delta/absolute, display scale multiplier, or transform reset (§9.12).
      * Spec pairs separated by {@code ;}: {@code pos=dx,dy,dz}, {@code abs=1}, {@code rot=rx,ry,rz},
-     * {@code rot_abs=1}, {@code scale=sx,sy,sz}, {@code reset=1}.
+     * {@code rot_abs=1}, {@code scale=sx,sy,sz}, {@code scale_abs=1}, {@code reset=1}, {@code also=} further entities
+     * and {@code pivot=x,y,z}, the point a turn or a size change also moves them about. One step to undo.
      */
     public static void transform(ServerPlayerEntity player, UUID id, String spec) {
-        ServerWorld world = player.getServerWorld();
-        Entity e = world.getEntity(id);
-        if (!isManagedEntity(e) || spec == null || spec.isBlank()) return;
+        if (spec == null || spec.isBlank()) return;
+        transform(player, picked(player, id, spec), spec);
+    }
 
+    /** {@link #transform(ServerPlayerEntity, UUID, String)} on {@code found}; how many it reached. */
+    public static int transform(ServerPlayerEntity player, List<Entity> found, String spec) {
         Map<String, String> kv = parseKv(spec);
-        NbtCompound before = snapshot(e);
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            EntityHistory.Change change = transformed(e, kv);
+            if (change != null) changes.add(change);
+        }
+        EntityHistory.record(player, "Transform entity", changes);
+        return changes.size();
+    }
+
+    /** Gives the displays of {@code kind} among {@code found} new content, as one step to undo; how many, -1 if refused. */
+    public static int fill(ServerPlayerEntity player, List<Entity> found, String kind, String content) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            if (!(e instanceof DisplayEntity d) || !kind.equals(displayKindOf(d))) continue;
+            NbtCompound before = EntityHistory.snapshot(d);
+            NbtCompound after = before.copy();
+            if (!fill(player, player.getServerWorld(), after, kind, content)) return -1;
+            d.readNbt(after);
+            changes.add(new EntityHistory.Change(d.getUuid(), before, EntityHistory.snapshot(d)));
+        }
+        EntityHistory.record(player, "Edit display", changes);
+        return changes.size();
+    }
+
+    /**
+     * Sets options on {@code found} as one step to undo: {@code display} on displays, as {@link #editDisplayAdvanced}
+     * takes them, {@code stand} on armor stands, as {@link #applyArmorStandPose} does (poses given leave the others).
+     * How many it reached.
+     */
+    public static int options(ServerPlayerEntity player, List<Entity> found, String display, NbtCompound stand) {
+        Map<String, String> kv = parseKv(display);
+        boolean textOnly = !kv.isEmpty() && TEXT_OPTIONS.containsAll(kv.keySet());
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            NbtCompound before = EntityHistory.snapshot(e);
+            NbtCompound after = before.copy();
+            if (e instanceof DisplayEntity && !kv.isEmpty()) {
+                boolean text = e instanceof DisplayEntity.TextDisplayEntity;
+                if (textOnly && !text) continue;
+                look(after, kv, text);
+            } else if (e instanceof ArmorStandEntity && !stand.isEmpty()) {
+                NbtCompound pose = before.getCompound("Pose").copy();
+                pose.copyFrom(stand.getCompound("Pose"));
+                NbtCompound patch = stand.copy();
+                patch.put("Pose", pose);
+                stand(after, patch);
+            } else {
+                continue;
+            }
+            e.readNbt(after);
+            changes.add(new EntityHistory.Change(e.getUuid(), before, EntityHistory.snapshot(e)));
+        }
+        EntityHistory.record(player, "Edit entity options", changes);
+        return changes.size();
+    }
+
+    private static EntityHistory.Change transformed(Entity e, Map<String, String> kv) {
+        NbtCompound before = EntityHistory.snapshot(e);
         NbtCompound after = before.copy();
 
         double nx = e.getX(), ny = e.getY(), nz = e.getZ();
@@ -232,7 +329,7 @@ public final class DisplayEdits {
 
         if ("1".equals(kv.get("reset")) && e instanceof DisplayEntity d) {
             String kind = displayKindOf(d);
-            after.put("transformation", transformation(1.0f, kind));
+            DisplayPose.upright(1.0f, kind).writeTo(after);
             nyaw = 0f;
             npitch = 0f;
             NbtList rot = new NbtList();
@@ -247,20 +344,28 @@ public final class DisplayEdits {
             nx = abs ? posVals[0] : nx + posVals[0];
             ny = abs ? posVals[1] : ny + posVals[1];
             nz = abs ? posVals[2] : nz + posVals[2];
-            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return;
+            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return null;
         }
 
+        double[] pivot = parseDoubles(kv.get("pivot"), 3);
         double[] rotVals = parseDoubles(kv.get("rot"), 3);
+        if (pivot != null && rotVals != null) {
+            Vector3f arm = worldTurn(rotVals).transform(
+                new Vector3f((float) (nx - pivot[0]), (float) (ny - pivot[1]), (float) (nz - pivot[2])));
+            nx = pivot[0] + arm.x;
+            ny = pivot[1] + arm.y;
+            nz = pivot[2] + arm.z;
+        }
         if (rotVals != null) {
             boolean rotAbs = "1".equals(kv.get("rot_abs"));
-            if (e instanceof DisplayEntity d) {
-                NbtCompound tr = ensureTransformation(after, displayKindOf(d));
-                Quaternionf q = rotAbs ? new Quaternionf() : readQuat(tr, "left_rotation");
-                if (rotVals[1] != 0.0) q.mul(turn("y", rotVals[1]));
-                if (rotVals[0] != 0.0) q.mul(turn("x", rotVals[0]));
-                if (rotVals[2] != 0.0) q.mul(turn("z", rotVals[2]));
-                q.normalize();
-                tr.put("left_rotation", floats(q.x, q.y, q.z, q.w));
+            if (e instanceof DisplayEntity) {
+                DisplayPose pose = DisplayPose.of(after);
+                Quaternionf by = worldTurn(rotVals);
+                // turns are about the world's axes; the model is drawn inside the entity's own yaw and pitch
+                Quaternionf facing = DisplayPose.facing(nyaw, npitch);
+                by = new Quaternionf(facing).conjugate().mul(by)
+                    .mul(rotAbs ? new Quaternionf(pose.left()).conjugate() : facing);
+                pose.turned(by).writeTo(after);
             } else {
                 nyaw = rotAbs ? (float) rotVals[1] : nyaw + (float) rotVals[1];
                 npitch = MathHelper.clamp(rotAbs ? (float) rotVals[0] : npitch + (float) rotVals[0], -90f, 90f);
@@ -273,13 +378,15 @@ public final class DisplayEdits {
         }
 
         double[] scaleMul = parseDoubles(kv.get("scale"), 3);
-        if (scaleMul != null && e instanceof DisplayEntity d) {
-            NbtCompound tr = ensureTransformation(after, displayKindOf(d));
-            float[] cur = readVec3(tr, "scale", 1f);
-            float sx = MathHelper.clamp(cur[0] * (float) scaleMul[0], 0.05f, 16.0f);
-            float sy = MathHelper.clamp(cur[1] * (float) scaleMul[1], 0.05f, 16.0f);
-            float sz = MathHelper.clamp(cur[2] * (float) scaleMul[2], 0.05f, 16.0f);
-            tr.put("scale", floats(sx, sy, sz));
+        if (pivot != null && scaleMul != null) {
+            nx = pivot[0] + (nx - pivot[0]) * scaleMul[0];
+            ny = pivot[1] + (ny - pivot[1]) * scaleMul[1];
+            nz = pivot[2] + (nz - pivot[2]) * scaleMul[2];
+        }
+        if (scaleMul != null && e instanceof DisplayEntity) {
+            DisplayPose pose = DisplayPose.of(after);
+            Vector3f per = "1".equals(kv.get("scale_abs")) ? pose.scale() : new Vector3f(1f);
+            pose.sized((float) scaleMul[0] / per.x, (float) scaleMul[1] / per.y, (float) scaleMul[2] / per.z).writeTo(after);
         }
 
         NbtList posList = new NbtList();
@@ -291,7 +398,11 @@ public final class DisplayEdits {
         e.readNbt(after);
         e.refreshPositionAndAngles(nx, ny, nz, nyaw, npitch);
         e.setHeadYaw(nyaw);
-        record(player, new EntityChange(world, before, snapshot(e), id, player.getUuidAsString(), "Transform entity"));
+        return new EntityHistory.Change(e.getUuid(), before, EntityHistory.snapshot(e));
+    }
+
+    private static Quaternionf worldTurn(double[] degrees) {
+        return DisplayPose.turn("y", degrees[1]).mul(DisplayPose.turn("x", degrees[0])).mul(DisplayPose.turn("z", degrees[2]));
     }
 
     /** Applies pose & visibility flags from SNBT onto an existing {@link ArmorStandEntity} (§9.12). */
@@ -305,15 +416,20 @@ public final class DisplayEdits {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
             return;
         }
-        NbtCompound before = snapshot(stand);
+        NbtCompound before = EntityHistory.snapshot(stand);
         NbtCompound after = before.copy();
+        stand(after, patch);
+        stand.readNbt(after);
+        record(player, "Pose armor stand", id, before, EntityHistory.snapshot(stand));
+    }
+
+    /** Takes from {@code patch} only what the editor may change on an armor stand. */
+    private static void stand(NbtCompound after, NbtCompound patch) {
         for (String key : new String[]{"ShowArms", "NoBasePlate", "Small", "Invisible", "NoGravity", "Pose"}) {
             if (patch.contains(key)) {
                 after.put(key, patch.get(key).copy());
             }
         }
-        stand.readNbt(after);
-        record(player, new EntityChange(world, before, snapshot(stand), id, player.getUuidAsString(), "Pose armor stand"));
     }
 
     /** Edits common/type-specific advanced properties on a {@link DisplayEntity} (§9.12). */
@@ -321,7 +437,7 @@ public final class DisplayEdits {
         ServerWorld world = player.getServerWorld();
         if (!(world.getEntity(id) instanceof DisplayEntity d) || spec == null || spec.isBlank()) return;
         Map<String, String> kv = parseKv(spec);
-        NbtCompound before = snapshot(d);
+        NbtCompound before = EntityHistory.snapshot(d);
         NbtCompound after = before.copy();
         String kind = displayKindOf(d);
 
@@ -329,6 +445,16 @@ public final class DisplayEdits {
         if (content != null && !content.isBlank()) {
             if (!fill(player, world, after, kind, content)) return;
         }
+        look(after, kv, d instanceof DisplayEntity.TextDisplayEntity);
+        d.readNbt(after);
+        record(player, "Edit display options", id, before, EntityHistory.snapshot(d));
+    }
+
+    /** The options only a text display has, as the specs name them. */
+    private static final Set<String> TEXT_OPTIONS = Set.of("line_width", "shadow", "see_through", "align", "background");
+
+    /** Writes the options {@code kv} gives; those of a text display only for one ({@code text}). */
+    private static void look(NbtCompound after, Map<String, String> kv, boolean text) {
         String bb = kv.get("billboard");
         if (bb != null && ("fixed".equals(bb) || "vertical".equals(bb) || "horizontal".equals(bb) || "center".equals(bb))) {
             after.putString("billboard", bb);
@@ -357,17 +483,29 @@ public final class DisplayEdits {
                 }
             } catch (NumberFormatException ignored) {}
         }
-        if (d instanceof DisplayEntity.TextDisplayEntity) {
-            if (kv.containsKey("line_width")) {
-                try {
-                    after.putInt("line_width", MathHelper.clamp(Integer.parseInt(kv.get("line_width")), 20, 600));
-                } catch (NumberFormatException ignored) {}
-            }
-            if (kv.containsKey("shadow")) after.putBoolean("shadow", "1".equals(kv.get("shadow")));
-            if (kv.containsKey("see_through")) after.putBoolean("see_through", "1".equals(kv.get("see_through")));
+        if (text) textLook(after, kv);
+    }
+
+    /** Writes the given ones of a text display's options; {@code background} is "standard" or ARGB in hex (0: none). */
+    private static void textLook(NbtCompound after, Map<String, String> kv) {
+        if (kv.containsKey("line_width")) {
+            try {
+                after.putInt("line_width", MathHelper.clamp(Integer.parseInt(kv.get("line_width")), 20, 600));
+            } catch (NumberFormatException ignored) {}
         }
-        d.readNbt(after);
-        record(player, new EntityChange(world, before, snapshot(d), id, player.getUuidAsString(), "Edit display options"));
+        if (kv.containsKey("shadow")) after.putBoolean("shadow", "1".equals(kv.get("shadow")));
+        if (kv.containsKey("see_through")) after.putBoolean("see_through", "1".equals(kv.get("see_through")));
+        String align = kv.get("align");
+        if ("left".equals(align) || "center".equals(align) || "right".equals(align)) after.putString("alignment", align);
+        String background = kv.get("background");
+        if ("standard".equals(background)) {
+            after.putBoolean("default_background", true);
+        } else if (background != null) {
+            try {
+                after.putInt("background", Integer.parseUnsignedInt(background, 16));
+                after.putBoolean("default_background", false);
+            } catch (NumberFormatException ignored) {}
+        }
     }
 
     private static String displayKindOf(DisplayEntity d) {
@@ -401,42 +539,6 @@ public final class DisplayEdits {
         return out;
     }
 
-    private static NbtCompound ensureTransformation(NbtCompound entityNbt, String kind) {
-        if (entityNbt.contains("transformation", NbtElement.COMPOUND_TYPE)) {
-            return entityNbt.getCompound("transformation").copy();
-        }
-        NbtCompound fresh = transformation(1.0f, kind);
-        entityNbt.put("transformation", fresh);
-        return fresh;
-    }
-
-    private static Quaternionf readQuat(NbtCompound tr, String key) {
-        if (tr.contains(key, NbtElement.LIST_TYPE)) {
-            NbtList list = tr.getList(key, NbtElement.FLOAT_TYPE);
-            if (list.size() >= 4) {
-                return new Quaternionf(list.getFloat(0), list.getFloat(1), list.getFloat(2), list.getFloat(3));
-            }
-        }
-        return new Quaternionf();
-    }
-
-    private static float[] readVec3(NbtCompound tr, String key, float def) {
-        if (tr.contains(key, NbtElement.LIST_TYPE)) {
-            NbtList list = tr.getList(key, NbtElement.FLOAT_TYPE);
-            if (list.size() >= 3) {
-                return new float[]{list.getFloat(0), list.getFloat(1), list.getFloat(2)};
-            }
-        }
-        return new float[]{def, def, def};
-    }
-
-    /** The entity's data with its type id, so it can be spawned back. */
-    private static NbtCompound snapshot(Entity e) {
-        NbtCompound nbt = new NbtCompound();
-        e.saveSelfNbt(nbt);
-        return nbt;
-    }
-
     /** Writes the kind's content key; false (and a message) if the id is unknown. */
     private static boolean fill(ServerPlayerEntity player, ServerWorld world, NbtCompound nbt, String kind, String content) {
         String c = content == null ? "" : content.trim();
@@ -456,15 +558,16 @@ public final class DisplayEdits {
             case "text" -> {
                 nbt.putString("id", "minecraft:text_display");
                 nbt.putString("text", Text.Serialization.toJsonString(Text.literal(c.isEmpty() ? " " : c), world.getRegistryManager()));
-                nbt.putString("billboard", "center");
+                if (!nbt.contains("billboard")) nbt.putString("billboard", "center");
             }
             default -> {
-                Identifier block = Identifier.tryParse(c.contains(":") ? c : "minecraft:" + c);
-                if (block == null || !Registries.BLOCK.containsId(block)) {
+                BlockState state;
+                try {
+                    state = BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), c, false).blockState();
+                } catch (CommandSyntaxException e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.unknown_block", "block", c), false);
                     return false;
                 }
-                BlockState state = Registries.BLOCK.get(block).getDefaultState();
                 nbt.putString("id", "minecraft:block_display");
                 nbt.put("block_state", NbtHelper.fromBlockState(state));
             }
@@ -472,79 +575,7 @@ public final class DisplayEdits {
         return true;
     }
 
-    /**
-     * No turn in the transformation (the entity's yaw turns it) and a uniform {@code scale}.
-     * A block display's model starts at its corner, so it is shifted to sit centred on its
-     * block (and turn in place); an item sits half its size up; text stays at the point.
-     */
-    private static NbtCompound transformation(float scale, String kind) {
-        float s = Math.max(0.05f, Math.min(16f, scale));
-        NbtCompound t = new NbtCompound();
-        t.put("left_rotation", floats(0f, 0f, 0f, 1f));
-        t.put("right_rotation", floats(0f, 0f, 0f, 1f));
-        t.put("translation", "block".equals(kind) ? floats(-s / 2f, 0f, -s / 2f)
-            : "item".equals(kind) ? floats(0f, s / 2f, 0f) : floats(0f, 0f, 0f));
-        t.put("scale", floats(s, s, s));
-        return t;
-    }
-
-    private static NbtList floats(float... v) {
-        NbtList l = new NbtList();
-        for (float f : v) l.add(NbtFloat.of(f));
-        return l;
-    }
-
-    private static void record(ServerPlayerEntity player, ChangeSet cs) {
-        var history = CommandServices.getHistoryService();
-        if (history != null) history.record(player.getUuidAsString(), cs);
-    }
-
-    /**
-     * One display's data before and after (null = it didn't exist). Revert makes the world
-     * hold "before", apply "after" — spawning, updating or removing the entity.
-     */
-    private static final class EntityChange implements ChangeSet {
-        private final String editId = EditIds.next();
-
-        @Override public String getId() { return editId; }
-
-        private final ServerWorld world;
-        private final NbtCompound before, after;
-        private final UUID id;
-        private final String sourceId;
-        private final String description;
-        private final long time = System.currentTimeMillis();
-
-        EntityChange(ServerWorld world, NbtCompound before, NbtCompound after, UUID id, String sourceId, String description) {
-            this.world = world;
-            this.before = before;
-            this.after = after;
-            this.id = id;
-            this.sourceId = sourceId;
-            this.description = description;
-        }
-
-        @Override public int size() { return 1; }
-        @Override public void apply(WorldAccess ignored) { become(after); }
-        @Override public void revert(WorldAccess ignored) { become(before); }
-        @Override public long getTimestampMillis() { return time; }
-        @Override public String getDescription() { return description; }
-        @Override public String getSourceId() { return sourceId; }
-
-        private void become(NbtCompound state) {
-            Runnable run = () -> {
-                Entity e = world.getEntity(id);
-                if (state == null) {
-                    if (e != null) e.discard();
-                } else if (e != null) {
-                    e.readNbt(state);
-                } else {
-                    Entity back = EntityType.loadEntityWithPassengers(state, world, ent -> ent);
-                    if (back != null) world.spawnNewEntityAndPassengers(back);
-                }
-            };
-            if (world.getServer().isOnThread()) run.run();
-            else world.getServer().execute(run);
-        }
+    private static void record(ServerPlayerEntity player, String description, UUID id, NbtCompound before, NbtCompound after) {
+        EntityHistory.record(player, description, List.of(new EntityHistory.Change(id, before, after)));
     }
 }

@@ -47,7 +47,7 @@ public class GuiManager {
             return false;
         }
         if (!ClientPermissionStore.canOpenEditor()) {
-            String msg = GuiText.tr("gui.permission.denied_editor", "buildpali.editor").getString();
+            String msg = ClientPermissionStore.lockedText("gui.permission.denied_editor", "buildpali.editor");
             ToastNotificationManager.getInstance().showToast(msg, ToastNotificationManager.ToastType.WARNING);
             if (mc.player != null) {
                 mc.player.sendMessage(Text.literal(msg), true);

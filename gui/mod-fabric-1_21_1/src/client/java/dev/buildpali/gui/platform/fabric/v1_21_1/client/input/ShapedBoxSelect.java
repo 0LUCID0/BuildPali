@@ -7,12 +7,17 @@ import dev.buildpali.api.region.SphereRegion;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.List;
+
 /**
  * The box select in a shape mode (sphere, cylinder, ellipsoid), as the wand makes the shape: the block pressed is the
  * centre, the block under the cursor gives its size. One place for the drag's live preview and the command sent on
  * release, so the preview is the selection made.
  */
 public final class ShapedBoxSelect {
+
+    /** The shapes the box select can make, in the order they are offered. */
+    public static final List<String> MODES = List.of("cuboid", "sphere", "cylinder", "ellipsoid", "chunk");
 
     private ShapedBoxSelect() {}
 

@@ -198,6 +198,7 @@ public final class TypeRegistry {
 
         @Override public String name() { return text; }
         @Override public ValueType parent() { return null; }
+        @Override public ValueType element() { return element; }
         @Override public String defaultText() { return defaultText; }
 
         @Override public boolean accepts(String t) {

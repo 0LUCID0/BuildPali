@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
@@ -26,6 +27,7 @@ public final class PermissionSyncService {
     private record NodeSpec(String node, int defaultOpLevel) {}
 
     private static final NodeSpec[] NODES = {
+        new NodeSpec(PermissionService.SURVIVAL_NODE, PermissionService.NO_LEVEL),   // the client tells why it is locked
         new NodeSpec("buildpali.editor", 2),
         new NodeSpec("buildpali.selection", 2),
         new NodeSpec("buildpali.edit", 2),
@@ -47,6 +49,8 @@ public final class PermissionSyncService {
     };
 
     private static final Map<UUID, String> LAST_SNAPSHOT = new ConcurrentHashMap<>();
+    /** Whether each player's game mode let them use the tools, last tick. */
+    private static final Map<UUID, Boolean> MODE_ALLOWED = new ConcurrentHashMap<>();
     private static int tickCounter = 0;
 
     private PermissionSyncService() {}
@@ -87,14 +91,27 @@ public final class PermissionSyncService {
 
     public static void tickServer(MinecraftServer server) {
         if (server == null) return;
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) followMode(player);
         tickCounter++;
         if (tickCounter < SYNC_INTERVAL_TICKS) return;
         tickCounter = 0;
         sendAll(server, false);
     }
 
+    /** Into or out of survival: the commands Tab offers, the editor's locks and the capabilities change at once. */
+    private static void followMode(ServerPlayerEntity player) {
+        boolean allowed = PermissionService.modeAllowsTools(player);
+        Boolean before = MODE_ALLOWED.put(player.getUuid(), allowed);
+        if (before == null ? allowed : before == allowed) return;
+        Capabilities.suspend(player, !allowed);
+        if (before == null) return;   // just joined: the join sends the commands and the summary
+        player.getServer().getPlayerManager().sendCommandTree(player);
+        sendTo(player, true);
+    }
+
     public static void forget(UUID playerUuid) {
         if (playerUuid != null) {
+            MODE_ALLOWED.remove(playerUuid);
             LAST_SNAPSHOT.remove(playerUuid);
         }
     }

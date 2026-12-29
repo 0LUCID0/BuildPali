@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands;
 
 
@@ -77,6 +78,7 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }
@@ -124,6 +126,7 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
+        if (!PermissionService.modeAllowsTools(serverPlayer)) return ActionResult.PASS;   // survival: the plain item
         if (hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }

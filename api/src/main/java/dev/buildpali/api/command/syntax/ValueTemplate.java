@@ -44,7 +44,29 @@ public final class ValueTemplate {
     private static final Set<String> TAKEN = new HashSet<>(Arrays.asList(
         "calc", "pos", "pos1", "pos2", "facing", "hand", "player"));
 
+    /** {@code list(name)} or {@code list(name,lines)} in a range's place. */
+    private static final Pattern LIST = Pattern.compile("list\\(([^,()]*)(?:,(.*))?\\)");
+
+    private static volatile Lists lists = name -> {
+        throw new InputException("msg.parse.template.no_list", "There is no list " + name, "name", name, "file", name + ".txt");
+    };
+
     private ValueTemplate() {}
+
+    /** Where {@code n=list(names)} finds its lines. */
+    public interface Lists {
+        /**
+         * The lines of the list {@code name}, in order.
+         *
+         * @throws InputException when there is no such list, or it cannot be read
+         */
+        List<String> lines(String name);
+    }
+
+    /** Sets where lists come from (the server's list files). */
+    public static void setLists(Lists source) {
+        lists = source;
+    }
 
     /** The names a template can see. */
     public interface Scope {
@@ -544,7 +566,7 @@ public final class ValueTemplate {
 
     /**
      * One scope for each whole number of each range ({@code 1..20}, both ends included, in order), in which the range's
-     * name is that number. With several ranges every combination is given, the last one changing fastest; a range may
+     * name is that number, or for each line of a list ({@code list(names)}, {@code list(names,3..5)}). With several ranges every combination is given, the last one changing fastest; a range may
      * use the names before it ({@code r=1..$f}). The names must be free to declare ({@link #requireFree}).
      *
      * @param where a formula over the names that keeps a combination when it is not 0, or null to keep all
@@ -554,15 +576,17 @@ public final class ValueTemplate {
         for (Map.Entry<String, String> r : ranges.entrySet()) {
             requireFree(r.getKey());
             boolean fixed = r.getValue().indexOf('$') < 0;
+            Matcher list = LIST.matcher(r.getValue().trim());
+            List<String> lines = list.matches() ? lists.lines(list.group(1).trim()) : null;
             List<Scope> deeper = new ArrayList<>();
             for (Scope outer : scopes) {
-                int[] ends = ends(r.getValue(), outer, formula, !fixed);
+                int[] ends = lines == null ? ends(r.getValue(), outer, formula, !fixed) : lineEnds(list.group(2), lines.size(), outer, formula);
                 if (deeper.size() + (long) ends[1] - ends[0] + 1 > MAX_EXPANSIONS) {
                     String shown = ranges.size() == 1 ? r.getValue() : shown(ranges);
                     throw new InputException("msg.parse.template.range_too_long",
                         "The range " + shown + " gives more than " + MAX_EXPANSIONS + " texts", "range", shown, "max", MAX_EXPANSIONS);
                 }
-                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), String.valueOf(i)));
+                for (int i = ends[0]; i <= ends[1]; i++) deeper.add(inside(outer, r.getKey(), lines == null ? String.valueOf(i) : lines.get(i - 1)));
             }
             scopes = deeper;
         }
@@ -589,6 +613,16 @@ public final class ValueTemplate {
             failure.initCause(e);
             throw failure;
         }
+    }
+
+    /** Which lines {@code written} asks for, those past the last left out: a range, one number, or all when it is null. */
+    private static int[] lineEnds(String written, int count, Scope scope, Formula formula) {
+        if (written == null) return new int[]{1, count};
+        int[] ends = ends(written.contains("..") ? written : written + ".." + written, scope, formula, written.indexOf('$') >= 0);
+        if (ends[0] < 1) {
+            throw new InputException("msg.parse.template.first_line", "Lines count from 1, not " + ends[0], "line", ends[0]);
+        }
+        return new int[]{ends[0], Math.min(ends[1], count)};
     }
 
     /** The first and the last number of {@code 1..20}; {@code mayBeEmpty} allows a last below the first. */
@@ -635,7 +669,12 @@ public final class ValueTemplate {
 
             @Override
             public String part(String asked, String part) {
-                return asked.equals(name) ? null : outer.part(asked, part);
+                if (!asked.equals(name)) return outer.part(asked, part);
+                // a line of a list may hold several values: Kim,101
+                if (value.indexOf(',') < 0 || !part.matches("[1-9]\\d{0,3}")) return null;
+                String[] parts = value.split(",", -1);
+                int n = Integer.parseInt(part);
+                return n <= parts.length ? parts[n - 1].trim() : null;
             }
 
             @Override

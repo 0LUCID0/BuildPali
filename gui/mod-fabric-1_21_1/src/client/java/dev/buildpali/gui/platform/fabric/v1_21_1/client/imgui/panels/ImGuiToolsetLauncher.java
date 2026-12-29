@@ -1,19 +1,22 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutItem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.EditorWorkspaceLayout.ShortcutKind;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog.ToolItem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.Entry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.EntryKind;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel.ViewMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -36,7 +39,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 /**
  * Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
  * <p>
- * Renders promoted primary tools alongside 2x2-preview app folders, animating sibling parting,
+ * Renders promoted primary tools alongside folders, animating sibling parting,
  * drawer expansion, hover/press squircle scaling, iOS-like drag jiggle, and drag-to-reorder /
  * promote-out / merge-into-folder gestures using {@link EditorStyle.Token} colors.
  * <p>Parts: main grid draw with the folder drawer · compact and horizontal strips for the top bar · drag and drop
@@ -187,14 +190,15 @@ public final class ImGuiToolsetLauncher {
         ImGui.setNextWindowSizeConstraints(0f, 1f, Float.MAX_VALUE, gridHeightLimit);
         if (!ImGui.beginChild("##toolset_grid", availW, 0f,
                 ImGuiChildFlags.AutoResizeY | ImGuiChildFlags.AlwaysAutoResize)) {
-            ImGui.endChild();
+            ImGuiFit.endChild();
             return;
         }
-        boolean listMode = model.viewMode() == ViewMode.LIST;
+        ControlDensity density = st.controlDensity;
+        boolean listMode = density.showsLabel();
         float safeW = Math.max(1f, ImGui.getContentRegionAvail().x);
         float gap = listMode ? 2.5f : 3.0f;
         int cols = listMode
-            ? (safeW >= 135f ? 2 : 1)
+            ? (!density.showsCommand() && namesFit(entries, (safeW - gap) / 2f) ? 2 : 1)
             : Math.max(1, (int) ((safeW + gap) / (GRID_TILE_SIZE + gap)));
         float cellW = listMode ? Math.max(56f, (safeW - (cols - 1) * gap) / cols)
             : Math.min(safeW, GRID_TILE_SIZE);
@@ -205,7 +209,8 @@ public final class ImGuiToolsetLauncher {
         float drawerGap = 3.0f;
         float drawerWidth = Math.max(1f, safeW - 10f);
         int drawerCols = listMode
-            ? (safeW - 10f >= 135f ? 2 : 1)
+            ? (!density.showsCommand() && activeOpenFolder != null
+                && toolNamesFit(activeOpenFolder.itemIds(), (safeW - 10f - drawerGap) / 2f) ? 2 : 1)
             : Math.max(1, (int) ((drawerWidth + drawerGap) / (GRID_TILE_SIZE + drawerGap)));
         float drawerCellW = listMode
             ? Math.max(50f, (safeW - 10f - Math.max(0, drawerCols - 1) * drawerGap) / drawerCols)
@@ -468,7 +473,7 @@ public final class ImGuiToolsetLauncher {
                     boolean locked = !ClientPermissionStore.has(reqNode);
                     drawToolEntry(dl, drawX, drawY, r[2], r[3], scale, listMode, item, active, locked, hovered, false, mergePulse);
                     if (hovered) {
-                        hoveredTooltipTitle = tr(item.labelKey());
+                        hoveredTooltipTitle = toolTitle(item);
                         hoveredTooltipDetail = buildToolTooltipDetail(item, locked, reqNode);
                     }
                 }
@@ -514,7 +519,7 @@ public final class ImGuiToolsetLauncher {
                     drawToolEntry(dl, ox + cr[0], oy + cr[1], cr[2], cr[3], cScale, listMode,
                         child, cActive, cLocked, cHov, false, false);
                     if (cHov) {
-                        hoveredTooltipTitle = tr(child.labelKey());
+                        hoveredTooltipTitle = toolTitle(child);
                         hoveredTooltipDetail = buildToolTooltipDetail(child, cLocked, reqNode);
                     }
                 }
@@ -543,7 +548,7 @@ public final class ImGuiToolsetLauncher {
         }
 
         drawContextMenu(workspaceLayout, model, st, executeTool, saveWorkspaceLayout);
-        ImGui.endChild();
+        ImGuiFit.endChild();
     }
 
     private void drawCompactControlStrip(
@@ -587,7 +592,7 @@ public final class ImGuiToolsetLauncher {
             ImGui.setCursorScreenPos(rx, ry);
             if (ImGuiWidgets.iconTileLocked("##rec_" + rItem.id(),
                 GuiIconResources.icon16(rItem.iconName()), 18f,
-                tr(rItem.labelKey()), tr("gui.toolset.recent") + " - " + rItem.commandHint(),
+                toolTitle(rItem), rItem.commandHint() + "\n" + tr("gui.toolset.recent"),
                 active, locked, reqNode)) {
                 if (locked) {
                     ClientPermissionStore.notifyDenied(reqNode);
@@ -603,16 +608,12 @@ public final class ImGuiToolsetLauncher {
 
         float tx = pos.x + safeW - pad - toggleBtnW;
         if (expanded) {
-            boolean isList = model.viewMode() == ViewMode.LIST;
+            ControlDensity next = st.controlDensity.next();
             ImGui.setCursorScreenPos(tx - viewBtnSz - 3f, pos.y + 3f);
-            if (iconTile("##toolset_view_toggle",
-                GuiIconResources.icon16(isList ? "grid" : "list_view"),
-                viewBtnSz,
-                tr(isList ? "gui.toolset.view_grid" : "gui.toolset.view_list"),
-                tr("gui.toolset.drag_hint"),
-                false)) {
-                model.setViewMode(isList ? ViewMode.GRID : ViewMode.LIST);
-                saveWorkspaceLayout.run();
+            if (iconTile("##toolset_view_toggle", GuiIconResources.icon16(next.icon), viewBtnSz,
+                tr(next.langKey), tr("gui.toolset.drag_hint"), false)) {
+                st.controlDensity = next;
+                EditorConfigPersistenceManager.autoSaveSettings();
             }
         }
 
@@ -637,7 +638,7 @@ public final class ImGuiToolsetLauncher {
         List<Entry> entries = model.entries();
         for (int i = 0; i < entries.size(); i++) {
             Entry e = entries.get(i);
-            if (i > 0) ImGui.sameLine(0, 3f);
+            if (i > 0) ImGui.sameLine(0, 4f);
             visibleControlIds.add(e.id());
             if (e.kind() == EntryKind.TOOL) {
                 ToolItem item = LeftToolCatalog.find(e.id());
@@ -647,7 +648,7 @@ public final class ImGuiToolsetLauncher {
                 boolean active = LeftToolCatalog.isItemActive(item, st);
                 if (ImGuiWidgets.iconTileLocked("##htool_" + item.id(),
                     GuiIconResources.icon16(item.iconName()), 20f,
-                    tr(item.labelKey()), item.commandHint(), active, locked, reqNode)) {
+                    toolTitle(item), item.commandHint(), active, locked, reqNode)) {
                     if (locked) ClientPermissionStore.notifyDenied(reqNode);
                     else {
                         model.recordRecentTool(item.id());
@@ -665,20 +666,20 @@ public final class ImGuiToolsetLauncher {
                     ImGui.openPopup("##BPFolderTopPopup_" + e.id());
                 }
                 if (ImGui.isItemClicked(1)) ImGui.openPopup("##BPFolderTopPopup_" + e.id());
-                if (ImGui.beginPopup("##BPFolderTopPopup_" + e.id())) {
+                if (ImGuiFit.beginPopup("##BPFolderTopPopup_" + e.id())) {
                     drawRenameMenu(model, e, saveWorkspaceLayout);
                     List<String> children = e.itemIds();
                     for (int ci = 0; ci < children.size(); ci++) {
                         ToolItem child = LeftToolCatalog.find(children.get(ci));
                         if (child == null) continue;
                         visibleControlIds.add(child.id());
-                        if (ci > 0) ImGui.sameLine(0, 3f);
+                        if (ci > 0) ImGui.sameLine(0, 4f);
                         String reqNode = ClientPermissionStore.requiredNodeForTool(child);
                         boolean locked = !ClientPermissionStore.has(reqNode);
                         boolean cActive = LeftToolCatalog.isItemActive(child, st);
                         if (ImGuiWidgets.iconTileLocked("##htf_" + child.id(),
                             GuiIconResources.icon16(child.iconName()), 22f,
-                            tr(child.labelKey()), child.commandHint(), cActive, locked, reqNode)) {
+                            toolTitle(child), child.commandHint(), cActive, locked, reqNode)) {
                             if (locked) {
                                 ClientPermissionStore.notifyDenied(reqNode);
                             } else {
@@ -690,7 +691,7 @@ public final class ImGuiToolsetLauncher {
                             ImGui.closeCurrentPopup();
                         }
                     }
-                    ImGui.endPopup();
+                    ImGuiFit.endPopup();
                 }
             }
         }
@@ -800,7 +801,7 @@ public final class ImGuiToolsetLauncher {
         BiConsumer<ToolItem, EditorState> executeTool,
         Runnable saveWorkspaceLayout
     ) {
-        if (!ImGui.beginPopup(CTX_POPUP_ID)) return;
+        if (!ImGuiFit.beginPopup(CTX_POPUP_ID)) return;
 
         Entry entry = ctxEntryId != null ? model.findEntry(ctxEntryId) : null;
         if (ctxFolderId != null && ctxItemId != null) {
@@ -819,7 +820,7 @@ public final class ImGuiToolsetLauncher {
                     saveWorkspaceLayout.run();
                 }
                 ImGui.separator();
-                ImGui.textDisabled(txt(child.commandHint()));
+                ImGuiWidgets.note(txt(child.commandHint()));
             }
         } else if (entry != null && entry.kind() == EntryKind.TOOL) {
             ToolItem item = LeftToolCatalog.find(entry.id());
@@ -841,7 +842,7 @@ public final class ImGuiToolsetLauncher {
                     ImGui.endMenu();
                 }
                 ImGui.separator();
-                ImGui.textDisabled(txt(item.commandHint()));
+                ImGuiWidgets.note(txt(item.commandHint()));
             }
         } else if (entry != null && entry.kind() == EntryKind.FOLDER) {
             drawRenameMenu(model, entry, saveWorkspaceLayout);
@@ -863,7 +864,7 @@ public final class ImGuiToolsetLauncher {
             childAnimRects.clear();
             saveWorkspaceLayout.run();
         }
-        ImGui.endPopup();
+        ImGuiFit.endPopup();
     }
 
     private void drawRenameMenu(ToolsetGridModel model, Entry folder, Runnable saveWorkspaceLayout) {
@@ -906,7 +907,7 @@ public final class ImGuiToolsetLauncher {
         float sh = h * scale;
         float sx = x - (sw - w) * 0.5f;
         float sy = y - (sh - h) * 0.5f;
-        float rounding = listMode ? 3.5f : 5.0f;
+        float rounding = ImGuiWidgets.ROUND;
 
         if (dragged) {
             dl.addRectFilled(sx + 2f, sy + 4f, sx + sw + 2f, sy + sh + 4f,
@@ -923,41 +924,34 @@ public final class ImGuiToolsetLauncher {
         }
         int border = EditorStyle.get(
             (active || mergeTarget || dragged) ? EditorStyle.Token.ACCENT
-                : (hovered ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER)
+                : EditorStyle.Token.BORDER
         );
 
-        dl.addRectFilled(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(fill), rounding);
-        dl.addRect(sx, sy, sx + sw, sy + sh,
-            ImGuiThemeBridge.abgr(border), rounding, 0, (active || mergeTarget || dragged) ? 1.5f : 1.0f);
+        if (active || dragged || hovered) dl.addRectFilled(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(fill), rounding);
+        if (mergeTarget || dragged || EditorStyle.outlined()) {
+            dl.addRect(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(border), rounding);
+        }
 
-        long iconGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16(item.iconName()));
-        int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
+        var icon = GuiIconResources.icon16(item.iconName());
+        int tint = active ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT);
         if (locked) tint = withAlpha(EditorStyle.get(EditorStyle.Token.TEXT_MUTED), 0x88);
 
         if (listMode) {
-            if (iconGl > 0L) {
-                float isz = Math.min(13f, sh - 4f);
-                float iy = sy + (float) Math.floor((sh - isz) * 0.5f);
-                dl.addImage(iconGl, sx + 4f, iy, sx + 4f + isz, iy + isz, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-            }
-            float textX = sx + 19f;
+            ImGuiWidgets.drawIcon(dl, icon, sx + 2f, sy, sh, sh, tint);
+            float textX = sx + sh + 4f;
             float ty = sy + (float) Math.floor((sh - ImGui.getTextLineHeight()) * 0.5f);
             dl.pushClipRect(textX, sy + 1f, Math.max(textX + 4f, sx + sw - 3f), sy + sh - 1f, true);
-            dl.addText(textX, ty, ImGuiThemeBridge.abgr(tint), tr(item.labelKey()));
+            String label = tr(item.labelKey());
+            dl.addText(textX, ty, ImGuiThemeBridge.abgr(tint), label);
+            if (EditorState.get().controlDensity.showsCommand()) {
+                float commandX = textX + ImGui.calcTextSize(label).x + 6f;
+                dl.addText(commandX, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)),
+                    ControlDensity.keywordsThatFit(item.commandHint(), sx + sw - 3f - commandX, s -> ImGui.calcTextSize(s).x));
+            }
             dl.popClipRect();
         } else {
-            if (iconGl > 0L) {
-                float isz = Math.min(16f, Math.max(11f, Math.min(sw, sh) * 0.62f)) * scale;
-                float ix = Math.round(sx + (sw - isz) * 0.5f);
-                float iy = Math.round(sy + (sh - isz) * 0.5f);
-                dl.addImage(iconGl, ix, iy, ix + isz, iy + isz, 0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-            }
-            if (active && !locked) {
-                float pillW = Math.min(11f, sw * 0.36f);
-                float px0 = sx + (sw - pillW) * 0.5f;
-                dl.addRectFilled(px0, sy + sh - 2.6f, px0 + pillW, sy + sh - 1.0f,
-                    ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)), 1.0f);
-            }
+            float grown = Math.min(sw, sh) * (scale - 1f) * 0.5f;
+            ImGuiWidgets.drawIcon(dl, icon, sx - grown, sy - grown, sw + 2f * grown, sh + 2f * grown, tint);
         }
 
         if (locked) {
@@ -990,77 +984,57 @@ public final class ImGuiToolsetLauncher {
         float sh = h * scale;
         float sx = x - (sw - w) * 0.5f;
         float sy = y - (sh - h) * 0.5f;
-        float rounding = listMode ? 3.5f : 5.5f;
+        float rounding = ImGuiWidgets.ROUND;
 
         boolean anyActive = isAnyFolderChildActive(folder, st);
         int fill = EditorStyle.get(
-            (anyActive || isOpen) ? EditorStyle.Token.CHIP_ARMED
+            anyActive ? EditorStyle.Token.CHIP_ARMED
+                : isOpen ? EditorStyle.Token.SELECTED
                 : (hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.SECTION_BG)
         );
         int border = EditorStyle.get(
             (isOpen || dockTarget || anyActive) ? EditorStyle.Token.ACCENT
-                : (hovered ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER)
+                : EditorStyle.Token.BORDER
         );
 
-        dl.addRectFilled(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(fill), rounding);
-        dl.addRect(sx, sy, sx + sw, sy + sh,
-            ImGuiThemeBridge.abgr(border), rounding, 0, (isOpen || dockTarget || anyActive) ? 1.5f : 1.0f);
+        if (anyActive || isOpen || hovered) dl.addRectFilled(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(fill), rounding);
+        if (dockTarget || EditorStyle.outlined()) dl.addRect(sx, sy, sx + sw, sy + sh, ImGuiThemeBridge.abgr(border), rounding);
 
         List<String> previewIds = buildFolderPreviewIds(folder, st);
         if (listMode) {
-            drawMini2x2Mosaic(dl, sx + 3f, sy + 2f, sh - 4f, previewIds, st);
+            drawFolderTool(dl, sx + 3f, sy + 2f, sh - 4f, previewIds, st);
             float textX = sx + sh + 2f;
             float ty = sy + (float) Math.floor((sh - ImGui.getTextLineHeight()) * 0.5f);
-            int txtCol = EditorStyle.get((anyActive || isOpen) ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT);
+            int txtCol = anyActive ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT);
             dl.pushClipRect(textX, sy + 1f, Math.max(textX + 4f, sx + sw - 10f), sy + sh - 1f, true);
             dl.addText(textX, ty, ImGuiThemeBridge.abgr(txtCol), folderDisplayName(folder));
             dl.popClipRect();
             String chev = isOpen ? "v" : ">";
             dl.addText(sx + sw - 9f, ty, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)), chev);
         } else {
-            float innerPad = Math.max(2.5f, Math.min(sw, sh) * 0.11f);
-            float mosaicSz = Math.min(sw, sh) - innerPad * 2f;
-            float mx0 = sx + (sw - mosaicSz) * 0.5f;
-            float my0 = sy + (sh - mosaicSz) * 0.5f;
-            drawMini2x2Mosaic(dl, mx0, my0, mosaicSz, previewIds, st);
+            drawFolderTool(dl, sx, sy, Math.min(sw, sh), previewIds, st);
 
-            // Subtle folder indicator dot in bottom-right corner
-            int dotCol = EditorStyle.get((anyActive || isOpen) ? EditorStyle.Token.ACCENT : EditorStyle.Token.TEXT_MUTED);
-            dl.addCircleFilled(sx + sw - 3.5f, sy + sh - 3.5f, 1.5f, ImGuiThemeBridge.abgr(dotCol));
+            // A corner says that more tools are behind this one
+            int corner = anyActive ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            float right = sx + sw - 2f, bottom = sy + sh - 2f;
+            dl.addTriangleFilled(right, bottom - 5f, right, bottom, right - 5f, bottom, ImGuiThemeBridge.abgr(corner));
         }
     }
 
-    private static void drawMini2x2Mosaic(
-        ImDrawList dl,
-        float x,
-        float y,
-        float size,
-        List<String> previewIds,
-        EditorState st
-    ) {
-        float subGap = Math.max(1.0f, size * 0.08f);
-        float cell = (size - subGap) * 0.5f;
-        int cellBg = ImGuiThemeBridge.abgr(withAlpha(EditorStyle.get(EditorStyle.Token.WINDOW_BG), 0x88));
-        int cellActiveBg = ImGuiThemeBridge.abgr(withAlpha(EditorStyle.get(EditorStyle.Token.ACCENT), 0x55));
-
-        int count = Math.min(4, previewIds.size());
-        for (int i = 0; i < count; i++) {
-            int c = i % 2;
-            int r = i / 2;
-            float cx = x + c * (cell + subGap);
-            float cy = y + r * (cell + subGap);
-            ToolItem ti = LeftToolCatalog.find(previewIds.get(i));
-            if (ti == null) continue;
-            boolean active = LeftToolCatalog.isItemActive(ti, st);
-            dl.addRectFilled(cx, cy, cx + cell, cy + cell, active ? cellActiveBg : cellBg, 2.0f);
-            long glId = ImGuiWidgets.iconGlId(GuiIconResources.icon16(ti.iconName()));
-            if (glId > 0L) {
-                float pad = Math.max(0.5f, cell * 0.08f);
-                int tint = active ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT);
-                dl.addImage(glId, cx + pad, cy + pad, cx + cell - pad, cy + cell - pad,
-                    0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(tint));
-            }
+    /** A folder shows one of its tools at full size: the one in use, else the first it would offer. */
+    private static void drawFolderTool(ImDrawList dl, float x, float y, float size, List<String> previewIds, EditorState st) {
+        ToolItem shown = null;
+        boolean active = false;
+        for (String id : previewIds) {
+            ToolItem tool = LeftToolCatalog.find(id);
+            if (tool == null) continue;
+            active = LeftToolCatalog.isItemActive(tool, st);
+            if (shown == null || active) shown = tool;
+            if (active) break;
         }
+        if (shown == null) return;
+        ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(shown.iconName()), x, y, size, size,
+            active ? ImGuiWidgets.armedText() : EditorStyle.get(EditorStyle.Token.TEXT));
     }
 
     private static void drawFolderDrawerContainer(
@@ -1075,7 +1049,7 @@ public final class ImGuiToolsetLauncher {
     ) {
         int bg = EditorStyle.get(EditorStyle.Token.POPUP_BG);
         int bdr = EditorStyle.get(dockHover ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-        float r = 5.5f;
+        float r = ImGuiWidgets.ROUND;
         dl.addRectFilled(x, y, x + w, y + h, ImGuiThemeBridge.abgr(bg), r);
         dl.addRect(x, y, x + w, y + h, ImGuiThemeBridge.abgr(bdr), r, 0, dockHover ? 1.8f : 1.0f);
 
@@ -1093,16 +1067,9 @@ public final class ImGuiToolsetLauncher {
             dl.popClipRect();
 
             // Compact inline Ungroup (pack) + Close controls inside drawer top-right
-            long ungroupGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("extend_both"));
-            if (ungroupGl > 0L) {
-                dl.addImage(ungroupGl, x + w - 30f, y + 2f, x + w - 20f, y + 12f,
-                    0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-            }
-            long closeGl = ImGuiWidgets.iconGlId(GuiIconResources.icon16("close"));
-            if (closeGl > 0L) {
-                dl.addImage(closeGl, x + w - 15f, y + 2f, x + w - 5f, y + 12f,
-                    0f, 0f, 1f, 1f, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-            }
+            int quiet = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("extend_both"), x + w - 32f, y, 14f, 14f, quiet);
+            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("close"), x + w - 17f, y, 14f, 14f, quiet);
         }
     }
 
@@ -1304,6 +1271,26 @@ public final class ImGuiToolsetLauncher {
         return false;
     }
 
+    /** Whether every tool and folder name can be read whole in a cell this wide. */
+    private static boolean namesFit(List<Entry> entries, float cellW) {
+        for (Entry e : entries) {
+            // the icon and its gap before the name, the arrow after it
+            boolean fits = e.kind() == EntryKind.FOLDER
+                ? ImGui.calcTextSize(folderDisplayName(e)).x <= cellW - 18f - 2f - 10f
+                : toolNamesFit(List.of(e.id()), cellW);
+            if (!fits) return false;
+        }
+        return true;
+    }
+
+    private static boolean toolNamesFit(List<String> toolIds, float cellW) {
+        for (String id : toolIds) {
+            ToolItem tool = LeftToolCatalog.find(id);
+            if (tool != null && ImGui.calcTextSize(tr(tool.labelKey())).x > cellW - 18f - 4f - 3f) return false;
+        }
+        return true;
+    }
+
     private static String folderDisplayName(Entry folder) {
         if (folder.customLabel() != null && !folder.customLabel().isBlank()) {
             return folder.customLabel();
@@ -1311,6 +1298,11 @@ public final class ImGuiToolsetLauncher {
         String key = (folder.labelKey() == null || folder.labelKey().isBlank())
             ? "gui.toolset.folder.custom" : folder.labelKey();
         return tr(key);
+    }
+
+    /** A tool's name with the key that takes it. */
+    public static String toolTitle(ToolItem item) {
+        return ImGuiWidgets.withKey(tr(item.labelKey()), BuildPaliKeybindingManager.get().hint(item.keyAction()));
     }
 
     private static String buildToolTooltipDetail(ToolItem item, boolean locked, String reqNode) {
@@ -1324,8 +1316,7 @@ public final class ImGuiToolsetLauncher {
             sb.append(pinHint);
         }
         if (locked) {
-            String lockNote = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr(
-                "gui.permission.locked_hint", reqNode == null ? "" : reqNode).getString();
+            String lockNote = ClientPermissionStore.lockedText("gui.permission.locked_hint", reqNode);
             if (!sb.isEmpty()) sb.append('\n');
             sb.append(lockNote);
         }

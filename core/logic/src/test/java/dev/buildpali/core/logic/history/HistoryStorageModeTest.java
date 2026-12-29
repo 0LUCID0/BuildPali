@@ -65,6 +65,36 @@ class HistoryStorageModeTest {
         }
     }
 
+    /** Past the limit only the oldest edit is forgotten: the files of all the others were deleted with it, so an undo stopped after a few. */
+    @Test
+    void pastTheLimitOnlyTheOldestEditIsForgotten(@TempDir Path diskDir) {
+        for (HistoryStorageMode mode : HistoryStorageMode.values()) {
+            HistoryServiceImpl history = new HistoryServiceImpl(5, mode, diskDir.resolve(mode.name()), 2, 1024L * 1024L);
+            try {
+                FakeWorld world = new FakeWorld();
+                for (int i = 0; i < 12; i++) {
+                    ChangeSetImpl cs = new ChangeSetImpl("edit-" + i, "p1");
+                    cs.recordBlockChange(new BlockPos3i(i, 64, 0), AIR, STONE);
+                    world.setBlock(new BlockPos3i(i, 64, 0), STONE);
+                    history.record("p1", cs);
+                }
+                assertEquals(5, history.undo("p1", 100, world), mode + ": as many undos as the limit");
+                for (int i = 0; i < 12; i++) {
+                    assertEquals(i < 7 ? STONE : AIR, world.getBlock(new BlockPos3i(i, 64, 0)), mode + ": edit " + i);
+                }
+                assertEquals(5, history.redo("p1", 100, world), mode + ": and all of them redone");
+                assertEquals(STONE, world.getBlock(new BlockPos3i(7, 64, 0)));
+
+                history.setMaxDepth(3);
+                assertEquals(3, history.undo("p1", 100, world), mode + ": a lower limit applies to the edits already there");
+                assertEquals(STONE, world.getBlock(new BlockPos3i(8, 64, 0)));
+                assertEquals(AIR, world.getBlock(new BlockPos3i(9, 64, 0)));
+            } finally {
+                history.shutdown();
+            }
+        }
+    }
+
     @Test
     void hybridModeSpillsOldEntriesAsynchronouslyByCountAndBytes(@TempDir Path diskDir) throws Exception {
         HistoryServiceImpl history = new HistoryServiceImpl(

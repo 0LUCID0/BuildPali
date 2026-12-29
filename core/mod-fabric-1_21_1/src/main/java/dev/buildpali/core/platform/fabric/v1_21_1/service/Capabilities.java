@@ -55,6 +55,8 @@ public final class Capabilities {
     private static final Set<UUID> PHANTOM = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> NO_UPDATES = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> INFINITE_REACH = ConcurrentHashMap.newKeySet();
+    /** Players whose game mode has none of the capabilities (PermissionService.modeAllowsTools); their choices are kept. */
+    private static final Set<UUID> SUSPENDED = ConcurrentHashMap.newKeySet();
     /** Depth of the player placements/breaks running under No Updates, on this thread. */
     private static final ThreadLocal<int[]> QUIET = ThreadLocal.withInitial(() -> new int[1]);
 
@@ -67,6 +69,7 @@ public final class Capabilities {
             PHANTOM.remove(id);
             NO_UPDATES.remove(id);
             INFINITE_REACH.remove(id);
+            SUSPENDED.remove(id);
             EditorCameraChunks.forget(handler.getPlayer());
         });
         // another dimension, or a respawn: the camera recorded was in the world left (its chunks were sent there, and
@@ -107,16 +110,27 @@ public final class Capabilities {
         else set.remove(player.getUuid());
     }
 
+    private static boolean on(Set<UUID> flag, Entity e) {
+        return flag.contains(e.getUuid()) && !SUSPENDED.contains(e.getUuid());
+    }
+
+    /** Turns the player's capabilities off while their game mode doesn't allow them, and back as they were after. */
+    public static void suspend(ServerPlayerEntity player, boolean off) {
+        if (off) SUSPENDED.add(player.getUuid());
+        else SUSPENDED.remove(player.getUuid());
+        applyReach(player);
+    }
+
     public static boolean noClip(Entity e) {
-        return e instanceof PlayerEntity && NO_CLIP.contains(e.getUuid());
+        return e instanceof PlayerEntity && on(NO_CLIP, e);
     }
 
     public static boolean phantom(Entity e) {
-        return e instanceof PlayerEntity && PHANTOM.contains(e.getUuid());
+        return e instanceof PlayerEntity && on(PHANTOM, e);
     }
 
     public static boolean noUpdates(Entity e) {
-        return e instanceof ServerPlayerEntity && NO_UPDATES.contains(e.getUuid());
+        return e instanceof ServerPlayerEntity && on(NO_UPDATES, e);
     }
 
     /** Opens a No Updates scope: no neighbour updates, shape updates or scheduled ticks until {@link #endQuiet()}. */
@@ -140,6 +154,11 @@ public final class Capabilities {
     public static void setInfiniteReach(ServerPlayerEntity player, boolean on) {
         if (on) INFINITE_REACH.add(player.getUuid());
         else INFINITE_REACH.remove(player.getUuid());
+        applyReach(player);
+    }
+
+    private static void applyReach(ServerPlayerEntity player) {
+        boolean on = on(INFINITE_REACH, player);
         for (var attr : List.of(EntityAttributes.PLAYER_BLOCK_INTERACTION_RANGE, EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE)) {
             EntityAttributeInstance inst = player.getAttributeInstance(attr);
             if (inst == null) continue;

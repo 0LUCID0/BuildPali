@@ -158,6 +158,11 @@ public final class SysConfig {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.config.entry", "key", key, "value", old.getAsString()), false);
             return 1;
         }
+        if (!PermissionService.managesServer(source)) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.permission.config", "key", key, "node",
+                PermissionService.serverNode(PermissionService.CONFIG_NODE)));
+            return 0;
+        }
         BuildPaliConfig fresh;
         try {
             JsonPrimitive was = old.getAsJsonPrimitive();

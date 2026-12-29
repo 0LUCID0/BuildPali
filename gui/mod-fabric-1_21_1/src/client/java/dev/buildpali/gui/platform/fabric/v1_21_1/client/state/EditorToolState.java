@@ -6,7 +6,6 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.MazePreview;
 
@@ -173,6 +172,10 @@ public class EditorToolState extends EditorToolInteractionState {
     public String  deformExpression = "y-=0.2";
     /** Heightmap brush: the image in buildpali/heightmaps, raise / erase / flatten, a random turn per dab. */
     public String  heightmapImage  = "";
+    /** Image brush: how colours no block has are mixed (the word of a BlockPicture mixing). */
+    public String  imageDither     = "none";
+    /** Image brush: a mask naming the building blocks to paint with; blank for concrete, wool and terracotta. */
+    public String  imagePalette    = "";
     /** Structure brush: the vanilla structure each dab places. */
     public String  structureId     = "minecraft:igloo";
     /** Modelling (Axiom's): the surface the path points make — smart, flat, bezier, catmull. */
@@ -244,11 +247,34 @@ public class EditorToolState extends EditorToolInteractionState {
     }
 
     /** Display entities (the block panel): what the next one is, and which one is picked. */
+    /** The left dock shows the entity workspace: no block tool is in the hand and clicks pick entities. */
+    public boolean entityWorkspace = false;
+    /** In it, clicks place the chosen kind ({@link #displayKind}) instead. */
+    public boolean entityPlacing = false;
+
+    /** Into the entity workspace (the block tool is put down) or back to the block tools. */
+    public void setEntityWorkspace(boolean on) {
+        entityWorkspace = on;
+        if (on) deactivateActiveTool();
+        else entityPlacing = false;
+    }
+
     public String displayKind = "block";
     public String displayContent = "stone";
     public int displayScaleTenths = 10;
     public int displayYaw = 0;
-    public UUID displaySelected = null;
+    /** The next text display's lines: left, center or right. */
+    public String displayAlign = "center";
+
+    /** Whether dragging the entity gizmo rests a little on each of its steps. */
+    public boolean gizmoRests = true;
+    /** Steps of the entity gizmo: blocks, degrees and times the size. */
+    public double gizmoMoveStep = 0.0625, gizmoTurnStep = 15.0, gizmoSizeStep = 0.05;
+
+    /** The inspector stays on its panel (and on {@link #inspectorBlock}) whatever is picked next. */
+    public boolean inspectorPinned = false;
+    /** The block the inspector is held on; null: the one looked at. */
+    public BlockPos inspectorBlock = null;
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;

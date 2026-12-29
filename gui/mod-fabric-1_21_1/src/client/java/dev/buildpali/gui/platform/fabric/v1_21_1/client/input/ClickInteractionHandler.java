@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 
 import dev.buildpali.gui.integration.CommandBuilder;
@@ -50,7 +51,7 @@ public final class ClickInteractionHandler {
     }
 
     private static void onTick(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
+        if (mc.player == null || mc.world == null || mc.currentScreen != null || ClientPermissionStore.modeLocked()) return;
         if (attackCooldown > 0) attackCooldown--;
         if (useCooldown    > 0) useCooldown--;
 

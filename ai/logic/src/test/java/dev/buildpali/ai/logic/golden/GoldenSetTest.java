@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,11 +41,11 @@ class GoldenSetTest {
             if (!l.contains("redirect")) real.add(l);
         }
         // the literal part of each executable path, so "bp edit set <pattern>" gives "bp edit set"
-        List<List<String>> paths = GoldenScorer.pathsFromReference(real);
+        GoldenScorer scorer = new GoldenScorer(GoldenScorer.pathsFromReference(real));
         for (GoldenCase c : GoldenSet.loadDefault().cases()) {
             for (GoldenCase.Form f : c.accept()) {
                 if (!f.path().get(0).equals("bp")) continue;
-                assertTrue(paths.contains(f.path()),
+                assertFalse(scorer.isInvalid(f.path()),
                         c.id() + ": accept path not in the command tree: " + f);
             }
         }

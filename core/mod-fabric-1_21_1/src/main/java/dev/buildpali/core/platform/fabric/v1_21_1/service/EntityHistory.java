@@ -1,0 +1,153 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.EditIds;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.boss.dragon.EnderDragonPart;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * Entity edits in the player's history: what each entity was before and after, so undo and redo put it back.
+ *
+ * <p>Entities aren't blocks, so an edit of them records its own {@link ChangeSet}; one command's entities are one step.</p>
+ */
+public final class EntityHistory {
+
+    /** Undone and redone steps the server thread has still to carry out, in order. */
+    private static final Queue<Runnable> RESTORES = new ConcurrentLinkedQueue<>();
+
+    private EntityHistory() {}
+
+    /**
+     * Carries out the undone steps still waiting for the server thread, which may be a few ticks behind the undo. Before
+     * reading an entity to edit it (server thread): a step carried out later would write the entity's old data over the
+     * edit. The undo doesn't wait itself: it holds the history's lock, which the server thread may be about to take.
+     */
+    public static void settle() {
+        for (Runnable r; (r = RESTORES.poll()) != null; ) r.run();
+    }
+
+    /** One entity's data (riders included) before and after an edit; null: it wasn't there. */
+    public record Change(UUID id, NbtCompound before, NbtCompound after) {}
+
+    /** The entity's data with its type and riders; null for one the game doesn't save (a lightning bolt, a dragon's part). */
+    public static NbtCompound snapshot(Entity e) {
+        NbtCompound nbt = new NbtCompound();
+        return !(e instanceof EnderDragonPart) && e.saveSelfNbt(nbt) ? nbt : null;
+    }
+
+    public static void record(ServerPlayerEntity player, String description, List<Change> changes) {
+        var history = CommandServices.getHistoryService();
+        if (history == null || changes.isEmpty()) return;
+        String id = player.getUuidAsString();
+        history.record(id, new EntityChangeSet(player.getServerWorld(), List.copyOf(changes), id, description));
+    }
+
+    /** Removes {@code found} (players excepted) without drops, as one step to undo; how many went. */
+    public static int remove(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
+        take(player, found, description);
+        return (int) found.stream().filter(e -> !(e instanceof PlayerEntity)).count();
+    }
+
+    /** {@link #remove}, with the data of what went (a rider that went too is in its mount's). */
+    public static List<Change> take(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
+        settle();
+        Set<UUID> going = new HashSet<>();
+        for (Entity e : found) {
+            if (!(e instanceof PlayerEntity)) going.add(e.getUuid());
+        }
+        List<Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            // a rider whose mount goes too is in the mount's data
+            if (e instanceof PlayerEntity || e.hasVehicle() && going.contains(e.getVehicle().getUuid())) continue;
+            NbtCompound before = snapshot(e);
+            if (before == null) continue;
+            keepRiders(before, going);
+            changes.add(new Change(e.getUuid(), before, null));
+        }
+        for (Entity e : found) {
+            if (!(e instanceof PlayerEntity)) e.discard();
+        }
+        record(player, description, changes);
+        return changes;
+    }
+
+    /** Leaves only the riders in {@code ids}: one that stays in the world must not come back a second time. */
+    private static void keepRiders(NbtCompound nbt, Set<UUID> ids) {
+        NbtList riders = nbt.getList("Passengers", NbtElement.COMPOUND_TYPE);
+        for (int i = riders.size() - 1; i >= 0; i--) {
+            NbtCompound rider = riders.getCompound(i);
+            if (rider.containsUuid("UUID") && ids.contains(rider.getUuid("UUID"))) keepRiders(rider, ids);
+            else riders.remove(i);
+        }
+        if (riders.isEmpty()) nbt.remove("Passengers");
+    }
+
+    private static void discard(ServerWorld world, NbtCompound state) {
+        NbtList riders = state.getList("Passengers", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < riders.size(); i++) discard(world, riders.getCompound(i));
+        Entity e = state.containsUuid("UUID") ? world.getEntity(state.getUuid("UUID")) : null;
+        if (e != null && !(e instanceof PlayerEntity)) e.discard();
+    }
+
+    private static final class EntityChangeSet implements ChangeSet {
+        private final String editId = EditIds.next();
+        private final ServerWorld world;
+        private final List<Change> changes;
+        private final String sourceId;
+        private final String description;
+        private final long time = System.currentTimeMillis();
+
+        EntityChangeSet(ServerWorld world, List<Change> changes, String sourceId, String description) {
+            this.world = world;
+            this.changes = changes;
+            this.sourceId = sourceId;
+            this.description = description;
+        }
+
+        @Override public String getId() { return editId; }
+        @Override public int size() { return changes.size(); }
+        @Override public void apply(WorldAccess ignored) { onServer(() -> changes.forEach(c -> become(c.id(), c.before(), c.after()))); }
+        @Override public void revert(WorldAccess ignored) { onServer(() -> changes.forEach(c -> become(c.id(), c.after(), c.before()))); }
+        @Override public long getTimestampMillis() { return time; }
+        @Override public String getDescription() { return description; }
+        @Override public String getSourceId() { return sourceId; }
+
+        private void onServer(Runnable run) {
+            RESTORES.add(run);
+            if (world.getServer().isOnThread()) settle();
+            else world.getServer().execute(EntityHistory::settle);
+        }
+
+        private void become(UUID id, NbtCompound from, NbtCompound to) {
+            if (to == null) {
+                discard(world, from);
+                return;
+            }
+            Entity e = world.getEntity(id);
+            if (e != null) {
+                e.readNbt(to);
+                return;
+            }
+            Entity back = EntityType.loadEntityWithPassengers(to, world, ent -> ent);
+            if (back != null) world.spawnNewEntityAndPassengers(back);
+        }
+    }
+}

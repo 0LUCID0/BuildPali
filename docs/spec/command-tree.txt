@@ -10,6 +10,7 @@ bp clipboard clear
 bp clipboard copy
 bp clipboard copy <opts>
 bp clipboard cut
+bp clipboard cut <opts>
 bp clipboard flip
 bp clipboard flip <axis>
 bp clipboard info
@@ -31,6 +32,9 @@ bp custom alias clear
 bp custom alias clear confirm
 bp custom alias delete
 bp custom alias delete <name>
+bp custom alias explain
+bp custom alias explain <name>
+bp custom alias explain <name> <args>
 bp custom alias export <names>
 bp custom alias global
 bp custom alias global add
@@ -300,6 +304,50 @@ bp edit update shapes <opts>
 bp edit walls
 bp edit walls <pattern>
 bp edit walls <pattern> <opts>
+bp entity
+bp entity clone
+bp entity clone <targets>
+bp entity clone <targets> <dx> <dy> <dz>
+bp entity delete
+bp entity delete <targets>
+bp entity edit
+bp entity edit <targets> <opts>
+bp entity list
+bp entity list <opts>
+bp entity list <radius>
+bp entity list <radius> <opts>
+bp entity move
+bp entity move <targets> <dx> <dy> <dz>
+bp entity place
+bp entity place armorstand
+bp entity place armorstand <opts>
+bp entity place block <block>
+bp entity place block <block> <opts>
+bp entity place item <item>
+bp entity place item <item> <opts>
+bp entity place text <line1>
+bp entity place text <line1> <line2>
+bp entity place text <line1> <line2> <line3>
+bp entity place text <line1> <line2> <line3> <line4>
+bp entity place text <line1> <line2> <line3> <line4> <opts>
+bp entity place text <line1> <line2> <line3> <opts>
+bp entity place text <line1> <line2> <opts>
+bp entity place text <line1> <opts>
+bp entity reset
+bp entity reset <targets>
+bp entity rotate
+bp entity rotate <targets> <angle>
+bp entity rotate <targets> <angle> <axis>
+bp entity scale
+bp entity scale <targets> <x>
+bp entity scale <targets> <x> <y> <z>
+bp entity set
+bp entity set block <targets> <block>
+bp entity set item <targets> <item>
+bp entity set text <targets> <line1>
+bp entity set text <targets> <line1> <line2>
+bp entity set text <targets> <line1> <line2> <line3>
+bp entity set text <targets> <line1> <line2> <line3> <line4>
 bp generate
 bp generate blob <pattern> <radius>
 bp generate blob <pattern> <radius> <frequency> <amplitude>
@@ -335,6 +383,7 @@ bp generate heightmap <file> <pattern> <height> <opts>
 bp generate heightmap <file> <pattern> <opts>
 bp generate image
 bp generate image <file>
+bp generate image <file> <opts>
 bp generate image <file> <width>
 bp generate image <file> <width> <opts>
 bp generate maze
@@ -1000,7 +1049,9 @@ bp tool brush heightmap <image> <radius>
 bp tool brush heightmap <image> <radius> <strength>
 bp tool brush heightmap <image> <radius> <strength> <opts>
 bp tool brush image <file>
+bp tool brush image <file> <opts>
 bp tool brush image <file> <radius>
+bp tool brush image <file> <radius> <opts>
 bp tool brush item <item>
 bp tool brush item <item> <radius>
 bp tool brush item <item> <radius> <density>

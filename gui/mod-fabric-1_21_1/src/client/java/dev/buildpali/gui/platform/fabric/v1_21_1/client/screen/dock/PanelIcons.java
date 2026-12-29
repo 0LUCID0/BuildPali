@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.dock;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.GuiIconResources;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType;
@@ -27,7 +28,7 @@ public final class PanelIcons {
 
     static {
         put(PanelType.AI, "chat_hammer");
-        put(PanelType.PROPERTIES, "tag");
+        put(PanelType.PROPERTIES, "target_ray");
         put(PanelType.BLOCK_STATE_INSPECTOR, "eye");
         put(PanelType.BLOCK_VIEWPORT_3D, "camera");
         put(PanelType.HISTORY, "history");
@@ -36,7 +37,7 @@ public final class PanelIcons {
         put(PanelType.NBT_EDITOR, "code");
         put(PanelType.OBJECT, "move");
         put(PanelType.GENERATE, "place");          // the tool row's place group: the same thing
-        put(PanelType.SELECTION, "marquee");       // the tool row's select group
+        put(PanelType.SELECTION, "selection");      // the tool row's select group
         put(PanelType.SHAPE, "shape");
         put(PanelType.OPERATIONS, "fill");
         put(PanelType.BRUSH, "brush");
@@ -46,7 +47,7 @@ public final class PanelIcons {
         put(PanelType.WORLD, "sun");
         put(PanelType.BIOME, "biome");             // the biome tool
         put(PanelType.PATTERN, "palette");
-        put(PanelType.MASK, "lock");
+        put(PanelType.MASK, "mask");               // a lock is a tool you may not use
         put(PanelType.GRADIENT_BUILDER, "gradient");
         put(PanelType.COLOR_FILTER, "filter_color");
         put(PanelType.PROPERTY_FILTER, "filter");
@@ -58,8 +59,8 @@ public final class PanelIcons {
         put(PanelType.MONITORING, "monitoring");
         put(PanelType.SETTINGS, "settings");
 
-        SECTIONS.put("gui.work.selection", "marquee");
-        SECTIONS.put("gui.work.mask", "lock");
+        SECTIONS.put("gui.work.selection", "selection");
+        SECTIONS.put("gui.work.mask", "mask");
         SECTIONS.put("gui.panel.sel.filter", "deselect");
         SECTIONS.put("gui.panel.prop_filter.header", "filter");
         SECTIONS.put("gui.panel.prop_filter.actions_header", "filter");       // the property filter's own actions
@@ -95,6 +96,35 @@ public final class PanelIcons {
     public static Identifier of(PanelType type) {
         Identifier id = type == null ? null : PANELS.get(type);
         return id != null ? id : GuiIconResources.HELP;
+    }
+
+    /** The icons16 name of an editor screen: its panel's, or its own where no panel shows the same thing. */
+    public static String forScreen(EditorScreenId screen) {
+        if (screen == null) return "command";
+        return switch (screen) {
+            case TARGET -> nameOf(PanelType.PROPERTIES);
+            case MASK_BUILDER -> nameOf(PanelType.MASK);
+            case SCHEMATIC_BROWSER -> nameOf(PanelType.IO);
+            case CLIPBOARD_HISTORY -> nameOf(PanelType.CLIPBOARD);
+            case MULTI_GRADIENT -> nameOf(PanelType.GRADIENT_BUILDER);
+            case EXPORT -> "export";
+            case KEYBIND_SHEET -> "keyboard";
+            case PICKER -> "search";
+            case DEFORM_STUDIO -> "deform";
+            case SCATTER_STUDIO -> "scatter";
+            case ACTION_STUDIO -> "script";
+            case ENTITY_EDITOR -> "pose_stand";
+            case BLOCK_ENTITY_EDITOR -> "chest";
+            default -> {
+                for (PanelType t : PANELS.keySet()) if (t.name().equals(screen.name())) yield nameOf(t);
+                yield "command";
+            }
+        };
+    }
+
+    private static String nameOf(PanelType type) {
+        String path = of(type).getPath();
+        return path.substring(path.lastIndexOf('/') + 1, path.length() - ".png".length());
     }
 
     /** Whether every panel type has its own icon here. For the harness. */

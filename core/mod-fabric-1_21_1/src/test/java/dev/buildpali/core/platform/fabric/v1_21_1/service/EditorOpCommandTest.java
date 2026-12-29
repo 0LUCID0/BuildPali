@@ -1,12 +1,14 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import net.minecraft.util.math.BlockPos;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.EditorOpLine;
+import dev.buildpali.core.logic.shape.EditorShapes;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.TestCommandTree;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,9 +21,9 @@ import org.junit.jupiter.api.Test;
  */
 class EditorOpCommandTest {
 
-    private static final BlockPos AT = new BlockPos(3, 64, -7);
+    private static final BlockPos3i AT = BlockPos3i.of(3, 64, -7);
 
-    /** op, block slot, dir slot, mask slot, amount (and radius, the clicked block): one sample per opCommand case. */
+    /** op, block slot, dir slot, mask slot, amount (and radius, the clicked block): one sample per EditorOpLine case. */
     private static final Object[][] SAMPLES = {
         {"set", "stone", "", "", 1}, {"fill", "stone", "", "", 1}, {"replace", "stone", "", "dirt", 1},
         {"walls", "stone", "", "", 1}, {"faces", "stone", "", "", 1}, {"overlay", "grass_block", "", "", 1},
@@ -49,13 +51,37 @@ class EditorOpCommandTest {
         {"symmetry", "", "xzr4", "", 1, 1, AT}, {"symmetry", "", "", "", 1, 1, AT},
     };
 
+    private static String line(String op, String block, String dir, String mask, int amount) {
+        return line(op, block, dir, mask, amount, 0);
+    }
+
+    private static String line(String op, String block, String dir, String mask, int amount, int radius) {
+        return line(op, block, dir, mask, amount, radius, null);
+    }
+
+    private static String line(String op, String block, String dir, String mask, int amount, int radius, BlockPos3i at) {
+        return EditorOpLine.of(op, block, dir, mask, amount, radius, at);
+    }
+
+    @Test
+    void theShapeToolShowsALineTheTreeParses() {
+        CommandDispatcher<ServerCommandSource> d = TestCommandTree.open();
+        List<String> bad = new ArrayList<>();
+        for (String type : EditorShapes.KEYS) {
+            String cmd = EditorOpLine.shape(type, "stone", 5, 7, AT);
+            ParseResults<ServerCommandSource> parsed = d.parse("bp " + cmd, null);
+            if (cmd == null || !parsed.getExceptions().isEmpty() || parsed.getReader().canRead()) bad.add(type + " -> " + cmd);
+        }
+        assertTrue(bad.isEmpty(), () -> String.join("\n", bad));
+    }
+
     @Test
     void everyOperationButtonSendsALineTheTreeParses() {
         CommandDispatcher<ServerCommandSource> d = TestCommandTree.open();
         List<String> bad = new ArrayList<>();
         for (Object[] s : SAMPLES) {
-            String cmd = EditorOpActionDispatcher.opCommand((String) s[0], (String) s[1], (String) s[2], (String) s[3], (Integer) s[4],
-                s.length > 5 ? (Integer) s[5] : 0, s.length > 6 ? (BlockPos) s[6] : null);
+            String cmd = EditorOpLine.of((String) s[0], (String) s[1], (String) s[2], (String) s[3], (Integer) s[4],
+                s.length > 5 ? (Integer) s[5] : 0, s.length > 6 ? (BlockPos3i) s[6] : null);
             if (cmd == null) {
                 bad.add(s[0] + " -> no line");
                 continue;
@@ -71,31 +97,31 @@ class EditorOpCommandTest {
 
     @Test
     void theBuilderHandlesBecomeEditCommands() {
-        assertEquals("edit rotate 22.5 x", EditorOpActionDispatcher.opCommand("rotate_sel", "22.5", "x", "", 23));
-        assertEquals("edit rotate 90 y", EditorOpActionDispatcher.opCommand("rotate_sel", "", "", "", 90));
-        assertEquals("edit rotate 45 z", EditorOpActionDispatcher.opCommand("rotate_sel", "45.0", "z", "", 45));
-        assertEquals("edit flip x", EditorOpActionDispatcher.opCommand("flip_sel", "", "", "", 1));
-        assertEquals("edit extrude -3 north", EditorOpActionDispatcher.opCommand("extrude_sel", "", "north", "", -3));
-        assertNull(EditorOpActionDispatcher.opCommand("extrude_sel", "", "up", "", 0), "nothing to push");
+        assertEquals("edit rotate 22.5 x", line("rotate_sel", "22.5", "x", "", 23));
+        assertEquals("edit rotate 90 y", line("rotate_sel", "", "", "", 90));
+        assertEquals("edit rotate 45 z", line("rotate_sel", "45.0", "z", "", 45));
+        assertEquals("edit flip x", line("flip_sel", "", "", "", 1));
+        assertEquals("edit extrude -3 north", line("extrude_sel", "", "north", "", -3));
+        assertNull(line("extrude_sel", "", "up", "", 0), "nothing to push");
         assertEquals("generate path line stone 0.5 2 points=0,64,0;9,64,9",
-            EditorOpActionDispatcher.opCommand("path", "0,64,0; 9,64,9", "", "", 50, 2));
+            line("path", "0,64,0; 9,64,9", "", "", 50, 2));
         assertEquals("generate path surface smart stone 1 points=0,64,0;8,64,0;4,70,8",
-            EditorOpActionDispatcher.opCommand("surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0));
+            line("surface", "0,64,0;8,64,0;4,70,8", "", "", 1, 0));
     }
 
     @Test
     void thePointToolsBecomeCommandsAtTheClickedBlock() {
-        assertEquals("clipboard paste at=3,64,-7", EditorOpActionDispatcher.opCommand("paste_at", "", "", "", 1, 1, AT));
+        assertEquals("clipboard paste at=3,64,-7", line("paste_at", "", "", "", 1, 1, AT));
         assertEquals("near dress crops carrots 3 density=0.8 grown=true at=3,64,-7",
-            EditorOpActionDispatcher.opCommand("clentaminate", "carrots:grown", "crops", "", 80, 3, AT));
+            line("clentaminate", "carrots:grown", "crops", "", 80, 3, AT));
         assertEquals("generate text stone_bricks \"Hi \\\"there\\\"\" scale=2 depth=3 dir=east floor=true font=suit at=3,64,-7",
-            EditorOpActionDispatcher.opCommand("text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT));
+            line("text", "Hi \"there\"", "floor:east:suit", "stone_bricks", 2, 3, AT));
         assertEquals("near sign \"one\" \"two words\" \"\" \"four\" at=3,64,-7",
-            EditorOpActionDispatcher.opCommand("sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT));
+            line("sign_text", "one\ntwo words\n\nfour", "", "", 1, 1, AT));
         assertEquals("edit replace pairs stone andesite oak_log keep(spruce_log)",
-            EditorOpActionDispatcher.opCommand("palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1));
-        assertEquals("edit rotate 30 y displays=true", EditorOpActionDispatcher.opCommand("rotate_display", "30", "y", "", 30));
-        assertEquals("tool symmetry off at=3,64,-7", EditorOpActionDispatcher.opCommand("symmetry", "", "", "", 1, 1, AT));
+            line("palette_replace", "stone>andesite; oak_log>keep(spruce_log)", "", "", 1));
+        assertEquals("edit rotate 30 y displays=true", line("rotate_display", "30", "y", "", 30));
+        assertEquals("tool symmetry off at=3,64,-7", line("symmetry", "", "", "", 1, 1, AT));
     }
 
     @Test

@@ -3008,7 +3008,8 @@ class FabricBulkPlacementHelper {
             boolean hasBeNbt = beData != null && !beData.isEmpty();
             // Avoid firing block-update listeners twice when block-entity NBT immediately follows with its own update.
             int initialFlags = hasBeNbt ? (flags & ~net.minecraft.block.Block.NOTIFY_LISTENERS) : flags;
-            if (!world.setBlockState(bp, state, initialFlags)) {
+            // false also means "already that block": only a write the world refused is worth a line in the log
+            if (!world.setBlockState(bp, state, initialFlags) && world.getBlockState(bp) != state) {
                 LOGGER.warn("setBlockState returned false at " + bp + " for " + idStr);
             }
             if (hasBeNbt) {

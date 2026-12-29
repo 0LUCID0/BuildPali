@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system;
 
+import dev.buildpali.core.logic.command.EditorOpLine;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
@@ -395,9 +396,6 @@ public final class CommandCases {
                 }
                 // the packet ops the server turns into commands: its op table ("count" and
                 // "distr" pointed at /bp edit, which has neither)
-                try {
-                    var opCommand = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler")
-                        .getMethod("opCommand", String.class, String.class, String.class, String.class, int.class);
                     Object[][] ops = {
                         {"set", "stone", "", "", 1}, {"fill", "stone", "", "", 1}, {"replace", "dirt", "", "stone", 1},
                         {"walls", "stone", "", "", 1}, {"faces", "stone", "", "", 1}, {"overlay", "grass_block", "", "", 1},
@@ -414,12 +412,9 @@ public final class CommandCases {
                         {"undo", "", "", "", 1}, {"redo", "", "", "", 1}, {"undo_to", "", "", "", 3}, {"redo_to", "", "", "", 2}, {"physics", "", "on", "", 1}, {"physics", "", "off", "", 1},
                     };
                     for (Object[] o : ops) {
-                        Object c = opCommand.invoke(null, o[0], o[1], o[2], o[3], o[4]);
-                        sent.add(c == null ? "(op " + o[0] + " makes no command)" : (String) c);
+                        String c = EditorOpLine.of((String) o[0], (String) o[1], (String) o[2], (String) o[3], (Integer) o[4], 1, null);
+                        sent.add(c == null ? "(op " + o[0] + " makes no command)" : c);
                     }
-                } catch (Throwable t) {
-                    sent.add("(op table not reachable: " + t + ")");
-                }
                 List<String> prefixList = new ArrayList<>(new LinkedHashSet<>(paletteCommandPrefixes));
                 List<String> broken = onServer(server -> {
                     List<String> bad = new ArrayList<>();
