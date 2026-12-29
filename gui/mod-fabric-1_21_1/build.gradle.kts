@@ -197,7 +197,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // Expose remapped client compile-only deps (e.g. owo-lib) to headless JUnit tests such as EditorStyleTest
+    // Expose remapped client compile-only deps to headless JUnit tests such as EditorStyleTest
     classpath += sourceSets.getByName("client").compileClasspath
 }
 
@@ -253,9 +253,9 @@ tasks.register("prepareModsFolder") {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
-        // 기존 mods 폴더에서 buildpali-* 및 잔존 owo-lib-* jar 제거 (충돌 방지)
+        // 기존 mods 폴더에서 buildpali-* jar 제거 (충돌 방지)
         modsDir.listFiles()
-            ?.filter { it.isFile && (it.name.startsWith("buildpali-") || it.name.startsWith("owo-lib-")) }
+            ?.filter { it.isFile && it.name.startsWith("buildpali-") }
             ?.forEach { it.delete() }
 
         fun latestJarIn(dir: File): File? {
@@ -343,6 +343,3 @@ tasks.withType<JavaExec>().configureEach {
         dependsOn("generateRemapClasspath")
     }
 }
-// dev 환경에서 DataResultMixin/NbtCompoundMixin이 MixinExtras ClassCastException으로 인해 오류 발생.
-// 해당 mixin들을 owo.mixins.json에서 제거한 패치 jar를 생성하여 적용.
-// Loom의 설정 단계에서 modImplementation이 처리되기 전, 파일을 미리 생성해야 함.

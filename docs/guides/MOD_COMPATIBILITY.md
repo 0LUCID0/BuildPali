@@ -11,7 +11,6 @@ BuildPali가 함께 쓰는 모드와 어디서 부딪히는지, 어떻게 처리
 | 모드 | 버전 | 상태 | 부딪히는 곳 | 처리 |
 |---|---|---|---|---|
 | Fabric API | 0.115.6+1.21.1 (개발 고정) | 필수 | Moonrise가 요구하는 범위 | 0.110~0.115.x 사용 |
-| owo-lib | 0.12.15 이상 | GUI 필수 | — | `buildpali-gui`가 의존 |
 | Fabric Permissions API | 0.3.1 | jar 안에 포함 | 0.3.2 이상은 1.21.2 이상용 메서드를 부름 | 0.3.1 고정 |
 | LuckPerms 등 권한 모드 | — | 지원 | — | Permissions API로 답을 받음 |
 | Sodium | 0.8.13 | 지원 | `WorldRenderer.setupTerrain`을 통째로 바꿈 | GUI 믹스인 하나를 뺌 |

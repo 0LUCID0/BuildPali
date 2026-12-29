@@ -30,7 +30,6 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 - `README.md` — BuildPali 스크립트 인덱스
 - `audit_all_typecasts.py` — BuildPali 프로젝트 내 모든 형변환(Typecast) 구문 분류 및 안전성 분석 스크립트
 - `build_balanced_dataset.py` — Build a balanced dataset manifest from external Minecraft structure samples.
-- `clean_double_casts.py` — BuildPali (Screen)(Object) 및 (Component)(Object) 불필요 이중 형변환 전수 정제 스크립트
 - `clean_redundant_casts.py` — BuildPali 불필요한 형변환 제거 스크립트 (Clean Redundant Casts Script) 자바 코드 내 (int)(int) 및 (double)(double) 등의 중복/불필요한 형변환 패턴을 정제한다.
 - `cleanup_codebase.py` — One-off cleanup: updates legacy source comments and cleans up Java imports.
 - `cleanup_docs_archive.ps1` — Deletes archived docs older than a retention period, keeping README files.
@@ -45,7 +44,6 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 - `run_tests.bat` — Runs the core logic unit tests from a Windows prompt.
 - `safe_git_revert.py` — Safe Git Revert Script ====================== Safely revert workspace changes to a target commit or HEAD without risking loss of uncommitted changes or untracked files.
 - `setup_ml_env.ps1` — Creates the repo .venv and installs the offline ML workspace and its requirements.
-- `stack_combobox_rows.py` — Stack 'label + combobox/wide-button' rows vertically on narrow settings panels.
 - `strip_broken_emoji.py` — Remove Minecraft-unrenderable glyphs from GUI Java source.
 - `test_minecraft.bat` — Builds BuildPali and starts the dev client for a manual check.
 

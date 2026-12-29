@@ -322,13 +322,13 @@ tasks.register("prepareEngineMods") {
 
 tasks.register("cleanSharedMods") {
     group = "application"
-    description = "Clears all BuildPali/owo-lib jars from the shared mods folder"
+    description = "Clears all BuildPali jars from the shared mods folder"
     dependsOn("muteClientSound", "prepareEngineMods")
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         if (modsDir.exists()) {
             val deleted = modsDir.listFiles()
-                ?.filter { f -> f.isFile && (f.name.startsWith("buildpali-") || f.name.startsWith("owo-lib-")) }
+                ?.filter { f -> f.isFile && f.name.startsWith("buildpali-") }
                 ?.onEach { it.delete() }
                 ?.map { it.name }
                 ?: emptyList()
@@ -428,7 +428,7 @@ tasks.register("prepareExternalModsForClient") {
 // ─── runAllModsClient ─────────────────────────────────────────────────────────
 // Loom이 allModsClient run config에서 runAllModsClient 태스크를 자동 생성함.
 // 다른 buildpali 모듈은 Loom source set으로 관리 → classloader 충돌 없음.
-// 외부 모드(owo-lib-patched 등)만 mods 폴더에 준비.
+// 외부 모드만 mods 폴더에 준비.
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runAllModsClient" }.configureEach {
     dependsOn(tasks.named("prepareExternalModsForClient"))   // root 태스크 참조
     // 다른 모듈들이 컴파일돼야 Loom source set이 정상 로드됨

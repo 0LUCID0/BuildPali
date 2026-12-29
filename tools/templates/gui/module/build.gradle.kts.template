@@ -1,9 +1,3 @@
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
-import java.util.zip.ZipEntry
-import java.io.FileInputStream
-import java.io.FileOutputStream
-
 plugins {
     id("fabric-loom") version "1.8.+"
     `java-library`
@@ -19,42 +13,6 @@ val javaVersion    = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toStri
 
 group   = project.group
 version = project.version
-
-// ====== owo-lib 패치 (DataResultMixin/NbtCompoundMixin classloader 오류 방지) ======
-val patchedOwoLibOutputFile = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
-run {
-    if (!patchedOwoLibOutputFile.exists()) {
-        val owoLibJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/owo-lib")
-            .walkTopDown().maxDepth(5)
-            .firstOrNull { it.name.endsWith(".jar") && !it.name.contains("sources") }
-        try {
-            if (owoLibJar != null) {
-                patchedOwoLibOutputFile.parentFile.mkdirs()
-                val zipIn  = ZipInputStream(FileInputStream(owoLibJar))
-                val zipOut = ZipOutputStream(FileOutputStream(patchedOwoLibOutputFile))
-                try {
-                    var entry = zipIn.nextEntry
-                    while (entry != null) {
-                        val bytes = zipIn.readBytes()
-                        zipOut.putNextEntry(ZipEntry(entry.name))
-                        if (entry.name == "owo.mixins.json") {
-                            var patched = String(bytes, Charsets.UTF_8)
-                            for (mixin in listOf("DataResultMixin\$DataResultErrorMixin", "DataResultMixin", "NbtCompoundMixin")) {
-                                patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
-                            }
-                            zipOut.write(patched.toByteArray(Charsets.UTF_8))
-                            logger.lifecycle("[gui] owo-lib patched")
-                        } else {
-                            zipOut.write(bytes)
-                        }
-                        zipOut.closeEntry()
-                        entry = zipIn.nextEntry
-                    }
-                } finally { zipIn.close(); zipOut.finish(); zipOut.close() }
-            }
-        } catch (e: Exception) { logger.warn("[gui] owo-lib patch failed: ${e.message}") }
-    }
-}
 
 loom {
     splitEnvironmentSourceSets()
@@ -76,7 +34,6 @@ loom {
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
-    maven("https://maven.wispforest.io")
 }
 
 dependencies {
@@ -98,10 +55,20 @@ dependencies {
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-    // owo-lib: compile only; runtime uses patched jar via prepareModsFolder
-    modCompileOnlyApi("io.wispforest:owo-lib:0.12.15.4+1.21") {
-        exclude(group = "net.fabricmc.fabric-api")
+    // External GUI framework (non-vanilla): Dear ImGui (imgui-java)
+    val imguiVersion = rootProject.property("imgui_java_version").toString()
+    implementation("io.github.spair:imgui-java-binding:$imguiVersion")
+    include("io.github.spair:imgui-java-binding:$imguiVersion")
+    implementation("io.github.spair:imgui-java-lwjgl3:$imguiVersion") {
+        exclude(group = "org.lwjgl") // MUST exclude so we use Minecraft 1.21.1's LWJGL 3.3.3
     }
+    include("io.github.spair:imgui-java-lwjgl3:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-windows:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-windows:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-linux:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-linux:$imguiVersion")
+    runtimeOnly("io.github.spair:imgui-java-natives-macos:$imguiVersion")
+    include("io.github.spair:imgui-java-natives-macos:$imguiVersion")
 
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
     implementation("org.slf4j:slf4j-api:1.7.36")
@@ -161,11 +128,6 @@ tasks.register("prepareModsFolder") {
             ?.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
             ?.also { println("[OK] Copied buildpali-core.jar") }
             ?: println("[WARN] buildpali-core.jar not found")
-
-        if (patchedOwoLibOutputFile.exists()) {
-            patchedOwoLibOutputFile.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("[OK] Copied patched owo-lib")
-        }
     }
 }
 

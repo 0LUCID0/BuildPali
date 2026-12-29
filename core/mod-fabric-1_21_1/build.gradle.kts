@@ -218,10 +218,6 @@ dependencies {
     include("eu.pb4:common-protection-api:${rootProject.property("common_protection_api_version")}")
     // Dev runtime-only UI helper (not bundled into our mod jars)
     // modmenu�� mods ������ ���� �ε� (modLocalRuntime�� FabricLoaderImpl classloader ���� ����)
-    // owo-lib ?� allMods run???�함?��? ?�음:
-    // owo-lib 0.12.15.4+1.21?� Fabric Loader 0.16.x ?�경?�서
-    // DataResultMixin/NbtCompoundMixin ?�의 mixin??classloader ?�환??문제�??�래???�발.
-    // gui 모듈?� gui:runClient 개별 ?�으�??�스?�합?�다.
 
     // Rely on Loom/Fabric Loader for ASM runtime wiring.
 

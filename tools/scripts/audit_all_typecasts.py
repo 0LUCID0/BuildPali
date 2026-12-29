@@ -11,7 +11,7 @@ def main():
     print(f"[INFO] BuildPali 모든 형변환(Typecast) 구문 전수 정밀 분류 감사: {root}\n")
 
     primitive_casts = 0
-    owo_ui_casts = 0
+    ui_casts = 0
     mc_api_casts = 0
     other_casts = 0
 
@@ -47,7 +47,7 @@ def main():
                 if target_type in ['int', 'double', 'float', 'long', 'short', 'byte', 'char']:
                     primitive_casts += 1
                 elif target_type in ['Component', 'ButtonComponent', 'FlowLayout', 'Sizing', 'LabelComponent']:
-                    owo_ui_casts += 1
+                    ui_casts += 1
                 elif 'Block' in target_type or 'Item' in target_type or 'Entity' in target_type or 'Nbt' in target_type or 'Identifier' in target_type:
                     mc_api_casts += 1
                 else:
@@ -63,7 +63,7 @@ def main():
     print(f"[INFO] [전체 1,287개 형변환 구문 4대 카테고리 상세 분류]")
     print(f"  1. [PRIMITIVE] 수치/원시 타입 형변환 ((int), (float), (double)): {primitive_casts}개 ({primitive_casts/total_casts*100:.1f}%)")
     print(f"     -> Math.round(), 좌표 변환, 피벗 연산 수치 다운캐스팅")
-    print(f"  2. [UI] OwO-UI & 그래픽 컴포넌트 형변환 ((Component), (FlowLayout)): {owo_ui_casts}개 ({owo_ui_casts/total_casts*100:.1f}%)")
+    print(f"  2. [UI] 그래픽 컴포넌트 형변환 ((Component), (FlowLayout)): {ui_casts}개 ({ui_casts/total_casts*100:.1f}%)")
     print(f"     -> 2D/3D IDE 레이아웃 자식 컴포넌트 업/다운캐스팅")
     print(f"  3. [MC] 마인크래프트 API & 보셀 객체 형변환 ((BlockPos), (NbtCompound)): {mc_api_casts}개 ({mc_api_casts/total_casts*100:.1f}%)")
     print(f"     -> NBT 태그 및 좌표계 변환")

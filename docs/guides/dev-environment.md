@@ -75,7 +75,7 @@ tasks.register("prepareModsFolder") {
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
-        // core jar, modmenu, owo-lib-patched 등 복사
+        // core jar, modmenu 등 복사
     }
 }
 
@@ -93,12 +93,12 @@ tasks.named("prepareModsFolder") {
 ```kotlin
 tasks.register("cleanSharedMods") {
     group = "application"
-    description = "Clears all BuildPali/owo-lib jars from the shared mods folder"
+    description = "Clears all BuildPali jars from the shared mods folder"
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         if (modsDir.exists()) {
             modsDir.listFiles()
-                ?.filter { f -> f.isFile && (f.name.startsWith("buildpali-") || f.name.startsWith("owo-lib-")) }
+                ?.filter { f -> f.isFile && f.name.startsWith("buildpali-") }
                 ?.onEach { it.delete() }
         }
     }
@@ -147,12 +147,12 @@ loom {
 
 Loom이 `runAllModsClient` Gradle 태스크와 IntelliJ 런 설정을 자동 생성합니다.
 
-외부 모드(owo-lib-patched, modmenu, endec)만 mods 폴더에 준비:
+외부 모드(modmenu 등)만 mods 폴더에 준비:
 
 ```kotlin
 tasks.register("prepareExternalModsForClient") {
     dependsOn("cleanSharedMods")
-    doLast { /* owo-lib-patched, modmenu, endec 복사 */ }
+    doLast { /* modmenu 등 복사 */ }
 }
 ```
 
@@ -314,11 +314,6 @@ tasks.named<JavaExec>("runAllModsClient") {
 
 - **원인**: `generateRemapClasspath`가 UP-TO-DATE로 구버전(CP949 인코딩) 파일 재사용
 - **해결**: `.gradle/loom-cache/remapClasspath.txt`, `launch.cfg` 삭제 후 재실행
-
-### LabelComponent ArrayIndexOutOfBoundsException
-
-- **원인**: `Components.label(Text.empty())` — owo-lib이 빈 텍스트 tooltip 렌더링 시 index -1 접근
-- **해결**: `Components.label(Text.literal(" "))` (공백 한 칸) 사용
 
 ### `sponge-mixin` exclude 제거 (AI 모듈)
 

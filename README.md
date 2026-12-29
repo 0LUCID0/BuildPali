@@ -12,7 +12,7 @@ Fabric 1.21.1(JDK 21) 기반 Minecraft 월드 편집·지형·3D 입출력·AI �
 |------|-------------|------|
 | [`:api`](api/README.md) | `:api` | 플랫폼 독립 공유 계약·인터페이스·3D 메시/복셀·노이즈/하이트맵/브러시 계약 (Minecraft 의존 없음) |
 | [`:core`](core/README.md) | `:core:logic`, `:core:mod-fabric-1_21_1` | 선택 영역, 편집 세션, 클립보드, 히스토리, 도형, 마스크, `/bp` 명령어 및 패킷 엔진 |
-| [`:gui`](gui/README.md) | `:gui:mod-fabric-1_21_1` | owo-lib 기반 인게임 UI (Creative HUD, 도킹 패널, 설정 모달, 2계층 색상 관리 시스템, 3D/선택 렌더러, 인게임 테스트 하네스) |
+| [`:gui`](gui/README.md) | `:gui:mod-fabric-1_21_1` | Dear ImGui 기반 인게임 UI (Creative HUD, 도킹 패널, 설정 모달, 2계층 색상 관리 시스템, 3D/선택 렌더러, 인게임 테스트 하네스) |
 | [`:terrain`](terrain/README.md) | `:terrain:logic`, `:terrain:mod-fabric-1_21_1` | 지형 브러시 구현체, 수력/열 침식, L-System 수목 생성 |
 | [`:3dio`](3dio/README.md) | `:3dio:logic`, `:3dio:mod-fabric-1_21_1` | OBJ/glTF/STL/PLY 및 `.schem`/`.litematic`/`.nbt` 입출력, 복셀라이저 구현 |
 | [`:ai`](ai/README.md) | `:ai:logic`, `:ai:mod-fabric-1_21_1` | 7계층 AI 에이전트·문법/WFC·물리/레드스톤 시뮬레이터·VLM 비평 및 `/bp ai` |
