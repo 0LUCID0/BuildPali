@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * The history view's rows as the server last sent them (core's history-list receiver calls
- * {@link #set} by reflection): "time\twhat it did", the undo side first — most recent
+ * {@link #set}): "time\twhat it did", the undo side first — most recent
  * first — then the redo side, next first.
  */
 public final class HistoryListStore {

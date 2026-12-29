@@ -1,6 +1,8 @@
 package dev.buildpali.gui.fabric;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.client.BuildPaliCoreFabricModClient;
 import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.integration.CoreEditorView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SelectionBoxRenderer;
@@ -38,6 +40,7 @@ public class GuiClientInitializer implements ClientModInitializer {
     public void onInitializeClient() {
         GuiManager.initialize(MinecraftClient.getInstance());
         GuiEventHandler.initialize();
+        BuildPaliCoreFabricModClient.setEditor(new CoreEditorView());
 
         // 3D 선택 박스 렌더러 등록
         SelectionBoxRenderer.register();

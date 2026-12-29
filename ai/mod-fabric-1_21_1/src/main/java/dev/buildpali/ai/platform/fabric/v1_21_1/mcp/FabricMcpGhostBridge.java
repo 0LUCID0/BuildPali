@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import dev.buildpali.ai.logic.mcp.EditProposal;
 import dev.buildpali.ai.logic.mcp.InMemoryMcpWorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
@@ -11,10 +12,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,43 +20,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Bridges staged MCP {@link EditProposal} block maps to the client ghost preview renderer
- * via {@code VisualizerNetworkHandler.sendGhostBlockMap(player, map, false)} using reflection
- * so {@code ai:mod-fabric-1_21_1} stays decoupled from {@code core:mod-fabric-1_21_1} at compile time.
- */
+/** Shows the blocks of a proposed MCP edit ({@link EditProposal}) as ghost blocks to the players it concerns. */
 public class FabricMcpGhostBridge {
 
-    private static final Logger LOG = LoggerFactory.getLogger("buildpali-ai-mcp");
-    private static final String VISUALIZER_CLASS =
-            "dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler";
-
     public static final int MAX_PREVIEW_BLOCKS = 16_384;
-
-    private volatile boolean resolved;
-    private volatile Method sendGhostBlockMapMethod;
 
     public boolean sendProposalPreview(ServerWorld world, EditProposal proposal) {
         if (world == null || proposal == null) {
             return false;
         }
-        Method send = resolveSendMethod();
-        if (send == null) {
-            return false;
-        }
         Map<BlockPos, Integer> ghostMap = toGhostBlockMap(proposal, MAX_PREVIEW_BLOCKS);
-        return dispatchToTargets(world, proposal.getPlayerId(), send, ghostMap);
+        return dispatchToTargets(world, proposal.getPlayerId(), ghostMap);
     }
 
     public boolean clearProposalPreview(ServerWorld world, String playerId) {
         if (world == null) {
             return false;
         }
-        Method send = resolveSendMethod();
-        if (send == null) {
-            return false;
-        }
-        return dispatchToTargets(world, playerId, send, Collections.emptyMap());
+        return dispatchToTargets(world, playerId, Collections.emptyMap());
     }
 
     /**
@@ -100,18 +79,13 @@ public class FabricMcpGhostBridge {
     }
 
     private boolean dispatchToTargets(
-            ServerWorld world, String playerId, Method send, Map<BlockPos, Integer> ghostMap) {
+            ServerWorld world, String playerId, Map<BlockPos, Integer> ghostMap) {
         MinecraftServer server = world.getServer();
         Runnable task = () -> {
             List<ServerPlayerEntity> targets = findTargets(world, playerId);
             for (ServerPlayerEntity player : targets) {
-                try {
-                    // clipboard=false renders at world coordinates in ClipboardGhostStore.getDragBlocks()
-                    send.invoke(null, player, ghostMap, Boolean.FALSE);
-                } catch (Throwable t) {
-                    LOG.debug("Failed to send MCP ghost preview to {}: {}",
-                            player.getName().getString(), t.toString());
-                }
+                // clipboard=false renders at world coordinates in ClipboardGhostStore.getDragBlocks()
+                VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, false);
             }
         };
         if (server != null && !server.isOnThread()) {
@@ -142,25 +116,5 @@ public class FabricMcpGhostBridge {
             }
         }
         return new ArrayList<>(world.getPlayers());
-    }
-
-    private Method resolveSendMethod() {
-        if (resolved) {
-            return sendGhostBlockMapMethod;
-        }
-        synchronized (this) {
-            if (resolved) {
-                return sendGhostBlockMapMethod;
-            }
-            try {
-                Class<?> cls = Class.forName(VISUALIZER_CLASS);
-                sendGhostBlockMapMethod = cls.getMethod(
-                        "sendGhostBlockMap", ServerPlayerEntity.class, Map.class, boolean.class);
-            } catch (Throwable t) {
-                LOG.debug("VisualizerNetworkHandler unavailable for MCP ghost previews: {}", t.toString());
-            }
-            resolved = true;
-            return sendGhostBlockMapMethod;
-        }
     }
 }

@@ -1,8 +1,10 @@
 package dev.buildpali.gui.integration;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.client.BlueprintInstallPacketSender;
+import dev.buildpali.core.platform.fabric.v1_21_1.client.EditorActionPacketSender;
+import dev.buildpali.core.platform.fabric.v1_21_1.client.NbtEditPacketSender;
 import net.minecraft.util.math.BlockPos;
 
-import java.lang.reflect.Method;
 import net.minecraft.util.math.Direction;
 import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import java.nio.ByteBuffer;
@@ -18,52 +20,18 @@ import java.util.function.Consumer;
 import org.slf4j.LoggerFactory;
 
 /**
- * Reflection bridge from the GUI module to the core client's
- * {@code EditorActionPacketSender}. The editor GUI talks to the server through
- * a structured C2S packet (AXIOM-style) rather than {@code /bp} chat commands;
- * reflection keeps the gui↔core modules compile-isolated (same approach as
- * {@code SculptModeHandler}).
- * <p>Parts: reflective sender lookup and server-support check · log of executed commands · one send method per editor
+ * Everything the editor asks of the server, sent as structured packets through the core client's senders rather than as
+ * {@code /bp} chat commands.
+ * <p>Parts: server-support check and field limits · log of executed commands · one send method per editor
  * action (schematics, brushes, selection, entities, capabilities, queries)
  */
 public final class GuiEditorPackets {
 
     private GuiEditorPackets() {}
 
-    private static Method sendMethod;
-    private static Method canSendMethod;
-    private static boolean resolved = false;
-
-    private static synchronized Method sender() {
-        if (!resolved) {
-            resolved = true;
-            try {
-                Class<?> c = Class.forName(
-                    "dev.buildpali.core.platform.fabric.v1_21_1.client.EditorActionPacketSender");
-                sendMethod = c.getMethod("send",
-                    String.class, String.class, String.class, String.class,
-                    int.class, int.class, BlockPos.class, String.class);
-                canSendMethod = c.getMethod("canSend");
-            } catch (Throwable t) {
-                sendMethod = null;
-                canSendMethod = null;
-            }
-        }
-        return sendMethod;
-    }
-
-    /**
-     * Returns true when connected server supports the BuildPali editor packet channel (or if core packet sender
-     * isn't loaded in standalone unit/screen contexts).
-     */
+    /** Returns true when the connected server supports the BuildPali editor packet channel. */
     public static boolean isServerSupported() {
-        sender();
-        if (canSendMethod == null) return true;
-        try {
-            return Boolean.TRUE.equals(canSendMethod.invoke(null));
-        } catch (Throwable t) {
-            return true;
-        }
+        return EditorActionPacketSender.canSend();
     }
 
     private static void send(String tool, String action, String brushType, String block,
@@ -76,11 +44,7 @@ public final class GuiEditorPackets {
                 len(brushType), len(block), len(mask));
             return;
         }
-        Method m = sender();
-        if (m == null) return;
-        try {
-            m.invoke(null, tool, action, brushType, block, radius, amount, center, mask);
-        } catch (Throwable ignored) {}
+        EditorActionPacketSender.send(tool, action, brushType, block, radius, amount, center, mask);
     }
 
     /** Longest block / pattern text one action carries (the core payload's limit). */
@@ -95,28 +59,18 @@ public final class GuiEditorPackets {
 
     /**
      * Axiom's Clipboard Installation: sends a blueprint share code ({@code /bp schematic code}) for the
-     * server to install into the library. Through the core client's sender, by reflection.
+     * server to install into the library.
      */
     public static boolean installBlueprint(String code) {
-        try {
-            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.BlueprintInstallPacketSender");
-            return Boolean.TRUE.equals(c.getMethod("send", String.class).invoke(null, code));
-        } catch (Throwable t) {
-            return false;
-        }
+        return BlueprintInstallPacketSender.send(code);
     }
 
     /**
      * NBT editor: ask for {@code target}'s NBT ({@code block:x,y,z} or {@code entity:<uuid>};
-     * empty {@code snbt}), or merge {@code snbt} into it. Through the core client's sender.
+     * empty {@code snbt}), or merge {@code snbt} into it.
      */
     public static boolean nbtEdit(String target, String snbt) {
-        try {
-            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.NbtEditPacketSender");
-            return Boolean.TRUE.equals(c.getMethod("send", String.class, String.class).invoke(null, target, snbt));
-        } catch (Throwable t) {
-            return false;
-        }
+        return NbtEditPacketSender.send(target, snbt);
     }
 
     /** Bind the GUI brush server-side. */

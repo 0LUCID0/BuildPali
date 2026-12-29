@@ -1,7 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
-import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
 import java.util.Map;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.util.hit.BlockHitResult;
 
 
@@ -11,6 +9,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.Environment;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -18,8 +17,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.item.PickaxeItem;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
@@ -32,16 +31,16 @@ import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbRequestPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.ObjectThumbUploadPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
-import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerHandshakePayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
-import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Client entry point of the core mod: receives the server's editor packets and turns wand clicks into server requests.
  *
- * <p>Parts: server-to-client packet receivers (selection, ghost blocks, lists, thumbnails, permissions) · disconnect
- * reset · wand attack/use callbacks · client tick for air clicks · wand packet sending
+ * <p>Parts: server-to-client packet receivers, handed to the editor ({@link EditorView}) · object thumbnails drawn for
+ * the server · wand attack/use callbacks · client tick for air clicks · wand packet sending
  */
 @Environment(EnvType.CLIENT)
 public class BuildPaliCoreFabricModClient implements ClientModInitializer {
@@ -61,388 +60,39 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // in BuildPaliCoreFabricMod's common initializer which runs on both client and server.
         // Doing it again here would result in duplicate registration warnings.
 
-        // ── Register ghost-block (clipboard preview) S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.GHOST_ID,
-                (payload, context) -> {
-                    Map<BlockPos, Integer> blocks = payload.blocks();
-                    // Forward to GUI module's ClipboardGhostStore via reflection; the flag keeps
-                    // a move/clone drag snapshot from replacing the paste preview.
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore");
-                        storeClass.getMethod("setBlocks", Map.class, boolean.class)
-                            .invoke(null, blocks, payload.clipboard());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register ghost-block receiver", e);
-        }
+        toEditor(SelectionCustomPayloads.GHOST_ID, (editor, p) -> editor.ghostBlocks(p.blocks(), p.clipboard()));
+        register(SelectionCustomPayloads.SELECTION_ID, (p, context) -> {
+            VisualizerClientInit.STATE.updateSelection(p.pos1(), p.pos2());   // the core's own box
+            withEditor(editor -> editor.selection(p.pos1(), p.pos2()));
+        });
+        toEditor(SelectionCustomPayloads.SELECTION_SHAPE_ID, (editor, p) -> editor.selectionShape(p.packed(), p.part(), p.parts()));
+        toEditor(SelectionCustomPayloads.REGISTRY_IDS_ID, (editor, p) -> editor.registryIds(p.kind(), p.ids()));
+        toEditor(SelectionCustomPayloads.ALIAS_LIST_ID, (editor, p) -> editor.aliases(p.rows()));
+        toEditor(SelectionCustomPayloads.SCHEM_LIST_ID, (editor, p) -> editor.schematics(p.entries()));
+        toEditor(SelectionCustomPayloads.SCHEM_THUMB_ID,
+            (editor, p) -> editor.schematicThumbnail(p.name(), p.size(), p.pixels(), p.previewComplete()));
+        toEditor(SelectionCustomPayloads.HISTORY_LIST_ID, (editor, p) -> editor.history(p.entries(), p.undoCount()));
+        toEditor(SelectionCustomPayloads.CLIP_HISTORY_ID, (editor, p) -> editor.clipboardHistory(p.rows(), p.cursor()));
+        toEditor(SelectionCustomPayloads.JOBS_ID,
+            (editor, p) -> editor.jobs(p.rows(), p.waiting(), p.msptHundredths(), p.queued()));
+        toEditor(SelectionCustomPayloads.WORLD_RULES_ID, (editor, p) -> editor.worldRules(p.rules()));
+        toEditor(NbtViewPayload.ID, (editor, p) -> editor.nbt(p.target(), p.snbt()));
+        toEditor(SelectionCustomPayloads.VERIFY_ID, (editor, p) -> {
+            if (p.clear()) editor.clearVerification();
+            else editor.verification(p.anchor(), p.blocks());
+        });
+        toEditor(AiChatEventPayload.ID, EditorView::aiEvent);
+        toEditor(SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID,
+            (editor, p) -> editor.permissions(p.permissions(), p.landProtectionActive(), p.singleplayerHost()));
+        toEditor(SelectionCustomPayloads.PROTECTION_PREVIEW_ID,
+            (editor, p) -> editor.protectionPreview(p.origin(), p.sizeX(), p.sizeY(), p.sizeZ(), p.blockedBits()));
+        register(ObjectThumbRequestPayload.ID,
+            (p, context) -> context.client().execute(() -> withEditor(editor -> uploadThumbnail(editor, p))));
 
-        // ── Register selection S2C receiver ──
-        // Updates both the core VisualizerClientInit.STATE and the GUI EditorState (via reflection)
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.SELECTION_ID,
-                (payload, context) -> {
-                    BlockPos p1 = payload.pos1();
-                    BlockPos p2 = payload.pos2();
-
-                    // Update core renderer state
-                    VisualizerClientInit.STATE.updateSelection(p1, p2);
-
-                    // Update GUI EditorState via reflection (GUI mod may not be loaded)
-                    try {
-                        Class<?> stateClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState");
-                        Object instance = stateClass.getMethod("get").invoke(null);
-                        stateClass.getMethod("updatePos1", BlockPos.class)
-                            .invoke(instance, p1);
-                        stateClass.getMethod("updatePos2", BlockPos.class)
-                            .invoke(instance, p2);
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register selection receiver", e);
-        }
-
-        // ── Registry ids (features, structures) for the pickers ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.REGISTRY_IDS_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore");
-                        storeClass.getMethod("set", String.class, List.class).invoke(null, payload.kind(), payload.ids());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register registry-ids receiver", e);
-        }
-
-        // ── Aliases the player can run, for the command palette ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(SelectionCustomPayloads.ALIAS_LIST_ID, (payload, context) -> {
-                try {
-                    Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AliasListStore")
-                        .getMethod("set", List.class).invoke(null, payload.rows());
-                } catch (Exception failure) {
-                    LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                }
-            });
-        } catch (Exception e) {
-            LOGGER.warn("Could not register alias-list receiver", e);
-        }
-
-        // ── Register schematic (blueprint) list S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.SCHEM_LIST_ID,
-                (payload, context) -> {
-                    List<String> entries = payload.entries();
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
-                        storeClass.getMethod("setEntries", List.class).invoke(null, entries);
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register schematic-list receiver", e);
-        }
-
-        // ── History timeline S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.HISTORY_LIST_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore");
-                        storeClass.getMethod("set", List.class, int.class)
-                            .invoke(null, payload.entries(), payload.undoCount());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register history-list receiver", e);
-        }
-
-        // ── NBT view S2C receiver (the NBT editor) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                NbtViewPayload.ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore");
-                        storeClass.getMethod("set", String.class, String.class)
-                            .invoke(null, payload.target(), payload.snbt());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register nbt-view receiver", e);
-        }
-
-        // ── Clipboard history S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.CLIP_HISTORY_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore");
-                        storeClass.getMethod("set", List.class, int.class)
-                            .invoke(null, payload.rows(), payload.cursor());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register clipboard-history receiver", e);
-        }
-
-        // ── Jobs S2C receiver (the job monitor) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.JOBS_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore");
-                        storeClass.getMethod("set", List.class, int.class, int.class, List.class)
-                            .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths(), payload.queued());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register jobs receiver", e);
-        }
-
-        // ── World rules S2C receiver (the world panel's levers) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.WORLD_RULES_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore");
-                        storeClass.getMethod("set", List.class).invoke(null, payload.rules());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register world-rules receiver", e);
-        }
-
-        // ── Selection shape S2C receiver (a selection that is not a plain box) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.SELECTION_SHAPE_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore");
-                        storeClass.getMethod("setPart", long[].class, int.class, int.class)
-                            .invoke(null, (Object) payload.packed(), payload.part(), payload.parts());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register selection-shape receiver", e);
-        }
-
-        // ── Blueprint thumbnail S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.SCHEM_THUMB_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
-                        storeClass.getMethod("setThumbnail", String.class, int.class, int[].class, boolean.class)
-                            .invoke(null, payload.name(), payload.size(), payload.pixels(), payload.previewComplete());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register blueprint-thumbnail receiver", e);
-        }
-
-        // ── Hybrid object-archive textured thumbnail S2C -> render -> C2S upload ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                ObjectThumbRequestPayload.ID,
-                (payload, context) -> {
-                    try {
-                        Map<BlockPos, Integer> blocks = ObjectThumbRequestPayload.unpackBlocks(payload.lz4Blocks());
-                        if (blocks.isEmpty()) return;
-                        MinecraftClient mc = context.client();
-                        int size = Math.max(16, Math.min(BlueprintThumbnail.MAX_THUMBNAIL_DIM, payload.size()));
-                        String archiveName = payload.archiveName();
-                        mc.execute(() -> {
-                            try {
-                                Class<?> rendererClass = Class.forName(
-                                    "dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer");
-                                int[] pixels = (int[]) rendererClass
-                                    .getMethod("render", Map.class, int.class)
-                                    .invoke(null, blocks, size);
-                                byte[] bpt1 = BlueprintThumbnail.encodeAbgrThumbnail(size, size, pixels);
-                                if (bpt1 != null && ClientPlayNetworking.canSend(ObjectThumbUploadPayload.ID)) {
-                                    ClientPlayNetworking.send(new ObjectThumbUploadPayload(archiveName, bpt1));
-                                }
-                            } catch (Exception failure) {
-                                LOGGER.debug("Could not render textured object-archive thumbnail (is the GUI mod there?)", failure);
-                            }
-                        });
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not decode object-archive thumbnail request", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register object-archive thumbnail request receiver", e);
-        }
-
-        // ── Register schematic verification S2C receiver ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.VERIFY_ID,
-                (payload, context) -> {
-                    if (payload.clear()) {
-                        // Clear via reflection (GUI mod may not be loaded)
-                        try {
-                            Class<?> storeClass = Class.forName(
-                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore");
-                            storeClass.getMethod("clear").invoke(null);
-                        } catch (Exception failure) {
-                            LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                        }
-                    } else {
-                        // Set verification data
-                        try {
-                            Class<?> storeClass = Class.forName(
-                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore");
-                            storeClass.getMethod("setVerification",
-                                BlockPos.class, Map.class)
-                                .invoke(null, payload.anchor(), payload.blocks());
-                        } catch (Exception failure) {
-                            LOGGER.debug("Could not hand a server payload to the editor (is the GUI mod there?)", failure);
-                        }
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register verification receiver", e);
-        }
-
-        // ── AI chat structured S2C receiver (separates LLM replies from logs) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                AiChatEventPayload.ID,
-                (payload, context) -> context.client().execute(() -> {
-                    try {
-                        Class<?> mgrClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager");
-                        mgrClass.getMethod("onStructuredEvent",
-                            String.class, String.class, String.class, List.class,
-                            int.class, int.class, boolean.class, String.class)
-                            .invoke(null,
-                                payload.turnId(),
-                                payload.kind(),
-                                payload.text(),
-                                payload.commands(),
-                                payload.current(),
-                                payload.total(),
-                                payload.pendingApproval(),
-                                payload.jobId());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand an AI event payload to the editor (is the GUI mod there?)", failure);
-                    }
-                })
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register AI chat event receiver", e);
-        }
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> withEditor(EditorView::disconnected));
 
         // Register client-side attack block callback for Shift+Left click
         AttackBlockCallback.EVENT.register(BuildPaliCoreFabricModClient::onAttackBlock);
-
-        // ── Permission summary S2C receiver (§9.5) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore");
-                        storeClass.getMethod("set", Map.class, boolean.class, boolean.class)
-                            .invoke(null, payload.permissions(), payload.landProtectionActive(), payload.singleplayerHost());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand permission summary to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register permission-summary receiver", e);
-        }
-
-        // ── Land protection preview S2C receiver (§7 / §9.5) ──
-        try {
-            ClientPlayNetworking.registerGlobalReceiver(
-                SelectionCustomPayloads.PROTECTION_PREVIEW_ID,
-                (payload, context) -> {
-                    try {
-                        Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore");
-                        storeClass.getMethod("set", BlockPos.class, int.class, int.class, int.class, byte[].class)
-                            .invoke(null, payload.origin(), payload.sizeX(), payload.sizeY(), payload.sizeZ(),
-                                payload.blockedBits());
-                    } catch (Exception failure) {
-                        LOGGER.debug("Could not hand protection preview to the editor (is the GUI mod there?)", failure);
-                    }
-                }
-            );
-        } catch (Exception e) {
-            LOGGER.warn("Could not register protection-preview receiver", e);
-        }
-
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            try {
-                Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore")
-                    .getMethod("reset").invoke(null);
-                Class.forName("dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientProtectionStore")
-                    .getMethod("clear").invoke(null);
-            } catch (Exception ignored) {
-            }
-        });
 
         // Register client-side use item callback for Shift+Right click on air
         UseItemCallback.EVENT.register(BuildPaliCoreFabricModClient::onUseItem);
@@ -451,6 +101,54 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(BuildPaliCoreFabricModClient::onClientTick);
 
         LOGGER.info("BuildPali Core client ready");
+    }
+
+    private static volatile EditorView editor;
+
+    /** Called once by the GUI module when it starts (before any server is joined). */
+    public static void setEditor(EditorView view) {
+        editor = view;
+    }
+
+    private static void withEditor(Consumer<EditorView> action) {
+        EditorView e = editor;
+        if (e == null) return;   // the GUI module is not installed
+        try {
+            action.accept(e);
+        } catch (RuntimeException failure) {   // thrown on, it would disconnect the client
+            LOGGER.warn("The editor could not take a server packet", failure);
+        }
+    }
+
+    private static <T extends CustomPayload> void toEditor(CustomPayload.Id<T> id, BiConsumer<EditorView, T> hand) {
+        register(id, (payload, context) -> withEditor(e -> hand.accept(e, payload)));
+    }
+
+    /** One channel that cannot be registered must not stop the others. */
+    private static <T extends CustomPayload> void register(CustomPayload.Id<T> id,
+                                                           ClientPlayNetworking.PlayPayloadHandler<T> handler) {
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(id, handler);
+        } catch (RuntimeException e) {
+            LOGGER.warn("Could not register the receiver of {}", id.id(), e);
+        }
+    }
+
+    /** Draws an object archive's blocks with this player's textures, which a server cannot do, and sends the picture back. */
+    private static void uploadThumbnail(EditorView editor, ObjectThumbRequestPayload request) {
+        Map<BlockPos, Integer> blocks;
+        try {
+            blocks = ObjectThumbRequestPayload.unpackBlocks(request.lz4Blocks());
+        } catch (Exception e) {
+            LOGGER.warn("Could not read an object thumbnail request", e);
+            return;
+        }
+        if (blocks.isEmpty()) return;
+        int size = Math.max(16, Math.min(BlueprintThumbnail.MAX_THUMBNAIL_DIM, request.size()));
+        byte[] picture = BlueprintThumbnail.encodeAbgrThumbnail(size, size, editor.renderBlocks(blocks, size));
+        if (picture != null && ClientPlayNetworking.canSend(ObjectThumbUploadPayload.ID)) {
+            ClientPlayNetworking.send(new ObjectThumbUploadPayload(request.archiveName(), picture));
+        }
     }
 
     /**

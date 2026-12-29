@@ -174,8 +174,6 @@ class BatchQueuePumpController {
                                 nextIdx = total;
                             }
                             qb.next = nextIdx;
-                            qb.ticksElapsed.incrementAndGet();
-                            BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
                         } else {
                         int startIndex = qb.offset + qb.next;
                         int end = PackedPos.runEnd(qb.packedPositions, startIndex, qb.offset + total, MICRO_BATCH_SIZE);
@@ -192,8 +190,6 @@ class BatchQueuePumpController {
                             nextIdx = total;
                         }
                         qb.next = nextIdx;
-                        qb.ticksElapsed.incrementAndGet();
-                        BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
                     }
                 }
                 if (qb.next >= total) {
@@ -288,8 +284,6 @@ class BatchQueuePumpController {
                     qb.stats.addCompletedBatch(ok);
                 }
                 qb.next = boxTotal;
-                qb.ticksElapsed.incrementAndGet();
-                BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, ok + fail);
                 finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
             }
             return;
@@ -306,8 +300,6 @@ class BatchQueuePumpController {
                 nextIdx = boxTotal;
             }
             qb.next = nextIdx;
-            qb.ticksElapsed.incrementAndGet();
-            BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
             if (qb.next >= boxTotal) {
                 finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
             } else {
@@ -350,10 +342,6 @@ class BatchQueuePumpController {
         BatchStatsTracker.updateGlobalBps(success + failure, processingTime);
         qb.clearPrepared();
         qb.complete(cancelled, success, failure, processingTime);
-
-        try {
-            BatchProgressFeedbackHelper.removeScoreboardJob(qb.batch.getSourceId(), qb.batch.getBatchId());
-        } catch (Throwable ignored) {}
 
         synchronized (workerLock) {
             workerLock.notifyAll();

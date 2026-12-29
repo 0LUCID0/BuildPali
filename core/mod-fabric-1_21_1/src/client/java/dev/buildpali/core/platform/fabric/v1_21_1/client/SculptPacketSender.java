@@ -14,15 +14,6 @@ import org.slf4j.LoggerFactory;
  * reference {@link dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload}
  * and {@link net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking}.</p>
  *
- * <p>The GUI module ({@code SculptModeHandler}) invokes this via reflection to
- * maintain the compile-time isolation between the two modules:</p>
- *
- * <pre>
- * Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender")
- *     .getMethod("send", String.class, String.class, BlockPos.class, int.class, float.class, String.class)
- *     .invoke(null, op, falloff, center, radius, strength, material);
- * </pre>
- *
  * <h3>Responsibility boundaries</h3>
  * <ul>
  *   <li><strong>GUI module (SculptModeHandler)</strong> — collects inputs,

@@ -5,8 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
  * Client-side C2S sender for Axiom's Clipboard Installation: a blueprint share code the editor
- * found on the OS clipboard. The GUI module calls it by reflection, like
- * {@link EditorActionPacketSender}, to keep gui and core compiled apart.
+ * found on the OS clipboard.
  */
 public final class BlueprintInstallPacketSender {
 

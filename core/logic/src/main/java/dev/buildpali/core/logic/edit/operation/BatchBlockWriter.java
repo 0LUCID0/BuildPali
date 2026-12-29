@@ -95,15 +95,14 @@ class BatchBlockWriter {
 
                 Block before = worldAccess.getBlock(pos);
                 Block blockToPlace = GlobalBlockPalette.getBlock(blockId);
-                if (blockToPlace != null) {
-                    worldAccess.setBlock(pos, blockToPlace);
-                } else {
-                    worldAccess.setBlockPacked(packedPos, blockId);
+                if (blockToPlace == null) {   // an id the palette does not know: writing air would lose the block there
+                    failureCount++;
+                    continue;
                 }
-                Block after = GlobalBlockPalette.getBlock(blockId);
+                worldAccess.setBlock(pos, blockToPlace);
 
                 if (callback != null) {
-                    callback.onBlockChange(batchId, pos, before, after);
+                    callback.onBlockChange(batchId, pos, before, blockToPlace);
                 }
                 successCount++;
             } catch (Exception e) {

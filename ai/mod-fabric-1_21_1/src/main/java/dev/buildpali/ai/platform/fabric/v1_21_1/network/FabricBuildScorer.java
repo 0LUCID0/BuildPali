@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.network;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
 import dev.buildpali.ai.logic.analysis.evaluation.PlatformBuildScorer;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler;
@@ -15,12 +16,7 @@ import java.util.List;
 public final class FabricBuildScorer implements PlatformBuildScorer {
     @Override
     public Map<EvaluationDimension, Integer> calculateScores(String playerId) {
-        MinecraftServer server = null;
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            server = (MinecraftServer) coreModClass.getMethod("getServer").invoke(null);
-        } catch (Exception ignored) {}
-
+        MinecraftServer server = BuildPaliCoreFabricMod.getServer();
         if (server != null) {
             List<ServerPlayerEntity> players = server.getPlayerManager().getPlayerList();
             if (!players.isEmpty()) {

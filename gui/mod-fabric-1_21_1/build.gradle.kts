@@ -14,7 +14,7 @@ val loaderVersion = rootProject.property("mc_1_21_1_fabric_loader").toString()
 val fabricApiVersion = rootProject.property("mc_1_21_1_fabric_api").toString()
 val javaVersion = rootProject.property("mc_1_21_1_java").toString().toInt()
 
-group   = project.group
+group   = "dev.buildpali.gui"   // own coordinates: every mod-fabric project has the same name, and Gradle would take this one for the core
 version = project.version
 
 base {
@@ -141,14 +141,8 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
 
-    // 2. Core mod jar (dev 환경 compileOnly)
-    val coreBuildDir = rootProject.projectDir.resolve("core/mod-fabric-1_21_1/build/libs")
-    val jarName = "buildpali-core-fabric-1_21_1-${project.version}"
-    val coreDevJar = coreBuildDir.resolve("$jarName-dev.jar")
-
-    if (coreDevJar.exists()) {
-        compileOnly(files(coreDevJar))
-    }
+    // 2. The core mod, which this one requires (fabric.mod.json): compiled against, never nested
+    "clientCompileOnly"(project(":core:mod-fabric-1_21_1", "namedElements")) { isTransitive = false }
     // Do not add core remapped jar into modLocalRuntime; it can trigger remapJar metadata rewrite failures.
 
     // 3. Fabric + Minecraft

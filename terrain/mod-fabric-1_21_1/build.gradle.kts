@@ -11,7 +11,7 @@ val loaderVersion = rootProject.property("mc_1_21_1_fabric_loader").toString()
 val fabricApiVersion = rootProject.property("mc_1_21_1_fabric_api").toString()
 val javaVersion = rootProject.property("mc_1_21_1_java").toString().toInt()
 
-group = project.group
+group = "dev.buildpali.terrain"   // own coordinates: every mod-fabric project has the same name, and Gradle would take this one for the core
 version = project.version
 
 base {

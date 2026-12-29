@@ -25,6 +25,8 @@
     "ChunkHolderLookupInvoker",
     "ChunkDataSenderAccessor",
     "ChunkHolderUpdatesAccessor",
+    "ChunkTicketManagerInvoker",
+    "CommandNodeAccessor",
     "SkyLightProviderAccess",
     "LightStorageAccess",
     "ChunkSectionVersionMixin",

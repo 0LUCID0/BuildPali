@@ -337,7 +337,6 @@ Batches block changes and coordinates edit execution.
 - `BatchBlockWriter.java` — Handles physical block writing to WorldAccess for queued batches.
 - `BatchDataPacker.java` — Handles serialization/packing of BatchOperation changes into flattened primitive arrays.
 - `BatchProcessor.java` — Writes the block changes of one batch to the world on the scheduler, stopping early when the batch is cancelled.
-- `BatchProgressFeedbackHelper.java` — Handles actionbar and scoreboard progress reporting via reflection for BatchQueue.
 - `BatchQueueCancellationHandler.java` — Handles batch cancellation and emergency stopping for BatchQueueImpl.
 - `BatchQueueImpl.java` — High-performance asynchronous batch operation queue.
 - `BatchQueueMetrics.java` — Collects metrics for batch queue operations.
@@ -866,6 +865,7 @@ Regression tests for core logic edit operation behavior.
 - `SectionHaloEditTest.java` — Verifies chunk-column section-halo streaming parity, box-fill coalescing, border eviction, fallback, and column commands.
 - `SectionRunsTest.java` — A section's blocks reach a bulk writer in one run, so the writer can replace a section an edit fills whole: a set walks its box a section at a time, a full buffer keeps its last section back for the rest of it, a chun...
 - `TickBudgetTrackerTest.java` — Verifies remaining-tick-time budgeting, minimum floor, vanilla backlog yielding, and rolling overhead clamping.
+- `UnknownPaletteIdTest.java` — A block id the palette does not know is counted as failed and writes nothing (it used to write air).
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/edit/paint
 
@@ -1032,7 +1032,8 @@ Connects client-side editing services to the game.
 - `BlockColorsPacketSender.java` — Client-side C2S sender for the block colours of the player's pack.
 - `BlueprintInstallPacketSender.java` — Client-side C2S sender for Axiom's Clipboard Installation: a blueprint share code the editor found on the OS clipboard.
 - `BuildPaliCoreFabricModClient.java` — Client entry point of the core mod: receives the server's editor packets and turns wand clicks into server requests.
-- `EditorActionPacketSender.java` — Client-side C2S sender for the editor GUI's interactive tools (AXIOM-style — no chat commands).
+- `EditorActionPacketSender.java` — Sends the editor's tool actions to the server as structured packets (no chat commands).
+- `EditorView.java` — What the core client hands to the editor: the contents of the server's packets.
 - `NbtEditPacketSender.java` — Client-side C2S sender for the NBT editor (read or merge a target's NBT).
 - `SculptPacketSender.java` — Client-side packet sender for sculpt/mesh-deform actions.
 - `SelectionRenderer.java` — Fallback selection box renderer for the core module.
@@ -1356,10 +1357,12 @@ Hooks game events and rendering for editor behavior.
 - `ChunkHolderUpdatesAccessor.java` — Exposes ChunkHolder.blockUpdatesBySection and pendingBlockUpdates so whole-section writes can register one full-section delta packet directly without 4,096 per-block hash inserts.
 - `ChunkLoadRefDebugMixin.java` — DEBUG: records each chunk holder's loads (with who asked) and reference releases; see ChunkRefDebug.
 - `ChunkSectionVersionMixin.java` — Increments a per-section version counter whenever ChunkSection.setBlockState mutates a block.
+- `ChunkTicketManagerInvoker.java` — Reads what keeps a chunk loaded, as text, for the stalled-unload log (ChunkUnloadStallDebugMixin).
 - `ChunkUnloadStallDebugMixin.java` — DEBUG: a chunk whose unload is retried over and over (vanilla retries until the holder is savable: reference count 0 and its saving future done) is logged once, with its reference count, saving future, level, tickets...
 - `ClientConnectionFramingMixin.java` — Forces real length-prefix framing on integrated (local) server connections.
 - `CommandCompletionMixin.java` — A completion request for a /bp line that ends in a $name is answered with the player's variables.
 - `CommandLineMixin.java` — Every command (chat, the GUI's command packet, tool and macro commands) passes here: a /bp line with $names is filled and run in its place (with for=(...) once per number), and a /bp tool brush line that binds a brush...
+- `CommandNodeAccessor.java` — The child maps of a command node: Brigadier can add a command but has no call that removes one (dropped aliases).
 - `DecoderHandlerMixin.java` — Universal safety net for DecoderHandler — see docs/guides/networking/PACKET_SPECIFICATION.md §5.
 - `HandSwingMixin.java` — A left click into the air sends nothing but the arm swing, so this is where the server learns of it (WorldEdit hooks the same packet).
 - `HeldFeedbackFlushMixin.java` — A tool's last position, still held back from chat while its run of clicks settles (CompassService), goes out before any command of the player's runs: chat shows where the selection went before what was done with it.
@@ -1417,7 +1420,7 @@ Applies editing services to the live game world.
 - `BlockTextPlacer.java` — Places block text (/bp generate text, the editor's text tool) in the world, with the font it asks for.
 - `BlockUpdates.java` — /bp edit update [shapes|physics] — WorldEdit's //update.
 - `BlueprintInstall.java` — Axiom's Clipboard Installation: a blueprint share code (made by /bp schematic code) that the editor found on the OS clipboard, installed into the library's installed/ folder and made the player's clipboard.
-- `BuildPaliExtensionLoader.java` — 리플렉션을 통한 BuildPali 확장 모듈(3dio, terrain, ai 등) 동적 탐색 및 로더.
+- `BuildPaliExtensionLoader.java` — Starts the installed extension modules (3dio, ai...) and gives them the core's services (history, selections).
 - `BuildRules.java` — Game rules builders flip while they work (Axiom's World Properties): falling blocks that stay put, farmland nobody tramples, a player nothing hurts.
 - `Capabilities.java` — Axiom's building capabilities that need the server: Infinite Reach (a reach attribute), Replace Mode, Force Place and Angel Placement (the held block written where you click, against any face, or in mid-air) and Tinke...
 - `Clentaminator.java` — The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.

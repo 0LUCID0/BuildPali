@@ -764,7 +764,7 @@ tasks.register("staticAudit") {
         val external = File(root, "docs/external-names.txt").takeIf { it.exists() }?.readLines()
             ?.map { it.substringBefore("#").trim() }?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
         val camel = Regex("""^[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+$""")
-        val records = setOf("docs/CHANGELOG.md", "docs/AUDITS.md")
+        val records = setOf("docs/CHANGELOG.md", "docs/AUDITS.md", "docs/BENCHMARK_ARCHIVE.md")
         tracked.filter { p ->
             (p.endsWith(".md") && p !in records && (p.startsWith("docs/") || p.matches(Regex("""[^/]+/README\.md|[^/]+/[^/]+/README\.md|AGENT\.md""")))) ||
                 p.endsWith("package-info.java")
@@ -942,6 +942,22 @@ tasks.register("staticAudit") {
                         problems += "${rel(f)}: uses StringArgumentType.greedyString() outside OptionsArgument allowlist (add option via OptionsArgument or update staticAudit allowlist if free-text)"
                     }
                 }
+        }
+
+        // 21. classes and members looked up by name break only at run time (AGENTS.md, reflection): allowed for the light
+        //     engine mods, which may not be installed, and for the dev runs' launcher. The in-game harness is not checked.
+        run {
+            val allowed = setOf("StarlightLightWriter.java", "StarlightChunkRelighter.java", "LauncherWrapper.java")
+            val lookup = Regex("""\bClass\.forName\(|\.getMethod\(|\.getDeclared(Method|Field|Constructor)\(|\bsetAccessible\(""")
+            fileTree(root) {
+                include("*/src/main/java/**/*.java", "*/*/src/main/java/**/*.java", "*/*/src/client/java/**/*.java")
+                exclude("**/build/**", "**/util/testing/**")
+            }.filter { it.name !in allowed }.forEach { f ->
+                f.readLines().forEachIndexed { i, line ->
+                    if (lookup.containsMatchIn(line))
+                        problems += "${rel(f)}:${i + 1}: looks a class or member up by name (call it directly; core to GUI: EditorView; Minecraft internals: a mixin accessor)"
+                }
+            }
         }
 
         if (problems.isNotEmpty()) {

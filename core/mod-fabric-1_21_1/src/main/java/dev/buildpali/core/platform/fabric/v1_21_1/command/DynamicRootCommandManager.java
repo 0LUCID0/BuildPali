@@ -6,13 +6,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.mixin.CommandNodeAccessor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
-import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -218,22 +217,9 @@ public final class DynamicRootCommandManager {
 
     @SuppressWarnings("unchecked")
     private static void removeLiteralNode(CommandDispatcher<ServerCommandSource> dispatcher, String literalName) {
-        try {
-            CommandNode<ServerCommandSource> root = dispatcher.getRoot();
-            Field childrenField = CommandNode.class.getDeclaredField("children");
-            childrenField.setAccessible(true);
-            Map<String, CommandNode<ServerCommandSource>> children =
-                (Map<String, CommandNode<ServerCommandSource>>) childrenField.get(root);
-            children.remove(literalName);
-
-            Field literalsField = CommandNode.class.getDeclaredField("literals");
-            literalsField.setAccessible(true);
-            Map<String, LiteralCommandNode<ServerCommandSource>> literals =
-                (Map<String, LiteralCommandNode<ServerCommandSource>>) literalsField.get(root);
-            literals.remove(literalName);
-        } catch (Exception e) {
-            LOGGER.warn("Failed to remove root literal '" + literalName + "' via reflection", e);
-        }
+        var root = (CommandNodeAccessor<ServerCommandSource>) dispatcher.getRoot();
+        root.buildpali$children().remove(literalName);
+        root.buildpali$literals().remove(literalName);
     }
 
     private static int executeRoot(CommandContext<ServerCommandSource> ctx, RootCommandEntry entry, String extraArgs) {

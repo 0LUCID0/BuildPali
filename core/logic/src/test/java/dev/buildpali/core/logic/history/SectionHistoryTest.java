@@ -348,7 +348,6 @@ class SectionHistoryTest {
             arr[((pos.getY() & 15) << 8) | ((pos.getZ() & 15) << 4) | (pos.getX() & 15)] = block;
         }
 
-        @Override public void setBlockPacked(long packedPos, int blockId) { }
         @Override public String getWorldName() { return "test"; }
         @Override public void flush() { }
         @Override public void spawnEntity(EntityData entity) { }

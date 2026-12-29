@@ -1,7 +1,8 @@
 package dev.buildpali.io.platform.fabric.v1_21_1;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 import java.nio.file.Files;
 import java.util.Map.Entry;
-import java.util.UUID;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
@@ -32,7 +33,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import net.minecraft.block.Block;
 
@@ -132,16 +132,7 @@ public class SchematicCommands {
     }
 
     private static Text optionErrorText(OptionException e) {
-        try {
-            Class<?> coreClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object text = coreClass.getMethod("msg", String.class, Object[].class)
-                .invoke(null, "msg.option." + e.key(), new Object[]{"word", e.word()});
-            if (text instanceof Text t) return t;
-        } catch (Exception ignored) {
-            // Fall back to 3dio's own translation when core mod class isn't reachable.
-        }
-        return Text.translatable("schem.verify.bad_option", e.word());
+        return BuildPaliCoreFabricMod.msg("msg.option." + e.key(), "word", e.word());
     }
 
     private static int executeVerifyStart(CommandContext<ServerCommandSource> ctx,
@@ -157,23 +148,9 @@ public class SchematicCommands {
         // Resolve anchor
         BlockPos anchor = anchorOverride;
         if (anchor == null) {
-            try {
-                // Try to get pos1 from core via reflection
-                Class<?> coreClass = Class.forName(
-                    "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-                Object sel = coreClass
-                    .getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
-                if (sel != null) {
-                    Object p1 = sel.getClass().getMethod("getPos1").invoke(sel);
-                    if (p1 != null) {
-                        int x = (int) p1.getClass().getMethod("getX").invoke(p1);
-                        int y = (int) p1.getClass().getMethod("getY").invoke(p1);
-                        int z = (int) p1.getClass().getMethod("getZ").invoke(p1);
-                        anchor = new BlockPos(x, y, z);
-                    }
-                }
-            } catch (Exception ignored) {}
+            var selection = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            BlockPos3i pos1 = selection == null ? null : selection.getPos1();
+            if (pos1 != null) anchor = new BlockPos(pos1.getX(), pos1.getY(), pos1.getZ());
             if (anchor == null) anchor = player.getBlockPos();
         }
 
@@ -243,21 +220,8 @@ public class SchematicCommands {
             } catch (Exception ex) { /* skip */ }
         }
 
-        // Send to client via core's network handler
-        try {
-            Class<?> netClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler");
-            netClass.getMethod("markPlayerAsMod", UUID.class)
-                .invoke(null, player.getUuid());
-            netClass.getMethod("sendVerificationMap",
-                ServerPlayerEntity.class,
-                BlockPos.class,
-                Map.class)
-                .invoke(null, player, anchor, rawMap);
-        } catch (Exception e) {
-            player.sendMessage(Text.translatable("schem.verify.packet_failed"), false);
-            return 0;
-        }
+        VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
+        VisualizerNetworkHandler.sendVerificationMap(player, anchor, rawMap);
 
         final int total = rawMap.size();
         final BlockPos finalAnchor = anchor;
@@ -271,13 +235,7 @@ public class SchematicCommands {
     private static int executeVerifyStop(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        try {
-            Class<?> netClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler");
-            netClass.getMethod("clearVerification",
-                ServerPlayerEntity.class)
-                .invoke(null, player);
-        } catch (Exception ignored) {}
+        VisualizerNetworkHandler.clearVerification(player);
         player.sendMessage(Text.translatable("schem.verify.stopped"), false);
         return 1;
     }

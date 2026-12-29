@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.api.network.BridgeConnection;
 import dev.buildpali.core.logic.network.CommonBridgeClient;
 import com.google.gson.Gson;
@@ -75,27 +76,13 @@ public class BuildPaliBridge implements BridgeConnection {
                 sync.addProperty("hand", player.getMainHandStack().getItem().getName().getString());
 
                 String selInfo = "none";
-                try {
-                    Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-                    Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                            .invoke(null, player.getUuidAsString());
-                    if (selService != null) {
-                        boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                        if (isComplete) {
-                            Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                            Object max = selService.getClass().getMethod("getMax").invoke(selService);
-                            if (min != null && max != null) {
-                                int x1 = (int) min.getClass().getMethod("getX").invoke(min);
-                                int y1 = (int) min.getClass().getMethod("getY").invoke(min);
-                                int z1 = (int) min.getClass().getMethod("getZ").invoke(min);
-                                int x2 = (int) max.getClass().getMethod("getX").invoke(max);
-                                int y2 = (int) max.getClass().getMethod("getY").invoke(max);
-                                int z2 = (int) max.getClass().getMethod("getZ").invoke(max);
-                                selInfo = String.format("%dx%dx%d", (x2-x1+1), (y2-y1+1), (z2-z1+1));
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {}
+                var selection = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+                if (selection != null && selection.isComplete()) {
+                    var min = selection.getMin();
+                    var max = selection.getMax();
+                    selInfo = String.format("%dx%dx%d", max.getX() - min.getX() + 1, max.getY() - min.getY() + 1,
+                        max.getZ() - min.getZ() + 1);
+                }
                 sync.addProperty("selection", selInfo);
 
                 sendMessage(gson.toJson(sync));

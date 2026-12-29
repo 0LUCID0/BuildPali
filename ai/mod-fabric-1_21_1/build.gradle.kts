@@ -11,7 +11,7 @@ val loaderVersion = rootProject.property("mc_1_21_1_fabric_loader").toString()
 val fabricApiVersion = rootProject.property("mc_1_21_1_fabric_api").toString()
 val javaVersion = rootProject.property("mc_1_21_1_java").toString().toInt()
 
-group = project.group
+group = "dev.buildpali.ai"   // own coordinates: every mod-fabric project has the same name, and Gradle would take this one for the core
 version = project.version
 
 base {
@@ -70,6 +70,8 @@ dependencies {
     // Core (compileOnly to avoid bundling)
     compileOnly(project(":core:logic"))
     runtimeOnly(project(":core:logic"))
+    // the core mod, which this one requires (fabric.mod.json)
+    compileOnly(project(":core:mod-fabric-1_21_1", "namedElements")) { isTransitive = false }
 
 
     // Fabric + Minecraft

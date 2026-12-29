@@ -177,9 +177,8 @@ CLI 표준 이름을 GUI·패킷·아이콘이 따릅니다. 표준 ID와 토큰
 - 기반 모델은 시작하는 시점에 고릅니다.
 
 ### 9. 선택 항목
-- **모듈 경계 리플렉션과 죽은 설정 정리** (2026-12-19 [점검](AUDITS.md)):
-  - `ai` 모듈의 선택 영역 읽기(`AiSelectionSupport`, `AiSpatialAnchorHelper`, `AiAnalysisHandler`, `BuildEvaluationHandler`, `BuildPaliBridge`)와 `SchematicCommands` verify 기준점을 문자열 리플렉션 대신 `SelectionAccess`로 읽습니다. verify는 pos1이 없을 때 현재 위치를 쓴다고 알립니다.
-  - `SelectionPersistenceService`의 없는 설정 메서드 리플렉션과 빈 catch를 지우고 기본값을 상수로 둡니다.
+- **코드 정리** (2026-12-19 [점검](AUDITS.md)):
+  - `/bp schematic verify`는 pos1이 없을 때 현재 위치를 기준으로 쓴다고 알립니다.
   - 나간 플레이어의 항목(`CompassService`, `EditorBrushActionDispatcher`, `ServerSculptHandler`)을 접속 종료 처리에서 지웁니다.
 - **인게임 서버 툴용 수정키(Ctrl/Alt) 패킷 확장**: 인게임 손 아이템 툴까지 `Ctrl`/`Alt` 조합을 확장하려면 클라이언트→서버 입력 보조 패킷 설계가 추가로 필요합니다.
 

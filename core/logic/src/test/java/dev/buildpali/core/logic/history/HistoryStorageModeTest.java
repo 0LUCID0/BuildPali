@@ -151,7 +151,6 @@ class HistoryStorageModeTest {
 
         @Override public Block getBlock(BlockPos3i pos) { Block b = blocks.get(pos); return b != null ? b : AIR; }
         @Override public void setBlock(BlockPos3i pos, Block block) { blocks.put(pos, block); }
-        @Override public void setBlockPacked(long packedPos, int blockId) {}
         @Override public String getWorldName() { return "test"; }
         @Override public void flush() {}
         @Override public void spawnEntity(EntityData entityData) {}

@@ -13,12 +13,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.chunk.WorldChunk;
 
-import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -151,17 +148,6 @@ public final class ShapeBiomeGhostHelper {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /** Find a 4-arg set(int,int,int,T) method on a class or its supertypes. */
-    public static Method findSetMethod(Class<?> cls) {
-        for (Method m : cls.getMethods()) {
-            if ("set".equals(m.getName()) && m.getParameterCount() == 4) {
-                m.setAccessible(true);
-                return m;
-            }
-        }
-        return null;
     }
 
     /**

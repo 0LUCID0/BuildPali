@@ -524,8 +524,8 @@ Prepares build requests and execution context for AI commands.
 Connects the local MCP server to Fabric world access, proposal previews and server lifecycle events.
 
 - `FabricMcpCommandRunner.java` — Runs MCP command.run lines as the calling player on the server thread, through the server's own dispatcher, so a tool call is checked (types, ranges, permission nodes) exactly as the same command typed in chat.
-- `FabricMcpCoreServices.java` — CoreServices implementation for ai:mod-fabric-1_21_1.
-- `FabricMcpGhostBridge.java` — Bridges staged MCP EditProposal block maps to the client ghost preview renderer via VisualizerNetworkHandler.sendGhostBlockMap(player, map, false) using reflection so ai:mod-fabric-1_21_1 stays decoupled from core:mod...
+- `FabricMcpCoreServices.java` — The core's selections, clipboards and history as the MCP tools read and change them, so that an assistant works on the same ones as the player.
+- `FabricMcpGhostBridge.java` — Shows the blocks of a proposed MCP edit (EditProposal) as ghost blocks to the players it concerns.
 - `FabricMcpService.java` — Runtime lifecycle manager for the BuildPali Fabric MCP v1 HTTP JSON-RPC server.
 - `FabricMcpWorldAccess.java` — Fabric McpWorldAccess adapter backed by the active ServerWorld, falling back to an in-memory world when no server world is active (e.g., headless tests).
 
@@ -539,7 +539,7 @@ Mixins the AI module needs inside Minecraft itself; registered in the AI module'
 
 Exchanges editor messages across the platform boundary.
 
-- `AiChatEventBridge.java` — Reflection bridge to AiChatPackets in buildpali-core.
+- `AiChatEventBridge.java` — Sends the steps of an AI turn (status, reply, progress, done, error) to a player's editor as structured events, so that it need not read them out of the chat.
 - `FabricBuildScorer.java` — Fabric 환경에서 플레이어 데이터 및 블록 데이터를 수집하여 점수를 계산하는 PlatformBuildScorer의 Fabric 전용 구현체.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric
@@ -588,6 +588,7 @@ Starts the development game client with the module classpath.
 ## ai/mod-fabric-1_21_1/src/test/java/dev/buildpali/ai/platform/fabric/v1_21_1/mcp
 
 - `FabricMcpServiceTest.java` — Pins the in-game MCP service: HTTP lifecycle, propose/approve/apply and reject, /bp mcp subcommands, tracing, and ghost previews.
+- `InMemoryCoreServices.java` — Selections and history kept in memory, for tests of the MCP service that run without the core mod.
 
 ## ai/mod-forge-1_21_1
 

@@ -3,8 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import java.util.function.Consumer;
 
 /**
- * The NBT editor's target as the server last sent it (core's nbt-view receiver calls {@link #set}
- * by reflection, on the client thread). The panel asks for a target and waits for the answer with
+ * The NBT editor's target as the server last sent it (core's nbt-view receiver calls {@link #set}, on the client thread). The panel asks for a target and waits for the answer with
  * {@link #awaitNext} to open the editor on what the server has.
  */
 public final class NbtViewStore {

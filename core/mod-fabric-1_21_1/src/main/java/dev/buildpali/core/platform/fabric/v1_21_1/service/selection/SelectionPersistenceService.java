@@ -1,10 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.selection;
-import java.lang.reflect.Method;
 import net.fabricmc.loader.api.FabricLoader;
 
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -28,6 +26,7 @@ import java.util.UUID;
  * Keeps players' selections across rejoins and restarts by restoring on join and autosaving to selections.json.
  */
 public final class SelectionPersistenceService {
+    private static final int AUTOSAVE_SECONDS = 30;
 
     /**
      * How long a player's saved selection is kept since it was saved, and how many are kept at most (the newest). The
@@ -122,29 +121,6 @@ public final class SelectionPersistenceService {
                             if (s == null) return;
                             // Update in-memory cache; actual disk flush is done by autosave or server stopping
                             persistedSelectionsCache.put(pid, SelectionStorage.fromService(s));
-                            // If config requests immediate flush on disconnect, perform it
-                            try {
-                                BuildPaliConfig cfgLocal = BuildPaliCoreFabricMod.getConfig();
-                                boolean flushOnDisconnect = false;
-                                if (cfgLocal != null) {
-                                    try {
-                                        Method m = cfgLocal.getClass().getMethod("isSelectionPersistenceFlushOnDisconnect");
-                                        Object r = m.invoke(cfgLocal);
-                                        if (r instanceof Boolean) flushOnDisconnect = (Boolean) r;
-                                    } catch (Throwable ignored) {}
-                                }
-                                if (flushOnDisconnect) {
-                                    try {
-                                        Path cfgp = FabricLoader.getInstance().getConfigDir();
-                                        Path file = cfgp.resolve("buildpali").resolve("selections.json");
-                                        Map<String, SelectionStorage.PersistedSelection> toSaveNow = new HashMap<>(persistedSelectionsCache);
-                                        saveWithRetry(file, toSaveNow);
-                                        LOGGER.debug("Performed immediate flush of selection for player {} on disconnect", pid);
-                                    } catch (Throwable t) {
-                                        LOGGER.warn("Immediate flush on disconnect failed", t);
-                                    }
-                                }
-                            } catch (Throwable ignored) {}
                             LOGGER.debug("Cached selection for player {} on disconnect (will be flushed by autosave)", pid);
                         } catch (Throwable ignored) {}
                     });
@@ -153,28 +129,9 @@ public final class SelectionPersistenceService {
         } catch (Throwable ignored) {}
     }
 
-    // Schedule periodic autosave of persistedSelectionsCache if enabled in config
+    // Schedule periodic autosave of persistedSelectionsCache
     public static void startPersistenceAutosave() {
         try {
-            BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
-            boolean enabled = true;
-            int intervalSeconds = 30;
-            if (cfg != null) {
-                try {
-                    Method m = cfg.getClass().getMethod("isSelectionPersistenceEnabled");
-                    Object r = m.invoke(cfg);
-                    if (r instanceof Boolean) enabled = (Boolean) r;
-                } catch (Throwable ignored) {}
-                try {
-                    Method m2 = cfg.getClass().getMethod("getSelectionPersistenceIntervalSeconds");
-                    Object r2 = m2.invoke(cfg);
-                    if (r2 instanceof Number) intervalSeconds = Math.max(5, ((Number) r2).intValue());
-                } catch (Throwable ignored) {}
-            }
-            if (!enabled) {
-                LOGGER.debug("Selection persistence disabled by config");
-                return;
-            }
             if (persistenceFuture != null && !persistenceFuture.isCancelled()) persistenceFuture.cancel(false);
             persistenceFuture = getScheduler().scheduleAtFixedRate(() -> {
                 try {
@@ -186,7 +143,7 @@ public final class SelectionPersistenceService {
                 } catch (Throwable t) {
                     LOGGER.warn("Autosave failed", t);
                 }
-            }, intervalSeconds, intervalSeconds, TimeUnit.SECONDS);
+            }, AUTOSAVE_SECONDS, AUTOSAVE_SECONDS, TimeUnit.SECONDS);
         } catch (Throwable ignored) {}
     }
 

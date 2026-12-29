@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
+import dev.buildpali.api.spi.CoreServices;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
 import dev.buildpali.ai.logic.mcp.EditProposal;
@@ -37,7 +38,7 @@ public class FabricMcpService {
 
     private final Path tokenFile;
     private final Path traceFile;
-    private final FabricMcpCoreServices coreServices;
+    private final CoreServices coreServices;
     private final FabricMcpWorldAccess worldAccess;
     private final FabricMcpGhostBridge ghostBridge;
     private final McpToolServer toolServer;
@@ -48,16 +49,16 @@ public class FabricMcpService {
     private McpHttpServer httpServer;
 
     public FabricMcpService(Path configRoot) {
-        this(configRoot, new FabricMcpGhostBridge());
+        this(configRoot, new FabricMcpGhostBridge(), new FabricMcpCoreServices());
     }
 
-    public FabricMcpService(Path configRoot, FabricMcpGhostBridge ghostBridge) {
+    FabricMcpService(Path configRoot, FabricMcpGhostBridge ghostBridge, CoreServices coreServices) {
         Objects.requireNonNull(configRoot, "configRoot");
         Path mcpDir = configRoot.resolve("mcp");
         this.tokenFile = mcpDir.resolve("mcp-token.txt");
         this.traceFile = mcpDir.resolve("mcp-trace.jsonl");
         this.config = buildConfig(McpServerConfig.DEFAULT_PORT);
-        this.coreServices = new FabricMcpCoreServices();
+        this.coreServices = Objects.requireNonNull(coreServices, "coreServices");
         this.worldAccess = new FabricMcpWorldAccess(() -> activeWorld);
         this.ghostBridge = Objects.requireNonNull(ghostBridge, "ghostBridge");
         this.toolServer = new McpToolServer(coreServices, worldAccess, config);
@@ -72,7 +73,7 @@ public class FabricMcpService {
         return activeWorld;
     }
 
-    public FabricMcpCoreServices getCoreServices() {
+    public CoreServices getCoreServices() {
         return coreServices;
     }
 

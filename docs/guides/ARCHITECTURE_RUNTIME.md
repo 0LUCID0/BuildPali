@@ -19,7 +19,8 @@
 
 - **월드를 바꾸는 코드는 모두 서버에 있습니다.** 싱글플레이도 통합 서버에서 같은 코드가 돕니다. 그래서 싱글에서 되는 것은 전용 서버에서도 같은 방식으로 됩니다.
 - **GUI는 채팅을 보내지 않습니다.** GUI 버튼의 `/bp ...` 명령은 `GuiEditorPackets.bpCommand`가 `editor_action` 패킷(op `bp_command`)에 담아 보내고, 서버가 그 플레이어로 실행합니다. 1.21에서는 채팅 메시지 앞의 `/`가 명령이 아니라 글자로 취급되기 때문입니다(2026-09-12 이전에는 버튼 약 70개가 공개 채팅에 글을 올리기만 했습니다).
-- **gui 모듈은 core 클래스 이름을 직접 쓰지 못합니다.** 두 모듈은 따로 컴파일됩니다. 새 C2S 페이로드는 core의 클라이언트 쪽(`core/.../src/client/java/.../client/`)에 보내는 클래스를 두고, `GuiEditorPackets`가 리플렉션으로 부릅니다(`EditorActionPacketSender` 참고).
+- **기능 모듈은 코어를 직접 부릅니다.** gui·3dio·ai는 코어 모드가 있어야만 켜지므로 코어를 컴파일 의존으로 두고 클래스를 이름 문자열로 찾지 않습니다. 새 C2S 페이로드는 코어의 클라이언트 쪽(`core/.../src/client/java/.../client/`)에 보내는 클래스를 두고 `GuiEditorPackets`가 부릅니다(`EditorActionPacketSender` 참고).
+- **코어는 GUI를 모릅니다.** 서버에서 받은 내용은 코어의 `EditorView` 인터페이스로 넘기고, gui의 `CoreEditorView`가 받아 화면의 저장소에 넣습니다. 새 S2C 페이로드는 `EditorView`에 메서드를 더합니다. GUI가 없으면 받는 쪽이 없어 버려집니다.
 
 ### 모듈 경계
 

@@ -1,4 +1,5 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAgentHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiConfigHandler;
@@ -42,22 +43,7 @@ public final class AiCommands {
 
         LiteralArgumentBuilder<ServerCommandSource> ai = CommandManager.literal("ai")
                 .requires(source -> PermissionUtil.hasPermission(source, "buildpali.ai", 2))
-                .executes(ctx -> {
-                    try {
-                        Class<?> helpCommands = Class.forName(
-                                "dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands");
-                        Object result = helpCommands
-                                .getMethod("showCategoryPage", ServerCommandSource.class, String.class)
-                                .invoke(null, ctx.getSource(), "ai");
-                        if (result instanceof Integer) {
-                            return (Integer) result;
-                        }
-                        return Command.SINGLE_SUCCESS;
-                    } catch (Throwable ignored) {
-                        ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.root_usage"), false);
-                        return Command.SINGLE_SUCCESS;
-                    }
-                });
+                .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "ai"));
 
         ai.then(CommandManager.literal("status")
                 .executes(AiStatusHandler::executeStatus));
@@ -323,17 +309,6 @@ public final class AiCommands {
     }
 
 
-    // ...existing code...
     // Tree analysis moved to AiAnalysisHandler
-
-    /**
-     * Selection 정보를 포맷팅된 문자열로 반환 (공개 유틸리티, AiAnalysisHandler로 위임)
-     * 예: "cuboid 20x15x8 (2400 blocks) filled(65%) stone(45%) oak_log(30%)"
-     */
-    public static String getSelectionInfo(ServerPlayerEntity player) {
-        return AiAnalysisHandler.getSelectionInfo(player);
-    }
-
-    // ...existing code...
     // Strategy performance monitoring moved to AiStrategyHandler (Phase 10)
 }

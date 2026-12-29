@@ -1,11 +1,13 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1;
+import dev.buildpali.ai.logic.pipeline.PromptLoader;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CategoryHelp;
 import dev.buildpali.ai.logic.bridge.AiAuditBridgeHandler;
 import dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
 import dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -48,16 +50,9 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     .getGameDir().resolve(DIR_BUILDPALI).resolve(DIR_AI).resolve(DIR_PROMPTS);
             Files.createDirectories(promptsDir);
 
-            // PromptLoader는 선택적으로 연결한다. 클래스가 빠져도 모드 초기화는 계속 진행한다.
-            try {
-                Class<?> promptLoaderClass = Class.forName("dev.buildpali.ai.logic.pipeline.PromptLoader");
-                Method setOverrideDir = promptLoaderClass.getMethod(
-                        "setOverrideDir", Path.class);
-                setOverrideDir.invoke(null, promptsDir);
-            } catch (ClassNotFoundException | NoClassDefFoundError e) {
-                LOG.debug("PromptLoader not found; prompt override off");
-            }
-        } catch (Exception ignored) {
+            PromptLoader.setOverrideDir(promptsDir);
+        } catch (Exception e) {
+            LOG.warn("The prompt override folder is off", e);
         }
 
         // 2. AiRuntime 초기화 (config 디렉토리 기반)
@@ -91,7 +86,6 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) ->
                     learnCommands(server.getCommandManager().getDispatcher()));
 
-            // 4. Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
             registerHelpCategory();
         } else {
             LOG.debug("/bp ai not registered (no runtime)");
@@ -164,108 +158,75 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         LOG.debug("Learned {} build commands for the AI", BpCommandReference.lines().size());
     }
 
-    private void registerHelpCategory() {
-        try {
-            Class<?> hrClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry");
-            Class<?> chClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp");
-            Class<?> chBuilderClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp$Builder");
+    /** The AI part of /bp help. */
+    private static void registerHelpCategory() {
+        String[][] cmds = {
+            {"chat <message>", "help.cmd.ai.chat"},
+            {"agent <prompt>", "help.cmd.ai.agent"},
+            {"approve", "help.cmd.ai.approve"},
+            {"reject", "help.cmd.ai.reject"},
+            {"status", "help.cmd.ai.status"},
+            {"reload", "help.cmd.ai.reload"},
+            {"reset", "help.cmd.ai.reset"},
+            {"history <undo|redo|list|clear>", "help.cmd.ai.history"},
+            {"evaluate [scores]", "help.cmd.ai.evaluate"},
+            {"colorvariance", "help.cmd.ai.colorvariance"},
+            {"analyzetree", "help.cmd.ai.analyzetree"},
+            {"config [setting] [value]", "help.cmd.ai.config"},
+        };
+        String[][] planCmds = {
+            {"plan start <goal>", "help.cmd.ai.plan.start"},
+            {"plan large <goal>", "help.cmd.ai.plan.large"},
+            {"plan refine <note>", "help.cmd.ai.plan.refine"},
+            {"plan finalize", "help.cmd.ai.plan.finalize"},
+            {"plan execute", "help.cmd.ai.plan.execute"},
+            {"plan next", "help.cmd.ai.plan.next"},
+            {"plan status", "help.cmd.ai.plan.status"},
+            {"plan feedback <message>", "help.cmd.ai.plan.feedback"},
+            {"plan auto [on|off]", "help.cmd.ai.plan.auto"},
+        };
+        // module, pipeline, prompts and mcp, one line per typable path
+        String[][][] subs = {
+            {{"module", "help.category.ai.module.desc", "/bp ai module list", "/bp ai module run building a stone cottage"},
+                {"module list", "help.cmd.ai.module.list"},
+                {"module info <id>", "help.cmd.ai.module.info"},
+                {"module run <id> <goal>", "help.cmd.ai.module.run"},
+                {"module rununtil <id> [cycles] <goal>", "help.cmd.ai.module.rununtil"}},
+            {{"pipeline", "help.category.ai.pipeline.desc", "/bp ai pipeline list", "/bp ai pipeline run house a small farmhouse"},
+                {"pipeline list", "help.cmd.ai.pipeline.list"},
+                {"pipeline run <preset> <goal>", "help.cmd.ai.pipeline.run"},
+                {"pipeline rununtil <preset> [cycles] <goal>", "help.cmd.ai.pipeline.rununtil"},
+                {"pipeline define <name> <csv>", "help.cmd.ai.pipeline.define"}},
+            {{"prompts", "help.category.ai.prompts.desc", "/bp ai prompts list", "/bp ai prompts show building"},
+                {"prompts list", "help.cmd.ai.prompts.list"},
+                {"prompts reload", "help.cmd.ai.prompts.reload"},
+                {"prompts show <id>", "help.cmd.ai.prompts.show"},
+                {"prompts reset <id>", "help.cmd.ai.prompts.reset"}},
+            {{"mcp", "help.category.ai.mcp.desc", "/bp ai mcp status", "/bp ai mcp start"},
+                {"mcp status", "help.cmd.ai.mcp.status"},
+                {"mcp start [port]", "help.cmd.ai.mcp.start"},
+                {"mcp stop", "help.cmd.ai.mcp.stop"},
+                {"mcp proposals", "help.cmd.ai.mcp.proposals"},
+                {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
+                {"mcp apply <id>", "help.cmd.ai.mcp.apply"},
+                {"mcp reject <id>", "help.cmd.ai.mcp.reject"},
+                {"mcp trace [on|off]", "help.cmd.ai.mcp.trace"}},
+        };
+        var category = CategoryHelp.builder().desc("help.category.ai.desc")
+            .example("/bp ai chat hello", "/bp ai agent build a small house");
+        for (String[] cmd : cmds) category.cmd(cmd[0], cmd[1]);
 
-            // Build main AI category
-            Object catBuilder = chClass.getMethod("builder").invoke(null);
-            chBuilderClass.getMethod("desc", String.class).invoke(catBuilder, "help.category.ai.desc");
-            chBuilderClass.getMethod("example", String[].class).invoke(catBuilder, (Object) new String[]{"/bp ai chat hello", "/bp ai agent build a small house"});
+        var plan = CategoryHelp.builder().desc("help.category.ai.plan.desc")
+            .example("/bp ai plan start build a wall", "/bp ai plan status");
+        for (String[] cmd : planCmds) plan.cmd(cmd[0], cmd[1]);
+        category.sub("plan", plan.build());
 
-            var cmdMethod = chBuilderClass.getMethod("cmd", String.class, String.class);
-            String[][] cmds = {
-                {"chat <message>", "help.cmd.ai.chat"},
-                {"agent <prompt>", "help.cmd.ai.agent"},
-                {"approve", "help.cmd.ai.approve"},
-                {"reject", "help.cmd.ai.reject"},
-                {"status", "help.cmd.ai.status"},
-                {"reload", "help.cmd.ai.reload"},
-                {"reset", "help.cmd.ai.reset"},
-                {"history <undo|redo|list|clear>", "help.cmd.ai.history"},
-                {"evaluate [scores]", "help.cmd.ai.evaluate"},
-                {"colorvariance", "help.cmd.ai.colorvariance"},
-                {"analyzetree", "help.cmd.ai.analyzetree"},
-                {"config [setting] [value]", "help.cmd.ai.config"},
-            };
-            for (String[] cmd : cmds) {
-                cmdMethod.invoke(catBuilder, cmd[0], cmd[1]);
-            }
-
-            // Build plan subcategory
-            Object planBuilder = chClass.getMethod("builder").invoke(null);
-            chBuilderClass.getMethod("desc", String.class).invoke(planBuilder, "help.category.ai.plan.desc");
-            chBuilderClass.getMethod("example", String[].class).invoke(planBuilder, (Object) new String[]{"/bp ai plan start build a wall", "/bp ai plan status"});
-            String[][] planCmds = {
-                {"plan start <goal>", "help.cmd.ai.plan.start"},
-                {"plan large <goal>", "help.cmd.ai.plan.large"},
-                {"plan refine <note>", "help.cmd.ai.plan.refine"},
-                {"plan finalize", "help.cmd.ai.plan.finalize"},
-                {"plan execute", "help.cmd.ai.plan.execute"},
-                {"plan next", "help.cmd.ai.plan.next"},
-                {"plan status", "help.cmd.ai.plan.status"},
-                {"plan feedback <message>", "help.cmd.ai.plan.feedback"},
-                {"plan auto [on|off]", "help.cmd.ai.plan.auto"},
-            };
-            for (String[] cmd : planCmds) {
-                cmdMethod.invoke(planBuilder, cmd[0], cmd[1]);
-            }
-            Object planHelp = chBuilderClass.getMethod("build").invoke(planBuilder);
-
-            // .sub("plan", planHelp)
-            chBuilderClass.getMethod("sub", String.class, chClass).invoke(catBuilder, "plan", planHelp);
-
-            // module, pipeline and prompts subcategories, one line per typable path
-            String[][][] subs = {
-                {{"module", "help.category.ai.module.desc", "/bp ai module list", "/bp ai module run building a stone cottage"},
-                    {"module list", "help.cmd.ai.module.list"},
-                    {"module info <id>", "help.cmd.ai.module.info"},
-                    {"module run <id> <goal>", "help.cmd.ai.module.run"},
-                    {"module rununtil <id> [cycles] <goal>", "help.cmd.ai.module.rununtil"}},
-                {{"pipeline", "help.category.ai.pipeline.desc", "/bp ai pipeline list", "/bp ai pipeline run house a small farmhouse"},
-                    {"pipeline list", "help.cmd.ai.pipeline.list"},
-                    {"pipeline run <preset> <goal>", "help.cmd.ai.pipeline.run"},
-                    {"pipeline rununtil <preset> [cycles] <goal>", "help.cmd.ai.pipeline.rununtil"},
-                    {"pipeline define <name> <csv>", "help.cmd.ai.pipeline.define"}},
-                {{"prompts", "help.category.ai.prompts.desc", "/bp ai prompts list", "/bp ai prompts show building"},
-                    {"prompts list", "help.cmd.ai.prompts.list"},
-                    {"prompts reload", "help.cmd.ai.prompts.reload"},
-                    {"prompts show <id>", "help.cmd.ai.prompts.show"},
-                    {"prompts reset <id>", "help.cmd.ai.prompts.reset"}},
-                {{"mcp", "help.category.ai.mcp.desc", "/bp ai mcp status", "/bp ai mcp start"},
-                    {"mcp status", "help.cmd.ai.mcp.status"},
-                    {"mcp start [port]", "help.cmd.ai.mcp.start"},
-                    {"mcp stop", "help.cmd.ai.mcp.stop"},
-                    {"mcp proposals", "help.cmd.ai.mcp.proposals"},
-                    {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
-                    {"mcp apply <id>", "help.cmd.ai.mcp.apply"},
-                    {"mcp reject <id>", "help.cmd.ai.mcp.reject"},
-                    {"mcp trace [on|off]", "help.cmd.ai.mcp.trace"}},
-            };
-            for (String[][] sub : subs) {
-                Object subBuilder = chClass.getMethod("builder").invoke(null);
-                chBuilderClass.getMethod("desc", String.class).invoke(subBuilder, sub[0][1]);
-                chBuilderClass.getMethod("example", String[].class).invoke(subBuilder, (Object) new String[]{sub[0][2], sub[0][3]});
-                for (int i = 1; i < sub.length; i++) {
-                    cmdMethod.invoke(subBuilder, sub[i][0], sub[i][1]);
-                }
-                chBuilderClass.getMethod("sub", String.class, chClass)
-                    .invoke(catBuilder, sub[0][0], chBuilderClass.getMethod("build").invoke(subBuilder));
-            }
-
-            Object categoryHelp = chBuilderClass.getMethod("build").invoke(catBuilder);
-
-            // HelpRegistry.registerCategory("ai", categoryHelp, true)
-            hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
-                .invoke(null, "ai", categoryHelp, true);
-            Object aiFlow = hrClass.getMethod("flow", String.class).invoke(null, "ai");
-            aiFlow.getClass().getMethod("related", String[].class)
-                .invoke(aiFlow, (Object) new String[]{"selection", "edit"});
-
-        } catch (Throwable t) {
-            LOG.debug("AI help not registered (core not available): {}", t.toString());
+        for (String[][] sub : subs) {
+            var part = CategoryHelp.builder().desc(sub[0][1]).example(sub[0][2], sub[0][3]);
+            for (int i = 1; i < sub.length; i++) part.cmd(sub[i][0], sub[i][1]);
+            category.sub(sub[0][0], part.build());
         }
+        HelpRegistry.registerCategory("ai", category.build(), true);
+        HelpRegistry.flow("ai").related("selection", "edit");
     }
 }

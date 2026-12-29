@@ -6,7 +6,7 @@ import java.util.Map;
 
 /**
  * The world panel's game rules as the server last sent them (core's world-rules receiver calls
- * {@link #set} by reflection), so its levers show where each rule stands. A lever that is flipped
+ * {@link #set}), so its levers show where each rule stands. A lever that is flipped
  * shows its new side at once ({@link #assume}); the server's answer then has the last word.
  */
 public final class WorldRuleStore {

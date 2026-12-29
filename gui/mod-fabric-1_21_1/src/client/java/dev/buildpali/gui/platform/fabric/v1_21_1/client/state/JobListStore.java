@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * The player's edit jobs and the server's tick time as the server last sent them (core's jobs
- * receiver calls {@link #set} by reflection); the job monitor and the monitoring panel ask again
+ * receiver calls {@link #set}); the job monitor and the monitoring panel ask again
  * with {@link #requestIfStale} while they are drawn.
  */
 public final class JobListStore {

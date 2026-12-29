@@ -38,7 +38,6 @@ public final class PreEditWorldView implements WorldAccess {
     @Override public int fillBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Block block) {
         return world.fillBox(minX, minY, minZ, maxX, maxY, maxZ, block);
     }
-    @Override public void setBlockPacked(long packedPos, int blockId) { world.setBlockPacked(packedPos, blockId); }
     @Override public String getWorldName() { return world.getWorldName(); }
     @Override public void flush() { world.flush(); }
     @Override public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {

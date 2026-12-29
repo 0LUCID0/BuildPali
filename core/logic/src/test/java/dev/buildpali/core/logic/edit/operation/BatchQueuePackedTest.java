@@ -76,12 +76,6 @@ class BatchQueuePackedTest {
             placed.incrementAndGet();
         }
 
-        @Override
-        public void setBlockPacked(long packedPos, int blockId) {
-            positions.add(packedPos);
-            placed.incrementAndGet();
-        }
-
         @Override public void flush() { }
         // other WorldAccess methods have default implementations; no-op implementations can be used when needed
     }

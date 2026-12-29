@@ -4,8 +4,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.network.BlockColorsPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**
- * Client-side C2S sender for the block colours of the player's pack. The GUI module measures them and
- * calls this by reflection, like {@link BlueprintInstallPacketSender}, to keep gui and core compiled apart.
+ * Client-side C2S sender for the block colours of the player's pack. The GUI module measures them.
  */
 public final class BlockColorsPacketSender {
 

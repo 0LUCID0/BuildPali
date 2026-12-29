@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.client.BlockColorsPacketSender;
 import dev.buildpali.core.logic.edit.BlockColorTable;
 import dev.buildpali.core.logic.texture.FaceFeatures;
 import dev.buildpali.core.logic.texture.SideKinds;
@@ -160,13 +161,8 @@ public final class BlockColorUpload {
         return f == null ? -1 : f.rgb;
     }
 
-    /** Hands a table's text to core's sender (by reflection: gui and core are compiled apart). */
+    /** Hands a table's text to the core client, which sends it in parts. */
     public static boolean send(String table) {
-        try {
-            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.BlockColorsPacketSender");
-            return Boolean.TRUE.equals(c.getMethod("send", String.class).invoke(null, table));
-        } catch (Throwable t) {
-            return false;
-        }
+        return BlockColorsPacketSender.send(table);
     }
 }

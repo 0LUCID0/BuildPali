@@ -13,8 +13,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CompletableFuture;
-import net.minecraft.server.world.ChunkTicketManager;
 import net.minecraft.util.math.ChunkPos;
 
 /**
@@ -36,21 +34,9 @@ public abstract class ChunkUnloadStallDebugMixin {
         if (!ChunkRefDebug.ON) return;
         int n = BUILDPALI$RETRIES.merge(pos, 1, Integer::sum);
         if (n != 2000) return;
-        String tickets;
-        try {
-            var tm = ((ServerChunkLoadingManager) (Object) this).getTicketManager();
-            var m = ChunkTicketManager.class.getDeclaredMethod("getTicket", long.class);
-            m.setAccessible(true);
-            tickets = String.valueOf(m.invoke(tm, pos));
-        } catch (Throwable t) {
-            tickets = "? " + t;
-        }
-        boolean savingDone = false;
-        try {
-            var f = ChunkHolder.class.getDeclaredField("savingFuture");
-            f.setAccessible(true);
-            savingDone = ((CompletableFuture<?>) f.get(holder)).isDone();
-        } catch (Throwable ignored) { }
+        var manager = ((ServerChunkLoadingManager) (Object) this).getTicketManager();
+        String tickets = ((ChunkTicketManagerInvoker) manager).buildpali$getTicket(pos);
+        boolean savingDone = holder.getSavingFuture().isDone();
         BUILDPALI$LOG.warn("[chunkref] unload of chunk {} retried {} times: refCount={} savingFutureDone={} level={} tickets={}",
             new ChunkPos(pos), n, holder.getRefCount(), savingDone, holder.getLevel(), tickets);
         var events = ChunkRefDebug.events(pos);

@@ -212,7 +212,6 @@ class BlockChangeTableTest {
 
         @Override public Block getBlock(BlockPos3i pos) { return AIR; }
         @Override public void setBlock(BlockPos3i pos, Block block) { written.add(new Write(pos, block)); }
-        @Override public void setBlockPacked(long packedPos, int blockId) { }
         @Override public String getWorldName() { return "test"; }
         @Override public void flush() { }
         @Override public void spawnEntity(EntityData entity) { }

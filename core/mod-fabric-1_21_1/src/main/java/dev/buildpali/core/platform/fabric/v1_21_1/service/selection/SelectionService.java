@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.selection;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.region.Region;
+import dev.buildpali.api.spi.SelectionAccess;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +14,7 @@ import dev.buildpali.api.region.SphereRegion;
 /**
  * 플레이어 선택 영역 관리
  */
-public class SelectionService {
+public class SelectionService implements SelectionAccess {
 
     private BlockPos3i pos1;
     private BlockPos3i pos2;

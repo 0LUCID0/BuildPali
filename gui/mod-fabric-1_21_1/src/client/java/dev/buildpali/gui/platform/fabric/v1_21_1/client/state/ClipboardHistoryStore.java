@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * The clipboard history as the server keeps it (core's clipboard-history receiver calls
- * {@link #set} by reflection): its last clipboards, which of them is the clipboard now, when each
+ * {@link #set}): its last clipboards, which of them is the clipboard now, when each
  * was taken and how big. Choosing one is the server's {@code /bp clipboard history slot}, so the paste
  * and its preview are always what the server has; this client used to keep its own list of
  * previews, and "use as clipboard" only changed the preview.

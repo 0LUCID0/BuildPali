@@ -102,9 +102,10 @@ Converts client editor actions into commands and server requests.
 - `ClipboardCommandHelper.java` — Helper for clipboard, history snapshot, and rollback/rerun operations.
 - `CommandBuilder.java` — The GUI commands that don't belong to one domain helper: AI prompt, fast mode, limit.
 - `CommandContextHelper.java` — Shared context and transport utility for client-side command dispatching.
+- `CoreEditorView.java` — Puts what the server sent, as the core client hands it over, into the editor's stores.
 - `EditCommandHelper.java` — Whole-selection edit operations.
 - `GenCommandHelper.java` — Handles procedural generation commands (trees, ores, noise, heightmaps, caves, mazes, biomes).
-- `GuiEditorPackets.java` — Reflection bridge from the GUI module to the core client's EditorActionPacketSender.
+- `GuiEditorPackets.java` — Everything the editor asks of the server, sent as structured packets through the core client's senders rather than as /bp chat commands.
 - `SelectionCommandHelper.java` — Handles selection manipulation, coordinates, and boolean selection operations.
 - `ShapeCommandHelper.java` — Handles generation and dispatching of 3D geometric shape commands.
 - `SystemCommandHelper.java` — Helper for System, Schematic, Object, and Navigation commands.
@@ -604,7 +605,7 @@ Maintains editor selections, tools and synchronized client state.
 - `ClientPermissionStore.java` — Client-side cache of the connected server's BuildPali permission summary (§9.5), populated by permissions_summary S2C packets on join, handshake, and live permission/config changes.
 - `ClientProtectionStore.java` — Client-side cache for the current selection/preview box's protected-block bitset received from protection_preview S2C packets.
 - `ClipboardGhostStore.java` — Thread-safe store for the ghost-block maps the server sends.
-- `ClipboardHistoryStore.java` — The clipboard history as the server keeps it (core's clipboard-history receiver calls #set by reflection): its last clipboards, which of them is the clipboard now, when each was taken and how big.
+- `ClipboardHistoryStore.java` — The clipboard history as the server keeps it (core's clipboard-history receiver calls #set): its last clipboards, which of them is the clipboard now, when each was taken and how big.
 - `CurrentMaterial.java` — The material: one pattern ("stone", "60%stone,40%andesite") that every tool builds with.
 - `EditorSelectionState.java` — 에디터 선택 영역 및 다중 선택 상태.
 - `EditorSettingsState.java` — 에디터 모달 설정 및 전역 환경설정 상태.
@@ -614,10 +615,10 @@ Maintains editor selections, tools and synchronized client state.
 - `FavoriteBlocks.java` — The favourite blocks (up to 32, newest first): the pattern editor's favourites category.
 - `FirstPersonToolMode.java` — 1st-person builder tool modes, flight speed multiplier, and hotbar preset swapper state.
 - `GuiStateManager.java` — GUI 상태 관리 - 모든 GUI 상태를 중앙에서 관리
-- `HistoryListStore.java` — The history view's rows as the server last sent them (core's history-list receiver calls #set by reflection): "time\twhat it did", the undo side first — most recent first — then the redo side, next first.
-- `JobListStore.java` — The player's edit jobs and the server's tick time as the server last sent them (core's jobs receiver calls #set by reflection); the job monitor and the monitoring panel ask again with #requestIfStale while they are dr...
+- `HistoryListStore.java` — The history view's rows as the server last sent them (core's history-list receiver calls #set): "time\twhat it did", the undo side first — most recent first — then the redo side, next first.
+- `JobListStore.java` — The player's edit jobs and the server's tick time as the server last sent them (core's jobs receiver calls #set); the job monitor and the monitoring panel ask again with #requestIfStale while they are drawn.
 - `MaskRecipe.java` — A mask put together from conditions instead of typed: groups of conditions, where a block matches when every condition of any one group holds (the mask text's | between groups, & inside one, !
-- `NbtViewStore.java` — The NBT editor's target as the server last sent it (core's nbt-view receiver calls #set by reflection, on the client thread).
+- `NbtViewStore.java` — The NBT editor's target as the server last sent it (core's nbt-view receiver calls #set, on the client thread).
 - `RegistryIdStore.java` — The ids of registries the client doesn't get by itself - configured features, structures - as the server has them (vanilla's and every mod's).
 - `SavedViewStore.java` — Saved views (Axiom's Views): named camera spots — where the eye was and where it looked — kept per world or server in config/buildpali/views.json.
 - `SchematicListStore.java` — Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -625,7 +626,7 @@ Maintains editor selections, tools and synchronized client state.
 - `ServerLimits.java` — The connected server's limits (core EditLimits, answered to a "limits" request): the radius limits by cost, the volume, clipboard and history sizes.
 - `TabStateManager.java` — 탭 상태 관리자.
 - `VerificationStore.java` — Thread-safe store for the schematic verification data received from the server.
-- `WorldRuleStore.java` — The world panel's game rules as the server last sent them (core's world-rules receiver calls #set by reflection), so its levers show where each rule stands.
+- `WorldRuleStore.java` — The world panel's game rules as the server last sent them (core's world-rules receiver calls #set), so its levers show where each rule stands.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tab
 

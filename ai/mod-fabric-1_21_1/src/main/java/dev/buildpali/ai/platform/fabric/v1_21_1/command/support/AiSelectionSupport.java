@@ -40,44 +40,13 @@ public final class AiSelectionSupport {
      * 예: "cuboid 20x15x8 (2400 blocks) filled(65%) stone(45%) oak_log(30%)"
      */
     public static String getSelectionInfo(ServerPlayerEntity player) {
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
-
-            if (selService != null) {
-                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                if (isComplete) {
-                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
-
-                    if (min != null && max != null) {
-                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
-                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
-                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
-                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
-                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
-                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
-
-                        long sizeX = (long) (maxX - minX) + 1;
-                        long sizeY = (long) (maxY - minY) + 1;
-                        long sizeZ = (long) (maxZ - minZ) + 1;
-                        long volume = sizeX * sizeY * sizeZ;
-
-                        String basicInfo = String.format("cuboid %dx%dx%d (%d blocks)", sizeX, sizeY, sizeZ, volume);
-                        String blockComposition = analyzeSelectionBlocks(
-                                player.getServerWorld(),
-                                minX, minY, minZ, maxX, maxY, maxZ
-                        );
-
-                        return basicInfo + " " + blockComposition;
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-            // Core 모듈 접근 불가 무시
-        }
-        return SELECTION_NONE;
+        int[] b = AiSpatialAnchorHelper.getSelectionBounds(player);
+        if (b == null) return SELECTION_NONE;
+        long sizeX = (long) (b[3] - b[0]) + 1;
+        long sizeY = (long) (b[4] - b[1]) + 1;
+        long sizeZ = (long) (b[5] - b[2]) + 1;
+        return String.format("cuboid %dx%dx%d (%d blocks)", sizeX, sizeY, sizeZ, sizeX * sizeY * sizeZ)
+            + " " + analyzeSelectionBlocks(player.getServerWorld(), b[0], b[1], b[2], b[3], b[4], b[5]);
     }
 
     /**
@@ -201,58 +170,28 @@ public final class AiSelectionSupport {
         return PatternRecognition.analyzePattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+    /** The redstone circuit inside the selection in one line, or null when there is none. */
     public static String getRedstoneAnalysis(ServerPlayerEntity player) {
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
+        int[] b = AiSpatialAnchorHelper.getSelectionBounds(player);
+        if (b == null) return null;
 
-            if (selService != null) {
-                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                if (isComplete) {
-                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
-
-                    if (min != null && max != null) {
-                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
-                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
-                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
-                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
-                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
-                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
-
-                        int width = maxX - minX + 1;
-                        int height = maxY - minY + 1;
-                        int length = maxZ - minZ + 1;
-
-                        List<String> blockIds = new ArrayList<>();
-                        ServerWorld world = player.getServerWorld();
-                        BlockPos.Mutable blockPos = new BlockPos.Mutable();
-                        Map<Block, String> idCache = new HashMap<>();
-
-                        for (int x = minX; x <= maxX; x++) {
-                            for (int y = minY; y <= maxY; y++) {
-                                for (int z = minZ; z <= maxZ; z++) {
-                                    blockPos.set(x, y, z);
-                                    var state = world.getBlockState(blockPos);
-                                    if (!state.isAir()) {
-                                        Block b = state.getBlock();
-                                        String blockId = idCache.computeIfAbsent(b, k -> Registries.BLOCK.getId(k).toString());
-                                        blockIds.add(blockId);
-                                    }
-                                }
-                            }
-                        }
-
-                        RedstoneCircuitProfile profile = RedstoneCircuitAnalyzer.analyze(blockIds, width, height, length);
-                        if (profile.redstoneRelatedBlocks() > 0) {
-                            return profile.summary();
-                        }
+        List<String> blockIds = new ArrayList<>();
+        ServerWorld world = player.getServerWorld();
+        BlockPos.Mutable blockPos = new BlockPos.Mutable();
+        Map<Block, String> idCache = new HashMap<>();
+        for (int x = b[0]; x <= b[3]; x++) {
+            for (int y = b[1]; y <= b[4]; y++) {
+                for (int z = b[2]; z <= b[5]; z++) {
+                    blockPos.set(x, y, z);
+                    var state = world.getBlockState(blockPos);
+                    if (!state.isAir()) {
+                        blockIds.add(idCache.computeIfAbsent(state.getBlock(), k -> Registries.BLOCK.getId(k).toString()));
                     }
                 }
             }
-        } catch (Exception ignored) {
         }
-        return null;
+        RedstoneCircuitProfile profile = RedstoneCircuitAnalyzer.analyze(
+            blockIds, b[3] - b[0] + 1, b[4] - b[1] + 1, b[5] - b[2] + 1);
+        return profile.redstoneRelatedBlocks() > 0 ? profile.summary() : null;
     }
 }

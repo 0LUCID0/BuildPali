@@ -42,7 +42,7 @@ public final class AiSessionManager {
     }
 
     /**
-     * Entry point called via reflection by {@code BuildPaliCoreFabricModClient} when
+     * Called (through {@code CoreEditorView}) when
      * an {@code AiChatEventPayload} arrives from the server.
      */
     public static void onStructuredEvent(String turnId,

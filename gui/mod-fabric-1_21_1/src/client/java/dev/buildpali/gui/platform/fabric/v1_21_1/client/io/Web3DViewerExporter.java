@@ -45,6 +45,8 @@ public final class Web3DViewerExporter {
         }
     }
 
+    private record Voxel(int x, int y, int z, String color, String name) {}
+
     public static ExportResult exportCurrentSelection(String fileName) {
         return exportCurrentSelection(fileName, true);
     }
@@ -75,7 +77,6 @@ public final class Web3DViewerExporter {
         int originY = minY;
         int originZ = (minZ + maxZ) / 2;
 
-        record Voxel(int x, int y, int z, String color, String name) {}
         List<Voxel> voxels = new ArrayList<>();
 
         BlockPos.Mutable mutable = new BlockPos.Mutable();
@@ -139,19 +140,12 @@ public final class Web3DViewerExporter {
     }
 
     @SuppressWarnings("text-blocks")
-    private static String generateHtml(String title, List<?> voxels) {
+    private static String generateHtml(String title, List<Voxel> voxels) {
         StringBuilder jsonBuilder = new StringBuilder("[");
         for (int i = 0; i < voxels.size(); i++) {
             if (i > 0) jsonBuilder.append(",");
-            var v = (Record) voxels.get(i);
-            try {
-                int x = (int) v.getClass().getMethod("x").invoke(v);
-                int y = (int) v.getClass().getMethod("y").invoke(v);
-                int z = (int) v.getClass().getMethod("z").invoke(v);
-                String c = (String) v.getClass().getMethod("color").invoke(v);
-                String n = (String) v.getClass().getMethod("name").invoke(v);
-                jsonBuilder.append(String.format("{\"x\":%d,\"y\":%d,\"z\":%d,\"c\":\"%s\",\"n\":\"%s\"}", x, y, z, c, n));
-            } catch (Exception ignored) {}
+            Voxel v = voxels.get(i);
+            jsonBuilder.append(String.format("{\"x\":%d,\"y\":%d,\"z\":%d,\"c\":\"%s\",\"n\":\"%s\"}", v.x, v.y, v.z, v.color, v.name));
         }
         jsonBuilder.append("]");
 

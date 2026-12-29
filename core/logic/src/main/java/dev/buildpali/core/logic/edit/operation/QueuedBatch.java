@@ -6,7 +6,6 @@ import dev.buildpali.api.world.Block;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Encapsulates a batch operation queued for execution.
@@ -23,11 +22,6 @@ class QueuedBatch {
     final int offset;
     final int totalBlocks;
     final AtomicInteger warmupTicks = new AtomicInteger(0);
-    final AtomicInteger ticksElapsed = new AtomicInteger(0);
-    volatile long progressStartMillis = 0L;
-    volatile long lastDisplayMillis = 0L;
-    volatile boolean warmupDone = false;
-    final AtomicReference<Double> emaBps = new AtomicReference<>(0.0);
     // the pump's place in it
     volatile int next;
     volatile long startTime;

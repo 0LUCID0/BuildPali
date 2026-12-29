@@ -5,17 +5,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Client-side C2S sender for the editor GUI's interactive tools (AXIOM-style —
- * no chat commands). Lives in the core client module so it can reference the
- * payload and Fabric networking; the GUI module invokes it via reflection to
- * keep gui↔core compile isolation (same as {@link SculptPacketSender}).
- *
- * <pre>
- * Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.EditorActionPacketSender")
- *     .getMethod("send", String.class, String.class, String.class, String.class,
- *                int.class, int.class, BlockPos.class, String.class)
- *     .invoke(null, tool, action, brushType, block, radius, amount, center, mask);
- * </pre>
+ * Sends the editor's tool actions to the server as structured packets (no chat commands). In the core because the payload
+ * and its limits are the core's; the GUI module calls it.
  */
 public final class EditorActionPacketSender {
 

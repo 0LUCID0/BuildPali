@@ -1,4 +1,5 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.server.MinecraftServer;
 
 
@@ -29,7 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import dev.buildpali.ai.logic.command.CommandAstValidator;
 import dev.buildpali.ai.logic.execution.EditWatch;
 import dev.buildpali.api.command.syntax.CommandValidation;
-import java.lang.reflect.Method;
 
 /**
  * AI 에이전트가 생성한 명령 시퀀스의 실행 파이프라인.
@@ -41,7 +41,7 @@ import java.lang.reflect.Method;
  *   <li>{@code runSingleCommand} (2개 오버로드) — 명령어 실제 실행</li>
  *   <li>{@code applyFinalUpdates} — 모든 명령 종료 후 조명/청크 갱신</li>
  *   <li>{@code recordToHistoryService} — 히스토리 기록 (호환성 stub)</li>
- *   <li>{@code getPlayerWorkQueue} — Core 모듈 진행 표시 브릿지 (reflection)</li>
+ *   <li>{@code getActiveJobCount} — 아직 도는 편집 수</li>
  * </ul>
  */
 public final class AiCommandRunner {
@@ -109,13 +109,9 @@ public final class AiCommandRunner {
                     ? jobId
                     : ("ai_agent_" + playerId + "_" + System.currentTimeMillis());
             try {
-                PlayerWorkQueue playerWorkQueue = getPlayerWorkQueue();
-                if (playerWorkQueue != null) {
-                    playerWorkQueue.registerJob(resolvedJobId, "AI Building");
-                }
                 source.getServer().getCommandManager().executeWithPrefix(source, "/bp history compound start AI Build: " + resolvedJobId);
             } catch (Exception e) {
-                LOG.debug("Progress tracking or compound start unavailable (ignored): {}", e.getMessage());
+                LOG.debug("Compound start unavailable (ignored): {}", e.getMessage());
             }
         }
 
@@ -484,41 +480,11 @@ public final class AiCommandRunner {
         }
     }
 
-    // ------------------------------------------------------------------
-    // PlayerWorkQueue bridge (Core 모듈 reflection)
-
+    /** How many edits of this player still run (0 for the console). */
     public static int getActiveJobCount(String playerId) {
         if (playerId == null || playerId.isEmpty() || "console".equals(playerId)) {
             return 0;
         }
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Method m = coreModClass.getMethod("getOrCreatePlayerWorkQueue", String.class);
-            Object queue = m.invoke(null, playerId);
-            if (queue != null) {
-                Method getActive = queue.getClass().getMethod("getActiveCount");
-                return ((Number) getActive.invoke(queue)).intValue();
-            }
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
-    public static PlayerWorkQueue getPlayerWorkQueue() {
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object workQueueObj = coreModClass.getMethod("getPlayerWorkQueue").invoke(null);
-            return (PlayerWorkQueue) workQueueObj;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public interface PlayerWorkQueue {
-        void registerJob(String jobId, String jobName) throws Exception;
-        void updateJobProgress(String jobId, double progress, int completed, int total) throws Exception;
-        void removeJob(String jobId) throws Exception;
-        void finishJob();
-        int getActiveCount();
+        return BuildPaliCoreFabricMod.getOrCreatePlayerWorkQueue(playerId).getActiveCount();
     }
 }
-

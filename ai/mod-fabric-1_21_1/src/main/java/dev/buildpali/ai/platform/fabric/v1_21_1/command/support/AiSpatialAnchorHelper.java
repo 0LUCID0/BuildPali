@@ -1,5 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.spi.SelectionAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.block.BlockState;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -267,30 +270,12 @@ public final class AiSpatialAnchorHelper {
         }
     }
 
+    /** The player's selection as {minX, minY, minZ, maxX, maxY, maxZ}, or null without a complete one. */
     public static int[] getSelectionBounds(ServerPlayerEntity player) {
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
-
-            if (selService != null) {
-                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                if (isComplete) {
-                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
-                    if (min != null && max != null) {
-                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
-                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
-                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
-                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
-                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
-                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
-                        return new int[] {minX, minY, minZ, maxX, maxY, maxZ};
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-        return null;
+        SelectionAccess selection = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (selection == null || !selection.isComplete()) return null;
+        BlockPos3i min = selection.getMin(), max = selection.getMax();
+        return new int[] {min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ()};
     }
 
     public static boolean isAerialStructure(String prompt) {

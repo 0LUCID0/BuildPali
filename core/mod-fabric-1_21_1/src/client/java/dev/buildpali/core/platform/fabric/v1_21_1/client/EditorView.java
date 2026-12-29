@@ -1,0 +1,60 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.client;
+
+import dev.buildpali.core.platform.fabric.v1_21_1.network.AiChatEventPayload;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What the core client hands to the editor: the contents of the server's packets. The GUI module implements it and gives
+ * it to {@link BuildPaliCoreFabricModClient#setEditor}; without that module nobody does, and the packets are dropped.
+ * Called on the client thread.
+ */
+@Environment(EnvType.CLIENT)
+public interface EditorView {
+
+    /** {@code clipboard}: the paste preview; otherwise a move or clone drag's snapshot, which must not replace it. */
+    void ghostBlocks(Map<BlockPos, Integer> blocks, boolean clipboard);
+
+    void selection(BlockPos pos1, BlockPos pos2);
+
+    /** One part of a selection that is not a plain box. */
+    void selectionShape(long[] packed, int part, int parts);
+
+    void registryIds(String kind, List<String> ids);
+
+    void aliases(List<String> rows);
+
+    void schematics(List<String> entries);
+
+    void schematicThumbnail(String name, int size, int[] pixels, boolean previewComplete);
+
+    void history(List<String> entries, int undoCount);
+
+    void clipboardHistory(List<String> rows, int cursor);
+
+    void jobs(List<String> rows, int waiting, int msptHundredths, List<String> queued);
+
+    void worldRules(List<String> rules);
+
+    void nbt(String target, String snbt);
+
+    void verification(BlockPos anchor, Map<BlockPos, Integer> blocks);
+
+    void clearVerification();
+
+    void aiEvent(AiChatEventPayload event);
+
+    void permissions(Map<String, Boolean> permissions, boolean landProtectionActive, boolean singleplayerHost);
+
+    void protectionPreview(BlockPos origin, int sizeX, int sizeY, int sizeZ, byte[] blockedBits);
+
+    /** The blocks drawn with the loaded resource pack, {@code size} x {@code size} ABGR pixels. */
+    int[] renderBlocks(Map<BlockPos, Integer> blocks, int size);
+
+    /** Left the server: what it said about permissions and protected land no longer holds. */
+    void disconnected();
+}

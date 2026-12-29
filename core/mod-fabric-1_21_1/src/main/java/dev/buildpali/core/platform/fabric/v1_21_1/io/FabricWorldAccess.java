@@ -858,47 +858,6 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
     }
 
     @Override
-    public void setBlockPacked(long packedPos, int blockId) {
-        try {
-            int x = (int) ((packedPos >>> 38) & ((1L << 26) - 1L));
-            int z = (int) ((packedPos >>> 12) & ((1L << 26) - 1L));
-            int y = (int) (packedPos & ((1L << 12) - 1L));
-
-            BlockPos3i pos = new BlockPos3i(x, y, z);
-
-            Block block = null;
-            try {
-                Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
-                Object blockObj = paletteClass.getMethod("getBlock", int.class).invoke(null, blockId);
-                if (blockObj instanceof Block) {
-                    block = (Block) blockObj;
-                }
-            } catch (Exception ignored) {}
-
-            if (block != null) {
-                setBlock(pos, block);
-                return;
-            }
-
-            try {
-                Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
-                String canonical = (String) paletteClass.getMethod("getCanonical", int.class).invoke(null, blockId);
-                if (canonical != null && !canonical.isEmpty()) {
-                    Identifier id = Identifier.tryParse(canonical);
-                    if (id != null && Registries.BLOCK.get(id) != null) {
-                        setBlock(pos, new SimpleBlock(canonical, Collections.emptyMap()));
-                        return;
-                    }
-                }
-            } catch (Exception ignored) {}
-
-            setBlock(pos, new SimpleBlock("minecraft:air", Collections.emptyMap()));
-        } catch (Throwable t) {
-            // Silent fail
-        }
-    }
-
-    @Override
     public String getWorldName() {
         try {
             return world.getRegistryKey().getValue().toString();

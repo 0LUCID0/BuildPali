@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiSpatialAnchorHelper;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
@@ -37,112 +38,95 @@ public final class BuildEvaluationHandler {
         if (player == null) {
             return null;
         }
-        Map<EvaluationDimension, Integer> scores = null;
+        int[] bounds = AiSpatialAnchorHelper.getSelectionBounds(player);
+        if (bounds == null) {
+            return null;
+        }
+        int minX = bounds[0], minY = bounds[1], minZ = bounds[2], maxX = bounds[3], maxY = bounds[4], maxZ = bounds[5];
+        Map<EvaluationDimension, Integer> scores = new EnumMap<>(EvaluationDimension.class);
+        scores.put(EvaluationDimension.CONTEXT_FIT, 80);
 
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
-            if (selService != null) {
-                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                if (isComplete) {
-                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
-                    if (min != null && max != null) {
-                        scores = new EnumMap<>(EvaluationDimension.class);
-                        scores.put(EvaluationDimension.CONTEXT_FIT, 80);
-                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
-                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
-                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
-                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
-                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
-                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
+        long sizeX = (long) (maxX - minX) + 1;
+        long sizeY = (long) (maxY - minY) + 1;
+        long sizeZ = (long) (maxZ - minZ) + 1;
+        long totalBlocks = sizeX * sizeY * sizeZ;
 
-                        long sizeX = (long) (maxX - minX) + 1;
-                        long sizeY = (long) (maxY - minY) + 1;
-                        long sizeZ = (long) (maxZ - minZ) + 1;
-                        long totalBlocks = sizeX * sizeY * sizeZ;
+        int sampleRate = totalBlocks > 10000 ? 2 : 1;
+        Map<Block, Integer> rawCounts = new HashMap<>();
+        Map<String, String> sampledVoxels = sampleRate == 1 ? new HashMap<>() : null;
+        long filledBlocks = 0;
+        BlockPos.Mutable blockPos = new BlockPos.Mutable();
+        ServerWorld pWorld = player.getServerWorld();
 
-                        int sampleRate = totalBlocks > 10000 ? 2 : 1;
-                        Map<Block, Integer> rawCounts = new HashMap<>();
-                        Map<String, String> sampledVoxels = sampleRate == 1 ? new HashMap<>() : null;
-                        long filledBlocks = 0;
-                        BlockPos.Mutable blockPos = new BlockPos.Mutable();
-                        ServerWorld pWorld = player.getServerWorld();
-
-                        for (int x = minX; x <= maxX; x += sampleRate) {
-                            for (int y = minY; y <= maxY; y += sampleRate) {
-                                for (int z = minZ; z <= maxZ; z += sampleRate) {
-                                    blockPos.set(x, y, z);
-                                    var blockState = pWorld.getBlockState(blockPos);
-                                    if (!blockState.isAir()) {
-                                        Block b = blockState.getBlock();
-                                        rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
-                                        if (sampledVoxels != null) {
-                                            sampledVoxels.put(x + "," + y + "," + z, Registries.BLOCK.getId(b).toString());
-                                        }
-                                        filledBlocks++;
-                                    }
-                                }
-                            }
-                        }
-
-                        Map<String, Integer> blockCounts = new HashMap<>(rawCounts.size());
-                        for (Map.Entry<Block, Integer> entry : rawCounts.entrySet()) {
-                            String blockName = entry.getKey().getTranslationKey().replace("block.minecraft.", "");
-                            blockCounts.put(blockName, entry.getValue());
-                        }
-
-                        int aesthetics;
+        for (int x = minX; x <= maxX; x += sampleRate) {
+            for (int y = minY; y <= maxY; y += sampleRate) {
+                for (int z = minZ; z <= maxZ; z += sampleRate) {
+                    blockPos.set(x, y, z);
+                    var blockState = pWorld.getBlockState(blockPos);
+                    if (!blockState.isAir()) {
+                        Block b = blockState.getBlock();
+                        rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
                         if (sampledVoxels != null) {
-                            AestheticReport aestheticReport = new AestheticEvaluator().evaluate(sampledVoxels);
-                            if (aestheticReport.isEvaluated()) {
-                                aesthetics = aestheticReport.overallScore();
-                            } else {
-                                aesthetics = 60 + Math.min(25, blockCounts.size() * 3);
-                            }
-                        } else {
-                            int uniqueBlocks = blockCounts.size();
-                            aesthetics = 60 + Math.min(25, uniqueBlocks * 3);
-                            SymmetryAnalysis.Result symmetry = AiAnalysisHandler.analyzeSymmetry(player.getServerWorld(), minX, minY, minZ, maxX, maxY, maxZ);
-                            if (symmetry.getSymmetryScore() > 0.5) {
-                                aesthetics += 10;
-                            }
+                            sampledVoxels.put(x + "," + y + "," + z, Registries.BLOCK.getId(b).toString());
                         }
-                        scores.put(EvaluationDimension.AESTHETICS, Math.min(100, aesthetics));
-
-                        int functionalCount = 0;
-                        int lightCount = 0;
-                        int supportingCount = 0;
-                        for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
-                            String name = entry.getKey().toLowerCase(Locale.ROOT);
-                            if (name.contains("chest") || name.contains("door") || name.contains("bed")
-                                    || name.contains("furnace") || name.contains("table") || name.contains("hopper")
-                                    || name.contains("lectern") || name.contains("anvil")) {
-                                    functionalCount += entry.getValue();
-                            }
-                            if (name.contains("torch") || name.contains("lantern") || name.contains("glowstone")
-                                    || name.contains("sea_lantern") || name.contains("lamp")) {
-                                    lightCount += entry.getValue();
-                            }
-                            if (name.contains("stone") || name.contains("brick") || name.contains("log")
-                                    || name.contains("wood") || name.contains("iron") || name.contains("obsidian")
-                                    || name.contains("concrete")) {
-                                    supportingCount += entry.getValue();
-                            }
-                        }
-                        scores.put(EvaluationDimension.FUNCTIONALITY, 45 + Math.min(45, functionalCount * 5));
-
-                        double supportingRatio = filledBlocks > 0 ? (double) supportingCount / filledBlocks : 0.0;
-                        scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 50 + (int) Math.round(supportingRatio * 45.0));
-
-                        scores.put(EvaluationDimension.SURVIVAL_SAFETY, 50 + Math.min(45, lightCount * 10));
-
-                        scores.put(EvaluationDimension.PERFORMANCE, Math.max(50, 95 - Math.min(40, (int)(totalBlocks / 2000))));
+                        filledBlocks++;
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        }
+
+        Map<String, Integer> blockCounts = new HashMap<>(rawCounts.size());
+        for (Map.Entry<Block, Integer> entry : rawCounts.entrySet()) {
+            String blockName = entry.getKey().getTranslationKey().replace("block.minecraft.", "");
+            blockCounts.put(blockName, entry.getValue());
+        }
+
+        int aesthetics;
+        if (sampledVoxels != null) {
+            AestheticReport aestheticReport = new AestheticEvaluator().evaluate(sampledVoxels);
+            if (aestheticReport.isEvaluated()) {
+                aesthetics = aestheticReport.overallScore();
+            } else {
+                aesthetics = 60 + Math.min(25, blockCounts.size() * 3);
+            }
+        } else {
+            int uniqueBlocks = blockCounts.size();
+            aesthetics = 60 + Math.min(25, uniqueBlocks * 3);
+            SymmetryAnalysis.Result symmetry = AiAnalysisHandler.analyzeSymmetry(player.getServerWorld(), minX, minY, minZ, maxX, maxY, maxZ);
+            if (symmetry.getSymmetryScore() > 0.5) {
+                aesthetics += 10;
+            }
+        }
+        scores.put(EvaluationDimension.AESTHETICS, Math.min(100, aesthetics));
+
+        int functionalCount = 0;
+        int lightCount = 0;
+        int supportingCount = 0;
+        for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
+            String name = entry.getKey().toLowerCase(Locale.ROOT);
+            if (name.contains("chest") || name.contains("door") || name.contains("bed")
+                    || name.contains("furnace") || name.contains("table") || name.contains("hopper")
+                    || name.contains("lectern") || name.contains("anvil")) {
+                    functionalCount += entry.getValue();
+            }
+            if (name.contains("torch") || name.contains("lantern") || name.contains("glowstone")
+                    || name.contains("sea_lantern") || name.contains("lamp")) {
+                    lightCount += entry.getValue();
+            }
+            if (name.contains("stone") || name.contains("brick") || name.contains("log")
+                    || name.contains("wood") || name.contains("iron") || name.contains("obsidian")
+                    || name.contains("concrete")) {
+                    supportingCount += entry.getValue();
+            }
+        }
+        scores.put(EvaluationDimension.FUNCTIONALITY, 45 + Math.min(45, functionalCount * 5));
+
+        double supportingRatio = filledBlocks > 0 ? (double) supportingCount / filledBlocks : 0.0;
+        scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 50 + (int) Math.round(supportingRatio * 45.0));
+
+        scores.put(EvaluationDimension.SURVIVAL_SAFETY, 50 + Math.min(45, lightCount * 10));
+
+        scores.put(EvaluationDimension.PERFORMANCE, Math.max(50, 95 - Math.min(40, (int)(totalBlocks / 2000))));
 
         return scores;
     }

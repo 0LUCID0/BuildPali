@@ -9,13 +9,13 @@
 | [.github](.github.md) | 3 |
 | [.vscode](.vscode.md) | 1 |
 | [3dio](3dio.md) | 35 |
-| [ai](ai.md) | 325 |
-| [api](api.md) | 200 |
-| [core](core.md) | 1144 |
+| [ai](ai.md) | 326 |
+| [api](api.md) | 201 |
+| [core](core.md) | 1147 |
 | [docs](docs.md) | 41 |
 | [examples](examples.md) | 2 |
 | [gradle](gradle.md) | 8 |
-| [gui](gui.md) | 858 |
+| [gui](gui.md) | 859 |
 | [ml](ml.md) | 37 |
 | [root](root.md) | 17 |
 | [scripts](scripts.md) | 1 |

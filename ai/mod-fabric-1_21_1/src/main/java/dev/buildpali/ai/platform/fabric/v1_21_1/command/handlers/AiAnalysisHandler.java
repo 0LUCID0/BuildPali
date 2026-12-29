@@ -2,8 +2,6 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
-import dev.buildpali.ai.logic.analysis.MaterialClassifier;
-import dev.buildpali.ai.logic.analysis.PatternRecognition;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer;
 import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
@@ -21,9 +19,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.block.Block;
 
 /** 구조/나무 분석 명령 핸들러 (i18n). */
 public final class AiAnalysisHandler {
@@ -107,118 +103,6 @@ public final class AiAnalysisHandler {
                 typeText, result.getConfidence() * 100, result.getReason()));
     }
 
-    public static String getSelectionInfo(ServerPlayerEntity player) {
-        try {
-            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
-                    .invoke(null, player.getUuidAsString());
-
-            if (selService != null) {
-                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
-                if (isComplete) {
-                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
-                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
-
-                    if (min != null && max != null) {
-                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
-                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
-                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
-                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
-                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
-                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
-
-                        long sizeX = (long) (maxX - minX) + 1;
-                        long sizeY = (long) (maxY - minY) + 1;
-                        long sizeZ = (long) (maxZ - minZ) + 1;
-                        long volume = sizeX * sizeY * sizeZ;
-
-                        String basicInfo = String.format("cuboid %dx%dx%d (%d blocks)",
-                                sizeX, sizeY, sizeZ, volume);
-
-                        String blockComposition = analyzeSelectionBlocks(
-                                player.getServerWorld(),
-                                minX, minY, minZ,
-                                maxX, maxY, maxZ
-                        );
-
-                        return basicInfo + " " + blockComposition;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            // 접근 불가 무시
-        }
-
-        return "none";
-    }
-
-    private static String analyzeSelectionBlocks(
-            ServerWorld world,
-            int minX, int minY, int minZ,
-            int maxX, int maxY, int maxZ
-    ) {
-        long sizeX = (long) (maxX - minX) + 1;
-        long sizeY = (long) (maxY - minY) + 1;
-        long sizeZ = (long) (maxZ - minZ) + 1;
-        long totalBlocks = sizeX * sizeY * sizeZ;
-
-        int sampleRate = totalBlocks > 10000 ? 2 : 1;
-
-        Map<Block, Integer> rawCounts = new HashMap<>();
-        long filledBlocks = 0;
-        BlockPos.Mutable blockPos = new BlockPos.Mutable();
-
-        for (int x = minX; x <= maxX; x += sampleRate) {
-            for (int y = minY; y <= maxY; y += sampleRate) {
-                for (int z = minZ; z <= maxZ; z += sampleRate) {
-                    blockPos.set(x, y, z);
-                    var blockState = world.getBlockState(blockPos);
-
-                    if (!blockState.isAir()) {
-                        Block b = blockState.getBlock();
-                        rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
-                        filledBlocks++;
-                    }
-                }
-            }
-        }
-
-        int fillPercent = totalBlocks > 0 ? (int) ((filledBlocks * 100) / totalBlocks) : 0;
-        StringBuilder sb = new StringBuilder();
-        sb.append("filled(").append(fillPercent).append("%)");
-
-        Map<String, Integer> fullBlockNames = new HashMap<>(rawCounts.size());
-        for (Map.Entry<Block, Integer> entry : rawCounts.entrySet()) {
-            fullBlockNames.put(entry.getKey().getTranslationKey(), entry.getValue());
-        }
-
-        Map<MaterialClassifier.MaterialType, Integer> materialCounts =
-                MaterialClassifier.analyzeMaterials(fullBlockNames);
-
-        String materialSummary = MaterialClassifier.formatMaterialSummary(materialCounts);
-        if (!materialSummary.isEmpty() && !materialSummary.equals("empty")) {
-            sb.append(" ").append(materialSummary);
-        }
-
-        MaterialClassifier.BuildingStyle style = MaterialClassifier.estimateStyle(materialCounts);
-        if (style != MaterialClassifier.BuildingStyle.MIXED) {
-            sb.append(" style:").append(style.getId());
-        }
-
-        SymmetryAnalysis.Result symmetry = analyzeSymmetry(world, minX, minY, minZ, maxX, maxY, maxZ);
-        String symmetrySummary = symmetry.getFormattedSummary();
-        if (!symmetrySummary.equals("asymmetric") || symmetry.getSymmetryScore() > 0.5) {
-            sb.append(" ").append(symmetrySummary);
-        }
-
-        PatternRecognition.Result pattern = analyzePattern(world, minX, minY, minZ, maxX, maxY, maxZ);
-        if (pattern.getType() != PatternRecognition.PatternType.RANDOM && pattern.getConfidence() > 0.6) {
-            sb.append(" ").append(pattern.getFormattedSummary());
-        }
-
-        return sb.toString();
-    }
-
     static SymmetryAnalysis.Result analyzeSymmetry(
             ServerWorld world,
             int minX, int minY, int minZ,
@@ -242,31 +126,6 @@ public final class AiAnalysisHandler {
         };
 
         return SymmetryAnalysis.analyzeSymmetry(accessor, minX, minY, minZ, maxX, maxY, maxZ);
-    }
-
-    private static PatternRecognition.Result analyzePattern(
-            ServerWorld world,
-            int minX, int minY, int minZ,
-            int maxX, int maxY, int maxZ
-    ) {
-        BlockPos.Mutable mut = new BlockPos.Mutable();
-        class ReusableBlockInfo implements PatternRecognition.BlockInfo {
-            BlockState state;
-            @Override public String getBlockType() {
-                return Registries.BLOCK.getId(state.getBlock()).toString();
-            }
-            @Override public boolean isAir() {
-                return state.isAir();
-            }
-        }
-        ReusableBlockInfo info = new ReusableBlockInfo();
-        PatternRecognition.BlockAccessor accessor = (x, y, z) -> {
-            mut.set(x, y, z);
-            info.state = world.getBlockState(mut);
-            return info;
-        };
-
-        return PatternRecognition.analyzePattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     public static Map<EvaluationDimension, Integer> calculateDynamicScores(ServerPlayerEntity player) {

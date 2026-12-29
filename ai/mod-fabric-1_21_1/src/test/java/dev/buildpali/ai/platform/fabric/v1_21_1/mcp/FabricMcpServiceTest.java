@@ -42,7 +42,7 @@ class FabricMcpServiceTest {
 
     @Test
     void httpServerLifecycleProposesApprovesAppliesAndStops() throws Exception {
-        FabricMcpService service = new FabricMcpService(tempDir);
+        FabricMcpService service = new FabricMcpService(tempDir, new FabricMcpGhostBridge(), new InMemoryCoreServices());
         assertFalse(service.isRunning());
         service.getWorldAccess().setBlockId(BlockPos3i.of(1, 64, 1), "minecraft:dirt");
 
@@ -108,7 +108,7 @@ class FabricMcpServiceTest {
 
     @Test
     void rejectTransitionsPendingProposalAndKeepsWorldClean() {
-        FabricMcpService service = new FabricMcpService(tempDir);
+        FabricMcpService service = new FabricMcpService(tempDir, new FabricMcpGhostBridge(), new InMemoryCoreServices());
         JsonObject args = new JsonObject();
         args.add("min", pos(5, 70, 5));
         args.add("max", pos(5, 70, 5));
@@ -149,7 +149,7 @@ class FabricMcpServiceTest {
 
     @Test
     void traceOptInTogglesRecordingAndReadsLocalEntries() {
-        FabricMcpService service = new FabricMcpService(tempDir);
+        FabricMcpService service = new FabricMcpService(tempDir, new FabricMcpGhostBridge(), new InMemoryCoreServices());
         assertFalse(service.isTraceEnabled());
         assertEquals(0, service.getTraceEntryCount());
 
@@ -184,7 +184,7 @@ class FabricMcpServiceTest {
             }
         };
 
-        FabricMcpService service = new FabricMcpService(tempDir, spy);
+        FabricMcpService service = new FabricMcpService(tempDir, spy, new InMemoryCoreServices());
         JsonObject args = new JsonObject();
         args.add("min", pos(0, 64, 0));
         args.add("max", pos(2, 64, 0));

@@ -3,8 +3,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.api.platform.PermissionUtil;
 import dev.buildpali.api.ui.ProgressDisplay;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
@@ -426,6 +426,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             return selection == null ? null : point == 1 ? selection.getPos1() : selection.getPos2();
         });
         PlatformBlockInfo.install(new FabricBlockInfo());
+        PermissionUtil.install((source, node, level) ->
+            source instanceof ServerCommandSource s && PermissionService.hasPermission(s, node, level));
         try {
             loadUserFunctions();
         } catch (RuntimeException ex) {

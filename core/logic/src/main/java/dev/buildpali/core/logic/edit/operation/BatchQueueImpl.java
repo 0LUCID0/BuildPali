@@ -6,7 +6,6 @@ import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.palette.GlobalBlockPalette;
 import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.*;
@@ -15,7 +14,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -169,12 +167,7 @@ public class BatchQueueImpl implements BatchQueue {
             box.getSourceId(), k -> new BatchStatsTracker.SourceStats());
         long now = System.currentTimeMillis();
         for (QueuedBatch qb : batches) {
-            qb.progressStartMillis = now;
-            qb.lastDisplayMillis = 0L;
             qb.warmupTicks.set(0);
-            qb.warmupDone = false;
-            qb.ticksElapsed.set(0);
-            qb.emaBps.set(0.0);
             qb.startTime = now;
             qb.stats = stats;
             qb.next = 0;
@@ -322,12 +315,7 @@ public class BatchQueueImpl implements BatchQueue {
         }
 
         long startTime = System.currentTimeMillis();
-        qb.progressStartMillis = System.currentTimeMillis();
-        qb.lastDisplayMillis = 0L;
         qb.warmupTicks.set(0);
-        qb.warmupDone = false;
-        qb.ticksElapsed.set(0);
-        qb.emaBps.set(0.0);
 
         qb.startTime = startTime;
         qb.stats = stats;

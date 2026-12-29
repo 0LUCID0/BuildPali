@@ -67,33 +67,6 @@ public interface WorldAccess {
     }
 
     /**
-     * Packed API: set block using packed position and palette id.
-     * Default implementation falls back to unpacking and calling setBlock(pos, block).
-     */
-    default void setBlockPacked(long packedPos, int blockId) {
-        // Default: unpack to BlockPos3i and lookup Block via GlobalBlockPalette if available
-        try {
-            // avoid hard dependency on core.logic by reflection to GlobalBlockPalette
-            Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
-            Object blockObj = paletteClass.getMethod("getBlock", int.class).invoke(null, blockId);
-            if (blockObj instanceof Block) {
-                int x = (int) ( (packedPos >>> 38) & ((1L << 26) - 1L) );
-                int z = (int) ( (packedPos >>> 12) & ((1L << 26) - 1L) );
-                int y = (int) ( packedPos & ((1L << 12) - 1L) );
-                setBlock(new BlockPos3i(x, y, z), (Block) blockObj);
-                return;
-            }
-        } catch (ClassNotFoundException e) {
-            // core logic not present; fall through
-        } catch (Exception e) {
-            // reflection error: fall through to default behavior
-        }
-
-        // As a last resort, simply call setBlock with a dummy Block or no-op
-        // This default implementation intentionally is conservative and may be overridden by platform modules.
-    }
-
-    /**
      * Get the world's name or identifier.
      */
     String getWorldName();

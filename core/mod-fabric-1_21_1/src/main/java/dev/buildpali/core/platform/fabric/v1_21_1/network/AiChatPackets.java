@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Server-side S2C sender for {@link AiChatEventPayload}.
- * Invoked directly or via reflection from {@code buildpali-ai} so modules remain compile-isolated.
+ * Called by the AI module.
  */
 public final class AiChatPackets {
 

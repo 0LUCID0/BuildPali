@@ -241,7 +241,7 @@ Represents voxel objects, metadata and spatial transformations.
 
 Adapts platform permissions to editor callers.
 
-- `PermissionUtil.java` — Lightweight reflection-based permission helper usable from extensions without a compile-time dependency on core.
+- `PermissionUtil.java` — Permission checks for the extension modules, answered by the core (which installs its checker at start) and kept for a moment, since a command tree asks for the same node many times.
 
 ## api/src/main/java/dev/buildpali/api/preset
 
@@ -382,6 +382,10 @@ Provides simple block values for offline callers.
 ## api/src/test/java/dev/buildpali/api/nbt
 
 - `NbtCompatTest.java` — Contract tests for NbtCompat.
+
+## api/src/test/java/dev/buildpali/api/platform
+
+- `PermissionUtilTest.java` — The extension modules' permission checks: refused without a core, and answered by the checker the core installed.
 
 ## api/src/test/java/dev/buildpali/api/terrain/gen
 

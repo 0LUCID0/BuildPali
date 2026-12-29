@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+import dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.MinecraftClient;
@@ -281,28 +282,7 @@ public final class SculptModeHandler {
             boolean isRemovalOp = "carve".equals(op) || "lower".equals(op) || "pinch".equals(op);
             String mat     = isRemovalOp ? "minecraft:air" : sanitize(material);
             String falloff = brushFalloff;
-            try {
-                Class<?> senderClass = Class.forName(
-                    "dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender");
-                try {
-                    senderClass.getMethod("send",
-                        String.class, String.class,
-                        BlockPos.class,
-                        int.class, float.class, String.class,
-                        String.class, String.class)
-                        .invoke(null, op, falloff, target, radius, sculptStrength, mat, brushShape, brushMask);
-                } catch (NoSuchMethodException nsme) {
-                    // Fallback to 6-arg version if 8-arg not available
-                    senderClass.getMethod("send",
-                        String.class, String.class,
-                        BlockPos.class,
-                        int.class, float.class, String.class)
-                        .invoke(null, op, falloff, target, radius, sculptStrength, mat);
-                }
-            } catch (Exception e) {
-                // Fallback to command string if core module unavailable
-                sendCommandFallback(mc, op, radius, mat, target);
-            }
+            SculptPacketSender.send(op, falloff, target, radius, sculptStrength, mat, brushShape, brushMask);
         } else {
             // ── 하드 구형: 레거시 명령어 방식 ─────────────────────────────────
             String mat = remove ? "air" : sanitize(material);
