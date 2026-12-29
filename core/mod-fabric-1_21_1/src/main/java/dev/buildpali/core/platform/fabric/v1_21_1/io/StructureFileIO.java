@@ -6,12 +6,14 @@ import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.FileEntities;
 import net.minecraft.SharedConstants;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import net.minecraft.nbt.NbtCompound;
@@ -130,7 +132,7 @@ public final class StructureFileIO implements ClipboardIO {
         root.put("size", ints(w, h, l));
         root.put("palette", palette);
         root.put("blocks", blocks);
-        root.put("entities", new NbtList());
+        root.put("entities", entities(clipboard, min));
         root.put("BuildPali", ours);
         return root;
     }
@@ -186,7 +188,37 @@ public final class StructureFileIO implements ClipboardIO {
                 : state;
             clipboard.set(at, block, null);
         }
+        List<ClipboardEntity> entities = new ArrayList<>();
+        NbtList list = root.getList("entities", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < list.size(); i++) {
+            NbtCompound e = list.getCompound(i), nbt = e.getCompound("nbt");
+            double[] at = FileEntities.place(e, "pos");
+            for (int a = 0; a < at.length; a++) at[a] += min[a];
+            ClipboardEntity read = FileEntities.read(nbt.getString("id"), nbt, at, fileVersion);
+            if (read != null) entities.add(read);
+        }
+        clipboard.setEntities(entities);
         return origin.equals(BlockPos3i.ORIGIN) ? clipboard : clipboard.withOrigin(origin);
+    }
+
+    /** As a structure block saves them: {pos, blockPos, nbt}, counted from the file's corner. */
+    private static NbtList entities(Clipboard clipboard, int[] min) {
+        NbtList out = new NbtList();
+        for (ClipboardEntity e : FileEntities.of(clipboard)) {
+            double x = e.x - min[0], y = e.y - min[1], z = e.z - min[2];
+            NbtCompound entry = new NbtCompound(), nbt = FileEntities.data(e);
+            entry.put("pos", FileEntities.place(x, y, z));
+            entry.put("blockPos", ints((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)));
+            nbt.put("Pos", FileEntities.place(x, y, z));
+            if (nbt.contains("TileX")) {
+                nbt.putInt("TileX", (int) Math.floor(x));
+                nbt.putInt("TileY", (int) Math.floor(y));
+                nbt.putInt("TileZ", (int) Math.floor(z));
+            }
+            entry.put("nbt", nbt);
+            out.add(entry);
+        }
+        return out;
     }
 
     /** The palette entry as the game writes it: {Name, Properties} with every property of the state. */

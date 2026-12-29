@@ -125,6 +125,20 @@ public final class LegacyNbtFixer {
         return working;
     }
 
+    /** An entity's data (riders included) from a file of {@code fileDataVersion} (none recorded: 1.20.4), as this game keeps it. */
+    public static NbtCompound fixEntity(NbtCompound nbt, int fileDataVersion) {
+        int from = fileDataVersion > 0 ? fileDataVersion : VERSION_1_20_4, now = getCurrentDataVersion();
+        if (from >= now) return nbt;
+        try {
+            NbtElement fixed = Schemas.getFixer()
+                .update(TypeReferences.ENTITY_TREE, new Dynamic<>(NbtOps.INSTANCE, (NbtElement) nbt), from, now).getValue();
+            if (fixed instanceof NbtCompound c) return c;
+        } catch (RuntimeException e) {
+            LOGGER.warn("Failed to migrate legacy entity NBT with DFU", e);
+        }
+        return nbt;
+    }
+
     /** The data version the block-entity data was written by: its stamp, else read from its keys. */
     static int sourceVersion(NbtCompound nbt) {
         return nbt.contains(SharedConstants.DATA_VERSION_KEY, NbtElement.NUMBER_TYPE)

@@ -2,10 +2,13 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.blockentity.BlockEntityActor;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.FlipAxis;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform.RotationAxis;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.DisplayPose;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
@@ -103,7 +106,7 @@ final class EntityCopies {
     static List<ClipboardEntity> from(BlockPos3i corner, List<ClipboardEntity> entities) {
         if (corner.equals(BlockPos3i.ORIGIN)) return entities;
         return entities.stream()
-            .map(e -> new ClipboardEntity(e.x - corner.getX(), e.y - corner.getY(), e.z - corner.getZ(), e.data)).toList();
+            .map(e -> e.with(e.x - corner.getX(), e.y - corner.getY(), e.z - corner.getZ(), e.data)).toList();
     }
 
     /** Turned with a clipboard of {@code size} that becomes {@code turnedSize}. */
@@ -154,12 +157,28 @@ final class EntityCopies {
         });
     }
 
-    /** Spawns them with the clipboard's cell 0, 0, 0 at {@code target}, as one step to undo; how many came. */
-    static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, BlockPos3i target) {
-        return place(player, entities, List.of(target), "Paste entities");
+    /** Those of {@code entities} that {@code player} may place, without what only an operator may; says how many stay out. */
+    static List<ClipboardEntity> allowed(ServerPlayerEntity player, List<ClipboardEntity> entities) {
+        BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
+        List<ClipboardEntity> out = new ArrayList<>(entities.size());
+        for (ClipboardEntity e : entities) {
+            NbtCompound nbt = BlockEntityWriteGate.admitEntity((NbtCompound) e.data, actor, e.fromFile).nbt();
+            if (nbt != null) out.add(e.with(e.x, e.y, e.z, nbt));
+        }
+        if (out.size() < entities.size()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.blocked", "count", entities.size() - out.size()));
+        }
+        return out;
     }
 
-    /** {@link #place(ServerPlayerEntity, List, BlockPos3i)} at each of {@code targets}, one step for all. */
+    /** How many entities these are, riders included. */
+    static int count(List<ClipboardEntity> entities) {
+        int[] n = {0};
+        for (ClipboardEntity e : entities) withRiders((NbtCompound) e.data, one -> n[0]++);
+        return n[0];
+    }
+
+    /** Spawns them with the clipboard's cell 0, 0, 0 at each of {@code targets}, as one step to undo; how many came. */
     static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
@@ -206,7 +225,7 @@ final class EntityCopies {
             double[] p = place.apply(e);
             NbtCompound nbt = ((NbtCompound) e.data).copy();
             withRiders(nbt, pose);
-            out.add(new ClipboardEntity(p[0], p[1], p[2], nbt));
+            out.add(e.with(p[0], p[1], p[2], nbt));
         }
         return out;
     }

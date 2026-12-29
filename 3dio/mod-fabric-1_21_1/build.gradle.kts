@@ -73,6 +73,8 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 
+    // runs the tests under Fabric's class loader, so a test can bootstrap Minecraft's registries
+    testImplementation("net.fabricmc:fabric-loader-junit:$loaderVersion")
     testImplementation("org.junit.jupiter:junit-jupiter:${rootProject.property("junit_version")}")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

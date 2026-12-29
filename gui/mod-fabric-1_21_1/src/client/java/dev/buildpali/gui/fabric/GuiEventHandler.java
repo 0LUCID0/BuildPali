@@ -349,7 +349,7 @@ public class GuiEventHandler {
         if (eyedropperBinding.wasPressed()) {
             EditorState f = EditorState.get();
             if (f.eyedropperActive) {
-                BlockEyedropper.eyedrop(f.eyedropTargetSlot);
+                BlockEyedropper.pickLookedAt();
             } else {
                 BlockEyedropper.toggleMode();
             }

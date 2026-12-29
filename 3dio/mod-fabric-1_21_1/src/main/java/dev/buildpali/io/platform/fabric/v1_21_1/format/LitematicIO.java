@@ -3,9 +3,11 @@ package dev.buildpali.io.platform.fabric.v1_21_1.format;
 import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.FileEntities;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtIo;
@@ -28,7 +30,8 @@ import java.util.Map;
  * a {@code BlockStatePalette} of {Name, Properties} and {@code BlockStates}: one palette index per cell, packed at
  * max(2, bits for the palette size) bits each, low bits first, a value split over two longs where it crosses one —
  * Litematica's bit array, not the game's. Cells run x fastest, then z, then y. Air cells are a box's filler, not part
- * of the build, so they are left out. {@code TileEntities} hold block-entity data at region-local x, y, z.</p>
+ * of the build, so they are left out. {@code TileEntities} hold block-entity data at region-local x, y, z;
+ * {@code Entities} are counted from the region's position, not its lowest corner.</p>
  */
 public final class LitematicIO implements ClipboardIO {
 
@@ -59,12 +62,26 @@ public final class LitematicIO implements ClipboardIO {
         NbtCompound metadata = root.getCompound("Metadata");
         if (metadata.contains("Name", NbtElement.STRING_TYPE)) meta.setName(metadata.getString("Name"));
         ClipboardImpl clipboard = new ClipboardImpl(meta);
+        List<ClipboardEntity> entities = new ArrayList<>();
         for (int ri = 0; ri < names.size(); ri++) {
             NbtCompound r = regions.getCompound(names.get(ri));
             int[] box = boxes.get(ri);
             int sx = box[3], sy = box[4], sz = box[5];
             long volume = (long) sx * sy * sz;
             if (volume > MAX_VOLUME) throw new IOException("Region too large: " + sx + "x" + sy + "x" + sz);
+
+            NbtList held = r.getList("Entities", NbtElement.COMPOUND_TYPE);
+            NbtCompound from = r.getCompound("Position");
+            for (int i = 0; i < held.size(); i++) {
+                NbtCompound e = held.getCompound(i);
+                double[] at = FileEntities.place(e, "Pos");
+                if (at.length != 3) continue;
+                at[0] += from.getInt("x") - low[0];
+                at[1] += from.getInt("y") - low[1];
+                at[2] += from.getInt("z") - low[2];
+                ClipboardEntity read = FileEntities.read(e.getString("id"), e, at, root.getInt("MinecraftDataVersion"));
+                if (read != null) entities.add(read);
+            }
 
             NbtList paletteTag = r.getList("BlockStatePalette", NbtElement.COMPOUND_TYPE);
             List<String> palette = new ArrayList<>(paletteTag.size());
@@ -95,6 +112,7 @@ public final class LitematicIO implements ClipboardIO {
                 clipboard.set(at, NbtBlocks.block(state, blockEntities.get(key(x, y, z))), null);
             }
         }
+        clipboard.setEntities(entities);
         return new StoredClipboardData(meta.getName(), clipboard);
     }
 

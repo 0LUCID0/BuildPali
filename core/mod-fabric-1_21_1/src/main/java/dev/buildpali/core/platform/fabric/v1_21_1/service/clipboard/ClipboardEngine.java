@@ -2,6 +2,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
 import java.util.ArrayList;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.DisplayEdits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionService;
@@ -228,14 +229,18 @@ public final class ClipboardEngine {
      * The player's selection as a clipboard, <em>without</em> touching their
      * clipboard or its history — for saving a selection straight to a blueprint.
      *
+     * @param entities with the entities standing in it
      * @return the captured region, or null with no complete selection / too large
      */
-    public static Clipboard captureSelection(ServerPlayerEntity player) {
+    public static Clipboard captureSelection(ServerPlayerEntity player, boolean entities) {
         if (player == null) return null;
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) return null;
         if (volumeOf(sel.getMin(), sel.getMax()) > maxVolume()) return null;
-        return readRegion(player, sel.getMin(), sel.getMax(), sel.getActiveRegion());
+        ServerWorld world = (ServerWorld) player.getWorld();
+        ClipboardImpl captured = readRegion(world, sel.getMin(), sel.getMax(), sel.getActiveRegion(), null);
+        if (entities) captured.setEntities(EntityCopies.read(world, sel.getMin(), sel.getMax(), sel.getActiveRegion()));
+        return captured;
     }
 
     /**
@@ -243,11 +248,6 @@ public final class ClipboardEngine {
      * intersection / difference of boxes), cells outside it are left out, so a paste
      * doesn't overwrite what lay in the gaps.
      */
-    private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max,
-                                        Region shape) {
-        return readRegion((ServerWorld) player.getWorld(), min, max, shape);
-    }
-
     private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
                                         Region shape) {
         return readRegion(world, min, max, shape, null);
@@ -349,7 +349,13 @@ public final class ClipboardEngine {
             if (n < 0) return n;
             // after the blocks: a painting needs its wall
             SessionEditRunner.inOrder(player, () -> {
-                EntityCopies.place(player, entitiesOf(clipboard), target);
+                List<ClipboardEntity> entities = entitiesOf(clipboard);
+                int coming = EntityCopies.count(entities);
+                if (coming > DisplayEdits.MAX_ROTATED_DISPLAYS) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.too_many", "count", coming, "max", DisplayEdits.MAX_ROTATED_DISPLAYS));
+                } else {
+                    EntityCopies.place(player, EntityCopies.allowed(player, entities), List.of(target), "Paste entities");
+                }
                 return null;
             });
             return n;

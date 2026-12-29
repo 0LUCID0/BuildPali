@@ -313,10 +313,12 @@ public final class SchemIOCommandHandler {
         ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
         int blocks = clipboard.getBlockCount();
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
+        int entities = ClipboardEngine.entitiesOf(clipboard).size();
+        if (entities > 0) source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded_entities", "count", entities), false);
         if (paste) {
             BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
                 (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
-            return ClipboardEngine.paste(player, target, false) >= 0 ? 1 : 0;
+            return ClipboardEngine.pasteWithEntities(player, clipboard, target, false) >= 0 ? 1 : 0;
         }
         return 1;
     }

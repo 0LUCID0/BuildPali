@@ -78,7 +78,7 @@ final class EditorSchemActionHandler {
             case "save_selection" -> {
                 String name = p.block() == null ? "" : p.block().trim();
                 if (name.isEmpty()) return;
-                var captured = ClipboardEngine.captureSelection(player);
+                var captured = ClipboardEngine.captureSelection(player, "entities".equals(p.mask()));
                 if (captured == null || captured.getBlockCount() == 0) return;
                 try {
                     mgr.save(captured, name);

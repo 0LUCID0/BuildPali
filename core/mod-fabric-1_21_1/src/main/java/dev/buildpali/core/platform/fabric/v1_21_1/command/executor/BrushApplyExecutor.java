@@ -73,7 +73,7 @@ public final class BrushApplyExecutor {
         });
         if (lo[0] == Integer.MAX_VALUE) return 0;
         BlockPos3i corner = BlockPos3i.of(at.getX() - (lo[0] + hi[0]) / 2, at.getY() - (lo[1] + hi[1]) / 2, at.getZ() - (lo[2] + hi[2]) / 2);
-        return ClipboardEngine.paste(player, clipboard, corner, true);
+        return ClipboardEngine.pasteWithEntities(player, clipboard, corner, true);
     }
 
     /** @return number of block writes queued, or -1 on failure. */

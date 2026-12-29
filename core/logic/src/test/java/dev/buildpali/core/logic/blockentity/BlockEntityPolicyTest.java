@@ -56,6 +56,31 @@ class BlockEntityPolicyTest {
     }
 
     @Test
+    void aFilesEntitiesComeWithoutWhatMakesThemDangerous() {
+        Map<String, Object> creeper = map("id", "minecraft:creeper", "NoAI", (byte) 1, "ExplosionRadius", (byte) 127, "ignited", (byte) 1);
+        Map<String, Object> kept = BlockEntityPolicy.filterEntity(creeper, BlockEntityActor.PLAYER, true).data();
+        assertEquals(map("id", "minecraft:creeper", "NoAI", (byte) 1), kept);
+        assertSame(creeper, BlockEntityPolicy.filterEntity(creeper, BlockEntityActor.PLAYER, false).data(), "copied in this world: as it was");
+        assertSame(creeper, BlockEntityPolicy.filterEntity(creeper, BlockEntityActor.OPERATOR, true).data());
+        for (String type : new String[]{"tnt", "end_crystal", "ender_dragon", "falling_block", "spawner_minecart", "some_mod:thing"}) {
+            assertNull(BlockEntityPolicy.filterEntity(map("id", type), BlockEntityActor.PLAYER, true).data(), type);
+        }
+    }
+
+    @Test
+    void aCommandMinecartNeedsTheNodeWhereverItComesFrom() {
+        Map<String, Object> cart = map("id", "minecraft:command_block_minecart", "Command", "op me");
+        for (boolean fromFile : new boolean[]{true, false}) {
+            assertNull(BlockEntityPolicy.filterEntity(cart, BlockEntityActor.PLAYER, fromFile).data());
+            assertNull(BlockEntityPolicy.filterEntity(cart, BlockEntityActor.AI, fromFile).data());
+            Map<String, Object> ridden = map("id", "minecraft:minecart", "Passengers", Arrays.asList(cart, map("id", "minecraft:pig")));
+            assertEquals(map("id", "minecraft:minecart", "Passengers", Arrays.asList(map("id", "minecraft:pig"))),
+                BlockEntityPolicy.filterEntity(ridden, BlockEntityActor.PLAYER, fromFile).data());
+        }
+        assertSame(cart, BlockEntityPolicy.filterEntity(cart, BlockEntityActor.OPERATOR, true).data());
+    }
+
+    @Test
     void suggestCommandIsNotBlocked() {
         BlockEntityPolicy.Result r = BlockEntityPolicy.filter("sign", sign(SUGGEST), BlockEntityActor.PLAYER);
         assertFalse(r.changed(), r.blocked().toString());

@@ -56,6 +56,17 @@ public final class BlockEntityWriteGate {
         return new Admitted((NbtCompound) fromTree(r.data()), r.blocked());
     }
 
+    /** The part of an entity's data {@code actor} may place from a clipboard; {@code nbt} null when none of it. */
+    public static Admitted admitEntity(NbtCompound nbt, BlockEntityActor actor, boolean fromFile) {
+        if (nbt == null || actor == null || actor.trusted()) return new Admitted(nbt, List.of());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> tree = (Map<String, Object>) toTree(nbt);
+        BlockEntityPolicy.Result r = BlockEntityPolicy.filterEntity(tree, actor, fromFile);
+        if (!r.changed()) return new Admitted(nbt, List.of());
+        LOG.info("Entity data blocked ({}): {}", actor, r.blocked());
+        return new Admitted(r.data() == null ? null : (NbtCompound) fromTree(r.data()), r.blocked());
+    }
+
     static Object toTree(NbtElement e) {
         if (e instanceof NbtCompound c) {
             Map<String, Object> m = new LinkedHashMap<>();
