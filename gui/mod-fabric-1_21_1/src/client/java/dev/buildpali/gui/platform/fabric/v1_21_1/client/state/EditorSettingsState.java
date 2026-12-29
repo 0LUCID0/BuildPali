@@ -106,6 +106,8 @@ public class EditorSettingsState {
     /** Saved views as a row of tabs over the viewport; they are always in the top bar's list. */
     public boolean savedViewTabs = false;
     public boolean showFps = false;
+    /** Parts of the bottom bar that are switched off, by id. */
+    public String hiddenStatusWidgets = "";
     /** The right dock's panels last looked at, one per activity, by id. */
     public String lastRightPanels = "";
     /** Whether the first-run question has been completed or skipped (null in old files -> treated true). */
@@ -212,6 +214,7 @@ public class EditorSettingsState {
         reopenWindowsOnOpen = false;
         savedViewTabs = false;
         showFps = false;
+        hiddenStatusWidgets = "";
         lastRightPanels = "";
         onboardingCompleted = Boolean.TRUE;
         rightQuickBarItems = "time,weather,noclip,reach,force_place,grid_snap";

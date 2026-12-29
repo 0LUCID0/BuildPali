@@ -106,6 +106,7 @@ public final class EditorSettingsDtoMapper {
         dest.reopenWindowsOnOpen = src.reopenWindowsOnOpen;
         dest.savedViewTabs = src.savedViewTabs;
         dest.showFps = src.showFps;
+        dest.hiddenStatusWidgets = src.hiddenStatusWidgets == null ? "" : src.hiddenStatusWidgets;
         dest.lastRightPanels = src.lastRightPanels == null ? "" : src.lastRightPanels;
         dest.onboardingCompleted = src.onboardingCompleted != null ? src.onboardingCompleted : Boolean.FALSE;
         dest.completedTutorialParts = src.completedTutorialParts != null ? src.completedTutorialParts : "";

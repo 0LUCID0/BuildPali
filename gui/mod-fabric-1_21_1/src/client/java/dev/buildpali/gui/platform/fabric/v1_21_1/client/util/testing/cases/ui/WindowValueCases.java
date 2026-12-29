@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockField;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockStateRows;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiStatusBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
@@ -10,6 +11,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import net.minecraft.block.Blocks;
@@ -41,6 +45,7 @@ public final class WindowValueCases {
     public static void add(List<Case> cases) {
         cases.add(materialWindow());
         cases.add(sideIcons());
+        cases.add(bottomBar());
         cases.add(new Case("ui.windows_show_current_values", 396,
             () -> { },
             () -> {
@@ -323,6 +328,129 @@ public final class WindowValueCases {
             () -> problems.isEmpty() ? "PASS an open activity's icon folds the dock and opens it again on the panel left last, also after the "
                 + "settings file is read back; the first allowed panel without the right; both names in the title, one when narrow"
                 : "FAIL " + problems, 0);
+    }
+
+    private static String hiddenWas;
+    private static boolean fpsWas, mirrorWas;
+    private static double scaleWas;
+
+    /** The bottom bar: its path, the widgets that come with a state and go with it, and where a click on each leads. */
+    private static Case bottomBar() {
+        return new Case("ui.bottom_bar_widgets", 210,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                problems.clear();
+                EditorState st = EditorState.get();
+                hiddenWas = st.hiddenStatusWidgets;
+                fpsWas = st.showFps;
+                mirrorWas = st.mirrorX;
+                brushMaskWas = st.brushMask;
+                scaleWas = st.editorGuiScale;
+                MouseCases.step(6, () -> {
+                    st.hiddenStatusWidgets = "";
+                    st.showFps = false;
+                    st.mirrorX = false;
+                    st.brushMask = "";
+                    st.editorGuiScale = 1;
+                    MC.onResolutionChanged();
+                    st.deactivateActiveTool();
+                    st.setEntityWorkspace(false);
+                    EditCommandHelper.sendGlobalMaskCommand("");
+                });
+                MouseCases.stepUntil(2, 120, () -> shown("status.mask").isEmpty());
+                MouseCases.step(4, () -> {
+                    for (String id : List.of("status.symmetry", "status.mask", "status.jobs")) expect(id, "");
+                    st.brushType = "roughen";
+                    st.activateBrushPaintTool("roughen", "stone", 4);
+                    st.mirrorX = true;
+                });
+                MouseCases.step(4, () -> {
+                    expect("status.path", name("gui.cat.sculpt") + " > " + name("gui.panel.brush.mode.roughen") + " > 4");
+                    expect("status.symmetry", "X");
+                });
+                press(() -> widget("symmetry"));
+                MouseCases.step(3, () -> open("the symmetry widget", scr().isControlVisible("status.symmetry")));
+                press(() -> new float[]{300, 200});
+                MouseCases.step(4, () -> {
+                    st.deactivateActiveTool();
+                    EditCommandHelper.sendGlobalMaskCommand("stone");
+                });
+                MouseCases.stepUntil(2, 120, () -> shown("status.mask").equals("stone"));
+                press(() -> widget("mask"));
+                MouseCases.step(4, () -> {
+                    open("the mask widget", scr().isScreenOpen(EditorScreenId.MASK_BUILDER.id));
+                    expect("mask_builder.text", "stone");
+                    scr().closeOverlay(null);
+                    EditCommandHelper.sendGlobalMaskCommand("");
+                    scr().openScreen(EditorScreenId.HISTORY.id);
+                });
+                // right after an answer, so that the next one does not come in between
+                MouseCases.step(8, JobListStore::request);
+                MouseCases.step(2, WindowValueCases::aJob);
+                MouseCases.step(1, () -> expect("status.jobs", "43% +1"));
+                press(() -> {
+                    aJob();
+                    return widget("jobs");
+                });
+                MouseCases.step(3, () -> {
+                    expect("status.mask", "");
+                    panel("the jobs widget", EditorScreenId.MONITORING);
+                    ToastNotificationManager.getInstance().showToast("bottom bar case", ToastNotificationManager.ToastType.WARNING);
+                });
+                MouseCases.step(4, () -> {
+                    if (shown("status.notices").isEmpty()) problems.add("a warning is not counted");
+                });
+                press(() -> widget("notices"));
+                MouseCases.step(3, () -> {
+                    open("the messages widget", scr().isControlVisible("status.notices"));
+                    expect("status.notices", "");
+                    screenshot("editor-test-bottom-bar.png");
+                });
+                press(() -> new float[]{300, 200});
+                press(() -> widget("material"));
+                MouseCases.step(4, () -> {
+                    open("the material widget", scr().isScreenOpen(EditorScreenId.PATTERN.id));
+                    scr().closeOverlay(null);
+                    float[] p = widget("place");
+                    SelectionCases.moveCursor(p[0], p[1]);
+                });
+                MouseCases.step(3, () -> MouseCases.button(1, true));
+                MouseCases.step(3, () -> MouseCases.button(1, false));
+                MouseCases.step(3, () -> {
+                    open("a right click on the bar", scr().isControlVisible("status.choose"));
+                    ImGuiStatusBar.toggle(st, "place");
+                });
+                MouseCases.step(4, () -> expect("status.place", ""));
+                MouseCases.step(6, () -> {
+                    st.hiddenStatusWidgets = hiddenWas;
+                    st.showFps = fpsWas;
+                    st.mirrorX = mirrorWas;
+                    st.brushMask = brushMaskWas;
+                    st.editorGuiScale = scaleWas;
+                    MC.onResolutionChanged();
+                    EditorConfigPersistenceManager.saveSettings();
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> problems.isEmpty() ? "PASS the path names the brush; symmetry, mask and jobs come and go with their state; a click on each "
+                + "widget opens its place, a right click the list of widgets, and a hidden one is gone"
+                : "FAIL " + problems, 0);
+    }
+
+    private static void aJob() {
+        JobListStore.set(List.of("12\tedit set oak_planks\t43\t430000\t1000000\tfalse\t250000\t2300"), 1, 2000);
+    }
+
+    private static void open(String after, boolean opened) {
+        if (!opened) problems.add(after + " opened nothing");
+    }
+
+    /** Where the bottom bar drew a widget. */
+    private static float[] widget(String id) {
+        String[] at = scr().controlText("status.at." + id).split(" ");
+        return at.length < 2 ? null : new float[]{Float.parseFloat(at[0]), Float.parseFloat(at[1])};
     }
 
     /** The middle of an activity's icon in the right bar. */

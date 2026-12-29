@@ -295,6 +295,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
 - `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.
 - `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
+- `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
@@ -1213,6 +1214,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/imgui/panels
 
+- `ImGuiStatusBarTest.java` — Checks which widgets of the bottom bar stay when it gets narrower.
 - `SliderRestTest.java` — Checks that a drag rests on its marks, is never thrown forward or back, and is at the mouse again away from them.
 - `WrappedTextTest.java` — Checks that a text is broken into lines of its width with every character kept, at words and joints where it can.
 

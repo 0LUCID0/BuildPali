@@ -34,6 +34,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiWindowManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiOverlayPanels;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiRightPanels;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiStatusBar;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolOptionsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiToolsetLauncher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets;
@@ -63,11 +64,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.LeftToolCatalog.ToolItem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.ToolsetGridModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.LargeNumberFormatter;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -138,6 +137,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
     private final ImGuiWindowManager windowManager = new ImGuiWindowManager();
     private final ImGuiToolOptionsPanel toolOptionsPanel = new ImGuiToolOptionsPanel();
     private final ImGuiRightPanels rightPanels = new ImGuiRightPanels();
+    private final ImGuiStatusBar statusBar = new ImGuiStatusBar();
 
     /** The right dock's panels. */
     public ImGuiRightPanels rightPanels() { return rightPanels; }
@@ -476,7 +476,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
         drawViewportSelectionBar(lastLayout.viewport(), st);
         drawFloatingBlocks(st);
-        drawStatusBar(lastLayout.statusBar(), st);
+        statusBar.draw(lastLayout.statusBar(), st, () -> toolOptionsPanel.drawSymmetry(st), this::openScreen, visibleControlIds, controlTexts);
         drawOverlays(st);
         overlayPanels.drawTutorialOverlay(st, captureLayoutSnapshot(), this.width, this.height, action -> { if (!invokeAction(action)) openScreen(action); });
         drawToasts(lastLayout.viewport());
@@ -1493,179 +1493,6 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             case COMMAND -> MainScreenCommandRouter.sendPaletteCommand(this.client, sc.target());
             case SCREEN -> openScreen(sc.target());
         }
-    }
-
-    private void drawStatusBar(ImGuiLayoutState.Rect r, EditorState st) {
-        ImGui.setNextWindowPos(r.x(), r.y(), ImGuiCond.Always);
-        ImGui.setNextWindowSize(r.width(), r.height(), ImGuiCond.Always);
-        int flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
-            | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoSavedSettings;
-        ImGui.pushStyleColor(ImGuiCol.WindowBg, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.STATUS_BAR_BG)));
-        ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, 5f, 2f);
-        if (ImGui.begin("##BPStatusBar", flags)) {
-            ImDrawList dl = ImGui.getWindowDrawList();
-            float textH = ImGui.getTextLineHeight();
-            float cy = r.y() + (float) Math.floor((r.height() - textH) * 0.5f);
-            float iy = r.y() + (r.height() - STATUS_ICON) * 0.5f;
-            float curX = r.x() + 5f;
-
-            // Left: what is being done. The tool and its radius, the selection, then the last command
-            if (st != null && st.entityWorkspace) {
-                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("armor_stand"), curX, iy, STATUS_ICON, STATUS_ICON,
-                    EditorStyle.get(EditorStyle.Token.TEXT));
-                curX += STATUS_ICON + 2f;
-                String doing = txt(st.entityPlacing ? tr("gui.entity.workspace.status_place", ImGuiEntityPanels.kindName(st.displayKind))
-                    : tr("gui.entity.workspace.status_pick"));
-                dl.addText(curX, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), doing);
-                curX += ImGui.calcTextSize(doing).x + 8f;
-            } else if (st != null && st.activeTool != null && !st.activeTool.isBlank()) {
-                String toolIcon = "left_brush".equals(st.activeTool) ? "brush"
-                    : ("shape".equals(st.activeTool) ? "shapes" : "tools");
-                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(toolIcon), curX, iy, STATUS_ICON, STATUS_ICON,
-                    EditorStyle.get(EditorStyle.Token.TEXT));
-                curX += STATUS_ICON + 2f;
-                if ("left_brush".equals(st.activeTool) || "shape".equals(st.activeTool)) {
-                    String radStr = txt(String.valueOf("shape".equals(st.activeTool) ? st.shapePreviewRadius : st.brushRadius));
-                    dl.addText(curX, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), radStr);
-                    curX += ImGui.calcTextSize(radStr).x + 8f;
-                }
-            }
-
-            String selDim = "-";
-            if (st != null && st.selectionPos1 != null && st.selectionPos2 != null) {
-                BlockPos p1 = st.selectionPos1;
-                BlockPos p2 = st.selectionPos2;
-                int sw = Math.abs(p2.getX() - p1.getX()) + 1;
-                int sh = Math.abs(p2.getY() - p1.getY()) + 1;
-                int sd = Math.abs(p2.getZ() - p1.getZ()) + 1;
-                long vol = (long) sw * sh * sd;
-                selDim = sw + "\u00d7" + sh + "\u00d7" + sd + " (" + LargeNumberFormatter.format(vol) + ")";
-            }
-            int selColor = (st != null && st.hasSelection)
-                ? EditorStyle.get(EditorStyle.Token.TEXT)
-                : EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
-            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("selection"), curX, iy, STATUS_ICON, STATUS_ICON, selColor);
-            curX += STATUS_ICON + 2f;
-            String sTxt = txt(selDim);
-            dl.addText(curX, cy, ImGuiThemeBridge.abgr(selColor), sTxt);
-            curX += ImGui.calcTextSize(sTxt).x + 8f;
-
-            // Right: the material, the place, and the frame rate when it is asked for
-            String posText = "0, 0, 0";
-            if (this.client != null && this.client.player != null) {
-                BlockPos bp = this.client.player.getBlockPos();
-                posText = bp.getX() + ", " + bp.getY() + ", " + bp.getZ();
-            }
-            int fps = this.client != null ? this.client.getCurrentFps() : 60;
-            int fpsColor = fps >= 45 ? EditorStyle.get(EditorStyle.Token.TEXT_MUTED)
-                : (fps >= 25 ? EditorStyle.semanticWarningText() : EditorStyle.semanticDangerText());
-            String fpsTxt = txt(String.valueOf(fps));
-            String posTxt = txt(posText);
-            // the place keeps one width, so that walking does not shift what stands beside it
-            float posW = Math.max(ImGui.calcTextSize("-00000, -00, -00000").x, ImGui.calcTextSize(posTxt).x);
-            boolean showFps = st != null && st.showFps;
-            float rightWidth = 20f + STATUS_ICON + 2f + posW + (showFps ? 8f + STATUS_ICON + 2f + ImGui.calcTextSize(fpsTxt).x : 0f);
-            float rightStart = Math.max(curX + 8f, r.width() - rightWidth - 6f);
-
-            // Large-ghost simplification notice pill (§7)
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.isSimplifiedActive()
-                && rightStart - curX >= 110f) {
-                String simpStr = txt(tr("gui.status.ghost_simplified",
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.simplifiedBlocks(),
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostStats.simplifiedThreshold()));
-                float simpW = Math.min(200f, ImGui.calcTextSize(simpStr).x + 12f);
-                if (rightStart - curX >= simpW + 8f) {
-                    dl.addRectFilled(curX, r.y() + 2f, curX + simpW, r.y() + r.height() - 2f,
-                        ImGuiThemeBridge.abgr(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.WARNING_BG), 2.5f);
-                    dl.pushClipRect(curX + 4f, r.y() + 2f, curX + simpW - 4f, r.y() + r.height() - 2f, true);
-                    dl.addText(curX + 6f, cy,
-                        ImGuiThemeBridge.abgr(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorFixedColors.Semantic.WARNING_TEXT), simpStr);
-                    dl.popClipRect();
-                    curX += simpW + 8f;
-                }
-            }
-
-            // Last executed /bp command pill (clickable to copy, Principle 3 & spec §9.6)
-            String lastCmd = (st != null && st.showCommandInStatusBar) ? GuiEditorPackets.lastExecutedCommand() : "";
-            if (!lastCmd.isEmpty() && rightStart - curX >= 90f) {
-                // all of it when the bar has room (within its share of the bar), else its first words
-                String cmdDisp = ImGuiWidgets.firstLine(txt(lastCmd), Math.min(rightStart - curX - 20f, 160f));
-                float pillW = ImGui.calcTextSize(cmdDisp).x + 12f;
-                ImGui.setCursorScreenPos(curX, r.y() + 2f);
-                if (ImGui.invisibleButton("##sb_last_cmd", pillW, Math.max(14f, r.height() - 4f))) {
-                    if (this.client != null && this.client.keyboard != null) {
-                        this.client.keyboard.setClipboard(lastCmd);
-                    }
-                    st.showToast(tr("gui.toast.copied", lastCmd), false);
-                }
-                boolean cmdHov = ImGui.isItemHovered();
-                if (cmdHov) {
-                    ImGuiWidgets.tooltip(lastCmd, tr("gui.status.cmd_copy_tip"));
-                }
-                int pillBg = EditorStyle.get(cmdHov ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.ACTIVITY_BAR);
-                dl.addRectFilled(curX, r.y() + 2f, curX + pillW, r.y() + r.height() - 2f, ImGuiThemeBridge.abgr(pillBg), 2.5f);
-                dl.addText(curX + 6f, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), cmdDisp);
-                curX += pillW + 8f;
-            }
-
-            // Middle: what the mouse does, fixed to the middle of the window so that it never moves while editing
-            Action[] guide = {Action.USE, Action.LOOK, Action.PAN, Action.ZOOM};
-            for (int shown = guide.length; shown >= 2; shown -= 2) {
-                float total = 0f;
-                for (int i = 0; i < shown; i++) total += mouseGuide(dl, st, guide[i], 0f, 0f, 0f, false);
-                float gx = r.x() + (float) Math.floor((r.width() - total) * 0.5f);
-                if (gx < curX + 8f || gx + total > rightStart - 8f) continue;
-                for (int i = 0; i < shown; i++) gx += mouseGuide(dl, st, guide[i], gx, iy, cy, true);
-                break;
-            }
-
-            float rx = rightStart;
-            ImGui.setCursorScreenPos(rx, iy);
-            if (ImGui.invisibleButton("##sb_mat_item", 14f, 14f)) {
-                openScreen(EditorScreenId.PATTERN.id);
-            }
-            if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(CurrentMaterial.get(), tr("gui.material.editor_tip"));
-            }
-            ImGuiMinecraftOverlay.submitBlock(CurrentMaterial.get(), rx, iy, 14f);
-            rx += 20f;
-            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("pin"), rx, iy, STATUS_ICON, STATUS_ICON, EditorStyle.get(EditorStyle.Token.TEXT));
-            rx += STATUS_ICON + 2f;
-            dl.addText(rx, cy, ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), posTxt);
-            rx += posW + 8f;
-            if (showFps) {
-                ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16("fps"), rx, iy, STATUS_ICON, STATUS_ICON, fpsColor);
-                rx += STATUS_ICON + 2f;
-                dl.addText(rx, cy, ImGuiThemeBridge.abgr(fpsColor), fpsTxt);
-            }
-        }
-        ImGuiFit.end();
-        ImGui.popStyleVar();
-        ImGui.popStyleColor();
-    }
-
-    /** The box of an icon in the status bar. */
-    private static final float STATUS_ICON = 18f;
-
-    /** One mouse action with the button and keys it is on; returns the width it takes, drawn or only measured. */
-    private static float mouseGuide(ImDrawList dl, EditorState st, Action action, float x, float iy, float cy, boolean draw) {
-        int chord = ViewportBindings.get(st.controlScheme, st.viewportBindings, action);
-        String keys = ((chord & 8) != 0 ? "Ctrl+" : "") + ((chord & 16) != 0 ? "Alt+" : "") + ((chord & 4) != 0 ? "Shift+" : "");
-        String label = tr(action.langKey);
-        float keysW = ImGui.calcTextSize(keys).x;
-        if (draw) {
-            String icon = switch (chord & 3) {
-                case 0 -> "mouse_left";
-                case 1 -> "mouse_right";
-                case 2 -> "mouse_middle";
-                default -> "mouse_wheel";
-            };
-            int muted = EditorStyle.get(EditorStyle.Token.TEXT_MUTED);
-            dl.addText(x, cy, ImGuiThemeBridge.abgr(muted), keys);
-            ImGuiWidgets.drawIcon(dl, GuiIconResources.icon16(icon), x + keysW, iy, STATUS_ICON, STATUS_ICON, muted);
-            dl.addText(x + keysW + STATUS_ICON + 2f, cy, ImGuiThemeBridge.abgr(muted), label);
-        }
-        return keysW + STATUS_ICON + 2f + ImGui.calcTextSize(label).x + 8f;
     }
 
     private void drawOverlays(EditorState st) {

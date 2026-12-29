@@ -59,4 +59,18 @@ class ToastQueueTest {
         // At t=3200 (expired) -> 0.0 alpha
         assertEquals(0.0f, item.calculateAlpha(now + 3200L));
     }
+
+    @Test
+    void recentKeepsFadedMessagesNewestFirstAndARepeatOnce() {
+        ToastQueue queue = new ToastQueue(3, 3000L);
+        for (int i = 1; i <= 25; i++) queue.push("Msg " + i, ToastQueue.Level.INFO);
+        queue.push("Again", ToastQueue.Level.ERROR);
+        ToastQueue.ToastItem last = queue.push("Again", ToastQueue.Level.ERROR);
+        queue.clear();
+        List<ToastQueue.ToastItem> recent = queue.recent();
+        assertEquals(20, recent.size());
+        assertEquals(last.id(), recent.get(0).id());
+        assertEquals("Msg 25", recent.get(1).message());
+        assertEquals("Msg 7", recent.get(19).message());
+    }
 }
