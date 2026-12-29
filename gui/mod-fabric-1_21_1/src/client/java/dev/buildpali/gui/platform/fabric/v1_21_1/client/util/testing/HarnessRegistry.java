@@ -157,6 +157,7 @@ final class HarnessRegistry {
         "edit.paste_waits_for_set",
         "camera.editor_cam_moves_view",
         "camera.chunks_follow_camera",
+        "camera.plain_backdrop",
         "viewport.reach_and_zoom",
         "selection.magic_select_exact", "selection.connected_options",
         "world.properties_panel",

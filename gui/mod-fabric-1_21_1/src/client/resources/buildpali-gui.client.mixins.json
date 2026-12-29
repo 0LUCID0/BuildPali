@@ -22,6 +22,8 @@
     "TrueTypeFontLightHintMixin",
     "NativeImageGlyphLightHintMixin",
     "WorldRendererCameraCentreMixin",
+    "BackgroundRendererBackdropMixin",
+    "WorldRendererDarkSkyMixin",
     "WorldRendererEntityPreviewMixin"
   ],
   "injectors": {

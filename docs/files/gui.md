@@ -156,6 +156,7 @@ Controls the editor camera and synchronizes its position.
 - `CameraChunkSync.java` — Tells the server which chunk the editor camera is in, when it changes, so the chunks it sends (and keeps loaded) follow the camera and the viewport is drawn in full wherever it flies; and when the camera is off, so th...
 - `CameraController.java` — 카메라 제어 - 줌, 회전, 이동 기능
 - `CameraOffsetHelper.java` — GUI와 GameRenderer 간의 FOV 통신을 위한 헬퍼 클래스
+- `EditorBackdrop.java` — Decides when the space round the loaded chunks is one plain colour, without distance fog or the sky's round edges: with the editor open or its camera on, so that far builds are seen clearly.
 - `EditorCameraManager.java` — BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진) 플레이어 엔티티 본체와 분리된 가상 카메라 뷰포트를 제공합니다.
 - `FlightSpeedSteps.java` — The values one mouse-wheel notch moves the editor camera's flight speed between.
 - `MouseScheme.java` — What the viewport's drags and wheel do with the editor camera, one place for the viewport (BuildPaliEditorScreen viewport input) and the guide that names them (the status bar, the settings page).
@@ -394,6 +395,7 @@ Dispatches menu actions in the editor.
 
 Connects editor controls to the game client and renderer.
 
+- `BackgroundRendererBackdropMixin.java` — While EditorBackdrop says so, moves the fog out of sight and paints the background in the sky's own colour: the sky is a flat disc over the background, and with two colours its edge shows as a ring round the loaded ch...
 - `BulldozerMixin.java` — Bulldozer (Axiom's): in creative, breaking a block starts a 5-tick cooldown before the next one; with Bulldozer on it's cleared, so holding left-click breaks a block every tick.
 - `CameraMixin.java` — BuildPali CameraMixin: 에디터 카메라 모드 활성화 시 Minecraft Camera의 위치와 회전을 EditorCameraManager의 6DOF 좌표로 오버라이드합니다.
 - `ClientNoClipMixin.java` — No Clip, this client's side: the local player, flying, moves through blocks.
@@ -412,6 +414,7 @@ Connects editor controls to the game client and renderer.
 - `TextRendererEditorFontMixin.java` — Redirects vanilla default font lookups to the bundled SUIT TTF or user custom font while the editor is open.
 - `TrueTypeFontLightHintMixin.java` — Glyph metrics of the editor's fonts load with light hinting (EditorFontHinting).
 - `WorldRendererCameraCentreMixin.java` — The game centres the grid of chunk sections it builds and draws on the player, not on the camera.
+- `WorldRendererDarkSkyMixin.java` — Leaves out the black disc the game draws under the camera when the player is below sea level: the editor camera may be high above, where it shows as a black circle outside the chunks.
 - `WorldRendererEntityPreviewMixin.java` — Lets the entity gizmo draw the entities it drags where they are going, without changing the entities themselves.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel

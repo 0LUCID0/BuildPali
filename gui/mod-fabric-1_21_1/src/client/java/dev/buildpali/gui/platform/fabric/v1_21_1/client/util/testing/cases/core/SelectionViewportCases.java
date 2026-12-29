@@ -53,6 +53,7 @@ import net.minecraft.world.Heightmap;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.UiCases.grabPixels;
 
 /**
  * Editor harness cases: viewport reach and cursor ray, editor camera, magic/lasso/freehand selection, ring rotate,
@@ -211,6 +212,62 @@ public final class SelectionViewportCases {
                     && farDrawn > 0 && ccSeen.endsWith(" off: player chunk true, camera chunk dropped true");
                 return (ok ? "PASS the camera 700 blocks off got its chunks and drew them, the player's stayed loaded, turning it off brought them back: "
                     : "FAIL ") + ccSeen;
+            }, 0));
+
+        // outside the chunks: no distance fog, no ring where the sky disc ends, no black disc with the player underground
+        CASES.add(new Case("camera.plain_backdrop", 80,
+            () -> {
+                ccStep = 0;
+                ccTicks = 0;
+                ccSeen = "";
+                bdPlayer = MC.player.getPos();
+                bdTime = onServer(sv -> sv.getOverworld().getTimeOfDay(), 6000L);
+            },
+            () -> {
+                runRaw("time set noon");
+                // room to stand in: inside a block the game covers the view with that block
+                runRaw("fill ~-1 -40 ~-1 ~1 -38 ~1 air");
+                runRaw("tp @s ~ -40 ~");
+                EditorCameraManager.enable(MC, true);
+            },
+            () -> { },
+            () -> {
+                if (++ccTicks < (ccStep == 1 ? 100 : 20)) return false;
+                ccTicks = 0;
+                if (ccStep++ == 0) {   // the camera went down with the teleported player: up over the ground, by its height there
+                    int gx = (int) Math.floor(bdPlayer.x), gz = (int) Math.floor(bdPlayer.z);
+                    int ground = onServer(sv -> sv.getOverworld().getTopY(Heightmap.Type.WORLD_SURFACE, gx, gz), 80);
+                    EditorCameraManager.setView(new Vec3d(bdPlayer.x, ground + 60, bdPlayer.z), -90f, 15f);
+                    return false;
+                }
+                if (ccStep == 2) {   // the terrain's edge, for the eye; then far above it all: only sky and background
+                    grabPixels("editor-test-backdrop-edge.png");
+                    EditorCameraManager.setView(bdPlayer.add(0, 4000, 0), -90f, 0f);
+                    return false;
+                }
+                int[] px = grabPixels("editor-test-backdrop.png");
+                int w = MC.getFramebuffer().textureWidth, h = MC.getFramebuffer().textureHeight;
+                int spread = 0;
+                for (int shift = 0; px != null && shift < 24; shift += 8) {   // a column beside the middle: clear of the crosshair
+                    int min = 255, max = 0;
+                    for (int y = h / 5; y < h * 3 / 4; y++) {
+                        int v = px[y * w + w * 3 / 8] >> shift & 255;
+                        min = Math.min(min, v);
+                        max = Math.max(max, v);
+                    }
+                    spread = Math.max(spread, max - min);
+                }
+                ccSeen = "player at y " + (int) MC.player.getY() + ", spread " + (px == null ? 999 : spread);
+                return true;
+            },
+            () -> {
+                EditorCameraManager.disable(MC, true);
+                runRaw("fill ~-1 -40 ~-1 ~1 -38 ~1 deepslate");
+                runRaw("time set " + bdTime);
+                runRaw(String.format(Locale.ROOT, "tp @s %.3f %.3f %.3f", bdPlayer.x, bdPlayer.y, bdPlayer.z));
+                Matcher m = Pattern.compile("y (-?\\d+), spread (\\d+)").matcher(ccSeen);
+                boolean ok = m.find() && Integer.parseInt(m.group(1)) < 63 && Integer.parseInt(m.group(2)) <= 2;
+                return (ok ? "PASS from sky to ground the background is one colour: " : "FAIL the background changes colour (0-2 wanted): ") + ccSeen;
             }, 0));
 
         CASES.add(new Case("camera.editor_cam_moves_view", 80,

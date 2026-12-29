@@ -736,6 +736,7 @@
     | GS-VIEW-08 | 월드 패널에는 시점 목록과 카메라 경로 그림이 없다(탭 줄로 옮김) | 수동 | `ImGuiRightPanels` |
     | GS-VIEW-09 | 좁은 화면에서 탭이 넘치면 '나머지' 펼침 하나로 접힌다 | 수동 | `BuildPaliEditorScreen`, `ImGuiLayoutState` |
     | GS-VIEW-10 | 작은 화면 모드에서는 탭 줄 대신 현재 시점 이름 하나만 보인다 | 수동 | `BuildPaliEditorScreen`, `ImGuiLayoutState` |
+    | GS-VIEW-11 | 에디터가 열려 있거나 편집 카메라가 켜져 있으면 거리 안개가 없고, 불러온 청크 바깥은 하늘색 한 가지로 보인다(하늘 원판의 테두리와 플레이어가 지하일 때의 검은 원이 없음). 물·용암·가루눈 속과 실명·어둠 효과의 안개는 그대로다 | `camera.plain_backdrop` | `EditorBackdrop`, `BackgroundRendererBackdropMixin`, `WorldRendererDarkSkyMixin` |
 
 14. **우측 도크: 장면은 두고 빠른 줄로 건너뛰기** **[정함]** (2026-12-01):
     - **월드 장면 유지**: 글자 없이 둘러보고 찾아가는 월드 장면(`WorldSlice`: 시계를 누르면 해를 끄는 `TimeDial`, 침대·농장·몹·서버·플레이어를 누르면 규칙 타일 세부 화면)은 그대로 둡니다. 설계 방향은 '글자 없는 조작 그림'이고, 다른 우측 패널도 이 방향을 따릅니다.

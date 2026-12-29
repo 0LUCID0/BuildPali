@@ -212,6 +212,9 @@ public final class SelectionCases {
     public static int ccStep, ccTicks;
     public static ChunkPos ccCam, ccPlayer;
     public static String ccSeen = "";
+    /** camera.plain_backdrop: where the player stood and the time of day before it. */
+    public static Vec3d bdPlayer;
+    public static long bdTime;
 
     /** viewport.reach_and_zoom: step, ticks, what it saw, the block under the cursor before the zoom. */
     public static int rzStep, rzTicks;
