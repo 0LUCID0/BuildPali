@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.slf4j.Logger;
@@ -34,10 +35,11 @@ public final class AiConfigLoader {
             }
             try (var reader = Files.newBufferedReader(configPath)) {
                 AiConfig cfg = GSON.fromJson(reader, AiConfig.class);
-                return cfg == null ? new AiConfig() : cfg;
+                if (cfg == null) throw new IOException("The file is empty");
+                return cfg;
             }
-        } catch (IOException e) {
-            LOGGER.warn("Failed to load AI config, using defaults", e);
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("Could not read {}: using the default settings; the file is kept as {}", configPath, SafeFiles.keepBroken(configPath), e);
             return new AiConfig();
         }
     }
@@ -45,7 +47,7 @@ public final class AiConfigLoader {
     public void save(AiConfig config) {
         try {
             Files.createDirectories(configPath.getParent());
-            Files.writeString(configPath, GSON.toJson(config));
+            SafeFiles.write(configPath, GSON.toJson(config));
         } catch (IOException e) {
             LOGGER.warn("Failed to save AI config", e);
         }

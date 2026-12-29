@@ -1,11 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import dev.buildpali.api.io.SafeFiles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import java.io.File;
 import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -98,11 +98,7 @@ public final class PlayerNameCache {
 
     private synchronized void save() {
         try {
-            File parent = storageFile.getParentFile();
-            if (parent != null && !parent.exists()) parent.mkdirs();
-            try (Writer fw = Files.newBufferedWriter(storageFile.toPath(), StandardCharsets.UTF_8)) {
-                GSON.toJson(map, MAP_TYPE, fw);
-            }
+            SafeFiles.write(storageFile.toPath(), GSON.toJson(map, MAP_TYPE));
         } catch (Exception e) {
             LOG.warn("Could not save the player name cache {}", storageFile, e);
         }

@@ -1,5 +1,6 @@
 package dev.buildpali.io.logic.schematic;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.nbt.NbtCompat;
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -165,36 +166,34 @@ public class LegacySchematicFormat {
             }
         }
 
-        Files.createDirectories(path.getParent() != null
-            ? path.getParent() : path.toAbsolutePath().getParent());
+        SafeFiles.write(path, out -> {
+            try (DataOutputStream dos = new DataOutputStream(new GZIPOutputStream(out))) {
 
-        try (DataOutputStream dos = new DataOutputStream(
-                new GZIPOutputStream(new BufferedOutputStream(Files.newOutputStream(path))))) {
+                dos.writeByte(TAG_COMPOUND); dos.writeUTF("Schematic");
 
-            dos.writeByte(TAG_COMPOUND); dos.writeUTF("Schematic");
+                // Width, Height, Length
+                writeShort(dos, "Width",  width);
+                writeShort(dos, "Height", height);
+                writeShort(dos, "Length", length);
 
-            // Width, Height, Length
-            writeShort(dos, "Width",  width);
-            writeShort(dos, "Height", height);
-            writeShort(dos, "Length", length);
+                // Materials
+                dos.writeByte(TAG_STRING); dos.writeUTF("Materials"); dos.writeUTF("Alpha");
 
-            // Materials
-            dos.writeByte(TAG_STRING); dos.writeUTF("Materials"); dos.writeUTF("Alpha");
+                // Blocks
+                dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Blocks");
+                dos.writeInt(blockData.length); dos.write(blockData);
 
-            // Blocks
-            dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Blocks");
-            dos.writeInt(blockData.length); dos.write(blockData);
+                // Data (metadata)
+                dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Data");
+                dos.writeInt(metaData.length); dos.write(metaData);
 
-            // Data (metadata)
-            dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Data");
-            dos.writeInt(metaData.length); dos.write(metaData);
+                // TileEntities (empty list)
+                dos.writeByte(TAG_LIST); dos.writeUTF("TileEntities");
+                dos.writeByte(TAG_COMPOUND); dos.writeInt(0);
 
-            // TileEntities (empty list)
-            dos.writeByte(TAG_LIST); dos.writeUTF("TileEntities");
-            dos.writeByte(TAG_COMPOUND); dos.writeInt(0);
-
-            dos.writeByte(TAG_END); // close root compound
-        }
+                dos.writeByte(TAG_END); // close root compound
+            }
+        });
     }
 
     // =========================================================================

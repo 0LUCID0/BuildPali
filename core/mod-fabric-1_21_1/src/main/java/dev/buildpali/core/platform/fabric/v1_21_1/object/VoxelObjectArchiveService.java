@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.object;
 
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.core.logic.edit.operation.PackedBatchOperation;
@@ -133,7 +134,7 @@ public final class VoxelObjectArchiveService {
         );
         byte[] bytes = VoxelObjectArchiveCodec.writeArchive(archive);
         Files.createDirectories(objectsDir);
-        Files.write(file, bytes);
+        SafeFiles.write(file, bytes);
 
         ArchiveSummary summary = VoxelObjectArchiveCodec.readSummary(bytes);
         return new SaveResult(

@@ -1,4 +1,5 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
+import dev.buildpali.api.io.SafeFiles;
 import java.io.FileNotFoundException;
 import java.nio.file.Files;
 
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import java.io.InputStream;
-import java.io.OutputStream;
 import dev.buildpali.api.clipboard.ClipboardFormats;
 import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.clipboard.StoredClipboardData;
@@ -298,10 +298,7 @@ public final class SchematicManagerState {
             // "castles/tower" saves into the castles folder, creating it
             ClipboardIO io = ClipboardFormats.byExtension(StructureFileIO.EXTENSION);
             Path file = inside(schematicsDir, n + "." + io.getFileExtension());
-            Files.createDirectories(file.getParent());
-            try (OutputStream out = Files.newOutputStream(file)) {
-                io.write(new StoredClipboardData(name, clipboard), out);
-            }
+            SafeFiles.write(file, out -> io.write(new StoredClipboardData(name, clipboard), out));
         }
 
         @Override
@@ -380,9 +377,8 @@ public final class SchematicManagerState {
             if (io == null || !io.canWrite()) {
                 throw new InputException("msg.schem.export_needs_io", "Exporting .schem needs the BuildPali 3D I/O module");
             }
-            try (OutputStream out = Files.newOutputStream(file)) {
-                io.write(new StoredClipboardData(n, clipboard), out);
-            }
+            StoredClipboardData data = new StoredClipboardData(n, clipboard);
+            SafeFiles.write(file, out -> io.write(data, out));
             return file;
         }
 
