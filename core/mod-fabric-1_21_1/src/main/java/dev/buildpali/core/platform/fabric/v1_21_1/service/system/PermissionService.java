@@ -33,10 +33,12 @@ public final class PermissionService {
 
     /** Lets a player use BuildPali's tools in survival and adventure mode too. */
     public static final String SURVIVAL_NODE = "buildpali.survival";
+    /** Changes the server's settings, or connects the bridge (whose commands run as the console). */
+    public static final String CONFIG_NODE = "buildpali.config";
     /** Above every operator level (and the world host's): only a permission mod's answer grants it. */
     public static final int NO_LEVEL = 5;
     /** What a node is named that manages the server or names things rather than building: the game mode doesn't matter. */
-    private static final List<String> ANY_MODE = List.of(SURVIVAL_NODE, "buildpali.custom", "buildpali.alias.",
+    private static final List<String> ANY_MODE = List.of(SURVIVAL_NODE, CONFIG_NODE, "buildpali.custom", "buildpali.alias.",
         "buildpali.args.", "buildpali.preset.", "buildpali.blockentity.", "buildpali.bypass.", "buildpali.tutorial.");
 
     private record Cached(boolean allowed, long expiresAt) {}
@@ -80,6 +82,11 @@ public final class PermissionService {
 
     public static boolean modeAllowsTools(ServerPlayerEntity player) {
         return player != null && modeAllowsTools(player.getCommandSource());
+    }
+
+    /** Whether the source may change the server's settings, not only its own ({@link #CONFIG_NODE}, else operator level 4). */
+    public static boolean managesServer(ServerCommandSource source) {
+        return hasPermission(source, CONFIG_NODE, 4);
     }
 
     /** Whether {@code node} is for building (refused in survival), not for managing the server. */

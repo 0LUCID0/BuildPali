@@ -20,7 +20,7 @@ class PermissionServiceTest {
 
     @Test
     void managingTheServerDoesNotDependOnTheMode() {
-        for (String node : List.of("buildpali.survival", "buildpali.custom", "buildpali.alias.manage",
+        for (String node : List.of("buildpali.survival", "buildpali.config", "buildpali.custom", "buildpali.alias.manage",
                 "buildpali.args.global", "buildpali.preset.manage", "buildpali.blockentity.privileged",
                 "buildpali.bypass.protection", "buildpali.tutorial.apply", "other.mod.node")) {
             assertFalse(PermissionService.isToolNode(node), node);

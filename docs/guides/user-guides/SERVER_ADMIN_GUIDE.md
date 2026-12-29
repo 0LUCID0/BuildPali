@@ -23,13 +23,14 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 - `/bp`를 치면 크리에이티브 모드나 `buildpali.survival` 권한이 필요하다고 알려 줍니다.
 - 서바이벌에서도 쓰게 하려면 권한 모드에서 `buildpali.survival`을 허용합니다. OP 레벨로는 열리지 않습니다. 이 권한은 게임 모드 제한만 풀며, `buildpali.edit` 같은 각 노드는 그대로 따로 확인합니다.
 - `buildpali.*`를 허용한 그룹에는 `buildpali.survival`도 포함될 수 있습니다. 그 그룹의 서바이벌 사용을 막으려면 이 노드만 거부합니다.
-- 크리에이티브와 관전 모드, 콘솔에는 이 제한이 없습니다. 별칭·변수·프리셋·설정 관리도 게임 모드와 상관없습니다.
+- 크리에이티브와 관전 모드, 콘솔에는 이 제한이 없습니다. 별칭·변수·프리셋·서버 설정 관리도 게임 모드와 상관없습니다.
 
 > 2026-10-06 이전에는 존재하지 않는 API 메서드를 불러 권한 모드의 답이 무시됐고, 거부도 OP 레벨로 다시 허용됐습니다.
 
 | 노드 | 기본 OP 레벨 | 대상 |
 |---|---|---|
 | `buildpali.survival` | 없음 (권한 모드로만 허용) | 서바이벌·모험 모드에서도 도구 쓰기 |
+| `buildpali.config` | 4 | 서버 설정 바꾸기(`/bp system configuration`의 서버 항목, `/bp system reload`)와 외부 편집기 브리지 연결·끊기. 자기 편집 설정(`fast`, `output` 등)과 보기에는 필요 없음 |
 | `buildpali.selection` | 2 | 선택 영역 (`/bp selection`) |
 | `buildpali.edit` | 2 | 편집 (`/bp edit`) |
 | `buildpali.generate` | 2 | 도형·생성 (`/bp generate`) |

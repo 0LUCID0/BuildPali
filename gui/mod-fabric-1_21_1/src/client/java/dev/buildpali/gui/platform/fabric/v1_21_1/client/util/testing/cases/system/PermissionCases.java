@@ -30,7 +30,7 @@ import java.util.Locale;
  * Permissions API's check event): a node denied is denied to an operator too and its command refused; a node granted
  * passes above the operator's level; nothing set falls back to the operator level; a node renamed in permissions.csv
  * is asked by its new name. In survival mode an operator has no tool and the wooden axe is an axe, until the mod gives
- * buildpali.survival.
+ * buildpali.survival. The server's settings and its bridge are for those with buildpali.config.
  */
 public final class PermissionCases {
 
@@ -132,6 +132,47 @@ public final class PermissionCases {
                 return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
             }, 0));
 
+        CASES.add(new Case("permissions.server_settings", 407,
+            () -> { },
+            () -> {
+                begin();
+                step(2, () -> {
+                    hook();
+                    problems.clear();
+                    seen.setLength(0);
+                    ANSWERS.clear();
+                    ANSWERS.put("buildpali.config", TriState.FALSE);
+                    expect("denied", "buildpali.config", 4, false);
+                    String was = String.join("", AliasArgCases.run("/bp system configuration landProtection"));
+                    List<String> chat = AliasArgCases.run("/bp system configuration landProtection true");
+                    check("refused", chat.size() == 1 && chat.get(0).contains("buildpali.config"));
+                    check("unchanged", was.equals(String.join("", AliasArgCases.run("/bp system configuration landProtection"))));
+                    // a player's own setting is theirs
+                    check("own_setting", AliasArgCases.run("/bp system configuration fast on").stream().noneMatch(l -> l.contains("buildpali.config")));
+                    sendCommands();   // a permission mod does this itself
+                });
+                stepUntil(3, 60, () -> !offered("system", "reload"));
+                step(2, () -> {
+                    check("no_reload", !offered("system", "reload"));
+                    check("no_bridge", !offered("system", "bridge", "connect") && !offered("system", "bridge", "disconnect")
+                        && offered("system", "bridge", "status"));
+                    ANSWERS.clear();
+                    expect("operator", "buildpali.config", 4, true);
+                    sendCommands();
+                });
+                stepUntil(3, 60, () -> offered("system", "reload"));
+                step(2, () -> check("reload", offered("system", "reload") && offered("system", "bridge", "connect")));
+            },
+            () -> { },
+            MouseCases::run,
+            () -> {
+                ANSWERS.clear();
+                String steps = MouseCases.seen.toString();
+                if (steps.contains("threw")) problems.add("a step threw:" + steps);
+                if (!seen.toString().contains("reload=true")) problems.add("the checks did not all run");
+                return (problems.isEmpty() ? "PASS" : "FAIL " + problems) + " ||" + seen;
+            }, 0));
+
         CASES.add(new Case("permissions.survival_tools", 406,
             () -> { },
             () -> {
@@ -222,6 +263,13 @@ public final class PermissionCases {
         CommandNode<?> node = MC.getNetworkHandler().getCommandDispatcher().getRoot().getChild("bp");
         for (String word : words) node = node == null ? null : node.getChild(word);
         return node != null;
+    }
+
+    private static void sendCommands() {
+        MC.getServer().submitAndJoin(() -> {
+            var players = MC.getServer().getPlayerManager();
+            players.sendCommandTree(players.getPlayer(MC.player.getUuid()));
+        });
     }
 
     private static void gameMode(GameMode mode) {

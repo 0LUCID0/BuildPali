@@ -989,6 +989,7 @@
   "msg.entity.none": "{prefix} §c대상 가운데 이 차원의 디스플레이·갑옷 거치대·마커가 없습니다",
   "msg.entity.not_for_these": "{prefix} §c이 변경을 받을 수 있는 대상이 없습니다",
   "msg.entity.too_many": "{prefix} §c엔티티가 {count}개입니다: 한 번에 {max}개까지입니다",
+  "msg.permission.config": "{prefix} §c서버 설정 {key} 항목을 바꾸려면 {node} 권한이 필요합니다",
   "msg.permission.survival": "{prefix} §cBuildPali 도구는 크리에이티브 모드에서 쓸 수 있습니다. 서바이벌에서 쓰려면 {node} 권한이 필요합니다",
   "msg.error": "{prefix} §c오류: §f{message}",
   "msg.fixfluid.lava": "용암",
