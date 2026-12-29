@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.AliasSync;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroSync;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.RootAliasCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionSyncService;
@@ -64,6 +65,7 @@ final class CoreLifecycleBootstrap {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             server.execute(() -> {
                 AliasSync.sendTo(handler.getPlayer());
+                MacroSync.sendAll(handler.getPlayer());
                 PermissionSyncService.sendTo(handler.getPlayer(), true);
             }));
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BuildPaliServerLifecycle.onServerStopping(server, logger));

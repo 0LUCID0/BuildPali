@@ -4,6 +4,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.ServerSelectionCoordinator;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import net.minecraft.server.MinecraftServer;
@@ -75,6 +76,11 @@ public final class ServerPreflightManager {
                 ? BlockCountEstimator.estimate(command, boxOverride[0], boxOverride[1])
                 : BlockCountEstimator.estimate(command, ServerSelectionCoordinator.getPlayerSelection(id));
             if (blocks <= limit) return false;
+            if (ServerBuilder.is(player)) {   // nobody there to confirm
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.preflight.refused",
+                    "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)));
+                return true;
+            }
             PENDING_ACTIONS.put(id, new PendingAction(action, command, blocks, 60_000L));
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.required",
                 "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)), false);

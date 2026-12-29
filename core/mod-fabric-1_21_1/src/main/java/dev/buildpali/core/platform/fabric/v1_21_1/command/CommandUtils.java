@@ -52,7 +52,7 @@ public final class CommandUtils {
     public static final Set<String> RESERVED_COMMAND_NAMES = Set.of(
         "bp", "selection", "edit", "clipboard", "history", "generate", "schematic",
         "tool", "brush", "system", "navigate", "util", "near", "object", "entity", "world", "mask", "help", "alias", "args",
-        "macro", "jobs", "set", "replace", "undo", "redo", "copy", "paste"
+        "macro", "jobs", "run", "set", "replace", "undo", "redo", "copy", "paste"
     );
 
     /**

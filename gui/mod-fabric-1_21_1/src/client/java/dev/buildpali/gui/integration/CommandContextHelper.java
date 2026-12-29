@@ -1,6 +1,5 @@
 package dev.buildpali.gui.integration;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MacroManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.util.hit.BlockHitResult;
@@ -95,8 +94,6 @@ public final class CommandContextHelper {
         // as a packet the server runs as the player, not a chat line: the GUI doesn't type in
         // chat (72 call sites did, filling the player's chat history with /bp lines)
         GuiEditorPackets.bpCommand(command);
-
-        MacroManager.onCommandSent(command);
     }
 
     /** A slider's {@code percent} as commands write a share: 30 is {@code 0.3}. */

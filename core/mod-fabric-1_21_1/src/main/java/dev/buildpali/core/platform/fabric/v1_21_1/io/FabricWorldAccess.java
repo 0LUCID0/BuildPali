@@ -513,16 +513,18 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
                     beNbt = be.createNbtWithId(world.getRegistryManager());
                 }
             }
-            if (beNbt == null) {
-                return cachedPlatformBlock(st);
-            }
-            Identifier id = Registries.BLOCK.getId(st.getBlock());
-            String sid = Objects.toString(id, "minecraft:air");
-            Map<String, String> props = FabricBlockStates.propertiesOf(st);
-            return new PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
+            return blockOf(st, beNbt);
         } catch (Throwable t) {
             return new PlatformBlock("minecraft:air", Collections.emptyMap());
         }
+    }
+
+    /** The block {@code state} is, with its block entity's {@code data} (null: none). */
+    public static Block blockOf(BlockState state, NbtCompound data) {
+        if (data == null) return cachedPlatformBlock(state);
+        Identifier id = Registries.BLOCK.getId(state.getBlock());
+        String sid = Objects.toString(id, "minecraft:air");
+        return new PlatformBlock(sid, Collections.unmodifiableMap(FabricBlockStates.propertiesOf(state)), data);
     }
 
     @Override

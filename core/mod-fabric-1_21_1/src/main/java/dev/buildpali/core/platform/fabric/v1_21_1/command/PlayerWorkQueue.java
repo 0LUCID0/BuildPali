@@ -7,6 +7,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobControlManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.queue.PlayerJobProgressTracker;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EntityHistory;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.UnifiedHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes;
 
 import java.util.List;
@@ -335,9 +336,12 @@ public class PlayerWorkQueue {
      */
     public int runInTurn(MinecraftServer server, JobFootprint footprint, String label, IntSupplier edit) {
         int[] result = {0};
+        // undoing it goes back to the selection of now; without this, to the one of an edit before it
+        var selection = UnifiedHistoryService.snapshot(playerId);
         startJob(footprint, label, -1, slot -> {
             Runnable apply = () -> {
                 try {
+                    UnifiedHistoryService.jobStarting(playerId, selection);
                     result[0] = edit.getAsInt();
                 } finally {
                     slot.release();

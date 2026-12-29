@@ -10,7 +10,6 @@ import net.minecraft.block.entity.SignBlockEntity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.ViewportBindings;
-import dev.buildpali.gui.common.macro.ActionSequenceStore;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
@@ -52,7 +51,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -143,8 +141,7 @@ public final class ImGuiOverlayPanels {
     private String scatterShown;
     private ImString scatterSurfaceInput = new ImString("", 64);
 
-    private ImString actionSeqNameInput = new ImString("", 48);
-    private ImString actionCardCmdInput = new ImString("", 128);
+    private final MacroWindow macroWindow = new MacroWindow();
 
 
     // 6 joints * 3 Euler axes (Head, Body, LeftArm, RightArm, LeftLeg, RightLeg)
@@ -173,8 +170,6 @@ public final class ImGuiOverlayPanels {
         if (scatterBlocks == null) scatterBlocks = new ArrayList<>();
         if (scatterWeights == null) scatterWeights = new ArrayList<>();
         if (scatterSurfaceInput == null) scatterSurfaceInput = new ImString("", 64);
-        if (actionSeqNameInput == null) actionSeqNameInput = new ImString("", 48);
-        if (actionCardCmdInput == null) actionCardCmdInput = new ImString("", 128);
         if (signLine1 == null) signLine1 = new ImString("", 60);
         if (signLine2 == null) signLine2 = new ImString("", 60);
         if (signLine3 == null) signLine3 = new ImString("", 60);
@@ -204,7 +199,7 @@ public final class ImGuiOverlayPanels {
             case DEFORM_STUDIO -> drawDeformStudioWindow(st);
             case SCATTER_STUDIO -> drawScatterStudioWindow(st);
             case MULTI_GRADIENT -> drawMultiGradientWindow(st);
-            case ACTION_STUDIO -> drawActionStudioWindow();
+            case ACTION_STUDIO -> macroWindow.draw();
             case DECISION -> drawDecisionModal(closeModal);
             default -> ImGuiWidgets.paragraph(txt(id.id));
         }
@@ -1241,101 +1236,6 @@ public final class ImGuiOverlayPanels {
             String pat = EditCommandHelper.gradientPattern(st.gradientAxis, stops, st.gradientMultiDither);
             CurrentMaterial.set(pat);
             st.showToast(tr("gui.gradient.pattern_toast", pat), false);
-        }
-    }
-
-    private void drawActionStudioWindow() {
-        ensureStudioFields();
-        ActionSequenceStore.ActionSequence active = ActionSequenceStore.getActiveSequence();
-        List<ActionSequenceStore.ActionSequence> seqs = ActionSequenceStore.getSequences();
-
-        for (int i = 0; i < seqs.size(); i++) {
-            var s = seqs.get(i);
-            if (i > 0) ImGui.sameLine(0, 4f);
-            boolean sel = active != null && s.getId().equals(active.getId());
-            if (sel) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-            if (smallButton(txt(GuiText.label(s.getName())) + "##aseq_" + i)) {
-                ActionSequenceStore.setActiveSequenceId(s.getId());
-                active = s;
-            }
-            if (sel) ImGui.popStyleColor();
-        }
-
-        ImGui.setNextItemWidth(120f);
-        ImGui.inputTextWithHint("##as_new_n", tr("gui.action_studio.new_seq_hint"), actionSeqNameInput);
-        ImGui.sameLine(0, 4f);
-        if (iconButtonSized("##as_new_b", GuiIconResources.icon16("plus"), 14f, tr("gui.action_studio.new_seq_btn"), null, false)) {
-            String n = actionSeqNameInput.get().trim();
-            ActionSequenceStore.createNewSequence(n.isEmpty() ? tr("gui.action_studio.seq_default", seqs.size() + 1) : n);
-            actionSeqNameInput.set("");
-            active = ActionSequenceStore.getActiveSequence();
-        }
-        ImGui.sameLine(0, 8f);
-        boolean rec = ActionSequenceStore.isRecording();
-        if (ImGuiWidgets.actionTile("##as_rec", GuiIconResources.icon16("record"),
-            tr(rec ? "gui.action_studio.rec_stop" : "gui.action_studio.rec_start"), null, rec)) {
-            ActionSequenceStore.setRecording(!rec);
-        }
-        if (active != null && !active.getActions().isEmpty()) {
-            final ActionSequenceStore.ActionSequence seqToRun = active;
-            ImGui.sameLine(0, 4f);
-            if (ImGuiWidgets.actionTile("##as_play", GuiIconResources.icon16("play"), tr("gui.action_studio.btn_run_all"), null, false)) {
-                for (ActionSequenceStore.ActionCard card : seqToRun.getActions()) {
-                    if (card.isEnabled() && card.getCommand() != null && !card.getCommand().isBlank()) {
-                        GuiEditorPackets.bpCommand(card.getCommand());
-                    }
-                }
-            }
-            ImGui.sameLine(0, 4f);
-            if (ImGuiWidgets.actionTile("##as_step", GuiIconResources.icon16("step_forward"), tr("gui.action_studio.btn_step"), null, false)) {
-                int idx = seqToRun.advanceStepCursor();
-                if (idx >= 0 && idx < seqToRun.getActions().size()) {
-                    ActionSequenceStore.ActionCard card = seqToRun.getActions().get(idx);
-                    if (card.getCommand() != null && !card.getCommand().isBlank()) {
-                        GuiEditorPackets.bpCommand(card.getCommand());
-                    }
-                }
-            }
-        }
-
-        ImGui.separator();
-        if (active != null) {
-            List<ActionSequenceStore.ActionCard> cards = active.getActions();
-            if (cards.isEmpty()) {
-                ImGuiWidgets.note(tr("gui.action_studio.empty_cards"));
-            } else if (ImGui.beginChild("##as_cards", 0f, 140f, true)) {
-                for (int i = 0; i < cards.size(); i++) {
-                    ActionSequenceStore.ActionCard c = cards.get(i);
-                    ImBoolean en = new ImBoolean(c.isEnabled());
-                    if (ImGuiWidgets.checkbox("##ac_en_" + i, en)) c.setEnabled(en.get());
-                    ImGui.sameLine(0, 4f);
-                    ImGuiWidgets.note(txt("[" + c.getCategory().icon + "]"));
-                    ImGui.sameLine(0, 4f);
-                    ImGui.textUnformatted(txt(GuiText.label(c.getTitle())));
-                    ImGui.sameLine(0, 8f);
-                    if (smallButton("^##acu_" + i)) { active.moveUp(i); break; }
-                    ImGui.sameLine(0, 2f);
-                    if (smallButton("v##acd_" + i)) { active.moveDown(i); break; }
-                    ImGui.sameLine(0, 2f);
-                    if (smallButton("x##acr_" + i)) { active.removeAction(i); break; }
-                }
-            }
-            if (!cards.isEmpty()) ImGuiFit.endChild();
-
-            ImGui.setNextItemWidth(Math.max(140f, ImGui.getContentRegionAvail().x - 32f));
-            ImGui.inputTextWithHint("##as_cmd_in", tr("gui.action_studio.cmd_hint"), actionCardCmdInput);
-            ImGui.sameLine(0, 4f);
-            if (iconButtonSized("##as_cmd_add", GuiIconResources.icon16("plus"), 14f, tr("gui.action_studio.add_card_tip"), null, false)) {
-                String cmd = actionCardCmdInput.get().trim();
-                if (!cmd.isEmpty()) {
-                    active.addAction(new ActionSequenceStore.ActionCard(
-                        UUID.randomUUID().toString(),
-                        ActionSequenceStore.ActionCategory.CUSTOM,
-                        cmd, cmd, cmd, true
-                    ));
-                    actionCardCmdInput.set("");
-                }
-            }
         }
     }
 

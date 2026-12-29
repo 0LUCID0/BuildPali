@@ -222,6 +222,34 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return ALIAS_LIST_ID; }
     }
 
+    // ── Macros ─────────────────────────────────────────────────────────────
+    // The macros a player can play: their names, then the steps of each as written ("" is the one being recorded).
+
+    public static final CustomPayload.Id<MacroListPayload> MACRO_LIST_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "macro_list"));
+
+    public static final PacketCodec<PacketByteBuf, MacroListPayload> MACRO_LIST_CODEC = PacketCodec.of(
+        (payload, buf) -> buf.writeCollection(payload.rows(), (b, row) -> b.writeString(row)),
+        buf -> new MacroListPayload(buf.readList(b -> b.readString())));
+
+    public record MacroListPayload(List<String> rows) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return MACRO_LIST_ID; }
+    }
+
+    public static final CustomPayload.Id<MacroStepsPayload> MACRO_STEPS_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "macro_steps"));
+
+    public static final PacketCodec<PacketByteBuf, MacroStepsPayload> MACRO_STEPS_CODEC = PacketCodec.of(
+        (payload, buf) -> {
+            buf.writeString(payload.name());
+            buf.writeCollection(payload.steps(), (b, step) -> b.writeString(step));
+        },
+        buf -> new MacroStepsPayload(buf.readString(), buf.readList(b -> b.readString())));
+
+    public record MacroStepsPayload(String name, List<String> steps) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return MACRO_STEPS_ID; }
+    }
+
     // ── History timeline ────────────────────────────────────────────────────
     // The history view's rows: "time<TAB>what it did", undo side first (most recent first),
     // then the redo side (next first); undoCount says where one ends.

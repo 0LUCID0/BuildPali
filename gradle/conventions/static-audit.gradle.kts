@@ -930,9 +930,10 @@ tasks.register("staticAudit") {
                 "DynamicRootCommandManager.java",
                 "AliasCommands.java", "ArgsCommands.java", "BrushAdvancedCommands.java",
                 "EditCommands.java", "FlagCommands.java", "HelpCommands.java",
-                "HistoryCommands.java", "PresetCommands.java", "SysCommands.java",
+                "HistoryCommands.java", "MacroCommands.java", "PresetCommands.java", "SysCommands.java",
                 "ToolCommands.java", "UtilCommands.java",
                 "SchemIOCommandHandler.java", "SchemPoolCommandHandler.java",
+                "VanillaRun.java",
                 "AiCommands.java", "ModuleCommands.java", "PipelineSubCommandHandler.java"
             )
             listOf("core/mod-fabric-1_21_1/src/main/java", "ai/mod-fabric-1_21_1/src/main/java")

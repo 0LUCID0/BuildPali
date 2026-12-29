@@ -7,7 +7,9 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.LineRuns;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.LineVariables;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.MacroRecorder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.ModeRefusal;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.NestedCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.BrushRecipes;
 import java.util.List;
 import net.minecraft.server.command.CommandManager;
@@ -21,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Every command (chat, the GUI's command packet, tool and macro commands) passes here: a {@code /bp} line with
  * {@code $name}s is filled and run in its place (with {@code for=(...)} once per number), and a {@code /bp tool brush} line that binds a brush is remembered for
- * saved brushes. One mixin, because the brush line has to be the filled one.
+ * saved brushes; a macro being recorded gets it as written. One mixin, because the brush line has to be the filled one.
  */
 @Mixin(CommandManager.class)
 public abstract class CommandLineMixin {
@@ -48,7 +50,12 @@ public abstract class CommandLineMixin {
                 ci.cancel();
                 return;
             }
-            if (!lines.equals(List.of(command))) {
+            boolean filled = !lines.equals(List.of(command));
+            // one a player gave, not one that another command runs, and no line the game cannot read
+            if (!NestedCommands.inside() && (filled || parse.getExceptions().isEmpty() && !parse.getReader().canRead())) {
+                MacroRecorder.given(source, command);
+            }
+            if (filled) {
                 try {
                     LineRuns.run(source, command, lines, line -> {
                         LineVariables.passFilled(line);

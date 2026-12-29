@@ -2,70 +2,51 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.macro;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
-
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.lang.reflect.Type;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * File-based persistence for player and global macros.
- * Saves/loads macro sequences to config/buildpali_macros.json across server restarts.
- */
-public final class MacroStorage {
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Map;
+
+/** The players' macros in config/buildpali_macros.json, written whole beside the old file and then put in its place. */
+final class MacroStorage {
+
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-macro");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    public static class MacroFileFormat {
-        public Map<String, Map<String, List<String>>> playerMacros = new HashMap<>();
-        public Map<String, List<String>> globalMacros = new HashMap<>();
+    private static final class Saved {
+        Map<String, Map<String, List<String>>> playerMacros;
     }
-
-    private static final Type FORMAT_TYPE = new TypeToken<MacroFileFormat>() {}.getType();
 
     private MacroStorage() {}
 
-    public static void save(Path file, MacroService service) {
-        if (file == null || service == null) return;
+    static void save(Path file, Map<String, Map<String, List<String>>> macros) {
+        Saved data = new Saved();
+        data.playerMacros = macros;
+        Path next = file.resolveSibling(file.getFileName() + ".tmp");
         try {
-            if (file.getParent() != null) {
-                Files.createDirectories(file.getParent());
-            }
-
-            MacroFileFormat data = new MacroFileFormat();
-            data.playerMacros = service.getAllPlayerMacros();
-            data.globalMacros = service.getAllGlobalMacros();
-
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(data, writer);
-            }
-            if (LOGGER.isDebugEnabled()) LOGGER.debug("Saved macros to " + file);
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            Files.writeString(next, GSON.toJson(data));
+            Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            LOGGER.error("Failed to save macros to " + file, e);
+            LOGGER.error("Could not save the macros to {}", file, e);
         }
     }
 
-    public static void load(Path file, MacroService service) {
-        if (file == null || !Files.exists(file) || service == null) return;
+    /** Player to name to written steps; empty when there is no file or it cannot be read (the error is logged). */
+    static Map<String, Map<String, List<String>>> load(Path file) {
+        if (!Files.exists(file)) return Map.of();
         try (Reader reader = Files.newBufferedReader(file)) {
-            MacroFileFormat data = GSON.fromJson(reader, FORMAT_TYPE);
-            if (data != null) {
-                if (data.playerMacros != null) {
-                    service.loadPlayerMacros(data.playerMacros);
-                }
-                if (data.globalMacros != null) {
-                    service.loadGlobalMacros(data.globalMacros);
-                }
-                LOGGER.debug("Loaded macros from " + file);
-            }
+            Saved data = GSON.fromJson(reader, Saved.class);
+            return data == null || data.playerMacros == null ? Map.of() : data.playerMacros;
         } catch (Exception e) {
-            LOGGER.error("Failed to load macros from " + file, e);
+            LOGGER.error("Could not read the macros in {}", file, e);
+            return Map.of();
         }
     }
 }

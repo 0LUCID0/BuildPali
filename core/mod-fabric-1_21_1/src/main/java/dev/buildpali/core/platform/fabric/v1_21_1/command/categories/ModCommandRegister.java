@@ -33,6 +33,9 @@ public final class ModCommandRegister {
         ObjectCommands.register(bp, dispatcher);
         EntityCommands.register(bp);
 
+        // Commands of the game itself, undone with the rest
+        VanillaRun.register(bp);
+
         // Creative
         GenCommands.register(bp, dispatcher);
         SchemCommands.register(bp, dispatcher);

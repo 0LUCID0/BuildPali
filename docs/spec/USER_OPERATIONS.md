@@ -351,8 +351,22 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-SYS-MACRO-01 | `custom macro record <이름>` 뒤의 명령이 `stop`까지 기록되고 `play`로 재생된다. 기록한 매크로는 재시작 후에도 남는다 | `MacroStorageTest` | `MacroService`, `MacroCommands`, `MacroStorage` |
+| CMD-SYS-MACRO-01 | `custom macro record <이름>` 뒤에 플레이어가 준 명령이 바닐라 명령까지 쓴 그대로 `stop`까지 기록되고, `play`가 켜진 단계를 순서대로 재생한다. 되돌리기 한 번에 모두 돌아온다. 보기만 하는 명령과 `help`·`system`·`history`는 기록하지 않는다 | `commands.macro_order` | `MacroRecorder`, `MacroCommands`, `NestedCommands`, `CommandLineMixin` |
+| CMD-SYS-MACRO-03 | 매크로는 서버의 한 파일에 플레이어별로 저장되고, 바꿀 때마다 저장되어 재시작 후에도 순서와 꺼진 단계가 그대로다. 같은 이름이면 프리셋 팩보다 자기 것이 먼저다 | `MacroStorageTest` | `MacroService`, `MacroStorage` |
+| CMD-SYS-MACRO-04 | `custom macro step add·insert·set·move·delete·on·off`가 단계를 번호(1부터)로 바꾼다. 옮기면 나머지 순서는 그대로고, 없는 번호는 거절한다 | `MacroStepTest`, `commands.macro_order` | `MacroStep`, `MacroCommands` |
+| CMD-SYS-MACRO-05 | 자기 자신을 재생하는 단계는 건너뛰고 알린다 | `commands.macro_order` | `MacroCommands` |
 | CMD-SYS-MACRO-02 | `custom macro root add <이름>`을 하면 `/<이름>`이 그 매크로를 재생하고, `root delete`로 없앤다 | `commands.macro_root_plays` | `MacroCommands`, `DynamicRootCommandManager` |
+
+#### 바닐라 명령
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-RUN-01 | `run <명령>`은 플레이어의 앞선 편집이 끝난 뒤 게임이나 다른 모드의 명령을 그 플레이어의 권한으로 실행하고, 바뀐 블록과 블록 데이터(상자 속 아이템)를 되돌리기 한 단계로 기록한다 | `commands.run_vanilla_blocks` | `VanillaRun`, `VanillaChanges`, `ChunkWriteRecordMixin`, `BlockDataRecordMixin`, `ContainerClearRecordMixin` |
+| CMD-RUN-02 | 같은 명령이 소환하고 바꾸고 없앤 엔티티(탄 것, 죽으며 떨어뜨린 것 포함)도 그 단계에서 돌아온다. 불러온 엔티티가 4096개를 넘으면 엔티티는 기록하지 않고 알린다 | `commands.run_vanilla_entities` | `VanillaChanges`, `EntityHistory`, `EntitySpawnRecordMixin` |
+| CMD-RUN-03 | `run` 안의 `$pos1` `$pos2` `$pos` `$facing` `$hand` `$player`가 채워지고, 값이 없으면 실행하지 않는다. `run bp …`와 AI가 보낸 `run`은 거절한다 | `commands.run_vanilla_blocks` | `LineVariables`, `VanillaRun` |
+| CMD-RUN-04 | 명령 블록, 함수(데이터팩), 콘솔에서 실행한 선택·편집·생성·클립보드·스키매틱·기록·주변·엔티티·`run`·매크로 명령은 플레이어 없이 실행된다. 셋은 서버에 하나뿐인 선택·클립보드·되돌리기를 함께 쓰고, 상대 좌표와 권한 단계는 명령을 실행한 쪽의 것이다. 플레이어가 아닌 엔티티로 실행한 `entity`와 `run`은 거절된다 | `commands.without_player` | `ServerBuilder`, `BuilderSourceMixin`, `PermissionService` |
+| CMD-RUN-05 | `execute store`로 받는 편집의 결과는 바뀐 블록 수이고, 편집이 끝난 뒤(보통 몇 틱 뒤) 저장된다. 거절되거나 실패하면 실패(0)이다 | `commands.without_player` | `HeldResult`, `ShapeCommandExecutor`, `VanillaRun` |
+| CMD-RUN-06 | 플레이어 없이 실행한 편집이 블록 한도를 넘으면 확인을 기다리지 않고 거절한다 | `수동` | `ServerPreflightManager`, `ServerBuilder` |
 
 #### 지형 생성
 

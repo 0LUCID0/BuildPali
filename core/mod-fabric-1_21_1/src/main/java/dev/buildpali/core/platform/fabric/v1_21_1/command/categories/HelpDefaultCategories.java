@@ -334,6 +334,13 @@ final class HelpDefaultCategories {
             .cmd(CommandHelp.builder("texture <mask|#clipboard|none>").desc("help.cmd.mask.texture").build())
             .build());
 
+        // The game's own commands, undone with the rest
+        registry.put("run", CategoryHelp.builder()
+            .desc("help.category.run.desc")
+            .example("/bp run fill $pos1 $pos2 stone", "/bp run summon armor_stand", "/bp run data merge block $pos1 {CustomName:'\"Box\"'}")
+            .cmd(CommandHelp.builder("<command>").desc("help.cmd.run").build())
+            .build());
+
         // Navigation category
         registry.put("navigate", CategoryHelp.builder()
             .desc("help.category.navigate.desc")
@@ -419,10 +426,22 @@ final class HelpDefaultCategories {
                     .build())
                 .sub("playback", CategoryHelp.builder()
                     .desc("help.category.macro.playback.desc")
-                    .cmd(CommandHelp.builder("macro play <name>").desc("help.cmd.custom.macro.play").build())
+                    .cmd(CommandHelp.builder("macro play <name> [number]").desc("help.cmd.custom.macro.play").build())
                     .cmd(CommandHelp.builder("macro list").desc("help.cmd.custom.macro.list").build())
                     .cmd(CommandHelp.builder("macro info <name>").desc("help.cmd.custom.macro.info").build())
+                    .cmd(CommandHelp.builder("macro rename <name> <to>").desc("help.cmd.custom.macro.rename").build())
                     .cmd(CommandHelp.builder("macro delete <name>").desc("help.cmd.custom.macro.delete").build())
+                    .build())
+                .sub("step", CategoryHelp.builder()
+                    .desc("help.category.macro.step.desc")
+                    .example("/bp custom macro step add build1 edit set stone", "/bp custom macro step move build1 3 1",
+                        "/bp custom macro step off build1 2")
+                    .cmd(CommandHelp.builder("macro step add <name> <command>").desc("help.cmd.custom.macro.step.add").build())
+                    .cmd(CommandHelp.builder("macro step insert <name> <number> <command>").desc("help.cmd.custom.macro.step.insert").build())
+                    .cmd(CommandHelp.builder("macro step set <name> <number> <command>").desc("help.cmd.custom.macro.step.set").build())
+                    .cmd(CommandHelp.builder("macro step move <name> <from> <to>").desc("help.cmd.custom.macro.step.move").build())
+                    .cmd(CommandHelp.builder("macro step on|off <name> <number>").desc("help.cmd.custom.macro.step.on").build())
+                    .cmd(CommandHelp.builder("macro step delete <name> <number>").desc("help.cmd.custom.macro.step.delete").build())
                     .build())
                 .build())
             .sub("preset", CategoryHelp.builder()

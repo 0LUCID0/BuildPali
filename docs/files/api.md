@@ -159,16 +159,6 @@ Provides access to block data and lighting for edits.
 - `LightingAccess.java` — Provides platform-level access to lighting manipulation.
 - `WorldAccess.java` — Interface for accessing and modifying blocks in the world.
 
-## api/src/main/java/dev/buildpali/api/macro
-
-Defines and executes named command sequences.
-
-- `MacroContext.java` — Context passed to macro execution.
-- `MacroDefinition.java` — Immutable macro definition.
-- `MacroEngine.java` — SPI for macro execution and validation.
-- `MacroExecutionResult.java` — Immutable result of a macro execution.
-- `MacroStore.java` — Storage SPI for user-defined macros.
-
 ## api/src/main/java/dev/buildpali/api/materials
 
 Maps historical material identifiers to current block states.

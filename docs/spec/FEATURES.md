@@ -254,7 +254,7 @@ GUI 영역의 기준 목록은 Axiom 공개 기능 설명에서 뽑은 것이고
 | AI-08 | 골든 세트를 모델 답의 실제 실행 결과로 채점(사례의 맥락대로 월드를 꾸미고 모든 명령이 성공하면 통과, `-PgoldenReplies`) | (BP) | 완료 | 하네스 | `ai.golden_runs` | `GoldenRunCases`, `AiCommandRunner`, `GoldenBaselineRunner` |
 | AI-09 | AI 요청과 명령이 실패한 까닭(서버에 닿지 않음, 시간 초과, API 키 거절, 사용 한도, 잘못된 명령)과 진행 표시를 게임 언어로 알림. AI 서버가 보낸 글은 그대로 덧붙임 | (BP) `/bp ai` | 완료 | 단위 | `AiErrorTextTest` | `AiErrorText`, `AiServerException`, `AiTextSupport` |
 
-AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 7번입니다.
+AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱신·검증 임계값 흐름은 `FeedbackLoopTest`로 단위 검증했습니다(2026-11-19). 실제 모델 가중치 파인튜닝은 ROADMAP 8번입니다.
 
 ## 15. AI 도구 서버 (MCP)
 
@@ -301,7 +301,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | 작업 순서 바꾸기·감시견 | `//reorder`, `//watchdog` | BP 작업 대기열이 대신함 |
 | 월드 전환 | `/world` | 서버 하나의 플레이어 월드만 편집 |
 | 선택 표시 CUI | `/drawsel`, WorldEdit CUI | BP GUI가 직접 그림 |
-| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp custom macro`)와 별칭이 맡고, 명령 묶음은 [ROADMAP](../ROADMAP.md) 1번에서 매크로 하나로 합칩니다 |
+| CraftScripts | `/cs` `/.s` 스크립트 실행 | 넣지 않음. 반복 작업은 매크로(`/bp custom macro`)와 별칭이 맡고, 매크로 하나가 여러 명령을 순서대로 묶습니다 |
 | FAWE 오프라인 리전 파일 작업 | FAWE anvil | 되돌릴 수 없음 |
 | FAWE 기록 가져오기·웹 업로드 | FAWE history import, web download | 웹 서비스 없음 |
 | 제작자가 디자인한 건축물 | (BP) 구조 레시피(기둥·아치·나선 계단·성벽) | [제품 원칙](#제품-원칙-정함) 2. 모양은 도형·편집 명령을 조합해 사용자가 정합니다 |

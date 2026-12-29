@@ -12,6 +12,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistorySt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.MacroListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.RegistryIdStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
@@ -51,6 +52,16 @@ public final class CoreEditorView implements EditorView {
     @Override
     public void aliases(List<String> rows) {
         AliasListStore.set(rows);
+    }
+
+    @Override
+    public void macros(List<String> rows) {
+        MacroListStore.setNames(rows);
+    }
+
+    @Override
+    public void macroSteps(String name, List<String> steps) {
+        MacroListStore.setSteps(name, steps);
     }
 
     @Override
@@ -123,5 +134,6 @@ public final class CoreEditorView implements EditorView {
     public void disconnected() {
         ClientPermissionStore.reset();
         ClientProtectionStore.clear();
+        MacroListStore.clear();
     }
 }

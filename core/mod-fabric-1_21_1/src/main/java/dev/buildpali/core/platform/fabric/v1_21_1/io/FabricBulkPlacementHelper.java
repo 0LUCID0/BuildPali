@@ -3006,6 +3006,7 @@ class FabricBulkPlacementHelper {
         try {
             PlacementPhysics.clearBlockEntityForReplace(world, bp, state);
             boolean hasBeNbt = beData != null && !beData.isEmpty();
+            BlockEntity was = hasBeNbt ? world.getBlockEntity(bp) : null;
             // Avoid firing block-update listeners twice when block-entity NBT immediately follows with its own update.
             int initialFlags = hasBeNbt ? (flags & ~net.minecraft.block.Block.NOTIFY_LISTENERS) : flags;
             // false also means "already that block": only a write the world refused is worth a line in the log
@@ -3014,6 +3015,11 @@ class FabricBulkPlacementHelper {
             }
             if (hasBeNbt) {
                 BlockEntity be = world.getBlockEntity(bp);
+                if (be != null && be == was) {
+                    // reading data leaves what it does not name (a chest's name) as it is: start from an empty one
+                    world.removeBlockEntity(bp);
+                    be = world.getBlockEntity(bp);
+                }
                 if (be != null) {
                     NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
                     // the block-entity policy, on the modern keys and the type the world actually made

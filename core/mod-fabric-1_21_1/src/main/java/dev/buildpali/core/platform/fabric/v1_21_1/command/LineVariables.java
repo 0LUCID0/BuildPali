@@ -6,16 +6,16 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.CommandVariables;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.FormReader;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.macro.ArgsService;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.command.CommandSource;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -32,14 +32,10 @@ public final class LineVariables {
 
     /** The filled line {@code CommandManager} is given again, so that it is not filled a second time. */
     private static final ThreadLocal<String> FILLED = new ThreadLocal<>();
-    /** Recent filled lines and what was written for each: a command may run well after its line was filled. */
-    private static final int WRITTEN_KEPT = 64;
-    private static final Map<String, String> WRITTEN = Collections.synchronizedMap(new LinkedHashMap<>() {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
-            return size() > WRITTEN_KEPT;
-        }
-    });
+    /** A line that runs a command of the game, up to that command. */
+    private static final Pattern RUN = Pattern.compile("^/?(?:execute .*? run )?bp run ");
+    /** The situation names, not after another {@code $} (that writes a plain one). */
+    private static final Pattern SITUATION = Pattern.compile("(?<!\\$)\\$(pos1|pos2|pos|facing|hand|player)\\b");
 
     private LineVariables() {}
 
@@ -76,12 +72,27 @@ public final class LineVariables {
      */
     public static List<String> lines(ServerCommandSource source, String line) {
         ServerPlayerEntity player = source.getPlayer();
-        List<String> lines = ArgsService.getInstance().resolveLine(player == null ? "" : player.getUuidAsString(), line,
+        String placed = withSituation(source, line);
+        return ArgsService.getInstance().resolveLine(player == null ? "" : player.getUuidAsString(), placed,
             categories(source.getServer().getCommandManager().getDispatcher()),
             numberPlaces(source.getServer().getCommandManager().getDispatcher(), source));
-        if (lines.equals(List.of(line))) WRITTEN.remove(line);
-        else for (String each : lines) WRITTEN.put(each, line);
-        return lines;
+    }
+
+    /**
+     * {@code line} with the names an alias knows too ({@code $pos1} ...) filled in when it runs a command of the game:
+     * that takes coordinates as three words, which no variable may become.
+     */
+    private static String withSituation(ServerCommandSource source, String line) {
+        Matcher run = RUN.matcher(line);
+        if (!run.find()) return line;
+        AliasContext situation = new AliasContext(source);
+        return line.substring(0, run.end()) + SITUATION.matcher(line.substring(run.end())).replaceAll(name -> {
+            String value = situation.value(name.group(1));
+            if (value == null) {
+                throw new InputException("msg.run.no_value", "There is no value for " + name.group() + " now", "name", name.group());
+            }
+            return Matcher.quoteReplacement(value);
+        });
     }
 
     /** Marks {@code line} as filled for the {@code CommandManager} call that follows. */
@@ -94,11 +105,6 @@ public final class LineVariables {
         boolean passed = FILLED.get() == line;
         FILLED.remove();
         return passed;
-    }
-
-    /** The {@code /bp} command of the line {@code run} as it was written, its {@code $name}s still in it; null for another line. */
-    static String written(String run) {
-        return CommandVariables.command(WRITTEN.getOrDefault(run, run));
     }
 
     /** Reads the unfinished line in {@code reader} so that places, and a {@code for=(...)} at its end, do not stop it. */
