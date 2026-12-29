@@ -43,7 +43,7 @@
 | CMD-PERM-03 | 허용된 키의 값도 검사한다: 텍스트 컴포넌트(표지판 글자, 이름, 책 쪽; JSON 문자열과 컴파운드 둘 다)의 클릭 동작 `run_command`·`open_file`은 빠지고 글자는 남는다(`suggest_command`·`open_url`·`change_page`·`copy_to_clipboard`는 둔다). 상자 같은 보관함 안 아이템은 명령 블록·구조물 블록류 아이템이 빠지고 `block_entity_data`·`entity_data` 컴포넌트(옛 `BlockEntityTag`·`EntityTag`)가 빠진다. 스포너는 허용된 몹 종류만, 종류 말고 다른 엔티티 데이터 없이 남는다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityPolicy`, `BlockEntityWriteGate` |
 | CMD-PERM-04 | 정책은 행위자 단위다: 노드가 있는 플레이어는 그대로 쓰고, 노드가 없는 플레이어와 AI는 CMD-PERM-02·03을 거친다. AI가 플레이어 대신 명령을 실행하는 동안(명령의 편집이 끝날 때까지) 그 플레이어의 쓰기는 플레이어 권한과 상관없이 AI로 본다. 되돌리기는 월드에 있던 데이터를 그대로 되돌린다 | `BlockEntityPolicyTest`, `blockentity.policy_paths_actors` | `BlockEntityWriteScope`, `BlockEntityWriteGate`, `AiCommandRunner`, `ChangeSetImpl` |
 | CMD-PERM-05 | 같은 정책이 블록 엔티티를 쓰는 모든 경로에 걸린다: NBT가 붙은 패턴으로 채우기·바꾸기(채팅과 GUI 둘 다, NBT는 대소문자·공백·쉼표까지 쓴 그대로 읽힘), 클립보드 붙여넣기·설계도 불러오기, 다시 하기·기록 되감기·다시 실행, AI 명령, 에디터 NBT 패널(막은 곳은 채팅으로 알림) | `blockentity.policy_paths_actors`, `CommandCaseTest`, `AliasArgsTest` | `FabricBulkPlacementHelper`, `FabricWorldAccess`, `NbtEdit`, `WorldEditCommands`, `SetSelectionCommand`, `ReplaceSelectionCommand`, `MaskParser`, `AliasArgs` |
-| CMD-PERM-06 | 클립보드의 엔티티도 권한에 따라 걸러 놓는다. 명령 블록 수레는 어디서 왔든 `buildpali.blockentity.privileged`가 있어야 놓인다. 그 권한이 없으면 파일이나 공유 코드에서 온 엔티티는 디스플레이·갑옷 거치대·액자·그림·수레·보트 같은 장식과 평범한 몹만 놓이고, 몹은 모습·자세·장비·이름만 남는다(폭발 크기, 능력치, 효과 같은 값은 빠짐). 빠진 엔티티 수는 채팅으로 알린다 | `BlockEntityPolicyTest` | `BlockEntityPolicy`, `BlockEntityWriteGate`, `EntityCopies` |
+| CMD-PERM-10 | 클립보드의 엔티티도 권한에 따라 걸러 놓는다. 명령 블록 수레는 어디서 왔든 `buildpali.blockentity.privileged`가 있어야 놓인다. 그 권한이 없으면 파일이나 공유 코드에서 온 엔티티는 디스플레이·갑옷 거치대·액자·그림·수레·보트 같은 장식과 평범한 몹만 놓이고, 몹은 모습·자세·장비·이름만 남는다(폭발 크기, 능력치, 효과 같은 값은 빠짐). 빠진 엔티티 수는 채팅으로 알린다 | `BlockEntityPolicyTest` | `BlockEntityPolicy`, `BlockEntityWriteGate`, `EntityCopies` |
 
 #### 도움말
 
@@ -113,6 +113,7 @@
 | CMD-SEED-03 | 패턴·마스크 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `new Random()`)를 쓰지 않는다 | `staticAudit` | `gradle/conventions/static-audit.gradle.kts` |
 | CMD-SEED-04 | 확률 마스크 `chance(...)`(`PercentMask`)는 칸의 위치와 편집의 시드로 칸을 고른다. 같은 `seed=`면 같은 칸을 고르고, 같은 편집 안의 무작위 패턴과 같은 시드를 쓴다 | `NeighbourReadOrderTest`, `pattern.seed_repeats` | `PercentMask`, `MaskBinding`, `WorldEditCommands`, `ReplaceSelectionCommand`, `MaskedPattern` |
 | CMD-SEED-05 | `/bp tool seed <정수>`는 그 플레이어의 브러시 칠하기와 도구 클릭이 쓸 시드를 고정해, 같은 칸에 같은 무작위 블록이 나오게 한다. `off`는 고정을 풀어 칠할 때마다 새 시드를 뽑게 하고, 인자가 없으면 지금 상태를 알려 준다. 정수가 아니면 거절한다 | 수동 | `SessionEditRunner`, `ToolCommands`, `BrushApplyExecutor`, `ToolActionExecutors` |
+| CMD-SEED-06 | `seed=` 없이 실행한 편집이 무작위 값을 썼으면 결과 메시지 끝에 쓴 시드를 `seed=수`로 알려, 그대로 붙여 다시 만들 수 있다. 무작위가 없거나 시드를 적었으면 알리지 않는다 | `CommandSeedTest`, `PositionChoicesTest` | `PositionRandom`, `WorldEditCommands`, `ShapeProgressCoordinator` |
 | CMD-READ-01 | 이웃 칸을 읽는 마스크·패턴(`#surface`, `>stone` 같은 인접·오프셋 마스크, 경사·각도 마스크, `is(마스크,dx,dy,dz)` 식, `#mask` 패턴, 오프셋·`spread` 패턴)이 든 편집은 처리 순서와 상관없이 편집 전 상태를 읽는다. 5만 칸이 넘어도 같은 편집이 이미 쓴 칸을 다시 읽지 않는다. 마스크·패턴은 읽는 거리를 선언하고, `and`·`or`·`not` 조합과 감싸는 패턴은 부분의 최댓값을 가진다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `ReadDistance`, `CompositeMask`, `MaskedPattern`, `WorldEditCommands`, `ReplaceSelectionCommand`, `BrushApplyExecutor` |
 | CMD-READ-02 | 이웃을 읽는 편집은 200만 칸까지 영역 전체를 정한 뒤에 쓴다. 그보다 크면 쓰면서 나아가되, 이미 넘긴 칸은 넘기기 전에 기억한 옛 블록으로 읽어 결과가 같다. 명령, 바꾸기의 from 마스크, 브러시와 GUI 도구의 편집이 이 방식으로 읽는다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `PreEditValues`, `PreEditWorldView`, `WorldEditCommands`, `ReplaceSelectionCommand`, `SessionEditRunner`, `BrushApplyExecutor`, `HeldWritesLimitException` |
 
@@ -231,6 +232,8 @@
 | CMD-PAT-19 | `spaced(거리,패턴)`은 고른 칸끼리 `거리`(블록, 1~1000, 소수 가능)보다 가깝지 않게 흩뿌리고 나머지 칸은 그대로 둔다. `spaced2d`는 가로(x·z) 거리만 재어 기둥째 고르므로 땅 위에 놓는 것에 쓴다. 어느 칸인지는 위치와 명령 시드로만 정해져 순서와 스레드에 상관없이 같다 | `SpacedPatternTest`, `PatternDeterminismTest` | `SpacedPattern`, `PatternFunctions`, `PositionRandom` |
 | CMD-PAT-20 | `noise(...)`의 `seed=정수`(기본 0)는 다른 무늬를 고른다. 명령의 `seed=`와 따로이며, 종류·`size`·`seed`가 같으면 마스크와 패턴이 같은 무늬를 읽는다 | `MaskTest` | `NoiseField`, `NoiseMask`, `NoisePickPattern` |
 | CMD-PAT-21 | `gradient`의 `dither=`는 섞는 방식이다: `none`(기본), `blue`(고르게 흩어짐), `bayer`(8칸마다 되풀이되는 규칙 무늬). `blend=`(0 초과 1 이하, 기본 1)은 띠에서 섞이는 폭이고, `blend=`만 쓰면 `blue`로 섞는다. 위치만으로 정해지며 바닥과 두 방향 벽에서 비율이 같다. `true`나 수를 쓰면 쓰는 법을 보여 주며 거절한다 | `DitherTest`, `GradientPatternTest`, `BlockPatternModelShareTest` | `Dither`, `GradientPattern`, `BlueNoise`, `BlockPatternModel` |
+| CMD-PAT-22 | `anystate(oak_stairs[half=bottom])`은 적은 속성이 모두 같은 상태 중에서 고른다. 나머지 속성은 칸과 시드에 따라 달라진다 | `MaskPatternSyntaxTest` | `PatternFunctions`, `RandomPattern` |
+| CMD-PAT-23 | `nbt(...)`·`sign(...)`의 값에 `이름=pick(1..9)`나 `이름=pick(a,b)`를 쓰면 칸마다 하나를 위치와 명령 시드로 고른다. 범위(`이름=1..9`)와 달리 목록 원소 수를 늘리지 않는다. 고를 것이 하나뿐이거나 비면 거절한다 | `NbtFunctionsTest` | `NbtFunctions`, `PositionChoices` |
 
 #### 마스크 (Mask) — 편집 필터
 
@@ -581,7 +584,8 @@
 | CMD-ENTITY-05 | `entity edit <targets>`의 옵션 이름은 엔티티 데이터의 이름과 같다(`billboard`, `brightness`, `view_range`, 글자는 `alignment`·`background`·`line_width`·`shadow`·`see_through`). 거치대는 `arms`·`base_plate`·`small`·`invisible`·`gravity`와 자세(`head=x,y,z` 등)이고, 주지 않은 자세는 그대로다. 틀린 값은 쓸 수 있는 값을 알려 주고 거절한다 | `entities.commands` | `EntityCommands`, `DisplayEdits` |
 | CMD-ENTITY-06 | `entity list [반경] [at=]`은 가까운 순서로 10개까지 보이고, 줄을 누르면 그 엔티티의 `entity edit` 명령이 채팅에 채워진다 | 수동 | `EntityCommands` |
 | CMD-ENTITY-07 | 엔티티 편집은 그 플레이어가 먼저 보낸 편집과 되돌리기가 끝난 뒤에 실행된다(명령과 창 모두). 되돌리기 직후에 고쳐도 되돌리기는 그 앞의 편집을 되돌린다. 다른 플레이어의 작업은 기다리지 않는다 | `entities.commands`, `JobFootprintTest` | `PlayerWorkQueue`, `EntityCommands`, `EditorOpActionDispatcher` |
-| CMD-ENTITY-08 | 엔티티를 편집한 자리가 언로드되어도 되돌리기·다시 하기는 기록된 출발지와 도착지의 엔티티 데이터를 불러온 뒤 같은 UUID에 적용한다 | `entities.unloaded_history` | `EntityHistory` |
+| CMD-ENTITY-08 | `entity place`의 옵션 값에 `pick(...)`을 쓰면 놓는 자리·시드·옵션 이름으로 하나를 고른다(`scale=pick(0.5,1,2) yaw=pick(0..359)`). 같은 자리와 `seed=`면 같은 결과이고, 시드를 적지 않으면 쓴 시드를 알려 준다 | `PositionChoicesTest`, `entities.commands` | `PositionChoices`, `EntityCommands` |
+| CMD-ENTITY-09 | 엔티티를 편집한 자리가 언로드되어도 되돌리기·다시 하기는 기록된 출발지와 도착지의 엔티티 데이터를 불러온 뒤 같은 UUID에 적용한다 | `entities.unloaded_history` | `EntityHistory` |
 
 ### AI
 

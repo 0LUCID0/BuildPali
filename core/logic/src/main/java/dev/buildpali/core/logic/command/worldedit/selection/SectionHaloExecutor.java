@@ -83,7 +83,7 @@ final class SectionHaloExecutor {
         BlockPos3i pos2 = context.getSelectionPos2();
         BlockPos3i maskOrigin = pos1 != null ? pos1 : context.getPlacement();
         String sourceId = session.getSourceId();
-        long seed = session.seed();
+        java.util.function.LongSupplier seed = session::seed;
 
         MaskBinding.bind(activeMask, haloReader, pos1, pos2, maskOrigin, sourceId, seed);
         MaskBinding.bind(globalMask, haloReader, pos1, pos2, maskOrigin, sourceId, seed);
@@ -95,7 +95,7 @@ final class SectionHaloExecutor {
         if (region == null && fromMask == null && activeMask == null && globalMask == null && !needCurrent
                 && RandomFillStreamer.handles(pattern)) {
             haloReader.clear();
-            return RandomFillStreamer.execute(session, (RandomPattern) pattern, seed, minX, minY, minZ, maxX, maxY, maxZ);
+            return RandomFillStreamer.execute(session, (RandomPattern) pattern, seed.getAsLong(), minX, minY, minZ, maxX, maxY, maxZ);
         }
 
         Block[] secBuf = (needCurrent && totalRadius == 0 && region == null) ? new Block[4096] : null;

@@ -21,6 +21,27 @@ public final class PositionRandom {
 
     private PositionRandom() {}
 
+    /** Tracks whether a consumer actually needed the command seed, including reads made by parallel fills. */
+    public static final class CommandSeed implements java.util.function.LongSupplier {
+        private final long value;
+        private final boolean generated;
+        private volatile boolean used;
+
+        public CommandSeed(Long written) {
+            generated = written == null;
+            value = generated ? freshSeed() : written;
+        }
+
+        public long value() { return value; }
+
+        @Override public long getAsLong() {
+            if (generated && !used) used = true;
+            return value;
+        }
+
+        public Long generatedAndUsed() { return generated && used ? Long.valueOf(value) : null; }
+    }
+
     /** A new seed for a command that did not give one. */
     public static long freshSeed() {
         synchronized (FRESH) {

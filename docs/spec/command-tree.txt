@@ -95,11 +95,29 @@ bp custom macro info <name>
 bp custom macro list
 bp custom macro play
 bp custom macro play <name>
+bp custom macro play <name> <number>
 bp custom macro record
 bp custom macro record <name>
+bp custom macro rename
+bp custom macro rename <name> <to>
 bp custom macro root
 bp custom macro root add <name>
 bp custom macro root delete <name>
+bp custom macro step
+bp custom macro step add
+bp custom macro step add <name> <command>
+bp custom macro step delete
+bp custom macro step delete <name> <number>
+bp custom macro step insert
+bp custom macro step insert <name> <number> <command>
+bp custom macro step move
+bp custom macro step move <name> <from> <to>
+bp custom macro step off
+bp custom macro step off <name> <number>
+bp custom macro step on
+bp custom macro step on <name> <number>
+bp custom macro step set
+bp custom macro step set <name> <number> <command>
 bp custom macro stop
 bp custom preset
 bp custom preset delete <pack>
@@ -806,6 +824,8 @@ bp object scan <radius>
 bp object scan <radius> <opts>
 bp object target
 bp object use <id>
+bp run
+bp run <command>
 bp schematic
 bp schematic clear
 bp schematic code

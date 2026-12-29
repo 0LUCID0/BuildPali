@@ -19,6 +19,7 @@ public class MaskedPattern implements Pattern {
     private final Pattern yes;
     private final Pattern no;
     private volatile WorldAccess boundTo;
+    private volatile PatternContext boundContext;
     private volatile long boundSeed;
 
     public MaskedPattern(Mask mask, Pattern yes, Pattern no) {
@@ -56,11 +57,13 @@ public class MaskedPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         WorldAccess world = ctx == null ? null : ctx.getWorld();
-        long seed = PositionRandom.seedOf(ctx);
-        if (world != null && (boundTo != world || boundSeed != seed)) {
+        // Session contexts have a fixed seed. Other implementations may change it in place.
+        long seed = ctx instanceof SessionPatternContext ? 0L : PositionRandom.seedOf(ctx);
+        if (world != null && (boundTo != world || boundContext != ctx || boundSeed != seed)) {
             synchronized (this) {
-                if (boundTo != world || boundSeed != seed) {
-                    MaskBinding.bind(mask, world, null, null, null, null, seed);   // a %50 inside picks with the edit's seed
+                if (boundTo != world || boundContext != ctx || boundSeed != seed) {
+                    MaskBinding.bind(mask, world, null, null, null, null, () -> PositionRandom.seedOf(ctx));   // a %50 inside picks with the edit's seed
+                    boundContext = ctx;
                     boundSeed = seed;
                     boundTo = world;
                 }

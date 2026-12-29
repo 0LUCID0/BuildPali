@@ -370,6 +370,18 @@ public final class EntityCases {
                 });
                 MouseCases.step(8, () -> {
                     if (!places(405).isEmpty()) problems.add("deleting left " + places(405).size());
+                    // the same seed at the same place draws the same size, so both have one of the four
+                    for (int i = 0; i < 2; i++) {
+                        AliasArgCases.run("/bp entity place block stone scale=pick(0.5,0.75,1.5,2) seed=7 at=" + at(r.add(6, 2, 5)));
+                    }
+                });
+                MouseCases.step(8, () -> {
+                    int same = 0;
+                    for (String size : List.of("0.5f", "0.75f", "1.5f", "2.0f")) {
+                        if (dataWith(405, "scale:[" + size + "," + size + "," + size + "]") == 2) same++;
+                    }
+                    if (same != 1) problems.add("one seed gave two sizes for scale=pick(...)");
+                    clearEntities(405);
                     AliasArgCases.run("/bp entity place armorstand arms=true gravity=false head=0,30,0 at=" + at(r.add(6, 2, 5)));
                 });
                 MouseCases.step(8, () -> AliasArgCases.run("/bp entity edit " + stand + " left_arm=10,0,0 brightness=99"));

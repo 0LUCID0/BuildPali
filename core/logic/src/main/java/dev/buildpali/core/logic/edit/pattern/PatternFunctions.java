@@ -126,8 +126,8 @@ public final class PatternFunctions {
         }
 
         if (NbtFunctions.isFunction(fn)) {
-            List<Block> blocks = NbtFunctions.blocks(fn, argsText, token, r);
-            return blocks.size() == 1 ? new SingleBlockPattern(blocks.get(0)) : new RandomPattern(blocks);
+            List<Pattern> patterns = NbtFunctions.patterns(fn, argsText, token, r);
+            return patterns.size() == 1 ? patterns.get(0) : RandomPattern.ofPatterns(patterns);
         }
 
         List<String> a = new ArrayList<>();
@@ -165,7 +165,7 @@ public final class PatternFunctions {
                 if (!a.isEmpty()) {
                     Matcher m = TYPE_AND_STATE.matcher(a.get(0));
                     if (!m.matches() || !m.group(1).isEmpty() || m.group(2) == null) throw usage(fn, token);
-                    states = parseStates(m.group(2));
+                    states = writtenProperties(m.group(2));
                 }
                 return new HandPattern(HandPattern.Source.valueOf(fn.toUpperCase(Locale.ROOT)), states);
             }
@@ -389,8 +389,8 @@ public final class PatternFunctions {
         String[] call = PatternParser.splitCall(PatternParser.unwrapOuterParens(item.trim()));
         if (call == null || !NbtFunctions.isFunction(call[0])) return Collections.singletonList(parseWeightedEntry(item, r));
         List<WeightedPattern.WeightedEntry> out = new ArrayList<>();
-        for (Block b : NbtFunctions.blocks(call[0], call[1], item.trim(), r)) {
-            out.add(new WeightedPattern.WeightedEntry(new SingleBlockPattern(b), 1.0));
+        for (Pattern pattern : NbtFunctions.patterns(call[0], call[1], item.trim(), r)) {
+            out.add(new WeightedPattern.WeightedEntry(pattern, 1.0));
         }
         return out;
     }
@@ -539,20 +539,22 @@ public final class PatternFunctions {
         if (!m.group(1).isEmpty() && type == null) {
             throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + m.group(1), "block", m.group(1));
         }
-        return new TypeOrStateApplyPattern(type, m.group(2) == null ? Collections.emptyMap() : parseStates(m.group(2)));
+        return new TypeOrStateApplyPattern(type, writtenProperties(m.group(2)));
     }
 
-    /** {@code facing=north,half=top} as a map; each state needs its value. */
-    private static Map<String, String> parseStates(String written) {
+    /** {@code facing=north,half=top} as a map (null: none); each state needs its value. */
+    private static Map<String, String> writtenProperties(String body) {
         Map<String, String> props = new LinkedHashMap<>();
-        for (String kv : written.split(",")) {
-            int eq = kv.indexOf('=');
-            if (eq <= 0 || eq == kv.length() - 1) {
-                throw new InputException("msg.parse.mask.bad_block_property_want_name_value",
-                    "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
+        if (body != null) {
+            for (String kv : body.split(",")) {
+                int eq = kv.indexOf('=');
+                if (eq <= 0 || eq == kv.length() - 1) {
+                    throw new InputException("msg.parse.mask.bad_block_property_want_name_value",
+                        "Bad block property '" + kv.trim() + "' (want name=value)", "pair", kv.trim());
+                }
+                props.put(kv.substring(0, eq).trim().toLowerCase(Locale.ROOT),
+                          kv.substring(eq + 1).trim().toLowerCase(Locale.ROOT));
             }
-            props.put(kv.substring(0, eq).trim().toLowerCase(Locale.ROOT),
-                      kv.substring(eq + 1).trim().toLowerCase(Locale.ROOT));
         }
         return props;
     }
@@ -588,16 +590,27 @@ public final class PatternFunctions {
         if (base == null) {
             throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + id, "block", id);
         }
-        List<Map<String, String>> states = PlatformBlockInfo.get().allStates(PlatformBlockInfo.namespaced(id));
+        Matcher target = TYPE_AND_STATE.matcher(id);
+        if (!target.matches() || target.group(1).isEmpty()) {
+            throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + id, "block", id);
+        }
+        Map<String, String> required = writtenProperties(target.group(2));
+        List<Map<String, String>> states = PlatformBlockInfo.get().allStates(PlatformBlockInfo.namespaced(base.getId()));
         List<Block> out = new ArrayList<>();
         for (Map<String, String> state : states) {
+            if (!state.entrySet().containsAll(required.entrySet())) continue;
             Block b = base;
             for (Map.Entry<String, String> p : state.entrySet()) {
                 b = b.withProperty(p.getKey(), p.getValue());
             }
             out.add(b);
         }
-        if (out.isEmpty()) out.add(base);
+        if (out.isEmpty()) {
+            if (!states.isEmpty()) {
+                throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + id, "block", id);
+            }
+            out.add(base);
+        }
         return out;
     }
 

@@ -57,10 +57,18 @@
 | `/bp custom macro delete` | `<name>` | 매크로 삭제 |
 | `/bp custom macro info` | `<name>` | 매크로 정보 |
 | `/bp custom macro list` |  | 매크로 목록 |
-| `/bp custom macro play` | `<name>` | 매크로 재생 |
+| `/bp custom macro play` | `<name> <number>` | 매크로 재생 |
 | `/bp custom macro record` | `<name>` | 녹화 시작 |
+| `/bp custom macro rename` | `<name> <to>` | 매크로 이름 바꾸기 |
 | `/bp custom macro root add` | `<name>` | 매크로를 /이름·//이름 명령어로 등록 |
 | `/bp custom macro root delete` | `<name>` | 매크로의 /이름 명령어 등록 해제 |
+| `/bp custom macro step add` | `<name> <command>` | 맨 뒤에 단계 추가(없는 매크로면 새로 만듦) |
+| `/bp custom macro step delete` | `<name> <number>` | 단계 삭제 |
+| `/bp custom macro step insert` | `<name> <number> <command>` | 그 번호 앞에 단계 넣기 |
+| `/bp custom macro step move` | `<name> <from> <to>` | 단계를 다른 자리로 옮기기 |
+| `/bp custom macro step off` | `<name> <number>` | 재생할 때 이 단계 건너뛰기 |
+| `/bp custom macro step on` | `<name> <number>` | 단계 켜기 |
+| `/bp custom macro step set` | `<name> <number> <command>` | 단계의 명령 바꾸기 |
 | `/bp custom macro stop` |  | 녹화 중지 |
 | `/bp custom preset delete` | `<pack>` | 설치된 프리셋 팩을 삭제합니다 |
 | `/bp custom preset export` | `<name> <types>` | 프리셋 팩을 파일로 내보냅니다 |
@@ -326,6 +334,12 @@
 | `/bp object scan` | `<opts>`<br>`<radius> <opts>` | 주변(또는 at=x,y,z)을 오브젝트로 나눠 인식 |
 | `/bp object target` |  | 바라보는 오브젝트 선택 |
 | `/bp object use` | `<id>` | ID로 오브젝트 선택 |
+
+## run
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp run` | `<command>` | 바닐라나 다른 모드의 명령 실행. 바뀐 블록과 엔티티는 /bp history undo로 되돌림 |
 
 ## schematic
 

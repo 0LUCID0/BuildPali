@@ -352,7 +352,7 @@ public final class ShapeCommandExecutor {
                             long skipped = worldAccess instanceof FabricWorldAccess fwa ? fwa.getProtectionSkippedCount() : 0L;
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                                totalBlocksRef, startTime, skipped);
+                                totalBlocksRef, startTime, skipped, commands.generatedSeedUsed());
                             // a note on what the command did (an undo that left other players' blocks)
                             if (result.getKey() != null && player != null) {
                                 player.sendMessage(BuildPaliCoreFabricMod.msg(result.getKey(), result.getArgs()), false);

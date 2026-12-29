@@ -9,6 +9,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 import dev.buildpali.api.world.Vector3f;
 import java.nio.charset.StandardCharsets;
 
@@ -20,10 +21,10 @@ public final class SessionPatternContext implements PatternContext {
 
     private final WorldAccess world;
     private final Player player;
-    private final long seed;
+    private final LongSupplier seed;
     private final Map<String, Object> parameters = new HashMap<>();
 
-    private SessionPatternContext(WorldAccess world, Player player, long seed) {
+    private SessionPatternContext(WorldAccess world, Player player, LongSupplier seed) {
         this.world = world;
         this.player = player;
         this.seed = seed;
@@ -36,13 +37,18 @@ public final class SessionPatternContext implements PatternContext {
 
     /** The same with a given seed: the command's {@code seed=}, or one replayed from its record. */
     public static SessionPatternContext of(WorldAccess world, String playerId, long seed) {
+        return of(world, playerId, () -> seed);
+    }
+
+    /** Reads the seed lazily so a deterministic pattern need never request it. */
+    public static SessionPatternContext of(WorldAccess world, String playerId, LongSupplier seed) {
         return new SessionPatternContext(world, playerId == null ? null : new IdOnlyPlayer(playerId), seed);
     }
 
     @Override public WorldAccess getWorld() { return world; }
     @Override public Region getRegion() { return null; }
     @Override public Player getPlayer() { return player; }
-    @Override public long getSeed() { return seed; }
+    @Override public long getSeed() { return seed.getAsLong(); }
     @Override public Map<String, Object> getParameters() { return parameters; }
 
     /** A player known only by id — what per-player pattern bindings are keyed on. */

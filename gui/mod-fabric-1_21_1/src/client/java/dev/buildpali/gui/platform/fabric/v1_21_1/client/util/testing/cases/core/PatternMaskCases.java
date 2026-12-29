@@ -103,6 +103,8 @@ public final class PatternMaskCases {
                 runCommand("edit set air");
                 seedRun(r);
             },
+            // the first run has ended when its last edit, the glass, is in: a first edit after start-up takes seconds
+            () -> java.util.Arrays.asList(seedFloor(regionMin(377))).contains("glass"),
             () -> {
                 String[] second = seedFloor(regionMin(377));
                 java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();

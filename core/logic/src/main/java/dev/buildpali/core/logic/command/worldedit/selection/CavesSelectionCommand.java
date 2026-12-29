@@ -9,7 +9,6 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Carves noise-shaped caves out of the solid blocks in the selection, where a higher density hollows out more.
@@ -35,7 +34,7 @@ public class CavesSelectionCommand implements SelectionCommand {
 
         double density = context.getGroup(1) != null ? Double.parseDouble(context.getGroup(1)) : 0.5;
         long seed = context.getGroup(2) != null ? Long.parseLong(context.getGroup(2))
-            : ThreadLocalRandom.current().nextLong(1L << 48);
+            : context.getSession().seed();
 
         Block air = context.getBlockProvider().getBlock("minecraft:air");
         if (air == null) {
