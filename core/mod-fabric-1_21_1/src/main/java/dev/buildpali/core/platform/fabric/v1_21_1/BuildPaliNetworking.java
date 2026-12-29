@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.brush.ServerSculptHandler;
@@ -135,8 +136,10 @@ final class BuildPaliNetworking {
                     var player = context.player();
                     if (player == null || player.getServer() == null) return;
                     String id = player.getUuidAsString();
-                    player.getServer().execute(() -> BlockColorTable.receive(
-                        id, payload.first(), payload.last(), payload.chunk()));
+                    player.getServer().execute(() -> {
+                        BlockColorTable.receive(id, payload.first(), payload.last(), payload.chunk());
+                        if (payload.last()) EditorBrushActionDispatcher.refreshImagePreview(player);
+                    });
                 });
             net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
                 String playerUuid = handler.getPlayer().getUuidAsString();

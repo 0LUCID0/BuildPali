@@ -28,6 +28,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditorBrushActionDispatcher;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +51,7 @@ final class UtilSubcommandExecutors {
         Predicate<String> allowed;
         if (v.equalsIgnoreCase("none")) {
             ImagePalette.restrict(id, null);
+            EditorBrushActionDispatcher.refreshImagePreview(player);
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
             return 1;
         }
@@ -74,6 +76,7 @@ final class UtilSubcommandExecutors {
             return 0;
         }
         ImagePalette.restrict(id, allowed);
+        EditorBrushActionDispatcher.refreshImagePreview(player);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.set",
             "count", String.valueOf(count), "value", v), false);
         return 1;

@@ -553,6 +553,35 @@ public final class PatternMaskCases {
         // FastAsyncWorldEdit 의 색 패턴·바이옴 패턴·반경 마스크 — 돌 판의 한 줄에 #darken 이면 텍스처 색(윗면)이 돌보다 어두운 블록,
         //     다른 줄에 #lighten 이면 밝은 블록(가운데 줄은 돌 그대로). edit set $desert 면 블록은 그대로 바이옴만 사막.
         //     구 브러시에 마스크 radius(2..3) 이면 껍질만: 클릭한 블록과 바로 옆은 그대로, 2~3칸 떨어진 곳만 금.
+        // the other hand's block, and the first corner's with its states; fullcube() leaves stairs out
+        CASES.add(new Case("pattern.offhand_and_pos1", 432,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(432);
+                runRaw("item replace entity @s weapon.offhand with minecraft:gold_block");
+                setOne(r.add(1, 1, 1), "oak_stairs[facing=east,half=top]");
+                select(r.add(1, 1, 3), r.add(3, 1, 3));
+                runCommand("edit set offhand()");
+                select(r.add(1, 1, 1), r.add(1, 1, 2));
+                runCommand("edit set pos1([facing=west])");
+                select(r.add(1, 1, 2), r.add(1, 1, 3));
+                runCommand("edit set diamond_block mask=fullcube()");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> extraStep++ > 20 && bpJobs() == 0,
+            () -> {
+                BlockPos r = regionMin(432);
+                runRaw("item replace entity @s weapon.offhand with minecraft:air");
+                String got = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    return w.getBlockState(r.add(1, 1, 2)) + " " + w.getBlockState(r.add(1, 1, 3)) + " " + w.getBlockState(r.add(2, 1, 3));
+                }, "");
+                boolean ok = got.startsWith("Block{minecraft:oak_stairs}") && got.contains("facing=west") && got.contains("half=top")
+                    && got.endsWith("Block{minecraft:diamond_block} Block{minecraft:gold_block}");
+                return (ok ? "PASS " : "FAIL ") + got;
+            }, 4));
+
         CASES.add(new Case("pattern.fawe_shade_biome_radius", 180,
             () -> { },
             () -> {
@@ -788,5 +817,9 @@ public final class PatternMaskCases {
                     : "FAIL stoneToGold=" + stoneToGold + " airKept=" + airKept + " (air filled = gmask ignored)";
             }, 2));
     }
-}
 
+    private static void select(BlockPos a, BlockPos b) {
+        runCommand("selection pos1 " + a.getX() + " " + a.getY() + " " + a.getZ());
+        runCommand("selection pos2 " + b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+}

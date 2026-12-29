@@ -204,4 +204,22 @@ class BlockPatternModelShareTest {
         m.setSingleBlock("cobblestone");
         assertEquals("cobblestone", m.toPatternString());
     }
+
+    /** The window shows any command's pattern: what it cannot edit must still leave it as it came. */
+    @Test
+    void whatTheWindowLoadsItWritesBackWhole() {
+        for (String text : new String[]{
+            "noise(ridged,weight(50,stone),weight(50,dirt),size=12)",
+            "gradient(y,stone,dirt,from=0,to=64,cut=true)",
+            "gradient(-x,stone,dirt,curve=in)",
+            "gradient(line(0,0,0,10,20,30),stone,dirt)",
+            "noise(cellular3,stone,dirt,size=8)",
+        }) {
+            assertEquals(text, of(text).toPatternString(), text);
+        }
+        assertEquals("noise(perlin,weight(50,stone),weight(50,dirt),size=16)", of("noise(perlin,stone,dirt)").toPatternString());
+        BlockPatternModel ridged = of("noise(ridged,stone,dirt,size=12)");
+        assertEquals(BlockPatternModel.PatternType.RIDGED, ridged.getPatternType());
+        assertEquals("weight(60,(stone,dirt)),weight(40,gravel)", of("weight(60,(stone,dirt)),weight(40,gravel)").toPatternString());
+    }
 }

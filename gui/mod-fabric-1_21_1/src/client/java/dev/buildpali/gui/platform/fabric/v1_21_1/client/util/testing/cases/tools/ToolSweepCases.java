@@ -18,6 +18,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.BrushToolLogic;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.TextToolLogic;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.runCommand;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -77,6 +78,7 @@ public final class ToolSweepCases {
     public static int gradientSphereCells = -1;
     private static List<String> imagePreview = List.of();
     private static int imagePreviewLeft;
+    private static List<String> imagePreviewTextured = List.of();
     public static int gradientGhostDrawn = -1;
     public static int gradientRings = -1;
     public static double gradientRingRadius = -1;
@@ -983,11 +985,47 @@ public final class ToolSweepCases {
                 EditorState.get().imagePalette = "";
                 EditorState.get().imageDither = "none";
                 EditorState.get().deactivateActiveTool();
-                Set<String> colours = new HashSet<>();
-                for (String row : imagePreview) for (int x = 0; x + 6 <= row.length(); x += 6) colours.add(row.substring(x, x + 6));
+                Set<String> colours = cellColours(imagePreview);
                 return imagePreview.size() == 17 && colours.size() > 2 && imagePreviewLeft == 0
                     ? "PASS 17 rows in " + colours.size() + " kinds of cell; no block to paint with gives none"
                     : "FAIL rows " + imagePreview.size() + ", kinds " + colours + ", rows without a block " + imagePreviewLeft;
+            }, 0));
+
+        // the preview follows "mask texture": with no palette of its own the image brush paints with the player's blocks
+        CASES.add(new Case("row.image_preview_follows_texture", 431,
+            () -> {
+                HarnessFiles.writeBetweenPng();
+                EditorState st = EditorState.get();
+                st.heightmapImage = "bp_test_between";
+                st.imageDither = "none";
+                st.imagePalette = "";
+                st.brushRadius = 8;
+                st.brushMask = "";
+                runCommand("mask texture none");
+            },
+            () -> {
+                begin();
+                step(25, ToolSweepCases::openToolDock);
+                step(10, () -> aimAtViewport());
+                pickTool("quick.brush.image");
+                step(20, () -> BrushToolLogic.reconfigureBrush(EditorState.get()));
+                step(20, () -> {
+                    imagePreview = RegistryIdStore.get("image_brush");
+                    runCommand("mask texture red_wool");
+                });
+                step(20, () -> {
+                    imagePreviewTextured = RegistryIdStore.get("image_brush");
+                    runCommand("mask texture none");
+                });
+                step(1, () -> imagePreviewLeft = RegistryIdStore.get("image_brush").equals(imagePreview) ? 1 : 0);
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                Set<String> before = cellColours(imagePreview), textured = cellColours(imagePreviewTextured);
+                return before.size() > 1 && textured.size() == 1 && imagePreviewLeft == 1
+                    ? "PASS one colour with one block, and the picture before it back without"
+                    : "FAIL colours before " + before + ", with red wool only " + textured + ", back " + imagePreviewLeft;
             }, 0));
 
         // (the gradient ghost's cells, as the diff writes them, and the sphere-cut ghost's size)
@@ -1300,5 +1338,11 @@ public final class ToolSweepCases {
                 return check.apply(d) + (seen.length() > 0 ? " |" + seen : "");
             }, 2 + toolEdits));
     }
-}
 
+    /** The kinds of cell in a preview's rows, six letters each. */
+    private static Set<String> cellColours(List<String> rows) {
+        Set<String> colours = new HashSet<>();
+        for (String row : rows) for (int x = 0; x + 6 <= row.length(); x += 6) colours.add(row.substring(x, x + 6));
+        return colours;
+    }
+}
