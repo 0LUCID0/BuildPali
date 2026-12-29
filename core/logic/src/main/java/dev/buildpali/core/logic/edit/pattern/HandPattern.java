@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit.pattern;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.paint.PaintPhysics;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
@@ -68,9 +69,11 @@ public class HandPattern implements Pattern {
         }
 
         final String id = blockId;
+        final Map<String, String> state = PaintPhysics.keepsPersistent(id)
+            ? Collections.singletonMap("persistent", "true") : Collections.<String, String>emptyMap();
         return new Block() {
             @Override public String getId() { return id; }
-            @Override public Map<String, String> getProperties() { return Collections.emptyMap(); }
+            @Override public Map<String, String> getProperties() { return state; }
             @Override public Block withProperty(String n, String v) { return this; }
             @Override public String toString() { return id; }
         };

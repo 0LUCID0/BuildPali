@@ -517,7 +517,7 @@ public final class PatternFunctions {
             throw new InputException("msg.parse.pattern.needs_block_state_spruce_stairs_facing_n",
                 "keep() needs a block and/or a state: keep(spruce_stairs), keep([facing=north]) — " + token);
         }
-        Block type = m.group(1).isEmpty() ? null : r.resolve(m.group(1));
+        Block type = m.group(1).isEmpty() ? null : PatternParser.placed(r.resolve(m.group(1)), "");
         if (!m.group(1).isEmpty() && type == null) {
             throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + m.group(1), "block", m.group(1));
         }

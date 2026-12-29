@@ -45,7 +45,7 @@ public class HotbarPattern implements Pattern {
         Block b = resolved.get(id);
         if (b == null) {
             try {
-                b = resolver.resolve(id);
+                b = PatternParser.placed(resolver.resolve(id), id);
             } catch (RuntimeException e) {
                 return null;
             }
