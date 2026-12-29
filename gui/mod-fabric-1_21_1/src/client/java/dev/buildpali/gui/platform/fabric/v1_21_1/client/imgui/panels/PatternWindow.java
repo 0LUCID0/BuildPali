@@ -477,7 +477,7 @@ public final class PatternWindow {
         }
     }
 
-    /** Materials that are not a block, the six slots, and saving under a name. */
+    /** Materials that are not a block, the hotbar two of them take from, the six slots, and saving under a name. */
     private void drawFooter() {
         for (int i = 0; i < SPECIALS.length; i++) {
             String token = SPECIALS[i][0], label = tr(SPECIALS[i][1]);
@@ -485,6 +485,8 @@ public final class PatternWindow {
             if (pill(label, "##sp_" + i, holds(token))) pick(token, ImGui.getIO().getKeyShift());
             if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(token, null);
         }
+        String block = HotbarRow.draw(holds("hand()"), holds("hotbar()"));
+        if (block != null) pick(block.startsWith("minecraft:") ? block.substring("minecraft:".length()) : block, ImGui.getIO().getKeyShift());
         drawSlots();
         float saveW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_save")).x + 12f);
         float packsW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_packs")).x + 12f);

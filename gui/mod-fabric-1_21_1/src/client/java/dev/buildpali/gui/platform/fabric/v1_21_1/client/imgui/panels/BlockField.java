@@ -25,6 +25,11 @@ public final class BlockField {
     /** One list is open at a time. */
     private static final BlockCatalogGrid LIST = new BlockCatalogGrid();
     private static boolean finished;
+    /** The middle of hotbar slot {@code index} in the pattern window, as drawn last. */
+    public static float[] hotbarSlotAt(int index) {
+        return HotbarRow.slotAt(index);
+    }
+
     /** The middle of each field's icon as drawn last, for tests. */
     private static final Map<String, float[]> ICONS = new HashMap<>();
 

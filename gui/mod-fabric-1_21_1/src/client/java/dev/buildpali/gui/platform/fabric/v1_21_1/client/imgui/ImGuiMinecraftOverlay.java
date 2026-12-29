@@ -71,13 +71,17 @@ public final class ImGuiMinecraftOverlay {
     }
 
     public static void submitBlock(String blockIdOrPattern, float x, float y, float size) {
+        submit(stackOf(blockIdOrPattern), x, y, size);
+    }
+
+    /** Draws {@code stack}'s item; the same stack is rendered once a frame. */
+    public static void submit(ItemStack stack, float x, float y, float size) {
         if (size <= 2f) return;
         ImDrawList dl = ImGui.getWindowDrawList();
         ImVec2 min = dl.getClipRectMin();
         ImVec2 max = dl.getClipRectMax();
         if (x >= max.x || y >= max.y || x + size <= min.x || y + size <= min.y) return;
 
-        ItemStack stack = stackOf(blockIdOrPattern);
         Integer slot = SLOTS.get(stack);
         if (slot == null) {
             slot = ITEMS.size();

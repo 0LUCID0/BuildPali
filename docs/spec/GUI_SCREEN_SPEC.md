@@ -193,6 +193,8 @@
 | GS-MAT-02 | Shift+클릭이나 `섞기` 탭이 여러 블록의 섞기로 넓히고, `한 블록` 탭은 고른 칸만 남긴다. 그 블록을 그대로 두고 `섞기`로 돌아오면 원래 섞기가 그대로 있다. 유지·손 같은 특별한 재료도 섞을 수 있다 | `ui.one_block_grows_into_a_mix`, `BlockPatternModelShareTest` | `PatternWindow`, `BlockPatternModel` |
 | GS-MAT-03 | 블록을 받는 칸(바꾸기, 마스크 조립, 흩뿌리기, 다중 그라데이션, 블록 디스플레이)은 앞의 아이콘을 눌러 같은 목록에서 고른다. 여러 개를 받는 칸은 Shift+클릭으로 더하고 뺀다 | `ui.one_block_grows_into_a_mix`, `BlockStateTextTest` | `BlockField`, `BlockCatalogGrid` |
 | GS-MAT-04 | 최근에 쓴 블록은 목록의 첫 줄에 나오고, 최근 블록과 즐겨찾기는 다시 시작해도 남는다 | `RecentBlocksTest` | `RecentBlocks`, `FavoriteBlocks`, `EditorSettingsDtoMapper` |
+| GS-MAT-05 | 패턴 창의 특별한 재료 아래에 핫바 아홉 칸이 보인다: 들고 있는 칸은 테두리로, `손`·`핫바` 재료가 놓을 칸은 바탕색으로 표시되고, 블록이 아닌 것은 흐리다. 칸을 누르면 그 블록을 고르고(Shift+클릭은 더하기), 우클릭하면 손에 든다 | `ui.one_block_grows_into_a_mix` | `HotbarRow`, `PatternWindow` |
+| GS-MAT-06 | 패턴 창에서 블록 목록의 블록을 핫바 칸에 끌어다 놓으면 실제 핫바에 들어가고(크리에이티브만, 아니면 이유를 알린다), 칸을 다른 칸에 끌면 서로 바뀐다(서바이벌에서도) | `ui.one_block_grows_into_a_mix` | `HotbarRow`, `BlockCatalogGrid` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |

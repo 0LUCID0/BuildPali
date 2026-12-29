@@ -298,6 +298,7 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `BlockCatalogGrid.java` — Every block to pick from (search, filters, the ones used last, icons); what a pick does is the Host's.
 - `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
 - `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
+- `HotbarRow.java` — The player's real hotbar, drawn joined as in the game: what the hand and hotbar materials would place, changed by dragging a listed block onto a slot or one slot onto another.
 - `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
 - `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.

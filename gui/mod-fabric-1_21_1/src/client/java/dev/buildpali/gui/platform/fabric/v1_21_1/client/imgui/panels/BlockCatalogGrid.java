@@ -163,6 +163,7 @@ final class BlockCatalogGrid {
         if (ImGui.invisibleButton(id, TILE, TILE)) host.pick(block, ImGui.getIO().getKeyShift());
         if (ImGui.isItemClicked(1)) FavoriteBlocks.toggle(block);
         boolean hovered = ImGui.isItemHovered();
+        HotbarRow.dragBlock(block);
         int fill = EditorStyle.get(chosen ? EditorStyle.Token.CHIP_ARMED : hovered ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON);
         int edge = EditorStyle.get(chosen || hovered ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
         var dl = ImGui.getWindowDrawList();

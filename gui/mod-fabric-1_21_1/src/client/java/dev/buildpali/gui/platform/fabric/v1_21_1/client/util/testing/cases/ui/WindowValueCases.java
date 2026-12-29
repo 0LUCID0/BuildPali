@@ -180,6 +180,27 @@ public final class WindowValueCases {
                     material("one of the mix", "gold_block");
                     scr().invokeAction("pattern.mix");
                     material("back to the mix", "weight(50,oak_stairs[facing=south]),weight(50,gold_block)");
+                    scr().invokeAction("pattern.one");
+                    CurrentMaterial.set("hotbar()");
+                    hotbar(true);
+                });
+                MouseCases.step(6, () -> screenshot("editor-test-hotbar.png"));
+                press(() -> BlockField.hotbarSlotAt(4));
+                MouseCases.step(4, () -> material("a hotbar slot", "bricks"));
+                press(() -> BlockField.hotbarSlotAt(1));
+                MouseCases.step(4, () -> {
+                    material("a slot with a tool", "bricks");
+                });
+                dragTo(() -> BlockField.listedAt("gold_block"), () -> BlockField.hotbarSlotAt(7));
+                MouseCases.step(6, () -> {
+                    holds("a listed block dragged on", 7, "minecraft:gold_block");
+                    material("dragging", "bricks");
+                });
+                dragTo(() -> BlockField.hotbarSlotAt(7), () -> BlockField.hotbarSlotAt(0));
+                MouseCases.step(6, () -> {
+                    holds("a slot dragged on another", 0, "minecraft:gold_block");
+                    holds("a slot dragged on another", 7, "minecraft:stone");
+                    hotbar(false);
                     CurrentMaterial.set("weight(50,existing()),weight(50,gold_block)");
                     for (int i = 0; i < 2; i++) {
                         BlockPos c = i == 0 ? r.add(1, 1, 1) : r.add(6, 4, 6);
@@ -232,6 +253,26 @@ public final class WindowValueCases {
         return n;
     }
 
+    private static final java.util.List<net.minecraft.item.ItemStack> hotbarWas = new java.util.ArrayList<>();
+
+    /** Puts a stone, a tool and bricks (slot 5) in the hotbar, or back what was there. */
+    private static void hotbar(boolean filled) {
+        onServer(sv -> {
+            var inventory = sv.getPlayerManager().getPlayerList().get(0).getInventory();
+            if (filled) {
+                hotbarWas.clear();
+                for (int i = 0; i < 9; i++) hotbarWas.add(inventory.getStack(i).copy());
+                for (int i = 0; i < 9; i++) inventory.setStack(i, net.minecraft.item.ItemStack.EMPTY);
+                inventory.setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE));
+                inventory.setStack(1, new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_PICKAXE));
+                inventory.setStack(4, new net.minecraft.item.ItemStack(net.minecraft.item.Items.BRICKS));
+            } else {
+                for (int i = 0; i < 9; i++) inventory.setStack(i, hotbarWas.get(i));
+            }
+            return null;
+        }, null);
+    }
+
     private static void material(String after, String want) {
         if (!want.equals(CurrentMaterial.get())) problems.add(after + " gave " + CurrentMaterial.get() + ", want " + want);
     }
@@ -254,6 +295,34 @@ public final class WindowValueCases {
         });
         MouseCases.step(3, () -> MouseCases.button(0, true));
         MouseCases.step(3, () -> MouseCases.button(0, false));
+    }
+
+    /** A press on what {@code from} finds, the cursor moved to {@code to}, a release. */
+    private static void dragTo(java.util.function.Supplier<float[]> from, java.util.function.Supplier<float[]> to) {
+        MouseCases.step(3, () -> cursorTo(from.get(), from.get(), 0));
+        MouseCases.step(3, () -> MouseCases.button(0, true));
+        for (int i = 1; i <= 4; i++) {
+            float part = i / 4f;
+            MouseCases.step(3, () -> cursorTo(from.get(), to.get(), part));
+        }
+        MouseCases.step(3, () -> screenshot("editor-test-hotbar-drag.png"));
+        MouseCases.step(3, () -> MouseCases.button(0, false));
+    }
+
+    private static void cursorTo(float[] from, float[] to, float part) {
+        if (from == null || to == null) {
+            problems.add("nothing to drag at step " + MouseCases.stepIndex);
+            return;
+        }
+        double scale = MC.getWindow().getWidth() / (double) imgui.ImGui.getIO().getDisplaySizeX();
+        SelectionCases.moveCursor((from[0] + (to[0] - from[0]) * part) * scale, (from[1] + (to[1] - from[1]) * part) * scale);
+    }
+
+    /** The server's hotbar, which is the one that counts. */
+    private static void holds(String after, int slot, String item) {
+        String there = onServer(sv -> net.minecraft.registry.Registries.ITEM.getId(
+            sv.getPlayerManager().getPlayerList().get(0).getInventory().getStack(slot).getItem()).toString(), "");
+        if (!item.equals(there)) problems.add(after + ": slot " + (slot + 1) + " holds " + there + ", want " + item);
     }
 
     private static void lookDownAt(BlockPos p) {
