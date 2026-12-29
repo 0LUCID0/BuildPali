@@ -584,7 +584,10 @@ Represents voxel objects, metadata and spatial transformations.
 The rule classifier behind /bp object scan: ground set aside, trees taken one by one, the rest by contact.
 
 - `BlockRoles.java` — What each block state of a scene can be part of (ground, trunk, crown, ...), read from its tags and state.
-- `RuleObjectClassifier.java` — The default classifier: sets the ground aside, takes the trees one by one, and groups the rest by contact.
+- `BuiltSplitter.java` — Groups what people built into things and says what each is: building, circuit, decoration, or a tree made by hand.
+- `GroundFinder.java` — Tells the natural ground from what is built of the same blocks: a house of terracotta or stone is no hill.
+- `PathFinder.java` — Finds the paths of a scene: blocks laid in or flat on the ground under the open sky, in long narrow stretches.
+- `RuleObjectClassifier.java` — The default classifier: sets the ground aside, takes the trees one by one, then the paths, then what else is built.
 - `TreeSplitter.java` — Takes the trees of a scene apart: one trunk each, and every crown block with the trunk it is nearest to.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/palette
@@ -995,10 +998,12 @@ Regression tests for core logic history behavior.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/object/classify
 
+- `Designs.java` — Draws the things people build for the evaluation scenes: houses, towers, props, redstone and hand-built trees.
 - `ObjectClassifierScoreTest.java` — Scores the classifier on the evaluation scenes against grouping by contact alone, and holds it to what it reached.
 - `RuleObjectClassifierTest.java` — What the rules make of single cases: ground, touching trees, hand-built trees, hedges, posts, floating land, mod blocks.
 - `SceneScore.java` — How well a scan agrees with a labelled scene: trees found, leaves on the wrong tree, trees merged, buildings mixed in.
 - `Scenes.java` — Builds the evaluation scenes: vanilla trees set close together as forests, with wooden buildings among them, and for every block which thing it belongs to.
+- `Settlements.java` — Lays designs out as villages in a wood: rows of them with trees between and a path along each row.
 
 ## core/logic/src/test/java/dev/buildpali/core/logic/palette
 
@@ -1740,6 +1745,8 @@ Checks the availability of localized core messages.
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/object
 
 - `TreeSceneExporter.java` — Writes the vanilla trees and block tags the object classifier's evaluation scenes are built from.
+- `VanillaBuildings.java` — The houses and lamps of the game's villages and outposts as text, read from the installed game when a test runs.
+- `VanillaVillageScoreTest.java` — Scores the classifier on the game's own village houses, read from the game when the test runs, set in woods.
 - `VoxelObjectArchiveServiceTest.java` — Pins that object archives save, list, load and delete under safe names only, and that their BPT1 thumbnails stay intact.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/service

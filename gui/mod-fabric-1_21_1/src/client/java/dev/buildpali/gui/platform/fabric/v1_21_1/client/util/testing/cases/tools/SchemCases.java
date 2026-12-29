@@ -487,12 +487,15 @@ public final class SchemCases {
                 if (woodPhase == 0) {
                     woodBefore = woodStates();
                     runCommand("object scan");
+                    runCommand("object use obj-2");   // sent before the scan is done: waits for it
                     woodPhase = 1;
                     woodWait = 20;
                     return false;
                 }
                 if (bpJobs() != 0 || --woodWait > 0) return false;
                 if (woodPhase == 1) {   // nearest first, so the first tree is the one at x=3
+                    woodUsed = onServer(sv -> dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance()
+                        .getSelectedObjectId(MC.player.getUuidAsString()), "none");
                     String id = onServer(sv -> dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager.getInstance()
                         .getObjects(MC.player.getUuidAsString()).entrySet().stream()
                         .filter(e -> e.getValue().objectType() == dev.buildpali.api.object.VoxelObjectType.TREE)
@@ -520,9 +523,9 @@ public final class SchemCases {
                     for (BlockPos p : BlockPos.iterate(r, r.add(11, 11, 11))) sv.getOverworld().setBlockState(p, Blocks.AIR.getDefaultState());
                     return true;
                 }, false);
-                return woodResult == null && back && trees == 2
+                return woodResult == null && back && trees == 2 && "obj-2".equals(woodUsed)
                     ? "PASS two touching oaks were two objects; one was deleted alone, its dirt became grass, undo brought all back"
-                    : "FAIL " + woodResult + "; undo restored the blocks=" + back + ", trees after undo=" + trees + " (want 2)";
+                    : "FAIL " + woodResult + "; object use sent with the scan chose " + woodUsed + " (want obj-2); undo restored the blocks=" + back + ", trees after undo=" + trees + " (want 2)";
             }, 0));
 
         // 도형 오브젝트(CMD-OBJECT-19, 20) — object=true 로 남긴 원기둥(반지름 4, 길이 3)을 X로 90도, Y로 37도 돌리면
@@ -1166,6 +1169,7 @@ public final class SchemCases {
 
     private static int woodPhase, woodWait;
     private static String woodResult;
+    private static String woodUsed;
     private static List<net.minecraft.block.BlockState> woodBefore = List.of();
 
     private static List<net.minecraft.block.BlockState> woodStates() {

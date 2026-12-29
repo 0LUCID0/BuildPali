@@ -68,7 +68,8 @@ class TreeSceneExporter {
         "logs", "leaves", "wart_blocks", "dirt", "nylium", "sand", "ice", "snow", "overworld_carver_replaceables",
         "nether_carver_replaceables", "base_stone_overworld", "base_stone_nether", "coal_ores", "iron_ores",
         "copper_ores", "gold_ores", "redstone_ores", "lapis_ores", "diamond_ores", "emerald_ores", "beehives",
-        "cave_vines", "flowers", "saplings", "crops", "replaceable", "coral_blocks", "corals", "planks"
+        "cave_vines", "flowers", "saplings", "crops", "replaceable", "coral_blocks", "corals", "planks", "fences", "walls",
+        "fence_gates", "doors", "stairs", "slabs", "rails", "wool_carpets", "buttons", "pressure_plates", "terracotta"
     };
 
     @Test
@@ -127,6 +128,10 @@ class TreeSceneExporter {
         for (String state : palette.keySet()) lines.add("state " + state);
         lines.addAll(trees);
         Files.write(out.resolve("vanilla-trees.txt"), lines);
+        // for a look at the scores without the game; not for the repository
+        if (System.getenv("BUILDPALI_EXPORT_BUILDINGS") != null) {
+            Files.write(Path.of(System.getenv("BUILDPALI_EXPORT_BUILDINGS")), VanillaBuildings.lines());
+        }
         assertFalse(trees.isEmpty());
     }
 
@@ -139,7 +144,7 @@ class TreeSceneExporter {
         };
     }
 
-    private static String text(BlockState s) {
+    static String text(BlockState s) {
         StringBuilder b = new StringBuilder(Registries.BLOCK.getId(s.getBlock()).toString());
         if (!s.getEntries().isEmpty()) {
             List<String> props = new ArrayList<>();
@@ -155,7 +160,7 @@ class TreeSceneExporter {
     }
 
     /** Tags are data, not code: without a server they are empty, and no tree finds soil. */
-    private static Map<Identifier, List<String>> bindBlockTags() {
+    static Map<Identifier, List<String>> bindBlockTags() {
         Map<Identifier, List<String>> names = new TreeMap<>();
         try (var resources = new LifecycledResourceManagerImpl(ResourceType.SERVER_DATA,
                 List.of(VanillaDataPackProvider.createDefaultPack()))) {

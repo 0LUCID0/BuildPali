@@ -151,7 +151,8 @@ public final class VoxelObjectPlacement {
         return ClipboardTransformAdapters.toBlockStateSorted(a).equals(ClipboardTransformAdapters.toBlockStateSorted(b));
     }
 
-    private static boolean sameBlock(Block a, Block b) {
+    /** Whether two blocks are the same to a player: state and data. */
+    public static boolean sameBlock(Block a, Block b) {
         return sameState(a, b) && java.util.Objects.equals(a.getDataKey(), b.getDataKey());
     }
 }

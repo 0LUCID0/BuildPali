@@ -542,10 +542,11 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-OBJECT-01 | `object scan`은 선택 영역이 있으면 그 안을, 없으면 주변 15칸을 스캔한다. `object scan <반경> [at=x,y,z]`는 플레이어나 좌표 주변을 스캔한다(`maxSearchRadius` 이내). 범위 끝에 걸친 오브젝트는 더 읽어 온전히 찾고, 그래도 끝나지 않으면 몇 개인지 알린다. 가까운 것부터 `obj-1`이다 | `object.move_keeps_state_and_undoes`, `object.scan_splits_a_wood` | `ObjectScanService`, `ObjectScanCommandHandler`, `ObjectSceneReader`, `VoxelObjectSessionManager` |
+| CMD-OBJECT-01 | `object scan`은 선택 영역이 있으면 그 안을, 없으면 주변 15칸을 스캔한다. `object scan <반경> [at=x,y,z]`는 플레이어나 좌표 주변을 스캔한다(`maxSearchRadius` 이내). 나무는 줄기가 범위 안에 선 것만, 나머지는 한 칸이라도 걸친 것을 찾는다. 범위 끝에 걸친 오브젝트는 더 읽어 온전히 찾고, 그래도 끝나지 않으면 몇 개인지 알린다. 가까운 것부터 `obj-1`이다 | `object.move_keeps_state_and_undoes`, `object.scan_splits_a_wood` | `ObjectScanService`, `ObjectScanCommandHandler`, `ObjectSceneReader`, `VoxelObjectSessionManager` |
 | CMD-OBJECT-22 | 스캔은 땅(흙·돌·모래·물 등 옆이나 아래로 이어진 자연 지형)을 빼고, 잎이 맞닿은 나무도 줄기마다 한 그루로 나눈다. 원목 기둥·통나무 벽·잎 울타리는 나무에 넣지 않는다. 나무마다 자연인지 만든 것인지(놓은 잎인지) 표시하고, 확신이 낮으면 불확실로 적는다 | `ObjectClassifierScoreTest`, `RuleObjectClassifierTest`, `object.scan_splits_a_wood` | `RuleObjectClassifier`, `TreeSplitter`, `BlockRoles`, `ObjectScanService` |
 | CMD-OBJECT-23 | 나무를 옮기거나 지우면 땅은 남고, 줄기 밑의 흙은 옆에 잔디가 있으면 잔디가 된다. 되돌리기 한 번에 함께 돌아온다 | `object.scan_splits_a_wood` | `TreeFooting`, `VoxelObjectSessionManager` |
-| CMD-OBJECT-24 | 스캔은 청크를 불러오지 않고, 월드는 한 틱에 몇 ms씩만 읽으며, 분류는 서버 스레드 밖에서 한다. 스캔 뒤에 보낸 편집은 스캔이 끝난 뒤 실행된다. 한 번에 읽을 수 있는 칸을 넘으면 읽지 않고 알린다 | `object.move_keeps_state_and_undoes` | `ObjectScanService`, `ObjectSceneReader` |
+| CMD-OBJECT-24 | 스캔은 청크를 불러오지 않고, 월드는 한 틱에 몇 ms씩만 읽으며, 분류는 서버 스레드 밖에서 한다. 스캔 뒤에 보낸 편집과 `object list/use/target/next/prev/clear/info`는 스캔이 끝난 뒤 실행된다. 한 번에 읽을 수 있는 칸을 넘으면 읽지 않고 알린다 | `object.move_keeps_state_and_undoes`, `object.scan_splits_a_wood` | `ObjectScanService`, `ObjectSceneReader`, `ObjectSelectionCommandHandler` |
+| CMD-OBJECT-25 | 스캔은 지은 것을 건물, 길, 레드스톤, 장식으로 나눈다. 돌처럼 자연에도 있는 블록으로 지은 벽은 땅에서 되찾아 건물에 넣고, 땅에 박힌 길과 땅 위에 깐 길을 모두 길로 본다. 이름은 재료와 종류와 번호이고(`spruce_building_1`, `cobblestone_path_1`), 결과는 종류별 개수로 알린다. 종류·재료·만든 이·확신도는 오브젝트에 남는다 | `ObjectClassifierScoreTest`, `VanillaVillageScoreTest`, `RuleObjectClassifierTest` | `RuleObjectClassifier`, `BuiltSplitter`, `GroundFinder`, `PathFinder`, `ObjectScanService` |
 | CMD-OBJECT-02 | `object list/use/target/next/prev/clear/info`로 객체를 고르고 해제하며 정보를 본다 | `OptionsSiblingOrderingTest` | `ObjectSelectionCommandHandler`, `VoxelObjectSessionManager`, `ObjectCommands` |
 
 #### 2. 객체 조작 및 변형

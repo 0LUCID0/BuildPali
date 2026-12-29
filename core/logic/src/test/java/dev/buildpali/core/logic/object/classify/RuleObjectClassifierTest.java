@@ -2,7 +2,7 @@ package dev.buildpali.core.logic.object.classify;
 
 import dev.buildpali.api.object.VoxelObjectType;
 import dev.buildpali.api.object.classify.ClassifiedObject;
-import dev.buildpali.api.object.classify.ClassifiedObject.Origin;
+import dev.buildpali.api.object.ObjectOrigin;
 import dev.buildpali.api.object.classify.ObjectScan;
 import dev.buildpali.api.object.classify.ObjectScene;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class RuleObjectClassifierTest {
         assertEquals(2, scan.objects().size());
         for (ClassifiedObject t : trees(scan)) {
             assertEquals(5 * 5 * 3 + 3, t.cellCount(), "its crown and trunk, nothing of the other or the ground");
-            assertEquals(Origin.NATURAL, t.origin());
+            assertEquals(ObjectOrigin.NATURAL, t.origin());
             assertEquals("oak", t.kind());
             assertTrue(t.confidence() > 0.9);
         }
@@ -74,7 +74,7 @@ class RuleObjectClassifierTest {
         tree(10, 10, PLACED);
         List<ClassifiedObject> trees = trees(scan());
         assertEquals(1, trees.size());
-        assertEquals(Origin.BUILT, trees.get(0).origin());
+        assertEquals(ObjectOrigin.BUILT, trees.get(0).origin());
         assertTrue(trees.get(0).confidence() >= 0.5);
     }
 
@@ -87,7 +87,7 @@ class RuleObjectClassifierTest {
         assertEquals(1, trees(scan).size());
         assertEquals(78, trees(scan).get(0).cellCount());
         assertEquals(2, scan.objects().size());
-        assertEquals(VoxelObjectType.UNKNOWN, scan.objects().get(1).type());
+        assertEquals(VoxelObjectType.DECORATION, scan.objects().get(1).type());
     }
 
     @Test
@@ -98,7 +98,7 @@ class RuleObjectClassifierTest {
         tree(13, 8, LEAVES);
         ObjectScan scan = scan();
         assertEquals(1, trees(scan).size());
-        assertEquals(1, scan.objects().stream().filter(o -> o.type() == VoxelObjectType.UNKNOWN).count(), "the pavilion is one object");
+        assertEquals(1, scan.objects().stream().filter(o -> o.type() != VoxelObjectType.TREE).count(), "the pavilion is one object");
     }
 
     @Test
@@ -135,5 +135,40 @@ class RuleObjectClassifierTest {
         List<ClassifiedObject> trees = trees(scan());
         assertEquals(1, trees.size());
         assertTrue(trees.get(0).confidence() < 0.7);
+    }
+
+    private static ClassifiedObject only(ObjectScan scan, VoxelObjectType type) {
+        List<ClassifiedObject> of = scan.objects().stream().filter(o -> o.type() == type).collect(Collectors.toList());
+        assertEquals(1, of.size(), () -> type + " in " + scan.objects().stream().map(o -> o.type() + " " + o.kind()).collect(Collectors.joining(", ")));
+        return of.get(0);
+    }
+
+    @Test
+    void aStoneHouseKeepsItsWallsAndTheGroundIsNoPartOfIt() {
+        ground();
+        fill(5, 3, 5, 13, 7, 13, "minecraft:stone");
+        fill(6, 3, 6, 12, 6, 12, "minecraft:air");
+        fill(5, 7, 5, 13, 7, 13, "minecraft:oak_planks");
+        fill(9, 3, 5, 9, 3, 5, "minecraft:oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]");
+        fill(9, 4, 5, 9, 4, 5, "minecraft:oak_door[facing=north,half=upper,hinge=left,open=false,powered=false]");
+        fill(5, 5, 8, 5, 5, 10, "minecraft:glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]");
+        put(7, 3, 7, "minecraft:crafting_table");
+        put(8, 3, 7, "minecraft:chest[facing=north,type=single,waterlogged=false]");
+        ClassifiedObject house = only(scan(), VoxelObjectType.BUILDING);
+        assertEquals(ObjectOrigin.BUILT, house.origin());
+        for (int c : house.cells()) assertTrue(scene.y(c) >= 3, "no ground in the house");
+        assertTrue(house.cellCount() >= 9 * 9 * 5 - 7 * 7 * 4, "walls and roof are in it: " + house.cellCount());
+    }
+
+    @Test
+    void aPathSunkInTheGroundIsAPathAndACircuitIsRedstone() {
+        ground();
+        fill(0, 2, 4, 23, 2, 5, "minecraft:dirt_path");
+        fill(4, 3, 14, 12, 3, 14, "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]");
+        put(13, 3, 14, "minecraft:repeater[delay=1,facing=west,locked=false,powered=false]");
+        put(14, 3, 14, "minecraft:piston[extended=false,facing=east]");
+        ObjectScan scan = scan();
+        assertEquals(48, only(scan, VoxelObjectType.ROAD_PATH).cellCount());
+        assertEquals(11, only(scan, VoxelObjectType.REDSTONE_CIRCUIT).cellCount());
     }
 }

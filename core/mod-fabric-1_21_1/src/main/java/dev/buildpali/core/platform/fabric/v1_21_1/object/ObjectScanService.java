@@ -27,6 +27,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -153,11 +155,11 @@ public final class ObjectScanService {
         r.ground = scan.groundCells();
         for (int c = 0; c < scene.cellCount(); c++) if (!scene.isAir(c)) r.blocks++;
         for (ClassifiedObject o : scan.objects()) {
-            boolean kept = false, cut = false;
+            boolean kept = o.type() == VoxelObjectType.TREE && stands(scene, o, area), cut = false;
             boolean[] at = new boolean[6];
             for (int c : o.cells()) {
                 int x = scene.x(c), y = scene.y(c), z = scene.z(c);
-                if (!kept && area.asked().test(new BlockPos3i(x, y, z))) kept = true;
+                if (!kept && o.type() != VoxelObjectType.TREE && area.asked().test(new BlockPos3i(x, y, z))) kept = true;
                 // the scene ends early where only air was left; that is no edge
                 at[0] |= x == box[0]; at[1] |= y == box[1]; at[2] |= z == box[2];
                 at[3] |= x == box[3]; at[4] |= y == box[4]; at[5] |= z == box[5];
@@ -171,6 +173,19 @@ public final class ObjectScanService {
             if (cut) r.cut++;
         }
         return r;
+    }
+
+    /** Whether a tree stands in the area: its trunk does, not just a branch of a tree outside. */
+    private static boolean stands(ObjectScene scene, ClassifiedObject tree, Area area) {
+        int foot = Integer.MAX_VALUE;
+        for (int c : tree.cells()) foot = Math.min(foot, scene.y(c));
+        Set<Long> columns = new HashSet<>();
+        for (int c : tree.cells()) if (scene.y(c) == foot) columns.add(BlockPos.asLong(scene.x(c), 0, scene.z(c)));
+        for (int c : tree.cells()) {
+            if (columns.contains(BlockPos.asLong(scene.x(c), 0, scene.z(c)))
+                && area.asked().test(new BlockPos3i(scene.x(c), scene.y(c), scene.z(c)))) return true;
+        }
+        return false;
     }
 
     /** Moves one side of {@code box} out, as far as the world and {@link #MAX_CELLS} allow. */
@@ -251,14 +266,22 @@ public final class ObjectScanService {
             blocks.put(relative, new ClipboardBlockEntry(relative, block, null));
         }
         return new VoxelObject("obj_" + UUID.randomUUID().toString().substring(0, 8), name(o, numbers), pivot, blocks,
-            Transform3d.identity(), VoxelObjectMetadata.createDefault("Scan"), o.type(), null, RotationMode.SHEAR,
+            Transform3d.identity(), VoxelObjectMetadata.createDefault("Scan").withFinding(o.kind(), o.origin(), o.confidence()), o.type(), null, RotationMode.SHEAR,
             VoxelObject.CURRENT_BAKE_RULE);
     }
 
-    /** {@code oak_tree_1}, {@code mushroom_1}, {@code object_3}: the kind and a number, for telling them apart in a list. */
+    /** {@code oak_tree_1}, {@code spruce_building_2}, {@code redstone_1}: what it is and a number, for telling them apart in a list. */
     private static String name(ClassifiedObject o, Map<String, Integer> numbers) {
-        String base = o.type() == VoxelObjectType.TREE ? (o.kind().endsWith("mushroom") ? o.kind() : o.kind() + "_tree")
-            : o.type() == VoxelObjectType.TERRAIN_FEATURE ? "terrain" : o.kind().isEmpty() ? "object" : o.kind();
+        String of = o.kind().isEmpty() ? "" : o.kind() + "_", base;
+        switch (o.type()) {
+            case TREE: base = o.kind().endsWith("mushroom") ? o.kind() : of + "tree"; break;
+            case BUILDING: base = of + "building"; break;
+            case ROAD_PATH: base = o.kind().endsWith("path") ? o.kind() : of + "path"; break;
+            case REDSTONE_CIRCUIT: base = "redstone"; break;
+            case DECORATION: base = o.kind().equals("fence") ? "fence" : of + "decoration"; break;
+            case TERRAIN_FEATURE: base = "terrain"; break;
+            default: base = o.kind().isEmpty() ? "object" : o.kind();
+        }
         return base + "_" + numbers.merge(base, 1, Integer::sum);
     }
 }

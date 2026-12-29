@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.object.classify;
 
+import dev.buildpali.api.object.ObjectOrigin;
 import dev.buildpali.api.object.VoxelObjectType;
 import dev.buildpali.api.object.classify.ClassifiedObject;
 import dev.buildpali.api.object.classify.ObjectClassifier;
@@ -25,7 +26,7 @@ class ObjectClassifierScoreTest {
         for (int c = 0; c < all.length; c++) all[c] = !scene.isAir(c);
         List<ClassifiedObject> found = new ArrayList<>();
         for (int[] cells : VoxelInstanceSegmenter.clusters(scene, all, 8)) {
-            found.add(new ClassifiedObject(VoxelObjectType.UNKNOWN, ClassifiedObject.Origin.UNKNOWN, "", 0, cells, null));
+            found.add(new ClassifiedObject(VoxelObjectType.UNKNOWN, ObjectOrigin.UNKNOWN, "", 0, cells, null));
         }
         return new ObjectScan(found, 0);
     };
@@ -104,5 +105,19 @@ class ObjectClassifierScoreTest {
         assertTrue(mixed.foundShare() >= 0.98, mixed.toString());
         assertEquals(0, mixed.buildingInTrees, mixed.toString());
         assertEquals(mixed.builtTrees, mixed.builtFound, "hand-built trees are found, as built ones");
+    }
+
+    /** Drawn houses, towers, props, circuits, paths and hand-built trees among grown ones; seed 1001 was not looked at while tuning. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 1001})
+    void eachKindOfThingIsFoundAndNamedForWhatItIs(long seed) {
+        SceneScore sum = score("villages, rules", Settlements.drawn(seed), new RuleObjectClassifier());
+        System.out.print(sum.kinds());
+        assertEquals(0, sum.buildingInTrees, sum.kinds());
+        for (Scenes.Kind kind : Scenes.Kind.values()) {
+            if (sum.count(kind) == 0) continue;
+            assertTrue(sum.typedShare(kind) >= 0.95, kind + "\n" + sum.kinds() + sum.missed);
+            assertTrue(sum.matchedShare(kind) >= 0.85, kind + "\n" + sum.kinds() + sum.missed);
+        }
     }
 }

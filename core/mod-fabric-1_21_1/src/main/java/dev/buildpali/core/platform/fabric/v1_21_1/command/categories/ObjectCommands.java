@@ -19,6 +19,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.EditLimits;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectSelectionCommandHandler.inTurn;
+
 /**
  * World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, replace, repeat, analyze, info).
  * Registers command structure and delegates to specialized subcategory handlers.
@@ -51,12 +53,12 @@ public final class ObjectCommands {
 
         // /bp object list
         obj.then(CommandManager.literal("list")
-            .executes(ObjectSelectionCommandHandler::executeList));
+            .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeList(ctx))));
 
         // /bp object use <id>
         obj.then(CommandManager.literal("use")
             .then(CommandManager.argument("id", StringArgumentType.string())
-                .executes(ctx -> ObjectSelectionCommandHandler.executeSelect(ctx, StringArgumentType.getString(ctx, "id")))));
+                .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeSelect(ctx, StringArgumentType.getString(ctx, "id"))))));
 
         // /bp object target
         obj.then(CommandManager.literal("target")
@@ -64,19 +66,19 @@ public final class ObjectCommands {
 
         // /bp object next
         obj.then(CommandManager.literal("next")
-            .executes(ObjectSelectionCommandHandler::executeNext));
+            .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeNext(ctx))));
 
         // /bp object prev
         obj.then(CommandManager.literal("prev")
-            .executes(ObjectSelectionCommandHandler::executePrev));
+            .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executePrev(ctx))));
 
         // /bp object clear
         obj.then(CommandManager.literal("clear")
-            .executes(ObjectSelectionCommandHandler::executeDeselect));
+            .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeDeselect(ctx))));
 
         // /bp object info
         obj.then(CommandManager.literal("info")
-            .executes(ObjectSelectionCommandHandler::executeInfo));
+            .executes(ctx -> inTurn(ctx, () -> ObjectSelectionCommandHandler.executeInfo(ctx))));
 
         // /bp object move <dx> <dy> <dz> [copy=true|-c]
         obj.then(CommandManager.literal("move")

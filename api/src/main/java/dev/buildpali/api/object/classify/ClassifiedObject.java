@@ -1,5 +1,6 @@
 package dev.buildpali.api.object.classify;
 
+import dev.buildpali.api.object.ObjectOrigin;
 import dev.buildpali.api.object.VoxelObjectType;
 
 import java.util.Collections;
@@ -9,11 +10,8 @@ import java.util.Objects;
 /** One object a classifier found: its cells in the scene, what it is, and how sure the classifier is. */
 public final class ClassifiedObject {
 
-    /** Whether the game grew it or somebody placed it. */
-    public enum Origin { NATURAL, BUILT, UNKNOWN }
-
     private final VoxelObjectType type;
-    private final Origin origin;
+    private final ObjectOrigin origin;
     private final String kind;
     private final double confidence;
     private final int[] cells;
@@ -24,7 +22,7 @@ public final class ClassifiedObject {
      * @param confidence 0 (a guess) to 1 (certain)
      * @param cells      scene cell indices; kept, not copied, and sorted here
      */
-    public ClassifiedObject(VoxelObjectType type, Origin origin, String kind, double confidence, int[] cells,
+    public ClassifiedObject(VoxelObjectType type, ObjectOrigin origin, String kind, double confidence, int[] cells,
                             List<ClassifiedObject> parts) {
         this.type = Objects.requireNonNull(type, "type");
         this.origin = Objects.requireNonNull(origin, "origin");
@@ -37,7 +35,7 @@ public final class ClassifiedObject {
     }
 
     public VoxelObjectType type() { return type; }
-    public Origin origin() { return origin; }
+    public ObjectOrigin origin() { return origin; }
     public String kind() { return kind; }
     public double confidence() { return confidence; }
 

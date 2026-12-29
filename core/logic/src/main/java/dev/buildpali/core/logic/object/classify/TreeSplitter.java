@@ -2,8 +2,9 @@ package dev.buildpali.core.logic.object.classify;
 
 import dev.buildpali.api.object.VoxelObjectType;
 import dev.buildpali.api.object.classify.ClassifiedObject;
-import dev.buildpali.api.object.classify.ClassifiedObject.Origin;
+import dev.buildpali.api.object.ObjectOrigin;
 import dev.buildpali.api.object.classify.ObjectScene;
+import dev.buildpali.core.logic.object.VoxelInstanceSegmenter;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ final class TreeSplitter {
     /** A trunk stands on at most this many blocks (2x2 for the big trees, more on a slope); a log wall on many. */
     private static final int MAX_FOOT = 6;
     private static final int[][] SIDES = {{0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
-    private static final int[][] ROUND = round();
+    private static final int[][] ROUND = VoxelInstanceSegmenter.ROUND;
     private static final String[] FACES = {"up", "north", "south", "east", "west"};
     private static final int[][] FACE_SIDES = {{0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {1, 0, 0}, {-1, 0, 0}};
 
@@ -113,10 +114,11 @@ final class TreeSplitter {
     }
 
     private void addTrunks(String wood, IntArrayList logs) {
-        if (carriesBuilding(logs)) return;
+        if (carriesBuilding(logs) || isFrame(logs, 2)) return;
         List<IntArrayList> feet = feet(logs);
         if (feet == null) return;
         if (feet.isEmpty()) {
+            if (isFrame(logs, 1)) return;   // a roof of logs lies on its walls
             loose.add(logs);
             looseWood.add(wood);
             for (int i = 0; i < logs.size(); i++) inAir[logs.getInt(i)] = true;
@@ -155,6 +157,25 @@ final class TreeSplitter {
             if (above >= 0 && !scene.isAir(above) && role(above) == BlockRoles.OTHER) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether walls or a roof join these logs on {@code sides} sides: the frame of a house. One wall may only
+     * stand beside a tree, and a trunk with a path round its foot still has its crown. */
+    private boolean isFrame(IntArrayList logs, int sides) {
+        int joined = 0, leafy = 0;
+        for (int i = 0; i < logs.size(); i++) {
+            int walls = 0;
+            boolean crown = false;
+            for (int[] d : SIDES) {
+                int n = scene.neighbour(logs.getInt(i), d[0], d[1], d[2]);
+                if (n >= 0 && role(n) == BlockRoles.OTHER) walls++;
+                if (n >= 0 && role(n) == BlockRoles.CROWN) crown = true;
+            }
+            if (walls >= sides) joined++;
+            if (crown) leafy++;
+        }
+        return joined >= 0.2 * logs.size() && joined > leafy;
     }
 
     private void take(int cell, int tree) {
@@ -321,16 +342,7 @@ final class TreeSplitter {
         if (t.wood.equals("crimson") || t.wood.equals("warped")) sure = Math.min(sure, 0.6);
         if (!t.standing) sure -= 0.35; else if (!t.onSoil) sure -= 0.25;
         if (t.crown() < 4) sure -= 0.2;
-        return new ClassifiedObject(VoxelObjectType.TREE, built ? Origin.BUILT : Origin.NATURAL, kind, sure,
+        return new ClassifiedObject(VoxelObjectType.TREE, built ? ObjectOrigin.BUILT : ObjectOrigin.NATURAL, kind, sure,
             t.cells.toIntArray(), null);
-    }
-
-    private static int[][] round() {
-        int[][] all = new int[26][];
-        int i = 0;
-        for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) {
-            if (x != 0 || y != 0 || z != 0) all[i++] = new int[] {x, y, z};
-        }
-        return all;
     }
 }
