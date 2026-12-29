@@ -182,6 +182,13 @@ public final class CommandOptions {
         return v == null ? fallback : v;
     }
 
+    /** Resolves each supplied value in its own field, keeping the option names and their declaration order. */
+    public CommandOptions mapValues(java.util.function.BiFunction<String, String, String> resolve) {
+        Map<String, String> resolved = new LinkedHashMap<>(values);
+        resolved.replaceAll(resolve);
+        return new CommandOptions(resolved);
+    }
+
     /** Whether the option was given at all. */
     public boolean has(String name) {
         return values.containsKey(name);

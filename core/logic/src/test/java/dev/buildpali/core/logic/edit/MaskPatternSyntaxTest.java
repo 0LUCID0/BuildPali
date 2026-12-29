@@ -221,6 +221,11 @@ class MaskPatternSyntaxTest {
 
     @Test
     void randomStateAndTags() {
+        assertEquals(new HashSet<>(Arrays.asList("minecraft:oak_stairs{facing=north, half=bottom}",
+                "minecraft:oak_stairs{facing=south, half=bottom}")), outputs("anystate(oak_stairs[half=bottom])", null));
+        assertEquals(Collections.singleton("minecraft:oak_stairs{facing=south, half=top}"),
+            outputs("anystate(oak_stairs[facing=south,half=top])", null));
+        assertThrows(IllegalArgumentException.class, () -> outputs("anystate(oak_stairs[half=sideways])", null));
         assertEquals(new HashSet<>(Arrays.asList("minecraft:oak_log{axis=x}", "minecraft:oak_log{axis=y}", "minecraft:oak_log{axis=z}")),
             outputs("anystate(oak_log)", null));
         assertDoesNotThrow(() -> PatternParser.parse("#wool,weight(3,stone)", MaskPatternSyntaxTest::resolve));
@@ -271,6 +276,15 @@ class MaskPatternSyntaxTest {
             List<Map<String, String>> out = new ArrayList<>();
             if (blockId.equals("minecraft:oak_log")) {
                 for (String a : new String[]{"x", "y", "z"}) out.add(Collections.singletonMap("axis", a));
+            } else if (blockId.equals("minecraft:oak_stairs")) {
+                for (String facing : Arrays.asList("north", "south")) {
+                    for (String half : Arrays.asList("bottom", "top")) {
+                        Map<String, String> state = new HashMap<>();
+                        state.put("facing", facing);
+                        state.put("half", half);
+                        out.add(state);
+                    }
+                }
             } else {
                 out.add(Collections.<String, String>emptyMap());
             }

@@ -6,7 +6,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.pattern.PositionChoices;
+import dev.buildpali.core.logic.edit.pattern.PositionRandom;
 import dev.buildpali.core.logic.command.syntax.CommandOptions;
 import dev.buildpali.core.logic.command.syntax.CommandOptions.Kind;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -76,11 +79,11 @@ public final class EntityCommands {
     /** Option to pose part, turned by {@code x,y,z} degrees. */
     private static final Map<String, String> POSE = pose();
 
-    private static final Map<String, Kind> PLACE = OptionsArgument.declare("at", Kind.WHOLE, "scale", Kind.NUMBER, "yaw", Kind.NUMBER);
+    private static final Map<String, Kind> PLACE = OptionsArgument.declare("at", Kind.WHOLE, "scale", Kind.NUMBER, "yaw", Kind.NUMBER, "seed", Kind.WHOLE);
     private static final Map<String, Kind> PLACE_DISPLAY = together(PLACE, ANY_DISPLAY);
     private static final Map<String, Kind> PLACE_TEXT = together(PLACE_DISPLAY, TEXT);
     private static final Map<String, Kind> PLACE_STAND = together(
-        OptionsArgument.declare("at", Kind.WHOLE, "yaw", Kind.NUMBER), STAND_SWITCHES, poseOptions());
+        OptionsArgument.declare("at", Kind.WHOLE, "yaw", Kind.NUMBER, "seed", Kind.WHOLE), STAND_SWITCHES, poseOptions());
     private static final Map<String, Kind> EDIT = together(ANY_DISPLAY, TEXT, STAND_SWITCHES, poseOptions());
 
     private static final String[] BILLBOARDS = {"fixed", "vertical", "horizontal", "center"};
@@ -246,6 +249,9 @@ public final class EntityCommands {
         return PlayerWorkQueue.getOrCreate(source.getPlayerOrThrow().getUuidAsString()).runInTurn(source.getServer(), JobFootprint.NO_BLOCKS, "entity", () -> {
             try {
                 return edit.run();
+            } catch (InputException e) {
+                source.sendError(BuildPaliCoreFabricMod.msg(e.getKey(), e.getArgs()));
+                return 0;
             } catch (CommandSyntaxException e) {
                 source.sendError(Texts.toText(e.getRawMessage()));
                 return 0;
@@ -281,16 +287,43 @@ public final class EntityCommands {
         return new BlockPos(p.getX(), p.getY(), p.getZ());
     }
 
+    /** A placement resolves choices once at its final cell and reports a generated seed only after it succeeds. */
+    private record PlacementValues(CommandOptions options, Long generatedSeed) {
+        static PlacementValues resolve(CommandOptions options, BlockPos at) {
+            String written = options.value("seed", null);
+            boolean chooses = options.values().values().stream().anyMatch(PositionChoices::isChoice);
+            if (written == null && !chooses) return new PlacementValues(options, null);
+            long seed;
+            try {
+                seed = written == null ? PositionRandom.freshSeed() : Long.parseLong(written);
+            } catch (NumberFormatException e) {
+                throw new InputException("msg.engine.bad_seed", "Invalid seed: " + written, "word", written);
+            }
+            BlockPos3i pos = BlockPos3i.of(at.getX(), at.getY(), at.getZ());
+            CommandOptions resolved = options.mapValues((name, value) -> PositionChoices.isChoice(value)
+                ? PositionChoices.at(value, name, seed, pos) : value);
+            return new PlacementValues(resolved, written == null ? seed : null);
+        }
+
+        int placed(CommandContext<ServerCommandSource> ctx) {
+            int count = said(ctx, "msg.entity.placed", 1);
+            if (generatedSeed != null) ctx.getSource().sendFeedback(() -> Text.literal("seed=" + generatedSeed), false);
+            return count;
+        }
+    }
+
     private static int place(CommandContext<ServerCommandSource> ctx, String kind, String content, CommandOptions options)
             throws CommandSyntaxException {
         return inTurn(ctx, () -> {
             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
             BlockPos at = cell(ctx, player, options);
-            Double scale = at == null ? null : number(ctx, options, "scale", 1, 0.05, 16);
-            Double yaw = scale == null ? null : number(ctx, options, "yaw", 0, -360, 360);
-            String look = yaw == null ? null : look(ctx, options);
+            if (at == null) return 0;
+            PlacementValues values = PlacementValues.resolve(options, at);
+            Double scale = number(ctx, values.options(), "scale", 1, 0.05, 16);
+            Double yaw = scale == null ? null : number(ctx, values.options(), "yaw", 0, -360, 360);
+            String look = yaw == null ? null : look(ctx, values.options());
             if (look == null || !DisplayEdits.spawn(player, at, kind, content, scale.floatValue(), yaw.floatValue(), look)) return 0;
-            return said(ctx, "msg.entity.placed", 1);
+            return values.placed(ctx);
         });
     }
 
@@ -298,8 +331,10 @@ public final class EntityCommands {
         return inTurn(ctx, () -> {
             ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
             BlockPos at = cell(ctx, player, options);
-            Double yaw = at == null ? null : number(ctx, options, "yaw", 0, -360, 360);
-            NbtCompound nbt = yaw == null ? null : stand(ctx, options);
+            if (at == null) return 0;
+            PlacementValues values = PlacementValues.resolve(options, at);
+            Double yaw = number(ctx, values.options(), "yaw", 0, -360, 360);
+            NbtCompound nbt = yaw == null ? null : stand(ctx, values.options());
             if (nbt == null) return 0;
             nbt.putString("id", "minecraft:armor_stand");
             Entity e = EntityType.loadEntityWithPassengers(nbt, player.getServerWorld(), made -> {
@@ -311,7 +346,7 @@ public final class EntityCommands {
                 return 0;
             }
             EntityHistory.record(player, "Place armor stand", List.of(new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e))));
-            return said(ctx, "msg.entity.placed", 1);
+            return values.placed(ctx);
         });
     }
 

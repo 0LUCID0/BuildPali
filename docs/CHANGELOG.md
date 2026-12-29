@@ -4,6 +4,9 @@
 
 ### Added
 
+- 패턴 `anystate(oak_stairs[half=bottom])`은 아래쪽 계단을 유지하면서 방향 등 나머지 속성을 무작위로 고릅니다.
+- 데이터와 엔티티 값도 무작위로 고릅니다: `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))`, `/bp entity place block stone scale=pick(0.5,1,2)`. 같은 자리와 `seed=`면 같은 결과입니다.
+- `seed=` 없이 무작위로 편집하면 쓴 시드를 결과 메시지에 알려, 같은 무늬를 다시 만들 수 있습니다.
 - `/bp run <명령>`은 게임이나 다른 모드의 명령을 실행하고, 바뀐 블록·상자 속 내용·엔티티를 되돌리기 한 번으로 되돌립니다: `/bp run fill $pos1 $pos2 dirt replace stone`.
 - 명령 블록, 데이터팩 함수, 콘솔에서도 `/bp`로 편집합니다. 바뀐 블록 수는 `/execute store result score … run bp edit …`로 받습니다.
 - 매크로가 실행한 명령을 모두(선택, 복사, 붙여넣기, 바닐라 명령까지) 녹화하고, 재생 전체가 되돌리기 한 번입니다. `/bp custom macro step`으로 단계를 옮기고, 끼워 넣고, 고치고, 끌 수 있습니다.

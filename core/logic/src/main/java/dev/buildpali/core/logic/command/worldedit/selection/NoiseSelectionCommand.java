@@ -37,7 +37,7 @@ public class NoiseSelectionCommand implements SelectionCommand {
         double scale = context.getGroup(2) != null ? Double.parseDouble(context.getGroup(2)) : 1.0;
 
         SelectionBounds bounds = context.getBounds();
-        long seed = context.getGroup(3) == null ? java.util.concurrent.ThreadLocalRandom.current().nextLong()
+        long seed = context.getGroup(3) == null ? context.getSession().seed()
             : Long.parseLong(context.getGroup(3));
         String rng = context.getGroup(4) == null ? "java" : context.getGroup(4);
         double originX = context.getGroup(5) == null ? 0 : Integer.parseInt(context.getGroup(5));

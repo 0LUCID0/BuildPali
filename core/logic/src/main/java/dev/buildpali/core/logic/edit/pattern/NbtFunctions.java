@@ -3,13 +3,14 @@ package dev.buildpali.core.logic.edit.pattern;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.api.command.syntax.ValueTemplate;
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -27,19 +28,6 @@ final class NbtFunctions {
 
     private static final int SIGN_LINES = 4;
 
-    /** The quoted text stands alone: the values around the command are already in it. */
-    private static final ValueTemplate.Scope NO_VALUES = new ValueTemplate.Scope() {
-        @Override
-        public String value(String name) {
-            return null;
-        }
-
-        @Override
-        public Collection<String> names() {
-            return Collections.emptyList();
-        }
-    };
-
     private NbtFunctions() {}
 
     static boolean isFunction(String name) {
@@ -48,7 +36,7 @@ final class NbtFunctions {
     }
 
     /** The blocks a call stands for, one per combination of its ranges, the last changing fastest; one without a range. */
-    static List<Block> blocks(String name, String argsText, String token, PatternParser.BlockResolver r) {
+    static List<Pattern> patterns(String name, String argsText, String token, PatternParser.BlockResolver r) {
         String fn = name.toLowerCase(Locale.ROOT);
         List<String> args = MaskParser.splitTop(argsText, ',', false);
         int texts = args.size();
@@ -62,20 +50,54 @@ final class NbtFunctions {
         List<String> templates = new ArrayList<>();
         for (String arg : args.subList(1, args.size())) templates.add(unquoted(fn, block, arg.trim(), token));
 
-        List<ValueTemplate.Scope> scopes = declared.isEmpty() ? Collections.singletonList(NO_VALUES)
-            : ValueTemplate.combinations(declared, NO_VALUES, ExpressionParser.VALUES);
-        List<Block> out = new ArrayList<>();
+        List<String> ranges = new ArrayList<>();
+        Map<String, String> choices = new LinkedHashMap<>();
+        for (String declaration : declared) {
+            int eq = declaration.indexOf('=');
+            String namePart = declaration.substring(0, eq).trim();
+            String value = declaration.substring(eq + 1).trim();
+            if (!namePart.equals("where") && PositionChoices.isChoice(value)) {
+                ValueTemplate.requireFree(namePart);
+                if (choices.put(namePart, value) != null) throw duplicate(namePart);
+            } else {
+                ranges.add(declaration);
+            }
+        }
+        List<ValueTemplate.Scope> scopes = ranges.isEmpty() ? Collections.singletonList(PositionChoices.EMPTY)
+            : ValueTemplate.combinations(ranges, PositionChoices.EMPTY, ExpressionParser.VALUES);
+        List<Pattern> out = new ArrayList<>();
+        int count = 0;
         for (ValueTemplate.Scope scope : scopes) {
-            List<String> values = new ArrayList<>();
-            for (String text : templates) values.add(ValueTemplate.fill(text, scope, ExpressionParser.VALUES));
-            String data = sign ? signData(values) : values.get(0).trim();
-            if (!data.startsWith("{") || !data.endsWith("}")) throw PatternFunctions.usage(fn, token);
-            Block b = r.resolve(block + data);
-            if (b == null) throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + block, "block", block);
-            PlatformBlockInfo.get().requireDataFits(b);
-            out.add(b);
+            List<ValueTemplate.Scope> variants = Collections.singletonList(scope);
+            for (Map.Entry<String, String> choice : choices.entrySet()) {
+                if (scope.names().contains(choice.getKey())) throw duplicate(choice.getKey());
+                List<ValueTemplate.Scope> next = new ArrayList<>();
+                for (ValueTemplate.Scope variant : variants) {
+                    List<String> options = PositionChoices.values(choice.getValue(), variant);
+                    PositionChoices.requireRoom(1, count + next.size() + options.size(), token);
+                    for (String option : options) next.add(ValueTemplate.inside(variant, choice.getKey(), option));
+                }
+                variants = next;
+            }
+            List<Block> blocks = new ArrayList<>();
+            for (ValueTemplate.Scope variant : variants) {
+                List<String> values = new ArrayList<>();
+                for (String text : templates) values.add(ValueTemplate.fill(text, variant, ExpressionParser.VALUES));
+                String data = sign ? signData(values) : values.get(0).trim();
+                if (!data.startsWith("{") || !data.endsWith("}")) throw PatternFunctions.usage(fn, token);
+                Block b = r.resolve(block + data);
+                if (b == null) throw new InputException("msg.parse.pattern.unknown_block", "Unknown block: " + block, "block", block);
+                PlatformBlockInfo.get().requireDataFits(b);
+                blocks.add(b);
+            }
+            count += blocks.size();
+            out.add(blocks.size() == 1 ? new SingleBlockPattern(blocks.get(0)) : new RandomPattern(blocks));
         }
         return out;
+    }
+
+    private static InputException duplicate(String name) {
+        return new InputException("msg.parse.template.taken_name", "The name " + name + " already has a meaning", "name", name);
     }
 
     private static boolean isRange(String arg) {

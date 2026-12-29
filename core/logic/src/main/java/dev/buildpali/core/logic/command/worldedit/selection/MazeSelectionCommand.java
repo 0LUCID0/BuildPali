@@ -17,7 +17,6 @@ import dev.buildpali.core.logic.command.worldedit.selection.SelectionCommandCont
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.edit.mask.Mask;
@@ -103,7 +102,7 @@ public class MazeSelectionCommand implements SelectionCommand {
         // the same builder as the GUI's preview: with the same options, seed, selection and aim, the same maze
         MazeBuilder.Built built = MazeBuilder.build(bounds.minX(), bounds.minY(), bounds.minZ(),
             bounds.maxX(), top, bounds.maxZ(), roomSize, wallThick, options, region, towardX, towardZ,
-            ThreadLocalRandom.current().nextLong());
+            context.getSession().seed());
         if (built.refused()) {
             return CompletableFuture.completedFuture(CommandResult.refused(built.refusal, built.refusalArgs));
         }

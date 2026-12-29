@@ -423,6 +423,7 @@ Selects which block an edit places at a position.
 - `PatternParser.java` — Parser for BuildPali's native pattern syntax.
 - `PatternRegistryImpl.java` — Thread-safe lookup of named patterns by id, seeded with built-ins, that also suggests ids for a typed prefix.
 - `PickPattern.java` — pick(stone,weight(3,dirt)): one entry of the list for the whole edit, chosen by weight from the command's seed.
+- `PositionChoices.java` — Resolves the bounded values of pick(...) for block data and entity placement before an edit writes to the world.
 - `PositionRandom.java` — Random choices made from a cell's position and the command's seed, so a pattern gives the same block for the same cell whatever thread or order the cells are processed in, and the same seed repeats a result.
 - `RandomPattern.java` — Pattern that picks one of several blocks or patterns with equal probability, from the cell's position and the seed.
 - `ScatterPattern.java` — scatter(chance,pattern): each cell gets the inner pattern with the given chance, rolled from its position and the command's seed; the others keep their block.
@@ -903,6 +904,7 @@ Regression tests for core logic edit pattern behavior.
 - `PatternCompletionTest.java` — Checks where pattern completion types and that it offers only the canonical weighted form for a number.
 - `PatternDeterminismTest.java` — Random patterns pick from the cell's position and the seed: the same seed repeats a result, and threads or the order cells are processed in do not change it.
 - `PickPatternTest.java` — Proves pick() chooses one entry by weight for a whole edit, repeats it for the same seed, and prints what it parses.
+- `PositionChoicesTest.java` — Proves pick(...) in an entity's options depends only on the seed, the place and the option, and which seed a command reports.
 - `SingleBlockPatternTest.java` — Unit tests for SingleBlockPattern.
 - `SpacedPatternTest.java` — spaced(): no two chosen cells nearer than the distance, no large hole, the same cells from any order.
 
@@ -1662,7 +1664,7 @@ Checks the availability of localized core messages.
 - `LineVariablesTest.java` — A typed /bp line with $names against the real command tree: not red, positions kept, wrong words still wrong.
 - `OptionsSiblingOrderingTest.java` — Verifies that typed optional arguments route ahead of OptionsArgument.slot, legacy forms are rejected, and moved commands parse at their canonical paths.
 - `PresetCommandsTest.java` — Pins that only the preset list and info subcommands run for a source without permission; changing ones need it.
-- `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the category registrations with every permission check opened, so tests see the shape of the tree, not who may run it.
+- `TestCommandTree.java` — The /bp command tree the command tests parse against, built once from the registration the game uses with every permission check opened, so tests see the shape of the tree, not who may run it.
 
 ## core/mod-fabric-1_21_1/src/test/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/gen
 

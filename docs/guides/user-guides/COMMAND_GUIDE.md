@@ -54,7 +54,7 @@
 /bp edit set stone,dirt,gold_block seed=42           # 같은 seed면 같은 무늬를 다시 만듦
 ```
 
-섞기 목록·`weight`·`scatter`·`spread`처럼 무작위로 고르는 패턴은 칸의 위치와 명령의 시드로 고릅니다. `seed=<정수>`를 주면 같은 영역에 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 써서 이어서 실행한 두 명령도 무늬가 다릅니다. `seed=`는 편집 명령(`mask=`를 받는 명령)과 도형 명령에서 받습니다.
+섞기 목록·`weight`·`scatter`·`spread`처럼 무작위로 고르는 패턴은 칸의 위치와 명령의 시드로 고릅니다. `seed=<정수>`를 주면 같은 영역에 같은 무늬가 다시 나오고, 생략하면 명령마다 새 시드를 써서 이어서 실행한 두 명령도 무늬가 다릅니다. 이때 쓴 시드가 결과 메시지 끝에 `seed=수`로 나오니, 마음에 든 무늬는 그 값을 붙여 다시 만드세요. `seed=`는 편집 명령(`mask=`를 받는 명령)과 도형 명령에서 받습니다.
 
 ---
 
@@ -861,6 +861,7 @@ execute store result score #changed build run bp edit replace dirt stone
 ```bash
 /bp entity place block oak_stairs[facing=east] scale=0.5   # 블록 디스플레이 (at= 생략 시 배치 기준점)
 /bp entity place item diamond_sword yaw=45                 # 아이템 디스플레이
+/bp entity place block stone scale=pick(0.5,1,2) yaw=pick(0..359) seed=7 # 크기와 방향을 무작위로. 같은 자리·시드면 같은 결과
 /bp entity place text "첫 줄" "둘째 줄" alignment=left     # 글자 디스플레이 (최대 네 줄)
 /bp entity place armorstand arms=true head=0,30,0          # 자세를 준 갑옷 거치대
 /bp entity list 16                                         # 가까운 순서. 줄을 누르면 편집 명령이 채워짐
@@ -988,6 +989,8 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 | 번호 두 개 | `sign(oak_sign,'$f층 $r호',f=1..4,r=1..5)` | 모든 조합(20개). `linear(...)`로 놓으면 뒤의 번호가 먼저 돕니다 |
 | 일부 조합만 | `sign(oak_sign,'$f-$r',f=1..4,r=1..$f)` | 계단처럼 1개, 2개, 3개, 4개. 조건은 `where=$r!=3`처럼 |
 | 데이터가 든 블록 | `nbt(chest,'{Lock:"key $i"}',i=1..3)` | 바닐라 SNBT를 따옴표 안에. 안의 따옴표는 두 번(`''`) |
+| 칸마다 다른 데이터 | `nbt(chest,'{Lock:"$k"}',k=pick(red,blue))` | `pick(1..9)`, `pick(a,b)`: 칸마다 하나를 무작위로. 범위(`k=1..9`)와 달리 목록 원소를 늘리지 않습니다 |
+| 일부 상태만 무작위 | `anystate(oak_stairs[half=bottom])` | 적은 상태는 그대로, 나머지는 칸마다 무작위 |
 
 ### 패턴 함수
 ```bash

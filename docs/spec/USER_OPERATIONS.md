@@ -112,6 +112,7 @@
 | CMD-SEED-03 | 패턴·마스크 패키지는 공유되거나 시드 없는 난수(`ThreadLocalRandom`, `Math.random`, 인자 없는 `new Random()`)를 쓰지 않는다 | `staticAudit` | `gradle/conventions/static-audit.gradle.kts` |
 | CMD-SEED-04 | 확률 마스크 `chance(...)`(`PercentMask`)는 칸의 위치와 편집의 시드로 칸을 고른다. 같은 `seed=`면 같은 칸을 고르고, 같은 편집 안의 무작위 패턴과 같은 시드를 쓴다 | `NeighbourReadOrderTest`, `pattern.seed_repeats` | `PercentMask`, `MaskBinding`, `WorldEditCommands`, `ReplaceSelectionCommand`, `MaskedPattern` |
 | CMD-SEED-05 | `/bp tool seed <정수>`는 그 플레이어의 브러시 칠하기와 도구 클릭이 쓸 시드를 고정해, 같은 칸에 같은 무작위 블록이 나오게 한다. `off`는 고정을 풀어 칠할 때마다 새 시드를 뽑게 하고, 인자가 없으면 지금 상태를 알려 준다. 정수가 아니면 거절한다 | 수동 | `SessionEditRunner`, `ToolCommands`, `BrushApplyExecutor`, `ToolActionExecutors` |
+| CMD-SEED-06 | `seed=` 없이 실행한 편집이 무작위 값을 썼으면 결과 메시지 끝에 쓴 시드를 `seed=수`로 알려, 그대로 붙여 다시 만들 수 있다. 무작위가 없거나 시드를 적었으면 알리지 않는다 | `CommandSeedTest`, `PositionChoicesTest` | `PositionRandom`, `WorldEditCommands`, `ShapeProgressCoordinator` |
 | CMD-READ-01 | 이웃 칸을 읽는 마스크·패턴(`#surface`, `>stone` 같은 인접·오프셋 마스크, 경사·각도 마스크, `is(마스크,dx,dy,dz)` 식, `#mask` 패턴, 오프셋·`spread` 패턴)이 든 편집은 처리 순서와 상관없이 편집 전 상태를 읽는다. 5만 칸이 넘어도 같은 편집이 이미 쓴 칸을 다시 읽지 않는다. 마스크·패턴은 읽는 거리를 선언하고, `and`·`or`·`not` 조합과 감싸는 패턴은 부분의 최댓값을 가진다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `ReadDistance`, `CompositeMask`, `MaskedPattern`, `WorldEditCommands`, `ReplaceSelectionCommand`, `BrushApplyExecutor` |
 | CMD-READ-02 | 이웃을 읽는 편집은 200만 칸까지 영역 전체를 정한 뒤에 쓴다. 그보다 크면 쓰면서 나아가되, 이미 넘긴 칸은 넘기기 전에 기억한 옛 블록으로 읽어 결과가 같다. 명령, 바꾸기의 from 마스크, 브러시와 GUI 도구의 편집이 이 방식으로 읽는다 | `NeighbourReadOrderTest` | `AsyncEditSession`, `PreEditValues`, `PreEditWorldView`, `WorldEditCommands`, `ReplaceSelectionCommand`, `SessionEditRunner`, `BrushApplyExecutor`, `HeldWritesLimitException` |
 
@@ -230,6 +231,8 @@
 | CMD-PAT-19 | `spaced(거리,패턴)`은 고른 칸끼리 `거리`(블록, 1~1000, 소수 가능)보다 가깝지 않게 흩뿌리고 나머지 칸은 그대로 둔다. `spaced2d`는 가로(x·z) 거리만 재어 기둥째 고르므로 땅 위에 놓는 것에 쓴다. 어느 칸인지는 위치와 명령 시드로만 정해져 순서와 스레드에 상관없이 같다 | `SpacedPatternTest`, `PatternDeterminismTest` | `SpacedPattern`, `PatternFunctions`, `PositionRandom` |
 | CMD-PAT-20 | `noise(...)`의 `seed=정수`(기본 0)는 다른 무늬를 고른다. 명령의 `seed=`와 따로이며, 종류·`size`·`seed`가 같으면 마스크와 패턴이 같은 무늬를 읽는다 | `MaskTest` | `NoiseField`, `NoiseMask`, `NoisePickPattern` |
 | CMD-PAT-21 | `gradient`의 `dither=`는 섞는 방식이다: `none`(기본), `blue`(고르게 흩어짐), `bayer`(8칸마다 되풀이되는 규칙 무늬). `blend=`(0 초과 1 이하, 기본 1)은 띠에서 섞이는 폭이고, `blend=`만 쓰면 `blue`로 섞는다. 위치만으로 정해지며 바닥과 두 방향 벽에서 비율이 같다. `true`나 수를 쓰면 쓰는 법을 보여 주며 거절한다 | `DitherTest`, `GradientPatternTest`, `BlockPatternModelShareTest` | `Dither`, `GradientPattern`, `BlueNoise`, `BlockPatternModel` |
+| CMD-PAT-22 | `anystate(oak_stairs[half=bottom])`은 적은 속성이 모두 같은 상태 중에서 고른다. 나머지 속성은 칸과 시드에 따라 달라진다 | `MaskPatternSyntaxTest` | `PatternFunctions`, `RandomPattern` |
+| CMD-PAT-23 | `nbt(...)`·`sign(...)`의 값에 `이름=pick(1..9)`나 `이름=pick(a,b)`를 쓰면 칸마다 하나를 위치와 명령 시드로 고른다. 범위(`이름=1..9`)와 달리 목록 원소 수를 늘리지 않는다. 고를 것이 하나뿐이거나 비면 거절한다 | `NbtFunctionsTest` | `NbtFunctions`, `PositionChoices` |
 
 #### 마스크 (Mask) — 편집 필터
 
@@ -578,6 +581,7 @@
 | CMD-ENTITY-05 | `entity edit <targets>`의 옵션 이름은 엔티티 데이터의 이름과 같다(`billboard`, `brightness`, `view_range`, 글자는 `alignment`·`background`·`line_width`·`shadow`·`see_through`). 거치대는 `arms`·`base_plate`·`small`·`invisible`·`gravity`와 자세(`head=x,y,z` 등)이고, 주지 않은 자세는 그대로다. 틀린 값은 쓸 수 있는 값을 알려 주고 거절한다 | `entities.commands` | `EntityCommands`, `DisplayEdits` |
 | CMD-ENTITY-06 | `entity list [반경] [at=]`은 가까운 순서로 10개까지 보이고, 줄을 누르면 그 엔티티의 `entity edit` 명령이 채팅에 채워진다 | 수동 | `EntityCommands` |
 | CMD-ENTITY-07 | 엔티티 편집은 그 플레이어가 먼저 보낸 편집과 되돌리기가 끝난 뒤에 실행된다(명령과 창 모두). 되돌리기 직후에 고쳐도 되돌리기는 그 앞의 편집을 되돌린다. 다른 플레이어의 작업은 기다리지 않는다 | `entities.commands`, `JobFootprintTest` | `PlayerWorkQueue`, `EntityCommands`, `EditorOpActionDispatcher` |
+| CMD-ENTITY-08 | `entity place`의 옵션 값에 `pick(...)`을 쓰면 놓는 자리·시드·옵션 이름으로 하나를 고른다(`scale=pick(0.5,1,2) yaw=pick(0..359)`). 같은 자리와 `seed=`면 같은 결과이고, 시드를 적지 않으면 쓴 시드를 알려 준다 | `PositionChoicesTest`, `entities.commands` | `PositionChoices`, `EntityCommands` |
 
 ### AI
 

@@ -62,7 +62,7 @@ public class OresSelectionCommand implements SelectionCommand {
         }
         SelectionBounds b = context.getBounds();
         double columns = (double) (b.maxX() - b.minX() + 1) * (b.maxZ() - b.minZ() + 1) / 256.0;
-        Random rng = new Random();
+        Random rng = new Random(context.getSession().seed());
         Map<String, Integer> placed = new LinkedHashMap<String, Integer>();
         Map<BlockPos3i, Boolean> taken = new HashMap<BlockPos3i, Boolean>();
         int total = 0;
