@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.schem;
 
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler.inTurn;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -31,29 +32,29 @@ public final class SchemPoolCommandHandler {
         schem.then(CommandManager.literal("loadall")
             .then(CommandManager.argument("folder", StringArgumentType.greedyString())
                 .suggests(SchemIOCommandHandler::suggestFolders)
-                .executes(ctx -> executeLoadAll(ctx, StringArgumentType.getString(ctx, "folder")))));
+                .executes(ctx -> inTurn(ctx, c -> executeLoadAll(ctx, StringArgumentType.getString(ctx, "folder"))))));
 
         // /bp schematic unload [name]
         schem.then(CommandManager.literal("unload")
-            .executes(ctx -> executeUnload(ctx, null))
+            .executes(ctx -> inTurn(ctx, c -> executeUnload(ctx, null)))
             .then(CommandManager.argument("name", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> {
                     var p = ctx.getSource().getPlayer();
                     if (p != null) ClipboardPool.names(p.getUuidAsString()).forEach(b::suggest);
                     return b.buildFuture();
                 })
-                .executes(ctx -> executeUnload(ctx, StringArgumentType.getString(ctx, "name")))));
+                .executes(ctx -> inTurn(ctx, c -> executeUnload(ctx, StringArgumentType.getString(ctx, "name"))))));
 
         // /bp schematic clear
         schem.then(CommandManager.literal("clear")
-            .executes(ctx -> {
+            .executes(ctx -> inTurn(ctx, c -> {
                 var p = ctx.getSource().getPlayer();
                 if (p == null) return 0;
                 ClipboardPool.clear(p.getUuidAsString());
                 BuildPaliCoreFabricMod.setPlayerClipboard(p.getUuidAsString(), null);
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.cleared"), false);
                 return 1;
-            }));
+            })));
     }
 
     public static int executeLoadAll(CommandContext<ServerCommandSource> ctx, String folder) {

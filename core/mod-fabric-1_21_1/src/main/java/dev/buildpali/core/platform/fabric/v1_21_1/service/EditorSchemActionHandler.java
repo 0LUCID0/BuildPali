@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.api.clipboard.Clipboard;
+import java.util.function.Supplier;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -22,9 +24,20 @@ final class EditorSchemActionHandler {
 
     private EditorSchemActionHandler() {}
 
+    /** After the player's edits issued before it: a save right after an edit keeps what the edit wrote. */
     static void handleSchem(ServerPlayerEntity player, String action, EditorActionPayload p) {
         var mgr = SchematicManagerState.getSchematicManager();
         if (mgr == null) return;
+        Supplier<Clipboard> selected = "save_selection".equals(action)
+            ? ClipboardEngine.selectionReader(player, "entities".equals(p.mask())) : null;
+        ClipboardEngine.inTurn(player, () -> {
+            handleNow(player, action, p, mgr, selected);
+            return 1;
+        });
+    }
+
+    private static void handleNow(ServerPlayerEntity player, String action, EditorActionPayload p,
+                                  SchematicManagerState.SchematicManagerAdapter mgr, Supplier<Clipboard> selected) {
 
         switch (action) {
             case "list" -> {
@@ -78,7 +91,7 @@ final class EditorSchemActionHandler {
             case "save_selection" -> {
                 String name = p.block() == null ? "" : p.block().trim();
                 if (name.isEmpty()) return;
-                var captured = ClipboardEngine.captureSelection(player, "entities".equals(p.mask()));
+                var captured = selected == null ? null : selected.get();
                 if (captured == null || captured.getBlockCount() == 0) return;
                 try {
                     mgr.save(captured, name);

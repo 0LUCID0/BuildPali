@@ -119,6 +119,7 @@ final class HarnessRegistry {
         "edit.reads_after_earlier_edits",
         "clipboard.apply_hollow",
         "clipboard.history_undo",
+        "clipboard.waits_for_edits",
         "clipboard.apply_center",
         "clipboard.slots_rotate_axis_flip_paste_opts",
         "gizmo.extrude_out",

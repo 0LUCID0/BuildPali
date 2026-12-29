@@ -1,18 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.tools;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessFiles;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessLight;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
+import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
@@ -31,7 +27,6 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Harn
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessPlayer.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
-import java.util.ArrayDeque;
 
 /**
  * Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
@@ -52,6 +47,13 @@ public final class ClipboardCases {
 
     /** clipboard.copy_paste: ticks since the copy (0 = not yet copied). */
     public static int copyStep = 0;
+
+    /** clipboard.waits_for_edits: the job that keeps the player's queue busy. */
+    private static PlayerWorkQueue.Slot slowEdit;
+
+    private static String at(BlockPos p) {
+        return p.getX() + "," + p.getY() + "," + p.getZ();
+    }
 
     public static void add(List<Case> CASES) {
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
@@ -141,6 +143,53 @@ public final class ClipboardCases {
                     ? "PASS history undo restored the solid copy (250 = 125 + 125)"
                     : "FAIL gold=" + gold + " centreSolid=" + centreSolid + " (223 = undo did nothing)";
             }, 2));
+
+        // Everything that reads or changes the clipboard waits for the edits before it: an edit that is not over yet
+        // holds the queue while a copy, a hollow, a clipboard undo, a save, a clear, a load and four pastes are given.
+        CASES.add(new Case("clipboard.waits_for_edits", 434,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(434);
+                MouseCases.begin();
+                MouseCases.step(4, () -> { selRegion(434, 1, 0); runCommand("edit set diamond_block"); runCommand("clipboard copy"); });
+                MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                MouseCases.step(10, () -> {
+                    onServer(sv -> {
+                        PlayerWorkQueue.getOrCreate(MC.player.getUuidAsString()).startJob(slot -> slowEdit = slot);
+                        return true;
+                    }, false);
+                    selRegion(434, 1, 4);
+                    runCommand("edit set gold_block");                              // 125
+                    runCommand("clipboard copy");
+                    runCommand("clipboard apply hollow 1");
+                    runCommand("clipboard paste at=" + at(r.add(7, 1, 1)));         // 98
+                    runCommand("history undo clipboard");
+                    runCommand("clipboard paste at=" + at(r.add(1, 7, 1)));         // 125
+                    runCommand("schematic save harness_waits");
+                    runCommand("clipboard clear");
+                    runCommand("clipboard paste at=" + at(r.add(7, 7, 7)));         // nothing to paste
+                    runCommand("schematic load harness_waits.nbt");
+                    runCommand("clipboard paste at=" + at(r.add(7, 7, 1)));         // 125
+                });
+                MouseCases.step(4, () -> onServer(sv -> { slowEdit.release(); return true; }, false));
+                MouseCases.stepUntil(10, 100, () -> bpJobs() == 0);
+                MouseCases.step(10, () -> runCommand("schematic delete harness_waits.nbt"));
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                BlockPos r = regionMin(434);
+                int gold = countOf(MC, 434, "minecraft:gold_block"), diamond = countOf(MC, 434, "minecraft:diamond_block");
+                boolean shell = !isBlock(r.add(9, 3, 3), "minecraft:gold_block") && isBlock(r.add(7, 3, 3), "minecraft:gold_block");
+                boolean whole = isBlock(r.add(3, 9, 3), "minecraft:gold_block") && isBlock(r.add(9, 9, 3), "minecraft:gold_block");
+                onServer(sv -> {
+                    for (BlockPos p : BlockPos.iterate(r, r.add(15, 15, 15))) {
+                        if (!sv.getOverworld().isAir(p)) sv.getOverworld().setBlockState(p.toImmutable(), Blocks.AIR.getDefaultState(), 2);
+                    }
+                    return true;
+                }, false);
+                return (gold == 473 && diamond == 0 && shell && whole ? "PASS each took the clipboard the ones before it left"
+                    : "FAIL") + " gold=" + gold + " (125+98+125+125) diamond=" + diamond + " shell=" + shell + " whole=" + whole;
+            }, 0));
 
         // 9p) 클립보드 center — 3^3 금블록의 가운데 한 칸만 다이아몬드로.
         CASES.add(new Case("clipboard.apply_center", 30,

@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.edit;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.api.world.WorldAccess;
+import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;

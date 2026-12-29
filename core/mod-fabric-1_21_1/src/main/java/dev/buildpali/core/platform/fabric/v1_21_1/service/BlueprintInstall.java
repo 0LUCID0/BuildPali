@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard.ClipboardEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -23,6 +24,13 @@ public final class BlueprintInstall {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_permission"), false);
             return;
         }
+        ClipboardEngine.inTurn(player, () -> {
+            installNow(player, code);
+            return 1;
+        });
+    }
+
+    private static void installNow(ServerPlayerEntity player, String code) {
         try {
             SchematicManagerState.Decoded decoded = SchematicManagerState.decodeCode(code);
             int blocks = decoded.clipboard().getBlockCount();

@@ -440,6 +440,11 @@ public class PlayerWorkQueue {
         return progressTracker.getMultiLineProgress();
     }
 
+    /** Nothing of this player's runs or waits: an edit issued now starts at once. */
+    public boolean isIdle() {
+        return activeJobs.get() == 0 && waitingQueue.isEmpty();
+    }
+
     public int getActiveCount() {
         return activeJobs.get();
     }

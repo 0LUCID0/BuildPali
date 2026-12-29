@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler.inTurn;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -85,14 +86,17 @@ public final class ClipCommands {
                     builder.suggest("90").suggest("180").suggest("270").suggest("-90");
                     return builder.buildFuture();
                 })
-                .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, "y"))
+                .executes(ctx -> inTurn(ctx, c -> BasicClipboardActionHandler.executeRotate(ctx, "y")))
                 .then(CommandManager.argument("axis", AxisArgumentType.axis())
-                    .executes(ctx -> BasicClipboardActionHandler.executeRotate(ctx, AxisArgumentType.getAxis(ctx, "axis"))))));
+                    .executes(ctx -> inTurn(ctx, c -> BasicClipboardActionHandler.executeRotate(ctx, AxisArgumentType.getAxis(ctx, "axis")))))));
 
         clip.then(CommandManager.literal("flip")
-            .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.look(ctx)))
+            .executes(ctx -> {
+                String axis = AxisArgumentType.look(ctx);   // where the player looks now, not when its turn comes
+                return inTurn(ctx, c -> BasicClipboardActionHandler.executeFlip(ctx, axis));
+            })
             .then(CommandManager.argument("axis", AxisArgumentType.axis())
-                .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.getAxis(ctx, "axis")))));
+                .executes(ctx -> inTurn(ctx, c -> BasicClipboardActionHandler.executeFlip(ctx, AxisArgumentType.getAxis(ctx, "axis"))))));
 
         // /bp clipboard scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
         clip.then(CommandManager.literal("scale")
@@ -102,27 +106,27 @@ public final class ClipCommands {
                     builder.suggest("0.5").suggest("2").suggest("3");
                     return builder.buildFuture();
                 })
-                .executes(BasicClipboardActionHandler::executeScale)));
+                .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeScale))));
 
         // ========== CLIPBOARD INFO/MANAGEMENT ==========
 
         clip.then(CommandManager.literal("clear")
-            .executes(BasicClipboardActionHandler::executeClear));
+            .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeClear)));
 
         clip.then(CommandManager.literal("info")
-            .executes(BasicClipboardActionHandler::executeInfo));
+            .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeInfo)));
 
         // ========== CLIPBOARD APPLY ==========
 
         clip.then(CommandManager.literal("apply")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clipboard", "apply"))
             .then(CommandManager.literal("hollow")
-                .executes(ctx -> BasicClipboardActionHandler.executeApplyHollow(ctx, 1))
+                .executes(ctx -> inTurn(ctx, c -> BasicClipboardActionHandler.executeApplyHollow(ctx, 1)))
                 .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 10))
-                    .executes(ctx -> BasicClipboardActionHandler.executeApplyHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness")))))
+                    .executes(ctx -> inTurn(ctx, c -> BasicClipboardActionHandler.executeApplyHollow(ctx, IntegerArgumentType.getInteger(ctx, "thickness"))))))
             .then(CommandManager.literal("center")
                 .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                    .executes(BasicClipboardActionHandler::executeApplyCenter))));
+                    .executes(ctx -> inTurn(ctx, BasicClipboardActionHandler::executeApplyCenter)))));
 
         // ========== CLIPBOARD SHARE ==========
 
@@ -138,8 +142,8 @@ public final class ClipCommands {
                     }
                     return builder.buildFuture();
                 })
-                .executes(ctx -> ShareClipboardHandler.executeShare(ctx,
-                    StringArgumentType.getString(ctx, "target")))));
+                .executes(ctx -> inTurn(ctx, c -> ShareClipboardHandler.executeShare(ctx,
+                    StringArgumentType.getString(ctx, "target"))))));
 
         parent.then(clip);
     }

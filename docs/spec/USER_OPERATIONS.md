@@ -411,6 +411,7 @@
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
 | CMD-CLIP-10 | `schematic save/load/paste/info/list/delete <이름>`은 클립보드와 오브젝트 보관본(`.bpobj`)을 통합 관리하며(`from=object`, `hidden=true` 지원) 크기·블록 수를 보여 준다 | `clipboard.slots_rotate_axis_flip_paste_opts`, `OptionsSiblingOrderingTest` | `SchemIOCommandHandler`, `ObjectArchiveCommandHandler`, `SchemCommands` |
+| CMD-CLIP-11 | 클립보드를 읽거나 바꾸는 명령(`paste`, `rotate`, `flip`, `scale`, `apply`, `clear`, `info`, `share`, `history undo clipboard`, `schematic save/load` 등)과 클립보드 브러시는 그 플레이어가 먼저 보낸 편집이 끝난 뒤에 실행된다. 앞의 편집이 느려도 바로 앞 명령이 남긴 클립보드를 쓴다 | `clipboard.waits_for_edits` | `ClipboardEngine`, `BasicClipboardActionHandler`, `PlayerWorkQueue` |
 
 #### 설계도 (스키매틱)
 
