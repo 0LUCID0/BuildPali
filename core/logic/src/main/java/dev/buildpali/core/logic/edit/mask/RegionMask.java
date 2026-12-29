@@ -48,7 +48,7 @@ public class RegionMask implements Mask {
 
     @Override
     public String toString() {
-        return "#region";
+        return "region()";
     }
 }
 

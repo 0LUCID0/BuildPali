@@ -6,78 +6,58 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A pattern that uses the block currently held in the player's main hand.
+ * One block the player already has: {@code hand()}, {@code offhand()} or {@code pos1()} (the block at the first
+ * corner, with its state and data), with states written over it ({@code hand([facing=east])}).
  *
- * <p>Equivalent to WorldEdit's {@code #hand} pattern.  Before running an edit
- * that uses this pattern, the platform layer must call
- * {@link #bind(String, String)} to register the player's held block ID.
- * The bound block is looked up via the player stored in {@link PatternContext}.</p>
- *
- * <h3>Command usage</h3>
- * <pre>
- * /bp edit set #hand        // fill selection with the block in your hand
- * /bp edit replace stone #hand
- * </pre>
- *
- * @author BuildPali
- * @since 0.5.0
+ * <p>The platform binds the blocks before each edit; one that is not there keeps every block as it is.</p>
  */
-public class HandPattern implements Pattern {
+public final class HandPattern implements Pattern {
 
-    private static final Map<String, String> HAND_BLOCKS = new ConcurrentHashMap<>();
+    /** Where the block comes from; its lower-case name is the function's. */
+    public enum Source { HAND, OFFHAND, POS1 }
 
-    /**
-     * Binds the block ID for a player's main-hand item.
-     * Called by the Fabric event handler whenever an edit command is dispatched.
-     *
-     * @param playerId  UUID string
-     * @param blockId   e.g. {@code "minecraft:stone"}, or {@code null} to clear
-     */
-    public static void bind(String playerId, String blockId) {
-        if (blockId == null) {
-            HAND_BLOCKS.remove(playerId);
-        } else {
-            HAND_BLOCKS.put(playerId, blockId);
-        }
+    private static final Map<String, Map<Source, Block>> BOUND = new ConcurrentHashMap<>();
+
+    private final Source source;
+    private final Map<String, String> states;
+
+    public HandPattern(Source source, Map<String, String> states) {
+        this.source = source;
+        this.states = Collections.unmodifiableMap(new LinkedHashMap<>(states));
     }
 
-    /** Returns the currently registered hand-block ID for a player, or {@code null}. */
-    public static String getHandBlock(String playerId) {
-        return HAND_BLOCKS.get(playerId);
+    /** What {@code playerId}'s functions give from now on; a source left out keeps the blocks. */
+    public static void bind(String playerId, Map<Source, Block> blocks) {
+        if (blocks == null || blocks.isEmpty()) BOUND.remove(playerId);
+        else BOUND.put(playerId, blocks);
     }
-
-    // -------------------------------------------------------------------------
 
     @Override
-    public String getId() { return "hand"; }
+    public String getId() {
+        return source.name().toLowerCase(java.util.Locale.ROOT);
+    }
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        String playerId = ctx != null && ctx.getPlayer() != null
-            ? ctx.getPlayer().getUniqueId().toString()
-            : null;
-        String blockId  = playerId != null ? HAND_BLOCKS.get(playerId) : null;
-
-        if (blockId == null || blockId.isEmpty()) {
-            // No hand block registered — keep existing
-            return currentBlock;
-        }
-
-        final String id = blockId;
-        return new Block() {
-            @Override public String getId() { return id; }
-            @Override public Map<String, String> getProperties() { return Collections.emptyMap(); }
-            @Override public Block withProperty(String n, String v) { return this; }
-            @Override public String toString() { return id; }
-        };
+        if (ctx == null || ctx.getPlayer() == null) return currentBlock;
+        Map<Source, Block> bound = BOUND.get(ctx.getPlayer().getUniqueId().toString());
+        Block block = bound == null ? null : bound.get(source);
+        if (block == null) return currentBlock;
+        for (Map.Entry<String, String> state : states.entrySet()) block = block.withProperty(state.getKey(), state.getValue());
+        return block;
     }
 
     @Override
-    public String toString() { return "#hand"; }
+    public String toString() {
+        StringBuilder out = new StringBuilder(getId()).append('(');
+        for (Map.Entry<String, String> state : states.entrySet()) {
+            out.append(out.charAt(out.length() - 1) == '(' ? "[" : ",").append(state.getKey()).append('=').append(state.getValue());
+        }
+        return out.append(states.isEmpty() ? ")" : "])").toString();
+    }
 }
-
-

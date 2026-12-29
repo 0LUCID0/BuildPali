@@ -12,15 +12,12 @@ import java.util.List;
  */
 public final class DynamicTagMask implements Mask {
 
+    private final String name;
     private final List<String> candidateTags;
     private final BlockMask fallback;
 
-    public DynamicTagMask(List<String> candidateTags, String... fallbackBlocks) {
-        this.candidateTags = candidateTags != null ? Collections.unmodifiableList(candidateTags) : Collections.emptyList();
-        this.fallback = new BlockMask(fallbackBlocks);
-    }
-
-    public DynamicTagMask(List<String> candidateTags, List<String> fallbackBlocks) {
+    public DynamicTagMask(String name, List<String> candidateTags, String... fallbackBlocks) {
+        this.name = name;
         this.candidateTags = candidateTags != null ? Collections.unmodifiableList(candidateTags) : Collections.emptyList();
         this.fallback = new BlockMask(fallbackBlocks);
     }
@@ -67,6 +64,6 @@ public final class DynamicTagMask implements Mask {
 
     @Override
     public String toString() {
-        return "#dynamicTag" + candidateTags;
+        return name + "()";
     }
 }

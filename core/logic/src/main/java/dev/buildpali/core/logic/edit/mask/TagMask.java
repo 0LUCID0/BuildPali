@@ -24,6 +24,6 @@ public final class TagMask implements Mask {
 
     @Override
     public String toString() {
-        return "##" + tagId;
+        return "#" + tagId;
     }
 }

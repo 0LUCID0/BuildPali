@@ -126,6 +126,11 @@ public class SlopeMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return "#" + kind.name().toLowerCase(Locale.ROOT) + "[" + min + "][" + max + "]" + (overlay ? "[-o]" : "");
+        return kind.name().toLowerCase(Locale.ROOT) + "(" + bound(min) + ".." + bound(max) + (overlay ? ",exposed" : "") + ")";
+    }
+
+    /** The bound as it is written: angle() takes degrees, the others the slope itself. */
+    private String bound(double slope) {
+        return MaskFunctions.formatNum(kind == Kind.ANGLE ? Math.toDegrees(Math.atan(slope)) : slope);
     }
 }

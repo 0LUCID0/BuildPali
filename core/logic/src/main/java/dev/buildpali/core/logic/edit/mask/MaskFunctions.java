@@ -43,7 +43,7 @@ public final class MaskFunctions {
     public static final Map<String, String> USAGE;
     static {
         Map<String, String> u = new LinkedHashMap<>();
-        for (String n : new String[]{"existing", "solid", "air", "surface", "wall", "underground", "region",
+        for (String n : new String[]{"existing", "solid", "fullcube", "air", "surface", "wall", "underground", "region",
                                      "natural", "ores", "logs", "leaves", "liquid", "hotbar"}) {
             u.put(n, n + "()");
         }
@@ -136,7 +136,11 @@ public final class MaskFunctions {
                 BlockPos3i center = FunctionValues.position(a.get(0));
                 double radius = FunctionValues.number(a.get(1));
                 if (radius < 0) throw usage(fn, token);
-                return (pos, id) -> FunctionValues.distance(pos, center) <= radius;
+                String written = "within(position(" + center.getX() + "," + center.getY() + "," + center.getZ() + ")," + formatNum(radius) + ")";
+                return new Mask() {
+                    @Override public boolean test(BlockPos3i pos, String id) { return FunctionValues.distance(pos, center) <= radius; }
+                    @Override public String toString() { return written; }
+                };
             }
             case "offset":
                 if (a.size() == 2) {
@@ -237,20 +241,33 @@ public final class MaskFunctions {
             case "existing": return Mask.NON_AIR;
             case "air": return Mask.AIR_ONLY;
             case "solid":
-                return (pos, blockId) -> blockId != null
-                    && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
+                return new Mask() {
+                    @Override public boolean test(BlockPos3i pos, String blockId) {
+                        return blockId != null && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
+                    }
+                    @Override public String toString() { return "solid()"; }
+                };
+            case "fullcube":
+                return new Mask() {
+                    @Override public boolean test(BlockPos3i pos, String blockId) {
+                        return blockId != null && PlatformBlockInfo.get().isFullCube(PlatformBlockInfo.namespaced(blockId));
+                    }
+                    @Override public String toString() { return "fullcube()"; }
+                };
             case "surface": return new SurfaceMask(false);
             case "wall": return new SurfaceMask(true);
             case "underground": return new SurfaceMask(false).negate();
             case "region": return new SelectionRegionMask();
             case "hotbar": return new HotbarMask();
-            case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava");
+            case "liquid": return new BlockMask("water", "lava", "flowing_water", "flowing_lava") {
+                @Override public String toString() { return "liquid()"; }
+            };
             case "natural":
-                return new DynamicTagMask(
+                return new DynamicTagMask(fn,
                     Arrays.asList("c:natural_stones", "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand"),
                     "stone", "dirt", "grass_block", "sand", "gravel", "granite", "diorite", "andesite", "deepslate");
             case "ores":
-                return new DynamicTagMask(
+                return new DynamicTagMask(fn,
                     Arrays.asList("c:ores", "c:ores_in_ground", "minecraft:ores"),
                     "coal_ore", "iron_ore", "gold_ore", "diamond_ore", "emerald_ore", "lapis_ore", "redstone_ore",
                     "copper_ore", "deepslate_coal_ore", "deepslate_iron_ore", "deepslate_gold_ore",
@@ -258,12 +275,12 @@ public final class MaskFunctions {
                     "deepslate_redstone_ore", "deepslate_copper_ore", "nether_gold_ore", "nether_quartz_ore",
                     "ancient_debris");
             case "logs":
-                return new DynamicTagMask(
+                return new DynamicTagMask(fn,
                     Arrays.asList("minecraft:logs", "c:logs", "minecraft:logs_that_burn"),
                     "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log",
                     "mangrove_log", "cherry_log", "crimson_stem", "warped_stem");
             case "leaves":
-                return new DynamicTagMask(
+                return new DynamicTagMask(fn,
                     Arrays.asList("minecraft:leaves", "c:leaves"),
                     "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves",
                     "dark_oak_leaves", "mangrove_leaves", "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves");

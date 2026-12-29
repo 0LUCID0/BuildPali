@@ -41,6 +41,6 @@ public final class SelectionRegionMask implements WorldAwareMask {
 
     @Override
     public String toString() {
-        return min == null ? "#region(unresolved)" : "#region[" + min + ".." + max + "]";
+        return "region()";
     }
 }
