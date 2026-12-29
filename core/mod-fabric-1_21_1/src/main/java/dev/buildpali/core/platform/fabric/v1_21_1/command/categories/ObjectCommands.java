@@ -28,7 +28,7 @@ public final class ObjectCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> obj = CommandManager.literal("object")
-            .requires(PermissionService::modeAllowsTools)
+            .requires(source -> PermissionService.hasPermission(source, "buildpali.edit", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
         // /bp object scan [radius] [at=x,y,z]: round the player, or round the block given (the editor's scan clicks one)

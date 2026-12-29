@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.msg.InputException;
@@ -68,7 +69,7 @@ public final class MaskParser {
         if (expression == null || expression.trim().isEmpty()) {
             return Mask.ALLOW_ALL;
         }
-        String expr = expression.trim();
+        String expr = InputDepth.check(expression.trim());
         if (expr.startsWith("=")) throw worldEditForm(expr);   // whole: its && and || are the expression's own
         requireClosed(expr);
         List<String> anyOf = splitTop(expr, '|', true);

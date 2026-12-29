@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard;
 
+import dev.buildpali.core.logic.blockentity.BlockEntityActor;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.ClipboardEntity;
@@ -163,9 +165,10 @@ final class EntityCopies {
     static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
+        BlockEntityActor actor = BlockEntityWriteGate.actorOf(player);
         for (BlockPos3i target : targets) for (ClipboardEntity c : entities) {
             Entity e = load(world, (NbtCompound) c.data, new Vec3d(target.getX() + c.x, target.getY() + c.y, target.getZ() + c.z));
-            if (e == null || !world.spawnNewEntityAndPassengers(e)) continue;
+            if (e == null || !BlockEntityWriteGate.mayWrite(e, actor) || !world.spawnNewEntityAndPassengers(e)) continue;
             placed.add(new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e)));
         }
         EntityHistory.record(player, description, placed);

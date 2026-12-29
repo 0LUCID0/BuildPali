@@ -74,6 +74,11 @@ public final class AiContextSupport {
             }
             String withSlash = injected.startsWith("/") ? injected : "/" + injected;
             try {
+                String refused = AiCommandPolicy.refused(mgr.getDispatcher(), source, withSlash);
+                if (refused != null) {
+                    source.sendError(Text.translatable("ai.cmd.not_allowed", refused));
+                    continue;
+                }
                 mgr.executeWithPrefix(source, withSlash);
             } catch (Exception e) {
                 source.sendError(Text.translatable("ai.cmd.run_failed", injected, e.getMessage()));

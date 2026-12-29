@@ -1,5 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
 
+import dev.buildpali.core.logic.util.InputDepth;
 import dev.buildpali.api.command.syntax.QuotedLiteral;
 import dev.buildpali.core.logic.edit.UserFunctions;
 import dev.buildpali.api.edit.pattern.Pattern;
@@ -49,7 +50,7 @@ public class PatternParser {
                 "Pattern string cannot be null or empty");
         }
 
-        String trimmed = patternString.trim();
+        String trimmed = InputDepth.check(patternString.trim());
         checkBalanced(trimmed);
 
         // Strip redundant outer grouping parentheses ((a, b)) -> a, b

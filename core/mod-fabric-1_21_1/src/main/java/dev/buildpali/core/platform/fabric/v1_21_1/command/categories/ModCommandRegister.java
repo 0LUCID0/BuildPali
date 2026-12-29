@@ -42,6 +42,7 @@ public final class ModCommandRegister {
 
         // Bindings on the held item: tools, and brushes under /bp tool brush (a brush is a binding too)
         LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool")
+            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
             .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "tool"));
         ToolCommands.register(tool, dispatcher);
         BrushCommands.register(tool, dispatcher);

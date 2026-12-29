@@ -54,21 +54,17 @@ public record EditorActionPayload(
                 buf.writeBlockPos(p != null && p.center != null ? p.center : BlockPos.ORIGIN);
                 buf.writeString(safe(p == null ? null : p.mask, ""), 128);
             },
-            buf -> {
-                try {
-                    String tool = buf.readString(16);
-                    String action = buf.readString(16);
-                    String brushType = buf.readString(32);
-                    String block = buf.readString(MAX_BLOCK);
-                    int radius = buf.readInt();
-                    int amount = buf.readInt();
-                    BlockPos center = buf.readBlockPos();
-                    String mask = buf.readableBytes() > 0 ? buf.readString(128) : "";
-                    if (buf.readableBytes() > 0) buf.skipBytes(buf.readableBytes());
-                    return new EditorActionPayload(tool, action, brushType, block, radius, amount, center, mask);
-                } catch (Throwable t) {
-                    return new EditorActionPayload("brush", "apply", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
-                }
+            buf -> {   // one that can't be read is refused with its sender, never read as another action
+                String tool = buf.readString(16);
+                String action = buf.readString(16);
+                String brushType = buf.readString(32);
+                String block = buf.readString(MAX_BLOCK);
+                int radius = buf.readInt();
+                int amount = buf.readInt();
+                BlockPos center = buf.readBlockPos();
+                String mask = buf.readableBytes() > 0 ? buf.readString(128) : "";
+                if (buf.readableBytes() > 0) buf.skipBytes(buf.readableBytes());
+                return new EditorActionPayload(tool, action, brushType, block, radius, amount, center, mask);
             }
         );
 

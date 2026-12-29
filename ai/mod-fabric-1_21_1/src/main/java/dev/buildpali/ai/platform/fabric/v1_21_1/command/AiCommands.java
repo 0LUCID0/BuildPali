@@ -65,6 +65,7 @@ public final class AiCommands {
                         .executes(AiAgentHandler::objectList)));
 
         ai.then(CommandManager.literal("reload")
+                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                 .executes(ctx -> {
                     getRuntime().reload();
                     ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.reloaded"), false);
@@ -149,6 +150,7 @@ public final class AiCommands {
 
         // Configuration command
         ai.then(CommandManager.literal("configuration")
+                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))   // one key, model and mode for the whole server
                 .executes(AiConfigHandler::help)
                 .then(CommandManager.literal("uselocal")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
@@ -257,6 +259,7 @@ public final class AiCommands {
                 .then(CommandManager.literal("weights")
                         .executes(AiStrategyHandler::executeStrategyWeights))
                 .then(CommandManager.literal("preset")
+                        .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
                                     builder.suggest("conservative");
@@ -272,6 +275,7 @@ public final class AiCommands {
                 .then(CommandManager.literal("circuit")
                         .executes(AiStrategyHandler::executeStrategyCircuit)
                         .then(CommandManager.literal("reset")
+                                .requires(source -> PermissionUtil.hasPermission(source, "buildpali.config", 4))
                                 .executes(AiStrategyHandler::executeStrategyCircuitReset)))
                 .then(CommandManager.literal("reset")
                         .executes(AiStrategyHandler::executeStrategyReset)));

@@ -227,7 +227,7 @@ public final class UtilCommands {
 
         // ========== PLAYER SPEED COMMAND ==========
         sys.then(CommandManager.literal("speed")
-            .requires(PermissionService::modeAllowsTools)
+            .requires(source -> PermissionService.hasPermission(source, PermissionService.NAVIGATE_NODE, 2))
             .executes(UtilCommandExecutor::executeSpeedInfo)
             .then(CommandManager.argument("multiplier", DoubleArgumentType.doubleArg(0.1, 10.0))
                 .executes(UtilCommandExecutor::executeSpeedSet))

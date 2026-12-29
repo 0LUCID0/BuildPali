@@ -1,5 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.util.InputDepth;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.PermissionService;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.io.BlockEntityWriteGate;
@@ -57,10 +59,11 @@ public final class NbtEdit {
                     return;
                 }
                 var registries = world.getRegistryManager();
+                if (edit && isProtected(player, world, pos)) edit = false;
                 if (edit) {
                     NbtCompound now = be.createNbtWithIdentifyingData(registries);
                     NbtCompound keep = now.copy();
-                    now.copyFrom(StringNbtReader.parse(snbt));
+                    now.copyFrom(StringNbtReader.parse(InputDepth.checkNbt(snbt)));
                     for (String k : new String[]{"id", "x", "y", "z"}) {
                         if (keep.contains(k)) now.put(k, keep.get(k));
                     }
@@ -86,10 +89,16 @@ public final class NbtEdit {
                     reply(player, t, "");
                     return;
                 }
+                if (edit && !BlockEntityWriteGate.mayWrite(e, BlockEntityWriteGate.actorOf(player))) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.blocked", "count", "1",
+                        "first", String.valueOf(Registries.ENTITY_TYPE.getId(e.getType()))), false);
+                    edit = false;
+                }
+                if (edit && isProtected(player, world, e.getBlockPos())) edit = false;
                 if (edit) {
                     UUID id = e.getUuid();
                     NbtCompound now = e.writeNbt(new NbtCompound());
-                    now.copyFrom(StringNbtReader.parse(snbt));
+                    now.copyFrom(StringNbtReader.parse(InputDepth.checkNbt(snbt)));
                     now.putUuid("UUID", id);
                     e.readNbt(now);
                 }
@@ -109,6 +118,13 @@ public final class NbtEdit {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", ex), false);
             reply(player, t, "");
         }
+    }
+
+    /** Whether land protection keeps {@code player} from changing {@code pos}; they are told. */
+    private static boolean isProtected(ServerPlayerEntity player, ServerWorld world, BlockPos pos) {
+        if (FabricLandProtectionService.checkerFor(world, player).canModify(pos.getX(), pos.getY(), pos.getZ())) return false;
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.protection.skipped_blocks", "count", "1"), false);
+        return true;
     }
 
     private static void reply(ServerPlayerEntity player, String target, String snbt) {

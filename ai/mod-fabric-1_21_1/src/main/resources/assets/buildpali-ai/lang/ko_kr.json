@@ -48,6 +48,7 @@
   "ai.cmd.reloaded": "[AI] 설정을 다시 불러왔습니다.",
   "ai.cmd.root_usage": "[AI] /bp ai <chat|agent|approve|reject|history|reset|status|reload|config|plan>",
   "ai.cmd.run_failed": "[AI] '%s' 실행 실패: %s",
+  "ai.cmd.not_allowed": "[AI] AI가 실행할 수 없는 명령이라 건너뜁니다: %s",
   "ai.cmd.skip_no_offset": "[AI] @offset 형식이 아니어서 명령어를 건너뜁니다: %s",
   "ai.cmd.strategy_usage": "[AI] /bp ai strategy <status|weights|preset|compare|circuit|reset>",
   "ai.common.api_local_missing": "[AI] 로컬 LLM이 실행 중이 아닙니다. Ollama나 LM Studio를 시작하세요. (설정: %s)",

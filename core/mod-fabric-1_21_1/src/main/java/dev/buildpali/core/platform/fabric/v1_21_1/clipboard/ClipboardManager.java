@@ -74,8 +74,7 @@ public class ClipboardManager {
             i++;
         }
 
-        if (blockData.size() > diskThreshold) {
-            diskSwap.swapToDisk(playerId, data);
+        if (blockData.size() > diskThreshold && diskSwap.swapToDisk(playerId, data)) {
             data.swappedToDisk = true;
             data.positions = null;
             data.paletteIndices = null;

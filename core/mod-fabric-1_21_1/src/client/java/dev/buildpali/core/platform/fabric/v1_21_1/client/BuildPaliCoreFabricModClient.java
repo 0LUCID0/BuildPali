@@ -18,7 +18,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.PickaxeItem;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -87,6 +86,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         toEditor(AiChatEventPayload.ID, EditorView::aiEvent);
         register(SelectionCustomPayloads.PERMISSIONS_SUMMARY_ID, (p, context) -> {
             survivalTools = Boolean.TRUE.equals(p.permissions().get(PermissionService.SURVIVAL_NODE));
+            mayNavigate = Boolean.TRUE.equals(p.permissions().get(PermissionService.NAVIGATE_NODE));
+            maySelect = Boolean.TRUE.equals(p.permissions().get("buildpali.selection"));
             withEditor(editor -> editor.permissions(p.permissions(), p.landProtectionActive(), p.singleplayerHost()));
         });
         toEditor(SelectionCustomPayloads.PROTECTION_PREVIEW_ID,
@@ -96,6 +97,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             survivalTools = false;
+            mayNavigate = false;
+            maySelect = false;
             withEditor(EditorView::disconnected);
         });
 
@@ -166,17 +169,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
      */
     private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, Direction direction) {
         if (!world.isClient() || !modeAllowsTools()) return ActionResult.PASS;
-        ItemStack stack = player.getStackInHand(hand);
-        // Super-pick: if holding any pickaxe and sneaking, send super action
-        if (stack.getItem() instanceof PickaxeItem) {
-            if (player.isSneaking()) {
-                sendWandPacket("super:" + pos.getX() + "," + pos.getY() + "," + pos.getZ());
-                return ActionResult.SUCCESS;
-            }
-            return ActionResult.PASS;
-        }
         // Wand behavior
-        if (!isHoldingWand(player)) return ActionResult.PASS;
+        if (!maySelect || !isHoldingWand(player)) return ActionResult.PASS;
 
         if (player.isSneaking()) {
             // Shift + Left Click = hpos1 (long-range raytrace on server)
@@ -196,7 +190,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         if (!world.isClient() || !modeAllowsTools()) return TypedActionResult.pass(stack);
 
         // If holding nav wand, perform raycast: if pointing at block, send 'thru' action, otherwise toggle compass
-        if (WandItems.isConfiguredNavWand(stack) && !player.isSneaking()) {
+        if (mayNavigate && WandItems.isConfiguredNavWand(stack) && !player.isSneaking()) {
             // perform client-side raycast to detect target block
             var hit = player.raycast(256, 0, false);
             if (hit instanceof BlockHitResult blockHit) {
@@ -209,7 +203,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             return TypedActionResult.success(stack);
         }
 
-        if (!isHoldingWand(player)) return TypedActionResult.pass(stack);
+        if (!maySelect || !isHoldingWand(player)) return TypedActionResult.pass(stack);
 
         if (player.isSneaking()) {
             sendWandPacket("hpos2");
@@ -221,6 +215,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
     /** The server lets this player use the tools in survival mode (its permission summary). */
     private static volatile boolean survivalTools = false;
+    /** The server lets this player use the compass, and the wooden axe as a wand; without it they are plain items. */
+    private static volatile boolean mayNavigate = false, maySelect = false;
 
     /** The server's rule (PermissionService.modeAllowsTools), so that a wooden axe or pickaxe stays one in survival. */
     private static boolean modeAllowsTools() {
@@ -262,7 +258,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         if (!modeAllowsTools()) return;
         ItemStack main = player.getMainHandStack();
         ItemStack off = player.getOffHandStack();
-        boolean holdingCompass = WandItems.isConfiguredNavWand(main) || WandItems.isConfiguredNavWand(off);
+        boolean holdingCompass = mayNavigate && (WandItems.isConfiguredNavWand(main) || WandItems.isConfiguredNavWand(off));
         if (holdingCompass) {
             // Left click (attack) handling for compass: if clicking a block, let server handle via AttackBlockCallback.
             // If clicking air, toggle compass (send compass action).
@@ -282,7 +278,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         }
 
         // Check if player is holding a wooden axe (wand)
-        if (!isHoldingWand(player)) return;
+        if (!maySelect || !isHoldingWand(player)) return;
 
         // Left click: on a block, AttackBlockCallback; sneaking into the air, the server sees the
         // arm swing and sets pos1 at the far block (LongRangeClickHandler) — sending "hpos1" too

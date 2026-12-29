@@ -20,6 +20,8 @@ import org.gradle.api.GradleException
  *  13. /bp commands in docs that the tracked command tree (docs/spec/command-tree.txt) does not have
  *  14. Hand-written last-updated lines in docs
  *  15. Version labels and notes on older forms in the user guides (one version before release)
+ *  24. Packets clients send are registered in ClientPackets only, which takes a permission and a rate limit for each
+ *  25. Saved files are written through SafeFiles only (a crash or a full disk leaves the old file whole)
  * Judgement calls (do the docs describe what the code does, are the expected values right) stay in docs/AUDITS.md.
  */
 
@@ -994,6 +996,36 @@ tasks.register("staticAudit") {
                 f.readLines().forEachIndexed { i, line ->
                     if (lookup.containsMatchIn(line))
                         problems += "${rel(f)}:${i + 1}: looks a class or member up by name (call it directly; core to GUI: EditorView; Minecraft internals: a mixin accessor)"
+                }
+            }
+        }
+
+        // 24. a packet registered past ClientPackets would have neither a permission check nor a rate limit
+        // 25. a file written in place is lost when the server dies or the disk fills up half way
+        run {
+            val packet = Regex("""\bplayC2S\(\)|\bServerPlayNetworking\s*\.\s*registerGlobalReceiver\(""")
+            val write = Regex("""\bFiles\.(write|writeString|newBufferedWriter|newOutputStream)\(|\bnew (FileOutputStream|FileWriter|RandomAccessFile)\(""")
+            // each with what makes it safe
+            val writes = mapOf(
+                "SafeFiles.java" to "the safe writer itself",
+                "BinaryChangeSetCodec.java" to "writes a temporary file and moves it; history files are not read after a restart",
+                "LegacySchematicIO.java" to "a temporary file it reads back at once",
+                "AiStrategySnapshotWriter.java" to "a log: only appends",
+                "McpTraceRecorder.java" to "a log: only appends",
+            )
+            fileTree(root) {
+                include("*/src/main/java/**/*.java", "*/*/src/main/java/**/*.java", "*/*/src/client/java/**/*.java")
+                exclude("**/build/**", "**/util/testing/**")
+            }.forEach { f ->
+                val gui = rel(f).startsWith("gui/")   // its own files are not converted yet (docs/ROADMAP.md, checks before release)
+                f.readLines().forEachIndexed { i, line ->
+                    if (f.name != "ClientPackets.java" && packet.containsMatchIn(line))
+                        problems += "${rel(f)}:${i + 1}: registers a packet from clients (use ClientPackets.register: a permission and a rate limit)"
+                    // an edit without its world is undone in whatever world the player is in then
+                    if (f.name != "ChangeSetImpl.java" && "new ChangeSetImpl(" in line && "madeIn(" !in line)
+                        problems += "${rel(f)}:${i + 1}: an edit that does not say its world (add .madeIn(...) on this line)"
+                    if (!gui && f.name !in writes && write.containsMatchIn(line))
+                        problems += "${rel(f)}:${i + 1}: writes a file in place (use SafeFiles.write)"
                 }
             }
         }

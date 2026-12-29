@@ -38,6 +38,7 @@ public final class PermissionSyncService {
         new NodeSpec("buildpali.sculpt", 2),
         new NodeSpec("buildpali.history", 2),
         new NodeSpec("buildpali.near", 2),
+        new NodeSpec(PermissionService.NAVIGATE_NODE, 2),
         new NodeSpec("buildpali.world", 2),
         new NodeSpec("buildpali.mask", 2),
         new NodeSpec("buildpali.alias.manage", 2),
@@ -113,6 +114,7 @@ public final class PermissionSyncService {
         if (playerUuid != null) {
             MODE_ALLOWED.remove(playerUuid);
             LAST_SNAPSHOT.remove(playerUuid);
+            PermissionService.forget(playerUuid);
         }
     }
 }
