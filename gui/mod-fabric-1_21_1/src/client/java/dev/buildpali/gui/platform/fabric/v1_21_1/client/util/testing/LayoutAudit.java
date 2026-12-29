@@ -7,6 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tool.QuickToolRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorGuiScale;
+import dev.buildpali.gui.testing.EditorTestPlan;
 import net.minecraft.client.MinecraftClient;
 
 import java.io.PrintWriter;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,8 +28,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.Edit
 /**
  * -PeditorTestFlag=layout: opens each editor panel, tool, popup, modal, and window at several window sizes
  * and GUI scales, checking region bounds, viewport preservation, and overlap via {@link EditorUiSurface}, and content
- * that does not fit its window via {@link ImGuiFit}; {@code layout} does so in English and Korean.
- * Writes {@code mc-run/editor-layout-report.txt}.
+ * that does not fit its window via {@link ImGuiFit}; {@code layout} does so in English and Korean, and
+ * {@code layoutStateSizes} takes every panel state ({@link LayoutStates}) through a few sizes without photos.
+ * -PeditorTestShard=k/N measures that part of the sizes. Writes {@code mc-run/editor-layout-report.txt}.
  */
 public final class LayoutAudit {
 
@@ -36,8 +39,10 @@ public final class LayoutAudit {
     private static final boolean LAYOUT = Boolean.getBoolean("buildpali.editorTest.layout");
     private static final boolean TOOLS = Boolean.getBoolean("buildpali.editorTest.layoutTools");
     /** Every dock panel in every state ({@link LayoutStates}), photographed. */
-    private static final boolean STATES = Boolean.getBoolean("buildpali.editorTest.layoutStates");
-    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots") || TOOLS || STATES;
+    private static final boolean STATE_SIZES = Boolean.getBoolean("buildpali.editorTest.layoutStateSizes");
+    private static final boolean STATES = Boolean.getBoolean("buildpali.editorTest.layoutStates") || STATE_SIZES;
+    private static final boolean SHOTS = Boolean.getBoolean("buildpali.editorTest.layoutShots") || TOOLS || (STATES && !STATE_SIZES);
+    private static final EditorTestPlan.ShardSpec SHARD = EditorTestPlan.parseShard(System.getProperty("buildpali.editorTest.shard", ""));
 
     /** A window size, an editor scale (0 = auto) and a language (null = as it is). */
     private record Size(int w, int h, double scale, String language) {
@@ -54,8 +59,28 @@ public final class LayoutAudit {
         return out.toArray(new Size[0]);
     }
 
-    private static final Size[] SIZES = TOOLS
+    /** From the smallest window to a full screen, for the panel states: every size of {@link #everySize} takes hours. */
+    private static Size[] stateSizes() {
+        List<Size> out = new ArrayList<>();
+        for (String language : new String[]{"en_us", "ko_kr"}) {
+            out.add(new Size(1920, 1080, 4, language));
+            out.add(new Size(640, 360, 1, language));
+            out.add(new Size(1280, 720, 1.5, language));
+            out.add(new Size(960, 540, 1, language));
+            out.add(new Size(1920, 1080, 1, language));
+        }
+        return out.toArray(new Size[0]);
+    }
+
+    private static Size[] part(Size[] all) {
+        if (SHARD == null) return all;
+        return Arrays.copyOfRange(all, all.length * (SHARD.index() - 1) / SHARD.total(), all.length * SHARD.index() / SHARD.total());
+    }
+
+    private static final Size[] SIZES = part(TOOLS
         ? new Size[] { new Size(1920, 1080, 2.0) }
+        : STATE_SIZES
+        ? stateSizes()
         : STATES
         ? new Size[] { new Size(1920, 1080, 0.0, "ko_kr") }
         : (!LAYOUT && SHOTS)
@@ -65,7 +90,7 @@ public final class LayoutAudit {
             new Size(1280, 720, 0.0),
             new Size(1920, 1080, 2.0)
         }
-        : everySize();
+        : everySize());
 
     public record Target(String name, Consumer<EditorUiSurface> open) {}
 
@@ -179,7 +204,7 @@ public final class LayoutAudit {
                     + win.getHeight() + ", scale " + EditorGuiScale.formatScale(win.getScaleFactor())
                     + (EditorState.get().editorGuiScale == 0.0 ? " auto" : "") + ")";
                 String logical = win.getScaledWidth() + "x" + win.getScaledHeight() + " " + mc.getLanguageManager().getLanguage();
-                if (LAYOUT) sizeLabel = logical;
+                if (LAYOUT || STATE_SIZES) sizeLabel = logical;
                 if (REPORT.containsKey(sizeLabel)) {
                     sizeIndex++;
                     step = Step.SIZE;
@@ -310,7 +335,7 @@ public final class LayoutAudit {
     }
 
     private static void write() {
-        Path file = Path.of("editor-layout-report.txt");
+        Path file = Path.of("editor-layout-report" + (SHARD == null ? "" : "-" + SHARD.index() + "of" + SHARD.total()) + ".txt");
         int total = 0;
         Map<String, Integer> byKind = new LinkedHashMap<>();
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
@@ -331,6 +356,7 @@ public final class LayoutAudit {
                 }
                 w.println();
             }
+            w.println("measured " + targets.size() + " screens at " + REPORT.size() + " sizes");
             w.println("total " + total + " " + byKind);
         } catch (Exception e) {
             LOGGER.warn("[EditorTest] layout report not written: {}", e.toString());

@@ -431,7 +431,8 @@ public final class EditorInteractionTestHarness {
         // -PeditorTestFlag=layout: every panel and modal measured at several screen sizes instead of the cases
         if (Boolean.getBoolean("buildpali.editorTest.layout") || Boolean.getBoolean("buildpali.editorTest.layoutShots")
                 || Boolean.getBoolean("buildpali.editorTest.layoutTools")
-                || Boolean.getBoolean("buildpali.editorTest.layoutStates")) {
+                || Boolean.getBoolean("buildpali.editorTest.layoutStates")
+                || Boolean.getBoolean("buildpali.editorTest.layoutStateSizes")) {
             LOGGER.info("[EditorTest] layout audit instead of the cases");
             client.setScreen(new BuildPaliEditorScreen());
             phase = Phase.LAYOUT;
