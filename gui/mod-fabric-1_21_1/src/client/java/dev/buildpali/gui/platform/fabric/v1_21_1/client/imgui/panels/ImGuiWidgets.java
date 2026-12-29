@@ -420,7 +420,7 @@ public final class ImGuiWidgets {
         }
         dl.addRect(pos.x, pos.y, pos.x + w, pos.y + h, ImGuiThemeBridge.abgr(border), 2.0f);
         if (hovered) {
-            tooltip(pattern == null || pattern.isBlank() ? "stone" : pattern, tr("gui.pattern.bar.open_tip").replace("%%", "%"));
+            tooltip(pattern == null || pattern.isBlank() ? "stone" : pattern, tr("gui.pattern.bar.open_tip"));
         }
         return clicked;
     }
@@ -806,6 +806,20 @@ public final class ImGuiWidgets {
         String shown = wrapped(name, Math.max(12f, ImGui.getContentRegionAvailX() - padding));
         ImGuiFit.tallName(shown);
         return ImGui.smallButton(shown + (idAt < 0 ? "##" + label : label.substring(idAt)));
+    }
+
+    /** One of several names of which one or more are on: filled while it is. */
+    static boolean pill(String label, String id, boolean on) {
+        if (on) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
+        boolean clicked = smallButton(txt(label) + id);
+        if (on) ImGui.popStyleColor();
+        return clicked;
+    }
+
+    /** Keeps the next control, {@code width} wide, on this line when it fits; also in a window as wide as its content. */
+    static void sameLineIfFits(float width, float spacing) {
+        float right = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX();
+        if (ImGui.getItemRectMaxX() + spacing + width < right) ImGui.sameLine(0, spacing);
     }
 
     /** The one button a window is there for, filled with the accent; its other buttons are plain. */

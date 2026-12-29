@@ -149,6 +149,11 @@ public class EditorSettingsState {
     /** The player's saved deform formulas and armor stand poses, by name (a settings reset keeps them). */
     public java.util.Map<String, String> deformSlots = new java.util.LinkedHashMap<>();
     public java.util.Map<String, float[]> poseSlots = new java.util.LinkedHashMap<>();
+    /** The blocks marked in the block list, and the ones used last, newest first. */
+    public java.util.List<String> favoriteBlocks = new java.util.ArrayList<>(java.util.List.of(
+        "stone", "stone_bricks", "deepslate_tiles", "smooth_quartz", "oak_planks", "spruce_planks", "cherry_planks", "dark_oak_stairs",
+        "glass", "iron_bars", "lantern", "sea_lantern", "moss_block", "glowstone", "terracotta", "obsidian"));
+    public java.util.List<String> recentBlocks = new java.util.ArrayList<>();
     /** The selection box in the world. */
     public int selectionBoxColor = 0xFF4A9EFF;
     /** Shape, brush and paste previews (ghosts) in the world. */

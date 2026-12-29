@@ -191,8 +191,14 @@ public final class ImGuiEntityPanels {
                 3f * ImGui.getTextLineHeight() + 2f * ImGui.getStyle().getFramePaddingY());
         }
         float materialW = ImGui.calcTextSize(tr("gui.entity.display.material_btn")).x + 2f * ImGui.getStyle().getFramePaddingX();
-        ImGui.setNextItemWidth(Math.max(80f, ImGui.getContentRegionAvail().x - materialW - 4f));
-        boolean changed = ImGui.inputTextWithHint("##content_" + id, tr("gui.panel.display.content." + kind), input);
+        float width = Math.max(80f, ImGui.getContentRegionAvail().x - materialW - 4f);
+        boolean changed;
+        if ("block".equals(kind)) {
+            changed = BlockField.draw("content_" + id, tr("gui.panel.display.content.block"), input, width, null);
+        } else {
+            ImGui.setNextItemWidth(width);
+            changed = ImGui.inputTextWithHint("##content_" + id, tr("gui.panel.display.content." + kind), input);
+        }
         ImGui.sameLine(0, 4f);
         if (!smallButton(tr("gui.entity.display.material_btn") + "##material_" + id)) return changed;
         input.set(CurrentMaterial.get());

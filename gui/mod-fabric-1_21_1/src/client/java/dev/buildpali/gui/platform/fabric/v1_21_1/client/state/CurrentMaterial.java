@@ -32,6 +32,7 @@ public final class CurrentMaterial {
             BlockPatternModel m = new BlockPatternModel();
             m.loadFromPatternString(v);
             var entries = m.getEntries();
+            RecentBlocks.note(entries.stream().map(BlockPatternModel.PatternEntry::getBlockId).toList());
             for (int i = 0; i < ws.patternSlots.length; i++) {
                 ws.patternSlots[i] = i < entries.size() ? entries.get(i).getBlockId() : "";
                 ws.patternWeights[i] = i < entries.size() ? entries.get(i).getWeight() : 0;

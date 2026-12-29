@@ -1,10 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui;
 
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockField;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.BlockStateRows;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.core.SelectionCases;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.system.AliasArgCases;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.SignBlockEntity;
@@ -12,15 +16,17 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.screenshot;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.*;
 
 /**
- * Editor harness case: each window opens on the value its dock, brush or block has now, and writes it back to the same place.
+ * Editor harness cases: a block picked, changed and mixed in the material window, and each window opens on the value its dock, brush or block has now, and writes it back to the same place.
  */
 public final class WindowValueCases {
 
@@ -30,6 +36,7 @@ public final class WindowValueCases {
     private static String brushMaskWas, deformWas, materialWas;
 
     public static void add(List<Case> cases) {
+        cases.add(materialWindow());
         cases.add(new Case("ui.windows_show_current_values", 396,
             () -> { },
             () -> {
@@ -134,6 +141,119 @@ public final class WindowValueCases {
             MouseCases::run,
             () -> problems.isEmpty() ? "PASS masks, deform, scatter, replace, sign and NBT windows show and write the value in use"
                 : "FAIL " + problems, 0));
+    }
+
+    /** One block replaced by a click, its state by another, Shift+click makes a mix, and the way back; then the same list in a mask field. */
+    private static Case materialWindow() {
+        return new Case("ui.one_block_grows_into_a_mix", 404,
+            () -> { },
+            () -> {
+                MouseCases.begin();
+                problems.clear();
+                BlockPos r = regionMin(404);
+                materialWas = CurrentMaterial.get();
+                MouseCases.step(6, () -> {
+                    onServer(sv -> {
+                        for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(6, 4, 6))) sv.getOverworld().setBlockState(p, Blocks.STONE.getDefaultState());
+                        return null;
+                    }, null);
+                    scr().closeOverlay(null);
+                    CurrentMaterial.set("stone");
+                    scr().openScreen(EditorScreenId.PATTERN.id);
+                    scr().setControlText("catalog.search", "oak_stairs");
+                });
+                press(() -> BlockField.listedAt("oak_stairs"));
+                MouseCases.step(4, () -> material("a click", "oak_stairs"));
+                press(() -> BlockStateRows.valueAt("facing", "south"));
+                MouseCases.step(4, () -> {
+                    material("a state", "oak_stairs[facing=south]");
+                    screenshot("editor-test-one-block.png");
+                    scr().setControlText("catalog.search", "gold_block");
+                    shift(true);
+                });
+                press(() -> BlockField.listedAt("gold_block"));
+                MouseCases.step(4, () -> {
+                    shift(false);
+                    material("Shift+click", "weight(50,oak_stairs[facing=south]),weight(50,gold_block)");
+                    screenshot("editor-test-mix.png");
+                    scr().invokeAction("pattern.one");
+                    material("one of the mix", "gold_block");
+                    scr().invokeAction("pattern.mix");
+                    material("back to the mix", "weight(50,oak_stairs[facing=south]),weight(50,gold_block)");
+                    CurrentMaterial.set("weight(50,existing()),weight(50,gold_block)");
+                    for (int i = 0; i < 2; i++) {
+                        BlockPos c = i == 0 ? r.add(1, 1, 1) : r.add(6, 4, 6);
+                        AliasArgCases.run("/bp selection pos" + (i + 1) + " " + c.getX() + " " + c.getY() + " " + c.getZ());
+                    }
+                });
+                MouseCases.step(6, () -> {
+                    screenshot("editor-test-mix-kept.png");
+                    GuiEditorPackets.op("set", CurrentMaterial.get());
+                });
+                MouseCases.stepUntil(6, 60, () -> bpJobs() == 0 && gold(r) > 0);
+                MouseCases.step(4, () -> {
+                    int gold = gold(r);
+                    if (gold < 40 || gold > 104) problems.add("half kept, half gold gave " + gold + " of 144 gold");
+                    scr().closeOverlay(null);
+                    scr().setControlText("section.replace_from", "");
+                    scr().openScreen(EditorScreenId.OPERATIONS.id);
+                });
+                press(() -> BlockField.iconAt("sec_from"));
+                MouseCases.step(4, () -> BlockField.search("gold_block"));
+                MouseCases.step(2, () -> screenshot("editor-test-block-field.png"));
+                MouseCases.step(2, () -> shift(true));
+                press(() -> BlockField.listedAt("gold_block"));
+                MouseCases.step(4, () -> BlockField.search("diorite"));
+                press(() -> BlockField.listedAt("diorite"));
+                MouseCases.step(4, () -> {
+                    shift(false);
+                    expect("section.replace_from", "gold_block|diorite");
+                    BlockField.search("andesite");
+                });
+                press(() -> BlockField.listedAt("andesite"));
+                MouseCases.step(4, () -> {
+                    expect("section.replace_from", "andesite");
+                    scr().setControlText("section.replace_from", "");
+                    scr().invokeAction("section.close");
+                    CurrentMaterial.set(materialWas);
+                    AliasArgCases.run(String.format("/fill %d %d %d %d %d %d air", r.getX(), r.getY(), r.getZ(), r.getX() + 11, r.getY() + 11, r.getZ() + 11));
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> problems.isEmpty() ? "PASS a click takes a block, a state changes it, Shift+click mixes, and the same list fills a mask field"
+                : "FAIL " + problems, 0);
+    }
+
+    /** Blocks turned to gold in the 6x4x6 box. */
+    private static int gold(BlockPos r) {
+        int n = 0;
+        for (BlockPos p : BlockPos.iterate(r.add(1, 1, 1), r.add(6, 4, 6))) if (serverHas(p, "minecraft:gold_block")) n++;
+        return n;
+    }
+
+    private static void material(String after, String want) {
+        if (!want.equals(CurrentMaterial.get())) problems.add(after + " gave " + CurrentMaterial.get() + ", want " + want);
+    }
+
+    private static void shift(boolean down) {
+        if (down) MC.currentScreen.keyPressed(GLFW.GLFW_KEY_LEFT_SHIFT, 0, GLFW.GLFW_MOD_SHIFT);
+        else MC.currentScreen.keyReleased(GLFW.GLFW_KEY_LEFT_SHIFT, 0, 0);
+    }
+
+    /** The left button pressed and released on what {@code at} finds in the editor's own pixels, by real mouse events. */
+    private static void press(java.util.function.Supplier<float[]> at) {
+        MouseCases.step(3, () -> {
+            float[] p = at.get();
+            if (p == null) {
+                problems.add("nothing to click at step " + MouseCases.stepIndex);
+                return;
+            }
+            double scale = MC.getWindow().getWidth() / (double) imgui.ImGui.getIO().getDisplaySizeX();
+            SelectionCases.moveCursor(p[0] * scale, p[1] * scale);
+        });
+        MouseCases.step(3, () -> MouseCases.button(0, true));
+        MouseCases.step(3, () -> MouseCases.button(0, false));
     }
 
     private static void lookDownAt(BlockPos p) {

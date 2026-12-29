@@ -508,6 +508,12 @@ public class BlockPatternModel {
         notifyChanged();
     }
 
+    /** As {@link #addShare}, keeping a special material ("leave what is there") that stood alone until now as a part of the mix. */
+    public void mixIn(String blockId) {
+        rawSpecialPattern = null;
+        addShare(blockId);
+    }
+
     private int countUnlocked() {
         int n = 0;
         for (PatternEntry e : entries) if (!e.isLocked()) n++;

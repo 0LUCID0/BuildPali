@@ -15,9 +15,6 @@ import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiFit;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiMinecraftOverlay;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.ImGuiThemeBridge;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorScreenId;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
@@ -29,7 +26,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.fabric.GuiEventHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState.CloseKeyMode;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.FavoriteBlocks;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.MaskRecipe;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
@@ -46,7 +42,6 @@ import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
-import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 import net.minecraft.client.MinecraftClient;
@@ -72,10 +67,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGu
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.imgui.panels.ImGuiWidgets.txt;
 
 /**
- * Draws the editor's overlay windows (Pattern, Mask Builder, schematic browser, studios, entity editors) and
+ * Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and
  * Settings.
- * <p>Parts: onboarding card, mouse settings and keybind sheet with key capture · Pattern window (type controls,
- * weighted entries, catalog grid) · mask, schematic, export, clipboard and picker popups · studio windows (NBT,
+ * <p>Parts: onboarding card, mouse settings and keybind sheet with key capture · mask, schematic, export, clipboard and picker popups · studio windows (NBT,
  * deform, scatter, gradient, action, entity, block entity) · decision modal and settings tabs
  */
 public final class ImGuiOverlayPanels {
@@ -97,33 +91,23 @@ public final class ImGuiOverlayPanels {
         return this.pickerMode == PickerMode.BIOME;
     }
 
-    private final BlockPatternModel patternModel = new BlockPatternModel();
+    /** The window that chooses the current material. */
+    public final PatternWindow pattern = new PatternWindow();
     private MaskRecipe maskRecipe = new MaskRecipe();
     /** The builder edits the brush's mask, not the one every edit goes through. */
     private boolean maskForBrush;
     /** The mask in force as last heard from the server. */
     private List<String> maskHeard = List.of();
-    private final ImString catalogSearch = new ImString("", 128);
     private final ImString pickerSearch = new ImString("", 128);
     private final ImString schemSearch = new ImString("", 128);
     private final ImString schemSaveName = new ImString("build", 64);
     private final ImString exportFileName = new ImString("build_export", 64);
     private final ImString keybindSearch = new ImString("", 64);
-    private final ImString patternPresetName = new ImString("", 48);
     private ImString nbtEditInput = new ImString("", 1024);
 
     private int exportFormatIdx = 0;
     private final ImString replaceFromInput = new ImString("", 128);
     private final ImString replaceToInput = new ImString("", 256);
-
-    // ── Multi-pattern composer & divided block catalog state (lazy null-guarded for SF hotswap) ──
-    private String lastSyncedMaterial;
-    private BlockCatalogRegistry.Category selectedCatalogCategory;
-    private BlockCatalogRegistry.ShapeFilter selectedShapeFilter;
-    private BlockCatalogRegistry.ColorFilter selectedColorFilter;
-    private boolean catalogReplaceMode;
-    private int selectedPatternEntryIdx;
-    private static final String PATTERN_ENTRY_PAYLOAD = "BP_PATTERN_ENTRY";
 
     // ── Studio & Entity/BlockEntity/Decision state (lazy null-guarded for SF hotswap) ──
     public record DecisionRequest(
@@ -197,10 +181,6 @@ public final class ImGuiOverlayPanels {
         if (signLine4 == null) signLine4 = new ImString("", 60);
     }
 
-    public ImString catalogSearchInput() {
-        return catalogSearch;
-    }
-
     public void drawOverlayContent(
         EditorScreenId id,
         EditorState st,
@@ -212,7 +192,7 @@ public final class ImGuiOverlayPanels {
     ) {
         switch (id) {
             case KEYBIND_SHEET -> drawKeybindSheet(false);
-            case PATTERN -> drawPatternWindow(visibleControlIds, invokeAction);
+            case PATTERN -> pattern.draw(visibleControlIds, invokeAction);
             case MASK_BUILDER -> drawMaskBuilderModal(closeModal);
             case SCHEMATIC_BROWSER -> drawSchematicBrowserModal(closeModal);
             case CLIPBOARD_HISTORY -> drawClipboardHistoryPopup(closePopup);
@@ -624,625 +604,6 @@ public final class ImGuiOverlayPanels {
         ImGui.popStyleVar();
     }
 
-    private void ensurePatternUiState() {
-        if (selectedCatalogCategory == null) selectedCatalogCategory = BlockCatalogRegistry.Category.ALL;
-        if (selectedShapeFilter == null) selectedShapeFilter = BlockCatalogRegistry.ShapeFilter.ALL;
-        if (selectedColorFilter == null) selectedColorFilter = BlockCatalogRegistry.ColorFilter.ALL;
-
-    }
-
-    private void storePatternSlot(int slot, String pattern) {
-        EditorConfigPersistenceManager.setUserPatternPreset(slot, pattern);
-    }
-
-    private void commitPatternModel() {
-        String pat = patternModel.toPatternString();
-        lastSyncedMaterial = pat;
-        CurrentMaterial.set(pat);
-    }
-
-    private boolean isBlockInModel(String blockId) {
-        String norm = blockId.startsWith("minecraft:") ? blockId.substring(10) : blockId;
-        for (BlockPatternModel.PatternEntry e : patternModel.getEntries()) {
-            String eid = e.getBlockId();
-            int st = eid.indexOf('[');
-            if (st >= 0) eid = eid.substring(0, st);
-            if (eid.equals(norm)) return true;
-        }
-        return false;
-    }
-
-    private void wrapSameLineIfFits(float nextEstW, float spacing) {
-        float nextX = ImGui.getItemRectMaxX() + spacing + nextEstW;
-        float limitX = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX();
-        if (nextX < limitX) {
-            ImGui.sameLine(0, spacing);
-        }
-    }
-
-    private boolean drawPillButton(String label, String idSuffix, boolean active) {
-        if (active) {
-            ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive));
-        }
-        boolean clicked = smallButton(txt(label) + idSuffix);
-        if (active) {
-            ImGui.popStyleColor();
-        }
-        return clicked;
-    }
-
-    private void syncPatternFromMaterial() {
-        String curMat = CurrentMaterial.get();
-        if (!java.util.Objects.equals(curMat, lastSyncedMaterial)) {
-            patternModel.loadFromPatternString(curMat);
-            lastSyncedMaterial = curMat;
-            int sz = patternModel.getEntries().size();
-            if (selectedPatternEntryIdx >= sz) selectedPatternEntryIdx = Math.max(0, sz - 1);
-        }
-    }
-
-    public void applyPattern() {
-        syncPatternFromMaterial();
-        commitPatternModel();
-    }
-
-    public void togglePatternUnits() {
-        syncPatternFromMaterial();
-        if (BlockPatternModel.integerMode) patternModel.toPercentMode();
-        else patternModel.toIntegerMode();
-        commitPatternModel();
-    }
-
-    public boolean setPatternShare(String text) {
-        try {
-            double share = Double.parseDouble(text);
-            if (!Double.isFinite(share)) return false;
-            syncPatternFromMaterial();
-            patternModel.setShare(selectedPatternEntryIdx, share);
-            commitPatternModel();
-            return true;
-        } catch (NumberFormatException ignored) {
-            return false;
-        }
-    }
-
-    private void drawPatternWindow(Set<String> visibleControlIds, Predicate<String> invokeAction) {
-        ensurePatternUiState();
-        BlockCatalogRegistry.ensureInitialized();
-
-        syncPatternFromMaterial();
-
-        visibleControlIds.add("pattern.bar");
-        float availW = Math.max(120f, ImGui.getContentRegionAvail().x);
-        float barW = Math.max(40f, availW - 4 * 20f - 10f);
-        String editedPat = ImGuiWidgets.editablePatternBar("##pat_edit_bar", CurrentMaterial.get(), barW, 20f);
-        if (editedPat != null) {
-            patternModel.loadFromPatternString(editedPat);
-            commitPatternModel();
-        }
-        ImGui.sameLine(0, 4f);
-        if (ImGuiWidgets.iconTile("##pat_eq", GuiIconResources.icon16("equalize"), 20f, tr("gui.pattern.equalize_tip"), null, false)) {
-            patternModel.equalize();
-            commitPatternModel();
-        }
-        ImGui.sameLine(0, 2f);
-        if (ImGuiWidgets.iconTile("##pat_int", GuiIconResources.icon16("format_code"), 20f,
-            tr(BlockPatternModel.integerMode ? "gui.pattern.mode_int" : "gui.pattern.mode_pct"), null, BlockPatternModel.integerMode)) {
-            invokeAction.test("pattern.mode_int");
-        }
-        ImGui.sameLine(0, 2f);
-        if (ImGuiWidgets.iconTile("##pat_rst", GuiIconResources.REFRESH, 20f,
-            tr("gui.common.reset"), tr("gui.pattern.tip.reset"), false)) {
-            patternModel.clear();
-            selectedPatternEntryIdx = 0;
-            commitPatternModel();
-        }
-        ImGui.sameLine(0, 2f);
-        if (ImGuiWidgets.iconTile("##pat_apply", GuiIconResources.icon16("check"), 20f,
-            tr("gui.common.apply"), null, false)) {
-            invokeAction.test("pattern.apply");
-        }
-
-        float bodyH = Math.max(140f, ImGui.getContentRegionAvail().y);
-        boolean split = availW >= 360f;
-        float leftW = split ? Math.max(156f, Math.min(245f, availW * 0.44f)) : availW;
-        float leftH = split ? bodyH : Math.min(190f, bodyH * 0.48f);
-
-        if (ImGui.beginChild("##pat_left_pane", leftW, leftH, true)) {
-            drawPatternLeftPane();
-        }
-        ImGuiFit.endChild();
-
-        if (split) {
-            ImGui.sameLine(0, 4f);
-        }
-        float rightW = split ? Math.max(160f, ImGui.getContentRegionAvail().x) : availW;
-        float rightH = split ? bodyH : Math.max(110f, ImGui.getContentRegionAvail().y);
-        if (ImGui.beginChild("##pat_right_pane", rightW, rightH, true)) {
-            drawPatternRightPane(visibleControlIds);
-        }
-        ImGuiFit.endChild();
-    }
-
-    private void drawPatternLeftPane() {
-        float paneW = Math.max(110f, ImGui.getContentRegionAvail().x);
-
-        // 1. Pattern type selector pills (Random / Gradient / Perlin / Simplex / Voronoi / Linear / Scatter / Surface)
-        BlockPatternModel.PatternType[] types = BlockPatternModel.PatternType.values();
-        for (int i = 0; i < types.length; i++) {
-            BlockPatternModel.PatternType pt = types[i];
-            String lbl = tr(pt.labelKey);
-            if (i > 0) wrapSameLineIfFits(ImGui.calcTextSize(lbl).x + 12f, 2f);
-            boolean active = patternModel.getPatternType() == pt && patternModel.getRawSpecialPattern() == null;
-            if (drawPillButton(lbl, "##pt_" + pt.name(), active)) {
-                patternModel.setPatternType(pt);
-                commitPatternModel();
-            }
-        }
-
-        // 2. Contextual parameters for active pattern type
-        drawPatternTypeControls(paneW);
-
-        ImGui.separator();
-
-        // 3. Pattern entry list (3D icon + block + reorder + lock + weight + remove)
-        float reserveBottom = 78f;
-        float entriesH = Math.max(58f, ImGui.getContentRegionAvail().y - reserveBottom);
-        if (ImGui.beginChild("##pat_entries", 0f, entriesH, false)) {
-            drawPatternEntriesList();
-        }
-        ImGuiFit.endChild();
-
-        ImGui.separator();
-
-        // 4. Quick special tokens, 6 quick slots & named $preset pack bar
-        drawPatternQuickFooter(paneW);
-    }
-
-    private void drawPatternTypeControls(float paneW) {
-        BlockPatternModel.PatternType pt = patternModel.getPatternType();
-        if (pt == BlockPatternModel.PatternType.RANDOM) return;
-
-        switch (pt) {
-            case GRADIENT -> {
-                String[][] axes = {
-                    {"y", "gui.pattern.axis.y"},
-                    {"-y", "gui.pattern.axis.neg_y"},
-                    {"x", "gui.pattern.axis.x"},
-                    {"z", "gui.pattern.axis.z"},
-                    {"radial", "gui.pattern.axis.radial"}
-                };
-                for (int i = 0; i < axes.length; i++) {
-                    String lbl = tr(axes[i][1]);
-                    if (i > 0) wrapSameLineIfFits(ImGui.calcTextSize(lbl).x + 10f, 2f);
-                    if (drawPillButton(lbl, "##ax_" + i, axes[i][0].equals(patternModel.getGradientAxis()))) {
-                        patternModel.setGradientAxis(axes[i][0]);
-                        commitPatternModel();
-                    }
-                }
-                ImBoolean dith = new ImBoolean(patternModel.isGradientDither());
-                if (ImGuiWidgets.checkbox(tr("gui.pattern.param.dither") + "##gd_dith", dith)) {
-                    patternModel.setGradientDither(dith.get());
-                    commitPatternModel();
-                }
-                ImGui.sameLine(0, 8f);
-                ImBoolean sm = new ImBoolean(patternModel.isGradientSmooth());
-                if (ImGuiWidgets.checkbox(tr("gui.pattern.param.smooth") + "##gd_sm", sm)) {
-                    patternModel.setGradientSmooth(sm.get());
-                    commitPatternModel();
-                }
-            }
-            case PERLIN, SIMPLEX, VORONOI -> {
-                ImGui.alignTextToFramePadding();
-                ImGuiWidgets.note(tr("gui.pattern.param.scale"));
-                ImGui.sameLine(0, 4f);
-                ImFloat sc = new ImFloat((float) patternModel.getNoiseScale());
-                ImGui.setNextItemWidth(Math.max(60f, Math.min(110f, paneW - 60f)));
-                if (ImGui.dragFloat("##pat_nscale", sc.getData(), 0.5f, 1.0f, 64.0f, "%.1f")) {
-                    patternModel.setNoiseScale(sc.get());
-                    commitPatternModel();
-                }
-            }
-            case LINEAR -> {
-                String[] dims = {"1D", "2D", "3D"};
-                for (int d = 1; d <= 3; d++) {
-                    if (d > 1) ImGui.sameLine(0, 2f);
-                    if (drawPillButton(dims[d - 1], "##ld_" + d, patternModel.getLinearDims() == d)) {
-                        patternModel.setLinearDims(d);
-                        commitPatternModel();
-                    }
-                }
-                if (patternModel.getLinearDims() > 1) {
-                    ImGui.sameLine(0, 8f);
-                    ImInt lsc = new ImInt(patternModel.getLinearScale());
-                    ImGui.setNextItemWidth(Math.max(46f, paneW - 110f));
-                    if (ImGui.dragInt("##pat_lscale", lsc.getData(), 0.15f, 1, 16, "%d")) {
-                        patternModel.setLinearScale(lsc.get());
-                        commitPatternModel();
-                    }
-                }
-            }
-            case SCATTER -> {
-                ImGui.alignTextToFramePadding();
-                ImGuiWidgets.note(tr("gui.pattern.param.density"));
-                ImGui.sameLine(0, 4f);
-                ImFloat dn = new ImFloat((float) patternModel.getScatterDensity());
-                ImGui.setNextItemWidth(Math.max(60f, Math.min(110f, paneW - 64f)));
-                if (ImGui.dragFloat("##pat_sdens", dn.getData(), 0.02f, 0.05f, 1.0f, "%.2f")) {
-                    patternModel.setScatterDensity(dn.get());
-                    commitPatternModel();
-                }
-            }
-            case SURFACE -> {
-                ImGui.alignTextToFramePadding();
-                ImGuiWidgets.note(tr("gui.pattern.param.depth"));
-                ImGui.sameLine(0, 4f);
-                ImInt dp = new ImInt(patternModel.getSurfaceDepth());
-                ImGui.setNextItemWidth(Math.max(54f, Math.min(96f, paneW - 64f)));
-                if (ImGui.dragInt("##pat_sdepth", dp.getData(), 0.15f, 1, 16, "%d")) {
-                    patternModel.setSurfaceDepth(dp.get());
-                    commitPatternModel();
-                }
-            }
-            default -> {}
-        }
-    }
-
-    private void drawPatternEntriesList() {
-        List<BlockPatternModel.PatternEntry> entries = patternModel.getEntries();
-        boolean weighted = patternModel.isWeightedType();
-        float cw = Math.max(100f, ImGui.getContentRegionAvail().x);
-        if (selectedPatternEntryIdx >= entries.size()) {
-            selectedPatternEntryIdx = Math.max(0, entries.size() - 1);
-        }
-
-        int moveFrom = -1;
-        int moveTo = -1;
-        int remove = -1;
-        for (int i = 0; i < entries.size(); i++) {
-            var e = entries.get(i);
-            ImGui.beginGroup();
-            boolean sel = i == selectedPatternEntryIdx;
-            if (sel) {
-                imgui.ImVec2 rp = ImGui.getCursorScreenPos();
-                ImGui.getWindowDrawList().addRectFilled(
-                    rp.x, rp.y, rp.x + cw, rp.y + 18f,
-                    ImGuiThemeBridge.abgr(EditorStyle.withAlpha(EditorStyle.get(EditorStyle.Token.ACCENT), 0x30)), 2f
-                );
-            }
-            imgui.ImVec2 ep = ImGui.getCursorScreenPos();
-            float labelWidth = Math.max(36f, cw - (weighted ? 110f : 80f));
-            if (ImGui.invisibleButton("##pe_sel_" + i, labelWidth, 18f)) {
-                selectedPatternEntryIdx = i;
-            }
-            ImGuiMinecraftOverlay.submitBlock(e.getBlockId(), ep.x + 1f, ep.y + 1f, 16f);
-            var dl = ImGui.getWindowDrawList();
-            dl.pushClipRect(ep.x + 20f, ep.y, ep.x + labelWidth, ep.y + 18f, true);
-            dl.addText(ep.x + 20f, ep.y + (18f - ImGui.getTextLineHeight()) * 0.5f,
-                ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.TEXT)), txt(e.getBlockId()));
-            dl.popClipRect();
-            if (entries.size() > 1 && ImGui.beginDragDropSource()) {
-                ImGui.setDragDropPayload(PATTERN_ENTRY_PAYLOAD, e, imgui.flag.ImGuiCond.Once);
-                ImGui.textUnformatted(txt(e.getBlockId()));
-                ImGui.endDragDropSource();
-            } else if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(e.getBlockId(), entries.size() > 1 ? tr("gui.pattern.tip.reorder") : null);
-            }
-
-            if (entries.size() > 1) {
-                ImGui.sameLine(0, 2f);
-                if (i > 0 && smallButton("^##up_" + i)) {
-                    moveFrom = i;
-                    moveTo = i - 1;
-                }
-                if (i < entries.size() - 1) {
-                    if (i > 0) ImGui.sameLine(0, 2f);
-                    if (smallButton("v##dn_" + i)) {
-                        moveFrom = i;
-                        moveTo = i + 1;
-                    }
-                }
-            }
-
-            if (weighted) {
-                ImGui.sameLine(Math.max(88f, cw - 72f));
-                ImFloat wt = new ImFloat((float) e.getWeight());
-                ImGui.setNextItemWidth(42f);
-                if (ImGui.dragFloat("##wt_" + i, wt.getData(), BlockPatternModel.integerMode ? 0.5f : 0.5f,
-                    BlockPatternModel.integerMode ? 1f : 0.1f, 100f,
-                    BlockPatternModel.integerMode ? "%.0f" : "%.1f")) {
-                    patternModel.setShare(i, wt.get());
-                    commitPatternModel();
-                }
-                ImGui.sameLine(0, 2f);
-                if (drawPillButton(e.isLocked() ? "L" : "-", "##lk_" + i, e.isLocked())) {
-                    e.setLocked(!e.isLocked());
-                }
-                if (ImGui.isItemHovered()) {
-                    ImGuiWidgets.tooltip(tr("gui.pattern.tip.lock"), null);
-                }
-            } else {
-                ImGui.sameLine(Math.max(88f, cw - 42f));
-                ImGuiWidgets.note("#" + (i + 1));
-            }
-
-            if (entries.size() > 1) {
-                ImGui.sameLine(0, 2f);
-                if (smallButton("x##pe_" + i)) {
-                    remove = i;
-                }
-            }
-            ImGui.endGroup();
-            if (ImGui.beginDragDropTarget()) {
-                var dropped = ImGui.acceptDragDropPayload(PATTERN_ENTRY_PAYLOAD, BlockPatternModel.PatternEntry.class);
-                if (dropped != null && dropped != e) {
-                    moveFrom = entries.indexOf(dropped);
-                    moveTo = i;
-                }
-                ImGui.endDragDropTarget();
-            }
-        }
-        if (moveFrom >= 0) {
-            patternModel.moveEntry(moveFrom, moveTo);
-            selectedPatternEntryIdx = moveTo;
-            commitPatternModel();
-        } else if (remove >= 0) {
-            patternModel.removeEntry(remove);
-            if (selectedPatternEntryIdx > remove) selectedPatternEntryIdx--;
-            selectedPatternEntryIdx = Math.max(0, Math.min(selectedPatternEntryIdx, entries.size() - 1));
-            commitPatternModel();
-        }
-    }
-
-    private void drawPatternQuickFooter(float paneW) {
-        // Special native pattern functions
-        String[][] specials = {
-            {"existing()", "gui.pattern.special.keep"},
-            {"hand()", "gui.pattern.special.hand"},
-            {"hotbar()", "gui.pattern.special.hotbar"},
-            {"biomesurface()", "gui.pattern.special.biome"},
-            {"clipboard()", "gui.pattern.special.clipboard"},
-            {"darken()", "gui.pattern.special.darken"},
-            {"lighten()", "gui.pattern.special.lighten"}
-        };
-        for (int i = 0; i < specials.length; i++) {
-            String tok = specials[i][0];
-            String lbl = tr(specials[i][1]);
-            if (i > 0) wrapSameLineIfFits(ImGui.calcTextSize(lbl).x + 10f, 2f);
-            boolean active = tok.equals(patternModel.getRawSpecialPattern());
-            if (drawPillButton(lbl, "##sp_" + i, active)) {
-                patternModel.setSpecialPattern(tok);
-                commitPatternModel();
-            }
-            if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(tok, null);
-            }
-        }
-
-        // 6 quick-switch multi-pattern slots (Left: load or save if empty; Right: save; Shift+Right: clear)
-        ImGui.alignTextToFramePadding();
-        ImGuiWidgets.note(tr("gui.pattern.slots_label"));
-        ImGui.beginChild("##pattern_slot_strip", 0f, ImGui.getFrameHeightWithSpacing() + ImGui.getStyle().getScrollbarSize(),
-            false, ImGuiWindowFlags.HorizontalScrollbar);
-        String[] quickPatternSlots = EditorConfigPersistenceManager.getUserPatternPresets();
-        for (int s = 0; s < quickPatternSlots.length; s++) {
-            if (s > 0) ImGui.sameLine(0, 2f);
-            String slotVal = quickPatternSlots[s];
-            boolean empty = slotVal == null || slotVal.isBlank();
-            boolean active = !empty && slotVal.equals(CurrentMaterial.get());
-            if (drawPillButton(empty ? String.valueOf(s + 1) : "[" + (s + 1) + "]", "##qslot_" + s, active)) {
-                if (empty) {
-                    storePatternSlot(s, CurrentMaterial.get());
-                    EditorState.get().showToast(tr("gui.pattern.storage.saved", s + 1), false);
-                } else {
-                    patternModel.loadFromPatternString(slotVal);
-                    commitPatternModel();
-                    EditorState.get().showToast(tr("gui.pattern.storage.loaded", s + 1), false);
-                }
-            }
-            if (ImGui.isItemClicked(1)) {
-                if (ImGui.getIO().getKeyShift()) {
-                    storePatternSlot(s, "");
-                } else {
-                    storePatternSlot(s, CurrentMaterial.get());
-                    EditorState.get().showToast(tr("gui.pattern.storage.saved", s + 1), false);
-                }
-            }
-            if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(
-                    empty ? tr("gui.pattern.slot.empty_tip", s + 1) : tr("gui.pattern.slot.saved_tip", s + 1, slotVal),
-                    null
-                );
-            }
-        }
-
-        ImGuiFit.endChild();
-
-        // Named preset pack bar ($name save, /bp custom preset export, /bp custom preset list)
-        float saveBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_save")).x + 12f);
-        float packsBtnW = Math.max(44f, ImGui.calcTextSize(tr("gui.pattern.preset_packs")).x + 12f);
-        ImGui.setNextItemWidth(Math.max(54f, paneW - saveBtnW - packsBtnW - 10f));
-        ImGui.inputTextWithHint("##pat_preset_name", tr("gui.pattern.preset_name_hint"), patternPresetName);
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.pattern.preset_save") + "##pat_save_var")) {
-            String pname = patternPresetName.get().trim().replaceAll("[^a-zA-Z0-9_\\-]", "_");
-            String pat = CurrentMaterial.get();
-            if (!pname.isEmpty() && pat != null && !pat.isBlank()) {
-                GuiEditorPackets.bpCommand("custom arguments add " + pname + " " + pat);
-                GuiEditorPackets.bpCommand("custom preset export " + pname + " patterns");
-            }
-        }
-        ImGui.sameLine(0, 4f);
-        if (smallButton(tr("gui.pattern.preset_packs") + "##pat_list_packs")) {
-            GuiEditorPackets.bpCommand("custom preset list");
-        }
-    }
-
-    private void drawPatternRightPane(Set<String> visibleControlIds) {
-        float paneW = Math.max(120f, ImGui.getContentRegionAvail().x);
-        List<BlockCatalogRegistry.BlockCatalogEntry> catalog = BlockCatalogRegistry.query(
-            selectedCatalogCategory, selectedShapeFilter, selectedColorFilter, catalogSearch.get()
-        );
-
-        // 1. Search bar + clear + match count + Add/Replace click mode toggle
-        visibleControlIds.add("catalog.search");
-        String modeLbl = tr(catalogReplaceMode ? "gui.pattern.catalog.mode_replace" : "gui.pattern.catalog.mode_add");
-        float modeBtnW = Math.max(46f, ImGui.calcTextSize(modeLbl).x + 12f);
-        String countTxt = String.valueOf(catalog.size());
-        float countW = ImGui.calcTextSize(countTxt).x + 6f;
-        boolean hasQuery = !catalogSearch.get().isEmpty();
-        float clrW = hasQuery ? 20f : 0f;
-        float searchW = Math.max(60f, paneW - modeBtnW - countW - clrW - 12f);
-        ImGui.setNextItemWidth(searchW);
-        ImGui.inputTextWithHint("##cat_search", tr("gui.pattern.search_blocks"), catalogSearch);
-        if (hasQuery) {
-            ImGui.sameLine(0, 2f);
-            if (smallButton("x##cat_clr")) {
-                catalogSearch.set("");
-            }
-        }
-        ImGui.sameLine(0, 4f);
-        ImGuiWidgets.note(countTxt);
-        ImGui.sameLine(0, 4f);
-        if (drawPillButton(modeLbl, "##cat_click_mode", catalogReplaceMode)) {
-            catalogReplaceMode = !catalogReplaceMode;
-        }
-
-        // 2. Category filter pills
-        BlockCatalogRegistry.Category[] cats = BlockCatalogRegistry.DISPLAY_ORDER;
-        for (int i = 0; i < cats.length; i++) {
-            BlockCatalogRegistry.Category cat = cats[i];
-            String lbl = tr(cat.labelKey);
-            if (i > 0) wrapSameLineIfFits(ImGui.calcTextSize(lbl).x + 10f, 2f);
-            if (drawPillButton(lbl, "##ccat_" + cat.name(), selectedCatalogCategory == cat)) {
-                selectedCatalogCategory = cat;
-            }
-            if (ImGui.isItemHovered()) {
-                ImGuiWidgets.tooltip(lbl, tr(cat.descKey));
-            }
-        }
-
-        // 3. Shape filter pills
-        BlockCatalogRegistry.ShapeFilter[] shapes = BlockCatalogRegistry.ShapeFilter.values();
-        for (int i = 0; i < shapes.length; i++) {
-            BlockCatalogRegistry.ShapeFilter sf = shapes[i];
-            String lbl = tr(sf.labelKey);
-            if (i > 0) wrapSameLineIfFits(ImGui.calcTextSize(lbl).x + 10f, 2f);
-            if (drawPillButton(lbl, "##cshp_" + sf.name(), selectedShapeFilter == sf)) {
-                selectedShapeFilter = sf;
-            }
-        }
-
-        // 4. 16-Color swatch strip + reset filters button
-        BlockCatalogRegistry.ColorFilter[] colors = BlockCatalogRegistry.ColorFilter.values();
-        var dlSw = ImGui.getWindowDrawList();
-        for (int i = 0; i < colors.length; i++) {
-            BlockCatalogRegistry.ColorFilter cf = colors[i];
-            boolean sel = selectedColorFilter == cf;
-            if (i > 0) wrapSameLineIfFits(cf == BlockCatalogRegistry.ColorFilter.ALL ? 26f : 13f, 2f);
-            if (cf == BlockCatalogRegistry.ColorFilter.ALL) {
-                if (drawPillButton(tr(cf.labelKey), "##ccol_all", sel)) {
-                    selectedColorFilter = BlockCatalogRegistry.ColorFilter.ALL;
-                }
-            } else {
-                imgui.ImVec2 cp = ImGui.getCursorScreenPos();
-                if (ImGui.invisibleButton("##ccol_" + cf.name(), 12f, 12f)) {
-                    selectedColorFilter = sel ? BlockCatalogRegistry.ColorFilter.ALL : cf;
-                }
-                boolean hov = ImGui.isItemHovered();
-                dlSw.addRectFilled(cp.x, cp.y, cp.x + 12f, cp.y + 12f, ImGuiThemeBridge.abgr(cf.swatchRgb), 2f);
-                int bdr = sel ? 0xFFFFFFFF : (hov ? ImGuiThemeBridge.abgr(EditorStyle.get(EditorStyle.Token.ACCENT)) : 0x88000000);
-                dlSw.addRect(cp.x, cp.y, cp.x + 12f, cp.y + 12f, bdr, 2f, 0, sel ? 1.5f : 1f);
-                if (hov) {
-                    ImGuiWidgets.tooltip(tr(cf.labelKey), null);
-                }
-            }
-        }
-        boolean anyFilter = selectedCatalogCategory != BlockCatalogRegistry.Category.ALL
-            || selectedShapeFilter != BlockCatalogRegistry.ShapeFilter.ALL
-            || selectedColorFilter != BlockCatalogRegistry.ColorFilter.ALL
-            || !catalogSearch.get().isBlank();
-        if (anyFilter) {
-            wrapSameLineIfFits(46f, 4f);
-            if (smallButton(tr("gui.pattern.catalog.reset_filters") + "##cat_rst_flt")) {
-                selectedCatalogCategory = BlockCatalogRegistry.Category.ALL;
-                selectedShapeFilter = BlockCatalogRegistry.ShapeFilter.ALL;
-                selectedColorFilter = BlockCatalogRegistry.ColorFilter.ALL;
-                catalogSearch.set("");
-            }
-        }
-
-        ImGui.separator();
-
-        // 5. Full virtualized 3D block catalog grid (no 96-item cap)
-        float listH = Math.max(70f, ImGui.getContentRegionAvail().y);
-        if (ImGui.beginChild("##cat_list", 0f, listH, false)) {
-            if (catalog.isEmpty()) {
-                ImGuiWidgets.note(tr("gui.pattern.no_match"));
-            } else {
-                drawVirtualizedCatalogGrid(catalog);
-            }
-        }
-        ImGuiFit.endChild();
-    }
-
-    private void drawVirtualizedCatalogGrid(List<BlockCatalogRegistry.BlockCatalogEntry> catalog) {
-        float childW = ImGui.getContentRegionAvail().x;
-        float tile = 24f;
-        float gap = 3f;
-        int cols = Math.max(1, (int) ((childW + gap) / (tile + gap)));
-        int totalItems = catalog.size();
-        int totalRows = (totalItems + cols - 1) / cols;
-        var dl = ImGui.getWindowDrawList();
-        boolean shiftDown = ImGui.getIO().getKeyShift();
-        imgui.ImGuiListClipper.forEach(totalRows, new imgui.callback.ImListClipperCallback() {
-            @Override
-            public void accept(int row) {
-                int rowStart = row * cols;
-                int rowEnd = Math.min(totalItems, rowStart + cols);
-                for (int i = rowStart; i < rowEnd; i++) {
-                    var item = catalog.get(i);
-                    if (i > rowStart) ImGui.sameLine(0, gap);
-                    imgui.ImVec2 tp = ImGui.getCursorScreenPos();
-                    boolean inPattern = isBlockInModel(item.id());
-                    boolean isFav = FavoriteBlocks.contains(item.id());
-                    if (ImGui.invisibleButton("##cat_tile_" + i, tile, tile)) {
-                        if (shiftDown) {
-                            patternModel.setSingleBlock(item.id());
-                            selectedPatternEntryIdx = 0;
-                        } else if (catalogReplaceMode) {
-                            int idx = Math.max(0, Math.min(selectedPatternEntryIdx, patternModel.getEntries().size() - 1));
-                            patternModel.replaceEntry(idx, item.id());
-                        } else {
-                            patternModel.addShare(item.id());
-                            selectedPatternEntryIdx = Math.max(0, patternModel.getEntries().size() - 1);
-                        }
-                        commitPatternModel();
-                    }
-                    if (ImGui.isItemClicked(1)) {
-                        FavoriteBlocks.toggle(item.id());
-                    }
-                    boolean hov = ImGui.isItemHovered();
-                    int fill = EditorStyle.get(inPattern ? EditorStyle.Token.CHIP_ARMED
-                        : (hov ? EditorStyle.Token.BUTTON_HOVERED : EditorStyle.Token.BUTTON));
-                    int bdr = EditorStyle.get(inPattern || hov ? EditorStyle.Token.ACCENT : EditorStyle.Token.BORDER);
-                    dl.addRectFilled(tp.x, tp.y, tp.x + tile, tp.y + tile, ImGuiThemeBridge.abgr(fill), 2f);
-                    dl.addRect(tp.x, tp.y, tp.x + tile, tp.y + tile, ImGuiThemeBridge.abgr(bdr), 2f);
-                    ImGuiMinecraftOverlay.submitBlock(item.id(), tp.x + 4f, tp.y + 4f, 16f);
-                    if (isFav) {
-                        dl.addCircleFilled(tp.x + tile - 4f, tp.y + 4f, 2.0f, 0xFF30D0FF);
-                    }
-                    if (hov) {
-                        ImGuiWidgets.tooltip(
-                            item.displayName(),
-                            tr(catalogReplaceMode ? "gui.pattern.catalog.hint_replace" : "gui.pattern.catalog.hint_add", item.id())
-                        );
-                    }
-                }
-            }
-        });
-    }
-
     /** Opens the builder on the mask it will write: the brush's, or the one in force (asked from the server). */
     public void openMaskBuilder(boolean forBrush) {
         maskForBrush = forBrush;
@@ -1322,8 +683,12 @@ public final class ImGuiOverlayPanels {
         if (c.hasWhat()) {
             ImGui.sameLine(0, 4f);
             ImString w = new ImString(c.what == null ? "" : c.what, 256);
-            ImGui.setNextItemWidth(140f);
-            if (ImGui.inputText("##mw_" + id, w)) c.what = w.get();
+            if (c.kind == MaskRecipe.Kind.BIOME || c.kind == MaskRecipe.Kind.TEXT) {
+                ImGui.setNextItemWidth(140f);
+                if (ImGui.inputText("##mw_" + id, w)) c.what = w.get();
+            } else if (BlockField.draw("mw_" + id, "", w, 140f, "|")) {
+                c.what = w.get();
+            }
         }
         int min = c.kind == MaskRecipe.Kind.HEIGHT ? -2048 : 0;
         int max = switch (c.kind) {
@@ -1454,10 +819,9 @@ public final class ImGuiOverlayPanels {
 
     /** Fill and replace over the selection: which blocks (a mask), and what they become (blank: the current material). */
     public void drawReplaceSection(EditorState st, Runnable done) {
-        ImGui.setNextItemWidth(-1f);
-        ImGui.inputTextWithHint("##sec_from", tr("gui.panel.edit.replace_from"), replaceFromInput);
-        ImGui.setNextItemWidth(-1f);
-        ImGui.inputTextWithHint("##sec_to", CurrentMaterial.get(), replaceToInput);
+        float width = ImGui.getContentRegionAvail().x;
+        BlockField.draw("sec_from", tr("gui.panel.edit.replace_from"), replaceFromInput, width, "|");
+        BlockField.draw("sec_to", CurrentMaterial.get(), replaceToInput, width, ",");
         boolean selected = st != null && st.selectionPos1 != null && st.selectionPos2 != null;
         String from = replaceFromInput.get().replace(" ", "");
         if (!selected || from.isEmpty()) ImGui.beginDisabled();
@@ -1501,6 +865,7 @@ public final class ImGuiOverlayPanels {
     public String valueShown(String id) {
         return switch (id == null ? "" : id) {
             case "mask_builder.text" -> maskRecipe.text();
+            case "section.replace_from" -> replaceFromInput.get();
             case "deform.y" -> deformYInput.get();
             case "scatter.rows" -> scatterBlocks + " " + scatterWeights;
             case "sign.line1" -> signLine1.get();
@@ -1788,21 +1153,12 @@ public final class ImGuiOverlayPanels {
             changed = true;
         }
         ImGui.sameLine(0, 8f);
-        ImGui.setNextItemWidth(130f);
-        ImGui.inputTextWithHint("##sc_surf", tr("gui.scatter.surface_hint"), scatterSurfaceInput);
+        BlockField.draw("sc_surf", tr("gui.scatter.surface_hint"), scatterSurfaceInput, 150f, "|");
 
         for (int i = 0; i < scatterBlocks.size(); i++) {
-            float sx = ImGui.getCursorScreenPosX();
-            float sy = ImGui.getCursorScreenPosY();
-            ImGui.dummy(18f, 18f);
-            ImGuiMinecraftOverlay.submitBlock(scatterBlocks.get(i), sx, sy, 16f);
-            ImGui.sameLine(0, 4f);
-            ImString bIn = new ImString(scatterBlocks.get(i), 64);
-            ImGui.setNextItemWidth(120f);
-            if (ImGui.inputText("##scb_" + i, bIn)) {
-                scatterBlocks.set(i, bIn.get().trim());
-            }
-            changed |= ImGui.isItemDeactivatedAfterEdit();
+            ImString bIn = new ImString(scatterBlocks.get(i), 128);
+            if (BlockField.draw("scb_" + i, "", bIn, 142f, null)) scatterBlocks.set(i, bIn.get().trim());
+            changed |= BlockField.finished();
             ImGui.sameLine(0, 4f);
             ImInt w = new ImInt(scatterWeights.get(i));
             if (editableIntBox("scw_" + i, w, 1, 100, 56f)) {
@@ -1863,18 +1219,8 @@ public final class ImGuiOverlayPanels {
         List<String> stops = new ArrayList<>();
         for (int i = 0; i < st.gradientMultiStops.length; i++) {
             String blk = st.gradientMultiStops[i] == null ? "" : st.gradientMultiStops[i].trim();
-            float sx = ImGui.getCursorScreenPosX();
-            float sy = ImGui.getCursorScreenPosY();
-            ImGui.dummy(18f, 18f);
-            if (!blk.isEmpty()) {
-                ImGuiMinecraftOverlay.submitBlock(blk, sx, sy, 16f);
-            }
-            ImGui.sameLine(0, 4f);
-            ImString sIn = new ImString(blk, 64);
-            ImGui.setNextItemWidth(140f);
-            if (ImGui.inputText("##mgs_" + i, sIn)) {
-                st.gradientMultiStops[i] = sIn.get().trim();
-            }
+            ImString sIn = new ImString(blk, 128);
+            if (BlockField.draw("mgs_" + i, "", sIn, 162f, null)) st.gradientMultiStops[i] = sIn.get().trim();
             ImGui.sameLine(0, 4f);
             if (smallButton(tr("gui.gradient.set_current") + "##mgc_" + i)) {
                 st.gradientMultiStops[i] = CurrentMaterial.get();

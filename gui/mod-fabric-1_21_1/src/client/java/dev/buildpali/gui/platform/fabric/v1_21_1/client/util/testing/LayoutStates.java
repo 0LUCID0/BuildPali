@@ -13,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorUiSurface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ControlDensity;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClientPermissionStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CurrentMaterial;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
@@ -129,6 +130,10 @@ final class LayoutStates {
         for (String window : new String[]{"mask_builder.brush", "OPERATIONS", "deform", "scatter_studio", "entity_editor", "block_entity_editor"}) {
             both(out, "window-" + window, scr -> scr.openScreen(window));
         }
+        material(out, "one", "oak_stairs[facing=east,half=top]");
+        material(out, "one-plain", "stone");
+        material(out, "mix", "weight(50,stone_bricks),weight(30,oak_stairs[facing=east]),weight(20,existing())");
+        material(out, "gradient", "gradient(y,deepslate,stone,calcite)");
         both(out, "docks-narrow", scr -> { scr.setLeftDockWidth(130); scr.setRightDockWidth(130); });
         both(out, "docks-wide", scr -> { scr.setLeftDockWidth(300); scr.setRightDockWidth(300); });
         both(out, "left-closed", scr -> scr.setLeftCollapsed(true));
@@ -231,6 +236,14 @@ final class LayoutStates {
             EditorState.get().activeTool = "shape";
             set.accept(scr);
         }));
+    }
+
+    /** The material window on this material. */
+    private static void material(List<Target> out, String name, String material) {
+        both(out, "material-" + name, scr -> {
+            CurrentMaterial.set(material);
+            scr.openScreen(EditorScreenId.PATTERN.id);
+        });
     }
 
     private static void chat(List<Target> out, String name, List<AiChatMessage> messages) {

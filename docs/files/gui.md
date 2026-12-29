@@ -295,14 +295,18 @@ Dear ImGui core integration engine: GL3 context lifecycle, dynamic Hangul font a
 
 The editor's Dear ImGui panels: toolset launcher, tool options, right dock, overlay windows and their shared widgets.
 
+- `BlockCatalogGrid.java` — Every block to pick from (search, filters, the ones used last, icons); what a pick does is the Host's.
+- `BlockField.java` — A box to type a block in, with the block's icon before it that opens the block list: every field that takes a block.
+- `BlockStateRows.java` — One row per state a block has (facing, half, waterlogged), under the names the game's commands use.
 - `ImGuiEntityPanels.java` — The editor's entity screens: making and finding entities in the left dock, the picked one's values in the right.
 - `ImGuiLayoutBoard.java` — Interactive mobile-home-screen style workspace block board supporting live drag-and-drop between layout zones, animated sibling parting, insertion placeholder preview, and a Hidden tray.
-- `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Pattern, Mask Builder, schematic browser, studios, entity editors) and Settings.
+- `ImGuiOverlayPanels.java` — Draws the editor's overlay windows (Mask Builder, schematic browser, studios, entity editors) and Settings.
 - `ImGuiRightPanels.java` — Draws the right dock's panels: world rules quick bar, target, region, clipboard, World panel, monitoring and AI.
 - `ImGuiSettingsPanel.java` — The settings window: which settings there are, on which page and under which heading; SettingRows draws them.
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
+- `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
 - `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
 - `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
@@ -451,6 +455,7 @@ Client-side pattern editing data: the creative block catalog to pick from and th
 
 - `BlockCatalogRegistry.java` — 크리에이티브 인벤토리 블록 카탈로그 레지스트리 (BlockCatalogRegistry) 마인크래프트의 Registries#BLOCK에 등록된 모든 배치 가능한 블록을 카테고리별(건축, 자연, 색상, 기능, 전체)로 분류하고, 핵심 건축 자재(Stone, Planks, Concrete, Dirt 등)를 최우선 순위로 정렬하여 인덱싱한다.
 - `BlockPatternModel.java` — BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
+- `BlockStateText.java` — Reads and changes the [name=value] part of one block written as text, leaving the rest as it was typed.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/performance
 
@@ -621,13 +626,14 @@ Maintains editor selections, tools and synchronized client state.
 - `EditorState.java` — 에디터 확장 기능 상태 싱글톤.
 - `EditorToolInteractionState.java` — Manages viewport interaction states: mirror/symmetry, eyedropper, toasts, clipboard preview, and drag painting.
 - `EditorToolState.java` — 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
-- `FavoriteBlocks.java` — The favourite blocks (up to 32, newest first): the pattern editor's favourites category.
+- `FavoriteBlocks.java` — The blocks marked in the block list (up to 32, newest first), kept with the settings: its favourites category.
 - `FirstPersonToolMode.java` — 1st-person builder tool modes, flight speed multiplier, and hotbar preset swapper state.
 - `GuiStateManager.java` — GUI 상태 관리 - 모든 GUI 상태를 중앙에서 관리
 - `HistoryListStore.java` — The history view's rows as the server last sent them (core's history-list receiver calls #set by reflection): "time\twhat it did", the undo side first — most recent first — then the redo side, next first.
 - `JobListStore.java` — The player's edit jobs and the server's tick time as the server last sent them (core's jobs receiver calls #set by reflection); the job monitor and the monitoring panel ask again with #requestIfStale while they are dr...
 - `MaskRecipe.java` — A mask put together from conditions instead of typed: groups of conditions, where a block matches when every condition of any one group holds (the mask text's | between groups, & inside one, !
 - `NbtViewStore.java` — The NBT editor's target as the server last sent it (core's nbt-view receiver calls #set by reflection, on the client thread).
+- `RecentBlocks.java` — The blocks used last (up to 24, newest first), kept with the settings: the first row of every block list.
 - `RegistryIdStore.java` — The ids of registries the client doesn't get by itself - configured features, structures - as the server has them (vanilla's and every mod's).
 - `SavedViewStore.java` — Saved views (Axiom's Views): named camera spots — where the eye was and where it looked — kept per world or server in config/buildpali/views.json.
 - `SchematicListStore.java` — Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -802,7 +808,7 @@ ImGui UI panel, modal, style editor, mouse, keyboard, and client-state regressio
 - `UiPanelCases.java` — Editor harness cases: every panel and modal opens, window stacking and Escape, permission locks, docks and bars on small screens.
 - `UiSettingsStyleCases.java` — Mask, saved view, annotation, palette, rebuild, theme style, hotkeys, and settings cases.
 - `UiToolsPaletteCases.java` — Tool row, feature/structure/text tools, command palette, pattern bar, splitter, and responsive layout cases.
-- `WindowValueCases.java` — Editor harness case: each window opens on the value its dock, brush or block has now, and writes it back to the same place.
+- `WindowValueCases.java` — Editor harness cases: a block picked, changed and mixed in the material window, and each window opens on the value its dock, brush or block has now, and writes it back to the same place.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/vlm
 
@@ -1222,6 +1228,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/pattern
 
 - `BlockPatternModelShareTest.java` — The pattern bar's arithmetic: shares as percent or whole numbers, added, typed, locked, written out.
+- `BlockStateTextTest.java` — One block as text: its id, its states changed one at a time, and lists of blocks added to and taken from.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen
 
@@ -1246,6 +1253,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 - `ControlDensityTest.java` — Checks the three display densities, the command a tooltip names, and the key shown after a tool's or action's name.
 - `EditorSettingsTickBudgetTest.java` — Checks that the editor's settings show and restore the same edit tick budget default the server starts from.
 - `MaskRecipeTest.java` — The mask builder's recipe: conditions to mask text and back.
+- `RecentBlocksTest.java` — The blocks used last: newest first, each once, blocks only, and no shuffling while a mix is being adjusted.
 - `SavedViewStoreTest.java` — Checks saved camera views: reordering tabs and keeping symmetry and slice height, with defaults for old saves.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/tool

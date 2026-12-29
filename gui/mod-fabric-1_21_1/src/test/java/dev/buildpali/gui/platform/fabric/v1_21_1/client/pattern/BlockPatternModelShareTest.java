@@ -197,6 +197,10 @@ class BlockPatternModelShareTest {
         m.addShare("granite");
         assertEquals("granite", m.toPatternString());
 
+        m.setSpecialPattern("existing()");
+        m.mixIn("granite");
+        assertEquals("weight(50,existing()),weight(50,granite)", m.toPatternString());
+
         m.setSingleBlock("cobblestone");
         assertEquals("cobblestone", m.toPatternString());
     }

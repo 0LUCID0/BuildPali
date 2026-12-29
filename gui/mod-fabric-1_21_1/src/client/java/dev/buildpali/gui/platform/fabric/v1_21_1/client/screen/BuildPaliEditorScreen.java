@@ -2033,7 +2033,8 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             }
         }
 
-        if (windowManager.activePopup() != null && !isPointInOverlay(windowManager.activePopup(), mouseX, mouseY)) {
+        // a list opened from inside the popup may reach past its edge: a click there is not one outside
+        if (windowManager.activePopup() != null && !imguiAnyPopupOpen && !isPointInOverlay(windowManager.activePopup(), mouseX, mouseY)) {
             windowManager.closePopup();
             consumeNextPopupOutsideClick = true;
             ImGuiInputBridge.onMouseMove(mouseX, mouseY);
@@ -2595,11 +2596,15 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             return true;
         }
         if ("pattern.mode_int".equals(actionId)) {
-            overlayPanels.togglePatternUnits();
+            overlayPanels.pattern.toggleUnits();
+            return true;
+        }
+        if ("pattern.mix".equals(actionId) || "pattern.one".equals(actionId)) {
+            overlayPanels.pattern.setMixing("pattern.mix".equals(actionId));
             return true;
         }
         if ("pattern.apply".equals(actionId)) {
-            overlayPanels.applyPattern();
+            overlayPanels.pattern.apply();
             return true;
         }
         if ("toolset.expand".equals(actionId)) {
@@ -2674,11 +2679,11 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
         }
         if (overlayPanels.setReplaceText(controlId, text)) return true;
         if ("catalog.search".equals(controlId)) {
-            overlayPanels.catalogSearchInput().set(text == null ? "" : text);
+            overlayPanels.pattern.search().set(text == null ? "" : text);
             return true;
         }
         if ("pattern.share".equals(controlId)) {
-            return text != null && overlayPanels.setPatternShare(text);
+            return text != null && overlayPanels.pattern.setShare(text);
         }
         if ("material.input".equals(controlId)) {
             materialInput.set(text == null ? "" : text);

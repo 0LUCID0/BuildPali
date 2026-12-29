@@ -115,7 +115,7 @@
 | GS-AREA-07 | 상태바의 마우스 안내는 네 동작이 다 들어가면 네 개, 모자라면 앞의 두 개만 보이고, 늘 창의 한가운데에 있다 | 수동 | `BuildPaliEditorScreen` |
 | GS-AREA-08 | 저장한 시점은 상단바의 목록에서 고르고 저장한다. 월드 위의 탭 줄은 설정에서 켤 때만 나온다 | 수동 | `BuildPaliEditorScreen`, `EditorSettingsState` |
 
-- **재료 칸**: 현재 블록 재료(패턴)를 왼쪽 도크 맨 위에 기본적으로 보여 줍니다(설정에서 이동·숨김 가능). 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열립니다. 선택 작업 섹션에서는 패턴 편집기가 빠지고, 상단바의 패턴 버튼은 이 칸과 같은 창을 엽니다.
+- **재료 칸**: 현재 블록 재료(패턴)를 왼쪽 도크 맨 위에 기본적으로 보여 줍니다(설정에서 이동·숨김 가능). 누르면 패턴 창이 열립니다(`GS-LAYOUT-02`, `GS-MAT-01`). 선택 작업 섹션에서는 패턴 편집기가 빠지고, 상단바의 패턴 버튼은 이 칸과 같은 창을 엽니다.
 - **카테고리·동적 바로가기·블록 자유 배치 [정함]**:
   - **5영역 뼈대는 고정**, 안의 **작업 블록**(재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션, 우측 패널)은 설정의 레이아웃 편집에서 **표시 여부·배치 슬롯(`좌측 도크`, `상단 컨텍스트 바`, `우측 도크`, `플로팅 창`)·순서**를 자유롭게 바꿀 수 있으며 JSON으로 내보내거나 가져옵니다.
   - **좌측 명령 카테고리(깊이 제한 최대 2단계)**: `/bp` 명령 체계를 GUI로 재해석한 고정 6분류(`선택`, `편집`, `도형`, `조각·지형`, `칠하기`, `생성`)를 두고, 분류를 누르면 바로 실행 가능한 도구·하위 모드가 1단계만 펼쳐집니다(깊은 중첩 금지).
@@ -168,7 +168,7 @@
 | GS-MASK-03 | '적용할 블록' 칸은 칠하기 도구와 채우기 섹션에서는 기본에, 다른 도구에서는 고급 안에 있다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-MASK-04 | 칩으로 나타낼 수 없는 마스크 문법이 들어 있으면 기본 칸은 그 문법을 읽기 전용으로 보여 주고 "고급에서 편집"으로 안내한다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-LAYOUT-01 | 처음 배치의 왼쪽 도크는 위에서부터 재료 칸, 명령 카테고리, 동적 바로가기, 도구 옵션이다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
-| GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(카탈로그·즐겨찾기·미리 만든 패턴·최근 블록)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
+| GS-LAYOUT-02 | 재료 칸을 누르면 패턴 창(블록 목록·최근 블록·즐겨찾기·슬롯)이 열리고, 상단바의 패턴 버튼도 같은 창을 연다 | 수동 | `ImGuiOverlayPanels`, `EditorScreenId` |
 | GS-LAYOUT-03 | 좌측·상단 작업 블록(재료 칸·명령 카테고리·동적 바로가기·도구 옵션)은 레이아웃 편집에서 표시 여부, 배치 슬롯(좌측 도크·상단 컨텍스트 바·우측 도크 하단·플로팅 창), 순서를 바꾸고 JSON으로 내보내고 가져온다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiLayoutBoard` |
 | GS-LAYOUT-04 | 좌측 도구 목록은 도구 타일의 격자이고, 비슷한 도구는 폴더 타일 하나로 묶인다. 폴더를 누르면 그 안의 도구가 한 단계만 펼쳐진다 | `ui.toolset_launcher` | `LeftToolCatalog`, `ImGuiToolsetLauncher` |
 | GS-LAYOUT-05 | 동적 바로가기는 처음에 비어 있고 빈 상태 안내만 보인다 | `EditorWorkspaceLayoutTest` | `EditorWorkspaceLayout`, `ImGuiToolsetLauncher` |
@@ -189,6 +189,10 @@
 | GS-LAYOUT-20 | 선택 도구의 옵션은 기존 선택과 합치는 방식과 끄는 모양을 제목으로 나누고, 바로 실행되는 선택 해제는 선으로 가른다. 한 줄 막대에서는 묶음 사이에 세로선이 있다 | 수동 | `ImGuiToolOptionsPanel`, `ImGuiWidgets` |
 | GS-LAYOUT-21 | 살펴보기는 고른 것의 패널로 바뀐다: 영역을 고르면 영역 정보, 도구 없이 블록을 누르면 바라보는 블록, 엔티티를 고르면 엔티티. 다른 활동을 보고 있거나 도크가 접혀 있으면 그대로 두고, 값을 입력하는 중이거나 제목의 핀으로 고정했으면 바꾸지 않는다 | `ui.inspector_follows_pick` | `BuildPaliEditorScreen`, `EntityGizmoController` |
 | GS-LAYOUT-22 | 슬라이더와 도크 경계는 부드럽게 끌리다가 자주 쓰는 자리에서 살짝 걸렸다 풀린다: 끌기 시작한 값, 설정의 기본값, 90도, 원래 크기, 백분율의 1/4 단위, 도크의 기본 너비. 걸림이 풀릴 때 값이 튀지 않는다 | `SliderRestTest`, `ui.slider_rests_on_marks` | `SliderRest`, `ImGuiWidgets`, `SettingRows`, `BuildPaliEditorScreen` |
+| GS-MAT-01 | 패턴 창은 한 블록에서 시작한다: 목록의 블록을 누르면 그 블록으로 바뀌고, 상태(방향, 반쪽, 물에 잠김 등)를 골라 바꾼다. 기본값인 상태는 글에 적지 않는다 | `ui.one_block_grows_into_a_mix`, `BlockStateTextTest` | `PatternWindow`, `BlockStateRows`, `BlockStateText` |
+| GS-MAT-02 | Shift+클릭이나 `섞기` 탭이 여러 블록의 섞기로 넓히고, `한 블록` 탭은 고른 칸만 남긴다. 그 블록을 그대로 두고 `섞기`로 돌아오면 원래 섞기가 그대로 있다. 유지·손 같은 특별한 재료도 섞을 수 있다 | `ui.one_block_grows_into_a_mix`, `BlockPatternModelShareTest` | `PatternWindow`, `BlockPatternModel` |
+| GS-MAT-03 | 블록을 받는 칸(바꾸기, 마스크 조립, 흩뿌리기, 다중 그라데이션, 블록 디스플레이)은 앞의 아이콘을 눌러 같은 목록에서 고른다. 여러 개를 받는 칸은 Shift+클릭으로 더하고 뺀다 | `ui.one_block_grows_into_a_mix`, `BlockStateTextTest` | `BlockField`, `BlockCatalogGrid` |
+| GS-MAT-04 | 최근에 쓴 블록은 목록의 첫 줄에 나오고, 최근 블록과 즐겨찾기는 다시 시작해도 남는다 | `RecentBlocksTest` | `RecentBlocks`, `FavoriteBlocks`, `EditorSettingsDtoMapper` |
 | GS-OVL-01 | 팝업은 뒤를 어둡게 하지 않고 키보드 포커스를 가져가며, Esc·바깥 클릭·실행으로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-02 | 모달은 뒤를 어둡게 하고 키보드 포커스를 가져가며, Esc와 확인/취소로 닫힌다 | 수동 | `ImGuiWindowManager`, `BuildPaliEditorScreen` |
 | GS-OVL-03 | 창은 뒤를 어둡게 하지 않고 누를 때만 키보드 포커스를 받으며, 닫기 버튼으로 닫힌다 | 수동 | `ImGuiWindowManager` |
