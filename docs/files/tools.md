@@ -27,7 +27,7 @@ Paper Bukkit plugin probe for the dedicated-server A/B benchmark harness, compil
 ## tools/mcp-bridge
 
 - `README.md` — BuildPali MCP stdio-to-HTTP Bridge
-- `buildpali-mcp-stdio.ps1` — Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the bearer token.
+- `buildpali-mcp-stdio.ps1` — Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the program's key.
 
 ## tools/scripts
 

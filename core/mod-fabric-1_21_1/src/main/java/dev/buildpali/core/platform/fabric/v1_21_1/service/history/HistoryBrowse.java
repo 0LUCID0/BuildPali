@@ -1,6 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.history;
 
+import com.mojang.authlib.GameProfile;
 import dev.buildpali.api.msg.InputException;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
 import net.minecraft.server.world.ServerWorld;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.world.BlockPos3i;
@@ -40,12 +42,28 @@ public final class HistoryBrowse {
         return (s / 86_400) + "d";
     }
 
+    /** The player or outside builder a command names, or null when the server knows none. */
+    public static UUID idOf(MinecraftServer server, String name) {
+        var builder = KnownBuilders.named(name);
+        if (builder != null) return builder.id();
+        var online = server.getPlayerManager().getPlayer(name);
+        if (online != null) return online.getUuid();
+        return server.getUserCache() == null ? null : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
+    }
+
+    /** Whether the edits of {@code id} are {@code caller}'s to undo: their own, or those of a builder they own. */
+    public static boolean isOwn(ServerPlayerEntity caller, UUID id) {
+        var builder = KnownBuilders.known(id);
+        return caller.getUuid().equals(builder != null ? builder.owner() : id);
+    }
+
     /** The name of the player a history source belongs to, or the source id itself. */
     public static String nameOf(MinecraftServer server, String sourceId) {
         try {
             UUID id = UUID.fromString(sourceId);
             ServerPlayerEntity online = server.getPlayerManager().getPlayer(id);
             if (online != null) return online.getGameProfile().getName();
+            if (KnownBuilders.known(id) != null) return KnownBuilders.known(id).name();
             if (server.getUserCache() != null) {
                 var known = server.getUserCache().getByUuid(id);
                 if (known.isPresent()) return known.get().getName();

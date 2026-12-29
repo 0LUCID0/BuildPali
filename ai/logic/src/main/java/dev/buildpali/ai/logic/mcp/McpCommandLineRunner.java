@@ -13,8 +13,16 @@ import java.util.List;
  */
 public interface McpCommandLineRunner {
 
-    /** Runs {@code line} (no leading slash) as {@code caller}; never throws for a refused command. */
-    Result run(McpCallerContext caller, String line);
+    /**
+     * Runs {@code line} (no leading slash) as {@code caller}; never throws for a refused command.
+     * {@code approved}: the caller's owner said yes to this line, so it reaches as far as the owner does.
+     */
+    Result run(McpCallerContext caller, String line, boolean approved);
+
+    /** The commands {@code line} becomes once its variables are filled in: each is checked against the caller's level. */
+    default List<String> lines(McpCallerContext caller, String line) {
+        return Collections.singletonList(line);
+    }
 
     /**
      * Validates {@code line} without executing or mutating the world. Platforms override this to check against the

@@ -633,13 +633,17 @@
 |----|------|------|-----------|
 | CMD-AI-07 | `ai evaluate/colorvariance/analyzetree`는 선택 영역 건축물을 분석해 알려 준다 | 수동 | `AiCommands` |
 
-#### 7. MCP 도구 서버 (`/bp ai mcp`)
+#### 7. 외부 프로그램 연결 (`/bp ai mcp`)
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
-| CMD-AI-MCP-01 | `ai mcp start [포트]`는 127.0.0.1에 MCP 서버를 연다(기본 포트 25580). `status`·`stop`으로 보고 멈춘다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `AiMcpHandler`, `FabricMcpService`, `McpServerConfig` |
-| CMD-AI-MCP-02 | 외부 에이전트의 편집 제안은 `proposals`로 보고 `approve`·`apply`·`reject`로 처리한다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `FabricMcpService`, `AiMcpHandler` |
+| CMD-AI-MCP-01 | `ai mcp start [포트]`는 이 컴퓨터(127.0.0.1)에서만 닿는 MCP 서버를 연다(기본 포트 25580, 꺼진 채로 시작). `status`·`stop`으로 보고 멈춘다. 열쇠 파일을 읽을 수 없으면 열지 않는다 | `FabricMcpServiceTest`, `mcp.propose_ghost_apply_and_reject` | `FabricMcpService`, `AiMcpHandler`, `McpServerConfig` |
+| CMD-AI-MCP-02 | 외부 프로그램의 제안(블록 또는 명령)은 주인의 채팅에 적용·거절 단추와 함께 뜨고, 블록이면 주인에게만 고스트로 보인다. `proposals`·`approve`·`apply`·`reject`는 자기 프로그램의 제안만 다룬다. 한 프로그램은 32개까지 기다리게 둘 수 있고, 제안한 월드에 주인이 있을 때만 적용된다 | `FabricMcpServiceTest`, `McpToolServerTest`, `mcp.propose_ghost_apply_and_reject` | `McpProposalStore`, `FabricMcpService`, `FabricMcpGhostBridge`, `AiMcpHandler` |
 | CMD-AI-MCP-03 | `ai mcp trace [on/off]`는 로컬 트레이스 기록을 보여 주거나 켜고 끈다 | `FabricMcpServiceTest` | `FabricMcpService`, `AiMcpHandler` |
+| CMD-AI-MCP-04 | `ai mcp key add <이름> [단계]`는 외부 프로그램 하나를 그 플레이어의 것으로 허락하고 열쇠를 그 플레이어에게만 한 번 보여 준다(파일에는 해시만). 한 플레이어가 8개까지. `key list`·`level`·`remove`로 관리하고, 지우면 그 열쇠는 바로 쓸 수 없다 | `AccessKeysTest`, `FabricMcpServiceTest` | `AccessKeys`, `AiMcpHandler`, `FabricMcpService` |
+| CMD-AI-MCP-05 | 단계는 넷이다. `look`은 읽기만, `propose`(기본)는 모든 편집이 주인의 승인을 기다림, `selection`은 주인이 지금 선택한 영역 안에서만 스스로 편집하고 밖은 제안, `owner`는 주인이 할 수 있는 곳 어디나 스스로 편집. 되돌리기도 편집이라 `selection`부터 스스로 하고, 선택 영역 밖의 편집은 주인만 되돌린다. 바꾼 단계는 다음 요청부터 적용된다 | `McpToolServerTest`, `mcp.levels` | `AccessLevel`, `McpToolServer`, `OwnedBuilder` |
+| CMD-AI-MCP-06 | 외부 프로그램은 주인의 권한 노드·땅 보호·작업량 한도를 요청할 때마다 물어 그보다 많이 하지 못하고, 주인이 게임에 없으면 아무것도 하지 못한다. 주인이 OP여도 서버 명령은 [CMD-PERM-08](#명령어-동작-명세)대로 거절한다 | `McpToolServerTest`, `mcp.levels` | `OwnedBuilder`, `KnownBuilders`, `PermissionService`, `FabricLandProtectionService`, `AiCommandPolicy` |
+| CMD-AI-MCP-07 | 외부 프로그램은 자기 이름(`주인.이름`)의 선택·클립보드·기록을 따로 가진다. 주인은 `ai mcp undo <이름> [횟수]`로 그 편집만 되돌리고, `history list`·`rollback`에도 그 이름을 쓸 수 있다 | `mcp.levels` | `OwnedBuilder`, `FabricMcpService`, `HistoryBrowse` |
 
 ## 선택 영역 동작 명세
 

@@ -47,7 +47,7 @@ BuildPali 도구는 크리에이티브용입니다. 서바이벌·모험 모드 
 | `buildpali.args.global` | 2 | 전역 `$변수` 설정 |
 | `buildpali.preset.manage` | 2 | 서버 공용 프리셋 팩 가져오기·내보내기·활성화·비활성화·삭제. 목록과 상세 정보는 권한 없이 조회할 수 있음 |
 | `buildpali.editor` | 2 | 에디터 화면 열기 |
-| `buildpali.ai` | 2 | AI 명령. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
+| `buildpali.ai` | 2 | AI 명령과 외부 프로그램 연결(`/bp ai mcp key`). 외부 프로그램은 허락한 플레이어의 권한을 넘지 못함. AI는 건축 명령만 실행할 수 있고, OP가 쓰더라도 `/op` 같은 서버 명령과 서버 설정은 실행하지 못함 |
 | `buildpali.bypass.protection` | 4 | 땅 보호 건너뛰기 우회 |
 | `buildpali.tutorial.apply` | 4 | 멀티플레이 튜토리얼 실제 월드 적용 |
 
@@ -162,6 +162,7 @@ buildpali.history,server.region.undo
 | `buildpali/selections.json` | 플레이어 선택 영역. 30일, 최대 1000명분 보관. 접속하면 복원 |
 | `buildpali/permissions.csv` | 권한 노드 이름 바꾸기 |
 | `buildpali-core.json`의 반경 한도 | `maxBrushRadius`(브러시 반경: 기본 64, 1~128), `maxShapeRadius`(한 번 클릭하는 도형: 기본 64, 최대 64), `maxBiomeRadius`(바이옴 브러시: 기본 64, 최대 256), `maxSearchRadius`(주변 탐색 반경: 기본 128, 1~512), `maxWorkloadRadius`(도구 채우기·쌓기 거리·개수: 기본 256, 1~512). `/bp tool brush`, `/bp tool bind flood`/`stacker`, `/bp near` 명령과 에디터의 슬라이더·Ctrl+휠은 접속한 서버의 이 값과 `maxSelectionVolume`·`clipboardMaxBlocks`·기록 개수에서 멈춥니다 |
+| `buildpali/mcp/keys.json` | 허락한 외부 프로그램의 이름·주인·단계와 열쇠의 해시. 지우면 모든 연결이 끊김 |
 | `buildpali/schematics/` | 설계도. 저장은 바닐라 구조물 `.nbt`. 3D I/O 모듈이 있으면 `.schem`, `.schematic`, `.litematic`도 읽음. `config/worldedit/schematics`의 파일도 목록에 함께 나옴(BuildPali에서 지우지 않음. `/bp schematic export`만 그 폴더에 씀) |
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#서버-관리-동작-명세)

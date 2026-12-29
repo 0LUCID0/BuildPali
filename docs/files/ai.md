@@ -120,21 +120,22 @@ Provides multi-tier interactive world synthesis (pure Redstone Survival vs Comma
 
 Package dev.buildpali.ai.logic.mcp.
 
-- `EditProposal.java` — Staged edit proposal created by MCP write tools prior to approval and world application.
+- `AccessKeys.java` — The outside programs players let in, each with a key of its own: whose it is, its name and its AccessLevel.
+- `AccessLevel.java` — How much an outside program may do by itself for the player who let it in; never more than that player may.
+- `EditProposal.java` — An edit an outside program wants to make, held until it is approved and applied: blocks to write, or a command line.
 - `InMemoryMcpWorldAccess.java` — Pure-Java in-memory McpWorldAccess implementation for testing and dry-run staging.
-- `McpCallerContext.java` — Per-session caller identity and permission context for MCP tool calls.
+- `McpCallerContext.java` — Who makes an MCP call: an outside program (#getId, the source of its edits, selection and clipboard), the player it works for, how much it may do alone, and that player's rights, asked at each call.
 - `McpCommandLineRunner.java` — Runs a /bp command line as the MCP caller through the game's own command parser, so a tool call gets the same type, range and permission checks as a typed command; the platform supplies it.
-- `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer with bearer token authentication.
+- `McpHttpServer.java` — Local-only Streamable HTTP transport for McpToolServer: the bearer key says which outside program calls.
 - `McpProposalStore.java` — Thread-safe in-memory store for staged MCP EditProposal instances.
 - `McpSchemaGenerator.java` — Generates versioned (v1) MCP tool schemas and converts CommandSpec metadata into MCP-compatible JSON Schema definitions.
 - `McpServerConfig.java` — Configuration for the BuildPali MCP v1 tool server.
 - `McpStdioBridge.java` — Lightweight stdio-to-HTTP JSON-RPC 2.0 bridge so stdio-only MCP clients (Claude Desktop, Cursor, Codex, etc.) can connect to BuildPali's local loopback McpHttpServer.
 - `McpStructureIntegrityValidator.java` — Pre-application 3D-SVG structural integrity validator for EditProposal voxel assemblies.
-- `McpTokenManager.java` — Loads, generates, and validates the bearer authentication token stored at config/buildpali/mcp-token.
 - `McpToolServer.java` — Answers MCP JSON-RPC tool calls from outside AI clients with BuildPali selection, region, edit and history tools.
 - `McpTraceDatasetFilter.java` — Classifies sanitized MCP JSONL trace entries into positive (approved), negative (undo / rejected), and neutral/filtered buckets for ROADMAP phase 2 evaluation.
 - `McpTraceRecorder.java` — Local opt-in recorder capturing sanitized MCP tool interactions (no PII, server host, or chat logs).
-- `McpWorldAccess.java` — World adapter interface used by the MCP tool server in pure-Java logic.
+- `McpWorldAccess.java` — The world as the MCP tools read and change it.
 
 ## ai/logic/src/main/java/dev/buildpali/ai/logic/pipeline
 
@@ -359,11 +360,13 @@ Regression tests for ai logic analysis evaluation behavior.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/mcp
 
+- `AccessKeysTest.java` — Each program has a key, an owner and a level of its own, which survive a restart; the key itself is kept nowhere.
 - `McpGoldenEvaluationTest.java` — ROADMAP Phase 2 golden evaluation & opt-in trace filtering test suite.
 - `McpPelicanBenchmarkTest.java` — ROADMAP Phase 2: 3D-SVG pre-application structural integrity & "3D Pelican" composite golden benchmark.
 - `McpSchemaContractTest.java` — Schema contract test comparing generated MCP v1 schemas against the pinned resource file.
 - `McpStdioBridgeTest.java` — End-to-end test for McpStdioBridge forwarding NDJSON requests over HTTP to McpHttpServer.
 - `McpToolServerTest.java` — Unit tests covering MCP-01..MCP-10 and NF-10 security/approval/undo boundaries.
+- `TestCallers.java` — Outside programs for the MCP tests: their level, and their owner's rights.
 
 ## ai/logic/src/test/java/dev/buildpali/ai/logic/pipeline
 
@@ -454,7 +457,7 @@ Dispatches player requests to AI planning and analysis services.
 - `AiAnalysisHandler.java` — 구조/나무 분석 명령 핸들러 (i18n).
 - `AiConfigHandler.java` — /bp ai configuration 서브커맨드 핸들러 (i18n).
 - `AiHistoryHandler.java` — /bp ai history 서브커맨드 핸들러 (i18n).
-- `AiMcpHandler.java` — /bp ai mcp ...
+- `AiMcpHandler.java` — /bp ai mcp ...: turning the local connection on, letting outside programs in with a key and a level, and deciding on what they propose.
 - `AiPlanHandler.java` — /bp ai plan ...
 - `AiStatusHandler.java` — /bp ai status 명령 핸들러.
 - `BuildEvaluationHandler.java` — 건축물 평가(Build Evaluation) 및 리소스팩 색상 편차(Color Variance) 분석 핸들러.
@@ -494,11 +497,12 @@ Prepares build requests and execution context for AI commands.
 
 Connects the local MCP server to Fabric world access, proposal previews and server lifecycle events.
 
-- `FabricMcpCommandRunner.java` — Runs MCP command.run lines as the calling player on the server thread, through the server's own dispatcher, so a tool call is checked (types, ranges, permission nodes) exactly as the same command typed in chat.
+- `FabricMcpCommandRunner.java` — Runs an outside program's command lines through the server's own dispatcher as its OwnedBuilder, so a tool call is checked (types, ranges, permission nodes) exactly as the same command typed in chat by its owner.
 - `FabricMcpCoreServices.java` — The core's selections, clipboards and history as the MCP tools read and change them, so that an assistant works on the same ones as the player.
 - `FabricMcpGhostBridge.java` — Shows the blocks of a proposed MCP edit (EditProposal) as ghost blocks to the players it concerns.
 - `FabricMcpService.java` — Runtime lifecycle manager for the BuildPali Fabric MCP v1 HTTP JSON-RPC server.
-- `FabricMcpWorldAccess.java` — Fabric McpWorldAccess adapter backed by the active ServerWorld, falling back to an in-memory world when no server world is active (e.g., headless tests).
+- `FabricMcpWorldAccess.java` — The world an outside program's owner stands in.
+- `ServerThread.java` — Runs what an MCP call reads or changes on the server thread; a call that gets no answer fails instead of guessing one.
 
 ## ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/mixin
 

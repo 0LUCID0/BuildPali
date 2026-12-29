@@ -72,7 +72,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             // (system prompt and MCP command.list) is told the commands that exist.
             ServerLifecycleEvents.SERVER_STARTED.register(server -> {
                 learnCommands(server.getCommandManager().getDispatcher());
-                aiRuntime.setActiveWorld(server.getOverworld());
+                aiRuntime.setServer(server);
                 aiRuntime.getMcpService().setCommandLineRunner(
                         new dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpCommandRunner(server));
             });
@@ -197,6 +197,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 {"mcp status", "help.cmd.ai.mcp.status"},
                 {"mcp start [port]", "help.cmd.ai.mcp.start"},
                 {"mcp stop", "help.cmd.ai.mcp.stop"},
+                {"mcp key add <name> [look|propose|selection|owner]", "help.cmd.ai.mcp.key.add"},
+                {"mcp key list", "help.cmd.ai.mcp.key.list"},
+                {"mcp key level <name> <level>", "help.cmd.ai.mcp.key.level"},
+                {"mcp key remove <name>", "help.cmd.ai.mcp.key.remove"},
+                {"mcp undo <name> [times]", "help.cmd.ai.mcp.undo"},
                 {"mcp proposals", "help.cmd.ai.mcp.proposals"},
                 {"mcp approve <id>", "help.cmd.ai.mcp.approve"},
                 {"mcp apply <id>", "help.cmd.ai.mcp.apply"},

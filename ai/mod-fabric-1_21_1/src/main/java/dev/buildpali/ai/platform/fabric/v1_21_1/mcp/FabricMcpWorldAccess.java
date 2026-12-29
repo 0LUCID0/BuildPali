@@ -1,219 +1,159 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.mcp;
 
-import dev.buildpali.api.io.WorldAccess;
-import dev.buildpali.api.msg.InputException;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
+import dev.buildpali.ai.logic.execution.EditWatch;
+import dev.buildpali.ai.logic.mcp.EditProposal;
 import dev.buildpali.ai.logic.mcp.InMemoryMcpWorldAccess;
+import dev.buildpali.ai.logic.mcp.McpCallerContext;
+import dev.buildpali.ai.logic.mcp.McpToolServer.McpToolException;
 import dev.buildpali.ai.logic.mcp.McpWorldAccess;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.api.world.impl.SimpleBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Fabric {@link McpWorldAccess} adapter backed by the active {@link ServerWorld},
- * falling back to an in-memory world when no server world is active (e.g., headless tests).
+ * The world an outside program's owner stands in. Its edits go through the players' own edit path as an
+ * {@link OwnedBuilder}, so masks, land claims, limits and undo hold for them; without a server an in-memory world answers.
  */
 public class FabricMcpWorldAccess implements McpWorldAccess {
 
-    private static final long SERVER_THREAD_TIMEOUT_SECONDS = 5L;
-
-    private final Supplier<ServerWorld> worldSupplier;
+    private final Supplier<MinecraftServer> server;
+    private final ServerWorld world;
     private final McpWorldAccess fallback;
 
-    public FabricMcpWorldAccess(Supplier<ServerWorld> worldSupplier) {
-        this(worldSupplier, new InMemoryMcpWorldAccess("fabric-fallback", -64, 319));
+    public FabricMcpWorldAccess(Supplier<MinecraftServer> server) {
+        this(server, null, new InMemoryMcpWorldAccess("fabric-fallback", -64, 319));
     }
 
-    public FabricMcpWorldAccess(Supplier<ServerWorld> worldSupplier, McpWorldAccess fallback) {
-        this.worldSupplier = worldSupplier;
-        this.fallback = Objects.requireNonNull(fallback, "fallback");
-    }
-
-    @Override
-    public String getBlockId(BlockPos3i pos) {
-        return getBlock(pos).getId();
+    private FabricMcpWorldAccess(Supplier<MinecraftServer> server, ServerWorld world, McpWorldAccess fallback) {
+        this.server = server;
+        this.world = world;
+        this.fallback = fallback;
     }
 
     @Override
-    public void setBlockId(BlockPos3i pos, String blockId) {
-        setBlock(pos, SimpleBlock.of(InMemoryMcpWorldAccess.normalizeBlockId(blockId)));
+    public McpWorldAccess of(McpCallerContext caller) {
+        MinecraftServer s = server.get();
+        if (s == null) return this;
+        return new FabricMcpWorldAccess(server, ServerThread.call(s, () -> builder(s, caller).getServerWorld()), fallback);
+    }
+
+    /** The caller's stand-in; a call from one whose owner has left fails. */
+    static OwnedBuilder builder(MinecraftServer server, McpCallerContext caller) {
+        OwnedBuilder b = OwnedBuilder.of(server, UUID.fromString(caller.getId()));
+        if (b == null) throw new McpToolException("PERMISSION_DENIED", "Your owner is not in the game", -32003);
+        return b;
+    }
+
+    /** Before new work of the caller: refuses it while approved work still reaches everywhere, and opens the reach if approved. */
+    static void begin(McpCallerContext caller, boolean approved) {
+        UUID id = UUID.fromString(caller.getId());
+        if (KnownBuilders.runsApproved(id)) {
+            throw new McpToolException("INVALID_STATE", "The edit your owner approved is still running", -32005);
+        }
+        if (approved) KnownBuilders.approve(id);
+    }
+
+    @Override
+    public <T> T onWorldThread(Supplier<T> work) {
+        MinecraftServer s = server.get();
+        return s == null ? work.get() : ServerThread.call(s, work);
+    }
+
+    @Override
+    public boolean reaches(McpCallerContext caller, BlockPos3i pos) {
+        MinecraftServer s = server.get();
+        return s == null || builder(s, caller).reaches(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    @Override
+    public String write(McpCallerContext caller, EditProposal proposal, boolean approved, HistoryService history) {
+        MinecraftServer s = server.get();
+        if (s == null) return McpWorldAccess.super.write(caller, proposal, approved, history);
+        UUID id = UUID.fromString(caller.getId());
+        try (EditWatch watch = EditWatch.open(caller.getId())) {
+            ServerThread.call(s, () -> {
+                OwnedBuilder b = builder(s, caller);
+                begin(caller, approved);
+                return SessionEditRunner.apply(b, session -> {
+                    for (Map.Entry<BlockPos3i, String> e : proposal.getProposedBlocks().entrySet()) {
+                        session.setBlock(e.getKey(), ShapeBlockResolver.resolveBlock(e.getValue()));
+                    }
+                });
+            });
+            ServerThread.await(s, () -> KnownBuilders.settle(id) && !watch.hasPending());
+            if (watch.refusal() != null) throw new McpToolException("FAILED", watch.refusal(), -32000);
+            List<String> ids = watch.editIds();
+            return ids.isEmpty() ? null : ids.get(ids.size() - 1);
+        }
+    }
+
+    @Override
+    public List<ChangeSet> undo(McpCallerContext caller, int times, HistoryService history) {
+        MinecraftServer s = server.get();
+        if (s == null) return McpWorldAccess.super.undo(caller, times, history);
+        return ServerThread.call(s, () -> {
+            begin(caller, false);
+            OwnedBuilder b = builder(s, caller);
+            for (ChangeSet step : history.undoList(caller.getId(), times)) {
+                int[] box = HistoryServiceImpl.boundsOf(step);
+                // cells out of reach would be skipped one by one and the step used up for nothing
+                if (box != null && !(b.reaches(box[0], box[1], box[2]) && b.reaches(box[3], box[4], box[5]))) {
+                    throw new McpToolException("PERMISSION_DENIED",
+                        "That edit lies outside your owner's selection; only your owner can take it back", -32003);
+                }
+            }
+            return history.undoChangeSets(caller.getId(), times, FabricWorldAccess.forPlayer(b.getServerWorld(), caller.getId()));
+        });
     }
 
     @Override
     public Block getBlock(BlockPos3i pos) {
-        if (pos == null) {
-            return SimpleBlock.of("minecraft:air");
-        }
-        ServerWorld world = currentWorld();
-        if (world == null) {
-            return fallback.getBlock(pos);
-        }
-        BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-        BlockState state = supplyOnServerThread(world, () -> world.getBlockState(bp));
-        if (state == null) {
-            return SimpleBlock.of("minecraft:air");
-        }
-        String id = Objects.toString(Registries.BLOCK.getId(state.getBlock()), "minecraft:air");
-        Map<String, String> props = propertiesOf(state);
-        return props.isEmpty() ? SimpleBlock.of(id) : SimpleBlock.of(id, props);
+        return world == null ? fallback.getBlock(pos) : onWorldThread(() -> new FabricWorldAccess(world).getBlock(pos));
     }
 
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
-        if (pos == null || block == null) {
-            return;
-        }
-        ServerWorld world = currentWorld();
-        if (world == null) {
-            fallback.setBlock(pos, block);
-            return;
-        }
-        if (pos.getY() < world.getBottomY() || pos.getY() >= world.getTopY()) {
-            return;
-        }
-        String normalized = InMemoryMcpWorldAccess.normalizeBlockId(block.getId());
-        Identifier id = Identifier.tryParse(normalized);
-        net.minecraft.block.Block mcBlock = id != null ? Registries.BLOCK.get(id) : Blocks.AIR;
-        if (mcBlock == null) {
-            mcBlock = Blocks.AIR;
-        }
-        BlockState state = withProperties(mcBlock.getDefaultState(), block.getProperties());
-        BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-        runOnServerThread(world, () -> world.setBlockState(bp, state, net.minecraft.block.Block.NOTIFY_ALL));
+        if (world != null) throw new IllegalStateException("edits go through write()");
+        fallback.setBlock(pos, block);
     }
 
-    /** The world an undone edit was made in: the active one follows who used /bp ai mcp last. */
     @Override
-    public WorldAccess in(String worldName) {
-        ServerWorld now = currentWorld();
-        Identifier id = Identifier.tryParse(worldName);
-        ServerWorld there = now == null || id == null ? null : now.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
-        if (there == null) throw new InputException("msg.history.world_gone", "The world of this edit is not there: " + worldName, "world", worldName);
-        return new FabricMcpWorldAccess(() -> there);
+    public void setBlockId(BlockPos3i pos, String blockId) {
+        if (world != null) throw new IllegalStateException("edits go through write()");
+        fallback.setBlockId(pos, blockId);
     }
 
     @Override
     public String getWorldName() {
-        ServerWorld world = currentWorld();
-        return world != null ? world.getRegistryKey().getValue().toString() : fallback.getWorldName();
+        return world == null ? fallback.getWorldName() : world.getRegistryKey().getValue().toString();
     }
 
     @Override
     public int getMinY() {
-        ServerWorld world = currentWorld();
-        return world != null ? world.getBottomY() : fallback.getMinY();
+        return world == null ? fallback.getMinY() : world.getBottomY();
     }
 
     @Override
     public int getMaxY() {
-        ServerWorld world = currentWorld();
-        return world != null ? world.getTopY() - 1 : fallback.getMaxY();
+        return world == null ? fallback.getMaxY() : world.getTopY() - 1;
     }
 
     @Override
     public void flush() {
-        ServerWorld world = currentWorld();
-        if (world == null) {
-            fallback.flush();
-            return;
-        }
-        MinecraftServer server = world.getServer();
-        if (server != null && !server.isOnThread() && !server.isStopped()) {
-            CompletableFuture<Void> barrier = new CompletableFuture<>();
-            server.execute(() -> barrier.complete(null));
-            await(barrier, null);
-        }
-    }
-
-    private ServerWorld currentWorld() {
-        return worldSupplier != null ? worldSupplier.get() : null;
-    }
-
-    private static <T> T supplyOnServerThread(ServerWorld world, Supplier<T> action) {
-        MinecraftServer server = world.getServer();
-        if (server == null || server.isOnThread()) {
-            return action.get();
-        }
-        if (server.isStopped()) {
-            return null;
-        }
-        CompletableFuture<T> future = CompletableFuture.supplyAsync(action, server);
-        return await(future, null);
-    }
-
-    private static void runOnServerThread(ServerWorld world, Runnable action) {
-        MinecraftServer server = world.getServer();
-        if (server == null || server.isOnThread()) {
-            action.run();
-            return;
-        }
-        if (server.isStopped()) {
-            return;
-        }
-        CompletableFuture<Void> future = CompletableFuture.runAsync(action, server);
-        await(future, null);
-    }
-
-    private static <T> T await(CompletableFuture<T> future, T defaultValue) {
-        try {
-            return future.get(SERVER_THREAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return defaultValue;
-        } catch (Exception e) {
-            return defaultValue;
-        }
-    }
-
-    private static Map<String, String> propertiesOf(BlockState state) {
-        if (state == null || state.getProperties().isEmpty()) {
-            return Collections.emptyMap();
-        }
-        Map<String, String> props = new LinkedHashMap<>();
-        for (Property<?> property : state.getProperties()) {
-            props.put(property.getName(), propertyValueName(state, property));
-        }
-        return Collections.unmodifiableMap(props);
-    }
-
-    private static <T extends Comparable<T>> String propertyValueName(BlockState state, Property<T> property) {
-        return property.name(state.get(property));
-    }
-
-    private static BlockState withProperties(BlockState base, Map<String, String> props) {
-        if (base == null || props == null || props.isEmpty()) {
-            return base;
-        }
-        BlockState state = base;
-        for (Map.Entry<String, String> entry : props.entrySet()) {
-            Property<?> prop = state.getBlock().getStateManager().getProperty(entry.getKey());
-            if (prop != null && entry.getValue() != null) {
-                state = applyProperty(state, prop, entry.getValue());
-            }
-        }
-        return state;
-    }
-
-    private static <T extends Comparable<T>> BlockState applyProperty(BlockState state, Property<T> prop, String value) {
-        Optional<T> parsed = prop.parse(value);
-        return parsed.isPresent() ? state.with(prop, parsed.get()) : state;
+        if (world == null) fallback.flush();
     }
 }

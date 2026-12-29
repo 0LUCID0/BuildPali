@@ -51,7 +51,7 @@
 읽을 때 주의할 점:
 - **하네스에 기대는 비율이 있습니다.** 검증된 125개 중 JUnit 증거가 있는 것은 73개이고, 나머지는 하네스 케이스만 증거로 둡니다. 하네스는 CI가 돌리지 않으므로, CI가 지키는 진행도는 58%입니다.
 - GUI 100%는 "Axiom 기능마다 하네스 케이스가 하나 이상 있다"는 뜻이며, 9개 항목은 JUnit 단위 테스트(`ImGuiLayoutStateTest`, `EditorGuiScaleTest`, `RightActivityTest`, `ToastNotificationManagerTest` 등)도 함께 갖춥니다.
-- MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·토큰 인증·제안/승인·`mcp:` 히스토리 격리·고정 스키마(`v1`)·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
+- MCP(`ai:logic`, `ai:mod-fabric-1_21_1`)는 v1 도구 서버·HTTP 전송·프로그램별 열쇠와 단계(`AccessKeys`, `AccessLevel`)·제안/승인·프로그램마다 따로 두는 히스토리·고정 스키마(`v1`)·사전 3D 구조 무결성 검사(`McpStructureIntegrityValidator`)·Fabric 런타임 배선(`/bp ai mcp`)·S2C 고스트 블록 미리보기 연동(`FabricMcpGhostBridge`)이 구현되었으며 JUnit(`McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest`, `McpPelicanBenchmarkTest`)과 인게임 하네스(`mcp.propose_ghost_apply_and_reject`)로 검증되었습니다.
 
 ## 1. 선택
 
@@ -267,12 +267,12 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | MCP-04 | 편집 제안·미리보기 | `edit.propose` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpPelicanBenchmarkTest` | `McpToolServer`, `McpProposalStore`, `McpStructureIntegrityValidator`, `FabricMcpGhostBridge` |
 | MCP-05 | 승인된 제안 적용·버리기 | `edit.apply` / `edit.discard` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpProposalStore`, `FabricMcpService` |
 | MCP-06 | 클립보드 | `clipboard.copy` / `clipboard.paste` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `FabricMcpCoreServices` |
-| MCP-07 | 히스토리(`mcp:` 출처) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpCallerContext`, `FabricMcpCoreServices` |
+| MCP-07 | 히스토리(프로그램마다 따로) | `history.list` / `history.undo` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpCallerContext`, `FabricMcpCoreServices` |
 | MCP-08 | 명령 목록·실행(명세에서 스키마 생성). `/bp` 명령의 `command.run`은 `command.list`가 적은 인자 순서대로 명령 줄을 만들어 부른 사람으로 게임의 명령 해석기에 넘기므로, 채팅에 친 것과 같은 타입·범위·권한 노드 검사를 거친다. 빠진 필수 인자·없는 인자 이름은 게임에 닿기 전에 거절 | `command.list` / `command.run` | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest` | `McpToolServer`, `FabricMcpCommandRunner`, `McpSchemaGenerator`, `FabricMcpCoreServices` |
 | MCP-09 | 구조 결과와 편집 ID(반환값 0 이하는 실패, 되돌리기는 되돌린 편집 ID를 가리킴, 기록에도 같은 결과) | (BP) 모든 도구 결과의 `result` | 완료 | 단위 | `McpToolServerTest`, `HistoryAwareBatchQueueEditEventsTest` | `McpToolServer`, `EditIds`, `HistoryService`, `McpTraceRecorder` |
 | MCP-10 | 실행 전 명령·계획 검사(`command.validate`: 월드를 바꾸지 않고 `/bp` 줄과 `$var`/`$calc` 계획을 해석해 오류 위치·허용 토큰·고친 예시를 돌려주며 `AiCommandRunner`도 같은 검사 후 실행) | `command.validate` | 완료 | 단위 | `CommandValidationTest`, `FormReaderValidationTest`, `McpToolServerTest`, `McpSchemaContractTest` | `CommandValidation`, `ValueTemplate`, `FormReader`, `McpToolServer`, `FabricMcpCommandRunner`, `AiCommandRunner` |
 
-`ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·토큰 인증, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), `mcp:<session>` 히스토리 격리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
+`ai:logic`의 8개 도구 그룹, `127.0.0.1` Streamable HTTP·프로그램별 열쇠와 단계, 제안/승인 게이트, 사전 3D-SVG 구조 무결성 피드백(`McpStructureIntegrityValidator`), 프로그램마다 따로 두는 히스토리, 고정 스키마(`v1`), Fabric 서버 부트스트랩(`/bp ai mcp`) 및 고스트 블록 미리보기(`FabricMcpGhostBridge`)가 단위·통합 테스트되었습니다.
 
 ## 비기능 요구
 
@@ -287,7 +287,7 @@ AI-05: `FeedbackAnalyzer`, `RealtimeRetrainingEngine`의 분석·프로필 갱�
 | NF-07 | 빛 계산이 바닐라와 같음 | 완료 | 통합 | `light.fast_matches_vanilla`, `light.sphere_matches_vanilla`, `SectionLightAndNotifyTest`, `StarlightChunkRelighterTest`, `VanillaBulkRelighterTest` | `DeferredLighting`, `SectionLightPlan`, `VanillaBulkRelighter`, `StarlightChunkRelighter`, `StarlightLightWriter`, `BulkBlockWriter` |
 | NF-08 | 번역 키 누락 없음(영어·한국어) | 완료 | 단위 | `BuildPaliI18nTest`, `GuiLangKeysTest`, `InputExceptionKeysTest` | `core/mod-fabric-1_21_1/src/main/resources/assets/buildpali-core/lang`, `gui/mod-fabric-1_21_1/src/main/resources/assets/buildpali/lang`, `LocalizationService`, `GuiText` |
 | NF-09 | AI 키 저장과 로컬 모델 우선 | 일부 | 통합 | `settings.ai_provider_key` | `AiConfig`, `AiConfigLoader`, `AiService` |
-| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `McpTokenManager`, `McpCallerContext`, `FabricMcpService` |
+| NF-10 | AI 편집 승인·권한·기록(MCP 보안 경계) | 완료 | 단위 | `McpToolServerTest`, `McpSchemaContractTest`, `FabricMcpServiceTest`, `McpGoldenEvaluationTest` | `McpToolServer`, `AccessKeys`, `AccessLevel`, `McpCallerContext`, `FabricMcpService` |
 | NF-11 | 외부 모드 호환(Sodium, 빛 엔진 등) | 일부 | 수동 | 수동 | `StarlightLightWriter`, `core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin` |
 
 ## 범위 밖

@@ -1,11 +1,9 @@
-# Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the bearer token.
+# Bridges an MCP client speaking stdio to the BuildPali MCP HTTP server, adding the program's key.
 
 param(
     [string]$Url = "http://127.0.0.1:25580/mcp",
-    [string]$TokenFile = "",
-    [string]$Token = $env:BUILDPALI_MCP_TOKEN,
-    [string]$Player = "",
-    [string]$Session = ""
+    [string]$KeyFile = "",
+    [string]$Key = $env:BUILDPALI_MCP_KEY
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,9 +23,8 @@ if (Test-Path $cpFile) {
 }
 
 $javaArgs = @("-cp", $cp, "dev.buildpali.ai.logic.mcp.McpStdioBridge", "--url", $Url)
-if ($TokenFile) { $javaArgs += @("--token-file", $TokenFile) }
-elseif ($Token) { $javaArgs += @("--token", $Token) }
-if ($Player) { $javaArgs += @("--player", $Player) }
-if ($Session) { $javaArgs += @("--session", $Session) }
+# a key given directly goes through the environment: a command line can be read by every program on the computer
+if ($KeyFile) { $javaArgs += @("--key-file", $KeyFile) }
+elseif ($Key) { $env:BUILDPALI_MCP_KEY = $Key }
 
 & java @javaArgs

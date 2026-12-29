@@ -57,7 +57,7 @@ class McpGoldenEvaluationTest {
         world.setBlockId(BlockPos3i.of(0, 64, 0), "minecraft:dirt");
         StubCoreServices services = new StubCoreServices();
         McpToolServer server = new McpToolServer(services, world, config);
-        McpCallerContext op = McpCallerContext.operator("player-golden", "sess-192.168.1.10");
+        McpCallerContext op = TestCallers.at("sess-192.168.1.10", AccessLevel.PROPOSE);
 
         // Scenario 1: selection.set + region.read + edit.propose + approve + edit.apply (positive)
         JsonObject selArgs = new JsonObject();
@@ -87,11 +87,10 @@ class McpGoldenEvaluationTest {
         server.callTool("edit.discard", discardArgs, op);
 
         // Scenario 3: history.undo (negative)
-        server.callTool("history.undo", new JsonObject(), op);
+        server.callTool("history.undo", new JsonObject(), TestCallers.at("sess-192.168.1.10", AccessLevel.OWNER));
 
         // Scenario 4: permission refusal (error bucket)
-        McpCallerContext readOnly = McpCallerContext.withPermissions(
-                "player-golden", "sess-ro", Collections.singletonList("buildpali.region.read"));
+        McpCallerContext readOnly = TestCallers.withRights("sess-ro", AccessLevel.OWNER, "buildpali.region.read");
         assertThrows(McpToolServer.McpToolException.class,
                 () -> server.callTool("edit.propose", prop2Args, readOnly));
 

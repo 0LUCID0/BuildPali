@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.ServerBuilder;
 import dev.buildpali.core.logic.permission.PermissionMapper;
 import me.lucko.fabric.api.permissions.v0.Permissions;
@@ -78,6 +79,7 @@ public final class PermissionService {
      * (the wand's wooden axe too) is the plain item.
      */
     public static boolean modeAllowsTools(ServerCommandSource source) {
+        source = OwnedBuilder.asOwner(source);
         if (source == null) return false;
         var player = source.getPlayer();
         if (player == null || player.interactionManager == null || ServerBuilder.is(player)) return true;
@@ -104,6 +106,7 @@ public final class PermissionService {
     }
 
     public static boolean hasPermission(ServerCommandSource source, String node, int fallbackLevel) {
+        source = OwnedBuilder.asOwner(source);   // an outside program has its owner's rights, asked each time
         if (source == null) return false;
         if (node != null && isToolNode(node) && !modeAllowsTools(source)) return false;
         var player = source.getPlayer();

@@ -1,84 +1,58 @@
 package dev.buildpali.ai.logic.mcp;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Objects;
-import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
- * Per-session caller identity and permission context for MCP tool calls.
- *
- * <p>Every history entry recorded for an MCP session uses {@link #historySourceId()}
- * ({@code mcp:<sessionId>}) so AI edits can be listed and undone separately from manual edits.</p>
+ * Who makes an MCP call: an outside program ({@link #getId}, the source of its edits, selection and clipboard), the
+ * player it works for, how much it may do alone, and that player's rights, asked at each call.
  */
 public final class McpCallerContext {
 
-    public static final String MCP_SOURCE_PREFIX = "mcp:";
+    private final String id;
+    private final String name;
+    private final String ownerId;
+    private final AccessLevel level;
+    private final Predicate<String> ownerMay;
+    private final Supplier<String> refusal;
 
-    private final String playerId;
-    private final String sessionId;
-    private final Set<String> permissions;
-    private final boolean operator;
-
-    public McpCallerContext(String playerId, String sessionId, Collection<String> permissions, boolean operator) {
-        if (playerId == null || playerId.trim().isEmpty()) {
-            throw new IllegalArgumentException("playerId must not be empty");
-        }
-        if (sessionId == null || sessionId.trim().isEmpty()) {
-            throw new IllegalArgumentException("sessionId must not be empty");
-        }
-        this.playerId = playerId;
-        this.sessionId = sessionId;
-        this.permissions = permissions == null
-                ? Collections.<String>emptySet()
-                : Collections.unmodifiableSet(new LinkedHashSet<>(permissions));
-        this.operator = operator;
+    /**
+     * @param ownerMay whether the owner has a permission node now
+     * @param refusal  why the program may do nothing at all now (its owner is not in the game), or null
+     */
+    public McpCallerContext(String id, String name, String ownerId, AccessLevel level, Predicate<String> ownerMay,
+                            Supplier<String> refusal) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.name = Objects.requireNonNull(name, "name");
+        this.ownerId = Objects.requireNonNull(ownerId, "ownerId");
+        this.level = Objects.requireNonNull(level, "level");
+        this.ownerMay = Objects.requireNonNull(ownerMay, "ownerMay");
+        this.refusal = Objects.requireNonNull(refusal, "refusal");
     }
 
-    public static McpCallerContext operator(String playerId, String sessionId) {
-        return new McpCallerContext(playerId, sessionId, Collections.<String>emptySet(), true);
+    public String getId() {
+        return id;
     }
 
-    public static McpCallerContext withPermissions(String playerId, String sessionId, Collection<String> permissions) {
-        return new McpCallerContext(playerId, sessionId, permissions, false);
+    public String getName() {
+        return name;
     }
 
-    public String getPlayerId() {
-        return playerId;
+    public String getOwnerId() {
+        return ownerId;
     }
 
-    public String getSessionId() {
-        return sessionId;
+    public AccessLevel getLevel() {
+        return level;
     }
 
-    public String historySourceId() {
-        return MCP_SOURCE_PREFIX + sessionId;
+    /** Why nothing may be done now, or null. */
+    public String refusal() {
+        return refusal.get();
     }
 
     public boolean hasPermission(String node) {
-        if (node == null || node.isEmpty()) {
-            return true;
-        }
-        if (operator || permissions.contains("buildpali.*") || permissions.contains("*")) {
-            return true;
-        }
-        return permissions.contains(node);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof McpCallerContext)) return false;
-        McpCallerContext that = (McpCallerContext) o;
-        return operator == that.operator
-                && Objects.equals(playerId, that.playerId)
-                && Objects.equals(sessionId, that.sessionId)
-                && Objects.equals(permissions, that.permissions);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(playerId, sessionId, permissions, operator);
+        return node == null || node.isEmpty() || ownerMay.test(node);
     }
 }

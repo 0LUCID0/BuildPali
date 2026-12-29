@@ -958,17 +958,34 @@ LLM(로컬 Ollama 또는 클라우드 OpenAI 모델)을 기반으로 인게임 �
 /bp ai analyzetree                     # 구조물/나무 프랙탈 분석
 ```
 
-#### 7. MCP 도구 서버 (`/bp ai mcp`)
+#### 7. 외부 프로그램 연결 (`/bp ai mcp`)
+
+Claude Desktop, Cursor 같은 외부 AI나 직접 만든 도구가 MCP로 연결해 함께 건축합니다. 연결한 프로그램은 자기 이름을 가진 다른 플레이어처럼 움직이고, 권한은 허락한 사람(주인)을 넘지 못합니다. 주인이 게임에 있을 때만 움직입니다.
+
 ```bash
-/bp ai mcp status                      # 로컬 MCP v1 HTTP 서버 상태 및 토큰 파일 경로 확인
-/bp ai mcp start [port]                # 로컬 루프백(127.0.0.1) MCP 서버 시작 (기본 포트 25580)
-/bp ai mcp stop                        # MCP 서버 중지
-/bp ai mcp proposals                   # 외부 에이전트가 제출한 대기 중 편집 제안 목록 조회
-/bp ai mcp approve <id>                # 대기 중인 MCP 편집 제안 승인
-/bp ai mcp apply <id>                  # 대기 또는 승인된 MCP 편집 제안을 월드에 적용
-/bp ai mcp reject <id>                 # MCP 편집 제안 거절(폐기)
-/bp ai mcp trace [on|off]              # 옵트인 로컬 MCP 트레이스 기록 확인 및 전환
+/bp ai mcp start [port]                # 연결 받기 시작 (이 컴퓨터에서만 닿음, 기본 포트 25580)
+/bp ai mcp key add <name> [level]      # 프로그램 허락. 열쇠는 이때 한 번만 보임(눌러서 복사)
+/bp ai mcp key list                    # 내가 허락한 프로그램
+/bp ai mcp key level <name> <level>    # 단계 바꾸기
+/bp ai mcp key remove <name>           # 연결 끊기
+/bp ai mcp undo <name> [times]         # 그 프로그램의 마지막 편집 되돌리기
+/bp ai mcp proposals                   # 승인을 기다리는 제안
+/bp ai mcp apply <id>                  # 제안을 승인하고 적용
+/bp ai mcp approve <id>                # 승인만 하기 (적용은 프로그램이 함)
+/bp ai mcp reject <id>                 # 거절
+/bp ai mcp status                      # 연결 상태와 주소
+/bp ai mcp stop                        # 연결 받기 중지
+/bp ai mcp trace [on|off]              # 요청 기록을 이 컴퓨터에 남기기 (기본 꺼짐)
 ```
+
+| 단계 | 스스로 하는 일 |
+|---|---|
+| `look` | 블록을 읽기만 함 |
+| `propose` (기본) | 편집을 제안하고, 내가 승인하면 적용 |
+| `selection` | 내가 선택한 영역 안에서는 스스로 편집하고, 밖은 제안 |
+| `owner` | 내가 할 수 있는 만큼 스스로 편집 |
+
+연결을 끊기 전에 되돌릴 편집이 있으면 먼저 `undo`로 되돌리세요. 끊은 뒤에는 이름으로 찾을 수 없습니다.
 
 [상세 동작 명세](../../spec/USER_OPERATIONS.md#명령어-동작-명세)
 

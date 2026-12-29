@@ -19,25 +19,22 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 
 /**
- * Local-only Streamable HTTP transport for {@link McpToolServer} with bearer token authentication.
+ * Local-only Streamable HTTP transport for {@link McpToolServer}: the bearer key says which outside program calls.
  */
 public final class McpHttpServer implements AutoCloseable {
 
     private final McpServerConfig config;
     private final McpToolServer toolServer;
-    private final McpTokenManager tokenManager;
-    private final Function<HttpExchange, McpCallerContext> callerResolver;
+    private final Function<String, McpCallerContext> callerByKey;
     private final HttpServer httpServer;
 
     public McpHttpServer(
             McpServerConfig config,
             McpToolServer toolServer,
-            McpTokenManager tokenManager,
-            Function<HttpExchange, McpCallerContext> callerResolver) throws IOException {
+            Function<String, McpCallerContext> callerByKey) throws IOException {
         this.config = Objects.requireNonNull(config, "config");
         this.toolServer = Objects.requireNonNull(toolServer, "toolServer");
-        this.tokenManager = Objects.requireNonNull(tokenManager, "tokenManager");
-        this.callerResolver = Objects.requireNonNull(callerResolver, "callerResolver");
+        this.callerByKey = Objects.requireNonNull(callerByKey, "callerByKey");
 
         InetAddress bindInet = InetAddress.getByName(config.getBindAddress());
         if (!bindInet.isLoopbackAddress()) {
@@ -76,9 +73,10 @@ public final class McpHttpServer implements AutoCloseable {
             }
 
             String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
-            String bearer = McpTokenManager.extractBearerToken(authHeader);
-            if (!tokenManager.matches(bearer)) {
-                writeJson(exchange, 401, errorPayload("UNAUTHORIZED", "Valid Authorization: Bearer <token> header required"));
+            String key = bearerKey(authHeader);
+            McpCallerContext caller = key == null ? null : callerByKey.apply(key);
+            if (caller == null) {
+                writeJson(exchange, 401, errorPayload("UNAUTHORIZED", "Valid Authorization: Bearer <key> header required"));
                 return;
             }
 
@@ -96,10 +94,17 @@ public final class McpHttpServer implements AutoCloseable {
                 return;
             }
 
-            McpCallerContext caller = callerResolver.apply(exchange);
             JsonObject rpcResp = toolServer.handleJsonRpc(rpcReq, caller);
             writeJson(exchange, 200, rpcResp.toString());
         }
+    }
+
+    static String bearerKey(String authorizationHeader) {
+        if (authorizationHeader == null) return null;
+        String trimmed = authorizationHeader.trim();
+        if (!trimmed.regionMatches(true, 0, "Bearer ", 0, 7)) return null;
+        String key = trimmed.substring(7).trim();
+        return key.isEmpty() ? null : key;
     }
 
     private static String errorPayload(String code, String message) {

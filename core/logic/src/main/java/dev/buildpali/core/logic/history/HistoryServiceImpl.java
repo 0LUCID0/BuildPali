@@ -1234,7 +1234,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return cs == null ? 0L : 256L + 64L * cs.size();
     }
 
-    static int[] boundsOf(ChangeSet cs) {
+    /** The step's box (min x, y, z, max x, y, z), or null when it changed no blocks. */
+    public static int[] boundsOf(ChangeSet cs) {
+        if (cs instanceof DiskBackedChangeSet) {
+            return ((DiskBackedChangeSet) cs).bounds();
+        }
         if (cs instanceof ChangeSetImpl) {
             return ((ChangeSetImpl) cs).computeBoundsOrNull();
         }

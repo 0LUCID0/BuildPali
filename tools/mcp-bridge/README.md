@@ -8,10 +8,10 @@ Bridge for stdio-only MCP clients (Claude Desktop, Cursor, Codex, etc.) to conne
    ```
    /bp ai mcp start
    ```
-2. Locate the generated Bearer token file shown by `/bp ai mcp status` (default: `<gameDir>/config/buildpali/mcp/mcp-token.txt`).
+2. Let the client in and copy its key (shown once): `/bp ai mcp key add claude`. Save it in a file only you can read.
 3. Build `:ai:logic:jar` once (`./gradlew :ai:logic:jar`), then run:
    ```powershell
-   .\tools\mcp-bridge\buildpali-mcp-stdio.ps1 -TokenFile "<path-to-mcp-token.txt>"
+   .\tools\mcp-bridge\buildpali-mcp-stdio.ps1 -KeyFile "<path-to-key.txt>"
    ```
 
 ## MCP Client JSON Config Example
@@ -25,7 +25,7 @@ Bridge for stdio-only MCP clients (Claude Desktop, Cursor, Codex, etc.) to conne
         "-File",
         "C:/path/to/buildpali/tools/mcp-bridge/buildpali-mcp-stdio.ps1",
         "-Url", "http://127.0.0.1:25580/mcp",
-        "-TokenFile", "C:/path/to/mc/config/buildpali/mcp/mcp-token.txt"
+        "-KeyFile", "C:/path/to/key.txt"
       ]
     }
   }

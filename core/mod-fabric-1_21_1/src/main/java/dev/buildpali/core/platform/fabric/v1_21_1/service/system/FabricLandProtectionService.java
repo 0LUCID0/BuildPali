@@ -3,6 +3,8 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service.system;
 import com.mojang.authlib.GameProfile;
 import dev.buildpali.core.logic.protection.LandProtectionChecker;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.KnownBuilders;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.OwnedBuilder;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import eu.pb4.common.protection.api.CommonProtection;
 import net.fabricmc.loader.api.FabricLoader;
@@ -125,6 +127,7 @@ public final class FabricLandProtectionService {
     }
 
     public static LandProtectionChecker checkerFor(ServerWorld world, ServerPlayerEntity player) {
+        if (player instanceof OwnedBuilder builder) return checkerFor(world, builder);
         if (world == null || !isEnforcedFor(player)) {
             return LandProtectionChecker.ALLOW_ALL;
         }
@@ -141,6 +144,24 @@ public final class FabricLandProtectionService {
             public boolean mayProtectBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
                 return CommonProtection.isAreaProtected(
                     world, new Box(minX, minY, minZ, maxX + 1.0, maxY + 1.0, maxZ + 1.0));
+            }
+        };
+    }
+
+    /** An outside program's: the owner's claims, and only as far as the owner lets it reach. */
+    private static LandProtectionChecker checkerFor(ServerWorld world, OwnedBuilder builder) {
+        ServerPlayerEntity owner = builder.owner();
+        LandProtectionChecker owners = owner == null ? LandProtectionChecker.ALLOW_ALL : checkerFor(world, owner);
+        return new LandProtectionChecker() {
+            @Override
+            public boolean canModify(int x, int y, int z) {
+                return owner != null && builder.reaches(x, y, z) && owners.canModify(x, y, z);
+            }
+
+            @Override
+            public boolean mayProtectBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+                return owner == null || builder.reach() != KnownBuilders.Reach.EVERYWHERE
+                    || owners.isActive() && owners.mayProtectBox(minX, minY, minZ, maxX, maxY, maxZ);
             }
         };
     }

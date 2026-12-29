@@ -30,7 +30,7 @@ public final class LandProtectionCases {
 
     private LandProtectionCases() {}
 
-    private static final Identifier CLAIMS = Identifier.of("buildpali_harness", "claims");
+    static final Identifier CLAIMS = Identifier.of("buildpali_harness", "claims");
     private static final String TAG = "bp_claim_case";
     /** The run folder's own setting: an older run may have written "off" there (the default is checked in a unit test). */
     private static Boolean wasOn;
@@ -38,7 +38,7 @@ public final class LandProtectionCases {
     private static final List<String> problems = new ArrayList<>();
 
     /** One claim of somebody else's: nobody else may break or place in it. */
-    private record Claim(Box box) implements ProtectionProvider {
+    record Claim(Box box) implements ProtectionProvider {
         @Override public boolean isProtected(World world, BlockPos pos) { return box.contains(pos.toCenterPos()); }
         @Override public boolean isAreaProtected(World world, Box area) { return box.intersects(area); }
         @Override public boolean canBreakBlock(World w, BlockPos pos, GameProfile who, PlayerEntity player) { return !isProtected(w, pos); }

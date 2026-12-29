@@ -1,7 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.mcp.FabricMcpService;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.MinecraftServer;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -32,13 +32,13 @@ public final class AiRuntime {
         return mcpService;
     }
 
-    public void setActiveWorld(ServerWorld world) {
-        mcpService.setActiveWorld(world);
+    public void setServer(MinecraftServer server) {
+        mcpService.setServer(server);
     }
 
     public void shutdown() {
         mcpService.stop();
-        mcpService.setActiveWorld(null);
+        mcpService.setServer(null);
     }
 
     public AiConfig getConfig() {

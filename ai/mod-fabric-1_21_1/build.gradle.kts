@@ -95,6 +95,7 @@ dependencies {
     compileOnly("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 
     // Tests
+    testRuntimeOnly(project(":core:mod-fabric-1_21_1", "namedElements")) { isTransitive = false }
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")

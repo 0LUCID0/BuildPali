@@ -1081,6 +1081,7 @@ Registers and dispatches editor commands.
 - `HeldResult.java` — A command's result for /execute store, given when its edit has ended: an edit takes a tick or more, and the game asks for the result at once, before any block has changed.
 - `JobEta.java` — How long a player's jobs have left and when the waiting ones should start and end, for /bp system job list and the job monitor.
 - `JobFootprint.java` — Where a job may write: a box in one world, or #UNKNOWN (a brush, a paste, a generator - anything whose writes aren't known before it runs).
+- `KnownBuilders.java` — Which OwnedBuilders the server knows, who owns each and where it may write now; kept apart from the stand-in player so that it can be asked without a game.
 - `LineRuns.java` — Runs the lines one for=(...) line stands for as one edit: all are checked first, and one undo takes all back.
 - `LineVariables.java` — Joins CommandVariables to the game: a /bp line is filled with its player's variables before Brigadier reads it, and a line being typed is read and completed with the places still in it.
 - `MacroRecorder.java` — Decides which lines a player gives go into the macro they record: every one that does something, once and as it was written.
@@ -1088,6 +1089,7 @@ Registers and dispatches editor commands.
 - `ModeRefusal.java` — Says why a /bp line is refused in survival mode; the command tree hides it there, so the game would only call it unknown.
 - `NavConfig.java` — Navigation limits (raycast reach, thru distance, safe-spot and nearby radii), each overridable by a bp.nav.* system property.
 - `NestedCommands.java` — Runs a command from inside another one at once.
+- `OwnedBuilder.java` — Builds for a player who let it in, without being one (an outside program): it has a name, a selection, a clipboard and an undo of its own, but no rights of its own.
 - `PlayerWorkQueue.java` — Manages work queue for a player's concurrent jobs.
 - `RateEstimator.java` — A job's write rate: blocks placed per second over the last few seconds of its writes, for its ETA.
 - `SchematicManagerState.java` — Manages schematic storage state.

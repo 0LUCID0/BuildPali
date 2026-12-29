@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Staged edit proposal created by MCP write tools prior to approval and world application.
+ * An edit an outside program wants to make, held until it is approved and applied: blocks to write, or a command line.
  */
 public final class EditProposal {
 
@@ -23,8 +23,9 @@ public final class EditProposal {
     }
 
     private final String proposalId;
-    private final String playerId;
-    private final String sessionId;
+    private final McpCallerContext caller;
+    private final String worldName;
+    private final String commandLine;
     private final String description;
     private final Map<BlockPos3i, String> proposedBlocks;
     private final Map<BlockPos3i, String> previousBlocks;
@@ -32,11 +33,13 @@ public final class EditProposal {
     private final BlockPos3i max;
     private final long createdAtMillis;
     private volatile Status status;
+    private volatile boolean ownerApproved;
 
     public EditProposal(
             String proposalId,
-            String playerId,
-            String sessionId,
+            McpCallerContext caller,
+            String worldName,
+            String commandLine,
             String description,
             Map<BlockPos3i, String> proposedBlocks,
             Map<BlockPos3i, String> previousBlocks,
@@ -45,8 +48,9 @@ public final class EditProposal {
             Status initialStatus,
             long createdAtMillis) {
         this.proposalId = Objects.requireNonNull(proposalId, "proposalId");
-        this.playerId = Objects.requireNonNull(playerId, "playerId");
-        this.sessionId = Objects.requireNonNull(sessionId, "sessionId");
+        this.caller = Objects.requireNonNull(caller, "caller");
+        this.worldName = Objects.requireNonNull(worldName, "worldName");
+        this.commandLine = commandLine;
         this.description = description != null ? description : "mcp edit";
         this.proposedBlocks = Collections.unmodifiableMap(new LinkedHashMap<>(proposedBlocks));
         this.previousBlocks = Collections.unmodifiableMap(new LinkedHashMap<>(previousBlocks));
@@ -60,16 +64,28 @@ public final class EditProposal {
         return proposalId;
     }
 
-    public String getPlayerId() {
-        return playerId;
+    /** The program that proposed it, at the level it had then. */
+    public McpCallerContext getCaller() {
+        return caller;
     }
 
-    public String getSessionId() {
-        return sessionId;
+    public String getWorldName() {
+        return worldName;
     }
 
-    public String getHistorySourceId() {
-        return McpCallerContext.MCP_SOURCE_PREFIX + sessionId;
+    /** The command to run, or null when this proposes blocks. */
+    public String getCommandLine() {
+        return commandLine;
+    }
+
+    /** Whether the owner said yes to it, rather than the program's level letting it through. */
+    public boolean isOwnerApproved() {
+        return ownerApproved;
+    }
+
+    void ownerApproves() {
+        ownerApproved = true;
+        status = Status.APPROVED;
     }
 
     public String getDescription() {
@@ -106,12 +122,10 @@ public final class EditProposal {
 
     /**
      * Converts this proposal into a replayable/undoable {@link ChangeSet}
-     * tagged with {@code mcp:<sessionId>}.
+     * whose source is the program.
      */
     public ChangeSet toChangeSet() {
-        final String sourceId = getHistorySourceId();
-        final String label = sourceId + ":" + proposalId + " " + description;
-        return new ProposalChangeSet(sourceId, label, createdAtMillis, proposedBlocks, previousBlocks);
+        return new ProposalChangeSet(caller.getId(), description, createdAtMillis, proposedBlocks, previousBlocks);
     }
 
     private static final class ProposalChangeSet implements ChangeSet {
