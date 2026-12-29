@@ -1,6 +1,7 @@
 package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.io.SafeFiles;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.EntityData;
 import dev.buildpali.api.world.Vector3f;
@@ -14,7 +15,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -35,17 +35,18 @@ import java.util.zip.InflaterInputStream;
 final class BinaryChangeSetCodec {
 
     private static final int MAGIC = 0x42504831; // "BPH1"
-    private static final byte VERSION = 4;
+    static final byte VERSION = 5;
     private static final byte DATA_NONE = 0;
     private static final byte DATA_SNBT = 1;
     private static final byte DATA_RAW = 2;
     private static final byte TAG_SIMPLE = 1;
     private static final byte TAG_COMPOUND = 2;
+    private static final byte TAG_PLATFORM = 3;
     private static final int IO_BUFFER_BYTES = 65_536;
 
     private BinaryChangeSetCodec() {}
 
-    /** Whether every part can be written: a compound may hold a change only memory can keep (a platform's entity edit). */
+    /** Whether every part can be written: a compound may hold a change only memory can keep. */
     static boolean supports(ChangeSet changeSet) {
         if (changeSet instanceof CompoundChangeSet) {
             for (ChangeSet child : ((CompoundChangeSet) changeSet).getChildren()) {
@@ -53,39 +54,25 @@ final class BinaryChangeSetCodec {
             }
             return true;
         }
-        return changeSet instanceof ChangeSetImpl || changeSet instanceof DiskBackedChangeSet;
+        return changeSet instanceof ChangeSetImpl || changeSet instanceof DiskBackedChangeSet || changeSet instanceof PlatformChangeSet;
     }
 
+    /** Writes {@code changeSet} to {@code file}: afterwards the file is whole and on disk, or as it was before. */
     static void write(Path file, ChangeSet changeSet) throws IOException {
-        Path abs = file.toAbsolutePath();
-        Path parent = abs.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        Path tmp = abs.resolveSibling(abs.getFileName().toString() + ".tmp");
-        Deflater deflater = new Deflater(Deflater.BEST_SPEED);
-        boolean moved = false;
-        try {
-            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(
-                    new DeflaterOutputStream(new BufferedOutputStream(Files.newOutputStream(tmp), IO_BUFFER_BYTES),
-                            deflater, IO_BUFFER_BYTES),
-                    IO_BUFFER_BYTES))) {
+        SafeFiles.write(file, raw -> {
+            Deflater deflater = new Deflater(Deflater.BEST_SPEED);
+            try {
+                DeflaterOutputStream packed = new DeflaterOutputStream(raw, deflater, IO_BUFFER_BYTES);
+                DataOutputStream out = new DataOutputStream(new BufferedOutputStream(packed, IO_BUFFER_BYTES));
                 out.writeInt(MAGIC);
                 out.writeByte(VERSION);
                 writeChangeSet(out, changeSet);
                 out.flush();
+                packed.finish();
+            } finally {
+                deflater.end();
             }
-            Files.move(tmp, abs, StandardCopyOption.REPLACE_EXISTING);
-            moved = true;
-        } finally {
-            deflater.end();
-            if (!moved) {
-                try {
-                    Files.deleteIfExists(tmp);
-                } catch (IOException ignored) {
-                }
-            }
-        }
+        });
     }
 
     static ChangeSet read(Path file) throws IOException {
@@ -130,6 +117,17 @@ final class BinaryChangeSetCodec {
             writeSimple(out, (ChangeSetImpl) cs);
             return;
         }
+        if (cs instanceof PlatformChangeSet) {
+            PlatformChangeSet p = (PlatformChangeSet) cs;
+            out.writeByte(TAG_PLATFORM);
+            writeString(out, p.kind());
+            writeString(out, p.getId());
+            writeNullableString(out, p.getDescription());
+            writeString(out, p.getSourceId());
+            out.writeLong(p.getTimestampMillis());
+            p.write(out);
+            return;
+        }
         throw new IOException("Unsupported ChangeSet type: " + (cs == null ? "null" : cs.getClass().getName()));
     }
 
@@ -149,6 +147,12 @@ final class BinaryChangeSetCodec {
         }
         if (tag == TAG_SIMPLE) {
             return readSimple(in);
+        }
+        if (tag == TAG_PLATFORM) {
+            String kind = readString(in);
+            PlatformChangeSet.Reader reader = PlatformChangeSet.Kinds.of(kind);
+            if (reader == null) throw new IOException("Unknown kind of step: " + kind);
+            return reader.read(readString(in), readNullableString(in), readString(in), in.readLong(), in);
         }
         throw new IOException("Unknown ChangeSet tag: " + tag);
     }
@@ -739,7 +743,7 @@ final class BinaryChangeSetCodec {
         }
     }
 
-    private static void writeString(DataOutputStream out, String s) throws IOException {
+    static void writeString(DataOutputStream out, String s) throws IOException {
         int n = s.length();
         byte[] b = WRITE_BUF.get();
         if (n <= b.length) {
@@ -771,7 +775,7 @@ final class BinaryChangeSetCodec {
         }
     }
 
-    private static String readString(DataInputStream in) throws IOException {
+    static String readString(DataInputStream in) throws IOException {
         int len = in.readInt();
         if (len < 0) {
             throw new IOException("Unexpected null string");

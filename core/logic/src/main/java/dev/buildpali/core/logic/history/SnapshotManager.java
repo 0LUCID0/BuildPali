@@ -1,6 +1,15 @@
 package dev.buildpali.core.logic.history;
 
 
+import dev.buildpali.api.msg.InputException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
@@ -9,19 +18,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Per-player named snapshot storage for world-edit undo/restore.
+ * Per-player named snapshots: kept with the world until their player deletes them.
  *
  * <p>A snapshot captures the block-state of an arbitrary set of positions at a
  * specific point in time.  Unlike the normal undo/redo stack (which tracks
- * individual operations), snapshots are <em>named</em> and <em>persistent</em>
- * for the duration of the server session.</p>
+ * individual operations), snapshots are <em>named</em>, and only their player deletes them.</p>
  *
  * <h3>Commands</h3>
  * <pre>
  * /bp history snapshot [name]   — take a snapshot of the current selection
  * /bp history restore [name]    — restore blocks from a snapshot
  * /bp history snapshots         — list all snapshots for the player
- * /bp history delsnap [name]    — delete a snapshot
+ * /bp history snapshot delete   — delete a snapshot
  * </pre>
  *
  * @author BuildPali
@@ -37,7 +45,63 @@ public final class SnapshotManager {
     /** playerId → the time zone snapshot times are read and shown in (WorldEdit's /tz) */
     private static final Map<String, java.time.ZoneId> ZONES = new ConcurrentHashMap<>();
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-history");
+    /** Where the open world's snapshots are kept; null: in memory only (no world is open). */
+    private static volatile Path dir;
+    private static volatile long maxDiskBytes = Long.MAX_VALUE;
+    private static ExecutorService writer;
+
     private SnapshotManager() {}
+
+    /** Takes up the snapshots kept in {@code folder}: to call when a world is opened. */
+    public static synchronized void open(Path folder, long maxBytes) {
+        STORE.clear();
+        SELECTED.clear();
+        dir = folder;
+        maxDiskBytes = maxBytes;
+        writer = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "buildpali-snapshot-io");
+            t.setDaemon(true);
+            return t;
+        });
+        for (SnapshotFiles.Head h : SnapshotFiles.list(folder)) {
+            STORE.computeIfAbsent(h.playerId, k -> new ConcurrentHashMap<>()).put(h.name, new SnapshotData(h));
+        }
+    }
+
+    /** Finishes writing and forgets the snapshots in memory; the files stay for the next {@link #open}. */
+    public static synchronized void close() {
+        if (writer != null) {
+            writer.shutdown();
+            try {
+                if (!writer.awaitTermination(60L, TimeUnit.SECONDS)) LOGGER.error("Snapshots were still being written after a minute: the newest are lost");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        writer = null;
+        dir = null;
+        STORE.clear();
+        SELECTED.clear();
+    }
+
+    /** How much the snapshots may take on disk; a change applies to the next one. */
+    public static void setMaxDiskBytes(long maxBytes) {
+        maxDiskBytes = maxBytes;
+    }
+
+    /** Whether the snapshots on disk have reached their limit: none is deleted for a new one, since each was named to be kept. */
+    public static boolean isFull() {
+        long total = 0L;
+        for (Map<String, SnapshotData> ofPlayer : STORE.values()) {
+            for (SnapshotData s : ofPlayer.values()) total += s.bytes();
+        }
+        return total >= maxDiskBytes;
+    }
+
+    private static synchronized void onWriter(Runnable work) {
+        if (writer != null) writer.execute(work);
+    }
 
     // =========================================================================
     // Public API
@@ -59,8 +123,19 @@ public final class SnapshotManager {
         Map<String, SnapshotData> playerSnaps =
             STORE.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>());
 
-        playerSnaps.put(key, new SnapshotData(
-            key, new LinkedHashMap<>(blocks), System.currentTimeMillis()));
+        SnapshotData made = new SnapshotData(key, new LinkedHashMap<>(blocks), System.currentTimeMillis());
+        playerSnaps.put(key, made);
+        Path to = dir;
+        if (to != null) onWriter(() -> {
+            if (playerSnaps.get(key) != made) return;   // deleted or taken again meanwhile
+            Path file = SnapshotFiles.file(to, playerId, key);
+            try {
+                SnapshotFiles.write(file, playerId, key, made.timestamp, made.blocks());
+                made.written(file);
+            } catch (IOException e) {
+                LOGGER.error("Could not write the snapshot {}: it is lost at a restart", file, e);
+            }
+        });
         return blocks.size();
     }
 
@@ -91,7 +166,12 @@ public final class SnapshotManager {
         if (ps == null) return false;
         String key = normalize(name);
         if (key.equals(SELECTED.get(playerId))) SELECTED.remove(playerId);
-        return ps.remove(key) != null;
+        boolean there = ps.remove(key) != null;
+        Path from = dir;
+        if (there && from != null) onWriter(() -> {
+            if (!ps.containsKey(key)) HistoryStore.delete(SnapshotFiles.file(from, playerId, key));
+        });
+        return there;
     }
 
     /** The player's snapshots, newest first (WorldEdit's /snap list order). */
@@ -197,19 +277,56 @@ public final class SnapshotManager {
     // Data class
     // =========================================================================
 
-    /** Immutable snapshot record. */
+    /** One snapshot: its blocks in memory until its file is written, then in the file. */
     public static final class SnapshotData {
         public final String name;
-        public final Map<BlockPos3i, String> blocks; // immutable view
         public final long timestamp;
+        private final int count;
+        private volatile Map<BlockPos3i, String> blocks;
+        private volatile Path file;
 
         public SnapshotData(String name, Map<BlockPos3i, String> blocks, long ts) {
             this.name      = name;
             this.blocks    = Collections.unmodifiableMap(blocks);
+            this.count     = blocks.size();
             this.timestamp = ts;
         }
 
-        public int size() { return blocks.size(); }
+        SnapshotData(SnapshotFiles.Head head) {
+            this.name = head.name;
+            this.count = head.count;
+            this.timestamp = head.time;
+            this.file = head.file;
+        }
+
+        void written(Path to) {
+            this.file = to;
+            this.blocks = null;
+        }
+
+        long bytes() {
+            Path f = file;
+            try {
+                return f == null ? 0L : Files.size(f);
+            } catch (IOException gone) {
+                return 0L;
+            }
+        }
+
+        /** Its blocks, read from its file; an {@link InputException} when that cannot be read. */
+        public Map<BlockPos3i, String> blocks() {
+            Map<BlockPos3i, String> held = blocks;
+            if (held != null) return held;
+            try {
+                return SnapshotFiles.blocks(file);
+            } catch (IOException | RuntimeException e) {
+                LOGGER.error("Could not read the snapshot {}", file, e);
+                throw new InputException("msg.history.unreadable", "The snapshot cannot be read: " + file.getFileName(),
+                    "file", file.getFileName().toString());
+            }
+        }
+
+        public int size() { return count; }
 
         private static final java.time.format.DateTimeFormatter TIME_FORMATTER =
                 java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());

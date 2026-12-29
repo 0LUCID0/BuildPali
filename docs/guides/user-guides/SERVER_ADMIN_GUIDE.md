@@ -120,6 +120,16 @@ buildpali.history,server.region.undo
 
 ---
 
+## 되돌리기 기록의 보관
+
+- 되돌리기 기록과 이름 붙인 스냅샷은 월드 폴더의 `buildpali/history`에 남습니다. 서버를 다시 켜도 플레이어는 이어서 되돌릴 수 있고, 월드를 복사하거나 백업하면 기록도 따라갑니다.
+- 다시 켜기 전의 편집을 되돌릴 때는 지금 블록과 비교해, 그 뒤에 바뀐 칸은 두고 개수를 알려 줍니다. 서버가 갑자기 꺼져 월드가 일부만 저장됐어도 안전합니다.
+- `/bp system configuration`으로 정합니다.
+  - `historyMaxDiskMb`(기본 1024): 모든 플레이어의 기록이 쓰는 디스크 한도입니다. 넘으면 오래된 것부터 잊습니다. 스냅샷은 따로 같은 한도까지 쓰고, 저절로 지워지지 않는 대신 새로 만들 수 없게 됩니다.
+  - `historyKeepDays`(기본 30): 이보다 오래된 기록은 잊습니다.
+  - `historyMaxUndoCount`(기본 20): 플레이어마다 되돌릴 수 있는 편집 수입니다.
+  - `historyPersistenceMode`를 `MEMORY`로 하면 디스크에 남기지 않습니다.
+
 ## 로그
 
 - BuildPali 로그는 영역별 로거(`buildpali-<영역>`)로 나뉩니다.

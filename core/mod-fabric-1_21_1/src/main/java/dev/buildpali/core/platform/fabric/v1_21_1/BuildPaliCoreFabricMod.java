@@ -12,6 +12,8 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.core.logic.history.HistoryStorageMode;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.KeptSteps;
+import dev.buildpali.core.logic.history.SnapshotManager;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandExecutionHelper;
@@ -35,6 +37,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.WorldSavePath;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.MutableText;
@@ -63,6 +66,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     private static BuildPaliConfig staticConfig;
     private HistoryServiceImpl historyService;
     private static volatile HistoryServiceImpl staticHistoryService;
+    private static volatile Path worldHistoryDir;
     private static ProgressDisplay progressDisplay = null;
 
     private static ClipboardManager clipboardManager;
@@ -279,10 +283,42 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         };
     }
 
-    public static Path resolveHistoryDiskDir(BuildPaliConfig config) {
-        String raw = config != null ? config.getHistoryDiskPath() : "buildpali/history";
+    /** Where the open world keeps its undo history: in its own save folder, so that a copy of the world takes it along. */
+    private static Path historyDir(MinecraftServer server, BuildPaliConfig config) {
+        Path world = server.getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize();
+        String raw = config.getHistoryDiskPath();
         Path p = Path.of(raw != null && !raw.isBlank() ? raw : "buildpali/history");
-        return p.isAbsolute() ? p : FabricLoader.getInstance().getConfigDir().resolve(p);
+        return p.isAbsolute() ? p.resolve(world.getFileName()) : world.resolve(p);
+    }
+
+    private static void configureHistory(HistoryServiceImpl hist, BuildPaliConfig config) {
+        hist.setMaxDepth(config.getHistoryMaxUndoCount());
+        hist.configureStorage(
+                resolveHistoryStorageMode(config),
+                worldHistoryDir,
+                config.getHistoryMaxInMemory(),
+                (long) config.getHistoryMaxMemoryMb() * 1024L * 1024L);
+        long maxDisk = (long) config.getHistoryMaxDiskMb() * 1024L * 1024L;
+        hist.setDiskLimits(maxDisk, config.getHistoryKeepDays() * 86_400_000L);
+        SnapshotManager.setMaxDiskBytes(maxDisk);
+    }
+
+    /** Takes up the undo steps and snapshots the world kept, before anybody joins. */
+    private static void openHistory(MinecraftServer server) {
+        HistoryServiceImpl hist = staticHistoryService;
+        BuildPaliConfig config = staticConfig;
+        Path kept = historyDir(server, config);
+        worldHistoryDir = kept.resolve("steps");
+        SnapshotManager.open(kept.resolve("snapshots"), Long.MAX_VALUE);
+        configureHistory(hist, config);
+        int steps = hist.load();
+        if (steps > 0) LOGGER.info("{} undo steps from before the restart", steps);
+    }
+
+    private static void closeHistory() {
+        staticHistoryService.close();
+        SnapshotManager.close();
+        worldHistoryDir = null;
     }
 
     public static BuildPaliConfig reloadConfig() {
@@ -291,12 +327,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         staticConfig = fresh;
         HistoryServiceImpl hist = staticHistoryService;
         if (hist != null) {
-            hist.setMaxDepth(fresh.getHistoryMaxUndoCount());
-            hist.configureStorage(
-                    resolveHistoryStorageMode(fresh),
-                    resolveHistoryDiskDir(fresh),
-                    fresh.getHistoryMaxInMemory(),
-                    (long) fresh.getHistoryMaxMemoryMb() * 1024L * 1024L);
+            configureHistory(hist, fresh);
         }
         return fresh;
     }
@@ -346,7 +377,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         this.historyService = new HistoryServiceImpl(
                 config.getHistoryMaxUndoCount(),
                 resolveHistoryStorageMode(config),
-                resolveHistoryDiskDir(config),
+                null,   // no world is open yet
                 config.getHistoryMaxInMemory(),
                 (long) config.getHistoryMaxMemoryMb() * 1024L * 1024L) {
             @Override
@@ -355,13 +386,9 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             }
         };
         staticHistoryService = this.historyService;
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            HistoryServiceImpl hist = staticHistoryService;
-            if (hist != null) {
-                hist.shutdown();
-                hist.clearAll();
-            }
-        });
+        KeptSteps.register();
+        ServerLifecycleEvents.SERVER_STARTING.register(BuildPaliCoreFabricMod::openHistory);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> closeHistory());
 
         clipboardManager = new ClipboardManager(FabricLoader.getInstance().getConfigDir());
         clipboardManager.setMaxBlocks(config.getClipboardMaxBlocks());

@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.history.SnapshotManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -46,6 +47,11 @@ public final class HistorySnapshotHandler {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.no_selection"), false);
+            return 0;
+        }
+
+        if (SnapshotManager.isFull()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.full"), false);
             return 0;
         }
 
@@ -100,6 +106,14 @@ public final class HistorySnapshotHandler {
             return 0;
         }
 
+        Map<BlockPos3i, String> saved;
+        try {
+            saved = snap.blocks();
+        } catch (InputException unreadable) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg(unreadable.getKey(), unreadable.getArgs()), false);
+            return 0;
+        }
+
         ServerWorld world = player.getServerWorld();
         BlockPos.Mutable bp = new BlockPos.Mutable();
         Map<String, Block> blockCache = new HashMap<>();
@@ -109,9 +123,9 @@ public final class HistorySnapshotHandler {
         // overlaps the snapshot only those blocks; with none (or one elsewhere) all of it
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         boolean onlySelection = sel != null && sel.isComplete()
-            && snap.blocks.keySet().stream().anyMatch(sel::containsPos);
+            && saved.keySet().stream().anyMatch(sel::containsPos);
 
-        for (Entry<BlockPos3i, String> e : snap.blocks.entrySet()) {
+        for (Entry<BlockPos3i, String> e : saved.entrySet()) {
             BlockPos3i p = e.getKey();
             if (onlySelection && !sel.containsPos(p)) continue;
             bp.set(p.getX(), p.getY(), p.getZ());

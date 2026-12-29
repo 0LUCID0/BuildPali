@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +49,10 @@ public final class DiskBackedChangeSet implements ChangeSet {
     private volatile ChangeSet inflightRef;
     private volatile CompletableFuture<Void> pendingWrite;
     private volatile boolean deleted;
+    /** The file's size once it is whole; 0 until then, or when it could not be written. */
+    private volatile long bytes;
+    /** Read back after a restart: the world may not hold what it left (see CheckedSteps). */
+    private final boolean fromBefore;
 
     DiskBackedChangeSet(String id,
                         String description,
@@ -69,10 +72,35 @@ public final class DiskBackedChangeSet implements ChangeSet {
         this.diskFile = Objects.requireNonNull(diskFile, "diskFile");
         this.inflightRef = inflightRef;
         this.pendingWrite = pendingWrite;
+        this.fromBefore = false;
     }
 
-    void completeWrite(boolean succeeded) {
-        if (succeeded) {
+    /** A step kept from before a restart. */
+    DiskBackedChangeSet(HistoryStore.Step kept, String sourceId, Path diskFile) {
+        this.id = kept.id;
+        this.description = kept.description;
+        this.sourceId = sourceId;
+        this.timestampMillis = kept.time;
+        this.size = kept.size;
+        this.bounds = kept.bounds;
+        this.diskFile = diskFile;
+        this.bytes = kept.bytes;
+        this.fromBefore = true;
+    }
+
+    /** Whether this was made before the last restart: whoever takes it back compares the blocks first. */
+    public boolean isFromBefore() {
+        return fromBefore;
+    }
+
+    /** The file's size, 0 while it is not (or could not be) written. */
+    long bytes() {
+        return bytes;
+    }
+
+    void completeWrite(long written) {
+        if (written > 0) {
+            this.bytes = written;
             this.inflightRef = null;
         }
         this.pendingWrite = null;
@@ -130,17 +158,14 @@ public final class DiskBackedChangeSet implements ChangeSet {
 
     void deleteFileQuietly() {
         deleted = true;
-        CompletableFuture<Void> future = pendingWrite;
-        if (future != null) {
-            try {
-                future.join();
-            } catch (RuntimeException ignored) {
-            }
-        }
-        try {
-            Files.deleteIfExists(diskFile);
-        } catch (IOException ignored) {
-        }
+        // never waits: the writing thread may be waiting for the lock the caller holds. It deletes the file itself
+        // when it finds the step deleted after writing it.
+        if (pendingWrite == null) deleteFiles();
+    }
+
+    void deleteFiles() {
+        HistoryStore.delete(diskFile);
+        HistoryStore.delete(HistoryStore.beforeFile(diskFile));
     }
 
     /** Waits until the background write of this entry has finished (tests and shutdown checks). */
@@ -155,6 +180,10 @@ public final class DiskBackedChangeSet implements ChangeSet {
 
     boolean hasInflightRef() {
         return inflightRef != null;
+    }
+
+    int[] bounds() {
+        return bounds;
     }
 
     Path diskFile() {

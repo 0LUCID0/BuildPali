@@ -11,6 +11,8 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.blockentity.BlockEntityWriteScope;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -28,7 +30,8 @@ import java.util.Set;
 /**
  * Tree-based undo/redo history supporting branching and configurable MEMORY, HYBRID, or DISK persistence.
  *
- * <p>Parts: storage configuration and disk spillover · record/compound/undo/redo lifecycle · branch navigation
+ * <p>Parts: storage configuration, loading and limits · record/compound/undo/redo lifecycle · rollback across
+ * sources · branch navigation · writing steps and their list in the background
  *
  * <p>Linear behaviour (compatible with old HistoryService callers):
  * <ul>
@@ -50,11 +53,14 @@ public class HistoryServiceImpl implements BranchHistoryService {
 
     // ── Tree node ──────────────────────────────────────────────────────────
     private static final class Node {
-        ChangeSet changeSet;  // null only for the virtual root; swapped to DiskBackedChangeSet on spill under lock
+        ChangeSet changeSet;  // null only for the virtual root; swapped to its stored handle on spill under lock
+        /** The edit's file, once it was handed to the writer thread; null: kept in memory only. */
+        DiskBackedChangeSet stored;
+        /** The edit's number in its folder; 0 until it is stored. */
+        long seq;
         /** The edit before this one; the virtual root once that one is forgotten. */
         Node parent;
         final List<Node> children = new ArrayList<>(2);
-        final long timestamp = System.currentTimeMillis();
         /** Where this edit stands among every source's edits; a redo makes it the newest. */
         long order = ORDER.incrementAndGet();
         /**
@@ -62,10 +68,23 @@ public class HistoryServiceImpl implements BranchHistoryService {
          * or another source's edit it was redone over. Null when none (the usual case).
          */
         Map<BlockPos3i, Block> beforeAt;
+        /** {@link #beforeAt} changed since it was written. */
+        boolean beforeAtChanged;
 
         Node(ChangeSet cs, Node parent) {
             this.changeSet = cs;
             this.parent    = parent;
+        }
+
+        void beforeWas(BlockPos3i p, Block b) {
+            if (beforeAt == null) beforeAt = new HashMap<>();
+            beforeAt.put(p, b);
+            beforeAtChanged = true;
+        }
+
+        /** Kept from before a restart: its blocks are compared with the world before they are written. */
+        boolean fromBefore() {
+            return changeSet instanceof DiskBackedChangeSet && ((DiskBackedChangeSet) changeSet).isFromBefore();
         }
 
         /** Depth of subtree rooted here (1 = leaf). */
@@ -88,6 +107,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     private static final class SourceHistory {
+        final String id;
         final Node root = new Node(null, null);   // virtual root
         Node cursor = root;                       // current position
         /** Among cursor's children, which one will redo() follow? */
@@ -96,6 +116,15 @@ public class HistoryServiceImpl implements BranchHistoryService {
         final Object lock = new Object();
         /** Cells the last undo left to other sources, or the last redo wrote over. */
         int lastAcrossOthers;
+        /** Cells the last undo or redo left because they changed since a step from before the restart. */
+        int lastChangedSince;
+        /** Writes of the list asked for so far: one that finds a newer one waiting behind it leaves the work to that. */
+        long listsAsked;
+        long listWrittenAt;
+
+        SourceHistory(String id) {
+            this.id = id;
+        }
     }
 
     // ── Fields ────────────────────────────────────────────────────────────
@@ -106,7 +135,9 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private volatile int maxDepth;
     private final AtomicLong fileSequence = new AtomicLong(0L);
     private volatile HistoryStorageMode storageMode;
-    private volatile Path diskDir;
+    private volatile HistoryStore store;
+    private volatile long maxDiskBytes = Long.MAX_VALUE;
+    private volatile long maxAgeMillis = Long.MAX_VALUE;
     private volatile int maxInMemoryEntries;
     private volatile long maxInMemoryBytes;
     private volatile ExecutorService spillExecutor;
@@ -140,13 +171,25 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
-    /** Updates persistence mode, directory, and in-memory caps, enforcing limits on existing entries. */
+    /** How much the kept steps may take on disk and how old they may get; past either the oldest are forgotten. */
+    public void setDiskLimits(long maxBytes, long maxAgeMillis) {
+        this.maxDiskBytes = Math.max(1L, maxBytes);
+        this.maxAgeMillis = Math.max(1L, maxAgeMillis);
+        if (store != null) onWriter(this::forgetPastLimits);
+    }
+
+    /**
+     * Updates persistence mode, directory, and in-memory caps, enforcing limits on existing entries. Outside
+     * {@code MEMORY} every step is written to {@code diskDir} (null: none yet) soon after it is made.
+     */
     public void configureStorage(HistoryStorageMode mode,
                                  Path diskDir,
                                  int maxInMemoryEntries,
                                  long maxInMemoryBytes) {
         this.storageMode = mode != null ? mode : HistoryStorageMode.MEMORY;
-        this.diskDir = diskDir;
+        HistoryStore was = this.store;
+        if (diskDir == null) this.store = null;
+        else if (was == null || !was.dir().equals(diskDir)) this.store = new HistoryStore(diskDir);
         this.maxInMemoryEntries = Math.max(1, maxInMemoryEntries);
         this.maxInMemoryBytes = Math.max(1024L, maxInMemoryBytes);
         for (SourceHistory h : histories.values()) {
@@ -156,14 +199,61 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
-    /** Flushes pending async disk spills and stops the background writer thread. */
+    /**
+     * Takes up the steps kept in the folder: to call when a world is opened, before anybody edits.
+     *
+     * @return how many steps there are
+     */
+    public int load() {
+        HistoryStore from = store;
+        if (from == null || storageMode == HistoryStorageMode.MEMORY) return 0;
+        int steps = 0;
+        synchronized (crossLock) {
+            for (HistoryStore.Saved saved : from.load()) {
+                SourceHistory h = new SourceHistory(saved.sourceId);
+                Map<Long, Node> bySeq = new HashMap<>();
+                bySeq.put(0L, h.root);
+                for (HistoryStore.Step s : saved.steps) {
+                    Node parent = bySeq.getOrDefault(s.parent, h.root);
+                    DiskBackedChangeSet kept = new DiskBackedChangeSet(s, saved.sourceId, from.stepFile(saved.sourceId, s.seq, s.id));
+                    Node n = new Node(kept, parent);
+                    n.stored = kept;
+                    n.seq = s.seq;
+                    n.order = s.order;
+                    n.beforeAt = s.beforeAt;
+                    parent.children.add(n);
+                    bySeq.put(s.seq, n);
+                    ORDER.accumulateAndGet(s.order, Math::max);
+                    fileSequence.accumulateAndGet(s.seq, Math::max);
+                    steps++;
+                }
+                h.cursor = bySeq.getOrDefault(saved.cursor, h.root);
+                pruneOldBranches(h);
+                histories.put(saved.sourceId, h);
+            }
+        }
+        onWriter(this::forgetPastLimits);
+        return steps;
+    }
+
+    /** Finishes writing and forgets the steps in memory; the files stay for the next {@link #load}. */
+    public void close() {
+        for (SourceHistory h : histories.values()) saveListSoon(h);
+        shutdown();
+        histories.clear();
+        store = null;
+    }
+
+    /** Finishes the writes that are waiting and stops the background writer thread. */
     public void shutdown() {
         ExecutorService exec = this.spillExecutor;
         this.spillExecutor = null;
         if (exec != null) {
             exec.shutdown();
             try {
-                exec.awaitTermination(5L, TimeUnit.SECONDS);
+                if (!exec.awaitTermination(60L, TimeUnit.SECONDS)) {
+                    LOGGER.error("The undo history was still being written after a minute: its newest steps are lost");
+                }
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
@@ -175,7 +265,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     private SourceHistory historyFor(String sourceId) {
-        return histories.computeIfAbsent(sourceId, id -> new SourceHistory());
+        return histories.computeIfAbsent(sourceId, SourceHistory::new);
     }
 
     // ── HistoryService interface ───────────────────────────────────────────
@@ -278,6 +368,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         int done = 0;
         synchronized (crossLock) { synchronized (h.lock) {
             h.lastAcrossOthers = 0;
+            h.lastChangedSince = 0;
             while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
                 try {
                     h.lastAcrossOthers += undoKeepingOthers(sourceId, h.cursor, world);
@@ -290,6 +381,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 done++;
             }
         } }
+        if (done > 0) saveListsSoon(h);
         // the undo is over when its blocks are in the world, not when they're queued for it; outside the locks: the
         // server thread, which puts them there, may be waiting for one (a history list, an edit being recorded)
         if (done > 0) world.flush();
@@ -303,17 +395,14 @@ public class HistoryServiceImpl implements BranchHistoryService {
     private int undoKeepingOthers(String sourceId, Node n, WorldAccess world) {
         // nobody else edited since (the usual case): the plain revert, without reading the edit's cells twice
         List<Node> later = laterByOthers(sourceId, n);
+        if (n.fromBefore()) return undoChecked(sourceId, n, later, world);
         List<ChangeSetImpl> leaves = later.isEmpty() && n.beforeAt == null ? null : leavesOrNull(n.changeSet);
         Map<BlockPos3i, Node> newer = leaves == null ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
         if (leaves == null || (newer.isEmpty() && n.beforeAt == null)) {
             n.changeSet.revert(world);
             return 0;
         }
-        for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) {
-            Node over = e.getValue();
-            if (over.beforeAt == null) over.beforeAt = new HashMap<>();
-            over.beforeAt.put(e.getKey(), beforeOf(n, leaves, e.getKey()));
-        }
+        for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
         Block air = SimpleBlock.of("minecraft:air");
         BlockEntityWriteScope.restoring(() -> {
             for (int i = leaves.size() - 1; i >= 0; i--) {
@@ -334,20 +423,41 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return newer.size();
     }
 
+    /** {@link #undoKeepingOthers} for a step from before the restart: only on cells that still hold what it left. */
+    private int undoChecked(String sourceId, Node n, List<Node> later, WorldAccess world) {
+        List<ChangeSetImpl> leaves = new ArrayList<>();
+        List<ChangeSet> others = new ArrayList<>();
+        parts(((DiskBackedChangeSet) n.changeSet).materialize(), leaves, others);
+        Map<BlockPos3i, Node> newer = leaves.isEmpty() ? Collections.<BlockPos3i, Node>emptyMap() : newerByOthers(later, leaves);
+        for (Map.Entry<BlockPos3i, Node> e : newer.entrySet()) e.getValue().beforeWas(e.getKey(), beforeOf(n, leaves, e.getKey()));
+        histories.get(sourceId).lastChangedSince += CheckedSteps.write(leaves, world, true, n.beforeAt, newer.keySet());
+        for (int i = others.size() - 1; i >= 0; i--) others.get(i).revert(world);
+        return newer.size();
+    }
+
     /**
      * Redoes {@code n} as a new edit made now: it writes over cells another source changed since, remembers what they
      * held so its next undo puts them back, and becomes the newest edit.
      */
     private int redoAsNewest(String sourceId, Node n, WorldAccess world) {
+        if (n.fromBefore()) {
+            List<ChangeSetImpl> leaves = new ArrayList<>();
+            List<ChangeSet> others = new ArrayList<>();
+            parts(((DiskBackedChangeSet) n.changeSet).materialize(), leaves, others);
+            histories.get(sourceId).lastChangedSince +=
+                CheckedSteps.write(leaves, world, false, n.beforeAt, Collections.<BlockPos3i>emptySet());
+            for (ChangeSet other : others) other.apply(world);
+            n.order = ORDER.incrementAndGet();
+            return 0;
+        }
         List<Node> later = laterByOthers(sourceId, n);
         List<ChangeSetImpl> leaves = later.isEmpty() ? null : leavesOrNull(n.changeSet);
         int over = 0;
         if (leaves != null) {
             Map<BlockPos3i, Node> newer = newerByOthers(later, leaves);
             if (!newer.isEmpty()) {
-                if (n.beforeAt == null) n.beforeAt = new HashMap<>();
                 WorldAccess there = leaves.get(0).worldOf(world);
-                for (BlockPos3i p : newer.keySet()) n.beforeAt.put(p, there.getBlock(p));
+                for (BlockPos3i p : newer.keySet()) n.beforeWas(p, there.getBlock(p));
                 over = newer.size();
             }
         }
@@ -368,11 +478,38 @@ public class HistoryServiceImpl implements BranchHistoryService {
         }
     }
 
+    /** How many cells the source's last undo or redo left because they changed since a step from before the restart. */
+    public int lastChangedSince(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            return h.lastChangedSince;
+        }
+    }
+
     /** What a rollback of one source writes: each cell's block, how many entries it takes back, how many cells it left. */
     public static final class RollbackPlan {
         public final Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
+        /** Of {@link #writes}: what steps from before a restart left there, to be compared with the world first. */
+        public final Map<BlockPos3i, Block> left = new HashMap<>();
         public int entries;
         public int kept;
+    }
+
+    /**
+     * Takes the cells out of {@code writes} whose block in the world is no longer the one {@code left} says an edit from
+     * before a restart left there; how many of them held something else than what is to be written too.
+     */
+    public static int dropChangedSince(Map<BlockPos3i, Block> writes, Map<BlockPos3i, Block> left,
+                                       java.util.function.Function<BlockPos3i, Block> live) {
+        int[] changed = {0};
+        left.forEach((p, block) -> {
+            if (!writes.containsKey(p)) return;
+            Block now = live.apply(p);
+            if (LiveBlocks.same(block, now)) return;
+            if (!LiveBlocks.same(writes.remove(p), now)) changed[0]++;
+        });
+        return changed[0];
     }
 
     /**
@@ -412,6 +549,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
                     leaf.getBlockChangesInternal().forEach((p, ch) -> {
                         if (!where.test(p)) return;
                         touched[0] = true;
+                        if (n.fromBefore()) plan.left.put(p, ch.getAfter());
+                        else plan.left.remove(p);
                         long[] sp = span.get(p);
                         if (sp == null) {
                             span.put(p, new long[]{n.order, n.order});
@@ -547,6 +686,19 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return out;
     }
 
+    /** The parts of {@code cs} in the order they were applied: the ones of blocks, and the others. */
+    private static void parts(ChangeSet cs, List<ChangeSetImpl> leaves, List<ChangeSet> others) {
+        if (cs instanceof DiskBackedChangeSet) cs = ((DiskBackedChangeSet) cs).materialize();
+        if (cs instanceof CompoundChangeSet) {
+            for (ChangeSet child : ((CompoundChangeSet) cs).getChildren()) parts(child, leaves, others);
+        } else if (cs instanceof ChangeSetImpl) {
+            leaves.add((ChangeSetImpl) cs);
+            if (!((ChangeSetImpl) cs).getEntityChangesInternal().isEmpty()) others.add(((ChangeSetImpl) cs).entitiesOnly());
+        } else {
+            others.add(cs);
+        }
+    }
+
     private static int[] boundsOf(List<ChangeSetImpl> leaves) {
         int[] box = null;
         for (ChangeSetImpl leaf : leaves) {
@@ -578,6 +730,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         int done = 0;
         synchronized (crossLock) { synchronized (h.lock) {
             h.lastAcrossOthers = 0;
+            h.lastChangedSince = 0;
             while (done < times) {
                 Node next = pickRedoChild(h);
                 if (next == null) break;
@@ -592,6 +745,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 done++;
             }
         } }
+        if (done > 0) saveListsSoon(h);
         if (done > 0) world.flush();   // outside the locks, as in undo
         return done;
     }
@@ -599,19 +753,12 @@ public class HistoryServiceImpl implements BranchHistoryService {
     @Override
     public void clearHistory(String sourceId) {
         SourceHistory removed = histories.remove(sourceId);
-        if (removed != null) {
-            synchronized (removed.lock) {
-                deleteSubtreeFiles(removed.root);
-            }
+        if (removed == null) return;
+        synchronized (removed.lock) {
+            deleteSubtreeFiles(removed.root);
         }
-    }
-
-    /** Clears all sources and deletes any spilled disk history files. */
-    public void clearAll() {
-        List<String> ids = new ArrayList<String>(histories.keySet());
-        for (String id : ids) {
-            clearHistory(id);
-        }
+        HistoryStore from = store;
+        if (from != null) onWriter(() -> from.forget(sourceId));
     }
 
     @Override
@@ -768,39 +915,109 @@ public class HistoryServiceImpl implements BranchHistoryService {
         return d;
     }
 
-    /**
-     * Forgets the oldest edits past {@code maxDepth}, one at a time: the edits made after the forgotten one now start
-     * at the root. Other branches from before it go with it, since the state they start from can't be reached again.
-     */
+    /** Forgets the oldest edits past {@code maxDepth}, one at a time. */
     private void pruneOldBranches(SourceHistory h) {
-        for (int over = currentDepth(h) - maxDepth; over > 0; over--) {
-            Node oldest = h.cursor;
-            while (oldest.parent != h.root) oldest = oldest.parent;
-            for (Node branch : h.root.children) {
-                if (branch != oldest) deleteSubtreeFiles(branch);
+        for (int over = currentDepth(h) - maxDepth; over > 0; over--) forgetOldest(h);
+    }
+
+    /**
+     * Forgets the source's first edit: the edits made after it now start at the root. Other branches from before it go
+     * with it, since the state they start from can't be reached again. Of undone edits alone, the oldest branch goes.
+     */
+    private static void forgetOldest(SourceHistory h) {
+        if (h.cursor == h.root) {
+            if (!h.root.children.isEmpty()) deleteSubtreeFiles(h.root.children.remove(0));
+            h.redoBranchIndex = -1;
+            return;
+        }
+        Node oldest = h.cursor;
+        while (oldest.parent != h.root) oldest = oldest.parent;
+        for (Node branch : h.root.children) {
+            if (branch != oldest) deleteSubtreeFiles(branch);
+        }
+        h.root.children.clear();
+        deleteFile(oldest);
+        for (Node next : oldest.children) {
+            next.parent = h.root;
+            h.root.children.add(next);
+        }
+        if (h.cursor == oldest) h.cursor = h.root;
+    }
+
+    /** Forgets steps older than the age limit, then the oldest of all until the rest fit the disk limit. Writer thread. */
+    private void forgetPastLimits() {
+        synchronized (crossLock) {   // an undo looks at other sources' steps under it
+            long now = System.currentTimeMillis();
+            long total = 0L;
+            for (SourceHistory h : histories.values()) {
+                synchronized (h.lock) {
+                    for (Node n; (n = firstOf(h)) != null && now - newestIn(h, n) > maxAgeMillis; ) {
+                        forgetOldest(h);
+                        saveListSoon(h);
+                    }
+                    for (Node n : collectAllNodes(h.root)) total += n.stored == null ? 0L : n.stored.bytes();
+                }
             }
-            h.root.children.clear();
-            deleteFile(oldest);
-            for (Node next : oldest.children) {
-                next.parent = h.root;
-                h.root.children.add(next);
+            long newest = 0L;   // of all: it always stays
+            for (SourceHistory h : histories.values()) {
+                synchronized (h.lock) {
+                    for (Node n : collectAllNodes(h.root)) newest = Math.max(newest, n.order);
+                }
+            }
+            while (total > maxDiskBytes) {
+                SourceHistory from = null;
+                long oldest = newest;
+                for (SourceHistory h : histories.values()) {
+                    synchronized (h.lock) {
+                        Node n = firstOf(h);
+                        if (n != null && n.order < oldest) {
+                            oldest = n.order;
+                            from = h;
+                        }
+                    }
+                }
+                if (from == null) return;
+                synchronized (from.lock) {
+                    for (Node n : collectAllNodes(from.root)) total -= n.stored == null ? 0L : n.stored.bytes();
+                    forgetOldest(from);
+                    for (Node n : collectAllNodes(from.root)) total += n.stored == null ? 0L : n.stored.bytes();
+                    saveListSoon(from);
+                }
             }
         }
     }
 
+    /** The edit {@link #forgetOldest} takes away; null when there is none. */
+    private static Node firstOf(SourceHistory h) {
+        if (h.cursor == h.root) return h.root.children.isEmpty() ? null : h.root.children.get(0);
+        Node n = h.cursor;
+        while (n.parent != h.root) n = n.parent;
+        return n;
+    }
+
+    /** When the edits {@link #forgetOldest} takes away were made: of an undone branch, its newest. */
+    private static long newestIn(SourceHistory h, Node first) {
+        if (h.cursor != h.root) return first.changeSet.getTimestampMillis();
+        long newest = 0L;
+        for (Node n : collectAllNodes(first)) newest = Math.max(newest, n.changeSet.getTimestampMillis());
+        return newest;
+    }
+
+    /** Hands every edit not stored yet to the writer thread, then lets go of the ones memory has no room for. */
     private void enforceStoragePolicy(SourceHistory h) {
         HistoryStorageMode mode = this.storageMode;
-        if (mode == HistoryStorageMode.MEMORY || diskDir == null) {
+        HistoryStore to = this.store;
+        if (mode == HistoryStorageMode.MEMORY || to == null) {
             return;
         }
-        if (mode == HistoryStorageMode.DISK) {
-            // written on the history thread: the edit ends without waiting for the file, and undo reads the
-            // in-memory copy until the write is done
-            for (Node n : collectAllNodes(h.root)) {
-                spillNodeAsync(n);
-            }
-            return;
+        // written on the history thread: the edit ends without waiting for the file, and undo reads the
+        // in-memory copy until the write is done
+        for (Node n : collectAllNodes(h.root)) {
+            if (n.stored == null && BinaryChangeSetCodec.supports(n.changeSet)) writeSoon(to, h.id, n);
+            if (mode == HistoryStorageMode.DISK && n.stored != null) n.changeSet = n.stored;
         }
+        saveListSoon(h);
+        if (mode == HistoryStorageMode.DISK) return;
 
         // HYBRID: count in-memory nodes and evict oldest/farthest-from-cursor nodes asynchronously.
         List<Node> inMemory = new ArrayList<Node>();
@@ -833,38 +1050,119 @@ public class HistoryServiceImpl implements BranchHistoryService {
             }
             Node candidate = inMemory.get(i);
             long entryBytes = estimateChangeSetBytes(candidate.changeSet);
-            spillNodeAsync(candidate);
+            if (candidate.stored != null) candidate.changeSet = candidate.stored;
             remainingCount--;
             totalBytes -= entryBytes;
         }
     }
 
-    private void spillNodeAsync(Node node) {
-        ChangeSet raw = node.changeSet;
-        if (raw == null || raw instanceof DiskBackedChangeSet || !BinaryChangeSetCodec.supports(raw)) {
-            return;
-        }
-        final Path file = nextDiskFile(raw.getSourceId(), raw.getId());
+    private void writeSoon(HistoryStore to, String sourceId, Node node) {
+        final ChangeSet raw = node.changeSet;
+        node.seq = fileSequence.incrementAndGet();
+        final Path file = to.stepFile(sourceId, node.seq, raw.getId());
         final CompletableFuture<Void> future = new CompletableFuture<Void>();
         final DiskBackedChangeSet handle = new DiskBackedChangeSet(
                 raw.getId(), raw.getDescription(), raw.getSourceId(),
                 raw.getTimestampMillis(), raw.size(), boundsOf(raw), file, raw, future);
-        node.changeSet = handle;
-        getOrCreateSpillExecutor().execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!handle.isDeleted()) {
-                        BinaryChangeSetCodec.write(file, raw);
-                    }
-                    handle.completeWrite(true);
-                } catch (Throwable t) {
-                    LOGGER.error("Failed to spill HYBRID history {} to {}; keeping in memory",
-                            raw.getId(), file, t);
-                    handle.completeWrite(false);
-                } finally {
-                    future.complete(null);
+        node.stored = handle;
+        onWriter(() -> {
+            long bytes = 0L;
+            try {
+                if (!handle.isDeleted()) {
+                    BinaryChangeSetCodec.write(file, raw);
+                    bytes = Files.size(file);
                 }
+            } catch (Throwable t) {
+                LOGGER.error("Failed to write undo step {} to {}; it is kept in memory and lost at a restart", raw.getId(), file, t);
+            } finally {
+                handle.completeWrite(bytes);
+                if (handle.isDeleted()) handle.deleteFiles();
+                future.complete(null);
+            }
+        });
+    }
+
+    /** Writes the lists an undo or redo of {@code h} changed: its own, and those whose steps now have another before. */
+    private void saveListsSoon(SourceHistory h) {
+        saveListSoon(h);
+        for (SourceHistory other : histories.values()) {
+            if (other == h) continue;
+            synchronized (other.lock) {
+                for (Node n = other.cursor; n != other.root; n = n.parent) {
+                    if (n.beforeAtChanged) {
+                        saveListSoon(other);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Writes the source's list after the steps already waiting: it names only the ones that are whole on disk. */
+    private void saveListSoon(SourceHistory h) {
+        HistoryStore to = this.store;
+        if (to == null || storageMode == HistoryStorageMode.MEMORY) return;
+        final long asked;
+        synchronized (h.lock) {
+            asked = ++h.listsAsked;
+        }
+        onWriter(() -> {
+            HistoryStore.Saved list = new HistoryStore.Saved();
+            Map<Path, Map<BlockPos3i, Block>> befores = new LinkedHashMap<>();
+            synchronized (h.lock) {
+                if (histories.get(h.id) != h) return;   // cleared meanwhile
+                long now = System.currentTimeMillis();
+                if (asked != h.listsAsked && now - h.listWrittenAt < 1000L) return;
+                h.listWrittenAt = now;
+                list.sourceId = h.id;
+                for (Node n : h.root.children) listSteps(n, 0L, list, befores);
+                Node at = h.cursor;
+                while (at != h.root && !isWritten(at)) at = at.parent;
+                list.cursor = at.seq;
+            }
+            try {
+                for (Map.Entry<Path, Map<BlockPos3i, Block>> b : befores.entrySet()) HistoryStore.saveBefore(b.getKey(), b.getValue());
+                to.save(list);
+            } catch (IOException e) {
+                LOGGER.error("Could not write the list of {}'s undo steps: the newest are lost at a restart", h.id, e);
+            }
+            forgetPastLimits();
+        });
+    }
+
+    private static boolean isWritten(Node n) {
+        return n.stored != null && n.stored.bytes() > 0;
+    }
+
+    private static void listSteps(Node n, long parent, HistoryStore.Saved list, Map<Path, Map<BlockPos3i, Block>> befores) {
+        long next = parent;
+        if (isWritten(n)) {
+            HistoryStore.Step s = new HistoryStore.Step();
+            s.seq = next = n.seq;
+            s.parent = parent;
+            s.order = n.order;
+            s.time = n.stored.getTimestampMillis();
+            s.bytes = n.stored.bytes();
+            s.size = n.stored.size();
+            s.bounds = n.stored.bounds();
+            s.id = n.stored.getId();
+            s.description = n.stored.getDescription();
+            s.file = n.stored.diskFile().getFileName().toString();
+            list.steps.add(s);
+            if (n.beforeAtChanged) {
+                befores.put(n.stored.diskFile(), new HashMap<>(n.beforeAt));
+                n.beforeAtChanged = false;
+            }
+        }
+        for (Node child : n.children) listSteps(child, next, list, befores);
+    }
+
+    private void onWriter(Runnable work) {
+        getOrCreateSpillExecutor().execute(() -> {
+            try {
+                work.run();
+            } catch (RuntimeException e) {
+                LOGGER.error("Could not keep the undo history", e);
             }
         });
     }
@@ -887,30 +1185,6 @@ public class HistoryServiceImpl implements BranchHistoryService {
             }
             return this.spillExecutor;
         }
-    }
-
-    private Path nextDiskFile(String sourceId, String changeId) {
-        String safeSource = sanitizeFilename(sourceId);
-        String safeId = sanitizeFilename(changeId);
-        long seq = fileSequence.incrementAndGet();
-        return diskDir.resolve(safeSource).resolve(seq + "_" + safeId + ".bph");
-    }
-
-    private static String sanitizeFilename(String raw) {
-        if (raw == null || raw.isEmpty()) {
-            return "unknown";
-        }
-        StringBuilder sb = new StringBuilder(raw.length());
-        for (int i = 0; i < raw.length(); i++) {
-            char ch = raw.charAt(i);
-            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
-                    || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_') {
-                sb.append(ch);
-            } else {
-                sb.append('_');
-            }
-        }
-        return sb.toString();
     }
 
     private static List<Node> collectAllNodes(Node root) {
@@ -947,9 +1221,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     private static void deleteFile(Node node) {
-        if (node.changeSet instanceof DiskBackedChangeSet) {
-            ((DiskBackedChangeSet) node.changeSet).deleteFileQuietly();
-        }
+        if (node.stored != null) node.stored.deleteFileQuietly();
     }
 
     static long estimateChangeSetBytes(ChangeSet cs) {
@@ -959,7 +1231,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
         if (cs instanceof CompoundChangeSet) {
             return ((CompoundChangeSet) cs).estimatedMemoryBytes();
         }
-        return cs == null ? 0L : 256L;
+        return cs == null ? 0L : 256L + 64L * cs.size();
     }
 
     static int[] boundsOf(ChangeSet cs) {

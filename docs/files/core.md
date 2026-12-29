@@ -467,19 +467,24 @@ Generates trunks and foliage for procedural trees.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/history
 
-Tracks changes for undo, redo and branching.
+Tracks changes for undo, redo and branching, and keeps them with the world over a restart.
 
 - `BinaryChangeSetCodec.java` — Atomic, zlib-compressed binary serializer for ChangeSetImpl and CompoundChangeSet.
 - `BlockChangeTable.java` — An edit's block changes, packed: a log of positions (PackedPos longs) with per-cell palette indices alongside compressed whole-section snapshots when an entire 16³ section changes without block entities.
 - `ChangeSetImpl.java` — One undoable edit: its block changes in a packed table plus its entity changes, which it can apply or revert on a world.
+- `CheckedSteps.java` — Undoes or redoes a step kept from before a restart, cell by cell and only where the world still holds what the step left there: the world may be older than the step (a stop before it was saved), newer, or partly either.
 - `CompoundChangeSet.java` — Groups multiple ChangeSets into a single compound unit.
 - `CompressedSection.java` — Adaptive compressed snapshot of one 16x16x16 world section in Y-Z-X order for section-level edit history.
 - `DiskBackedChangeSet.java` — Metadata-only handle for an edit ChangeSet spilled to compressed binary disk storage until needed.
 - `EditSessionImpl.java` — Records the block and entity changes of one edit into a change set so it can be committed or rolled back.
 - `HistoryServiceImpl.java` — Tree-based undo/redo history supporting branching and configurable MEMORY, HYBRID, or DISK persistence.
 - `HistoryStorageMode.java` — Selects where committed edit history steps live between in-memory speed and disk persistence.
+- `HistoryStore.java` — The folder a world's undo steps are kept in: one folder per source with a file per step and the list that ties them together, so that a restart or a sudden stop finds either a whole step or none.
 - `HistorySummary.java` — One line saying what a change set did, for the history view: "placed gold_block ×28", "removed 12 blocks", "changed 40 blocks (3 kinds)".
-- `SnapshotManager.java` — Per-player named snapshot storage for world-edit undo/restore.
+- `LiveBlocks.java` — Whether a cell still holds the block an edit left there: what a person changed counts, what the game changes by itself (a fence's arms, a lamp going on) does not.
+- `PlatformChangeSet.java` — A step made of something only the platform knows (entities, biomes, light levels), with how to write it to a history file, so that it is kept over a restart like a step of blocks.
+- `SnapshotFiles.java` — The files named snapshots are kept in, one per snapshot in a folder per player: a short head to list them by, then the packed blocks, read only when a snapshot is put back.
+- `SnapshotManager.java` — Per-player named snapshots: kept with the world until their player deletes them.
 
 ## core/logic/src/main/java/dev/buildpali/core/logic/materials
 
@@ -889,6 +894,7 @@ Regression tests for core logic history behavior.
 - `HistoryDimensionTest.java` — An undo goes to the world the edit was made in, and an edit whose saved history is broken is refused, not skipped.
 - `HistoryServiceImplTest.java` — Pins per-player undo/redo stacks, compound groups undone as one step, and the data a selective job rollback reads.
 - `HistoryStorageModeTest.java` — Verifies MEMORY, HYBRID, and DISK history modes, async spillover, sphere culling, and file cleanup.
+- `KeptHistoryTest.java` — Undo over a restart: the steps come back, go only over blocks that are still theirs, and survive a stop at any moment with a world that was saved whole, not at all or in part.
 - `SectionHistoryTest.java` — Pins compressed section snapshots, hybrid per-cell/section history tracking, and optimistic whole-section undo/redo with automatic per-cell fallback when a section changes externally.
 - `SnapshotSelectionTest.java` — WorldEdit's /snap use, sel, before, after and /tz over BuildPali's named snapshots.
 
@@ -1459,6 +1465,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.history .
 - `HistoryBrowse.java` — FastAsyncWorldEdit's //history list and //history find: a player's history entries, newest first, and whose edits touched blocks near you.
 - `HistoryCompoundSession.java` — Manages atomic compound history recording for multi-step edits, macros, or AI jobs.
 - `HistoryRollback.java` — FastAsyncWorldEdit's //history rollback: another player's recent edits, taken back.
+- `KeptSteps.java` — What the undo steps kept over a restart need of Minecraft: the steps that are not blocks, and whether a block's data is still what the edit put there.
 - `ToolHistoryService.java` — Per-player undo/redo stack for tool and brush changes: bound brushes and their attributes, tool bindings, target/range/tracemask settings, symmetry planes, and pinned seeds.
 - `UnifiedHistoryService.java` — Unified history service that tracks both block edits and selection changes.
 

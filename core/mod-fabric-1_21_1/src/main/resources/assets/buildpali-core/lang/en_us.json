@@ -1038,6 +1038,8 @@
   "msg.history.info.tool": "  §7Tool: §f{undo}§7 undo, §f{redo}§7 redo",
   "msg.history.unreadable": "{prefix} §cThe saved history of this edit cannot be read ({file}), so it was not undone or redone. The log says why.",
   "msg.history.world_gone": "{prefix} §cThis edit was made in {world}, which is not there any more.",
+  "msg.history.changed_since": "{prefix} §7Left {count} blocks that changed since the edit, which was made before the restart.",
+  "msg.history.snap.full": "{prefix} §cThe named snapshots have reached the disk limit (historyMaxDiskMb). Delete one with /bp history snapshot delete first.",
   "msg.history.undo.kept_others": "{prefix} §7Left {count} blocks another player changed after your edit; their undo puts back what was there before both.",
   "msg.history.redo.over_others": "{prefix} §7Wrote over {count} blocks another player changed since your undo; undo again to give them back.",
   "msg.history.info.clip": "  §7Clipboard: §f{count}§7 slots",

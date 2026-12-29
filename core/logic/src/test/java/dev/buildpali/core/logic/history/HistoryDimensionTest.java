@@ -122,7 +122,7 @@ class HistoryDimensionTest {
             ((DiskBackedChangeSet) saved.get(0)).awaitWrite();
             List<Path> files;
             try (Stream<Path> all = Files.walk(dir)) {
-                files = all.filter(Files::isRegularFile).collect(Collectors.toList());
+                files = all.filter(f -> f.toString().endsWith(".bph")).collect(Collectors.toList());
             }
             assertEquals(1, files.size());
             Files.write(files.get(0), Collections.singletonList("not a history file"));

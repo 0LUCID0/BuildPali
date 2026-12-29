@@ -36,6 +36,10 @@ public class BuildPaliConfig {
     private int historyMaxInMemory = 4;
     private int historyMaxMemoryMb = 32;
     private int historyMaxUndoCount = 20;
+    /** What the kept undo steps of a world may take on disk, and as much again for its named snapshots. */
+    private int historyMaxDiskMb = 1024;
+    /** Undo steps older than this are forgotten. */
+    private int historyKeepDays = 30;
 
     // Clipboard settings
     private int clipboardMaxBlocks = 500000;
@@ -162,6 +166,22 @@ public class BuildPaliConfig {
 
     public void setHistoryMaxMemoryMb(int historyMaxMemoryMb) {
         this.historyMaxMemoryMb = Math.max(4, Math.min(2048, historyMaxMemoryMb));
+    }
+
+    public int getHistoryMaxDiskMb() {
+        return Math.max(16, Math.min(1_048_576, historyMaxDiskMb));
+    }
+
+    public void setHistoryMaxDiskMb(int historyMaxDiskMb) {
+        this.historyMaxDiskMb = Math.max(16, Math.min(1_048_576, historyMaxDiskMb));
+    }
+
+    public int getHistoryKeepDays() {
+        return Math.max(1, Math.min(3650, historyKeepDays));
+    }
+
+    public void setHistoryKeepDays(int historyKeepDays) {
+        this.historyKeepDays = Math.max(1, Math.min(3650, historyKeepDays));
     }
 
     public String getHistoryDiskPath() {

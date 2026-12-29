@@ -1,9 +1,9 @@
-"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, and a server killed during an edit.
+"""Real dedicated-server checks no JUnit test can make: two players at once, a player without permission or of another version, a flood, a server killed during an edit, and undo after a restart.
 
 Parts:
 - Server: one of our own folder and world, started from the built core jar
 - Player: the benchmark's bot plus raw BuildPali packets
-- permissions, packets, other_version, two_players, kill: the checks, each printing PASS or FAIL with what was seen
+- permissions, packets, other_version, two_players, restart, half_saved, kill: the checks, each printing PASS or FAIL with what was seen
 """
 import argparse
 import glob
@@ -223,6 +223,93 @@ def two_players(s):
     time.sleep(1)
 
 
+def edit(s, p, lo, hi, block):
+    select(p, lo, hi)
+    p.bp("edit set " + block)
+    return s.wait(20, lambda: s.has(lo, block) and s.has(hi, block))
+
+
+def loaded(s):
+    s.rc.cmd("forceload add -16 0 15 15")
+    return s.wait(60, lambda: all("passed" in s.rc.cmd(f"execute if loaded {x} 100 8").lower() for x in (-16, 15)))
+
+
+def restart(s):
+    """Undo, redo, a removed entity and a snapshot after the server was stopped and started again."""
+    s.rc.cmd("fill 0 100 0 20 100 0 stone")
+    s.rc.cmd('summon armor_stand 3 101 0 {NoGravity:1b,Tags:["kept"]}')
+    a = s.player("Alice", op=True)
+    done = edit(s, a, (0, 100, 0), (20, 100, 0), "gold_block")
+    a.bp("history snapshot save before")
+    done &= edit(s, a, (5, 100, 0), (20, 100, 0), "diamond_block")
+    a.bp("entity delete @e[tag=kept]")
+    stands = lambda: "passed" in s.rc.cmd("execute if entity @e[tag=kept]").lower()
+    done &= s.wait(10, lambda: not stands())
+    a.close()
+    time.sleep(1)
+    s.stop()
+    s.start()
+    s.rc.cmd("forceload add 0 0 127 127")
+    s.wait(60, lambda: "passed" in s.rc.cmd("execute if loaded 20 100 0").lower())
+    check("restart.steps_are_loaded", done and "undo steps from before the restart" in s.text())
+    s.rc.cmd("setblock 10 100 0 emerald_block")
+    a = s.player("Alice", op=True)
+    a.bp("history undo")
+    check("restart.a_removed_entity_comes_back", s.wait(10, stands))
+    a.bp("history undo")
+    s.wait(10, lambda: s.has((20, 100, 0), "gold_block"))
+    time.sleep(0.5)
+    check("restart.undo_leaves_what_changed_since", s.has((5, 100, 0), "gold_block") and s.has((20, 100, 0), "gold_block")
+          and s.has((10, 100, 0), "emerald_block"), a.messages()[-3:])
+    a.bp("history undo")
+    check("restart.the_first_step_too", s.wait(10, lambda: s.has((20, 100, 0), "stone") and s.has((0, 100, 0), "stone"))
+          and s.has((10, 100, 0), "emerald_block"))
+    a.bp("history redo")
+    check("restart.redo", s.wait(10, lambda: s.has((20, 100, 0), "gold_block") and s.has((0, 100, 0), "gold_block")))
+    a.bp("selection clear")
+    a.bp("history snapshot restore before")
+    check("restart.the_snapshot_is_kept", s.wait(10, lambda: s.has((10, 100, 0), "gold_block")), a.messages()[-2:])
+    s.rc.cmd("kill @e[tag=kept]")
+    a.close()
+    time.sleep(1)
+
+
+def half_saved(s):
+    """A stop that left the newest edit in one region file, an older state in the other, and the whole history."""
+    lo, hi = (-16, 100, 8), (15, 100, 8)
+    west, east = (-10, 100, 8), (10, 100, 8)
+    region = os.path.join(s.folder, "bench", "region", "r.0.0.mca")   # x from 0 on; the west is in r.-1.0.mca
+    for case in ("east_is_older", "nothing_was_saved"):
+        loaded(s)
+        s.rc.cmd("fill -16 100 8 15 100 8 stone")
+        a = s.player("Alice", op=True)
+        done = edit(s, a, lo, hi, "gold_block")
+        s.rc.cmd("save-all flush")
+        shutil.copy2(region, s.folder + ".region")
+        done &= edit(s, a, lo, hi, "diamond_block")
+        time.sleep(1)   # the step is on disk well before the world is
+        if case == "east_is_older":
+            s.rc.cmd("save-all flush")
+        s.kill()
+        a.close()
+        if case == "east_is_older":
+            shutil.copy2(s.folder + ".region", region)
+        os.remove(s.folder + ".region")
+        s.start()
+        loaded(s)
+        made = s.has(west, "diamond_block" if case == "east_is_older" else "gold_block") and s.has(east, "gold_block")
+        check(f"half_saved.{case}.made", done and made, "else the case is not what it says")
+        a = s.player("Alice", op=True)
+        a.bp("history undo")
+        time.sleep(2)
+        check(f"half_saved.{case}.one_undo", s.has(west, "gold_block") and s.has(east, "gold_block"), a.messages()[-3:])
+        a.bp("history undo")
+        back = s.wait(10, lambda: s.has(west, "stone") and s.has(east, "stone"))
+        check(f"half_saved.{case}.the_start_is_back", back, a.messages()[-3:])
+        a.close()
+        time.sleep(1)
+
+
 def unreadable_json(folder):
     bad = []
     for f in glob.glob(os.path.join(folder, "config", "**", "*.json"), recursive=True):
@@ -297,7 +384,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--work-dir", default=r"C:\Users\kjm28\dev-out\bp-server-safety")
     p.add_argument("--ready-server", default=r"C:\Users\kjm28\dev-out\bp-bench-ab\fabric")
-    p.add_argument("--only", default="permissions,packets,other_version,two_players,kill")
+    p.add_argument("--only", default="permissions,packets,other_version,two_players,restart,half_saved,kill")
     p.add_argument("--accept-eula", action="store_true")
     args = p.parse_args()
     if not args.accept_eula:

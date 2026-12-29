@@ -1,5 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import net.minecraft.nbt.NbtIo;
+import java.io.IOException;
+import java.io.DataOutputStream;
+import java.io.DataInputStream;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.history.KeptSteps;
+import dev.buildpali.core.logic.history.PlatformChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
@@ -35,7 +41,26 @@ public final class EntityHistory {
     /** Undone and redone steps the server thread has still to carry out, in order. */
     private static final Queue<Runnable> RESTORES = new ConcurrentLinkedQueue<>();
 
+    /** Its steps' name in the history files. */
+    public static final String KIND = "entity";
+
     private EntityHistory() {}
+
+    /** A step read back from its file. */
+    public static PlatformChangeSet read(String id, String description, String sourceId, long time, DataInputStream in) throws IOException {
+        ServerWorld world = KeptSteps.world(in.readUTF());
+        List<Change> changes = new ArrayList<>();
+        for (int i = in.readInt(); i > 0; i--) {
+            UUID entity = new UUID(in.readLong(), in.readLong());
+            changes.add(new Change(entity, in.readBoolean() ? NbtIo.readCompound(in) : null, in.readBoolean() ? NbtIo.readCompound(in) : null));
+        }
+        return new EntityChangeSet(id, time, world, changes, sourceId, description);
+    }
+
+    private static void write(DataOutputStream out, NbtCompound data) throws IOException {
+        out.writeBoolean(data != null);
+        if (data != null) NbtIo.write(data, out);
+    }
 
     /**
      * Carries out the undone steps still waiting for the server thread, which may be a few ticks behind the undo. Before
@@ -160,15 +185,21 @@ public final class EntityHistory {
         if (e != null && !(e instanceof PlayerEntity)) e.discard();
     }
 
-    private static final class EntityChangeSet implements ChangeSet {
-        private final String editId = EditIds.next();
+    private static final class EntityChangeSet implements PlatformChangeSet {
+        private final String editId;
         private final ServerWorld world;
         private final List<Change> changes;
         private final String sourceId;
         private final String description;
-        private final long time = System.currentTimeMillis();
+        private final long time;
 
         EntityChangeSet(ServerWorld world, List<Change> changes, String sourceId, String description) {
+            this(EditIds.next(), System.currentTimeMillis(), world, changes, sourceId, description);
+        }
+
+        EntityChangeSet(String editId, long time, ServerWorld world, List<Change> changes, String sourceId, String description) {
+            this.editId = editId;
+            this.time = time;
             this.world = world;
             this.changes = changes;
             this.sourceId = sourceId;
@@ -182,6 +213,20 @@ public final class EntityHistory {
         @Override public long getTimestampMillis() { return time; }
         @Override public String getDescription() { return description; }
         @Override public String getSourceId() { return sourceId; }
+
+        @Override public String kind() { return KIND; }
+
+        @Override
+        public void write(DataOutputStream out) throws IOException {
+            out.writeUTF(world.getRegistryKey().getValue().toString());
+            out.writeInt(changes.size());
+            for (Change c : changes) {
+                out.writeLong(c.id().getMostSignificantBits());
+                out.writeLong(c.id().getLeastSignificantBits());
+                EntityHistory.write(out, c.before());
+                EntityHistory.write(out, c.after());
+            }
+        }
 
         private void onServer(Runnable run) {
             RESTORES.add(run);

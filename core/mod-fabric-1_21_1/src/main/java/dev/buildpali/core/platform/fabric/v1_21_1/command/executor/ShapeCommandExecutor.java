@@ -354,8 +354,8 @@ public final class ShapeCommandExecutor {
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime, skipped, commands.generatedSeedUsed());
                             // a note on what the command did (an undo that left other players' blocks)
-                            if (result.getKey() != null && player != null) {
-                                player.sendMessage(BuildPaliCoreFabricMod.msg(result.getKey(), result.getArgs()), false);
+                            for (var note = result; note != null && note.getKey() != null && player != null; note = note.getAlso()) {
+                                player.sendMessage(BuildPaliCoreFabricMod.msg(note.getKey(), note.getArgs()), false);
                             }
                         } else {
                             // a refusal (bad syntax, no selection, a route to no engine command) used to

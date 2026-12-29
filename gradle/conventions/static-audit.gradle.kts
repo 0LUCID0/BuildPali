@@ -1010,7 +1010,6 @@ tasks.register("staticAudit") {
             // each with what makes it safe
             val writes = mapOf(
                 "SafeFiles.java" to "the safe writer itself",
-                "BinaryChangeSetCodec.java" to "writes a temporary file and moves it; history files are not read after a restart",
                 "LegacySchematicIO.java" to "a temporary file it reads back at once",
                 "McpTraceRecorder.java" to "a log: only appends",
             )

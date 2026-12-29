@@ -11,11 +11,13 @@ import dev.buildpali.core.logic.history.DiskBackedChangeSet;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +92,7 @@ public final class HistoryRollback {
         Block air = new FabricBlockImpl("minecraft:air");
 
         Map<BlockPos3i, Block> put = new LinkedHashMap<>();
+        Map<BlockPos3i, Block> left = new HashMap<>();   // what edits from before a restart left where they are taken back
         int entries = 0, kept = 0;
         if (!rerun && history instanceof HistoryServiceImpl) {
             // taken back as if never made: cells other players changed after them stay theirs
@@ -98,6 +101,7 @@ public final class HistoryRollback {
                 center == null ? null : cs -> !(cs instanceof DiskBackedChangeSet)
                     || ((DiskBackedChangeSet) cs).intersectsSphere(center.getX(), center.getY(), center.getZ(), radius));
             put.putAll(plan.writes);
+            left.putAll(plan.left);
             entries = plan.entries;
             kept = plan.kept;
         } else {
@@ -116,6 +120,8 @@ public final class HistoryRollback {
                     if (rerun) {
                         Block after = change.getAfter();
                         put.putIfAbsent(p, after != null ? after : air);   // the newest "after" wins
+                        if (isFromBefore(cs)) left.put(p, change.getBefore());
+                        else left.remove(p);
                     } else {
                         Block before = change.getBefore();
                         put.put(p, before != null ? before : air);   // an older entry's "before" wins
@@ -130,7 +136,8 @@ public final class HistoryRollback {
             caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.kept_others",
                 "player", targetName, "count", String.valueOf(kept)), false);
         }
-        if (put.isEmpty() && kept > 0) return 0;
+        int changed = dropChangedSince(caller, put, left);
+        if (put.isEmpty() && kept + changed > 0) return 0;
         if (put.isEmpty()) {
             caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".none",
                 "player", targetName, "minutes", String.valueOf(minutes)), false);
@@ -142,6 +149,19 @@ public final class HistoryRollback {
         caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".done",
             "player", targetName, "entries", String.valueOf(count), "blocks", String.valueOf(blocks)), false);
         return count;
+    }
+
+    private static boolean isFromBefore(ChangeSet cs) {
+        return cs instanceof DiskBackedChangeSet disk && disk.isFromBefore();
+    }
+
+    /** Leaves the cells that changed since an edit from before a restart, and tells the caller how many. */
+    private static int dropChangedSince(ServerPlayerEntity caller, Map<BlockPos3i, Block> put, Map<BlockPos3i, Block> left) {
+        if (left.isEmpty()) return 0;
+        FabricWorldAccess world = new FabricWorldAccess(caller.getServerWorld());
+        int changed = HistoryServiceImpl.dropChangedSince(put, left, world::getBlock);
+        if (changed > 0) caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.changed_since", "count", changed), false);
+        return changed;
     }
 
     /**
@@ -197,6 +217,8 @@ public final class HistoryRollback {
         Block air = new FabricBlockImpl("minecraft:air");
         Map<BlockPos3i, Block> put = new LinkedHashMap<>();
         int[] preserved = {0};
+        Map<BlockPos3i, Block> left = new HashMap<>();
+        boolean fromBefore = isFromBefore(targetCs);
 
         forEachChange(caller.getServerWorld(), targetCs, (p, change) -> {
             if (newerPositions.contains(p)) {
@@ -205,8 +227,10 @@ public final class HistoryRollback {
             } else {
                 Block before = change.getBefore();
                 put.put(p, before != null ? before : air);
+                if (fromBefore) left.put(p, change.getAfter());
             }
         });
+        if (dropChangedSince(caller, put, left) > 0 && put.isEmpty()) return 0;
 
         if (put.isEmpty()) {
             caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.job.overwritten",

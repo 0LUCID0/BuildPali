@@ -10,6 +10,8 @@ public class CommandResult {
     /** A refusal's lang key and its named values (name, value, ...): the platform translates it; null for plain text. */
     private String key = null;
     private Object[] args = new Object[0];
+    /** A second note after the first; null for none. */
+    private CommandResult also = null;
 
     /** Optional: new pos1 for selection update (e.g. move -s). [x, y, z] or null. */
     private int[] newPos1 = null;
@@ -37,6 +39,12 @@ public class CommandResult {
         return r;
     }
 
+    /** This, with one more note after it. */
+    public CommandResult and(CommandResult note) {
+        this.also = note;
+        return this;
+    }
+
     /** A refusal the platform shows translated: {@code key} with its named values, as AliasArgs.Result does. */
     public static CommandResult refused(String key, Object... args) {
         StringBuilder text = new StringBuilder(key);
@@ -51,6 +59,7 @@ public class CommandResult {
     public boolean isSuccess() { return success; }
     public String getKey() { return key; }
     public Object[] getArgs() { return args; }
+    public CommandResult getAlso() { return also; }
     public String getMessage() { return message; }
 
     /** Returns true if this result includes a selection position update. */
