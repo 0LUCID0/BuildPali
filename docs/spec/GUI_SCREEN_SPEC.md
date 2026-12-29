@@ -102,7 +102,7 @@
 | 하단 상태바 | 지금 어떤 상태인가 | 상태와 안내, 누르면 그것을 보는 창을 여는 위젯 | 월드를 바꾸는 동작 |
 | 위에 뜨는 것 | 잠깐 정하거나 고르기 | 확인, 설정, 선택기(어떤 것을 모달로 둘지는 9절 3번) | |
 
-상단 컨텍스트 바 자리에 무엇을 둘지는 아직 열린 문제입니다(9절).
+상단 컨텍스트 바 자리는 처음에 비어 있습니다(9절).
 
 | ID | 서술 | 증거 | 관련 코드 |
 |---|---|---|---|
@@ -153,6 +153,7 @@
 | GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다 | `ImageBrushTest`, `row.image_preview` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
 | GS-TOOL-05 | 상자를 끄는 동안 모서리는 아무리 빨리 움직여도 커서를 따라가고, 서버 응답이 상자를 앞 단계로 되돌리지 않는다. 놓으면 놓은 자리를 서버에 보내고, 그 뒤에는 서버의 선택을 따른다 | `CoreEditorViewTest`, `row.select.box` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `CoreEditorView` |
+| GS-TOOL-06 | 브러시·도형·바이옴 획은 아무리 빨리 끝내도 버튼을 놓은 자리까지 칠한다. 끄는 동안 보내는 횟수는 그대로다 | `brush.stroke_ends_at_release`, `EditorApplyPaceTest` | `ActiveToolExecutionHandler`, `MouseInputRouter`, `EditorBrushActionDispatcher` |
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
@@ -793,7 +794,7 @@
 
 목록은 이전 작업에서 새 낱말이 나올 때마다 더합니다. 언어 파일·문서의 옛 낱말(`회로도`, `히스토리`, `그러데이션`, `속성 검사기`, `속성 편집기`, `라이브러리 & 월드`, `채팅+에이전트`, `3D 입출력`, `AI 코파일럿`)은 모두 정리되었으며 `staticAudit`이 재유입을 차단합니다.
 
-15. **상단 컨텍스트 바 자리** (열림, 2026-12-05): 0절 영역별 책임에서 상단바는 "어디로 갈까"만 맡습니다. 그런데 레이아웃 편집은 작업 블록(도구 옵션 등)을 상단 컨텍스트 바 슬롯에 놓을 수 있게 합니다. 이 슬롯을 남길지, 남긴다면 "다음 동작을 정하는 것"(좌측 도크의 책임)을 위로 옮겨 놓는 자리로만 볼지 정해야 합니다.
+15. **상단 컨텍스트 바 자리** (정함, 2026-12-30): 남기되 처음에는 비워 둡니다. 한 줄짜리 블록(재료, 바로가기, 도구 옵션, 선택 작업)만 놓을 수 있고, 넘치면 '더 보기'에 넣습니다. 아직 만들지 않은 부분은 [ROADMAP](../ROADMAP.md) 3번에 있습니다.
 
 ## 10. 검증 공백
 

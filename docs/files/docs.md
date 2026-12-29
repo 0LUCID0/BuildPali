@@ -8,8 +8,6 @@
 - `BENCHMARK.md` — 전용 서버 대량 편집 벤치마크
 - `BENCHMARK_ARCHIVE.md` — 전용 서버 대량 편집 벤치마크 일지(요약 아카이브)
 - `CHANGELOG.md` — BuildPali 변경 기록
-- `CHANGELOG.md` — BuildPali 변경 기록
-- `CHANGELOG.md` — BuildPali 변경 기록
 - `README.md` — 빌드빨리 (BuildPali) 문서 색인 (Single Source of Truth)
 - `ROADMAP.md` — 빌드빨리 (BuildPali) 로드맵
 - `STRUCTURE.md` — BuildPali 모듈 경계와 코드 배치 원칙

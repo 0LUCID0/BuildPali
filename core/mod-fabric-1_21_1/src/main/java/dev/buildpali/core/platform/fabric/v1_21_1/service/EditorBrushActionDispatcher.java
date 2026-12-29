@@ -71,19 +71,30 @@ import java.util.Locale;
  */
 final class EditorBrushActionDispatcher {
 
+    /** Applies a player may send: one per this many ms on average, a few at once when they arrive bunched. */
     private static final long MIN_INTERVAL_MS = 40L;
+    private static final int BUNCH = 4;
     /** Cells a side of the image brush's preview at most (six letters each). */
     private static final int IMAGE_PREVIEW_SIDE = 64;
-    private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
+    /** When each player's applies so far are paid off, at one per {@link #MIN_INTERVAL_MS}. */
+    private static final Map<UUID, Long> PAID_AT = new ConcurrentHashMap<>();
 
     private EditorBrushActionDispatcher() {}
 
     static boolean throttled(ServerPlayerEntity player) {
-        long now = System.currentTimeMillis();
-        Long last = LAST_MS.get(player.getUuid());
-        if (last != null && now - last < MIN_INTERVAL_MS) return true;
-        LAST_MS.put(player.getUuid(), now);
+        long paid = paidAfter(PAID_AT.getOrDefault(player.getUuid(), 0L), System.currentTimeMillis());
+        if (paid < 0) return true;
+        PAID_AT.put(player.getUuid(), paid);
         return false;
+    }
+
+    /**
+     * When one more apply at {@code now} is paid off, or -1 when it is one too many. A plain gap between two applies
+     * dropped a stroke's last dab, which the editor sends the moment the button is let go.
+     */
+    static long paidAfter(long paidAt, long now) {
+        long next = Math.max(paidAt, now) + MIN_INTERVAL_MS;
+        return next - now > BUNCH * MIN_INTERVAL_MS ? -1 : next;
     }
 
     static void handleBrush(ServerPlayerEntity player, EditorActionPayload p) {

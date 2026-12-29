@@ -29,6 +29,7 @@ import java.util.TreeMap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.EditorInteractionTestHarness.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.HarnessWorld.serverHas;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.testing.cases.ui.MouseCases.*;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
@@ -633,6 +634,15 @@ public final class ToolSweepCases {
         return sb.toString();
     }
 
+    /** Pressed at x 2, a step to x 6 after {@code wait} frames, to x 9 a frame later and let go at once. */
+    private static void quickStroke(int z, int wait) {
+        step(3, () -> cursorAt(floorTop(414, 2, z)));
+        step(wait, () -> button(MouseCases.tool(), true));
+        step(1, () -> cursorAt(floorTop(414, 6, z)));
+        step(1, () -> cursorAt(floorTop(414, 9, z)));
+        step(20, () -> button(MouseCases.tool(), false));
+    }
+
     // ── selecting ──
 
     public static String selSeen = "";
@@ -759,6 +769,34 @@ public final class ToolSweepCases {
                 EditorState.get().freehandRadius = 3;
                 return (on == 8 && far ? "PASS the stroke selected all 8 floor cells it passed over and no far corner"
                     : "FAIL on the stroke " + on + "/8, far corners clear " + far + " (size " + SelectionShapeStore.size() + ")" + seen);
+            }, 2));
+
+        // a stroke's last dab: let go a frame after the last move, sooner than the next dab is due. That the server takes
+        // it right behind the one before is EditorApplyPaceTest's: how close two packets land here is chance
+        CASES.add(new Case("brush.stroke_ends_at_release", 414,
+            () -> { terrain(414, "flat"); stage(414); },
+            () -> {
+                begin();
+                SelectionCommandHelper.sendClearSelectionCommand();
+                step(25, ToolSweepCases::openToolDock);
+                step(10, () -> aimAtViewport());
+                step(4, () -> {
+                    GuiEditorPackets.configureBrush("sphere", "gold_block", 0, 1, "");
+                    EditorState.get().activateBrushPaintTool("sphere", "gold_block", 0);
+                });
+                quickStroke(3, 1);
+                quickStroke(8, 12);
+                waitMs(800);
+            },
+            () -> { }, MouseCases::run,
+            () -> {
+                EditorState.get().deactivateActiveTool();
+                BlockPos r = regionMin(414);
+                String at = "";
+                for (int z : new int[]{3, 8}) for (int x : new int[]{2, 9})
+                    if (!serverHas(r.add(x, 1, z), "minecraft:gold_block")) at += " (" + x + "," + z + ")";
+                return at.isEmpty() ? "PASS both quick strokes left a dab where the button was pressed and where it was let go"
+                    : "FAIL no gold at" + at + seen;
             }, 2));
 
         // lasso: a loop dragged round the floor cells (2..9, 6..10) selects the floor seen inside it - not the stone
