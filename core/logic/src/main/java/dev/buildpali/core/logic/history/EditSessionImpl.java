@@ -22,10 +22,9 @@ public class EditSessionImpl implements EditSession {
     private volatile boolean committed = false;
 
     public EditSessionImpl(String description, WorldAccess world, String sourceId) {
-        this.changeSet = new ChangeSetImpl(
-                Objects.requireNonNull(description, "description cannot be null"),
-                sourceId);
         this.world = Objects.requireNonNull(world, "world cannot be null");
+        Objects.requireNonNull(description, "description cannot be null");
+        this.changeSet = new ChangeSetImpl(description, sourceId).madeIn(world.getWorldName());
     }
 
     @Override
@@ -124,10 +123,10 @@ public class EditSessionImpl implements EditSession {
         String desc = description != null ? description : changeSet.getDescription();
         String src = sourceId.get();
         if (changeSet.isEmpty()) {
-            return new ChangeSetImpl(desc, src);
+            return new ChangeSetImpl(desc, src).madeIn(changeSet.getWorldName());
         }
         return ChangeSetImpl.fromSerialized(changeSet.getId(), desc, src, changeSet.getTimestampMillis(),
-                changeSet.getBlockChangesInternal(), changeSet.getEntityChangesInternal());
+                changeSet.getBlockChangesInternal(), changeSet.getEntityChangesInternal()).madeIn(changeSet.getWorldName());
     }
 
     private void ensureActive() {

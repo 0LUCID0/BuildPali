@@ -56,7 +56,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         LOG.trace("Batch submitted: {} for {}", batch.getBatchId(), sourceId);
 
         SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(sourceId, k -> {
-            SourceChangeTracker started = new SourceChangeTracker(sourceId);
+            SourceChangeTracker started = new SourceChangeTracker(sourceId, worldAccess == null ? null : worldAccess.getWorldName());
             EditEvents.started(sourceId, started.changeSet.getId());
             return started;
         });
@@ -244,8 +244,8 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         private volatile boolean anyCancelled = false;
         private volatile boolean registrationComplete = false;
 
-        SourceChangeTracker(String sourceId) {
-            this.changeSet = new ChangeSetImpl("Command by " + sourceId, sourceId);
+        SourceChangeTracker(String sourceId, String worldName) {
+            this.changeSet = new ChangeSetImpl("Command by " + sourceId, sourceId).madeIn(worldName);
         }
 
         void registerBatch(String batchId) {

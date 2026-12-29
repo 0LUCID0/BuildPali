@@ -97,7 +97,7 @@ class CrossSourceUndoTest {
 
     /** A's edits in the plan of a rollback of A, over everywhere and all time. */
     private HistoryServiceImpl.RollbackPlan rollbackA() {
-        return history.rollbackPlan("A", 0L, Long.MAX_VALUE, p -> true, null);
+        return history.rollbackPlan(null, "A", 0L, Long.MAX_VALUE, p -> true, null);
     }
 
     @Test

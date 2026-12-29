@@ -101,7 +101,7 @@ public final class VanillaChanges implements AutoCloseable {
     public Summary record(ServerPlayerEntity player, String description) {
         close();
         String owner = player.getUuidAsString();
-        ChangeSetImpl blocks = new ChangeSetImpl(description, owner);
+        ChangeSetImpl blocks = new ChangeSetImpl(description, owner).madeIn(world.getRegistryKey().getValue().toString());
         for (var e : before.long2ObjectEntrySet()) {
             long key = e.getLongKey();
             BlockPos pos = new BlockPos(PackedPos.unpackX(key), PackedPos.unpackY(key), PackedPos.unpackZ(key));

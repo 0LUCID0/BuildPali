@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.history.HistoryServiceImpl;
 import dev.buildpali.api.history.HistoryService;
 
@@ -103,6 +104,8 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(kept > 0
                 ? CommandResult.noted(done, "msg.history.undo.kept_others", "count", kept)
                 : new CommandResult(true, done));
+        } catch (InputException e) {   // its saved history or its world is gone: said, and the edit stays on the list
+            return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
             LOGGER.error("Error in undo", e);
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.undo_failed", "detail", e));
@@ -132,6 +135,8 @@ public class HistoryCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(over > 0
                 ? CommandResult.noted(done, "msg.history.redo.over_others", "count", over)
                 : new CommandResult(true, done));
+        } catch (InputException e) {
+            return CompletableFuture.completedFuture(CommandResult.refused(e.getKey(), e.getArgs()));
         } catch (Exception e) {
             LOGGER.error("Error in redo", e);
             return CompletableFuture.completedFuture(CommandResult.refused("msg.engine.redo_failed", "detail", e));

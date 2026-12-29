@@ -1,5 +1,8 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
 
+import dev.buildpali.api.msg.InputException;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import dev.buildpali.api.world.Block;
@@ -859,6 +862,21 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         STATE_OF_BLOCK.put(block, state);
     }
 
+    /** The accesses {@link #in} made, by world: an undo of edits made elsewhere. */
+    private final Map<String, FabricWorldAccess> elsewhere = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @Override
+    public WorldAccess in(String worldName) {
+        if (getWorldName().equals(worldName)) return this;
+        return elsewhere.computeIfAbsent(worldName, name -> {
+            Identifier id = Identifier.tryParse(name);
+            ServerWorld there = id == null || world.getServer() == null ? null
+                : world.getServer().getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
+            if (there == null) throw new InputException("msg.history.world_gone", "The world of this edit is not there: " + name, "world", name);
+            return forPlayer(there, actorPlayerId);
+        });
+    }
+
     @Override
     public String getWorldName() {
         try {
@@ -870,6 +888,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
 
     @Override
     public void flush() {
+        for (FabricWorldAccess there : elsewhere.values()) there.flush();
         if (pending.get() == 0) return;
         var srv = world.getServer();
         if (srv == null) return;

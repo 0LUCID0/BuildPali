@@ -13,6 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
@@ -35,15 +36,15 @@ public final class HistoryRollback {
 
     private HistoryRollback() {}
 
-    /** Every block change in {@code cs}, a compound's children included. */
-    public static void forEachChange(ChangeSet cs, BiConsumer<BlockPos3i, ChangeSetImpl.BlockChange> out) {
+    /** Every block change {@code cs} made in {@code world}, a compound's children included. */
+    public static void forEachChange(ServerWorld world, ChangeSet cs, BiConsumer<BlockPos3i, ChangeSetImpl.BlockChange> out) {
         ArrayDeque<ChangeSet> todo = new ArrayDeque<>();
         todo.add(cs);
         while (!todo.isEmpty()) {
             ChangeSet c = todo.poll();
             if (c instanceof DiskBackedChangeSet disk) c = disk.materialize();
             if (c instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
-            if (!(c instanceof ChangeSetImpl impl)) continue;
+            if (!(c instanceof ChangeSetImpl impl) || !impl.isIn(world.getRegistryKey().getValue().toString())) continue;
             impl.getBlockChangesInternal().forEach(out);
         }
     }
@@ -92,7 +93,8 @@ public final class HistoryRollback {
         int entries = 0, kept = 0;
         if (!rerun && history instanceof HistoryServiceImpl) {
             // taken back as if never made: cells other players changed after them stay theirs
-            HistoryServiceImpl.RollbackPlan plan = ((HistoryServiceImpl) history).rollbackPlan(targetId, since, until, where,
+            HistoryServiceImpl.RollbackPlan plan = ((HistoryServiceImpl) history).rollbackPlan(
+                caller.getServerWorld().getRegistryKey().getValue().toString(), targetId, since, until, where,
                 center == null ? null : cs -> !(cs instanceof DiskBackedChangeSet)
                     || ((DiskBackedChangeSet) cs).intersectsSphere(center.getX(), center.getY(), center.getZ(), radius));
             put.putAll(plan.writes);
@@ -109,7 +111,7 @@ public final class HistoryRollback {
                     continue;
                 }
                 boolean[] touched = {false};
-                forEachChange(cs, (p, change) -> {
+                forEachChange(caller.getServerWorld(), cs, (p, change) -> {
                     if (!where.test(p)) return;
                     if (rerun) {
                         Block after = change.getAfter();
@@ -182,7 +184,7 @@ public final class HistoryRollback {
                 break;
             } else {
                 // cs is newer than the target job -> human edit done after the AI job!
-                forEachChange(cs, (p, change) -> newerPositions.add(p));
+                forEachChange(caller.getServerWorld(), cs, (p, change) -> newerPositions.add(p));
             }
         }
 
@@ -196,7 +198,7 @@ public final class HistoryRollback {
         Map<BlockPos3i, Block> put = new LinkedHashMap<>();
         int[] preserved = {0};
 
-        forEachChange(targetCs, (p, change) -> {
+        forEachChange(caller.getServerWorld(), targetCs, (p, change) -> {
             if (newerPositions.contains(p)) {
                 // Human edit touched this coordinate after the AI job: preserve human work!
                 preserved[0]++;
