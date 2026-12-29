@@ -153,7 +153,11 @@ public final class ClipboardCases {
                 MouseCases.begin();
                 // a selection goes by packet and a command straight to the server: a step apart, or the command is first
                 MouseCases.step(4, () -> selRegion(434, 1, 0));
-                MouseCases.step(4, () -> { runCommand("edit set diamond_block"); runCommand("clipboard copy"); });
+                MouseCases.step(4, () -> {
+                    runCommand("edit set diamond_block");
+                    runCommand("clipboard copy");
+                    onServer(sv -> true, false);   // both given before the next step asks whether they are done
+                });
                 MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
                 MouseCases.step(4, () -> selRegion(434, 1, 4));
                 MouseCases.step(10, () -> {
