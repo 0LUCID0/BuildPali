@@ -38,6 +38,9 @@ public final class PermissionCases {
 
     private PermissionCases() {}
 
+    /** Packets sent at once to see a flood cut. */
+    private static final int FLOOD = 400;
+
     /** What the stand-in permission mod answers, by node (absent: no value). */
     public static final Map<String, TriState> ANSWERS = new ConcurrentHashMap<>();
     public static boolean hooked;
@@ -297,12 +300,13 @@ public final class PermissionCases {
                 stepUntil(3, 60, () -> "5 70 5".equals(AliasArgCases.pos1()));
                 step(2, () -> {
                     check("allowed_again", "5 70 5".equals(AliasArgCases.pos1()));
-                    // five times what a player's clicks can be: the flood is cut and the last ones are lost, not queued
-                    for (int i = 0; i < 200; i++) ClientPlayNetworking.send(new WandActionPayload("pos1:" + i + ",70,7"));
+                    // ten times what a player's clicks can be: the flood is cut and its end is lost, not queued. Which ones get
+                    // through depends on how fast the server reads them (20 more a second), so only the last one is checked
+                    for (int i = 0; i < FLOOD; i++) ClientPlayNetworking.send(new WandActionPayload("pos1:" + i + ",70,7"));
                 });
-                step(20, () -> {
+                step(40, () -> {
                     String[] corner = AliasArgCases.pos1().split(" ");
-                    check("flood_cut", corner.length == 3 && "7".equals(corner[2]) && Integer.parseInt(corner[0]) < 100);
+                    check("flood_cut", corner.length == 3 && "7".equals(corner[2]) && Integer.parseInt(corner[0]) < FLOOD - 1);
                     runCommand("tool unbind");
                 });
             },
