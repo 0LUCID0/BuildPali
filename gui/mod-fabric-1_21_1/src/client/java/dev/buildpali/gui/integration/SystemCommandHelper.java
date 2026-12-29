@@ -159,17 +159,6 @@ public final class SystemCommandHelper {
         }
     }
 
-    public static void sendBridgeConnectCommand(String url) {
-        String u = url == null || url.isBlank() ? "ws://localhost:3000" : url.trim().split("\\s+")[0];
-        CommandContextHelper.sendCommand("system bridge connect " + u);
-        EditorState.get().showToast(Text.translatable("gui.toast.bridge.connecting", u).getString(), false);
-    }
-
-    public static void sendBridgeDisconnectCommand() {
-        CommandContextHelper.sendCommand("system bridge disconnect");
-        EditorState.get().showToast(Text.translatable("gui.toast.bridge.disconnected").getString(), false);
-    }
-
     public static void sendSysPerfCommand() {
         CommandContextHelper.sendCommand("system info");
     }

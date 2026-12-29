@@ -26,7 +26,7 @@ class CommandPermissionTest {
 
     /** Commands (with everything below them) anybody may run: they only show something or change the player's own state. */
     private static final Set<String> OPEN = Set.of(
-        "bp help", "bp system tips", "bp system info", "bp system threads", "bp system bridge status",
+        "bp help", "bp system tips", "bp system info", "bp system threads",
         "bp system calculate", "bp system searchitem",
         "bp system gui",             // opens the player's own screen; what it sends is checked packet by packet
         "bp system trace",           // messages about the player's own clicks
@@ -35,14 +35,13 @@ class CommandPermissionTest {
         "bp <alias_name>");          // runs a stored line as the player: each command in it asks again
 
     /** What only somebody who manages the server may do: an operator who builds (level 2) is not enough. */
-    private static final Set<String> MANAGES = Set.of("bp system reload", "bp system report", "bp system bridge connect",
-        "bp system bridge connect <url>", "bp system bridge disconnect");
+    private static final Set<String> MANAGES = Set.of("bp system reload", "bp system report");
 
     @Test
     void withoutPermissionOnlyHarmlessCommandsRun() {
         Set<String> open = new TreeSet<>();
         for (String path : runnable(0)) {
-            if (Set.of("bp", "bp system", "bp system bridge").contains(path)) continue;   // their help page, the status; not all below
+            if (Set.of("bp", "bp system").contains(path)) continue;   // their help page; not all below
             if (OPEN.stream().noneMatch(o -> path.equals(o) || path.startsWith(o + " "))) open.add(path);
         }
         assertEquals(Set.of(), open, "commands anybody may run");

@@ -31,7 +31,6 @@ dependencies {
 
     // Use SSOT version from root gradle.properties
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
-    implementation("org.java-websocket:Java-WebSocket:1.5.4")
 
 
     // High-performance primitive collections for BlockStateRegistry

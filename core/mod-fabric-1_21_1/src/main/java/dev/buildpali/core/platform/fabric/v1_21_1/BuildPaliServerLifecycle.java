@@ -2,7 +2,6 @@ package dev.buildpali.core.platform.fabric.v1_21_1;
 
 import dev.buildpali.core.logic.materials.UnmappedLegacyCollector;
 import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
-import dev.buildpali.core.platform.fabric.v1_21_1.network.BuildPaliBridge;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionPersistenceService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.system.FabricLandProtectionService;
@@ -14,56 +13,16 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Handles MinecraftServer lifecycle events and external WebSocket bridge.
+ * What the mod does when the server starts and stops, and the server it runs in.
  */
 final class BuildPaliServerLifecycle {
 
     private static MinecraftServer serverInstance;
-    private static BuildPaliBridge bridge;
 
     private BuildPaliServerLifecycle() {}
 
     static MinecraftServer getServer() {
         return serverInstance;
-    }
-
-    static boolean startBridge(String url, Logger logger) {
-        if (serverInstance == null) return false;
-        String bridgeUrl = (url != null && !url.isBlank()) ? url.trim() : "ws://localhost:3000";
-        try {
-            if (bridge != null) {
-                try { bridge.disconnect(); } catch (Throwable ignored) {}
-            }
-            bridge = new BuildPaliBridge(serverInstance);
-            bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
-            logger.info("Bridge started: {}", bridgeUrl);
-            return true;
-        } catch (Throwable t) {
-            logger.error("Failed to start bridge", t);
-            return false;
-        }
-    }
-
-    static void stopBridge(Logger logger) {
-        if (bridge != null) {
-            try { bridge.disconnect(); } catch (Throwable ignored) {}
-            bridge = null;
-            logger.info("Bridge stopped");
-        }
-    }
-
-    static boolean isBridgeConnected() {
-        return bridge != null && bridge.isConnected();
-    }
-
-    static String getBridgeUrl() {
-        if (bridge == null) return null;
-        String prop = System.getProperty("buildpali.bridgeUrl");
-        return (prop != null && !prop.isBlank()) ? prop : "ws://localhost:3000";
-    }
-
-    static BuildPaliBridge getBridge() {
-        return bridge;
     }
 
     static void onServerStarted(MinecraftServer server, Logger logger) {
@@ -74,17 +33,6 @@ final class BuildPaliServerLifecycle {
             FabricBlockInfo.setServer(server);
             FabricLandProtectionService.onServerStarted(server);
             logger.debug("Server started - persistence hooks placeholder");
-            try {
-                String bridgeProp = System.getProperty("buildpali.bridgeUrl");
-                boolean bridgeEnabled = Boolean.getBoolean("buildpali.bridge.enabled") || (bridgeProp != null && !bridgeProp.isBlank());
-                if (bridgeEnabled) {
-                    bridge = new BuildPaliBridge(server);
-                    String bridgeUrl = (bridgeProp != null && !bridgeProp.isBlank()) ? bridgeProp : "ws://localhost:3000";
-                    bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
-                }
-            } catch (Throwable t) {
-                logger.error("Failed to start BuildPaliBridge", t);
-            }
             try {
                 SelectionPersistenceService.onServerStarted(server);
             } catch (Throwable t) {
@@ -99,12 +47,6 @@ final class BuildPaliServerLifecycle {
         FabricBlockInfo.setServer(null);
         try {
             logger.debug("Server stopping - persistence hooks placeholder");
-            if (bridge != null) {
-                try {
-                    bridge.disconnect();
-                } catch (Throwable ignored) {}
-                bridge = null;
-            }
             try {
                 CompassService.shutdown();
             } catch (Throwable ignored) {}

@@ -295,9 +295,6 @@ final class HelpFlowRegistry {
         flow("custom preset list").next("custom preset info", "custom preset export", "custom preset delete");
         flow("custom preset import").next("custom preset list").related("custom preset export");
         flow("system trace").related("system report");
-        flow("system bridge connect").next("system bridge status").related("system bridge disconnect");
-        flow("system bridge disconnect").related("system bridge connect");
-        flow("system bridge status").related("system bridge connect", "system bridge disconnect");
         flow("system job status").related("system job list");
         flow("system job pause").next("system job resume").related("system job stop");
         flow("system job stop").related("system job cancel");

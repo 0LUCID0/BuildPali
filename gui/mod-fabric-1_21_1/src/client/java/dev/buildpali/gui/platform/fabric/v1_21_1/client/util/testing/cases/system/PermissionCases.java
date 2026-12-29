@@ -32,7 +32,7 @@ import java.util.Locale;
  * Permissions API's check event): a node denied is denied to an operator too and its command refused; a node granted
  * passes above the operator's level; nothing set falls back to the operator level; a node renamed in permissions.csv
  * is asked by its new name. In survival mode an operator has no tool and the wooden axe is an axe, until the mod gives
- * buildpali.survival. The server's settings and its bridge are for those with buildpali.config.
+ * buildpali.survival. The server's settings and its report are for those with buildpali.config.
  */
 public final class PermissionCases {
 
@@ -159,14 +159,13 @@ public final class PermissionCases {
                 stepUntil(3, 60, () -> !offered("system", "reload"));
                 step(2, () -> {
                     check("no_reload", !offered("system", "reload"));
-                    check("no_bridge", !offered("system", "bridge", "connect") && !offered("system", "bridge", "disconnect")
-                        && offered("system", "bridge", "status"));
+                    check("no_report", !offered("system", "report") && offered("system", "info"));
                     ANSWERS.clear();
                     expect("operator", "buildpali.config", 4, true);
                     sendCommands();
                 });
                 stepUntil(3, 60, () -> offered("system", "reload"));
-                step(2, () -> check("reload", offered("system", "reload") && offered("system", "bridge", "connect")));
+                step(2, () -> check("reload", offered("system", "reload") && offered("system", "report")));
             },
             () -> { },
             MouseCases::run,

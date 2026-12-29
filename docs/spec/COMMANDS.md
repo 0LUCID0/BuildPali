@@ -420,9 +420,6 @@
 
 | 명령 | 형태 | 설명 |
 | --- | --- | --- |
-| `/bp system bridge connect` | `<url>` | 외부 편집기 브리지 연결 (ws://localhost:3000, 또는 지정한 주소) |
-| `/bp system bridge disconnect` |  | 외부 편집기 브리지 끊기 |
-| `/bp system bridge status` |  | 브리지 연결 여부와 주소 |
 | `/bp system calculate` | `<expression>` | 수식 계산 |
 | `/bp system configuration` | `<key> <value>` | 서버 및 개인 편집 설정 보기/변경 |
 | `/bp system gui open` | `<screen>` | BuildPali 에디터 화면을 엽니다 |

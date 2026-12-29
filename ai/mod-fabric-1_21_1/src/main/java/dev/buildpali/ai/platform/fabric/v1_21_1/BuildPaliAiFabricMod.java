@@ -2,12 +2,9 @@ package dev.buildpali.ai.platform.fabric.v1_21_1;
 import dev.buildpali.ai.logic.pipeline.PromptLoader;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CategoryHelp;
-import dev.buildpali.ai.logic.bridge.AiAuditBridgeHandler;
-import dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiObjectInference;
 import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
-import dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -140,12 +137,6 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 } catch (Throwable ignored) {}
             });
         }
-
-        // 5. Register Platform Scorer and register AI WebSocket packet handler using BridgeClientRegistry
-        PlatformScorerRegistry.setScorer(
-            new FabricBuildScorer()
-        );
-        AiAuditBridgeHandler.register();
 
         LOG.info("BuildPali AI ready (runtime {})", aiRuntime != null ? "on" : "off");
     }

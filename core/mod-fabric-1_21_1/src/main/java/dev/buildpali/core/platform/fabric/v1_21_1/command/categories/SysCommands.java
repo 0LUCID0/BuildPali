@@ -135,51 +135,5 @@ public final class SysCommands {
         sys.then(CommandManager.literal("report")
             .requires(PermissionService::managesServer)   // a new file on the server each time
             .executes(ctx -> SysReport.write(ctx.getSource())));
-
-        // /bp system bridge connect [url] | disconnect | status — runtime external WebSocket bridge control
-        LiteralArgumentBuilder<ServerCommandSource> bridgeCmd = CommandManager.literal("bridge");
-        bridgeCmd.then(CommandManager.literal("connect")
-            .requires(PermissionService::managesServer)
-            .executes(ctx -> {
-                boolean ok = BuildPaliCoreFabricMod.startBridge(null);
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                    ok ? "msg.sys.bridge.connected" : "msg.sys.bridge.failed",
-                    "url", "ws://localhost:3000"), false);
-                return ok ? 1 : 0;
-            })
-            .then(CommandManager.argument("url", StringArgumentType.greedyString())
-                .executes(ctx -> {
-                    String url = StringArgumentType.getString(ctx, "url");
-                    boolean ok = BuildPaliCoreFabricMod.startBridge(url);
-                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                        ok ? "msg.sys.bridge.connected" : "msg.sys.bridge.failed",
-                        "url", url), false);
-                    return ok ? 1 : 0;
-                })));
-        bridgeCmd.then(CommandManager.literal("disconnect")
-            .requires(PermissionService::managesServer)
-            .executes(ctx -> {
-                BuildPaliCoreFabricMod.stopBridge();
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.bridge.disconnected"), false);
-                return 1;
-            }));
-        bridgeCmd.then(CommandManager.literal("status")
-            .executes(ctx -> {
-                boolean connected = BuildPaliCoreFabricMod.isBridgeConnected();
-                String url = BuildPaliCoreFabricMod.getBridgeUrl();
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                    connected ? "msg.sys.bridge.status.on" : "msg.sys.bridge.status.off",
-                    "url", url == null ? "-" : url), false);
-                return 1;
-            }));
-        bridgeCmd.executes(ctx -> {
-            boolean connected = BuildPaliCoreFabricMod.isBridgeConnected();
-            String url = BuildPaliCoreFabricMod.getBridgeUrl();
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
-                connected ? "msg.sys.bridge.status.on" : "msg.sys.bridge.status.off",
-                "url", url == null ? "-" : url), false);
-            return 1;
-        });
-        sys.then(bridgeCmd);
     }
 }

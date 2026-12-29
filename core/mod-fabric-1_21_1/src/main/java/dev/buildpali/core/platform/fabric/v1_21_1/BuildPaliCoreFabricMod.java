@@ -110,24 +110,6 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return clipboardManager;
     }
 
-    // ========== Bridge Runtime Control ==========
-
-    public static boolean startBridge(String url) {
-        return BuildPaliServerLifecycle.startBridge(url, LOGGER);
-    }
-
-    public static void stopBridge() {
-        BuildPaliServerLifecycle.stopBridge(LOGGER);
-    }
-
-    public static boolean isBridgeConnected() {
-        return BuildPaliServerLifecycle.isBridgeConnected();
-    }
-
-    public static String getBridgeUrl() {
-        return BuildPaliServerLifecycle.getBridgeUrl();
-    }
-
     public static CommandAliasRegistry getAliasRegistry() {
         return CommandRegistryState.getAliasRegistry();
     }

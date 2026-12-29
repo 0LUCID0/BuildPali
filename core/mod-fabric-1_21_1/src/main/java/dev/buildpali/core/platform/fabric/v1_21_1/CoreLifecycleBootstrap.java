@@ -79,12 +79,6 @@ final class CoreLifecycleBootstrap {
         try {
             ServerTickEvents.END_SERVER_TICK.register(server -> {
                 PermissionSyncService.tickServer(server);
-                var br = BuildPaliServerLifecycle.getBridge();
-                if (br != null) {
-                    try {
-                        br.sync();
-                    } catch (Throwable ignored) {}
-                }
             });
         } catch (Throwable ignored) {}
     }
