@@ -323,6 +323,80 @@ public final class EntityCases {
             () -> result("a text display takes several lines, alignment, background and brightness, the panel shows them, and undo"
                 + " puts them back"), 0));
 
+        // The same edits typed: places worked out by hand from the commands, one undo each.
+        cases.add(new Case("entities.commands", 405,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(405);
+                clearEntities(405);
+                String near = "@e[x=" + (r.getX() + 6) + ",y=" + (r.getY() + 2) + ",z=" + (r.getZ() + 5) + ",distance=..8";
+                String blocks = near + ",type=block_display]", stand = near + ",type=armor_stand]";
+                AliasArgCases.run("/bp entity place block oak_stairs[facing=east] scale=0.5 at=" + at(r.add(4, 2, 5)));
+                AliasArgCases.run("/bp entity place block stone at=" + at(r.add(8, 2, 5)));
+                MouseCases.stepUntil(2, 60, () -> places(405).size() == 2);
+                MouseCases.step(4, () -> {
+                    before = places(405);
+                    if (before.size() != 2) problems.add("placed " + before);
+                    if (dataWith(405, "facing:\"east\"") != 1) problems.add("the block's state is not in the display");
+                    AliasArgCases.run("/bp entity rotate " + blocks + " 90");
+                });
+                MouseCases.step(8, () -> {
+                    List<Vec3d> now = places(405);
+                    if (now.size() != 2 || Math.abs(now.get(0).x - now.get(1).x) > 0.01 || Math.abs(Math.abs(now.get(0).z - now.get(1).z) - 4) > 0.01
+                        || middle(now).distanceTo(middle(before)) > 0.01) problems.add("rotated " + before + " to " + now);
+                    AliasArgCases.run("/bp history undo");
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(405).equals(before)) problems.add("undoing the rotation gave " + places(405));
+                    AliasArgCases.run("/bp entity move " + blocks + " 0 0.25 0");
+                });
+                MouseCases.step(8, () -> {
+                    if (middle(places(405)).distanceTo(middle(before).add(0, 0.25, 0)) > 0.01) problems.add("moved to " + places(405));
+                    AliasArgCases.run("/bp entity clone " + blocks + " 0 2 0");
+                });
+                MouseCases.step(8, () -> {
+                    if (places(405).size() != 4) problems.add("cloned to " + places(405).size());
+                    AliasArgCases.run("/bp entity set " + blocks + " block gold_block");
+                });
+                MouseCases.step(8, () -> {
+                    if (dataWith(405, "minecraft:gold_block") != 4) problems.add("gold in " + dataWith(405, "minecraft:gold_block"));
+                    if (dataWith(405, "scale:[0.5f,0.5f,0.5f]") != 2) problems.add("the new block changed the size");
+                    AliasArgCases.run("/bp entity delete " + blocks);
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(405).isEmpty()) problems.add("deleting left " + places(405).size());
+                    AliasArgCases.run("/bp entity place armor_stand arms=true gravity=false head=0,30,0 at=" + at(r.add(6, 2, 5)));
+                });
+                MouseCases.step(8, () -> AliasArgCases.run("/bp entity edit " + stand + " left_arm=10,0,0 brightness=99"));
+                MouseCases.step(8, () -> {
+                    if (dataWith(405, "LeftArm:[10.0f") != 0) problems.add("an edit with a wrong value was made");
+                    AliasArgCases.run("/bp entity edit " + stand + " left_arm=10,0,0");
+                });
+                MouseCases.step(8, () -> {
+                    for (String part : List.of("ShowArms:1b", "Head:[0.0f,30.0f,0.0f]", "LeftArm:[10.0f,0.0f,0.0f]")) {
+                        if (dataWith(405, part) != 1) problems.add("the stand lacks " + part);
+                    }
+                    AliasArgCases.run("/bp entity place text \"first line\" \"second\" alignment=left at=" + at(r.add(3, 2, 5)));
+                });
+                MouseCases.step(8, () -> {
+                    if (dataWith(405, "first line\\\\nsecond") != 1) problems.add("the text's two lines are not there");
+                    clearEntities(405);
+                    GuiEditorPackets.entitySummon("minecraft:armor_stand", r.add(6, 2, 5), "{NoGravity:1b}");
+                });
+                MouseCases.step(8, () -> {
+                    if (places(405).size() != 1) problems.add("the editor's stand: " + places(405));
+                    GuiEditorPackets.op("undo");
+                });
+                MouseCases.step(8, () -> {
+                    if (!places(405).isEmpty()) problems.add("undo left the editor's stand");
+                    clearEntities(405);
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("typed entity commands place, rotate, move, clone, set, edit and delete, one undo each"), 0));
+
         // Several entities picked: they turn about their middle, move, double and go together, one undo each.
         cases.add(new Case("entities.several_together", 401,
             () -> { },
@@ -572,6 +646,11 @@ public final class EntityCases {
         MouseCases.begin();
         problems.clear();
         ids.clear();
+    }
+
+    /** How many of the region's entities have {@code part} in their data as the game writes it. */
+    private static int dataWith(int region, String part) {
+        return onServer(sv -> (int) entities(sv, region).stream().filter(e -> e.writeNbt(new NbtCompound()).toString().contains(part)).count(), -1);
     }
 
     private static String result(String passed) {

@@ -157,6 +157,14 @@ final class HelpFlowRegistry {
         flow("object target").related("object next");
         flow("object repeat").related("object analyze", "history undo");
 
+        // ---- entity: place a display, then change it
+        flow("entity place").next("entity edit", "entity move", "entity rotate", "entity scale").related("history undo");
+        flow("entity list").next("entity edit").related("near remove entity");
+        flow("entity set").related("entity edit");
+        flow("entity move").related("entity rotate", "entity scale", "entity clone");
+        flow("entity reset").related("entity rotate", "entity scale");
+        flow("entity delete").next("history undo").related("near remove entity");
+
         // ---- gen
         for (String g : new String[]{"heightmap"}) flow("generate " + g).prev("selection");
         for (String g : new String[]{"heightmap", "image", "feature", "structure",

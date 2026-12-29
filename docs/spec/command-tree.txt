@@ -303,6 +303,50 @@ bp edit update shapes <opts>
 bp edit walls
 bp edit walls <pattern>
 bp edit walls <pattern> <opts>
+bp entity
+bp entity clone
+bp entity clone <targets>
+bp entity clone <targets> <dx> <dy> <dz>
+bp entity delete
+bp entity delete <targets>
+bp entity edit
+bp entity edit <targets> <opts>
+bp entity list
+bp entity list <opts>
+bp entity list <radius>
+bp entity list <radius> <opts>
+bp entity move
+bp entity move <targets> <dx> <dy> <dz>
+bp entity place
+bp entity place armor_stand
+bp entity place armor_stand <opts>
+bp entity place block <block>
+bp entity place block <block> <opts>
+bp entity place item <item>
+bp entity place item <item> <opts>
+bp entity place text <line1>
+bp entity place text <line1> <line2>
+bp entity place text <line1> <line2> <line3>
+bp entity place text <line1> <line2> <line3> <line4>
+bp entity place text <line1> <line2> <line3> <line4> <opts>
+bp entity place text <line1> <line2> <line3> <opts>
+bp entity place text <line1> <line2> <opts>
+bp entity place text <line1> <opts>
+bp entity reset
+bp entity reset <targets>
+bp entity rotate
+bp entity rotate <targets> <angle>
+bp entity rotate <targets> <angle> <axis>
+bp entity scale
+bp entity scale <targets> <x>
+bp entity scale <targets> <x> <y> <z>
+bp entity set
+bp entity set <targets> block <block>
+bp entity set <targets> item <item>
+bp entity set <targets> text <line1>
+bp entity set <targets> text <line1> <line2>
+bp entity set <targets> text <line1> <line2> <line3>
+bp entity set <targets> text <line1> <line2> <line3> <line4>
 bp generate
 bp generate blob <pattern> <radius>
 bp generate blob <pattern> <radius> <frequency> <amplitude>

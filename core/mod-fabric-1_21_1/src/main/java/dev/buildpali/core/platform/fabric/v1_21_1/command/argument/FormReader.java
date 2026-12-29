@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.command.argument.BlockPosArgumentType;
+import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.command.argument.IdentifierArgumentType;
 import net.minecraft.command.argument.Vec3ArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
@@ -71,6 +72,7 @@ public final class FormReader {
         if (t instanceof AxisArgumentType) return "axis";
         if (t instanceof ExpressionArgumentType) return "expression";
         if (t instanceof IdentifierArgumentType) return "id";
+        if (t instanceof EntityArgumentType) return "entities";
         return null;
     }
 

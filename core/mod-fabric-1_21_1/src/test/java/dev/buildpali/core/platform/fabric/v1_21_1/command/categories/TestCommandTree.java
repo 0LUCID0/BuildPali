@@ -31,6 +31,7 @@ public final class TestCommandTree {
         HistoryCommands.register(bpRoot, raw);
         ClipCommands.register(bpRoot, raw);
         ObjectCommands.register(bpRoot, raw);
+        EntityCommands.register(bpRoot);
         SchemCommands.register(bpRoot, raw);
         NavCommands.register(bpRoot, raw);
         LiteralArgumentBuilder<ServerCommandSource> custom = CommandManager.literal("custom");

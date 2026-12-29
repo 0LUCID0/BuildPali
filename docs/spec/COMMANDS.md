@@ -134,6 +134,24 @@
 | `/bp edit update shapes` | `<opts>` | 모양 갱신: 연결되는 블록 다시 맞추기 |
 | `/bp edit walls` | `<pattern> <opts>` | 벽 생성 |
 
+## entity
+
+| 명령 | 형태 | 설명 |
+| --- | --- | --- |
+| `/bp entity clone` | `<targets> <dx> <dy> <dz>` | 엔티티 복제 (거리를 생략하면 x로 반 칸) |
+| `/bp entity delete` | `<targets>` | 엔티티 지우기 |
+| `/bp entity edit` | `<targets> <opts>` | 디스플레이와 갑옷 거치대의 옵션 바꾸기 |
+| `/bp entity list` | `<opts>`<br>`<radius> <opts>` | 가까운 디스플레이·갑옷 거치대·마커 목록 |
+| `/bp entity move` | `<targets> <dx> <dy> <dz>` | 엔티티 옮기기 (소수 칸 가능) |
+| `/bp entity place armor_stand` | `<opts>` | 갑옷 거치대 놓기 (arms=true, head=x,y,z ...) |
+| `/bp entity place block` | `<block> <opts>` | 블록 디스플레이 놓기 (scale=, yaw=, billboard=, brightness=) |
+| `/bp entity place item` | `<item> <opts>` | 아이템 디스플레이 놓기 |
+| `/bp entity place text` | `<line1> <line2> <line3> <line4> <opts>`<br>`<line1> <line2> <line3> <opts>`<br>`<line1> <line2> <opts>`<br>`<line1> <opts>` | 글자 디스플레이 놓기 (따옴표로 묶은 줄 최대 넷) |
+| `/bp entity reset` | `<targets>` | 디스플레이를 원래 크기와 방향으로 |
+| `/bp entity rotate` | `<targets> <angle> <axis>` | 엔티티 돌리기 (여럿이면 가운데를 중심으로) |
+| `/bp entity scale` | `<targets> <x> <y> <z>` | 디스플레이 크기를 배로 바꾸기 (축별 y z 생략 가능) |
+| `/bp entity set` | `<targets> block <block>`<br>`<targets> item <item>`<br>`<targets> text <line1> <line2> <line3> <line4>` | 디스플레이가 보여 주는 것 바꾸기 |
+
 ## generate
 
 | 명령 | 형태 | 설명 |

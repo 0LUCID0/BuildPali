@@ -1151,6 +1151,7 @@ Registers editor command families with the game dispatcher.
 - `ClipCommands.java` — Clipboard commands with full argument support.
 - `EditCommandExecutors.java` — Execution handlers and coordinate helpers for EditCommands.
 - `EditCommands.java` — Edit commands - operations that require a selection.
+- `EntityCommands.java` — The /bp entity commands: displays, armor stands and markers placed and edited by command as in the editor.
 - `FlagCommands.java` — Registers /bp custom flag, where a player gives a free letter their own meaning (-m = algo=prim shape=circle) for every command's options.
 - `GenCommands.java` — Advanced generation commands grouped under /bp generate (heightmap, generate, tree, etc.).
 - `HelpCommands.java` — Help as pages at addresses, the words after /bp help: (none): every category, what each holds on hover edit: the category — its groups with every command in them, then the commands no entry describes edit basic: a gro...
@@ -1430,7 +1431,7 @@ Applies editing services to the live game world.
 - `Capabilities.java` — Axiom's building capabilities that need the server: Infinite Reach (a reach attribute), Replace Mode, Force Place and Angel Placement (the held block written where you click, against any face, or in mid-air) and Tinke...
 - `Clentaminator.java` — The Clentaminator (Axiom's): sprays terrain dressing into a ball around the clicked block.
 - `CompassService.java` — Sends wand, compass and hpos feedback per player: a run's first line to chat, the rest to the action bar, then the last.
-- `DisplayEdits.java` — Display entities (Axiom's display editing): place a block, item or text display at a block, change its content, size and turn, or remove it.
+- `DisplayEdits.java` — The edits of displays, armor stands and markers, for the editor's packets and /bp entity alike; each is one undo.
 - `DisplayPose.java` — A display entity's transformation: turns, sizes and mirrors its model about the entity's own point.
 - `EditLimits.java` — The server's limits as the editor uses them: the radius limits (BuildPaliConfig, by cost), the volume, clipboard and history sizes.
 - `EditOperations.java` — EditOperations contains the block manipulation and world-mutating algorithms (drain, fill, removeabove, removebelow, extinguish, fall, butcher, expandvert, fixlighting).

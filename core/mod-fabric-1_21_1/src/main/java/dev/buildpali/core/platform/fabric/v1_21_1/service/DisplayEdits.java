@@ -2,7 +2,9 @@ package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.block.BlockState;
+import net.minecraft.command.argument.BlockArgumentParser;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MarkerEntity;
@@ -37,9 +39,15 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Display entities (Axiom's display editing): place a block, item or text display at a
- * block, change its content, size and turn, or remove it. Each change is a step in the
- * player's history ({@link EntityHistory}).
+ * The edits of displays, armor stands and markers, for the editor's packets and {@code /bp entity} alike; each is one undo.
+ *
+ * <p>Parts:
+ * <ul>
+ *   <li>placing a display, and the selection turned as displays</li>
+ *   <li>what the packets ask, naming entities by id ({@code also=} for further ones)</li>
+ *   <li>the same edits on a list of entities: move and turn, content, options, copies, removal</li>
+ *   <li>reading the {@code name=value;...} specs</li>
+ * </ul>
  */
 public final class DisplayEdits {
 
@@ -48,13 +56,14 @@ public final class DisplayEdits {
     /**
      * @param kind    block, item or text
      * @param content a block id, an item id, or the text
-     * @param options a text display's look, as {@link #editDisplayAdvanced} takes it; may be empty
+     * @param options the display's options, as {@link #editDisplayAdvanced} takes them; may be empty
+     * @return whether it was placed (the player is told why not)
      */
-    public static void spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw, String options) {
+    public static boolean spawn(ServerPlayerEntity player, BlockPos at, String kind, String content, float scale, float yaw, String options) {
         ServerWorld world = player.getServerWorld();
         NbtCompound nbt = new NbtCompound();
-        if (!fill(player, world, nbt, kind, content)) return;
-        if ("text".equals(kind) && options != null) textLook(nbt, parseKv(options));
+        if (!fill(player, world, nbt, kind, content)) return false;
+        if (options != null) look(nbt, parseKv(options), "text".equals(kind));
         DisplayPose.upright(scale, kind).writeTo(nbt);
         NbtList rot = new NbtList();
         rot.add(NbtFloat.of(yaw));
@@ -66,9 +75,10 @@ public final class DisplayEdits {
         });
         if (e == null || !world.spawnNewEntityAndPassengers(e)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.place_failed"), false);
-            return;
+            return false;
         }
         record(player, "Place display", e.getUuid(), null, EntityHistory.snapshot(e));
+        return true;
     }
 
     /** The most blocks one "rotate as displays" turns into displays (each block is an entity). */
@@ -158,8 +168,7 @@ public final class DisplayEdits {
         }
         NbtCompound before = EntityHistory.snapshot(d);
         NbtCompound after = before.copy();
-        String kind = d instanceof DisplayEntity.BlockDisplayEntity ? "block"
-            : d instanceof DisplayEntity.ItemDisplayEntity ? "item" : "text";
+        String kind = displayKindOf(d);
         if (content != null && !content.isBlank()) {
             if (!fill(player, world, after, kind, content)) return;
         }
@@ -202,8 +211,13 @@ public final class DisplayEdits {
 
     /** Removes the entity and those {@code also=} names in {@code spec}, as one step to undo. */
     public static void delete(ServerPlayerEntity player, UUID id, String spec) {
+        delete(player, picked(player, id, spec));
+    }
+
+    /** Removes {@code found} as one step to undo. */
+    public static void delete(ServerPlayerEntity player, List<Entity> found) {
         List<EntityHistory.Change> changes = new ArrayList<>();
-        for (Entity e : picked(player, id, spec)) {
+        for (Entity e : found) {
             changes.add(new EntityHistory.Change(e.getUuid(), EntityHistory.snapshot(e), null));
             e.discard();
         }
@@ -212,19 +226,25 @@ public final class DisplayEdits {
 
     /** Copies the entity and those {@code also=} names in {@code spec} half a block along x, as one step to undo (§9.12). */
     public static void duplicate(ServerPlayerEntity player, UUID id, String spec) {
+        copy(player, picked(player, id, spec), 0.5, 0, 0);
+    }
+
+    /** Places a copy of each of {@code found} that far away, as one step to undo; how many were placed. */
+    public static int copy(ServerPlayerEntity player, List<Entity> found, double dx, double dy, double dz) {
         List<EntityHistory.Change> changes = new ArrayList<>();
-        for (Entity src : picked(player, id, spec)) {
-            Entity copy = copyBeside(player.getServerWorld(), src);
+        for (Entity src : found) {
+            Entity copy = copied(player.getServerWorld(), src, dx, dy, dz);
             if (copy != null) changes.add(new EntityHistory.Change(copy.getUuid(), null, EntityHistory.snapshot(copy)));
         }
         EntityHistory.record(player, "Duplicate entity", changes);
+        return changes.size();
     }
 
-    private static Entity copyBeside(ServerWorld world, Entity src) {
+    private static Entity copied(ServerWorld world, Entity src, double dx, double dy, double dz) {
         NbtCompound copyNbt = EntityHistory.snapshot(src);
         copyNbt.remove("UUID");
         Entity copy = EntityType.loadEntityWithPassengers(copyNbt, world, ent -> {
-            ent.refreshPositionAndAngles(src.getX() + 0.5, src.getY(), src.getZ(), src.getYaw(), src.getPitch());
+            ent.refreshPositionAndAngles(src.getX() + dx, src.getY() + dy, src.getZ() + dz, src.getYaw(), src.getPitch());
             return ent;
         });
         return copy != null && world.spawnNewEntityAndPassengers(copy) ? copy : null;
@@ -238,13 +258,66 @@ public final class DisplayEdits {
      */
     public static void transform(ServerPlayerEntity player, UUID id, String spec) {
         if (spec == null || spec.isBlank()) return;
+        transform(player, picked(player, id, spec), spec);
+    }
+
+    /** {@link #transform(ServerPlayerEntity, UUID, String)} on {@code found}; how many it reached. */
+    public static int transform(ServerPlayerEntity player, List<Entity> found, String spec) {
         Map<String, String> kv = parseKv(spec);
         List<EntityHistory.Change> changes = new ArrayList<>();
-        for (Entity e : picked(player, id, spec)) {
+        for (Entity e : found) {
             EntityHistory.Change change = transformed(e, kv);
             if (change != null) changes.add(change);
         }
         EntityHistory.record(player, "Transform entity", changes);
+        return changes.size();
+    }
+
+    /** Gives the displays of {@code kind} among {@code found} new content, as one step to undo; how many, -1 if refused. */
+    public static int fill(ServerPlayerEntity player, List<Entity> found, String kind, String content) {
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            if (!(e instanceof DisplayEntity d) || !kind.equals(displayKindOf(d))) continue;
+            NbtCompound before = EntityHistory.snapshot(d);
+            NbtCompound after = before.copy();
+            if (!fill(player, player.getServerWorld(), after, kind, content)) return -1;
+            d.readNbt(after);
+            changes.add(new EntityHistory.Change(d.getUuid(), before, EntityHistory.snapshot(d)));
+        }
+        EntityHistory.record(player, "Edit display", changes);
+        return changes.size();
+    }
+
+    /**
+     * Sets options on {@code found} as one step to undo: {@code display} on displays, as {@link #editDisplayAdvanced}
+     * takes them, {@code stand} on armor stands, as {@link #applyArmorStandPose} does (poses given leave the others).
+     * How many it reached.
+     */
+    public static int options(ServerPlayerEntity player, List<Entity> found, String display, NbtCompound stand) {
+        Map<String, String> kv = parseKv(display);
+        boolean textOnly = !kv.isEmpty() && TEXT_OPTIONS.containsAll(kv.keySet());
+        List<EntityHistory.Change> changes = new ArrayList<>();
+        for (Entity e : found) {
+            NbtCompound before = EntityHistory.snapshot(e);
+            NbtCompound after = before.copy();
+            if (e instanceof DisplayEntity && !kv.isEmpty()) {
+                boolean text = e instanceof DisplayEntity.TextDisplayEntity;
+                if (textOnly && !text) continue;
+                look(after, kv, text);
+            } else if (e instanceof ArmorStandEntity && !stand.isEmpty()) {
+                NbtCompound pose = before.getCompound("Pose").copy();
+                pose.copyFrom(stand.getCompound("Pose"));
+                NbtCompound patch = stand.copy();
+                patch.put("Pose", pose);
+                stand(after, patch);
+            } else {
+                continue;
+            }
+            e.readNbt(after);
+            changes.add(new EntityHistory.Change(e.getUuid(), before, EntityHistory.snapshot(e)));
+        }
+        EntityHistory.record(player, "Edit entity options", changes);
+        return changes.size();
     }
 
     private static EntityHistory.Change transformed(Entity e, Map<String, String> kv) {
@@ -345,13 +418,18 @@ public final class DisplayEdits {
         }
         NbtCompound before = EntityHistory.snapshot(stand);
         NbtCompound after = before.copy();
+        stand(after, patch);
+        stand.readNbt(after);
+        record(player, "Pose armor stand", id, before, EntityHistory.snapshot(stand));
+    }
+
+    /** Takes from {@code patch} only what the editor may change on an armor stand. */
+    private static void stand(NbtCompound after, NbtCompound patch) {
         for (String key : new String[]{"ShowArms", "NoBasePlate", "Small", "Invisible", "NoGravity", "Pose"}) {
             if (patch.contains(key)) {
                 after.put(key, patch.get(key).copy());
             }
         }
-        stand.readNbt(after);
-        record(player, "Pose armor stand", id, before, EntityHistory.snapshot(stand));
     }
 
     /** Edits common/type-specific advanced properties on a {@link DisplayEntity} (§9.12). */
@@ -367,6 +445,16 @@ public final class DisplayEdits {
         if (content != null && !content.isBlank()) {
             if (!fill(player, world, after, kind, content)) return;
         }
+        look(after, kv, d instanceof DisplayEntity.TextDisplayEntity);
+        d.readNbt(after);
+        record(player, "Edit display options", id, before, EntityHistory.snapshot(d));
+    }
+
+    /** The options only a text display has, as the specs name them. */
+    private static final Set<String> TEXT_OPTIONS = Set.of("line_width", "shadow", "see_through", "align", "background");
+
+    /** Writes the options {@code kv} gives; those of a text display only for one ({@code text}). */
+    private static void look(NbtCompound after, Map<String, String> kv, boolean text) {
         String bb = kv.get("billboard");
         if (bb != null && ("fixed".equals(bb) || "vertical".equals(bb) || "horizontal".equals(bb) || "center".equals(bb))) {
             after.putString("billboard", bb);
@@ -395,9 +483,7 @@ public final class DisplayEdits {
                 }
             } catch (NumberFormatException ignored) {}
         }
-        if (d instanceof DisplayEntity.TextDisplayEntity) textLook(after, kv);
-        d.readNbt(after);
-        record(player, "Edit display options", id, before, EntityHistory.snapshot(d));
+        if (text) textLook(after, kv);
     }
 
     /** Writes the given ones of a text display's options; {@code background} is "standard" or ARGB in hex (0: none). */
@@ -475,12 +561,13 @@ public final class DisplayEdits {
                 if (!nbt.contains("billboard")) nbt.putString("billboard", "center");
             }
             default -> {
-                Identifier block = Identifier.tryParse(c.contains(":") ? c : "minecraft:" + c);
-                if (block == null || !Registries.BLOCK.containsId(block)) {
+                BlockState state;
+                try {
+                    state = BlockArgumentParser.block(Registries.BLOCK.getReadOnlyWrapper(), c, false).blockState();
+                } catch (CommandSyntaxException e) {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.display.unknown_block", "block", c), false);
                     return false;
                 }
-                BlockState state = Registries.BLOCK.get(block).getDefaultState();
                 nbt.putString("id", "minecraft:block_display");
                 nbt.put("block_state", NbtHelper.fromBlockState(state));
             }

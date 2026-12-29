@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.selection.SelectionSer
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -17,8 +18,10 @@ import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.command.SummonCommand;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.MutableText;
@@ -59,17 +62,21 @@ final class EditorEntityActionHandler {
             Identifier typeId = Identifier.tryParse(kind);
             if (typeId == null || !Registries.ENTITY_TYPE.containsId(typeId)
                     || !Registries.ENTITY_TYPE.get(typeId).isSummonable()) return;
-            String nbt = p.block() == null ? "" : p.block().trim();
-            if (!nbt.isEmpty()) {
-                try {
-                    StringNbtReader.parse(nbt);
-                } catch (Exception e) {
-                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
-                    return;
-                }
+            // the player's /summon, called rather than typed: the new entity is needed for the history
+            if (!player.hasPermissionLevel(2)) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_permission"), false);
+                return;
             }
-            server.getCommandManager().executeWithPrefix(player.getCommandSource(), String.format(Locale.ROOT,
-                "/summon %s %d %d %d%s", typeId, center.getX(), center.getY(), center.getZ(), nbt.isEmpty() ? "" : " " + nbt));
+            String nbt = p.block() == null ? "" : p.block().trim();
+            try {
+                Entity e = SummonCommand.summon(player.getCommandSource(), Registries.ENTITY_TYPE.getEntry(typeId).orElseThrow(),
+                    Vec3d.ofBottomCenter(center), nbt.isEmpty() ? new NbtCompound() : StringNbtReader.parse(nbt), nbt.isEmpty());
+                EntityHistory.Change placed = new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e));
+                if (placed.after() != null) EntityHistory.record(player, "Summon entity", List.of(placed));
+                player.sendMessage(Text.translatable("commands.summon.success", e.getDisplayName()), false);
+            } catch (CommandSyntaxException e) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", e), false);
+            }
             return;
         }
         if (!Set.of("all", "monsters", "animals", "items", "displays").contains(kind)) return;

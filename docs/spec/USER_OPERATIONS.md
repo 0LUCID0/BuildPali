@@ -550,6 +550,19 @@
 | CMD-OBJECT-20 | 도형 오브젝트는 블록이 아니라 도형 필드로 굽는다. 월드 블록 중심을 변환의 역(오프셋 → Y·X·Z 회전 → 배율 → 뒤집기)으로 되돌려 필드 안이면 채우고, 속 빈 도형은 월드 여섯 이웃으로 껍질을 고르며, 배율은 `f(p / s) · min(s)`로 표본한다. 그래서 돌리거나 키운 결과는 그 모양으로 새로 만든 도형과 같다(Y 원기둥을 X축으로 90도 돌리면 Z 원기둥, 반지름 1 구를 3배 하면 반지름 4 구, 구를 아무 각도로 돌려도 같은 구) | `ShapeObjectRecipeTest`, `object.shape_keeps_field` | `VoxelObjectBaker`, `ShapeObjectRecipe`, `SdfShape` |
 | CMD-OBJECT-21 | 도형 오브젝트의 굽기는 일대일이 아니므로 그 사이 월드에서 바뀐 칸을 흡수하지 않고 편집을 거부한다. `object replace`가 도형의 블록을 바꾸면 도형으로 남고, `object bake`는 도형 레시피를 버리고 블록 오브젝트가 된다. 레시피(도형 종류, 수치, 속 빔, 축·방향, 블록 상태)는 `.bpobj`에 저장된다 | `ShapeObjectRecipeTest` | `VoxelObjectPlacement`, `VoxelObjectModifier`, `VoxelObjectArchiveCodec` |
 
+### 엔티티
+
+디스플레이·갑옷 거치대·마커를 명령으로 다룬다. 편집기의 엔티티 패널과 같은 코드(`DisplayEdits`)가 고친다.
+
+| ID | 서술 | 증거 | 관련 코드 |
+|----|------|------|-----------|
+| CMD-ENTITY-01 | `entity place block <블록>`·`item <아이템>`·`text "<줄>"…`(최대 넷)·`armor_stand`는 `at=`(생략하면 배치 기준점)에 놓는다. 블록은 상태까지(`oak_stairs[facing=east]`) 받고, `scale=`·`yaw=`와 아래 옵션을 함께 쓸 수 있다 | `entities.commands`, `OptionsSiblingOrderingTest` | `EntityCommands`, `DisplayEdits` |
+| CMD-ENTITY-02 | `<targets>`는 바닐라 선택자·UUID다. 디스플레이·갑옷 거치대·마커가 아닌 것과 다른 차원의 것은 건너뛰고, 하나도 없으면 그렇다고 알린다. 한 번에 4096개까지이며, 명령 하나는 한 번에 되돌아간다 | `entities.commands` | `EntityCommands`, `EntityHistory` |
+| CMD-ENTITY-03 | `entity move <targets> <dx dy dz>`, `rotate <targets> <각도> [축]`, `scale <targets> <배율> [y z]`, `reset`, `clone [dx dy dz]`(생략하면 x로 반 칸), `delete`. 여럿을 돌리거나 키우면 그 가운데를 중심으로 하고, 도는 방향은 `edit rotate`와 같다 | `entities.commands`, `DisplayPoseTest` | `DisplayEdits`, `DisplayPose`, `EntityCommands` |
+| CMD-ENTITY-04 | `entity set <targets> block·item·text`는 그 종류의 디스플레이 내용만 바꾸고 회전과 크기는 둔다 | `entities.commands` | `DisplayEdits`, `EntityCommands` |
+| CMD-ENTITY-05 | `entity edit <targets>`의 옵션 이름은 엔티티 데이터의 이름과 같다(`billboard`, `brightness`, `view_range`, 글자는 `alignment`·`background`·`line_width`·`shadow`·`see_through`). 거치대는 `arms`·`base_plate`·`small`·`invisible`·`gravity`와 자세(`head=x,y,z` 등)이고, 주지 않은 자세는 그대로다. 틀린 값은 쓸 수 있는 값을 알려 주고 거절한다 | `entities.commands` | `EntityCommands`, `DisplayEdits` |
+| CMD-ENTITY-06 | `entity list [반경] [at=]`은 가까운 순서로 10개까지 보이고, 줄을 누르면 그 엔티티의 `entity edit` 명령이 채팅에 채워진다 | 수동 | `EntityCommands` |
+
 ### AI
 
 #### 1. 대화 및 에이전트 인터랙션

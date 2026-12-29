@@ -4,7 +4,7 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
+- 주요 카테고리: `selection`, `edit`, `clipboard`, `shape`, `generate`, `tool` (브러시 포함), `object` (월드 객체화), `entity` (디스플레이·갑옷 거치대), `ai` (AI 어시스턴트/플래너), `schematic`, `near`, `world`, `mask`, `navigate`, `history`, `system` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
@@ -797,6 +797,26 @@ WorldEdit 이름(`//set`, `//copy`, `/brush`)은 모드에 들어 있는 `we_com
 # 객체 구조 및 연결성 분석
 /bp object analyze
 ```
+
+---
+
+### 엔티티 (/bp entity)
+```bash
+/bp entity place block oak_stairs[facing=east] scale=0.5   # 블록 디스플레이 (at= 생략 시 배치 기준점)
+/bp entity place item diamond_sword yaw=45                 # 아이템 디스플레이
+/bp entity place text "첫 줄" "둘째 줄" alignment=left     # 글자 디스플레이 (최대 네 줄)
+/bp entity place armor_stand arms=true head=0,30,0         # 자세를 준 갑옷 거치대
+/bp entity list 16                                         # 가까운 순서. 줄을 누르면 편집 명령이 채워짐
+/bp entity move @e[type=block_display,distance=..5] 0 0.5 0 # 소수 칸 이동
+/bp entity rotate @e[type=block_display,distance=..5] 22.5 # 여럿이면 가운데를 중심으로 (축: x/y/z, 기본 y)
+/bp entity scale @e[type=block_display,limit=1,sort=nearest] 2 # 지금 크기의 두 배 (축별 y z 가능)
+/bp entity clone @e[type=armor_stand,limit=1,sort=nearest] 2 0 0
+/bp entity set @e[type=text_display,limit=1,sort=nearest] text "바꾼 글"
+/bp entity edit @e[type=text_display,limit=1,sort=nearest] background=none brightness=15
+/bp entity delete @e[type=text_display,distance=..5]
+```
+- 대상은 바닐라 선택자나 UUID입니다. 디스플레이, 갑옷 거치대, 마커만 바뀌고 다른 엔티티는 건너뜁니다.
+- 명령 하나는 `/bp history undo` 한 번으로 되돌아갑니다.
 
 ---
 
