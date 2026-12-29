@@ -48,7 +48,7 @@ public final class BasicClipboardActionHandler {
                     cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
                 if (entities) {
                     int found = ClipboardEngine.entitiesOf(BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString())).size();
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.copy.entities", "count", String.valueOf(found)), false);
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(cut ? "msg.cut.entities" : "msg.copy.entities", "count", String.valueOf(found)), false);
                 }
                 syncGhost(player);
             };
@@ -91,8 +91,8 @@ public final class BasicClipboardActionHandler {
         } catch (Exception ignored) { }
     }
 
-    public static int executeCut(CommandContext<ServerCommandSource> ctx) {
-        return runCopy(ctx, true, false);
+    public static int executeCut(CommandContext<ServerCommandSource> ctx, boolean entities) {
+        return runCopy(ctx, true, entities);
     }
 
     public static int executePaste(CommandContext<ServerCommandSource> ctx, CommandOptions options) {

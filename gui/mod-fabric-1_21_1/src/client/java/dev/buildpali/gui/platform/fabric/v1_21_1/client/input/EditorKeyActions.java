@@ -120,7 +120,7 @@ public final class EditorKeyActions {
                 ClipboardCommandHelper.sendCopyCommandWithTracking();
                 return true;
             case "cut":
-                GuiEditorPackets.op("cut");
+                ClipboardCommandHelper.sendCutCommand();
                 return true;
             case "paste":
                 EditorState.get().armPastePlacement();

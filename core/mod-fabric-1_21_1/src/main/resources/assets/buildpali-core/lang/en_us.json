@@ -879,6 +879,8 @@
   "msg.compass.thru": "{prefix} §aPassing through at §f{x}, {y}, {z}",
   "msg.compass.toggle": "{prefix} §aSelection compass {state}",
   "msg.config.reload_failed": "Config reload failed: {detail}",
+  "msg.cut.entities": "{prefix} §aEntities cut with it: §f{count}",
+  "msg.edit.entities": "{prefix} §aEntities placed with it: §f{count}",
   "msg.copy.entities": "{prefix} §aEntities copied too: §f{count}",
   "msg.copy.success": "{prefix} §aCopied §f{count}",
   "msg.count.result": "{prefix} §aResult: §f{count}",

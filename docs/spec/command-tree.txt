@@ -10,6 +10,7 @@ bp clipboard clear
 bp clipboard copy
 bp clipboard copy <opts>
 bp clipboard cut
+bp clipboard cut <opts>
 bp clipboard flip
 bp clipboard flip <axis>
 bp clipboard info

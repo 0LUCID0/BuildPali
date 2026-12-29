@@ -879,6 +879,8 @@
   "msg.compass.thru": "{prefix} §a벽 통과: §f{x}, {y}, {z}",
   "msg.compass.toggle": "{prefix} §a선택 나침반 {state}",
   "msg.config.reload_failed": "설정을 다시 읽지 못했습니다: {detail}",
+  "msg.cut.entities": "{prefix} §a함께 잘라낸 엔티티: §f{count}",
+  "msg.edit.entities": "{prefix} §a함께 놓은 엔티티: §f{count}",
   "msg.copy.entities": "{prefix} §a함께 복사한 엔티티: §f{count}",
   "msg.copy.success": "{prefix} §a복사: §f{count}",
   "msg.count.result": "{prefix} §a결과: §f{count}",

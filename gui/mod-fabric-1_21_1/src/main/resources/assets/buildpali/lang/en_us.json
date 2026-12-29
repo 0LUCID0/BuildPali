@@ -1430,7 +1430,7 @@
   "gui.panel.clip.cut": "Cut",
   "gui.panel.clip.flip": "Flip",
   "gui.panel.clip.header": "Clipboard",
-  "gui.panel.clip.include_entities": "Copy entities too",
+  "gui.panel.clip.include_entities": "Include entities",
   "gui.panel.clip.paste": "Paste",
   "gui.panel.clip.rotate": "Rotate",
   "gui.panel.clip.scale_down": "Scale ×1/2",

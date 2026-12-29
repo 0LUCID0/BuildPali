@@ -49,27 +49,54 @@ final class EntityCopies {
     private EntityCopies() {}
 
     /** The entities standing in a cell of min..max (of {@code shape} when there is one), players excepted. */
-    static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
+    static List<Entity> find(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
         // the box a block wider: a display has no size of its own, and one on the box's face is not found by it
         Box box = new Box(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1);
-        List<Entity> found = world.getOtherEntities(null, box.expand(1), e -> {
+        return world.getOtherEntities(null, box.expand(1), e -> {
             if (e instanceof PlayerEntity || !box.contains(e.getPos())) return false;
             BlockPos cell = e.getBlockPos();
             return shape == null || shape.contains(BlockPos3i.of(cell.getX(), cell.getY(), cell.getZ()));
         });
+    }
+
+    /** The data of {@link #find}'s entities, each as a new one with its place counted from {@code min}. */
+    static List<ClipboardEntity> read(ServerWorld world, BlockPos3i min, BlockPos3i max, Region shape) {
+        List<Entity> found = find(world, min, max, shape);
         Set<Entity> all = new HashSet<>(found);
         List<ClipboardEntity> out = new ArrayList<>();
         for (Entity e : found) {
             if (e.hasVehicle() && all.contains(e.getVehicle())) continue;   // in its mount's data
             NbtCompound nbt = EntityHistory.snapshot(e);
             if (nbt == null) continue;
-            withRiders(nbt, one -> {
-                one.remove("UUID");    // a paste is a new entity
-                one.remove("leash");   // tied to a place in the old spot
-            });
+            asNew(nbt);
             out.add(new ClipboardEntity(e.getX() - min.getX(), e.getY() - min.getY(), e.getZ() - min.getZ(), nbt));
         }
         return out;
+    }
+
+    /** Removes {@link #find}'s entities from the world, as one step to undo, and gives their data; they stay the same ones. */
+    static List<ClipboardEntity> take(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max, Region shape, String description) {
+        List<ClipboardEntity> out = new ArrayList<>();
+        for (EntityHistory.Change went : EntityHistory.take(player, find(player.getServerWorld(), min, max, shape), description)) {
+            NbtList pos = went.before().getList("Pos", NbtElement.DOUBLE_TYPE);
+            out.add(new ClipboardEntity(pos.getDouble(0) - min.getX(), pos.getDouble(1) - min.getY(), pos.getDouble(2) - min.getZ(),
+                went.before()));
+        }
+        return out;
+    }
+
+    /** {@code taken} as a clipboard holds them. */
+    static List<ClipboardEntity> asNew(List<ClipboardEntity> taken) {
+        return each(taken, e -> new double[]{e.x, e.y, e.z}, EntityCopies::forgetSelf);
+    }
+
+    private static void asNew(NbtCompound nbt) {
+        withRiders(nbt, EntityCopies::forgetSelf);
+    }
+
+    private static void forgetSelf(NbtCompound one) {
+        one.remove("UUID");    // a paste is a new entity
+        one.remove("leash");   // tied to a place in the old spot
     }
 
     /** Their places counted from {@code corner} instead of cell 0, 0, 0 (a copy of a shape can start past it). */
@@ -129,14 +156,19 @@ final class EntityCopies {
 
     /** Spawns them with the clipboard's cell 0, 0, 0 at {@code target}, as one step to undo; how many came. */
     static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, BlockPos3i target) {
+        return place(player, entities, List.of(target), "Paste entities");
+    }
+
+    /** {@link #place(ServerPlayerEntity, List, BlockPos3i)} at each of {@code targets}, one step for all. */
+    static int place(ServerPlayerEntity player, List<ClipboardEntity> entities, List<BlockPos3i> targets, String description) {
         ServerWorld world = player.getServerWorld();
         List<EntityHistory.Change> placed = new ArrayList<>();
-        for (ClipboardEntity c : entities) {
+        for (BlockPos3i target : targets) for (ClipboardEntity c : entities) {
             Entity e = load(world, (NbtCompound) c.data, new Vec3d(target.getX() + c.x, target.getY() + c.y, target.getZ() + c.z));
             if (e == null || !world.spawnNewEntityAndPassengers(e)) continue;
             placed.add(new EntityHistory.Change(e.getUuid(), null, EntityHistory.snapshot(e)));
         }
-        EntityHistory.record(player, "Paste entities", placed);
+        EntityHistory.record(player, description, placed);
         return placed.size();
     }
 

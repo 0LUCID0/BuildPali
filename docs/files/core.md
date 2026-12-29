@@ -1482,6 +1482,7 @@ Package dev.buildpali.core.platform.fabric.v1_21_1.service.clipboard .
 - `ClipboardHistory.java` — Per-player clipboard history: the last #MAX_SLOTS clipboards, with a cursor that /bp clipboard history undo|redo|slot moves.
 - `ClipboardPool.java` — FastAsyncWorldEdit's multi-clipboard (//schem loadall): several clipboards held at once, and each paste — /bp clipboard paste, the clipboard brush — takes one of them at random, so a folder of trees or rocks scatters...
 - `ClipboardTransformService.java` — Geometric transformations and shape operations on clipboards and world selections (rotate, flip, scale, extrude, hollow, center).
+- `EntitiesAlong.java` — Takes the entities of a selection along with an edit that moves or repeats its blocks (/bp edit move|stack|clone entities=true), blocks and entities being one undo.
 - `EntityCopies.java` — The entities of a clipboard: read with the selection, turned with its blocks and spawned with a paste.
 - `ServerClipboardHandler.java` — 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
 

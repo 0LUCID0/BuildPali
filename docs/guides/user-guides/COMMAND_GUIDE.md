@@ -120,13 +120,14 @@
 
 #### 3. 이동, 복제, 돌출 (Move / Stack / Clone / Extrude)
 ```bash
-/bp edit move <거리> [방향] [-s] [-a]            # 블록 이동 (거리: 1~1000, 기본 방향: me)
-/bp edit stack <횟수> [방향] [-s]                # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
-/bp edit clone <거리> [방향] [-s]                # 원본 유지한 채 지정 오프셋에 복제본 생성
+/bp edit move <거리> [방향] [-s] [-a] [-e]       # 블록 이동 (거리: 1~1000, 기본 방향: me)
+/bp edit stack <횟수> [방향] [-s] [-e]           # 연속 반복 적재 (횟수: 1~100, 기본 방향: me)
+/bp edit clone <거리> [방향] [-s] [-e]           # 원본 유지한 채 지정 오프셋에 복제본 생성
 /bp edit extrude <거리> [방향]                   # 면 돌출/함몰 (거리: -64~64, 방향: north/south/east/west/up/down/me)
 
 # 방향 인수: north, south, east, west, up, down, me (플레이어 시선), forward, back, left, right (플레이어가 향한 쪽 기준, 위아래 무시)
 # -s 플래그: 실행 후 선택 영역(Selection)도 함께 이동
+# -e 플래그: 선택 영역 안의 엔티티(그림, 갑옷 거치대, 디스플레이 등)도 함께. 되돌리기 한 번으로 블록과 같이 돌아옴
 # -a 플래그(move만): 선택 영역의 공기는 옮기지 않음 (도착 자리의 블록이 남음)
 ```
 

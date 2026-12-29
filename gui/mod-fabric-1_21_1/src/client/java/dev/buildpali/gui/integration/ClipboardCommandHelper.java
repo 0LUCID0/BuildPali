@@ -30,6 +30,12 @@ public final class ClipboardCommandHelper {
         }
     }
 
+    /** The cut every button and key sends; the entities go too when the clipboard panel's check is on, as with a copy. */
+    public static void sendCutCommand() {
+        if (EditorState.get().copyEntities) GuiEditorPackets.bpCommand("clipboard cut -e");
+        else GuiEditorPackets.op("cut");
+    }
+
     public static void sendPasteCommand() {
         BlockPos anchor = EditorState.get().clipboardPreviewActive
             ? GhostBlockRenderer.pasteAnchor()

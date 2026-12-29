@@ -48,6 +48,12 @@ public final class EntityHistory {
 
     /** Removes {@code found} (players excepted) without drops, as one step to undo; how many went. */
     public static int remove(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
+        take(player, found, description);
+        return (int) found.stream().filter(e -> !(e instanceof PlayerEntity)).count();
+    }
+
+    /** {@link #remove}, with the data of what went (a rider that went too is in its mount's). */
+    public static List<Change> take(ServerPlayerEntity player, Collection<? extends Entity> found, String description) {
         Set<UUID> going = new HashSet<>();
         for (Entity e : found) {
             if (!(e instanceof PlayerEntity)) going.add(e.getUuid());
@@ -65,7 +71,7 @@ public final class EntityHistory {
             if (!(e instanceof PlayerEntity)) e.discard();
         }
         record(player, description, changes);
-        return going.size();
+        return changes;
     }
 
     /** Leaves only the riders in {@code ids}: one that stays in the world must not come back a second time. */

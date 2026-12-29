@@ -128,6 +128,7 @@
 
 | ID | 서술 | 증거 | 관련 코드 |
 |----|------|------|-----------|
+| CMD-EDIT-ENT-01 | `edit move`·`edit stack`·`edit clone`에 `entities=true`(`-e`)를 주면 선택 영역 안의 엔티티(플레이어 제외)도 블록과 함께 가고, 옮긴 엔티티는 같은 엔티티로 남는다. 새로 놓을 수가 4096개를 넘으면 아무것도 하지 않고 거절한다. 블록과 엔티티는 되돌리기 한 번이다. 옵션이 없으면 엔티티는 그대로 있다 | `entities.go_with_edits` | `EntitiesAlong`, `EntityCopies`, `EntityHistory`, `EditCommandExecutors` |
 | CMD-EDIT-12 | `edit move <1~1000> [방향]`은 블록을 옮기고 원래 자리는 비운다. 방향 생략 시 me | `selection.move` | `MoveSelectionCommand`, `EditCommands` |
 | CMD-EDIT-13 | `edit stack <1~100> [방향]`은 선택 영역을 그 방향으로 이어 붙여 반복한다 | `selection.stack` | `StackSelectionCommand`, `EditCommands` |
 | CMD-EDIT-14 | `edit clone <1~1000> [방향]`은 원본을 남긴 채 그만큼 떨어진 곳에 복제본을 놓는다 | `selection.clone` | `CloneSelectionCommand`, `EditCommands` |
@@ -365,7 +366,7 @@
 |----|------|------|-----------|
 | CMD-CLIP-01 | `clipboard copy`는 선택 영역을 가장 작은 모서리 기준으로 복사한다(`-e`면 엔티티도) | `clipboard.copy_paste`, `entities.clipboard_follows_blocks` | `BasicClipboardActionHandler`, `ClipboardEngine`, `EntityCopies` |
 | CMD-CLIP-02 | `clipboard copy lazy=true`는 붙여넣는 순간의 원본을 읽는다. 선택 영역이 없거나 너무 크면 거절 | `clip.lazycopy_reads_at_paste`, `OptionsSiblingOrderingTest` | `ClipboardEngine`, `ClipCommands` |
-| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다(엔티티는 그대로 남는다) | 수동 | `BasicClipboardActionHandler` |
+| CMD-CLIP-03 | `clipboard cut`은 복사한 뒤 원본을 공기로 바꾼다. 엔티티는 그대로 남고, `entities=true`(`-e`)를 주면 엔티티도 잘라내며 되돌리기 한 번으로 함께 돌아온다. 편집기의 잘라내기 버튼과 키는 클립보드 패널의 '엔티티 포함'을 따른다 | `entities.go_with_edits` | `ClipboardEngine`, `BasicClipboardActionHandler`, `ClipboardCommandHelper` |
 
 #### 2. 붙여넣기 (Paste) 및 고급 플래그
 

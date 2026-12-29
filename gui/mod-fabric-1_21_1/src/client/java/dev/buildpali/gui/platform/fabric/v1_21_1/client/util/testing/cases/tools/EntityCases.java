@@ -603,6 +603,108 @@ public final class EntityCases {
             MouseCases::run,
             () -> result("eleven shapes: the command shown after a click builds the same blocks when typed"), 0));
 
+        // Move, stack, clone and cut with -e take the selection's entities with its blocks, one undo each.
+        cases.add(new Case("entities.go_with_edits", 408,
+            () -> { },
+            () -> {
+                begin();
+                BlockPos r = regionMin(408);
+                clearEntities(408);
+                Runnable idle = () -> MouseCases.stepUntil(4, 60, () -> bpJobs() == 0);
+                String[] id = {""};
+                MouseCases.step(2, () -> {
+                    block(r.add(1, 1, 1), "gold_block");
+                    block(r.add(2, 1, 1), "stone");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    spawn("armor_stand", r, 1.5, 2, 2.5, "{NoGravity:1b}");
+                    spawn("item_frame", r, 2.5, 1.5, 2.03125, "{Facing:3b,Item:{id:\"minecraft:apple\",count:1}," + tile(r.add(2, 1, 2)) + "}");
+                    id[0] = uuids(408);
+                    select(r.add(1, 1, 1), r.add(2, 3, 2));
+                    AliasArgCases.run("/bp edit move 5 east");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (near(r, 0, 4).size() != 2) problems.add("a plain move took entities: " + near(r, 0, 4));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    clearItems(408);   // the frame's wall was away for a while
+                    if (near(r, 0, 4).size() == 1) {
+                        spawn("item_frame", r, 2.5, 1.5, 2.03125, "{Facing:3b,Item:{id:\"minecraft:apple\",count:1}," + tile(r.add(2, 1, 2)) + "}");
+                        id[0] = uuids(408);
+                    }
+                    AliasArgCases.run("/bp edit move 5 east -e");
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (!near(r, 0, 4).isEmpty() || near(r, 6, 8).size() != 2) problems.add("move -e: left " + near(r, 0, 4) + ", there " + near(r, 6, 8));
+                    expect("moved", r, "item_frame", 7.5, 1.5, 2.03125, "Facing", "3b");
+                    if (!id[0].equals(uuids(408))) problems.add("move -e made new entities");
+                    if (!serverHas(r.add(6, 1, 1), "minecraft:gold_block")) problems.add("move -e: no gold");
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (near(r, 0, 4).size() != 2 || !near(r, 5, 12).isEmpty()) problems.add("undo of move -e: " + near(r, 0, 4) + near(r, 5, 12));
+                    if (!serverHas(r.add(1, 1, 1), "minecraft:gold_block")) problems.add("undo of move -e: no gold");
+                    AliasArgCases.run("/bp edit stack 3 east -e");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    for (int i = 0; i < 4; i++) {
+                        int from = 1 + 2 * i;
+                        if (near(r, from, from + 1.9).size() != 2) problems.add("stack -e copy " + i + ": " + near(r, from, from + 1.9));
+                    }
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (regionList(408).size() != 2) problems.add("undo of stack -e: " + regionList(408));
+                    AliasArgCases.run("/bp edit clone 6 east -e");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (near(r, 0, 4).size() != 2 || near(r, 7, 9).size() != 2) problems.add("clone -e: " + near(r, 0, 4) + near(r, 7, 9));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    // the cut key follows the clipboard panel's check, as the copy key does
+                    EditorState.get().copyEntities = true;
+                    EditorKeyActions.run("cut");
+                    EditorState.get().copyEntities = false;
+                    if (!"/bp clipboard cut -e".equals(GuiEditorPackets.lastExecutedCommand())) {
+                        problems.add("the cut key shows " + GuiEditorPackets.lastExecutedCommand());
+                    }
+                });
+                idle.run();
+                MouseCases.step(4, () -> {
+                    if (!regionList(408).isEmpty()) problems.add("cut -e left " + regionList(408));
+                    AliasArgCases.run("/bp clipboard paste at=" + at(r.add(6, 1, 1)));
+                });
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (near(r, 6, 8).size() != 2) problems.add("paste after cut -e: " + near(r, 6, 8));
+                    AliasArgCases.run("/bp history undo");
+                });
+                idle.run();
+                MouseCases.step(2, () -> AliasArgCases.run("/bp history undo"));
+                idle.run();
+                MouseCases.step(2, () -> {
+                    if (near(r, 0, 4).size() != 2 || !near(r, 5, 12).isEmpty()) problems.add("undo of cut -e: " + near(r, 0, 4) + near(r, 5, 12));
+                    if (!serverHas(r.add(1, 1, 1), "minecraft:gold_block")) problems.add("undo of cut -e: no gold");
+                    clearEntities(408);
+                    AliasArgCases.run("/fill " + at(r.add(1, 1, 1)).replace(',', ' ') + " " + at(r.add(11, 4, 4)).replace(',', ' ') + " air");
+                });
+            },
+            () -> { },
+            MouseCases::run,
+            () -> result("move, stack, clone and cut take the selection's entities along with -e and leave them without it;"
+                + " a moved entity stays the same one, and one undo puts blocks and entities back"), 0));
+
         // Every way of clearing entities comes back with one undo, riders on their mounts.
         cases.add(new Case("entities.remove_undo", 395,
             () -> { },
@@ -751,6 +853,15 @@ public final class EntityCases {
 
     private static void clearEntities(int region) {
         onServer(sv -> { entities(sv, region).forEach(Entity::discard); return true; }, false);
+    }
+
+    /** Which entities a region holds, by identity. */
+    private static String uuids(int region) {
+        return onServer(sv -> entities(sv, region).stream().map(Entity::getUuidAsString).sorted().toList().toString(), "");
+    }
+
+    private static void clearItems(int region) {
+        onServer(sv -> { entities(sv, region).stream().filter(e -> name(e).equals("item")).forEach(Entity::discard); return true; }, false);
     }
 
     private static List<String> regionList(int region) {

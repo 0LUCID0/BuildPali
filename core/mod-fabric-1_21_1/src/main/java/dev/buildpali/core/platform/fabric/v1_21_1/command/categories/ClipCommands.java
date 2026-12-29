@@ -61,9 +61,11 @@ public final class ClipCommands {
                 return BasicClipboardActionHandler.executeCopy(ctx, o.flag("entities"));
             }));
 
-        clip.then(CommandManager.literal("cut")
-            .executes(BasicClipboardActionHandler::executeCut));
-        // cut's -e/-b and paste's -n were accepted and did nothing; they are refused until they work
+        // /bp clipboard cut [entities=true|-e]
+        clip.then(OptionsArgument.attach(CommandManager.literal("cut"),
+            OptionsArgument.declare("entities", CommandOptions.Kind.BOOLEAN),
+            (ctx, o) -> BasicClipboardActionHandler.executeCut(ctx, o.flag("entities"))));
+        // cut's -b and paste's -n were accepted and did nothing; they are refused until they work
 
         // /bp clipboard paste [skipair=true|-a] [origin=true|-o] [moveselection=true|-s] [at=]
         clip.then(OptionsArgument.attach(CommandManager.literal("paste"),

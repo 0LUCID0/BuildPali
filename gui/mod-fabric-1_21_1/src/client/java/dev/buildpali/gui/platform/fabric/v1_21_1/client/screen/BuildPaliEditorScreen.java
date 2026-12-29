@@ -1293,7 +1293,7 @@ public class BuildPaliEditorScreen extends Screen implements EditorUiSurface {
             case EXPAND -> SelectionCommandHelper.sendExpandCommand(1);
             case CLEAR_SELECTION -> SelectionCommandHelper.sendClearSelectionCommand();
             case COPY -> ClipboardCommandHelper.sendCopyCommandWithTracking();
-            case CUT -> GuiEditorPackets.op("cut");
+            case CUT -> ClipboardCommandHelper.sendCutCommand();
             case PASTE -> st.armPastePlacement();
             case ROTATE -> GuiEditorPackets.op("rotate", 90);
             case FLIP -> GuiEditorPackets.op("flip");

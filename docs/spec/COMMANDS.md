@@ -10,7 +10,7 @@
 | `/bp clipboard apply hollow` | `<thickness>` | 클립보드 속 비우기 (껍데기만 남김) |
 | `/bp clipboard clear` |  | 클립보드 비우기 |
 | `/bp clipboard copy` | `<opts>` | 선택 영역 복사 (lazy=true면 붙여넣을 때 기준으로 복사) |
-| `/bp clipboard cut` |  | 선택 영역 잘라내기 |
+| `/bp clipboard cut` | `<opts>` | 선택 영역 잘라내기 |
 | `/bp clipboard flip` | `<axis>` | 클립보드 뒤집기 |
 | `/bp clipboard info` |  | 클립보드 정보 |
 | `/bp clipboard paste` | `<opts>` | 클립보드 붙여넣기 |
