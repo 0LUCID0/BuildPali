@@ -151,7 +151,9 @@
 | GS-TOOL-01 | 도구 옵션의 기본은 도구당 3개 이하(위 표의 기본 1-3)이고, 나머지는 '고급' 펼치기 안에 있다. 재료는 세지 않는다 | 수동 | `ImGuiToolOptionsPanel`, `LeftToolCatalog` |
 | GS-TOOL-02 | 대칭은 도구 옵션이 아니라 도구 아래 공통 동작 줄의 켜고 끄기로, 모든 도구에 걸린다 | 수동 | `ImGuiToolOptionsPanel` |
 | GS-TOOL-03 | 상자 선택의 도구 옵션에서 끌어서 만들 모양(직육면체·구·원기둥·타원체·청크)을 고르고, 상자 선택의 아이콘과 이름은 고른 모양을 따른다 | `ToolIconsTest` | `ShapedBoxSelect`, `ToolIcons`, `ImGuiToolOptionsPanel` |
-| GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다 | `ImageBrushTest`, `row.image_preview` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-04 | 이미지 브러시의 옵션은 디더와 칠할 블록을 고르고, 바꿀 때마다 한 번 찍으면 남을 블록 색을 위쪽이 북쪽인 그림으로 보여 준다. 파일이나 칠할 블록이 없으면 그렇다고 적는다. `/bp mask texture`(`//gtexture`)로 칠할 블록이 바뀌어도 그림이 따라 바뀐다 | `ImageBrushTest`, `row.image_preview`, `row.image_preview_follows_texture` | `ImageBrush`, `EditorBrushActionDispatcher`, `ImGuiToolOptionsPanel` |
+| GS-TOOL-05 | 스포이트(도구, 가운데 단추, 클릭 교체의 재료 집기)는 블록을 상태까지 가져온다: 거꾸로 놓인 계단을 집어 다시 놓으면 같은 방향의 거꾸로 된 계단이다. 기본값인 상태는 적지 않는다 | `mouse.eyedropper_takes_state`, `mouse.eyedropper_and_click_replace` | `BlockEyedropper`, `CurrentMaterial` |
+| GS-TOOL-06 | 패턴 창은 연 패턴을 뜻 그대로 돌려준다: 노이즈 종류, 그라데이션의 축·`from`·`to`·`curve`·`cut`이 남고, 창이 고칠 수 없는 표기는 통째로 둔다 | `BlockPatternModelShareTest` | `BlockPatternModel` |
 | GS-ICON-01 | 같은 도구·브러시·도형은 도구 목록, 도구 옵션, 선택기, 팔레트에서 같은 아이콘이고, 한 목록 안에서 아이콘이 겹치지 않는다 | `ToolIconsTest`, `ui.icons_distinct` | `ToolIcons`, `LeftToolCatalog`, `QuickToolRegistry` |
 | GS-ICON-02 | 같은 화면과 패널은 우측 도크, 배치 편집, 팔레트에서 같은 아이콘이다 | `ToolIconsTest`, `ui.icons_distinct` | `PanelIcons`, `PaletteCatalog`, `ImGuiLayoutBoard` |
 | GS-ICON-03 | 코드가 부르는 아이콘은 모두 그림 파일이 있다 | `staticAudit`, `ui.icons_load` | `GuiIconResources`, `ToolIcons`, `PanelIcons` |
@@ -336,18 +338,18 @@
 | GS-SET-03 | 기본값과 다른 설정은 왼쪽에 강조색 막대가 생기고, 그 줄의 되돌리기 버튼이 그 설정만 기본값으로 돌린다 | 수동 | `SettingRows`, `ImGuiSettingsPanel` |
 | GS-SET-04 | 창 위의 검색은 모든 페이지의 이름·설명·묶음 제목에서 찾아 페이지 이름과 함께 보이고, 같은 말로 단축키를 찾으러 갈 수 있다 | 수동 | `ImGuiSettingsPanel`, `SettingRows` |
 | GS-SET-05 | '바뀐 것만'을 켜면 기본값과 다른 설정만 모든 페이지에서 모아 보인다 | 수동 | `ImGuiSettingsPanel`, `SettingRows` |
-| GS-SET-06 | 단축키 표는 동작과 키 두 칸이고, 키가 둘이면 한 줄에 함께 적으며 키 이름은 줄이 나뉘지 않는다 | 수동 | `ImGuiOverlayPanels` |
+| GS-SET-06 | 단축키 표는 동작과 키 두 칸이다. 긴 동작 이름은 칸 너비에 맞춰 줄을 바꾸고, 키가 둘이면 한 줄에 함께 적는다 | 수동 | `ImGuiOverlayPanels` |
 
 ## 7. 뷰포트 상호작용
 
 | 동작 | 입력 | 결과 | 증거 |
 |---|---|---|---|
 | 상자 선택 | 끌기 / 면 끌기 | 새 선택 / 면 늘이기·줄이기 | `mouse.box_select_drag`, `mouse.box_face_resize` |
-| 기즈모 이동 | 화살표 끌기, G | 선택 이동, Alt+끌기는 쌓기 | `gizmo.drag_move_negative`, `gizmo.alt_drag_stacks` |
+| 기즈모 이동 | 화살표 끌기, G | 선택 이동, Alt+끌기는 쌓기. 엔티티 포함을 켜면(클립보드 패널과 선택 도구의 같은 체크) 엔티티도 함께 | `gizmo.drag_move_negative`, `gizmo.alt_drag_stacks`, `entities.brush_and_gizmo` |
 | 기즈모 회전·반전 | 고리 끌기, R / Shift+R, Ctrl+F | 90도 회전·반전 | `gizmo.ring_rotate`, `gizmo.flip_inplace` |
 | 밀어내기·깎기 | 면 끌기, E | 면 밀어내기 / 깎기 | `gizmo.extrude_out`, `gizmo.extrude_carve` |
 | 뷰포트 선택 바 | 선택 영역이 있을 때 뷰포트 아래 가운데 | 채우기·비우기·바꾸기·속 비우기·벽·잘라내기·복사·붙여넣기·선택 해제, 더 보기(애니메이션 다시 짓기, 선택 영역 엔티티 지우기). 뷰포트 문맥 메뉴는 두지 않고, 기즈모 우클릭과 끌지 않은 면 클릭은 아무것도 바꾸지 않는다 | `mouse.handle_menu_and_click` |
-| 스포이트 | (도구별) | 바라본 블록을 재료로 | `mouse.eyedropper_and_click_replace` |
+| 스포이트 | (도구별) | 바라본 블록을 상태까지 재료로 | `mouse.eyedropper_takes_state`, `mouse.eyedropper_and_click_replace` |
 | 편집 카메라 | 이동 키, T(순간이동), Backspace(돌아오기) | 플레이어와 떨어진 카메라 | `camera.editor_cam_moves_view`, `camera.t_teleports_player` |
 | 저장한 시점 | | 시점 저장·복원 | `views.saved_view_round_trip` |
 | 메모 | | 월드에 핀 꽂고 그리기 | `annotations.pin_and_draw` |

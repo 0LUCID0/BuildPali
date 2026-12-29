@@ -508,7 +508,9 @@ public final class ImGuiOverlayPanels {
             ImGui.tableSetupColumn(txt(tr("gui.settings.keys.col.action")), imgui.flag.ImGuiTableColumnFlags.WidthStretch);
             if (editable) {
                 // as wide as the widest key: a button in a column that fits its content would fold into it instead
-                float primary = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x, secondary = primary;
+                float capture = ImGui.calcTextSize(tr("gui.settings.keys.press_key")).x;
+                float primary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.primary")).x);
+                float secondary = Math.max(capture, ImGui.calcTextSize(tr("gui.settings.keys.col.secondary")).x);
                 for (var binding : km.getKeybindings().values()) {
                     primary = Math.max(primary, ImGui.calcTextSize(binding.getPrimaryDisplay()).x);
                     secondary = Math.max(secondary, ImGui.calcTextSize(binding.getSecondaryDisplay()).x);
@@ -551,7 +553,9 @@ public final class ImGuiOverlayPanels {
                     }
                     ImGui.tableNextRow();
                     ImGui.tableNextColumn();
+                    ImGui.pushTextWrapPos(0f);
                     ImGui.textUnformatted(txt(label));
+                    ImGui.popTextWrapPos();
                     if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(b.scope.getDisplay(), null);
                     if (km.hasConflict(b)) {
                         ImGui.sameLine(0, 4f);
