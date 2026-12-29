@@ -102,13 +102,6 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
     }
 
     /**
-     * 마지막 stop 블록 수 캐시를 제거한다.
-     */
-    public void clearLastStoppedBlockCount(String sourceId) {
-        lastStoppedBlockCounts.remove(sourceId);
-    }
-
-    /**
      * 모든 배치가 등록되었음을 표시한다.
      * 완료 추적 전에 모든 배치 제출 후 호출해야 한다.
      */

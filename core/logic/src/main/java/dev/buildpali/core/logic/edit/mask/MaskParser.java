@@ -7,7 +7,6 @@ import dev.buildpali.api.msg.InputException;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -374,38 +373,5 @@ public final class MaskParser {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    /**
-     * Gets a human-readable description of the mask syntax.
-     */
-    public static String getSyntaxHelp() {
-        return "Mask Syntax:\n" +
-               "  stone|dirt                 - Those blocks\n" +
-               "  oak_stairs[facing=north]   - That block in that state\n" +
-               "  [facing=north]             - Any block with that property and value ([waterlogged] = has it)\n" +
-               "  #logs                      - Block tag\n" +
-               "  regex('minecraft:.*_ore')  - Match the whole namespaced block ID\n" +
-               "  a&b  a|b  a^b  !a  (..)    - Both, either, exactly one, not, group\n" +
-               "  y(65..)  y(..127)  y(64..128) - Height, both ends included\n" +
-               "  expr(y>64 && x<0)          - Expression over x, y, z\n" +
-               "  existing() solid() air()   - Not air / stops movement / air\n" +
-               "  surface() wall() underground() - Exposed to air / sideways / not at all\n" +
-               "  region()                   - Inside the selection\n" +
-               "  natural() ores() logs() leaves() liquid() hotbar()\n" +
-               "  above(stone) below(stone)  - The block below / above is stone\n" +
-               "  offset(0,-1,0,stone)       - The block at that offset is stone\n" +
-               "  touching(stone,1..3)       - 1 to 3 of the six neighbours are stone\n" +
-               "  around(stone,14..26)       - 14 or more of the 26 cells around are stone\n" +
-               "  near(water,3)              - water within 3 blocks\n" +
-               "  beside(stone,1..4)         - The same, the four sideways neighbours only\n" +
-               "  chance(0.5)  biome(plains) - Random half / that biome\n" +
-               "  angle(0..30[,exposed])     - Ground slope in degrees; roc() extrema() too\n" +
-               "  surfaceangle(0..45[,size]) - Surface facing within those degrees of up\n" +
-               "  noise(simplex,0.4..0.6,size=20) - A band of the noise, 0..1 (perlin, ridged, voronoi too)\n" +
-               "  brightness(0..4[,sky])     - Light level\n" +
-               "  radius(3..5)               - 3 to 5 blocks from where the edit starts\n" +
-               "  axis(x)                    - The layer through where the edit starts\n" +
-               "Units: shares are 0..1, angles degrees; percent(50) deg(30) rad(0.5) slope(1) write another\n";
     }
 }

@@ -90,16 +90,6 @@ public final class McpProposalStore {
         return true;
     }
 
-    public List<EditProposal> listBySession(String sessionId) {
-        List<EditProposal> result = new ArrayList<>();
-        for (EditProposal proposal : proposals.values()) {
-            if (proposal.getSessionId().equals(sessionId)) {
-                result.add(proposal);
-            }
-        }
-        return result;
-    }
-
     public List<EditProposal> listAll() {
         return new ArrayList<>(proposals.values());
     }

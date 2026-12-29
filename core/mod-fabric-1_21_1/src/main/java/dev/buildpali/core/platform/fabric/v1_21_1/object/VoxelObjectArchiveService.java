@@ -73,10 +73,6 @@ public final class VoxelObjectArchiveService {
         return current;
     }
 
-    public Path getObjectsDir() {
-        return objectsDir;
-    }
-
     /** Sanitizes an archive name (stripping optional {@code .bpobj}) and guards against traversal. */
     public String sanitizeName(String rawName) {
         String trimmed = rawName == null ? "" : rawName.trim();

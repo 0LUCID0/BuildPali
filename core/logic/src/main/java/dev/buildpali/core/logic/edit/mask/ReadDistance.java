@@ -49,9 +49,4 @@ public final class ReadDistance {
     public static int horizontalOf(Mask m) {
         return m == null ? 0 : Math.max(0, m.horizontalReadDistance());
     }
-
-    /** Whether a mask or pattern with this distance reads cells other than its own. */
-    public static boolean readsNeighbours(int distance) {
-        return distance > 0;
-    }
 }

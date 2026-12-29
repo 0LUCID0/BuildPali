@@ -105,16 +105,6 @@ public class EditSessionImpl implements EditSession {
         return active;
     }
 
-    public boolean isCommitted() {
-        return committed;
-    }
-
-    public void setSource(String sourceId) {
-        if (sourceId != null && !sourceId.isEmpty()) {
-            this.sourceId.set(sourceId);
-        }
-    }
-
     @Override
     public ChangeSet toChangeSet(String description) {
         if (active) {

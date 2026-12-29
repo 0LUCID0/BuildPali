@@ -96,14 +96,6 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
         this.innerBlock = block;
     }
 
-    public void setOuterBlock(Block block) {
-        this.outerBlock = block;
-    }
-
-    public Block getOuterBlock() {
-        return outerBlock;
-    }
-
     @Override
     public BrushTool copy() {
         return new GradientBrush(size, innerBlock, outerBlock);

@@ -29,14 +29,6 @@ public class PatternParser {
         java.util.regex.Pattern.compile("\\d+(?:\\.\\d+)?%(.+)");
 
     /**
-     * Splits on commas outside {@code []} and {@code ()}, keeping block-state properties and
-     * function argument lists intact.
-     */
-    static String[] splitTopLevel(String s) {
-        return MaskParser.splitTop(s, ',', false).toArray(new String[0]);
-    }
-
-    /**
      * Parses a pattern string using BuildPali's native pattern syntax.
      *
      * @param patternString the pattern expression

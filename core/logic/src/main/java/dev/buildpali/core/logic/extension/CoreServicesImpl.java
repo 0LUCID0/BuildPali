@@ -48,59 +48,10 @@ public class CoreServicesImpl implements CoreServices {
     }
 
     /**
-     * Clipboard 제공자를 설정한다.
-     */
-    public void setClipboardProvider(Function<String, ClipboardAccess> provider) {
-        this.clipboardProvider = provider;
-    }
-
-    /**
      * History 서비스 제공자를 설정한다.
      */
     public void setHistoryProvider(Supplier<HistoryService> provider) {
         this.historyProvider = provider;
-    }
-
-    /**
-     * BatchQueue 팩토리를 설정한다.
-     */
-    public void setBatchQueueFactory(Function<WorldAccess, BatchQueue> factory) {
-        this.batchQueueFactory = factory;
-    }
-
-    /**
-     * CommandRegistry 제공자를 설정한다.
-     */
-    public void setCommandRegistryProvider(Supplier<CommandRegistry> provider) {
-        this.commandRegistryProvider = provider;
-    }
-
-    /**
-     * BrushRegistry 제공자를 설정한다.
-     */
-    public void setBrushRegistryProvider(Supplier<BrushRegistry> provider) {
-        this.brushRegistryProvider = provider;
-    }
-
-    /**
-     * Scheduler 제공자를 설정한다.
-     */
-    public void setSchedulerProvider(Supplier<Scheduler> provider) {
-        this.schedulerProvider = provider;
-    }
-
-    /**
-     * Config 제공자를 설정한다.
-     */
-    public void setConfigProvider(Supplier<ConfigAccess> provider) {
-        this.configProvider = provider;
-    }
-
-    /**
-     * ShapeRegistry 제공자를 설정한다.
-     */
-    public void setShapeRegistryProvider(Supplier<ShapeRegistry> provider) {
-        this.shapeRegistryProvider = provider;
     }
 
     @Override

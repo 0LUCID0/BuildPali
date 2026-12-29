@@ -8,7 +8,6 @@ import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.edit.CoreEditModule;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
 import dev.buildpali.core.logic.edit.operation.SimpleBatchOperation;
 import dev.buildpali.core.logic.edit.operation.SimpleBatchOperation.Builder;
@@ -171,7 +170,7 @@ public final class ServerClipboardHandler {
             ServerWorld sw = srv.getOverworld();
             WorldAccess wa = new FabricWorldAccess(sw);
             Scheduler sched = new FabricScheduler(srv);
-            serverBatchQueue = CoreEditModule.getInstance().createBatchQueue(sched, wa);
+            serverBatchQueue = new BatchQueueImpl(sched, wa);
             try {
                 BuildPaliConfig cfg = BuildPaliCoreFabricMod.getConfig();
                 if (cfg != null && serverBatchQueue instanceof BatchQueueImpl) {

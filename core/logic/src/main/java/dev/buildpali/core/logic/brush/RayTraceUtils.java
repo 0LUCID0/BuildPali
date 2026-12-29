@@ -21,8 +21,6 @@ public final class RayTraceUtils {
     /** Default max ray distance in blocks */
     public static final double DEFAULT_MAX_DISTANCE = 256.0;
 
-    /** Step size for ray marching (smaller = more precise but slower) */
-    private static final double STEP_SIZE = 0.1;
 
     private RayTraceUtils() {}
 
@@ -138,61 +136,6 @@ public final class RayTraceUtils {
     }
 
     /**
-     * Simple ray march implementation (alternative to DDA).
-     * Less efficient but simpler to understand.
-     */
-    public static RayTraceResult rayMarch(
-            double originX, double originY, double originZ,
-            double dirX, double dirY, double dirZ,
-            double maxDistance,
-            Predicate<BlockPos3i> blockChecker) {
-
-        // Normalize
-        double length = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
-        if (length < 0.0001) return RayTraceResult.miss();
-        dirX /= length;
-        dirY /= length;
-        dirZ /= length;
-
-        int lastX = floor(originX);
-        int lastY = floor(originY);
-        int lastZ = floor(originZ);
-
-        for (double t = 0; t < maxDistance; t += STEP_SIZE) {
-            double px = originX + dirX * t;
-            double py = originY + dirY * t;
-            double pz = originZ + dirZ * t;
-
-            int bx = floor(px);
-            int by = floor(py);
-            int bz = floor(pz);
-
-            // Only check when we enter a new block
-            if (bx != lastX || by != lastY || bz != lastZ) {
-                BlockPos3i pos = BlockPos3i.of(bx, by, bz);
-
-                if (by < -64 || by > 320) {
-                    return RayTraceResult.outOfBounds();
-                }
-
-                if (blockChecker.test(pos)) {
-                    // Determine hit face from direction of entry
-                    RayTraceResult.Direction face = determineHitFace(
-                        bx - lastX, by - lastY, bz - lastZ
-                    );
-                    return RayTraceResult.block(pos, face, t);
-                }
-
-                lastX = bx;
-                lastY = by;
-                lastZ = bz;
-            }
-        }
-
-        return RayTraceResult.miss();
-    }
-
-    /**
      * Calculates the look direction from pitch and yaw angles.
      *
      * @param pitch rotation around X axis (up/down), in degrees
@@ -209,27 +152,6 @@ public final class RayTraceUtils {
         double z = Math.cos(yawRad) * cosPitch;
 
         return new double[] { x, y, z };
-    }
-
-    /**
-     * Gets the eye position offset from player position.
-     * Standard Minecraft eye height is 1.62 blocks.
-     */
-    public static double getEyeHeight(boolean sneaking) {
-        return sneaking ? 1.27 : 1.62;
-    }
-
-    /**
-     * Determines which face was hit based on entry direction.
-     */
-    private static RayTraceResult.Direction determineHitFace(int dx, int dy, int dz) {
-        if (dy < 0) return RayTraceResult.Direction.UP;
-        if (dy > 0) return RayTraceResult.Direction.DOWN;
-        if (dz < 0) return RayTraceResult.Direction.SOUTH;
-        if (dz > 0) return RayTraceResult.Direction.NORTH;
-        if (dx < 0) return RayTraceResult.Direction.EAST;
-        if (dx > 0) return RayTraceResult.Direction.WEST;
-        return RayTraceResult.Direction.UP;
     }
 
     /**

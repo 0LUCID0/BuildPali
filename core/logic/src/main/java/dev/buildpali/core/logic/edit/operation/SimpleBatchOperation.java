@@ -114,13 +114,6 @@ public class SimpleBatchOperation implements BatchOperation {
             return this;
         }
 
-        public Builder addChanges(Iterable<BlockChange> blockChanges) {
-            for (BlockChange change : blockChanges) {
-                changes.add(new BlockChangeImpl(change.getPosition(), change.getBlock()));
-            }
-            return this;
-        }
-
         public SimpleBatchOperation build() {
             SimpleBatchOperation batch = new SimpleBatchOperation(batchId, sourceId, priority);
             batch.changes.addAll(changes);

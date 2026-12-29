@@ -14,7 +14,6 @@ import dev.buildpali.core.logic.clipboard.ClipboardEntity;
 import dev.buildpali.core.logic.clipboard.ClipboardImpl;
 import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 import dev.buildpali.core.logic.clipboard.transform.ClipboardTransform;
-import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
@@ -28,17 +27,10 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
-import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.region.Region;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskBinding;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
-import dev.buildpali.core.logic.edit.pattern.PatternParser;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
-import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
-import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
-import net.minecraft.nbt.NbtCompound;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -271,13 +263,6 @@ public final class ClipboardEngine {
         if (player == null) return null;
         if (volumeOf(min, max) > maxVolume()) return null;
         return readRegion((ServerWorld) player.getWorld(), min, max, shape, globalSourceMask(player));
-    }
-
-    /** Captures an explicit cuboid box without touching the player's clipboard or history. */
-    static Clipboard captureBox(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
-        if (player == null) return null;
-        if (volumeOf(min, max) > maxVolume()) return null;
-        return readRegion((ServerWorld) player.getWorld(), min, max, null, globalSourceMask(player));
     }
 
     /**

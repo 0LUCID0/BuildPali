@@ -62,9 +62,5 @@ public class RaiseBrush extends AbstractBrush implements BrushTool {
     public int getAmount() {
         return amount;
     }
-
-    public void setAmount(int amount) {
-        this.amount = amount;
-    }
 }
 

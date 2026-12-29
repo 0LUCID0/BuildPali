@@ -74,28 +74,4 @@ public class ButcherBrush extends AbstractBrush implements BrushTool {
     public void setRange(int range) {
         this.range = range;
     }
-
-    public boolean isKillAnimals() {
-        return killAnimals;
-    }
-
-    public void setKillAnimals(boolean killAnimals) {
-        this.killAnimals = killAnimals;
-    }
-
-    public boolean isKillNPCs() {
-        return killNPCs;
-    }
-
-    public void setKillNPCs(boolean killNPCs) {
-        this.killNPCs = killNPCs;
-    }
-
-    public boolean isKillGolems() {
-        return killGolems;
-    }
-
-    public void setKillGolems(boolean killGolems) {
-        this.killGolems = killGolems;
-    }
 }

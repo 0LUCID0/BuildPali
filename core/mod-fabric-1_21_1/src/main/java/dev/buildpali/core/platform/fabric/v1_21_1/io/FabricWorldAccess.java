@@ -140,17 +140,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter, Protecte
         return BlockEntityWriteScope.actorFor(actorPlayerId, baseActor);
     }
 
-    /** Parts of block-entity data the policy took out of this access's writes so far. */
-    public long blockEntityBlockedCount() {
-        return blockEntityBlocked.get();
-    }
-
     void noteBlockEntityBlocked(int parts) {
         blockEntityBlocked.addAndGet(parts);
-    }
-
-    public boolean isFast() {
-        return fast;
     }
 
     @Override

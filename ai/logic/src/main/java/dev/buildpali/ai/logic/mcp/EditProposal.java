@@ -3,7 +3,6 @@ package dev.buildpali.ai.logic.mcp;
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.history.EditIds;
 import dev.buildpali.api.io.WorldAccess;
-import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Collections;
@@ -79,10 +78,6 @@ public final class EditProposal {
 
     public Map<BlockPos3i, String> getProposedBlocks() {
         return proposedBlocks;
-    }
-
-    public Map<BlockPos3i, String> getPreviousBlocks() {
-        return previousBlocks;
     }
 
     public BlockPos3i getMin() {

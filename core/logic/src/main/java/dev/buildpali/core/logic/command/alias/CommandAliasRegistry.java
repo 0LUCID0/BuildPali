@@ -1,7 +1,6 @@
 package dev.buildpali.core.logic.command.alias;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -47,9 +46,6 @@ public class CommandAliasRegistry {
         }
 
         public String getName() { return name; }
-        public String getCommandPhrase() { return commandPhrase; }
-        public String getOwnerId() { return ownerId; }
-
         @Override
         public String toString() {
             return name + " → " + commandPhrase;
@@ -66,11 +62,6 @@ public class CommandAliasRegistry {
 
     public boolean removeAlias(String ownerId, String aliasName, boolean isAdmin) {
         return storage.removeAlias(ownerId, aliasName, isAdmin);
-    }
-
-    @Deprecated
-    public boolean removeAlias(String ownerId, String aliasName) {
-        return storage.removeAlias(ownerId, aliasName, false);
     }
 
     public int clearAliases(String ownerId) {
@@ -150,10 +141,6 @@ public class CommandAliasRegistry {
     }
 
     public String findAliasOwner(String aliasName) {
-        return storage.findAliasOwner(aliasName);
-    }
-
-    public String getAliasOwner(String aliasName) {
         return storage.findAliasOwner(aliasName);
     }
 
@@ -261,10 +248,6 @@ public class CommandAliasRegistry {
         return fill(lookup(ownerId, false, aliasName), args);
     }
 
-    public String resolveAliasForAdmin(String aliasName, boolean isAdmin, String callerId, String... args) {
-        return fill(lookup(callerId, isAdmin, aliasName), args);
-    }
-
     /** Any alias of that name (published first): for callers with no player. */
     public String resolveAlias(String aliasName, String... args) {
         return fill(lookup(null, true, aliasName), args);
@@ -276,63 +259,5 @@ public class CommandAliasRegistry {
         AliasArgs.Result r = AliasArgs.apply("/" + f.aliasName, f.template,
             args == null ? Collections.<String>emptyList() : Arrays.asList(args), AliasArgs.PLAIN);
         return r.command;
-    }
-
-    public String resolveAliasWithOwnerName(String aliasSpec, Function<String, String> playerNameResolver, String... args) {
-        if (aliasSpec == null) return null;
-        int colonIdx = aliasSpec.indexOf(':');
-        if (colonIdx > 0 && colonIdx < aliasSpec.length() - 1) {
-            String aliasName = storage.normalizeAlias(aliasSpec.substring(0, colonIdx));
-            String playerName = aliasSpec.substring(colonIdx + 1);
-            String ownerId = playerNameResolver.apply(playerName);
-            if (ownerId == null) return null;
-            return resolveAliasForOwner(ownerId, aliasName, args);
-        }
-        return resolveAlias(aliasSpec, args);
-    }
-
-    public Map<String, String> getAliasesForOwnerName(String playerName, Function<String, String> playerNameResolver) {
-        String ownerId = playerNameResolver.apply(playerName);
-        if (ownerId == null) return Collections.emptyMap();
-        return getAliasesForOwner(ownerId);
-    }
-
-    public AliasInfo getAliasInfo(String aliasName) {
-        String normalized = storage.normalizeAlias(aliasName);
-        for (Map.Entry<String, Map<String, String>> ownerEntry : storage.getAliasesByOwner().entrySet()) {
-            Map<String, String> ownerMap = ownerEntry.getValue();
-            if (ownerMap.containsKey(normalized)) {
-                return new AliasInfo(normalized, ownerMap.get(normalized), ownerEntry.getKey());
-            }
-        }
-        return null;
-    }
-
-    private static final Set<String> VALID_COMMANDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-        "sphere", "hsphere",
-        "cylinder", "cyl", "hcylinder",
-        "pyramid", "hpyramid",
-        "cone", "hcone",
-        "torus",
-        "set", "fill",
-        "pos1", "pos2",
-        "wand",
-        "undo", "redo",
-        "copy", "paste", "cut",
-        "rotate", "flip",
-        "stack", "move"
-    )));
-
-    public boolean isValidCommand(String commandPhrase) {
-        if (commandPhrase == null) {
-            return false;
-        }
-        String trimmed = commandPhrase.trim();
-        if (trimmed.isEmpty()) {
-            return false;
-        }
-        int sp = trimmed.indexOf(' ');
-        String commandName = (sp >= 0 ? trimmed.substring(0, sp) : trimmed).toLowerCase(Locale.ROOT);
-        return VALID_COMMANDS.contains(commandName);
     }
 }

@@ -296,16 +296,6 @@ public final class PresetPackManager {
         return out;
     }
 
-    public synchronized Map<String, Map<String, String>> allEnabledDeform() {
-        Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        for (PresetPack pack : packs.values()) {
-            if (isEnabled(pack.getName())) {
-                out.putAll(pack.getDeform());
-            }
-        }
-        return out;
-    }
-
     private List<String> detectConflicts(PresetPack incoming, String id) {
         List<String> conflicts = new ArrayList<>();
         if (packs.containsKey(id)) {

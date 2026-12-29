@@ -52,14 +52,6 @@ public final class McpCallerContext {
         return sessionId;
     }
 
-    public Set<String> getPermissions() {
-        return permissions;
-    }
-
-    public boolean isOperator() {
-        return operator;
-    }
-
     public String historySourceId() {
         return MCP_SOURCE_PREFIX + sessionId;
     }

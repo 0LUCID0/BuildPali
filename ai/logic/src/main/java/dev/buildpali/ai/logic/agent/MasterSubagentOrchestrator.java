@@ -33,11 +33,8 @@ public class MasterSubagentOrchestrator {
             this.success = success;
             this.details = details != null ? details : "";
         }
-        public ObjectRepresentationLayer getLayer() { return layer; }
-        public List<String> getToolsExecuted() { return toolsExecuted; }
         public List<String> getGeneratedCommands() { return generatedCommands; }
         public boolean isSuccess() { return success; }
-        public String getDetails() { return details; }
     }
     /**
      * 오케스트레이션 최종 산출물.
@@ -69,9 +66,6 @@ public class MasterSubagentOrchestrator {
     }
     public ToolRegistry getRegistry() {
         return registry;
-    }
-    public AgentToolLoop getToolLoop() {
-        return toolLoop;
     }
     /**
      * 단일 도구를 안전하게 실행하고 산출 명령과 로그를 기록합니다.

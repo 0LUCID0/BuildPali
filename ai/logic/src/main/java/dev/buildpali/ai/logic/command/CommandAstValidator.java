@@ -5,7 +5,6 @@ import dev.buildpali.ai.logic.interaction.VersionLogicMatrix;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Static AST and version-compatibility validator for Minecraft vanilla commands and datapacks.
@@ -32,7 +31,6 @@ public class CommandAstValidator {
         }
 
         public boolean isValid() { return valid; }
-        public String getOriginalCommand() { return originalCommand; }
         public String getSuggestedCommand() { return suggestedCommand; }
         public List<String> getErrors() { return errors; }
         public List<String> getWarnings() { return warnings; }

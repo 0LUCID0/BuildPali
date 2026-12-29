@@ -21,8 +21,6 @@ public final class RemapStats {
     public int getRemappedCount() { return remappedCount; }
     public int getSkippedNoMatch() { return skippedNoMatch; }
     public int getSkippedTargetNotFound() { return skippedTargetNotFound; }
-    public int getSkippedPropertyMismatch() { return skippedPropertyMismatch; }
-    public int getSkippedExcluded() { return skippedExcluded; }
     public Set<String> getUniqueRemappings() { return Collections.unmodifiableSet(uniqueRemappings); }
     public Set<String> getFailedTargets() { return Collections.unmodifiableSet(failedTargets); }
 

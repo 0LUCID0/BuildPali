@@ -77,10 +77,6 @@ public final class McpTraceDatasetFilter {
             return negativeExamples;
         }
 
-        public int getNeutralCount() {
-            return neutralCount;
-        }
-
         public int getErrorCount() {
             return errorCount;
         }

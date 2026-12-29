@@ -32,10 +32,6 @@ public class InteractiveContraptionSynthesizer {
             this.blockState = blockState != null ? blockState : "";
         }
 
-        public String toFullBlockSpec() {
-            if (blockState.isEmpty()) return blockId;
-            return blockId + "[" + blockState + "]";
-        }
     }
 
     public static class SynthesisResult {

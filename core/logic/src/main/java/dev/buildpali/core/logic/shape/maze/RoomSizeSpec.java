@@ -56,31 +56,11 @@ public class RoomSizeSpec {
     }
 
     /**
-     * Sets the corridor width hint.
-     * @param width 0 for auto, 1+ for manual width
-     * @return this for chaining
-     */
-    public RoomSizeSpec withCorridorWidth(int width) {
-        this.corridorWidth = Math.max(0, width);
-        return this;
-    }
-
-    /**
      * Gets the corridor width hint.
      * @return 0 for auto, 1+ for manual width
      */
     public int getCorridorWidth() {
         return corridorWidth;
-    }
-
-    /**
-     * Sets whether to force parity mismatch (allow odd-even combinations).
-     * @param force true to allow mismatched parities
-     * @return this for chaining
-     */
-    public RoomSizeSpec withForceParityMismatch(boolean force) {
-        this.forceParityMismatch = force;
-        return this;
     }
 
     /**
@@ -122,16 +102,6 @@ public class RoomSizeSpec {
             // 복도 짝수, 방 홀수 -> 복도를 홀수로
             return Math.max(1, corridorWidth - 1);
         }
-    }
-
-    /**
-     * Gets the recommended parity mode based on average room size.
-     */
-    public ParityMode getRecommendedParity() {
-        int avgWidth = (minWidth + maxWidth) / 2;
-        int avgDepth = (minDepth + maxDepth) / 2;
-        int avg = (avgWidth + avgDepth) / 2;
-        return (avg % 2 == 1) ? ParityMode.ODD : ParityMode.EVEN;
     }
 
     /**
@@ -212,9 +182,7 @@ public class RoomSizeSpec {
     // ========== Getters ==========
 
     public int getMinWidth() { return minWidth; }
-    public int getMaxWidth() { return maxWidth; }
     public int getMinDepth() { return minDepth; }
-    public int getMaxDepth() { return maxDepth; }
     public SpecType getType() { return type; }
 
     /**

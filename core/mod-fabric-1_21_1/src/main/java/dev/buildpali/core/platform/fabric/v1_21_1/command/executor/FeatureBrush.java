@@ -35,10 +35,6 @@ public final class FeatureBrush implements BrushTool {
         this.density = Math.clamp(density, 1, 100);
     }
 
-    public String getFeatureId() {
-        return featureId;
-    }
-
     @Override
     public String getBrushId() {
         return "feature";

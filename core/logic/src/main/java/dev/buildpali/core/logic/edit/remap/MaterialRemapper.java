@@ -336,20 +336,6 @@ public class MaterialRemapper {
         stats.failedTargets.clear();
     }
 
-    /**
-     * Gets the from token.
-     */
-    public String getFromToken() {
-        return fromToken;
-    }
-
-    /**
-     * Gets the to token.
-     */
-    public String getToToken() {
-        return toToken;
-    }
-
     @Override
     public String toString() {
         return String.format("MaterialRemapper[\"%s\" → \"%s\", stats=%s]",

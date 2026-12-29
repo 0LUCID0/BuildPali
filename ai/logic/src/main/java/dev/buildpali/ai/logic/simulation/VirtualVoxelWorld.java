@@ -302,8 +302,4 @@ public class VirtualVoxelWorld implements WorldVoxelReader {
         }
         return count;
     }
-
-    public int countGroundTouching(int groundY) {
-        return countBlocksAtY(groundY);
-    }
 }

@@ -139,10 +139,6 @@ public class SphereBrush extends AbstractBrush implements BrushTool {
         return pattern;
     }
 
-    public void setPattern(Pattern pattern) {
-        this.pattern = pattern;
-    }
-
     public boolean isHollow() {
         return hollow;
     }

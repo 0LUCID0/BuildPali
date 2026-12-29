@@ -45,11 +45,6 @@ public class HandPattern implements Pattern {
         }
     }
 
-    /** Returns the currently registered hand-block ID for a player, or {@code null}. */
-    public static String getHandBlock(String playerId) {
-        return HAND_BLOCKS.get(playerId);
-    }
-
     // -------------------------------------------------------------------------
 
     @Override

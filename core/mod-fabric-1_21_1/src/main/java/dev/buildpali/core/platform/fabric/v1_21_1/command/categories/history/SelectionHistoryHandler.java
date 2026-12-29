@@ -25,20 +25,6 @@ public final class SelectionHistoryHandler {
         return 1;
     }
 
-    public static int executeSelHistoryUndo(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-        return undoSelection(ctx, playerId, player);
-    }
-
-    public static int executeSelHistoryRedo(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String playerId = player.getUuidAsString();
-        return redoSelection(ctx, playerId, player);
-    }
-
     public static int executeSelHistoryClear(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;

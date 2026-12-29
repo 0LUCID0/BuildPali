@@ -5,10 +5,7 @@ import java.nio.file.Files;
 
 
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.clipboard.ClipboardData;
 import dev.buildpali.api.clipboard.ClipboardIO;
-import dev.buildpali.api.clipboard.ClipboardMetadata;
-import dev.buildpali.core.logic.clipboard.ClipboardMetadataImpl;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -52,10 +49,6 @@ public final class SchematicManagerState {
         } catch (Exception e) {
             schematicManager = new NoopSchematicManagerAdapter();
         }
-    }
-
-    public static void setSchematicManagerAdapter(SchematicManagerAdapter adapter) {
-        schematicManager = adapter != null ? adapter : new NoopSchematicManagerAdapter();
     }
 
     // ---- share codes (Axiom's Clipboard Installation): a blueprint as text, to copy and paste
@@ -388,6 +381,5 @@ public final class SchematicManagerState {
             return String.format("%.1fMB", bytes / (1024.0 * 1024.0));
         }
     }
-
 }
 
