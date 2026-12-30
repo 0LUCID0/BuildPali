@@ -910,13 +910,107 @@ public final class ImGuiOverlayPanels {
         if (v != nbtShown) {
             nbtShown = v;
             nbtAsked = null;
-            nbtEditInput = new ImString(v.snbt(), Math.max(1024, v.snbt().length() * 4 + 1024));
+            String formatted = prettySnbt(v.snbt());
+            nbtEditInput = new ImString(formatted, Math.max(1024, formatted.length() * 4 + 1024));
         }
         ImGuiWidgets.note(tr("gui.nbt.target_fmt", v.target()));
-        ImGui.inputTextMultiline("##nbt_snbt", nbtEditInput, Math.max(180f, ImGui.getContentRegionAvail().x), 120f);
+        float editorH = Math.max(220f, Math.min(420f, ImGui.getContentRegionAvail().y - 34f));
+        ImGui.inputTextMultiline("##nbt_snbt", nbtEditInput, Math.max(180f, ImGui.getContentRegionAvail().x), editorH);
         if (ImGuiWidgets.secondaryButton(tr("gui.nbt.apply") + "##nbt_apply")) {
             GuiEditorPackets.nbtEdit(target, nbtEditInput.get());
         }
+    }
+
+    /** Formats single-line SNBT with 2-space indentation outside quotes; keeps empty brackets and scalar lists compact. */
+    private static String prettySnbt(String snbt) {
+        if (snbt == null || snbt.isEmpty()) return "";
+        StringBuilder out = new StringBuilder(snbt.length() + 128);
+        int indent = 0;
+        char quote = 0;
+        boolean escaped = false;
+        boolean[] inlineBracket = new boolean[64];
+        int depth = 0;
+        for (int i = 0; i < snbt.length(); i++) {
+            char c = snbt.charAt(i);
+            if (quote != 0) {
+                out.append(c);
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == quote) {
+                    quote = 0;
+                }
+                continue;
+            }
+            if (c == '"' || c == '\'') {
+                quote = c;
+                out.append(c);
+                continue;
+            }
+            if (c == '{' || c == '[') {
+                char close = c == '{' ? '}' : ']';
+                boolean compact = isSimpleBracket(snbt, i, close);
+                out.append(c);
+                if (depth < inlineBracket.length) inlineBracket[depth] = compact;
+                depth++;
+                if (!compact) {
+                    indent++;
+                    appendNewlineIndent(out, indent);
+                }
+            } else if (c == '}' || c == ']') {
+                depth = Math.max(0, depth - 1);
+                boolean compact = depth < inlineBracket.length && inlineBracket[depth];
+                if (!compact) {
+                    indent = Math.max(0, indent - 1);
+                    appendNewlineIndent(out, indent);
+                }
+                out.append(c);
+            } else if (c == ',') {
+                out.append(c);
+                boolean compact = depth > 0 && depth - 1 < inlineBracket.length && inlineBracket[depth - 1];
+                if (compact) {
+                    out.append(' ');
+                } else {
+                    appendNewlineIndent(out, indent);
+                }
+            } else if (c == ':') {
+                out.append(": ");
+            } else if (!Character.isWhitespace(c)) {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /** True for empty brackets or short scalar lists (e.g. {@code [0.0f,1.0f,0.0f]} or {@code [I;1,2]}). */
+    private static boolean isSimpleBracket(String s, int openIdx, char close) {
+        int j = openIdx + 1;
+        while (j < s.length() && Character.isWhitespace(s.charAt(j))) j++;
+        if (j < s.length() && s.charAt(j) == close) return true;
+        if (s.charAt(openIdx) != '[') return false;
+        int len = 0;
+        char q = 0;
+        boolean esc = false;
+        for (int i = openIdx + 1; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (++len > 80) return false;
+            if (q != 0) {
+                if (esc) esc = false;
+                else if (ch == '\\') esc = true;
+                else if (ch == q) q = 0;
+                continue;
+            }
+            if (ch == '"' || ch == '\'') q = ch;
+            else if (ch == '{' || ch == '[') return false;
+            else if (ch == close) return true;
+        }
+        return false;
+    }
+
+    private static void appendNewlineIndent(StringBuilder out, int indent) {
+        out.append('\n');
+        for (int k = 0; k < indent; k++) out.append("  ");
     }
 
     private void drawDeformStudioWindow(EditorState st) {
