@@ -490,9 +490,13 @@ public final class EntityGizmoController {
                 }
             } else if ("face".equals(hit.kind()) && Math.abs(previewScaleMul - 1.0) > 1e-4) {
                 boolean uniform = Screen.hasShiftDown() || getSelected().size() > 1;
-                sendAbout(uniform
-                    ? EntityGizmoMath.formatUniformScaleSpec(previewScaleMul)
-                    : EntityGizmoMath.formatAxisScaleSpec(hit.axis(), previewScaleMul));
+                if (uniform) {
+                    sendAbout(EntityGizmoMath.formatUniformScaleSpec(previewScaleMul));
+                } else {
+                    Vec3d shift = oneWayScaleShift(selected, hit.axis(), hit.sign(), previewScaleMul);
+                    send(EntityGizmoMath.formatMoveDeltaSpec(shift.x, shift.y, shift.z)
+                        + ";" + EntityGizmoMath.formatAxisScaleSpec(hit.axis(), previewScaleMul));
+                }
             }
         }
         List<Entity> all = getSelected();
@@ -501,10 +505,27 @@ public final class EntityGizmoController {
         return true;
     }
 
+    /** World-space position shift so dragging face ({@code axis}, {@code sign}) keeps the opposite face pinned. */
+    private static Vec3d oneWayScaleShift(Entity e, int axis, int sign, double factor) {
+        if (!(e instanceof DisplayEntity.BlockDisplayEntity bd)) return Vec3d.ZERO;
+        var s = DisplayEntity.getTransformation(bd.getDataTracker()).getScale();
+        float cur = axis == 0 ? s.x : axis == 1 ? s.y : s.z;
+        double next = Math.max(0.05, Math.min(16.0, cur * factor));
+        double halfDelta = (next - cur) * 0.5 * (sign == 0 ? 1 : sign);
+        org.joml.Vector3f d = new org.joml.Vector3f(axis == 0 ? (float) halfDelta : 0f,
+            axis == 1 ? (float) halfDelta : 0f, axis == 2 ? (float) halfDelta : 0f);
+        org.joml.Quaternionf localRot = blockDisplayRotation(bd);
+        if (localRot != null) localRot.transform(d);
+        return new Vec3d(d.x, d.y, d.z);
+    }
+
     private static void preview(List<Entity> all, boolean sent) {
-        int scaleAxis = "face".equals(grabbedHit.kind()) && !Screen.hasShiftDown() && all.size() == 1
-            ? grabbedHit.axis() : -1;
-        EntityGizmoPreview.show(all, new Vec3d(previewDx, previewDy, previewDz), "ring".equals(grabbedHit.kind()) ? grabbedHit.axis() : 1,
+        boolean oneWay = "face".equals(grabbedHit.kind()) && !Screen.hasShiftDown() && all.size() == 1;
+        int scaleAxis = oneWay ? grabbedHit.axis() : -1;
+        Vec3d move = oneWay
+            ? oneWayScaleShift(all.get(0), grabbedHit.axis(), grabbedHit.sign(), previewScaleMul)
+            : new Vec3d(previewDx, previewDy, previewDz);
+        EntityGizmoPreview.show(all, move, "ring".equals(grabbedHit.kind()) ? grabbedHit.axis() : 1,
             previewRotDeg, previewScaleMul, scaleAxis, pivot(all), sent);
     }
 
