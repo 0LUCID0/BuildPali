@@ -299,11 +299,13 @@ The editor's Dear ImGui panels: toolset launcher, tool options, right dock, over
 - `ImGuiStatusBar.java` — The bar under the viewport: what is being done, what the mouse does, and the state the next edit will meet.
 - `ImGuiToolOptionsPanel.java` — Draws the active tool's Basic and remembered Advanced options, plus Symmetry, Selection Operations and Global Actions.
 - `ImGuiToolsetLauncher.java` — Mobile-app-style animated Axiom-aligned toolset launcher for the Left Dock and Top Context Bar.
+- `ImGuiVirtualTree.java` — Virtualized ImGui tree renderer that draws only the visible slice of flattened VirtualTreeState.Row entries.
 - `ImGuiWidgets.java` — Shared Dear ImGui widgets so every editor panel draws the same surfaces, borders, accent headers, icon tiles and toggles.
 - `MacroWindow.java` — The window for the player's macros: record, play, and change the steps, dragging one to another place.
 - `PatternWindow.java` — The window that chooses the current material: one block and its states, or a mix of several.
 - `SettingRows.java` — One row per setting: its name and help at the left, its control at the right, a mark and a way back when it was changed.
 - `SliderRest.java` — Lets whatever is dragged rest a little where people aim: a slider at its marks and where it was, a dock at its usual width.
+- `VirtualTreeState.java` — Pure state and flattening logic for the editor's virtualized tree widget (supports 5,000+ rows without lag).
 - `WrappedText.java` — Breaks a control's text into lines as wide as its place, so a narrow dock shows all of it and hides nothing behind dots.
 
 ## gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
@@ -1223,6 +1225,7 @@ Development launch support for the Fabric dev runs (other modules' run tasks use
 
 - `ImGuiStatusBarTest.java` — Checks which widgets of the bottom bar stay when it gets narrower.
 - `SliderRestTest.java` — Checks that a drag rests on its marks, is never thrown forward or back, and is at the mouse again away from them.
+- `VirtualTreeStateTest.java` — Unit tests for VirtualTreeState expand/collapse, filtering, and 5,000-row flattening.
 - `WrappedTextTest.java` — Checks that a text is broken into lines of its width with every character kept, at words and joints where it can.
 
 ## gui/mod-fabric-1_21_1/src/test/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input
