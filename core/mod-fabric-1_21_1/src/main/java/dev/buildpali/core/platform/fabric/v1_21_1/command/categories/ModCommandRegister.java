@@ -32,6 +32,7 @@ public final class ModCommandRegister {
         // World Objectification commands (/bp object scan, analyze, reverse)
         ObjectCommands.register(bp, dispatcher);
         EntityCommands.register(bp);
+        QueryCommands.register(bp);
 
         // Commands of the game itself, undone with the rest
         VanillaRun.register(bp);

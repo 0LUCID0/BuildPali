@@ -1219,6 +1219,7 @@ Registers editor command families with the game dispatcher.
 - `NearBrushCommands.java` — The near commands for terrain operations that were brushes only (COMMAND_STRUCTURE_DESIGN 2.7): each runs the same brush once at a point (at=, or where the player stands) with a radius, so a player who cannot click -...
 - `ObjectCommands.java` — World Objectification commands (/bp object scan, use, target, move, rotate, scale, flip, reset, bake, clone, delete, keep, species, replace, repeat, analyze, info).
 - `PresetCommands.java` — Unified preset pack command family (GUI_SCREEN_SPEC.md L37): /bp custom preset list | info | import [overwrite] | export [types...|all] | on | off | delete
+- `QueryCommands.java` — Registers /bp query [where ] as a unified read-only query entry point.
 - `RootAliasCommands.java` — Root-level aliases dynamically mounted on the Brigadier dispatcher.
 - `SchemCommands.java` — Schematic commands.
 - `SchemMaterialsExecutor.java` — Runs /bp schematic materials: lists the blocks in the clipboard by count; a file name needs the 3D I/O module.
