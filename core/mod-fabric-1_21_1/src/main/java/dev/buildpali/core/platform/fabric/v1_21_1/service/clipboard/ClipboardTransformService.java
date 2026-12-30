@@ -268,17 +268,29 @@ public final class ClipboardTransformService {
         int count = SessionEditRunner.applyReading(player, session -> {
             Clipboard captured = ClipboardEngine.captureRegion(player, readMin, readMax, readShape);
             if (captured == null || captured.getBlockCount() == 0) return 0;
+            String opDesc = flipAxis != null ? "Flip in place" : "Rotate in place";
+            List<ClipboardEntity> taken = EntityCopies.take(player, readMin, readMax, readShape, opDesc,
+                dev.buildpali.core.logic.clipboard.EntityFilter.ALL);
+            if (!taken.isEmpty() && captured instanceof ClipboardImpl ci) {
+                ci.setEntities(taken);
+            }
             Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             Clipboard transformed;
             try {
                 BuildPaliCoreFabricMod.setPlayerClipboard(id, captured);
                 int t = transform(player, degrees, flipAxis, rotAxis);
-                if (t < 0) return t;
+                if (t < 0) {
+                    if (!taken.isEmpty()) EntityCopies.place(player, taken, List.of(readMin), opDesc);
+                    return t;
+                }
                 transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             } finally {
                 BuildPaliCoreFabricMod.setPlayerClipboard(id, previous);
             }
-            if (transformed == null) return ClipboardEngine.ERR_NO_SELECTION;
+            if (transformed == null) {
+                if (!taken.isEmpty()) EntityCopies.place(player, taken, List.of(readMin), opDesc);
+                return ClipboardEngine.ERR_NO_SELECTION;
+            }
             Map<BlockPos3i, Block> finalState = new LinkedHashMap<>();
             Block air = new FabricBlockImpl("minecraft:air");
             for (int x = readMin.getX(); x <= readMax.getX(); x++)
@@ -295,6 +307,10 @@ public final class ClipboardTransformService {
                                              newMin.getZ() + rel.getZ()), e.block());
             });
             finalState.forEach(session::setBlock);
+            List<ClipboardEntity> movedEntities = ClipboardEngine.entitiesOf(transformed);
+            if (!movedEntities.isEmpty()) {
+                EntityCopies.place(player, movedEntities, List.of(newMin), opDesc);
+            }
             return finalState.size();
         });
 
